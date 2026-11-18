@@ -39,7 +39,7 @@ private fun linVal(f: Float, lo: Double, hi: Double) = lo + f * (hi - lo)
 private fun r1(v: Double) = round(v * 10) / 10
 private fun r2(v: Double) = round(v * 100) / 100
 
-private fun busy(ui: UiState) = ui.process is ProcessState.Running || ui.process is ProcessState.Exporting
+private fun busy(ui: UiState) = ui.process is ProcessState.Running || ui.export is ExportState.Running
 
 private fun slicesPage(ui: UiState, vm: KadavraViewModel): ModulePage {
     val maxF = SliceParams.MAX_FACTOR.toDouble()

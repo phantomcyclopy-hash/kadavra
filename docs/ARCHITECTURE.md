@@ -1,5 +1,7 @@
 # Kadavra architecture (target for v1.0.0, and what exists)
 
+**Status:** Stage A (v0.11.0) and Stage B (v0.12.0) are written; neither has been built yet.
+
 ## Delivered in Stage A (v0.11.0) — pure Kotlin, covered by unit tests, not yet wired to the UI
 - `session/Session.kt`: `SessionModel` (up to 7 independent `TrackModel`s, master gain, loop, selection),
   `EngineCaps` (what each engine can do *today*: requires input, can generate, offline, live, record, dynamic
@@ -16,8 +18,16 @@
 - `session/TrackCache.kt`: per-track PCM cache files on disk (16-bit LE interleaved at the track's own rate).
 - `util/Gates.kt` (`canPlayNow`) and the fix for generator-only playback.
 
+## Delivered in Stage B (v0.12.0)
+- `waveform/PeakPyramid.kt`, `waveform/TimelineMath.kt` (pure, tested), `session/MixBounce.kt` (pure, tested).
+- `ui/Aero.kt` (design system), `ui/AeroBackground.kt`, `ui/TimelinePanel.kt`, `ui/WorkstationScreen.kt`, `ui/ModuleView.kt` (restyled).
+- `ui/KadavraViewModel.kt` rewritten around the session: tracks and their PCM caches, `Mixer` + `MixPlayer`, per-track processing
+  (`RawPcmFileSource` on the track's cache), result preview through the mixer, apply, live Safo, export.
+- Compromises (honest): live Safo has its own `AudioTrack` and pauses the mixer; session state is not persisted across process
+  death; the waveform is blocky below 128 frames per column; the layout was sized for a 411x891 dp phone but not run on one.
+
 ## Stages still to do (each must build green and keep every test before the next starts)
-- **B — Workstation UI:** replace the terminal screen: header with the unchanged logo/title, track navigation, timeline
+- **B — Workstation UI (written, see above; Stage-B items not yet done: engine panels as separate windows):** replace the terminal screen: header with the unchanged logo/title, track navigation, timeline
   with waveforms (peak pyramid built from the PCM cache, seconds on the x axis, amplitude on the y axis, zoom, selection,
   playhead from `MixPlayer.soundingPosition`), mixer strips with meters, transport, engine panels, status panel;
   Frutiger-dark-aero look and a cheap background-grid shader that honours "remove animations".

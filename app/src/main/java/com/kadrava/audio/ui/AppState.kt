@@ -1,28 +1,41 @@
 package com.kadrava.audio.ui
 
-import com.kadrava.audio.audio.WaveformData
 import com.kadrava.audio.dsp.GuglielmoParams
 import com.kadrava.audio.dsp.HeisenbergParams
 import com.kadrava.audio.dsp.SafoParams
 import com.kadrava.audio.dsp.WagnerParams
+import com.kadrava.audio.session.Mixer
+import com.kadrava.audio.session.SessionModel
 import java.io.File
 
-class Track(val name: String, val waveform: WaveformData)
-
+/** State of an import into the selected track. */
 sealed interface LoadState {
     data object Idle : LoadState
     /** [progress] null = not measurable (truthful indeterminate). */
     data class Loading(val progress: Float?, val stage: String) : LoadState
-    data class Ready(val track: Track) : LoadState
     data class Error(val message: String) : LoadState
 }
 
 sealed interface ProcessState {
     data object Idle : ProcessState
     data class Running(val stage: String, val progress: Float, val startedAtMs: Long) : ProcessState
-    data class Done(val file: File, val summary: String, val suggestedName: String) : ProcessState
-    data class Exporting(val progress: Float, val done: Done) : ProcessState
+    /** A finished render waiting in a WAV file: [Apply]/[New track] put it on a track, [Listen] plays it. */
+    data class Done(
+        val file: File, val summary: String, val suggestedName: String,
+        val sampleRate: Int, val channels: Int, val frames: Long, val engine: String,
+    ) : ProcessState
     data class Failed(val message: String) : ProcessState
+}
+
+sealed interface ExportState {
+    data object Idle : ExportState
+    data class Running(val label: String, val progress: Float) : ExportState
+}
+
+sealed interface PreviewState {
+    data object Off : PreviewState
+    data object Loading : PreviewState
+    data object On : PreviewState
 }
 
 sealed interface LiveState {
@@ -34,13 +47,20 @@ sealed interface LiveState {
 /** Polled readouts of the live Safo player (kept apart from [UiState] so they do not recompose everything). */
 data class LiveStats(val load: Float = 0f, val peakL: Float = 0f, val peakR: Float = 0f, val readFraction: Double = 0.0)
 
+/** Peaks of the last block: master and per track (index id*2 + channel). */
+class Meters(val masterL: Float = 0f, val masterR: Float = 0f, val tracks: FloatArray = FloatArray(Mixer.PEAK_SLOTS), val load: Float = 0f) {
+    fun track(id: Int, channel: Int): Float = tracks.getOrElse(id * 2 + channel) { 0f }
+}
+
 data class UiState(
+    val session: SessionModel = SessionModel().addTrack(),
     val load: LoadState = LoadState.Idle,
     val playing: Boolean = false,
     val message: String? = null,
     val selectedEngine: String? = "mouton",
     val page: Int = 0,
     val sub: Int = 0,
+    // the selected track's engine settings (copied to/from the track when the selection changes)
     val stretch: Double = 8.0,
     val windowSeconds: Double = 0.25,
     val seed: Long = 1L,
@@ -55,7 +75,8 @@ data class UiState(
     val live: LiveState = LiveState.Off,
     val liveFrozen: Boolean = false,
     val process: ProcessState = ProcessState.Idle,
-    /** The processed result loaded into the player for listening (the loaded audio stays in [load]). */
-    val previewTrack: Track? = null,
-    val previewLoading: Boolean = false,
+    val export: ExportState = ExportState.Idle,
+    val preview: PreviewState = PreviewState.Off,
+    /** Bumped whenever any track's audio/waveform changes, so views redraw. */
+    val waveVersion: Int = 0,
 )

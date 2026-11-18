@@ -46,10 +46,13 @@ class MemorySink(private val channels: Int, capacityFrames: Int) : SampleSink {
     }
 }
 
-/** 16-bit little-endian interleaved PCM file (no header), read through a RandomAccessFile. */
-class RawPcmFileSource(file: File, override val sampleRate: Int, override val channels: Int) : PcmSource, Closeable {
+/**
+ * 16-bit little-endian interleaved PCM read through a RandomAccessFile. [headerBytes] skips a header (44 for the WAV
+ * files written by [OfflineRenderer], so a result can be played without converting it).
+ */
+class RawPcmFileSource(file: File, override val sampleRate: Int, override val channels: Int, private val headerBytes: Long = 0L) : PcmSource, Closeable {
     private val raf = RandomAccessFile(file, "r")
-    override val frames: Long = raf.length() / (2L * channels)
+    override val frames: Long = maxOf(0L, raf.length() - headerBytes) / (2L * channels)
     private var scratch = ByteArray(0)
 
     override fun read(startFrame: Long, count: Int, out: FloatArray) {
@@ -59,7 +62,7 @@ class RawPcmFileSource(file: File, override val sampleRate: Int, override val ch
         if (b <= a) return
         val bytes = ((b - a) * channels * 2).toInt()
         if (scratch.size < bytes) scratch = ByteArray(bytes)
-        raf.seek(a * channels * 2)
+        raf.seek(headerBytes + a * channels * 2)
         raf.readFully(scratch, 0, bytes)
         var o = ((a - startFrame) * channels).toInt()
         var i = 0
@@ -71,17 +74,4 @@ class RawPcmFileSource(file: File, override val sampleRate: Int, override val ch
     }
 
     override fun close() = raf.close()
-}
-
-/** The first [maxFrames] frames of [base] (used for quick previews); reads past the end are zeros. */
-class TruncatedPcmSource(private val base: PcmSource, maxFrames: Long) : PcmSource {
-    override val frames: Long = minOf(base.frames, maxOf(1L, maxFrames))
-    override val channels: Int = base.channels
-    override val sampleRate: Int = base.sampleRate
-
-    override fun read(startFrame: Long, count: Int, out: FloatArray) {
-        base.read(startFrame, count, out)
-        val valid = (frames - startFrame).coerceIn(0L, count.toLong()).toInt()
-        if (valid < count) java.util.Arrays.fill(out, valid * channels, count * channels, 0f)
-    }
 }

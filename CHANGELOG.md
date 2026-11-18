@@ -1,4 +1,13 @@
 # Changelog
+## 0.12.0 — v1.0.0 Stage B (workstation)
+- New graphical workstation (dark Frutiger-Aero): glass panels, tactile buttons, glossy sliders, segmented meters, perspective-grid background layer; the old terminal screen, its widgets and the light theme are gone. Logo and title unchanged.
+- Session-based ViewModel: up to 7 tracks, per-track settings kept when switching tracks, import into the selected track, per-track processing from the track's PCM cache (no re-decode), Listen/Apply/New track, Eject, Remove, export of a track / the mix (offline mixer bounce) / the result.
+- Playback of everything through the central `Mixer` + `MixPlayer` (the MediaPlayer path is gone); playhead from the frames actually heard; loop and selection to loop; Safo live still has its own output.
+- Timeline: `PeakPyramid` (real min/max peaks at several resolutions), `TimelineMath` (zoom, pan, ruler in seconds), pinch/drag/tap/long-press gestures, stereo lanes, amplitude axis, loop band, selection.
+- `RawPcmFileSource` can skip a header (plays rendered WAVs directly); `MixBounce`; `Meter` scale.
+- Tests added: peak pyramid, timeline math, mix bounce, WAV-header PCM source, meter scale.
+- Not verified in a build or on a device.
+
 ## 0.11.0 — v1.0.0 Stage A (foundation)
 - Fix: results of generators (Guglielmo) can be played, rewound and seeked with no imported audio; `[Original]` clears a generator-only result; `[Eject]` is enabled whenever there is a result.
 - New `session` package: `SessionModel`/`TrackModel` (up to 7 independent tracks), `EngineCaps`, per-track `EngineSettings`, `TrackCache`.

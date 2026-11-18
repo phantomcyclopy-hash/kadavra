@@ -1,17 +1,19 @@
 package com.kadrava.audio.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,33 +46,30 @@ class EngineSpec(
     val showLive: Boolean = false,
 )
 
-/** `[<]  centre  [>]`, arrows at the edges and the centre content centred. */
-@Composable
-fun CarouselRow(prevKey: String, nextKey: String, onPrev: () -> Unit, onNext: () -> Unit, center: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        TermItem(listOf(Span("[<]", kind = SpanKind.CONTROL)), key = prevKey, separator = false, onClick = onPrev, description = "Previous")
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { center() }
-        TermItem(listOf(Span("[>]", kind = SpanKind.CONTROL)), key = nextKey, separator = false, onClick = onNext, description = "Next")
-    }
-}
 
+/** An engine's pages as tabs (they extend sideways), its sub-pages with arrows, and the cells in a 3-column grid. */
 @Composable
 fun ModuleView(pages: List<ModulePage>, page: Int, sub: Int, onPage: (Int) -> Unit, onSub: (Int) -> Unit, modifier: Modifier = Modifier) {
     if (pages.isEmpty()) return
     val pi = page.coerceIn(0, pages.size - 1)
     val pg = pages[pi]
     val si = sub.coerceIn(0, pg.subs.size - 1)
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (pages.size > 1) {
-            CarouselRow("page-prev", "page-next", { onPage((pi + pages.size - 1) % pages.size) }, { onPage((pi + 1) % pages.size) }) {
-                TermText("${pi + 1} ${pg.name}")
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                pages.forEachIndexed { i, p ->
+                    AeroButton(p.name, { onPage(i) }, Modifier, active = i == pi, minHeight = 32.dp) {
+                        AeroText(p.name, size = 10.sp, weight = FontWeight.SemiBold, align = TextAlign.Center)
+                    }
+                }
             }
-        } else TermText(pg.name)
-        if (pg.subs.size > 1) {
-            CarouselRow("sub-prev", "sub-next", { onSub((si + pg.subs.size - 1) % pg.subs.size) }, { onSub((si + 1) % pg.subs.size) }) {
-                TermText("${si + 1}/${pg.subs.size}")
+            if (pg.subs.size > 1) {
+                AeroButton("Previous group", { onSub((si + pg.subs.size - 1) % pg.subs.size) }, Modifier.width(34.dp), minHeight = 32.dp) { AeroText("‹", weight = FontWeight.Bold, align = TextAlign.Center) }
+                AeroText("${si + 1}/${pg.subs.size}", size = 11.sp, color = Aero.TextDim)
+                AeroButton("Next group", { onSub((si + 1) % pg.subs.size) }, Modifier.width(34.dp), minHeight = 32.dp) { AeroText("›", weight = FontWeight.Bold, align = TextAlign.Center) }
             }
         }
+        Spacer(Modifier.height(4.dp))
         CellGrid(pg.subs[si])
     }
 }
@@ -89,14 +88,18 @@ private fun CellGrid(cells: List<Cell>) {
         }
     }
     if (cur.isNotEmpty()) rows.add(cur)
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for (row in rows) {
             val only = row.singleOrNull()
             if (only is WideSliderCell) {
-                WideSlider(only.label, only.valueText, only.fraction, only.onFraction, only.onType, only.onMinus, only.onPlus)
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (only.onMinus != null) AeroButton("${only.label} minus", only.onMinus, Modifier.width(34.dp), minHeight = 32.dp) { AeroText("−", weight = FontWeight.Bold, align = TextAlign.Center) }
+                    AeroSlider(only.label, only.valueText, only.fraction, only.onFraction, only.onType, Modifier.weight(1f))
+                    if (only.onPlus != null) AeroButton("${only.label} plus", only.onPlus, Modifier.width(34.dp), minHeight = 32.dp) { AeroText("+", weight = FontWeight.Bold, align = TextAlign.Center) }
+                }
             } else {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    for (c in row) CellView(c, Modifier.weight(1f))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    for (c in row) CellView(c, Modifier.weight(1f).padding(horizontal = 4.dp))
                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
@@ -106,23 +109,21 @@ private fun CellGrid(cells: List<Cell>) {
 
 @Composable
 private fun CellView(cell: Cell, modifier: Modifier) {
-    val small = TextStyle(fontFamily = Term.font, fontSize = 12.sp, color = Palette.Fg, textAlign = TextAlign.Center)
     when (cell) {
-        is SliderCell -> CellSlider(cell.label, cell.valueText, cell.fraction, cell.onFraction, cell.onType, modifier)
-        is ButtonCell -> Column(modifier.heightIn(min = 58.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText(cell.label, style = small, maxLines = 1)
-            TermItem(
-                listOf(Span("[${cell.valueText}]", kind = SpanKind.CONTROL)),
-                enabled = cell.enabled, separator = false, key = cell.key ?: cell.label, onClick = cell.onClick,
-                description = cell.label + " " + cell.valueText,
-            )
+        is SliderCell -> AeroSlider(cell.label, cell.valueText, cell.fraction, cell.onFraction, cell.onType, modifier)
+        is ButtonCell -> Column(modifier) {
+            AeroText(cell.label, size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
+            AeroButton(cell.label + " " + cell.valueText, cell.onClick, Modifier.fillMaxWidth(), enabled = cell.enabled,
+                active = cell.valueText.equals("ON", ignoreCase = true), minHeight = 32.dp) {
+                AeroText(cell.valueText, size = 11.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (cell.enabled) Aero.Text else Aero.TextDim)
+            }
         }
-        is NumberCell -> Column(modifier.heightIn(min = 58.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText(cell.label, style = small, maxLines = 1)
-            TermNumberField(cell.valueText, cell.label, if (cell.enabled) cell.onType else null, Modifier.fillMaxWidth(), centered = true)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TermItem(listOf(Span("[-]", kind = SpanKind.CONTROL)), enabled = cell.enabled, separator = false, key = "${cell.label}-", onClick = cell.onMinus)
-                TermItem(listOf(Span("[+]", kind = SpanKind.CONTROL)), enabled = cell.enabled, separator = false, key = "${cell.label}+", onClick = cell.onPlus)
+        is NumberCell -> Column(modifier) {
+            AeroText(cell.label, size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
+            AeroValueField(cell.valueText, if (cell.enabled) cell.onType else null, Modifier.fillMaxWidth(), align = TextAlign.Center)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                AeroButton("${cell.label} minus", cell.onMinus, Modifier.weight(1f), enabled = cell.enabled, minHeight = 30.dp) { AeroText("−", weight = FontWeight.Bold, align = TextAlign.Center) }
+                AeroButton("${cell.label} plus", cell.onPlus, Modifier.weight(1f), enabled = cell.enabled, minHeight = 30.dp) { AeroText("+", weight = FontWeight.Bold, align = TextAlign.Center) }
             }
         }
         is WideSliderCell -> {}

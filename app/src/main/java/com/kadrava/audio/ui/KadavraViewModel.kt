@@ -8,8 +8,9 @@ import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kadrava.audio.audio.DecodeException
-import com.kadrava.audio.audio.PlaybackController
+import com.kadrava.audio.audio.MixPlayer
 import com.kadrava.audio.audio.SafoLive
+import com.kadrava.audio.audio.WaveformData
 import com.kadrava.audio.audio.WaveformDecoder
 import com.kadrava.audio.dsp.EqEngine
 import com.kadrava.audio.dsp.EqParams
@@ -37,13 +38,24 @@ import com.kadrava.audio.dsp.Slicer
 import com.kadrava.audio.dsp.TruncatedPcmSource
 import com.kadrava.audio.dsp.WagnerEngine
 import com.kadrava.audio.dsp.WagnerParams
+import com.kadrava.audio.dsp.WavFormat
 import com.kadrava.audio.engine.EngineCatalog
-import com.kadrava.audio.util.canPlayNow
+import com.kadrava.audio.session.EngineSettings
+import com.kadrava.audio.session.MixBounce
+import com.kadrava.audio.session.MixTrack
+import com.kadrava.audio.session.Mixer
+import com.kadrava.audio.session.MixerState
+import com.kadrava.audio.session.SessionModel
+import com.kadrava.audio.session.SourceKind
+import com.kadrava.audio.session.TrackCache
+import com.kadrava.audio.session.TrackModel
 import com.kadrava.audio.util.dbfsText
 import com.kadrava.audio.util.formatClock
+import com.kadrava.audio.waveform.PeakPyramid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,21 +69,49 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.OutputStream
+import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.max
 
+/**
+ * Session host: the tracks and their audio (PCM caches on disk), the central mixer and player, the engines' parameters
+ * for the selected track, processing, preview, live Safo and export. Everything that sounds goes through [Mixer].
+ */
 class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     private val _ui = MutableStateFlow(UiState())
     val ui: StateFlow<UiState> = _ui.asStateFlow()
 
     private val _pos = MutableStateFlow(0L)
-    /** Kept apart from [ui] so the 20 Hz position ticks don't recompose the whole screen. */
-    val positionMs: StateFlow<Long> = _pos.asStateFlow()
+    /** Transport position in session frames (what is heard). Kept apart from [ui] so 30 Hz ticks do not recompose the screen. */
+    val positionFrames: StateFlow<Long> = _pos.asStateFlow()
+
+    private val _meters = MutableStateFlow(Meters())
+    val meters: StateFlow<Meters> = _meters.asStateFlow()
 
     private val _liveStats = MutableStateFlow(LiveStats())
     val liveStats: StateFlow<LiveStats> = _liveStats.asStateFlow()
 
-    private val player = PlaybackController(app)
+    val sessionRate: Int = SessionModel.DEFAULT_RATE
+    private val mixer = Mixer(sessionRate)
+    private val player = MixPlayer(mixer) { msg -> viewModelScope.launch { pausePlayback(); setMessage("playback error: $msg") } }
+
+    private val cacheRoot: File get() = getApplication<Application>().cacheDir
+    private val trackCache = TrackCache(File(cacheRoot, "kadavra-session"))
+    private val workDir: File get() = File(cacheRoot, "kadavra-work")
+    private val exportDir: File get() = File(cacheRoot, "kadavra-export")
+
+    private val waveforms = HashMap<Int, WaveformData>()
+    private val pyramids = HashMap<Int, PeakPyramid>()
+    private val sources = HashMap<Int, RawPcmFileSource>()
+    private val sourcePaths = HashMap<Int, String>()
+
+    private var previewSource: RawPcmFileSource? = null
+    private var previewPyramid: PeakPyramid? = null
+    private var previewFrames = 0L
+    private var previewRate = 44100
+    private var previewChannels = 2
+
     private var loadJob: Job? = null
     private var tickJob: Job? = null
     private var procJob: Job? = null
@@ -79,51 +119,212 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     private var previewJob: Job? = null
     private var liveJob: Job? = null
     private var liveTick: Job? = null
-    private var currentUri: Uri? = null
-    private var autoPlayNext = false
-
     private var live: SafoLive? = null
     private var liveSrc: RawPcmFileSource? = null
-    private var liveFile: File? = null
-    private var liveKey: String? = null
-    private var liveRate = 0
-    private var liveCh = 0
 
-    private val cache: File get() = getApplication<Application>().cacheDir
-    private val workDir: File get() = File(cache, "kadavra-work")
-    private val materialDir: File get() = File(cache, "kadavra-material")
-    private val liveDir: File get() = File(cache, "kadavra-live")
+    // ---------------------------------------------------------------- read helpers for the UI
 
-    // ---------------------------------------------------------------- import / eject / playback
+    fun pyramid(id: Int): PeakPyramid? =
+        if (_ui.value.preview == PreviewState.On && id == _ui.value.session.selectedTrack) previewPyramid else pyramids[id]
 
-    fun importAudio(uri: Uri) {
-        loadJob?.cancel(); procJob?.cancel(); exportJob?.cancel(); previewJob?.cancel(); liveJob?.cancel()
+    fun waveform(id: Int?): WaveformData? = if (id == null) null else waveforms[id]
+
+    /** The tracks as the timeline shows them: while a result is being previewed it replaces the selected track's row. */
+    fun tracksForDisplay(): List<TrackModel> {
+        val u = _ui.value
+        if (u.preview != PreviewState.On) return u.session.tracks
+        return u.session.tracks.map {
+            if (it.id == u.session.selectedTrack)
+                it.copy(kind = SourceKind.PROCESSED, cacheFile = "preview", sampleRate = previewRate, channels = previewChannels,
+                    frames = previewFrames, offsetFrames = 0L, name = "Result", selStart = -1L, selEnd = -1L)
+            else it
+        }
+    }
+
+    fun durationFrames(): Long =
+        if (_ui.value.preview == PreviewState.On) previewFrames * sessionRate / max(1, previewRate) else _ui.value.session.durationFrames
+
+    fun selectedTrack(): TrackModel? = _ui.value.session.selectedTrack?.let { _ui.value.session.track(it) }
+
+    private fun setMessage(m: String?) = _ui.update { it.copy(message = m) }
+
+    // ---------------------------------------------------------------- per-track engine settings
+
+    private fun currentSettings(): EngineSettings {
+        val u = _ui.value
+        return EngineSettings(
+            mouton = PaulstretchParams(u.stretch, u.windowSeconds, u.seed), safo = u.safo, heisenberg = u.heis, wagner = u.wag,
+            guglielmo = u.gug, eqGains = u.eqGains,
+            slices = SliceParams(factor = u.sliceFactor, sizeVariation = u.sliceVariation, seed = u.seed), slicesEnabled = u.slicesEnabled,
+        )
+    }
+
+    private fun applySettings(s: EngineSettings, u: UiState): UiState = u.copy(
+        stretch = s.mouton.stretch, windowSeconds = s.mouton.windowSeconds, seed = s.mouton.seed,
+        safo = s.safo, heis = s.heisenberg, wag = s.wagner, gug = s.guglielmo, eqGains = s.eqGains,
+        sliceFactor = s.slices.factor, sliceVariation = s.slices.sizeVariation, slicesEnabled = s.slicesEnabled,
+    )
+
+    private fun saveSelectedSettings() {
+        val sel = _ui.value.session.selectedTrack ?: return
+        val settings = currentSettings()
+        _ui.update { u -> u.copy(session = try { u.session.withTrack(sel) { it.copy(settings = settings) } } catch (_: InvalidParamException) { u.session }) }
+    }
+
+    // ---------------------------------------------------------------- tracks
+
+    fun selectTrack(id: Int) {
+        val u = _ui.value
+        if (u.session.selectedTrack == id || u.session.track(id) == null) return
+        if (u.preview != PreviewState.Off) stopListening()
         stopLive()
-        stopTicker()
-        player.release()
-        currentUri = uri
-        liveKey = null
-        _pos.value = 0
-        _ui.update {
-            it.copy(
-                load = LoadState.Loading(null, "decoding"), playing = false, message = null,
-                process = ProcessState.Idle, previewTrack = null, previewLoading = false,
+        saveSelectedSettings()
+        _ui.update { cur ->
+            val t = cur.session.track(id)!!
+            applySettings(t.settings, cur.copy(session = cur.session.copy(selectedTrack = id), process = ProcessState.Idle, message = null))
+        }
+    }
+
+    fun addTrack() {
+        try {
+            val before = _ui.value.session.tracks.map { it.id }.toSet()
+            saveSelectedSettings()
+            val s = _ui.value.session.addTrack()
+            val newId = s.tracks.first { it.id !in before }.id
+            _ui.update { it.copy(session = s) }
+            selectTrack(newId)
+        } catch (e: LimitException) {
+            setMessage(e.message)
+        }
+    }
+
+    fun removeTrack(id: Int) {
+        if (_ui.value.session.track(id) == null) return
+        stopLive()
+        if (_ui.value.preview != PreviewState.Off) stopListening()
+        dropTrackAudio(id)
+        _ui.update { u ->
+            var s = u.session.removeTrack(id)
+            if (s.tracks.isEmpty()) s = s.addTrack()
+            val sel = s.track(s.selectedTrack ?: s.tracks.first().id)!!
+            applySettings(sel.settings, u.copy(session = s.copy(selectedTrack = sel.id), process = ProcessState.Idle, waveVersion = u.waveVersion + 1))
+        }
+        rebuildMixer()
+    }
+
+    /** Removes the selected track's audio (the track stays, empty). Imported files are never touched. */
+    fun eject() {
+        val id = _ui.value.session.selectedTrack ?: return
+        loadJob?.cancel(); procJob?.cancel(); previewJob?.cancel()
+        stopLive()
+        if (_ui.value.preview != PreviewState.Off) stopListening()
+        dropTrackAudio(id)
+        _ui.update { u ->
+            u.copy(
+                session = u.session.withTrack(id) { it.copy(kind = SourceKind.EMPTY, sourceLabel = null, cacheFile = null, sampleRate = 0, channels = 0, frames = 0, selStart = -1, selEnd = -1, name = "Track $id") },
+                load = LoadState.Idle, process = ProcessState.Idle, message = null, waveVersion = u.waveVersion + 1,
             )
         }
+        rebuildMixer()
+        if (_ui.value.session.durationFrames == 0L) pausePlayback()
+    }
+
+    private fun dropTrackAudio(id: Int) {
+        trackCache.delete(id)
+        pyramids.remove(id)
+        waveforms.remove(id)
+        closeLater(sources.remove(id))
+        sourcePaths.remove(id)
+    }
+
+    fun setGain(id: Int, v: Float) = updateTrack(id) { it.copy(gain = v.coerceIn(0f, 4f)) }
+    fun setPan(id: Int, v: Float) = updateTrack(id) { it.copy(pan = v.coerceIn(-1f, 1f)) }
+    fun toggleMute(id: Int) = updateTrack(id) { it.copy(mute = !it.mute) }
+    fun toggleSolo(id: Int) = updateTrack(id) { it.copy(solo = !it.solo) }
+    fun setMasterGain(v: Float) { _ui.update { it.copy(session = it.session.copy(masterGain = v.coerceIn(0f, 2f))) }; rebuildMixer() }
+
+    private fun updateTrack(id: Int, f: (TrackModel) -> TrackModel) {
+        try { _ui.update { it.copy(session = it.session.withTrack(id, f)) } } catch (_: InvalidParamException) { return }
+        rebuildMixer()
+    }
+
+    /** Sets (or clears, when [b] <= [a]) the selected region of a track; the range is given in session frames. */
+    fun setSelection(id: Int, a: Long, b: Long) {
+        val t = _ui.value.session.track(id) ?: return
+        var s = -1L
+        var e = -1L
+        if (b > a && t.hasAudio) {
+            s = ((a - t.offsetFrames).coerceAtLeast(0L) * t.sampleRate / sessionRate).coerceIn(0L, t.frames)
+            e = ((b - t.offsetFrames).coerceAtLeast(0L) * t.sampleRate / sessionRate).coerceIn(0L, t.frames)
+            if (e <= s) { s = -1L; e = -1L }
+        }
+        updateTrack(id) { it.copy(selStart = s, selEnd = e) }
+    }
+
+    private fun selectionRangeInSession(): Pair<Long, Long>? {
+        val t = selectedTrack() ?: return null
+        if (!t.hasSelection) return null
+        return (t.offsetFrames + t.selStart * sessionRate / t.sampleRate) to (t.offsetFrames + t.selEnd * sessionRate / t.sampleRate)
+    }
+
+    // ---------------------------------------------------------------- mixer wiring
+
+    private fun closeLater(src: RawPcmFileSource?) {
+        if (src == null) return
+        viewModelScope.launch { delay(400); try { src.close() } catch (_: Exception) {} }
+    }
+
+    private fun sourceFor(t: TrackModel): RawPcmFileSource? {
+        val path = t.cacheFile ?: return null
+        val have = sources[t.id]
+        if (have != null && sourcePaths[t.id] == path) return have
+        return try {
+            RawPcmFileSource(File(path), t.sampleRate, t.channels).also {
+                closeLater(have); sources[t.id] = it; sourcePaths[t.id] = path
+            }
+        } catch (_: Exception) { null }
+    }
+
+    private fun rebuildMixer() {
+        val u = _ui.value
+        val s = u.session
+        val previewOn = u.preview == PreviewState.On && previewSource != null
+        val tracks: List<MixTrack> = if (previewOn) {
+            listOf(MixTrack(s.selectedTrack ?: 1, previewSource!!))
+        } else {
+            s.tracks.filter { it.hasAudio }.mapNotNull { t -> sourceFor(t)?.let { MixTrack(t.id, it, t.gain, t.pan, t.mute, t.solo, t.offsetFrames) } }
+        }
+        mixer.state = MixerState(tracks, s.masterGain, s.loop && !previewOn, s.loopStart, s.loopEnd)
+    }
+
+    // ---------------------------------------------------------------- import
+
+    fun importAudio(uri: Uri) {
+        val id = _ui.value.session.selectedTrack ?: return
+        loadJob?.cancel()
+        stopLive()
+        if (_ui.value.preview != PreviewState.Off) stopListening()
+        _ui.update { it.copy(load = LoadState.Loading(null, "decoding"), message = null) }
         loadJob = viewModelScope.launch {
             try {
                 val name = queryName(uri)
-                val wf = WaveformDecoder.decode(getApplication(), uri) { p ->
-                    _ui.update { s -> if (s.load is LoadState.Loading) s.copy(load = LoadState.Loading(p, "decoding")) else s }
+                val file = withContext(Dispatchers.IO) { trackCache.prepare(id) }
+                val wf = withContext(Dispatchers.IO) {
+                    FileOutputStream(file).buffered(1 shl 16).use { sink ->
+                        WaveformDecoder.decode(getApplication(), uri, pcmSink = sink) { p ->
+                            _ui.update { s -> if (s.load is LoadState.Loading) s.copy(load = LoadState.Loading(p, "decoding")) else s }
+                        }
+                    }
                 }
-                _ui.update { it.copy(load = LoadState.Loading(null, "starting player")) }
-                preparePlayer(uri) { _ui.update { it.copy(load = LoadState.Ready(Track(name, wf))) } }
+                if (wf.channels !in 1..2) throw LimitException("only mono or stereo audio is supported")
+                if (wf.frames <= 0L) throw DecodeException("the file has no audio")
+                _ui.update { it.copy(load = LoadState.Loading(null, "building waveform")) }
+                commitTrackAudio(id, SourceKind.IMPORTED, name, name.substringBeforeLast('.', name).take(28), file, wf.sampleRate, wf.channels, wf.frames, null)
+                _ui.update { it.copy(load = LoadState.Idle) }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: DecodeException) {
-                fail(e.message ?: "could not load the audio")
             } catch (e: Exception) {
-                fail("unexpected error: ${e.message ?: e.javaClass.simpleName}")
+                _ui.update { it.copy(load = LoadState.Error(e.message ?: e.javaClass.simpleName)) }
             }
         }
     }
@@ -131,164 +332,201 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     fun cancelLoad() {
         if (_ui.value.load !is LoadState.Loading) return
         loadJob?.cancel()
-        player.release()
-        _ui.update { it.copy(load = LoadState.Idle, playing = false, message = "load cancelled") }
+        _ui.update { it.copy(load = LoadState.Idle, message = "import cancelled") }
     }
 
-    /** Removes all audio: loaded file, results, previews, live player and every temporary file. */
-    fun eject() {
-        loadJob?.cancel(); procJob?.cancel(); exportJob?.cancel(); previewJob?.cancel(); liveJob?.cancel()
+    /** Puts PCM already written in [file] on track [id]: builds its waveform pyramid and refreshes the mixer. */
+    private suspend fun commitTrackAudio(
+        id: Int, kind: SourceKind, label: String, displayName: String,
+        file: File, rate: Int, channels: Int, frames: Long, engineId: String?,
+    ) {
         stopLive()
-        stopTicker()
-        player.release()
-        currentUri = null
-        liveKey = null
+        val pyr = withContext(Dispatchers.Default) {
+            RawPcmFileSource(file, rate, channels).use { PeakPyramid.build(it, cancelled = { !isActive }) }
+        }
+        closeLater(sources.remove(id)); sourcePaths.remove(id)
+        pyramids[id] = pyr
+        waveforms[id] = waveformOf(pyr, rate, channels, frames)
+        _ui.update { u ->
+            val session = try {
+                u.session.withTrack(id) {
+                    it.copy(kind = kind, sourceLabel = label, name = displayName, cacheFile = file.path, sampleRate = rate,
+                        channels = channels, frames = frames, selStart = -1L, selEnd = -1L, engineId = engineId ?: it.engineId)
+                }
+            } catch (_: InvalidParamException) { u.session }
+            u.copy(session = session, waveVersion = u.waveVersion + 1)
+        }
+        rebuildMixer()
+    }
+
+    private fun waveformOf(p: PeakPyramid, rate: Int, channels: Int, frames: Long): WaveformData {
+        val n = 2000
+        val peaks = FloatArray(n)
+        val buf = FloatArray(n * 2)
+        for (c in 0 until channels) {
+            p.query(0, max(1L, frames), n, c, buf)
+            for (i in 0 until n) peaks[i] = max(peaks[i], max(abs(buf[2 * i]), abs(buf[2 * i + 1])))
+        }
+        return WaveformData(peaks, frames * 1000 / rate, rate, channels, "pcm", frames)
+    }
+
+    // ---------------------------------------------------------------- transport
+
+    fun play() {
+        if (durationFrames() <= 0L) { setMessage("nothing to play: import audio or generate a sound"); return }
+        stopLive()
+        rebuildMixer()
+        val end = durationFrames()
+        if (mixer.position >= end) mixer.seek(0)
+        player.play()
+        _ui.update { it.copy(playing = true, message = null) }
+        ensureTicker()
+    }
+
+    fun pause() = pausePlayback()
+
+    private fun pausePlayback() {
+        player.pause()
+        _pos.value = mixer.position
+        _ui.update { if (it.playing) it.copy(playing = false) else it }
+    }
+
+    fun stop() {
+        player.stop()
         _pos.value = 0
-        deleteTemporaryFiles()
-        _ui.update {
-            it.copy(
-                load = LoadState.Idle, playing = false, message = null, process = ProcessState.Idle,
-                previewTrack = null, previewLoading = false, live = LiveState.Off,
-            )
+        _ui.update { if (it.playing) it.copy(playing = false) else it }
+    }
+
+    fun rewind() { mixer.seek(0); _pos.value = 0 }
+
+    fun seek(frame: Long) {
+        val f = frame.coerceIn(0L, max(0L, durationFrames()))
+        mixer.seek(f)
+        _pos.value = f
+    }
+
+    fun toggleLoop() {
+        val s = _ui.value.session
+        val on = !s.loop
+        var ls = s.loopStart
+        var le = s.loopEnd
+        if (on) {
+            val sel = selectionRangeInSession()
+            if (sel != null) { ls = sel.first; le = sel.second } else { ls = 0L; le = durationFrames() }
+        }
+        _ui.update { it.copy(session = s.copy(loop = on && le > ls, loopStart = ls, loopEnd = le)) }
+        rebuildMixer()
+    }
+
+    fun loopToSelection() {
+        val sel = selectionRangeInSession() ?: run { setMessage("select a region first (long press and drag on a track)"); return }
+        _ui.update { it.copy(session = it.session.copy(loop = true, loopStart = sel.first, loopEnd = sel.second)) }
+        rebuildMixer()
+    }
+
+    private fun ensureTicker() {
+        if (tickJob?.isActive == true) return
+        tickJob = viewModelScope.launch {
+            while (isActive) {
+                val u = _ui.value
+                if (u.playing) {
+                    _pos.value = player.soundingPosition()
+                    val tp = FloatArray(Mixer.PEAK_SLOTS)
+                    for (id in 1..SessionModel.MAX_TRACKS) { tp[id * 2] = mixer.trackPeak(id, 0); tp[id * 2 + 1] = mixer.trackPeak(id, 1) }
+                    _meters.value = Meters(mixer.masterPeakL, mixer.masterPeakR, tp, player.load)
+                    val end = durationFrames()
+                    if (!mixer.state.loopActive && end > 0 && mixer.position >= end + 2048) { stop(); _meters.value = Meters() }
+                } else if (u.live != LiveState.On) break
+                delay(33)
+            }
+            tickJob = null
         }
     }
 
-    /** Audio may come from a loaded file or from a result/generated track (Guglielmo needs no import). */
-    private fun canPlay(): Boolean {
-        val u = _ui.value
-        return canPlayNow(u.load is LoadState.Ready, u.previewTrack != null, u.previewLoading)
-    }
-
-    fun play() {
-        if (!canPlay() || _ui.value.playing) return
-        stopLive()
-        player.play()
-        _ui.update { it.copy(playing = true) }
-        startTicker()
-    }
-
-    fun pause() {
-        if (!_ui.value.playing) return
-        player.pause()
-        stopTicker()
-        _pos.value = player.positionMs()
-        _ui.update { it.copy(playing = false) }
-    }
-
-    fun rewind() {
-        if (!canPlay()) return
-        player.seekTo(0)
-        _pos.value = 0
-    }
-
-    private fun activeDurationMs(): Long =
-        (_ui.value.previewTrack ?: (_ui.value.load as? LoadState.Ready)?.track)?.waveform?.durationMs ?: 0L
-
-    fun seekFraction(f: Float) {
-        if (!canPlay()) return
-        val ms = (f.coerceIn(0f, 1f) * activeDurationMs()).toLong()
-        player.seekTo(ms)
-        _pos.value = ms
-    }
-
-    private fun preparePlayer(uri: Uri, onReady: () -> Unit) {
-        player.prepare(
-            uri,
-            onReady = onReady,
-            onCompleted = {
-                stopTicker()
-                player.seekTo(0)
-                _pos.value = 0
-                _ui.update { it.copy(playing = false) }
-            },
-            onError = { msg ->
-                if (_ui.value.previewTrack != null || _ui.value.previewLoading) {
-                    _ui.update { it.copy(previewTrack = null, previewLoading = false, playing = false, message = "result playback error: $msg") }
-                    currentUri?.let { u -> preparePlayer(u) {} }
-                } else fail(msg)
-            },
-        )
-    }
-
-    /** 0..1 loudness of what is sounding now (peak envelope at the playhead, or the live output) for the logo. */
+    /** 0..1 loudness of what is sounding now, for the logo (mixer master peak, or the live output). */
     fun levelNow(): Float {
-        val s = _ui.value
-        if (s.live == LiveState.On) return dbToLevel(max(_liveStats.value.peakL, _liveStats.value.peakR))
-        if (!s.playing) return 0f
-        val wf = (s.previewTrack ?: (s.load as? LoadState.Ready)?.track)?.waveform ?: return 0f
-        if (wf.durationMs <= 0 || wf.peaks.isEmpty()) return 0f
-        val idx = ((_pos.value.toDouble() / wf.durationMs) * wf.peaks.size).toInt().coerceIn(0, wf.peaks.size - 1)
-        return dbToLevel(wf.peaks[idx])
+        val u = _ui.value
+        if (u.live == LiveState.On) return dbToLevel(max(_liveStats.value.peakL, _liveStats.value.peakR))
+        if (!u.playing) return 0f
+        return dbToLevel(max(mixer.masterPeakL, mixer.masterPeakR))
     }
 
     private fun dbToLevel(peak: Float): Float = if (peak <= 1e-5f) 0f else ((20f * log10(peak) + 50f) / 50f).coerceIn(0f, 1f)
 
-    // ---------------------------------------------------------------- result preview / reintegrate
+    // ---------------------------------------------------------------- result: listen, apply
 
     fun listenResult(autoPlay: Boolean = false) {
-        val st = _ui.value.process
-        val done = (st as? ProcessState.Done) ?: (st as? ProcessState.Exporting)?.done ?: return
-        if (_ui.value.previewLoading) return
+        val done = _ui.value.process as? ProcessState.Done ?: return
+        if (_ui.value.preview == PreviewState.Loading) return
         stopLive()
-        autoPlayNext = autoPlay
-        previewJob?.cancel()
-        pause()
-        stopTicker()
-        player.release()
-        _pos.value = 0
-        _ui.update { it.copy(previewLoading = true, playing = false, message = null) }
+        pausePlayback()
+        closePreview()
+        _ui.update { it.copy(preview = PreviewState.Loading, message = null) }
         previewJob = viewModelScope.launch {
             try {
-                val uri = Uri.fromFile(done.file)
-                val wf = WaveformDecoder.decode(getApplication(), uri)
-                preparePlayer(uri) {
-                    _ui.update { it.copy(previewTrack = Track("result", wf), previewLoading = false) }
-                    if (autoPlayNext) { autoPlayNext = false; play() }
+                val header = WavFormat.HEADER_SIZE.toLong()
+                val src = RawPcmFileSource(done.file, done.sampleRate, done.channels, header)
+                val pyr = withContext(Dispatchers.Default) {
+                    RawPcmFileSource(done.file, done.sampleRate, done.channels, header).use { PeakPyramid.build(it, cancelled = { !isActive }) }
                 }
+                previewSource = src; previewPyramid = pyr
+                previewFrames = src.frames; previewRate = done.sampleRate; previewChannels = done.channels
+                _ui.update { it.copy(preview = PreviewState.On, waveVersion = it.waveVersion + 1) }
+                rebuildMixer()
+                mixer.seek(0); _pos.value = 0
+                if (autoPlay) play()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _ui.update { it.copy(previewLoading = false, message = "cannot play the result: ${e.message ?: e.javaClass.simpleName}") }
-                currentUri?.let { u -> preparePlayer(u) {} }
+                closePreview()
+                _ui.update { it.copy(preview = PreviewState.Off, message = "cannot play the result: ${e.message ?: e.javaClass.simpleName}") }
             }
         }
     }
 
-    fun listenOriginal() {
-        if (_ui.value.previewTrack == null && !_ui.value.previewLoading) return
+    fun stopListening() {
         previewJob?.cancel()
-        pause()
-        stopTicker()
-        player.release()
-        _pos.value = 0
-        _ui.update { it.copy(previewTrack = null, previewLoading = false, playing = false) }
-        val uri = currentUri ?: return   // nothing was imported (generator-only): back to empty
-        preparePlayer(uri) {}
+        pausePlayback()
+        closePreview()
+        _ui.update { it.copy(preview = PreviewState.Off, waveVersion = it.waveVersion + 1) }
+        rebuildMixer()
+        mixer.seek(0); _pos.value = 0
+    }
+
+    private fun closePreview() {
+        closeLater(previewSource)
+        previewSource = null
+        previewPyramid = null
     }
 
     /**
-     * Makes the processed result the new raw material, as many times as you like: it is copied to a lasting
-     * file and loaded as the current audio. The previous material and the previous result are discarded;
-     * the file you imported is never touched.
+     * Puts the finished result on a track: the selected one (replacing its audio, so results can be processed again and
+     * again) or, with [newTrack], on a new track. The result file is only read; originals are never touched.
      */
-    fun reintegrate() {
+    fun applyResult(newTrack: Boolean) {
         val done = _ui.value.process as? ProcessState.Done ?: return
+        if (newTrack && _ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { setMessage("a session holds at most ${SessionModel.MAX_TRACKS} tracks"); return }
+        stopLive()
+        if (_ui.value.preview != PreviewState.Off) stopListening()
+        if (newTrack) addTrack()
+        val id = _ui.value.session.selectedTrack ?: return
         viewModelScope.launch {
             try {
-                val copy = withContext(Dispatchers.IO) {
-                    val dir = File(materialDir, System.currentTimeMillis().toString())
-                    dir.mkdirs()
-                    File(dir, done.suggestedName).also { done.file.copyTo(it, overwrite = true) }
+                val file = withContext(Dispatchers.IO) {
+                    val out = trackCache.prepare(id)
+                    FileInputStream(done.file).use { input ->
+                        input.skip(WavFormat.HEADER_SIZE.toLong())
+                        FileOutputStream(out).buffered(1 shl 16).use { input.copyTo(it) }
+                    }
+                    out
                 }
-                importAudio(Uri.fromFile(copy))
-                withContext(Dispatchers.IO) {
-                    materialDir.listFiles()?.filter { it != copy.parentFile }?.forEach { it.deleteRecursively() }
-                }
-                _ui.update { it.copy(message = "reintegrated") }
+                val kind = if (EngineCatalogCaps.generates(done.engine)) SourceKind.GENERATED else SourceKind.PROCESSED
+                commitTrackAudio(id, kind, done.suggestedName, done.suggestedName.removeSuffix(".wav").take(28), file, done.sampleRate, done.channels, done.frames, done.engine)
+                _ui.update { it.copy(process = ProcessState.Idle, message = "applied to track $id") }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _ui.update { it.copy(message = "reintegrate failed: ${e.message ?: e.javaClass.simpleName}") }
+                setMessage("could not apply the result: ${e.message ?: e.javaClass.simpleName}")
             }
         }
     }
@@ -306,8 +544,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     fun setPage(i: Int) = _ui.update { it.copy(page = i, sub = 0) }
     fun setSub(i: Int) = _ui.update { it.copy(sub = i) }
 
-    private fun idleIfFinished(p: ProcessState): ProcessState =
-        if (p is ProcessState.Done || p is ProcessState.Failed) ProcessState.Idle else p
+    private fun idleIfFinished(p: ProcessState): ProcessState = if (p is ProcessState.Failed) ProcessState.Idle else p
 
     fun setStretch(v: Double) = _ui.update { it.copy(stretch = v, process = idleIfFinished(it.process)) }
     fun setWindow(v: Double) = _ui.update { it.copy(windowSeconds = v, process = idleIfFinished(it.process)) }
@@ -328,21 +565,9 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         live?.setParams(_ui.value.safo)
     }
 
-    fun heis(f: (HeisenbergParams) -> HeisenbergParams) =
-        _ui.update { it.copy(heis = f(it.heis), process = idleIfFinished(it.process)) }
-
-    fun gug(f: (GuglielmoParams) -> GuglielmoParams) =
-        _ui.update { it.copy(gug = f(it.gug), process = idleIfFinished(it.process)) }
-
-    fun wag(f: (WagnerParams) -> WagnerParams) =
-        _ui.update { it.copy(wag = f(it.wag), process = idleIfFinished(it.process)) }
-
-    /** Light / dark theme (white and black swap); remembered between launches. */
-    fun toggleLight() {
-        Palette.light = !Palette.light
-        getApplication<Application>().getSharedPreferences("kadavra", android.content.Context.MODE_PRIVATE)
-            .edit().putBoolean("light", Palette.light).apply()
-    }
+    fun heis(f: (HeisenbergParams) -> HeisenbergParams) = _ui.update { it.copy(heis = f(it.heis), process = idleIfFinished(it.process)) }
+    fun wag(f: (WagnerParams) -> WagnerParams) = _ui.update { it.copy(wag = f(it.wag), process = idleIfFinished(it.process)) }
+    fun gug(f: (GuglielmoParams) -> GuglielmoParams) = _ui.update { it.copy(gug = f(it.gug), process = idleIfFinished(it.process)) }
 
     fun setLiveFreeze(on: Boolean) {
         _ui.update { it.copy(liveFrozen = on) }
@@ -359,88 +584,175 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
             stage = "mouton",
             check = { fr, ch, sr, free -> PaulstretchPlanner.plan(params, fr, ch, sr, free) },
             produce = { src, sink, prog, canc -> PaulstretchEngine(params).run(src, sink, prog, canc) },
-            preview = preview,
-            truncateInputSeconds = PREVIEW_IN_MOUTON_S,
+            preview = preview, truncateInputSeconds = PREVIEW_IN_MOUTON_S, engine = "mouton",
         )
     }
 
     fun startMose(preview: Boolean = false) {
         val eq = EqParams.default.withGains(_ui.value.eqGains)
-        if (eq.isFlat) {
-            _ui.update { it.copy(message = "mose: all bands flat") }
-            return
-        }
+        if (eq.isFlat) { setMessage("mose: all bands flat"); return }
         startOffline(
             tag = "mose" + if (preview) "_preview" else "",
             stage = "mose",
             check = { fr, ch, sr, free -> PaulstretchPlanner.plan(PaulstretchParams(stretch = 1.0), fr, ch, sr, free) },
             produce = { src, sink, prog, canc -> EqEngine(eq).run(src, sink, prog, canc) },
-            note = { sr ->
-                val sk = EqEngine.skipped(eq, sr).size
-                if (sk == 0) "" else " $sk band(s) above 0.45 x rate skipped"
-            },
-            preview = preview,
-            truncateInputSeconds = PREVIEW_IN_MOSE_S,
+            note = { sr -> val sk = EqEngine.skipped(eq, sr).size; if (sk == 0) "" else " $sk band(s) above 0.45 x rate skipped" },
+            preview = preview, truncateInputSeconds = PREVIEW_IN_MOSE_S, engine = "mose",
         )
     }
 
     fun startHeisenberg(preview: Boolean = false) {
         val hp = _ui.value.heis
-        if (hp.isNoOp) {
-            _ui.update { it.copy(message = "heisenberg: mix 0 and shape off, nothing to do") }
-            return
-        }
+        if (hp.isNoOp) { setMessage("heisenberg: mix 0 and shape off, nothing to do"); return }
         startOffline(
             tag = "heisenberg" + if (preview) "_preview" else "",
             stage = "heisenberg",
-            check = { fr, ch, sr, free -> OfflinePlanner.plan(fr, fr + hp.tailFrames(sr), 2, sr, free) },
+            check = { fr, _, sr, free -> OfflinePlanner.plan(fr, fr + hp.tailFrames(sr), 2, sr, free) },
             produce = { src, sink, prog, canc -> HeisenbergEngine(hp).run(src, sink, prog, canc) },
-            outChannels = 2,
-            preview = preview,
-            truncateInputSeconds = PREVIEW_IN_MOSE_S,
+            outChannels = 2, preview = preview, truncateInputSeconds = PREVIEW_IN_MOSE_S, engine = "heisenberg",
         )
     }
 
     fun startWagner(preview: Boolean = false) {
         val wp = _ui.value.wag
-        if (wp.isNoOp) {
-            _ui.update { it.copy(message = "wagner: mix 0, nothing to do") }
-            return
-        }
+        if (wp.isNoOp) { setMessage("wagner: mix 0, nothing to do"); return }
         startOffline(
             tag = "wagner" + if (preview) "_preview" else "",
             stage = "wagner",
-            check = { fr, ch, sr, free -> OfflinePlanner.plan(fr, fr + wp.tailFrames(sr), 2, sr, free) },
+            check = { fr, _, sr, free -> OfflinePlanner.plan(fr, fr + wp.tailFrames(sr), 2, sr, free) },
             produce = { src, sink, prog, canc -> WagnerEngine(wp).run(src, sink, prog, canc) },
-            outChannels = 2,
-            preview = preview,
-            truncateInputSeconds = PREVIEW_IN_MOSE_S,
+            outChannels = 2, preview = preview, truncateInputSeconds = PREVIEW_IN_MOSE_S, engine = "wagner",
         )
     }
 
-    /** Guglielmo needs no input audio: it generates the sound, which can then be reintegrated and processed. */
+    fun startSafo(preview: Boolean = false) {
+        val full = _ui.value.safo
+        val sp = if (preview) full.copy(durationSeconds = minOf(full.durationSeconds, PREVIEW_OUT_S)) else full
+        startOffline(
+            tag = "safo" + if (preview) "_preview" else "",
+            stage = "safo",
+            check = { fr, _, sr, free -> OfflinePlanner.plan(fr, sp.outputFrames(sr), 2, sr, free) },
+            produce = { src, sink, prog, canc -> SafoEngine(sp).run(src, sink, prog, canc) },
+            useSlices = false, outChannels = 2, preview = preview, engine = "safo",
+        )
+    }
+
+    /** Guglielmo needs no input audio: it generates sound for the selected track (which may be empty). */
     fun startGuglielmo(preview: Boolean = false) {
         val full = _ui.value.gug
         val gp = if (preview) full.copy(durationSeconds = minOf(full.durationSeconds, PREVIEW_OUT_S)) else full
         startGenerative(
-            tag = "guglielmo" + if (preview) "_preview" else "",
-            stage = "guglielmo",
+            tag = "guglielmo" + if (preview) "_preview" else "", stage = "guglielmo", sampleRate = GuglielmoEngine.SAMPLE_RATE,
             check = { free -> OfflinePlanner.plan(1, gp.outputFrames(), 2, GuglielmoEngine.SAMPLE_RATE, free) },
             produce = { sink, prog, canc -> GuglielmoEngine(gp).generate(sink, prog, canc) },
-            sampleRate = GuglielmoEngine.SAMPLE_RATE,
-            preview = preview,
+            preview = preview, engine = "guglielmo",
         )
+    }
+
+    private fun startOffline(
+        tag: String, stage: String,
+        check: (frames: Long, channels: Int, sampleRate: Int, freeBytes: Long) -> Unit,
+        produce: (PcmSource, SampleSink, (Float) -> Unit, () -> Boolean) -> Long,
+        note: (sampleRate: Int) -> String = { "" },
+        useSlices: Boolean = true, outChannels: Int? = null, preview: Boolean = false,
+        truncateInputSeconds: Double? = null, engine: String,
+    ) {
+        val s = _ui.value
+        val track = selectedTrack()
+        if (track == null || !track.hasAudio) { setMessage("this engine needs audio on the selected track"); return }
+        if (s.process is ProcessState.Running || s.export is ExportState.Running) return
+        if (s.preview != PreviewState.Off) stopListening()
+        val slices: SliceParams? = if (useSlices && s.slicesEnabled) SliceParams(factor = s.sliceFactor, sizeVariation = s.sliceVariation, seed = s.seed) else null
+        val baseName = track.name
+        val started = SystemClock.elapsedRealtime()
+        var lastP = -1f
+        fun report(st: String, p: Float) {
+            if (p - lastP >= 0.005f || p >= 1f) {
+                lastP = p
+                _ui.update { if (it.process is ProcessState.Running) it.copy(process = ProcessState.Running(st, p, started)) else it }
+            }
+        }
+        _ui.update { it.copy(process = ProcessState.Running("preparing", 0f, started), message = null) }
+        procJob = viewModelScope.launch {
+            try {
+                val done = runOffline(track, slices, baseName, tag, stage, check, produce, note, outChannels,
+                    if (preview) truncateInputSeconds else null, engine, ::report)
+                _ui.update { it.copy(process = done) }
+                if (preview) listenResult(autoPlay = true)
+            } catch (e: CancellationException) {
+                _ui.update { it.copy(process = ProcessState.Idle, message = "processing cancelled") }
+                throw e
+            } catch (e: Throwable) {
+                failProcess(e)
+            }
+        }
+    }
+
+    private fun failProcess(e: Throwable) {
+        when (e) {
+            is ProcessingCancelled -> _ui.update { it.copy(process = ProcessState.Idle, message = "processing cancelled") }
+            is InvalidParamException -> _ui.update { it.copy(process = ProcessState.Failed(e.message ?: "invalid parameters")) }
+            is LimitException -> _ui.update { it.copy(process = ProcessState.Failed(e.message ?: "limit exceeded")) }
+            is DecodeException -> _ui.update { it.copy(process = ProcessState.Failed(e.message ?: "decode failed")) }
+            else -> _ui.update { it.copy(process = ProcessState.Failed("processing failed: ${e.message ?: e.javaClass.simpleName} (check free space)")) }
+        }
+    }
+
+    fun cancelProcessing() {
+        if (_ui.value.process !is ProcessState.Running) return
+        procJob?.cancel()
+        _ui.update { it.copy(process = ProcessState.Idle, message = "cancelling") }
+    }
+
+    private suspend fun runOffline(
+        track: TrackModel, slices: SliceParams?, baseName: String, tag: String, stage: String,
+        check: (Long, Int, Int, Long) -> Unit,
+        produce: (PcmSource, SampleSink, (Float) -> Unit, () -> Boolean) -> Long,
+        note: (Int) -> String, outChannels: Int?, truncateSeconds: Double?, engine: String,
+        report: (String, Float) -> Unit,
+    ): ProcessState.Done = withContext(Dispatchers.IO) {
+        val job = this.coroutineContext[Job]!!
+        val cancelled = { !job.isActive }
+        val work = workDir
+        work.deleteRecursively()
+        work.mkdirs()
+        val out = File(work, "output.wav")
+        var ok = false
+        try {
+            check(track.frames, track.channels, track.sampleRate, work.usableSpace)
+            val r = RawPcmFileSource(File(track.cacheFile!!), track.sampleRate, track.channels).use { raw ->
+                val base: PcmSource = if (truncateSeconds != null) TruncatedPcmSource(raw, (truncateSeconds * raw.sampleRate).toLong()) else raw
+                slices?.validate()
+                val src: PcmSource = if (slices != null) SlicedPcmSource(base, Slicer.plan(base.frames, base.sampleRate, slices)) else base
+                OfflineRenderer.render(outChannels ?: track.channels, track.sampleRate, out, work, { p ->
+                    report(if (p < 0.85f) stage else "writing", p)
+                }, cancelled) { sink, prog -> produce(src, sink, prog, cancelled) }
+            }
+            ok = true
+            ProcessState.Done(out, summaryOf(r.outputFrames, r.sampleRate, r.channels, r.peak, r.gain, (if (truncateSeconds != null) " preview" else "") +
+                (if (slices != null) " ${minOf(slices.factor.toLong(), track.frames)} slices" else "") + note(r.sampleRate)),
+                "${baseName}_$tag.wav", r.sampleRate, r.channels, r.outputFrames, engine)
+        } finally {
+            if (!ok) out.delete()
+        }
+    }
+
+    private fun summaryOf(frames: Long, rate: Int, ch: Int, peak: Float, gain: Float, extra: String): String {
+        val secs = frames.toDouble() / rate
+        val outPeak = minOf(peak, PaulstretchRenderer.PEAK_CEILING)
+        val gainNote = if (gain < 1f) " (lowered from ${dbfsText(peak)} dB)" else ""
+        return "${formatClock((secs * 1000).toLong())} ${rate}Hz ${ch}ch peak ${dbfsText(outPeak)}dB$extra$gainNote"
     }
 
     private fun startGenerative(
         tag: String, stage: String, sampleRate: Int,
         check: (freeBytes: Long) -> Unit,
         produce: (SampleSink, (Float) -> Unit, () -> Boolean) -> Long,
-        preview: Boolean,
+        preview: Boolean, engine: String,
     ) {
         val s = _ui.value
-        if (s.process is ProcessState.Running || s.process is ProcessState.Exporting) return
-        if (s.previewTrack != null || s.previewLoading) listenOriginal()
+        if (s.process is ProcessState.Running || s.export is ExportState.Running) return
+        if (s.preview != PreviewState.Off) stopListening()
         val started = SystemClock.elapsedRealtime()
         var lastP = -1f
         fun report(st: String, p: Float) {
@@ -462,16 +774,10 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
                     var ok = false
                     try {
                         check(work.usableSpace)
-                        val r = OfflineRenderer.render(2, sampleRate, out, work, { p ->
-                            report(if (p < 0.85f) stage else "writing", p)
-                        }, cancelled) { sink, prog -> produce(sink, prog, cancelled) }
-                        val secs = r.outputFrames.toDouble() / r.sampleRate
-                        val outPeak = minOf(r.peak, PaulstretchRenderer.PEAK_CEILING)
-                        val gainNote = if (r.gain < 1f) " (lowered from ${dbfsText(r.peak)} dB)" else ""
-                        val summary = "${formatClock((secs * 1000).toLong())} ${r.sampleRate}Hz ${r.channels}ch peak ${dbfsText(outPeak)}dB" +
-                            (if (preview) " preview" else "") + gainNote
+                        val r = OfflineRenderer.render(2, sampleRate, out, work, { p -> report(if (p < 0.85f) stage else "writing", p) }, cancelled) { sink, prog -> produce(sink, prog, cancelled) }
                         ok = true
-                        ProcessState.Done(out, summary, "$tag.wav")
+                        ProcessState.Done(out, summaryOf(r.outputFrames, r.sampleRate, r.channels, r.peak, r.gain, if (preview) " preview" else ""),
+                            "$tag.wav", r.sampleRate, r.channels, r.outputFrames, engine)
                     } finally {
                         if (!ok) out.delete()
                     }
@@ -481,172 +787,34 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 _ui.update { it.copy(process = ProcessState.Idle, message = "processing cancelled") }
                 throw e
-            } catch (e: ProcessingCancelled) {
-                _ui.update { it.copy(process = ProcessState.Idle, message = "processing cancelled") }
-            } catch (e: InvalidParamException) {
-                _ui.update { it.copy(process = ProcessState.Failed(e.message ?: "invalid parameters")) }
-            } catch (e: LimitException) {
-                _ui.update { it.copy(process = ProcessState.Failed(e.message ?: "limit exceeded")) }
-            } catch (e: Exception) {
-                _ui.update { it.copy(process = ProcessState.Failed("processing failed: ${e.message ?: e.javaClass.simpleName} (check free space)")) }
+            } catch (e: Throwable) {
+                failProcess(e)
             }
-        }
-    }
-
-    fun startSafo(preview: Boolean = false) {
-        val full = _ui.value.safo
-        val sp = if (preview) full.copy(durationSeconds = minOf(full.durationSeconds, PREVIEW_OUT_S)) else full
-        startOffline(
-            tag = "safo" + if (preview) "_preview" else "",
-            stage = "safo",
-            check = { fr, ch, sr, free -> OfflinePlanner.plan(fr, sp.outputFrames(sr), 2, sr, free) },
-            produce = { src, sink, prog, canc -> SafoEngine(sp).run(src, sink, prog, canc) },
-            useSlices = false,
-            outChannels = 2,
-            preview = preview,
-        )
-    }
-
-    private fun startOffline(
-        tag: String,
-        stage: String,
-        check: (frames: Long, channels: Int, sampleRate: Int, freeBytes: Long) -> Unit,
-        produce: (PcmSource, SampleSink, (Float) -> Unit, () -> Boolean) -> Long,
-        note: (sampleRate: Int) -> String = { "" },
-        useSlices: Boolean = true,
-        outChannels: Int? = null,
-        preview: Boolean = false,
-        truncateInputSeconds: Double? = null,
-    ) {
-        val s = _ui.value
-        val ready = s.load as? LoadState.Ready ?: return
-        val uri = currentUri ?: return
-        if (s.process is ProcessState.Running || s.process is ProcessState.Exporting) return
-        val slices: SliceParams? = if (useSlices && s.slicesEnabled) SliceParams(factor = s.sliceFactor, sizeVariation = s.sliceVariation, seed = s.seed) else null
-        if (s.previewTrack != null || s.previewLoading) listenOriginal()
-        val baseName = ready.track.name.substringBeforeLast('.', ready.track.name)
-        val started = SystemClock.elapsedRealtime()
-        var lastP = -1f
-        fun report(st: String, p: Float) {
-            if (p - lastP >= 0.005f || p >= 1f) {
-                lastP = p
-                _ui.update { if (it.process is ProcessState.Running) it.copy(process = ProcessState.Running(st, p, started)) else it }
-            }
-        }
-        _ui.update { it.copy(process = ProcessState.Running("preparing", 0f, started), message = null) }
-        procJob = viewModelScope.launch {
-            try {
-                val done = runOffline(uri, slices, baseName, tag, stage, check, produce, note, outChannels, if (preview) truncateInputSeconds else null, ::report)
-                _ui.update { it.copy(process = done) }
-                if (preview) listenResult(autoPlay = true)
-            } catch (e: CancellationException) {
-                _ui.update { it.copy(process = ProcessState.Idle, message = "processing cancelled") }
-                throw e
-            } catch (e: ProcessingCancelled) {
-                _ui.update { it.copy(process = ProcessState.Idle, message = "processing cancelled") }
-            } catch (e: InvalidParamException) {
-                _ui.update { it.copy(process = ProcessState.Failed(e.message ?: "invalid parameters")) }
-            } catch (e: LimitException) {
-                _ui.update { it.copy(process = ProcessState.Failed(e.message ?: "limit exceeded")) }
-            } catch (e: DecodeException) {
-                _ui.update { it.copy(process = ProcessState.Failed(e.message ?: "decode failed")) }
-            } catch (e: Exception) {
-                _ui.update { it.copy(process = ProcessState.Failed("processing failed: ${e.message ?: e.javaClass.simpleName} (check free space)")) }
-            }
-        }
-    }
-
-    fun cancelProcessing() {
-        if (_ui.value.process !is ProcessState.Running) return
-        procJob?.cancel()
-        _ui.update { it.copy(process = ProcessState.Idle, message = "cancelling") }
-    }
-
-    private suspend fun runOffline(
-        uri: Uri, slices: SliceParams?, baseName: String, tag: String, stage: String,
-        check: (Long, Int, Int, Long) -> Unit,
-        produce: (PcmSource, SampleSink, (Float) -> Unit, () -> Boolean) -> Long,
-        note: (Int) -> String,
-        outChannels: Int?,
-        truncateSeconds: Double?,
-        report: (String, Float) -> Unit,
-    ): ProcessState.Done = withContext(Dispatchers.IO) {
-        val job = this.coroutineContext[Job]!!
-        val cancelled = { !job.isActive }
-        val work = workDir
-        work.deleteRecursively()
-        work.mkdirs()
-        val pcm = File(work, "input.pcm")
-        val out = File(work, "output.wav")
-        var ok = false
-        try {
-            val wf = FileOutputStream(pcm).buffered(1 shl 16).use { sink ->
-                WaveformDecoder.decode(getApplication(), uri, pcmSink = sink) { p -> report("decoding", p * 0.2f) }
-            }
-            if (wf.frames <= 0L) throw InvalidParamException("the decoded audio is empty")
-            check(wf.frames, wf.channels, wf.sampleRate, work.usableSpace)
-            val r = RawPcmFileSource(pcm, wf.sampleRate, wf.channels).use { raw ->
-                val base: PcmSource = if (truncateSeconds != null) TruncatedPcmSource(raw, (truncateSeconds * raw.sampleRate).toLong()) else raw
-                slices?.validate()
-                val src: PcmSource = if (slices != null) SlicedPcmSource(base, Slicer.plan(base.frames, base.sampleRate, slices)) else base
-                OfflineRenderer.render(outChannels ?: wf.channels, wf.sampleRate, out, work, { p ->
-                    report(if (p < 0.85f) stage else "writing", 0.2f + 0.8f * p)
-                }, cancelled) { sink, prog -> produce(src, sink, prog, cancelled) }
-            }
-            val secs = r.outputFrames.toDouble() / r.sampleRate
-            val outPeak = minOf(r.peak, PaulstretchRenderer.PEAK_CEILING)
-            val previewNote = if (truncateSeconds != null) " preview" else ""
-            val sliceNote = if (slices != null) " ${minOf(slices.factor.toLong(), wf.frames)} slices" else ""
-            val gainNote = if (r.gain < 1f) " (lowered from ${dbfsText(r.peak)} dB)" else ""
-            val summary = "${formatClock((secs * 1000).toLong())} ${r.sampleRate}Hz ${r.channels}ch peak ${dbfsText(outPeak)}dB" +
-                previewNote + sliceNote + note(r.sampleRate) + gainNote
-            ok = true
-            ProcessState.Done(out, summary, "${baseName}_$tag.wav")
-        } finally {
-            pcm.delete()
-            if (!ok) out.delete()
         }
     }
 
     // ---------------------------------------------------------------- Safo live
 
-    fun toggleLive() {
-        if (_ui.value.live == LiveState.Off) startLive() else stopLive()
-    }
+    fun toggleLive() { if (_ui.value.live == LiveState.Off) startLive() else stopLive() }
 
     private fun startLive() {
-        val s = _ui.value
-        val ready = s.load as? LoadState.Ready ?: return
-        val uri = currentUri ?: return
-        if (s.live != LiveState.Off) return
-        pause()
+        val t = selectedTrack()
+        if (t == null || !t.hasAudio) { setMessage("live Safo needs audio on the selected track"); return }
+        pausePlayback()
+        if (_ui.value.preview != PreviewState.Off) stopListening()
         _ui.update { it.copy(live = LiveState.Preparing(0f), message = null) }
         liveJob = viewModelScope.launch {
             try {
-                val key = uri.toString()
-                if (liveKey != key || liveFile?.exists() != true) {
-                    withContext(Dispatchers.IO) {
-                        val dir = liveDir
-                        dir.deleteRecursively(); dir.mkdirs()
-                        val f = File(dir, "live.pcm")
-                        val wf = FileOutputStream(f).buffered(1 shl 16).use { sink ->
-                            WaveformDecoder.decode(getApplication(), uri, pcmSink = sink) { p ->
-                                _ui.update { u -> if (u.live is LiveState.Preparing) u.copy(live = LiveState.Preparing(p)) else u }
-                            }
-                        }
-                        if (wf.channels !in 1..2) throw LimitException("only mono or stereo audio is supported")
-                        liveFile = f; liveRate = wf.sampleRate; liveCh = wf.channels; liveKey = key
-                    }
-                }
-                val src = RawPcmFileSource(liveFile!!, liveRate, liveCh)
+                val src = RawPcmFileSource(File(t.cacheFile!!), t.sampleRate, t.channels)
                 liveSrc = src
-                val l = SafoLive(src, _ui.value.safo, ready.track.waveform.peaks) { msg ->
-                    viewModelScope.launch { stopLive(); _ui.update { it.copy(message = "live error: $msg") } }
+                val l = SafoLive(src, _ui.value.safo, waveforms[t.id]?.peaks) { msg ->
+                    viewModelScope.launch { stopLive(); setMessage("live error: $msg") }
                 }
                 l.frozen = _ui.value.liveFrozen
                 live = l
                 l.start()
                 _ui.update { it.copy(live = LiveState.On) }
+                ensureTicker()
                 liveTick = viewModelScope.launch {
                     while (isActive) {
                         live?.let { _liveStats.value = LiveStats(it.load, it.peakL, it.peakR, it.readFraction) }
@@ -657,7 +825,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
                 throw e
             } catch (e: Exception) {
                 stopLive()
-                _ui.update { it.copy(message = "live: ${e.message ?: e.javaClass.simpleName}") }
+                setMessage("live: ${e.message ?: e.javaClass.simpleName}")
             }
         }
     }
@@ -672,42 +840,84 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         if (_ui.value.live != LiveState.Off) _ui.update { it.copy(live = LiveState.Off) }
     }
 
-    // ---------------------------------------------------------------- export
+    // ---------------------------------------------------------------- export (WAV only: Android has no MP3 encoder)
 
-    fun exportTo(uri: Uri) {
-        val st = _ui.value.process as? ProcessState.Done ?: return
+    private fun runExport(label: String, uri: Uri, suffix: String, write: suspend (OutputStream, (Float) -> Unit) -> Unit) {
+        if (_ui.value.export is ExportState.Running) return
         exportJob?.cancel()
-        _ui.update { it.copy(process = ProcessState.Exporting(0f, st)) }
+        _ui.update { it.copy(export = ExportState.Running(label, 0f), message = null) }
         exportJob = viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    val total = st.file.length().coerceAtLeast(1L)
-                    val os = getApplication<Application>().contentResolver.openOutputStream(uri, "w")
-                        ?: throw IOException("cannot open the chosen destination")
-                    os.use { dst ->
-                        FileInputStream(st.file).use { src ->
-                            val buf = ByteArray(1 shl 16)
-                            var copied = 0L
-                            while (true) {
-                                ensureActive()
-                                val n = src.read(buf)
-                                if (n < 0) break
-                                dst.write(buf, 0, n)
-                                copied += n
-                                _ui.update { s -> if (s.process is ProcessState.Exporting) s.copy(process = ProcessState.Exporting(copied.toFloat() / total, st)) else s }
-                            }
-                            dst.flush()
-                        }
-                    }
+                    val os = getApplication<Application>().contentResolver.openOutputStream(uri, "w") ?: throw IOException("cannot open the chosen destination")
+                    os.buffered(1 shl 16).use { dst -> write(dst) { p -> _ui.update { s -> if (s.export is ExportState.Running) s.copy(export = ExportState.Running(label, p)) else s } } }
                 }
-                _ui.update { it.copy(process = st, message = "exported") }
+                _ui.update { it.copy(export = ExportState.Idle, message = "exported $suffix") }
             } catch (e: CancellationException) {
                 discardPartial(uri)
-                _ui.update { it.copy(process = st, message = "export cancelled") }
+                _ui.update { it.copy(export = ExportState.Idle, message = "export cancelled") }
                 throw e
             } catch (e: Exception) {
                 discardPartial(uri)
-                _ui.update { it.copy(process = st, message = "export failed: ${e.message ?: e.javaClass.simpleName}") }
+                _ui.update { it.copy(export = ExportState.Idle, message = "export failed: ${e.message ?: e.javaClass.simpleName}") }
+            }
+        }
+    }
+
+    /** The finished render, exactly as rendered (WAV). */
+    fun exportResultTo(uri: Uri) {
+        val done = _ui.value.process as? ProcessState.Done ?: return
+        runExport("result", uri, "result") { dst, progress -> copyStream(FileInputStream(done.file), done.file.length(), dst, progress, 0f, 1f) }
+    }
+
+    /** The selected track's audio as a 16-bit WAV at the track's own rate. */
+    fun exportTrackTo(uri: Uri) {
+        val t = selectedTrack()?.takeIf { it.hasAudio } ?: run { setMessage("the selected track has no audio"); return }
+        runExport("track ${t.id}", uri, "track ${t.id}") { dst, progress ->
+            dst.write(WavFormat.pcm16Header(t.sampleRate, t.channels, t.frames))
+            copyStream(FileInputStream(File(t.cacheFile!!)), t.frames * t.channels * 2L, dst, progress, 0f, 1f)
+        }
+    }
+
+    /** The whole session mixed down through the mixer (gains, pans, mutes, solos, offsets, master and limiter). */
+    fun exportMixTo(uri: Uri) {
+        val session = _ui.value.session
+        val total = session.durationFrames
+        if (total <= 0L) { setMessage("nothing to export"); return }
+        runExport("mix", uri, "mix") { dst, progress ->
+            val dir = exportDir
+            dir.deleteRecursively(); dir.mkdirs()
+            val tmp = File(dir, "mix.wav")
+            val opened = ArrayList<RawPcmFileSource>()
+            try {
+                val tracks = session.tracks.filter { it.hasAudio }.map { t ->
+                    val src = RawPcmFileSource(File(t.cacheFile!!), t.sampleRate, t.channels).also { opened.add(it) }
+                    MixTrack(t.id, src, t.gain, t.pan, t.mute, t.solo, t.offsetFrames)
+                }
+                val state = MixerState(tracks, session.masterGain, false, 0, 0)
+                val job = currentCoroutineContext()[Job]!!
+                OfflineRenderer.render(2, sessionRate, tmp, dir, { p -> progress(p * 0.7f) }, { !job.isActive }) { sink, prog ->
+                    MixBounce.render(state, sessionRate, total, sink, prog) { !job.isActive }
+                }
+                copyStream(FileInputStream(tmp), tmp.length(), dst, progress, 0.7f, 1f)
+            } finally {
+                opened.forEach { try { it.close() } catch (_: Exception) {} }
+                dir.deleteRecursively()
+            }
+        }
+    }
+
+    private suspend fun copyStream(input: FileInputStream, bytes: Long, dst: OutputStream, progress: (Float) -> Unit, from: Float, to: Float) {
+        input.use { src ->
+            val buf = ByteArray(1 shl 16)
+            var copied = 0L
+            while (copied < bytes) {
+                currentCoroutineContext().ensureActive()
+                val n = src.read(buf, 0, minOf(buf.size.toLong(), bytes - copied).toInt())
+                if (n < 0) break
+                dst.write(buf, 0, n)
+                copied += n
+                progress(from + (to - from) * copied.toFloat() / max(1L, bytes))
             }
         }
     }
@@ -721,28 +931,6 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------------------------------------------------------- internals
 
-    private fun deleteTemporaryFiles() {
-        try { workDir.deleteRecursively(); materialDir.deleteRecursively(); liveDir.deleteRecursively() } catch (_: Exception) {}
-    }
-
-    private fun fail(msg: String) {
-        stopTicker()
-        player.release()
-        _ui.update { it.copy(load = LoadState.Error(msg), playing = false) }
-    }
-
-    private fun startTicker() {
-        stopTicker()
-        tickJob = viewModelScope.launch {
-            while (isActive) {
-                _pos.value = player.positionMs()
-                delay(50)
-            }
-        }
-    }
-
-    private fun stopTicker() { tickJob?.cancel(); tickJob = null }
-
     private fun queryName(uri: Uri): String {
         val q: String? = try {
             getApplication<Application>().contentResolver
@@ -753,11 +941,13 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
-        stopTicker()
-        loadJob?.cancel(); procJob?.cancel(); exportJob?.cancel(); previewJob?.cancel(); liveJob?.cancel()
+        loadJob?.cancel(); procJob?.cancel(); exportJob?.cancel(); previewJob?.cancel(); liveJob?.cancel(); tickJob?.cancel()
         stopLive()
-        player.release()
-        deleteTemporaryFiles()
+        player.stop()
+        closePreview()
+        sources.values.forEach { try { it.close() } catch (_: Exception) {} }
+        sources.clear()
+        try { trackCache.clear(); workDir.deleteRecursively(); exportDir.deleteRecursively() } catch (_: Exception) {}
     }
 
     private companion object {
@@ -765,4 +955,9 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         const val PREVIEW_IN_MOUTON_S = 4.0
         const val PREVIEW_IN_MOSE_S = 10.0
     }
+}
+
+/** Which engines generate sound by themselves (answers come from the engine capability table). */
+private object EngineCatalogCaps {
+    fun generates(engineId: String): Boolean = com.kadrava.audio.session.EngineCaps.find(engineId)?.canGenerate == true
 }

@@ -1,34 +1,41 @@
-# Kadavra (v0.11.0)
+# Kadavra (v0.12.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
-- **v0.10.1 and earlier: built green on GitHub Actions** and tried on the device (0.8.x).
-- **v0.11.0 = Stage A of the v1.0.0 plan.** Not v1.0.0. It adds the session model, engine capability table, the central
-  mixer, a single-thread player and the track cache (all pure code with unit tests), and fixes a real bug: results of
-  generators such as Guglielmo could not be played when no audio had been imported. None of the new session code is
-  connected to the screen yet; the screen is still the single-audio terminal UI. **Not built yet.**
-- See `docs/AUDIT.md` (what the code really does) and `docs/ARCHITECTURE.md` (stages B-E, what is tested, what needs a device).
-- Not verified: sound quality of Safo/Mose/Heisenberg/Wagner/Guglielmo by ear, live-player glitches and LOAD on the A55,
-  `MixPlayer` on hardware.
+- **v0.10.1 and earlier built green on GitHub Actions**; 0.8.x was tried on the device. **0.11.0 and 0.12.0 have not been built.**
+- **v0.12.0 = Stage B of the v1.0.0 plan, not v1.0.0.** The screen is now a graphical workstation on a session of up to
+  7 tracks: tracks with real waveforms on a shared timeline, a central mixer with meters, one transport, engine panels
+  restyled, import/process/preview/apply/eject per track, export of a track, of the mix and of a result.
+- **Done in code (unverified until the build is green and a device run):** session model, central `Mixer` + `MixPlayer`,
+  peak pyramid and timeline math (tested), per-track processing from the track's PCM cache, result preview through the
+  mixer, apply to track / new track, Guglielmo as a generator on an empty track, offline master bounce.
+- **Not done yet (Stages C-E):** live recording with `AudioRecord`, Safo as a track voice inside the mixer (live Safo still
+  plays on its own output and pauses the session), standalone slicer and two-source merge, export ranges, Velazquez,
+  sessions surviving process death, per-track zoom/selection polish, tests that need a device. See `docs/ARCHITECTURE.md`.
+- Removed on purpose: the light theme and every terminal-style widget (the new look is dark-only).
+- Not verified: how the layout fits the Galaxy A55 (the engine panel scrolls inside itself if it is tight), the cost of the
+  background grid on a real device, `MixPlayer` latency and glitches, sound quality of the engines by ear.
 
-## Interface rules
-- Single static screen (no scrolling), pure black, DejaVu Sans Mono (third_party/DejaVu-LICENSE.txt), all text in English.
-- Layout, top to bottom: logo + `K a d a v r a 𝆯` + version · engine selector `[<] Name n/N [>]` · the module
-  (pages and sub-pages with `[<]` `[>]`, controls in a 3-column grid, never extending downwards) ·
-  `[Process] [Preview] [Live]` · one status line · `$ [Import] [Eject]` · `= [name]` / `= [Empty]` ·
-  `[Listen] [Reintegrate]` · `[Play] [Pause] [Rewind]` · 16-dash seek bar + typeable time ·
-  fixed bottom bar `.:[Export].:` (nothing below it).
-- Colours: everything white except the logo, the 7 title letters and the buttons/sliders (red). Touching a button or
-  slider only **flashes** it (about a quarter of a second, then it fades back to red). The engine name has its rainbow
-  colour and glows while it works.
-- Theme: `[Light]` / `[Dark]` in the header swaps white and black everywhere (white background, black text, black flash);
-  buttons, title letters, engine colours and logo keep their colours; the choice is remembered; status/navigation bar
-  icons follow. Portrait only (screen orientation locked).
-- Sliders: 10 dashes (grid) or 18 (wide); every value is typeable (any number, clamped to the valid range).
-  The Safo loop region uses wide sliders with `m:ss.mmm` times and `[-]` `[+]` nudges of 0.1 s.
-- No explanatory prose anywhere: only controls, readouts and short status/error lines.
+## Interface (v0.12.0)
+- Dark Frutiger-Aero look: blue-black glass panels, soft gloss, restrained accents, tactile buttons, glossy sliders; text in
+  the system sans-serif. Only the logo/title signature keeps DejaVu Sans Mono.
+- Behind everything, a layer of three perspective grids that drift very slowly (about 15 redraws per second, plain Canvas
+  lines, static with "remove animations"). It never touches the audio thread.
+- Top to bottom: header (logo and `K a d a v r a 𝆯`, unchanged, top-left; track count and version at the right) · track bar
+  (7 slots, `+`; Import, Eject, Remove, Export track / mix / result) · timeline panel (seconds on the ruler, amplitude on the
+  left, real waveforms, playhead that follows what is heard, loop band, selected region) · transport (rewind, play/pause,
+  stop, loop, selection to loop) · mixer (per-track meters, mute/solo, gain/pan of the selected track, master) · engine panel
+  (carousel, page tabs that extend sideways, sliders in a 3-column grid, Process / Preview / Live / Cancel, Listen / Apply /
+  New track) · status bar (progress, messages, load).
+- Timeline gestures: one finger pans, two fingers zoom, a tap seeks and selects the row, a long press and drag selects a
+  region; buttons for zoom out/in, fit, and vertical zoom. The waveform comes from a peak pyramid (min/max per bucket,
+  128 frames at the finest level); deeper zoom than that is blocky.
+- Every slider value can be typed over. Portrait only.
+- Results: `[Process]`/`[Preview]` render to a temporary WAV; `[Listen]` plays it through the mixer (it replaces the selected
+  track's row while previewed); `[Apply]` puts it on the selected track (replacing its audio, so it can be processed again) and
+  `[New track]` on a new one. A generator such as Guglielmo works on an empty track.
 
 ## Logo
 12 dots. Rotation speed is eased (never cut): slow counter-clockwise while audio is loaded, faster clockwise
