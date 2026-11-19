@@ -1,4 +1,20 @@
 # Changelog
+## Unreleased — Liquid Glass redesign (UI only, no audio change)
+- Restrained Liquid Glass: almost clear surfaces, hairline rim, small specular line, faint cool/warm corner fringe; the flowing
+  iridescent lips, the 12 s reflection clock (33 ms loop) and the sweeping sheen are gone. `Aero.glass()` uses `drawWithCache` to reuse its
+  brushes between draws (they depend only on the size) and takes `lit`/`press` as draw-time lambdas, so a press redraws the
+  surface but recomposes nothing. Quiet keys by default, `prominent` for primary actions.
+- Waveforms, track names, playhead and selection are neutral white/grey (`Aero.Wave`, `TrackName`, `Playhead`, `Selection*`);
+  `Aero.trackColor`/`TrackColors` removed (no remaining user). Meters, loop band, mute/solo, errors and the logo are untouched.
+- Layout: the engine selector moved from the engine panel to the header (navigation first); the status line is no longer a card
+  and carries the version; the "n/7 tracks" label and the "TIMELINE" caption were redundant and removed.
+- Timeline: the playhead and loop band are a separate canvas, so waveforms are no longer redrawn on every playback frame; the
+  waveform pass reuses its Path and buffers instead of allocating them per draw.
+- Reduced motion: new `LocalReducedMotion` makes press, lit, slider, fade, `LevelMeterBar` and `AeroProgress` updates instant.
+- `AeroBackground.kt` remains in the project but is not used by the UI (nothing references it; the entry below that said it was
+  deleted was inaccurate). Removed in this change: `Iridescence.at/cell`, `Spectrum`, `lipPath`.
+- Not built here (no Android SDK / Gradle plugins reachable): compile and tests still to be run.
+
 ## 0.12.0 — v1.0.0 Stage B (workstation)
 - New graphical workstation (neutral liquid glass on pure black): glass panels, tactile buttons, glossy sliders, segmented meters; the old terminal screen, its widgets and the light theme are gone. Logo and title unchanged.
 - Session-based ViewModel: up to 7 tracks, per-track settings kept when switching tracks, import into the selected track, per-track processing from the track's PCM cache (no re-decode), Listen/Apply/New track, Eject, Remove, export of a track / the mix (offline mixer bounce) / the result.
@@ -7,7 +23,7 @@
 - `RawPcmFileSource` can skip a header (plays rendered WAVs directly); `MixBounce`; `Meter` scale.
 - Tests added: peak pyramid, timeline math, mix bounce, WAV-header PCM source, meter scale.
 - Design change 2: clearer glass with flowing iridescent edge lips and sweeping sheen (animated reflections on panels and active buttons), Inter as the interface font (`inter_*.ttf` in `res/font`, licence in `third_party`), engine names white and upper-case.
-- Design change: the perspective-grid background is gone (pure black), and the whole look is now neutral liquid glass (translucent white panels, rim light, specular sheen, no blue) with spring animations on buttons, slider knobs, meters, progress and panel content. `AeroBackground.kt` deleted.
+- Design change: the perspective-grid background is gone (pure black), and the whole look is now neutral liquid glass (translucent white panels, rim light, specular sheen, no blue) with spring animations on buttons, slider knobs, meters, progress and panel content. `AeroBackground.kt` is no longer used (the file itself remains in the project).
 - Fix (found by the first 0.12.0 build): `TruncatedPcmSource` was missing from `dsp/PcmSource.kt` (a script of mine that added `headerBytes` to `RawPcmFileSource` overwrote the rest of the file); restored with its own test file `TruncatedPcmSourceTest`.
 - Not verified in a build or on a device.
 

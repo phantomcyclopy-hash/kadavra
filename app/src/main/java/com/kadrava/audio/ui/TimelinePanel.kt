@@ -6,7 +6,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -36,6 +38,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -85,6 +88,7 @@ fun TimelinePanel(
     val selectTrackS by rememberUpdatedState(onSelectTrack)
     val selectRangeS by rememberUpdatedState(onSelectRange)
     val measurer = rememberTextMeasurer()
+    val scratch = remember { WaveScratch() }
     val density = LocalDensity.current
     val gutterPx = with(density) { 34.dp.toPx() }
     val rulerPx = with(density) { 22.dp.toPx() }
@@ -98,15 +102,14 @@ fun TimelinePanel(
 
     Column(modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            AeroText("TIMELINE", Modifier.weight(1f), size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
-            TimeReadout(position, sessionRate, durationFrames)
+            TimeReadout(position, sessionRate, durationFrames, Modifier.weight(1f))
             AeroButton("Zoom out", { viewport = TimelineMath.zoom(viewport, 0.5, viewport.start + viewport.span / 2, dur, minSpan) }, Modifier.width(36.dp), minHeight = 30.dp) { AeroText("−", weight = FontWeight.Bold, align = androidx.compose.ui.text.style.TextAlign.Center) }
             AeroButton("Zoom in", { viewport = TimelineMath.zoom(viewport, 2.0, viewport.start + viewport.span / 2, dur, minSpan) }, Modifier.width(36.dp), minHeight = 30.dp) { AeroText("+", weight = FontWeight.Bold, align = androidx.compose.ui.text.style.TextAlign.Center) }
             AeroButton("Fit whole session", { viewport = TimelineMath.whole(dur, minSpan) }, Modifier, minHeight = 30.dp) { AeroText("Fit", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Vertical zoom out", { vZoom = max(1f, vZoom / 1.5f) }, Modifier.width(42.dp), minHeight = 30.dp) { AeroText("V−", size = 11.sp, weight = FontWeight.Bold) }
             AeroButton("Vertical zoom in", { vZoom = min(16f, vZoom * 1.5f) }, Modifier.width(42.dp), minHeight = 30.dp) { AeroText("V+", size = 11.sp, weight = FontWeight.Bold) }
         }
-        Canvas(
+        Box(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
@@ -153,30 +156,46 @@ fun TimelinePanel(
                     )
                 }
         ) {
-            drawTimeline(
-                measurer, tracks, selectedId, sessionRate, viewport, vZoom, pyramidOf, waveVersion, position.value,
-                loopOn, loopStart, loopEnd, drag, dragTrack, gutterPx, rulerPx, minRowPx, maxRowPx,
-            )
+            // waveforms, ruler, selections: redrawn only when the view, the tracks or a drag change (never per playback frame)
+            Canvas(Modifier.fillMaxSize()) {
+                drawTimeline(
+                    measurer, scratch, tracks, selectedId, sessionRate, viewport, vZoom, pyramidOf, waveVersion,
+                    drag, dragTrack, gutterPx, rulerPx, minRowPx, maxRowPx,
+                )
+            }
+            // loop band and playhead: the only layer that follows the position
+            Canvas(Modifier.fillMaxSize()) {
+                drawTransportOverlay(viewport, position.value, loopOn, loopStart, loopEnd, gutterPx, rulerPx)
+            }
         }
     }
 }
 
 @Composable
-private fun TimeReadout(position: State<Long>, rate: Int, duration: Long) {
-    AeroText("${formatPrecise(position.value.toDouble() / rate)} / ${formatPrecise(duration.toDouble() / rate)}", size = 11.sp, color = Aero.Text)
+private fun TimeReadout(position: State<Long>, rate: Int, duration: Long, modifier: Modifier = Modifier) {
+    AeroText("${formatPrecise(position.value.toDouble() / rate)} / ${formatPrecise(duration.toDouble() / rate)}", modifier, size = 12.sp, color = Aero.Text, weight = FontWeight.Medium)
 }
 
-private val scratchHolder = ThreadLocal<FloatArray>()
-private fun scratch(n: Int): FloatArray {
-    val cur = scratchHolder.get()
-    if (cur != null && cur.size >= n) return cur
-    return FloatArray(n).also { scratchHolder.set(it) }
+/** Buffers and the Path of the waveform pass, reused on every draw instead of allocated. */
+private class WaveScratch {
+    var buf = FloatArray(0)
+    var mins = FloatArray(0)
+    var maxs = FloatArray(0)
+    val path = Path()
+    fun ensure(cols: Int) {
+        if (buf.size < cols * 2) buf = FloatArray(cols * 2)
+        if (mins.size < cols) { mins = FloatArray(cols); maxs = FloatArray(cols) }
+    }
 }
+
+private val SmallStyle = TextStyle(fontFamily = Aero.sans, fontSize = 9.sp, color = Aero.TextDim)
+private val NameStyle = TextStyle(fontFamily = Aero.sans, fontSize = 10.sp, color = Aero.TrackName, fontWeight = FontWeight.SemiBold)
+private val NameDimStyle = NameStyle.copy(color = Aero.TrackNameDim)
 
 private fun DrawScope.drawTimeline(
-    m: TextMeasurer, tracks: List<TrackModel>, selectedId: Int?, rate: Int, v: Viewport, vZoom: Float,
-    pyramidOf: (Int) -> PeakPyramid?, @Suppress("UNUSED_PARAMETER") version: Int, pos: Long,
-    loopOn: Boolean, loopStart: Long, loopEnd: Long, drag: LongArray?, dragTrack: Int,
+    m: TextMeasurer, scratch: WaveScratch, tracks: List<TrackModel>, selectedId: Int?, rate: Int, v: Viewport, vZoom: Float,
+    pyramidOf: (Int) -> PeakPyramid?, @Suppress("UNUSED_PARAMETER") version: Int,
+    drag: LongArray?, dragTrack: Int,
     gutter: Float, ruler: Float, minRow: Float, maxRow: Float,
 ) {
     val w = size.width - gutter
@@ -184,16 +203,15 @@ private fun DrawScope.drawTimeline(
     if (w <= 1f) return
     val rows = max(1, tracks.size)
     val rowH = ((h - ruler) / rows).coerceIn(minRow, maxRow)
-    val dim = Aero.TextDim
-    val small = androidx.compose.ui.text.TextStyle(fontFamily = Aero.sans, fontSize = 9.sp, color = dim)
+    val small = SmallStyle
     val px = 1.dp.toPx()
 
     // ruler
-    drawRect(Color(0x14FFFFFF), Offset(gutter, 0f), Size(w, ruler))
+    drawRect(Color(0x0DFFFFFF), Offset(gutter, 0f), Size(w, ruler))
     for (t in TimelineMath.ticks(v, rate, w)) {
         val x = gutter + TimelineMath.xOf(v, t.frame, w)
         val len = if (t.major) 9.dp.toPx() else 4.dp.toPx()
-        drawLine(Color(0x99FFFFFF), Offset(x, ruler - len), Offset(x, ruler), px)
+        drawLine(Color(0x66FFFFFF), Offset(x, ruler - len), Offset(x, ruler), px)
         if (t.label != null) drawText(m, t.label, Offset(x + 3.dp.toPx(), 1.dp.toPx()), small)
     }
 
@@ -201,68 +219,84 @@ private fun DrawScope.drawTimeline(
         val top = ruler + i * rowH
         if (top + 4f > h) return@forEachIndexed
         val sel = t.id == selectedId
-        val color = Aero.trackColor(t.id)
-        drawRoundRect(if (sel) Color(0x1FFFFFFF) else Color(0x0DFFFFFF), Offset(gutter, top + 1f), Size(w, rowH - 2f), CornerRadius(6.dp.toPx()))
-        drawRoundRect(if (sel) Aero.Accent.copy(alpha = 0.7f) else Color(0x1AFFFFFF), Offset(gutter, top + 1f), Size(w, rowH - 2f), CornerRadius(6.dp.toPx()), style = Stroke(px))
+        // neutral waveform ink: the selected row at full strength, the others a step quieter
+        val color = if (sel) Aero.Wave.copy(alpha = 0.95f) else Aero.Wave.copy(alpha = 0.58f)
+        drawRoundRect(if (sel) Color(0x14FFFFFF) else Color(0x08FFFFFF), Offset(gutter, top + 1f), Size(w, rowH - 2f), CornerRadius(8.dp.toPx()))
+        if (sel) drawRoundRect(Color(0x47FFFFFF), Offset(gutter, top + 1f), Size(w, rowH - 2f), CornerRadius(8.dp.toPx()), style = Stroke(px))
         val pyr = pyramidOf(t.id)
-        if (pyr != null && t.hasAudio) drawWave(pyr, t, v, rate, vZoom, w, gutter, top, rowH, color)
+        if (pyr != null && t.hasAudio) drawWave(pyr, scratch, t, v, rate, vZoom, w, gutter, top, rowH, color)
         else drawText(m, "empty — import audio or generate a sound", Offset(gutter + 8.dp.toPx(), top + rowH / 2 - 6.dp.toPx()), small)
         if (sel && rowH >= 64.dp.toPx()) {
             for ((amp, label) in TimelineMath.amplitudeTicks) {
                 val y = top + TimelineMath.yOf(amp, rowH, vZoom)
                 if (y in top..(top + rowH)) {
-                    drawLine(Color(0x1FFFFFFF), Offset(gutter, y), Offset(gutter + w, y), px)
+                    drawLine(Color(0x14FFFFFF), Offset(gutter, y), Offset(gutter + w, y), px)
                     drawText(m, label, Offset(2.dp.toPx(), y - 5.dp.toPx()), small)
                 }
             }
         }
-        drawText(m, "${t.id} ${t.name}", Offset(gutter + 6.dp.toPx(), top + 3.dp.toPx()), androidx.compose.ui.text.TextStyle(fontFamily = Aero.sans, fontSize = 10.sp, color = color, fontWeight = FontWeight.SemiBold))
+        drawText(m, "${t.id} ${t.name}", Offset(gutter + 6.dp.toPx(), top + 3.dp.toPx()), if (sel) NameStyle else NameDimStyle)
         if (t.hasSelection) {
             val a = t.offsetFrames + t.selStart * rate / max(1, t.sampleRate)
             val b = t.offsetFrames + t.selEnd * rate / max(1, t.sampleRate)
             val x0 = gutter + TimelineMath.xOf(v, a, w).coerceIn(0f, w)
             val x1 = gutter + TimelineMath.xOf(v, b, w).coerceIn(0f, w)
-            if (x1 > x0) drawRect(Aero.Accent.copy(alpha = 0.25f), Offset(x0, top + 1f), Size(x1 - x0, rowH - 2f))
+            if (x1 > x0) {
+                drawRect(Aero.SelectionFill, Offset(x0, top + 1f), Size(x1 - x0, rowH - 2f))
+                drawLine(Aero.SelectionEdge, Offset(x0, top + 1f), Offset(x0, top + rowH - 1f), px)
+                drawLine(Aero.SelectionEdge, Offset(x1, top + 1f), Offset(x1, top + rowH - 1f), px)
+            }
         }
         if (drag != null && i == dragTrack) {
             val x0 = gutter + TimelineMath.xOf(v, min(drag[0], drag[1]), w).coerceIn(0f, w)
             val x1 = gutter + TimelineMath.xOf(v, max(drag[0], drag[1]), w).coerceIn(0f, w)
-            drawRect(Color(0x55FFFFFF), Offset(x0, top + 1f), Size(max(1f, x1 - x0), rowH - 2f))
+            drawRect(Color(0x3DFFFFFF), Offset(x0, top + 1f), Size(max(1f, x1 - x0), rowH - 2f))
         }
     }
+}
 
+/**
+ * Loop band (functional amber) and playhead. The playhead is a hairline of plain white with a small cap on the ruler; it stays
+ * distinct from the selection (a translucent white block with two edge lines) by being thin, opaque and full height.
+ */
+private fun DrawScope.drawTransportOverlay(v: Viewport, pos: Long, loopOn: Boolean, loopStart: Long, loopEnd: Long, gutter: Float, ruler: Float) {
+    val w = size.width - gutter
+    val h = size.height
+    if (w <= 1f) return
+    val px = 1.dp.toPx()
     if (loopOn && loopEnd > loopStart) {
         val x0 = gutter + TimelineMath.xOf(v, loopStart, w).coerceIn(0f, w)
         val x1 = gutter + TimelineMath.xOf(v, loopEnd, w).coerceIn(0f, w)
-        drawRect(Aero.Warn.copy(alpha = 0.12f), Offset(x0, 0f), Size(max(0f, x1 - x0), h))
-        drawLine(Aero.Warn.copy(alpha = 0.8f), Offset(x0, 0f), Offset(x0, h), px)
-        drawLine(Aero.Warn.copy(alpha = 0.8f), Offset(x1, 0f), Offset(x1, h), px)
+        drawRect(Aero.Warn.copy(alpha = 0.10f), Offset(x0, 0f), Size(max(0f, x1 - x0), h))
+        drawLine(Aero.Warn.copy(alpha = 0.7f), Offset(x0, 0f), Offset(x0, h), px)
+        drawLine(Aero.Warn.copy(alpha = 0.7f), Offset(x1, 0f), Offset(x1, h), px)
     }
-
-    val px0 = gutter + TimelineMath.xOf(v, pos, w)
-    if (px0 in gutter..(gutter + w)) {
-        drawLine(Aero.Accent.copy(alpha = 0.3f), Offset(px0, 0f), Offset(px0, h), 6.dp.toPx())
-        drawLine(Color.White, Offset(px0, 0f), Offset(px0, h), 1.5.dp.toPx())
+    val x = gutter + TimelineMath.xOf(v, pos, w)
+    if (x in gutter..(gutter + w)) {
+        drawLine(Aero.Playhead, Offset(x, 0f), Offset(x, h), 1.dp.toPx())
+        drawCircle(Aero.Playhead, 3.dp.toPx(), Offset(x, ruler / 2))
     }
 }
 
 private fun DrawScope.drawWave(
-    pyr: PeakPyramid, t: TrackModel, v: Viewport, rate: Int, vZoom: Float,
+    pyr: PeakPyramid, sc: WaveScratch, t: TrackModel, v: Viewport, rate: Int, vZoom: Float,
     w: Float, gutter: Float, top: Float, rowH: Float, color: Color,
 ) {
     val cols = w.toInt().coerceAtLeast(1)
-    val buf = scratch(cols * 2)
+    sc.ensure(cols)
+    val buf = sc.buf
+    val mins = sc.mins
+    val maxs = sc.maxs
+    val path = sc.path
     val start = (v.start - t.offsetFrames) * t.sampleRate / rate
     val end = (v.end - t.offsetFrames) * t.sampleRate / rate
     val lanes = if (pyr.channels == 2 && rowH >= 56.dp.toPx()) 2 else 1
     for (lane in 0 until lanes) {
         val laneTop = top + lane * rowH / lanes
         val laneH = rowH / lanes
-        val path = Path()
+        path.reset()
         val chans = if (lanes == 2) intArrayOf(lane) else IntArray(pyr.channels) { it }
         var first = true
-        val mins = FloatArray(cols)
-        val maxs = FloatArray(cols)
         for (ch in chans) {
             pyr.query(start, end, cols, ch, buf)
             for (c in 0 until cols) {
@@ -278,7 +312,7 @@ private fun DrawScope.drawWave(
             path.moveTo(x, y0)
             path.lineTo(x, if (abs(y1 - y0) < 1f) y0 + 1f else y1)
         }
-        drawLine(Color(0x33FFFFFF), Offset(gutter, laneTop + laneH / 2), Offset(gutter + w, laneTop + laneH / 2), 1f)
-        drawPath(path, color.copy(alpha = 0.92f), style = Stroke(1f))
+        drawLine(Color(0x1FFFFFFF), Offset(gutter, laneTop + laneH / 2), Offset(gutter + w, laneTop + laneH / 2), 1f)
+        drawPath(path, color, style = Stroke(1f))
     }
 }

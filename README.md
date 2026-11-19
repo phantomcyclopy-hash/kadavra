@@ -18,25 +18,28 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 - Not verified: how the layout fits the Galaxy A55 (the engine panel scrolls inside itself if it is tight), how the glass looks on the real screen, `MixPlayer` latency and glitches, sound quality of the engines by ear.
 
 ## Interface (v0.12.0)
-- **Clear liquid glass on absolute black.** The background is pure `#000000`: nothing behind the panels. Panels, buttons and
-  slider beads are almost invisible glass: a hairline white rim (brightest on the top and bottom edges), soft blooms, and
-  **iridescent lips** where the curved edges bend the light (white, cyan, deep blue, yellow, orange, magenta, violet). The lips
-  are crescents that hug the top and bottom edges and taper to nothing at the sides (a rounded rectangle minus itself shifted
-  up or down). On panels and on active buttons the spectrum **flows** along the edge and a diagonal sheen sweeps across
-  (one shared clock, one cycle about every 12 s, ~30 redraws per second; a still frame with "remove animations"; idle buttons
-  are still frames and cost nothing). Interface text is **Inter** (18 pt cut: Regular, Medium, SemiBold, Bold; tabular figures),
-  licence in `third_party/Inter-OFL.txt`. Engine names are white and in capitals. The logo and the title `K a d a v r a 𝆯`
-  are unchanged (the title keeps DejaVu Sans Mono).
-- **Fluid motion on every interaction:** buttons squash with a springy overshoot and light up with a cross-fade, slider
-  knobs swell while dragged and glide to typed values, meters and progress bars glide instead of jumping, a panel's
-  content fades and rises into place when the engine or page changes, the engine name pulses white while it works.
-  ("Remove animations" turns the pulse off; the interaction springs are short.)
-- Top to bottom: header (logo and `K a d a v r a 𝆯`, unchanged, top-left; track count and version at the right) · track bar
-  (7 slots, `+`; Import, Eject, Remove, Export track / mix / result) · timeline panel (seconds on the ruler, amplitude on the
-  left, real waveforms, playhead that follows what is heard, loop band, selected region) · transport (rewind, play/pause,
-  stop, loop, selection to loop) · mixer (per-track meters, mute/solo, gain/pan of the selected track, master) · engine panel
-  (carousel, page tabs that extend sideways, sliders in a 3-column grid, Process / Preview / Live / Cancel, Listen / Apply /
-  New track) · status bar (progress, messages, load).
+- **Restrained Liquid Glass on absolute black.** The background is pure `#000000`. Panels, keys and slider beads are almost
+  clear glass: a very light vertical fill, a 0.75 dp diagonal rim lit from the top-left, one small specular line on the top
+  edge (a dimmer one below) and a faint chromatic fringe on two opposite corners (a pale cool tint at one, a pale warm tint at
+  the other, at about 10-15 % opacity). White, grey and transparency dominate; there are no rainbow edges, no flowing
+  spectrum and no heavy shadows. Keys are quiet by default (fill only; the rim appears when pressed or active) and only the
+  primary actions (Play, Process, Cancel) keep a visible edge. The glass has no looping animation: `drawWithCache` keeps its
+  brushes between draws (they depend only on the size), and the surface is redrawn only when its size, active state or press
+  changes; there is no full-screen blur (on a pure black background there is nothing to
+  refract, and `Modifier.blur` only blurs a surface's own content). Interface text is **Inter**, licence in
+  `third_party/Inter-OFL.txt`. The logo and the title `K a d a v r a 𝆯` are unchanged (the title keeps DejaVu Sans Mono).
+- **Neutral waveforms.** Waveforms, track names, the playhead and the selection are white/grey (`Aero.Wave`, `Aero.TrackName`,
+  `Aero.Playhead`, `Aero.SelectionFill/Edge`); the selected row is brighter than the others. Meter colours, the loop band
+  (amber), mute/solo, errors and the logo keep their own colours.
+- **Motion:** springs on press (a 3.5 % squash with a quick brightening), a short cross-fade for active keys, knobs that swell
+  while dragged, content that fades in when the engine or page changes. No animation runs for idle components; with the system's
+  "remove animations" every spring, fade, meter and progress bar becomes instant. The engine name in the header glows only while processing or live.
+- Top to bottom: header (logo and `K a d a v r a 𝆯` on the left; **the selected engine with ‹ › on the right**) · track bar
+  (7 slots, `+`; Import, Eject, Remove, Export track / mix / result) · timeline panel (time readout and zoom, ruler in seconds,
+  amplitude on the left, real waveforms, playhead that follows what is heard, loop band, selected region) · transport (rewind,
+  play/pause, stop, loop, selection to loop) · mixer (per-track meters, mute/solo, gain/pan of the selected track, master) ·
+  engine panel (page tabs that extend sideways, sliders in a 3-column grid, Process / Preview / Live / Cancel, Listen / Apply /
+  New track) · a one-line status (progress, messages, load, version).
 - Timeline gestures: one finger pans, two fingers zoom, a tap seeks and selects the row, a long press and drag selects a
   region; buttons for zoom out/in, fit, and vertical zoom. The waveform comes from a peak pyramid (min/max per bucket,
   128 frames at the finest level); deeper zoom than that is blocky.

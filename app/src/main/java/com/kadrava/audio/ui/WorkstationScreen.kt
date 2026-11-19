@@ -24,14 +24,16 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
-import android.os.SystemClock
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
-import kotlinx.coroutines.delay
+
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -76,10 +78,6 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val versionName = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (_: Exception) { null } }
     val levelFn = remember(vm) { { vm.levelNow() } }
     val reduced = rememberReducedMotion()
-    val reflection = remember { mutableFloatStateOf(0.14f) }
-    LaunchedEffect(reduced) {
-        if (!reduced) while (true) { reflection.floatValue = (SystemClock.uptimeMillis() % 12000L) / 12000f; delay(33) }
-    }
 
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importAudio(uri) }
     var exportKind by remember { mutableStateOf("result") }
@@ -113,13 +111,18 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val done = ui.process as? ProcessState.Done
     val displayTracks = vm.tracksForDisplay()
 
-    CompositionLocalProvider(LocalReflection provides reflection) {
+    CompositionLocalProvider(LocalReducedMotion provides reduced) {
     Box(Modifier.fillMaxSize().background(Aero.Bg)) {
         Column(
             Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Header(hasAudioAnywhere, ui.playing || liveOn, processing, error, logoProgress, levelFn, designVersion(versionName), session.tracks.size)
+            Header(
+                hasAudioAnywhere, ui.playing || liveOn, processing, error, logoProgress, levelFn,
+                engineName = engine.name, engineIndex = EngineCatalog.all.indexOf(engine).coerceAtLeast(0), engineCount = EngineCatalog.all.size,
+                implemented = engine.implemented, busy = running != null || liveOn, reduced = reduced,
+                onPrev = { vm.moveEngine(-1) }, onNext = { vm.moveEngine(1) },
+            )
 
             TrackBar(
                 session, ui, done != null,
@@ -146,10 +149,10 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             MixerPanel(session, meters, vm)
 
             AeroPanel(Modifier.weight(1f).fillMaxWidth()) {
-                EnginePanel(ui, vm, spec, engine.name, engine.implemented, track, done, liveOn, Modifier.weight(1f).fillMaxWidth())
+                EnginePanel(ui, vm, spec, engine.implemented, track, done, liveOn, Modifier.weight(1f).fillMaxWidth())
             }
 
-            StatusBar(ui, spec, track, meters, liveStats)
+            StatusBar(ui, spec, track, meters, liveStats, designVersion(versionName))
         }
     }
     }
@@ -159,7 +162,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
 @Composable
 private fun Header(
     hasAudio: Boolean, playing: Boolean, processing: Boolean, error: Boolean, progress: Float?,
-    level: () -> Float, version: String, trackCount: Int,
+    level: () -> Float, engineName: String, engineIndex: Int, engineCount: Int, implemented: Boolean,
+    busy: Boolean, reduced: Boolean, onPrev: () -> Unit, onNext: () -> Unit,
 ) {
     val letters = "Kadavra"
     val title = buildAnnotatedString {
@@ -174,9 +178,13 @@ private fun Header(
         Spacer(Modifier.width(12.dp))
         BasicText(title, style = TextStyle(fontFamily = Term.font, fontSize = 18.sp))
         Spacer(Modifier.weight(1f))
-        AeroText("$trackCount/${SessionModel.MAX_TRACKS} tracks", size = 10.sp, color = Aero.TextDim)
-        Spacer(Modifier.width(8.dp))
-        AeroText(version, size = 10.sp, color = Aero.TextDim)
+        // navigation: the selected engine and the arrows that move through the catalogue
+        AeroButton("Previous engine", onPrev, Modifier.width(32.dp), minHeight = 34.dp) { AeroText("‹", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
+        Column(Modifier.widthIn(min = 92.dp).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            EngineName(engineName.uppercase(), Aero.Text, glowing = busy, reduced = reduced)
+            AeroText(if (implemented) "${engineIndex + 1}/$engineCount" else "${engineIndex + 1}/$engineCount · n/a", size = 9.sp, color = Aero.TextDim, align = TextAlign.Center)
+        }
+        AeroButton("Next engine", onNext, Modifier.width(32.dp), minHeight = 34.dp) { AeroText("›", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
     }
 }
 
@@ -195,7 +203,7 @@ private fun TrackBar(
                 AeroButton("Track ${t.id} ${t.name}", { onSelect(t.id) }, Modifier.weight(1f), active = selected, minHeight = 38.dp) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         AeroText("${t.id}", size = 13.sp, weight = FontWeight.Bold, align = TextAlign.Center)
-                        Box(Modifier.size(width = 18.dp, height = 3.dp).clip(CircleShape).background(if (t.hasAudio) Aero.trackColor(t.id) else Aero.TextDim.copy(alpha = 0.35f)))
+                        Box(Modifier.size(width = 14.dp, height = 2.dp).clip(CircleShape).background(if (t.hasAudio) Aero.Wave.copy(alpha = 0.85f) else Aero.TextDim.copy(alpha = 0.3f)))
                     }
                 }
             }
@@ -206,12 +214,12 @@ private fun TrackBar(
         }
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            AeroButton("Import audio into the selected track", onImport, enabled = !busy, minHeight = 34.dp) { AeroText("Import", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Eject the selected track's audio", onEject, enabled = sel?.hasAudio == true || ui.process is ProcessState.Done, minHeight = 34.dp) { AeroText("Eject", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Remove the selected track", onRemove, enabled = !busy, minHeight = 34.dp) { AeroText("Remove", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Export the selected track as WAV", { onExport("track", "${trackName}.wav") }, enabled = sel?.hasAudio == true && !busy, minHeight = 34.dp) { AeroText("Export track", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Export the whole mix as WAV", { onExport("mix", "mix.wav") }, enabled = session.durationFrames > 0 && !busy, minHeight = 34.dp) { AeroText("Export mix", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Export the finished result as WAV", { onExport("result", resultName) }, enabled = hasResult && !busy, minHeight = 34.dp) { AeroText("Export result", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Import audio into the selected track", onImport, enabled = !busy, minHeight = 32.dp) { AeroText("Import", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Eject the selected track's audio", onEject, enabled = sel?.hasAudio == true || ui.process is ProcessState.Done, minHeight = 32.dp) { AeroText("Eject", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Remove the selected track", onRemove, enabled = !busy, minHeight = 32.dp) { AeroText("Remove", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Export the selected track as WAV", { onExport("track", "${trackName}.wav") }, enabled = sel?.hasAudio == true && !busy, minHeight = 32.dp) { AeroText("Export track", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Export the whole mix as WAV", { onExport("mix", "mix.wav") }, enabled = session.durationFrames > 0 && !busy, minHeight = 32.dp) { AeroText("Export mix", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Export the finished result as WAV", { onExport("result", resultName) }, enabled = hasResult && !busy, minHeight = 32.dp) { AeroText("Export result", size = 11.sp, weight = FontWeight.SemiBold) }
         }
     }
 }
@@ -222,7 +230,7 @@ private fun TransportPanel(ui: UiState, vm: KadavraViewModel, canLoopSel: Boolea
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             AeroIconButton(AeroIcon.REWIND, "Rewind", vm::rewind)
             if (ui.playing) AeroIconButton(AeroIcon.PAUSE, "Pause", vm::pause, active = true)
-            else AeroIconButton(AeroIcon.PLAY, "Play", vm::play)
+            else AeroIconButton(AeroIcon.PLAY, "Play", vm::play, prominent = true)
             AeroIconButton(AeroIcon.STOP, "Stop", vm::stop)
             AeroIconButton(AeroIcon.LOOP, "Loop", vm::toggleLoop, active = ui.session.loop)
             Spacer(Modifier.weight(1f))
@@ -245,10 +253,10 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
             for (id in 1..SessionModel.MAX_TRACKS) {
                 val t = session.track(id)
                 Column(
-                    Modifier.weight(1f).clip(Aero.shape).background(if (t != null && id == session.selectedTrack) Color(0x24FFFFFF) else Color.Transparent).padding(vertical = 2.dp),
+                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (t != null && id == session.selectedTrack) Color(0x14FFFFFF) else Color.Transparent).padding(vertical = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    AeroText("$id", size = 10.sp, color = if (t != null) Aero.trackColor(id) else Aero.TextDim.copy(alpha = 0.4f), weight = FontWeight.Bold)
+                    AeroText("$id", size = 10.sp, color = if (t != null) Aero.Text else Aero.TextDim.copy(alpha = 0.4f), weight = FontWeight.Bold)
                     StripMeters(id, meters, active = t != null)
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         AeroButton("Mute track $id", { vm.toggleMute(id) }, Modifier.width(21.dp), enabled = t != null, active = t?.mute == true, accent = Aero.Warn, minHeight = 24.dp) { AeroText("M", size = 9.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
@@ -291,36 +299,25 @@ private fun StripMeters(id: Int, meters: State<Meters>, active: Boolean) {
 
 @Composable
 private fun EnginePanel(
-    ui: UiState, vm: KadavraViewModel, spec: EngineSpec, engineName: String, implemented: Boolean,
+    ui: UiState, vm: KadavraViewModel, spec: EngineSpec, implemented: Boolean,
     track: TrackModel?, done: ProcessState.Done?, liveOn: Boolean, modifier: Modifier,
 ) {
-    val list = EngineCatalog.all
-    val idx = list.indexOfFirst { it.id == ui.selectedEngine }.coerceAtLeast(0)
     val busyProc = ui.process is ProcessState.Running
     val busyExp = ui.export is ExportState.Running
     val hasAudio = track?.hasAudio == true
     val previewOn = ui.preview == PreviewState.On
     Column(modifier) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            AeroButton("Previous engine", { vm.moveEngine(-1) }, Modifier.width(40.dp), minHeight = 34.dp) { AeroText("‹", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                EngineName(engineName.uppercase(), Aero.Text, glowing = busyProc || liveOn, reduced = rememberReducedMotion())
-                if (!implemented) AeroText("  (n/a)", color = Aero.TextDim)
-                AeroText("  ${idx + 1}/${list.size}", size = 11.sp, color = Aero.TextDim)
-            }
-            AeroButton("Next engine", { vm.moveEngine(1) }, Modifier.width(40.dp), minHeight = 34.dp) { AeroText("›", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
-        }
-        Spacer(Modifier.height(4.dp))
+        if (!implemented) AeroText("This engine is not available yet.", size = 10.sp, color = Aero.TextDim)
         Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             key(ui.selectedEngine, ui.page, ui.sub) { FadeIn { ModuleView(spec.pages, ui.page, ui.sub, vm::setPage, vm::setSub) } }
         }
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             when {
-                busyProc -> AeroButton("Cancel processing", vm::cancelProcessing, Modifier.weight(1f), accent = Aero.Danger, active = true, minHeight = 38.dp) { AeroText("Cancel", weight = FontWeight.Bold, align = TextAlign.Center) }
+                busyProc -> AeroButton("Cancel processing", vm::cancelProcessing, Modifier.weight(1f), accent = Aero.Danger, active = true, prominent = true, minHeight = 38.dp) { AeroText("Cancel", weight = FontWeight.Bold, align = TextAlign.Center) }
                 busyExp -> AeroButton("Cancel export", vm::cancelExport, Modifier.weight(1f), accent = Aero.Danger, active = true, minHeight = 38.dp) { AeroText("Cancel export", weight = FontWeight.Bold, align = TextAlign.Center) }
                 else -> {
-                    AeroButton("Process", spec.onProcess, Modifier.weight(1f), enabled = spec.canProcess, minHeight = 38.dp) { AeroText("Process", weight = FontWeight.Bold, align = TextAlign.Center, color = if (spec.canProcess) Aero.Text else Aero.TextDim) }
+                    AeroButton("Process", spec.onProcess, Modifier.weight(1f), enabled = spec.canProcess, prominent = true, minHeight = 38.dp) { AeroText("Process", weight = FontWeight.Bold, align = TextAlign.Center, color = if (spec.canProcess) Aero.Text else Aero.TextDim) }
                     AeroButton("Preview", spec.onPreview, Modifier.weight(1f), enabled = spec.canProcess, minHeight = 38.dp) { AeroText("Preview", weight = FontWeight.Bold, align = TextAlign.Center, color = if (spec.canProcess) Aero.Text else Aero.TextDim) }
                     if (spec.showLive) AeroButton("Real-time playback", vm::toggleLive, Modifier.weight(1f), enabled = hasAudio, active = liveOn, minHeight = 38.dp) {
                         AeroText(if (ui.live == LiveState.Off) "Live" else "Stop live", weight = FontWeight.Bold, align = TextAlign.Center, color = if (hasAudio) Aero.Text else Aero.TextDim)
@@ -346,22 +343,22 @@ private fun EnginePanel(
 
 @Composable
 private fun EngineName(name: String, color: Color, glowing: Boolean, reduced: Boolean) {
-    val base = TextStyle(fontFamily = Aero.sans, fontSize = 15.sp, color = color, fontWeight = FontWeight.SemiBold, letterSpacing = 1.6.sp)
+    val base = TextStyle(fontFamily = Aero.sans, fontSize = 13.sp, color = color, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp)
     if (!glowing) {
-        BasicText(name, style = base)
+        BasicText(name, style = base, maxLines = 1, softWrap = false)
     } else {
         val pulse = if (reduced) 1f else {
             val t = rememberInfiniteTransition(label = "glow")
             val v by t.animateFloat(0.35f, 1f, infiniteRepeatable(tween(650), RepeatMode.Reverse), label = "g")
             v
         }
-        BasicText(name, style = base.copy(shadow = Shadow(color.copy(alpha = pulse), Offset.Zero, 8f + 16f * pulse)))
+        BasicText(name, style = base.copy(shadow = Shadow(color.copy(alpha = 0.6f * pulse), Offset.Zero, 6f + 10f * pulse)), maxLines = 1, softWrap = false)
     }
 }
 
 /** One line: progress, live readouts, last message or result, in that order of priority. */
 @Composable
-private fun StatusBar(ui: UiState, spec: EngineSpec, track: TrackModel?, meters: State<Meters>, liveStats: State<LiveStats>) {
+private fun StatusBar(ui: UiState, spec: EngineSpec, track: TrackModel?, meters: State<Meters>, liveStats: State<LiveStats>, version: String) {
     val st = ui.process
     val ex = ui.export
     val ld = ui.load
@@ -382,15 +379,15 @@ private fun StatusBar(ui: UiState, spec: EngineSpec, track: TrackModel?, meters:
         spec.problem != null && track?.hasAudio == true -> text = spec.problem
         else -> text = "ready"
     }
-    AeroPanel(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                AeroText(text, size = 11.sp, color = if (bad) Aero.Danger else Aero.Text)
-                if (progress != null || ld is LoadState.Loading) { Spacer(Modifier.height(3.dp)); AeroProgress(progress, Modifier.fillMaxWidth()) }
-            }
-            Spacer(Modifier.width(8.dp))
-            LoadReadout(ui, meters, liveStats)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            AeroText(text, size = 11.sp, color = if (bad) Aero.Danger else Aero.TextDim)
+            if (progress != null || ld is LoadState.Loading) { Spacer(Modifier.height(3.dp)); AeroProgress(progress, Modifier.fillMaxWidth()) }
         }
+        Spacer(Modifier.width(8.dp))
+        LoadReadout(ui, meters, liveStats)
+        Spacer(Modifier.width(8.dp))
+        AeroText(version, size = 9.sp, color = Aero.TextDim.copy(alpha = 0.7f))
     }
 }
 

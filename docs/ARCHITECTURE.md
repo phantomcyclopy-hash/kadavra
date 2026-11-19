@@ -20,7 +20,7 @@
 
 ## Delivered in Stage B (v0.12.0)
 - `waveform/PeakPyramid.kt`, `waveform/TimelineMath.kt` (pure, tested), `session/MixBounce.kt` (pure, tested).
-- `ui/Aero.kt` (design system), `ui/TimelinePanel.kt`, `ui/WorkstationScreen.kt`, `ui/ModuleView.kt` (restyled).
+- `ui/Aero.kt` (design system: `glass`, `AeroPanel`, `AeroButton`, `AeroSlider`, neutral waveform colours), `ui/TimelinePanel.kt` (waveform canvas + separate playhead overlay), `ui/WorkstationScreen.kt`, `ui/ModuleView.kt` (restyled).
 - `ui/KadavraViewModel.kt` rewritten around the session: tracks and their PCM caches, `Mixer` + `MixPlayer`, per-track processing
   (`RawPcmFileSource` on the track's cache), result preview through the mixer, apply, live Safo, export.
 - Compromises (honest): live Safo has its own `AudioTrack` and pauses the mixer; session state is not persisted across process
@@ -30,7 +30,7 @@
 - **B — Workstation UI (written, see above; Stage-B items not yet done: engine panels as separate windows):** replace the terminal screen: header with the unchanged logo/title, track navigation, timeline
   with waveforms (peak pyramid built from the PCM cache, seconds on the x axis, amplitude on the y axis, zoom, selection,
   playhead from `MixPlayer.soundingPosition`), mixer strips with meters, transport, engine panels, status panel;
-  neutral liquid-glass look on absolute black (no background layer, no shader) with spring animations on interactions.
+  restrained Liquid Glass on absolute black (`Aero.glass`: cached gradients, no background layer, no shader, no blur) with spring animations on interactions.
   The ViewModel moves from "one audio" to `SessionModel` + `Mixer` + `MixPlayer`.
 - **C — Instruments and recording:** Guglielmo as an independent track source (no input needed; already works as a
   generator after the 0.11.0 fix), Safo live as a track voice, Safo live recording with `AudioRecord` (RECORD_AUDIO
