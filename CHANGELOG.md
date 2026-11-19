@@ -6,6 +6,7 @@
 - Timeline: `PeakPyramid` (real min/max peaks at several resolutions), `TimelineMath` (zoom, pan, ruler in seconds), pinch/drag/tap/long-press gestures, stereo lanes, amplitude axis, loop band, selection.
 - `RawPcmFileSource` can skip a header (plays rendered WAVs directly); `MixBounce`; `Meter` scale.
 - Tests added: peak pyramid, timeline math, mix bounce, WAV-header PCM source, meter scale.
+- Fix (found by the first 0.12.0 build): `TruncatedPcmSource` was missing from `dsp/PcmSource.kt` (a script of mine that added `headerBytes` to `RawPcmFileSource` overwrote the rest of the file); restored with its own test file `TruncatedPcmSourceTest`.
 - Not verified in a build or on a device.
 
 ## 0.11.0 — v1.0.0 Stage A (foundation)

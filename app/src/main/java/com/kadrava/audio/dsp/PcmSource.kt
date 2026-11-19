@@ -75,3 +75,25 @@ class RawPcmFileSource(file: File, override val sampleRate: Int, override val ch
 
     override fun close() = raf.close()
 }
+
+/**
+ * A view of [base] that ends after [maxFrames] frames, or at the end of [base] if that comes first. Same channels and
+ * sample rate; reads outside [0, frames) are zeros. Nothing is copied and [base] is NOT closed here: whoever opened it
+ * closes it.
+ */
+class TruncatedPcmSource(private val base: PcmSource, maxFrames: Long) : PcmSource {
+    override val frames: Long = maxFrames.coerceIn(0L, base.frames)
+    override val channels: Int get() = base.channels
+    override val sampleRate: Int get() = base.sampleRate
+
+    override fun read(startFrame: Long, count: Int, out: FloatArray) {
+        val ch = base.channels
+        if (startFrame >= frames || startFrame + count <= 0L) {
+            java.util.Arrays.fill(out, 0, count * ch, 0f)
+            return
+        }
+        base.read(startFrame, count, out)               // already zero-pads before 0 and after the end of base
+        val valid = frames - startFrame                  // frames of this block that lie inside the limit
+        if (valid < count) java.util.Arrays.fill(out, (valid * ch).toInt(), count * ch, 0f)
+    }
+}
