@@ -35,7 +35,7 @@ fun AeroBackground(reduced: Boolean, modifier: Modifier = Modifier.fillMaxSize()
 private fun DrawScope.drawGrid(t: Float) {
     val w = size.width
     val h = size.height
-    drawRect(Brush.verticalGradient(listOf(Aero.Bg, Aero.BgMid, Aero.Bg)))
+    drawRect(Aero.Bg)
     drawCircle(
         Brush.radialGradient(listOf(Color(0x3358B4F2), Color.Transparent), Offset(w * 0.5f, h * 0.2f), w * 0.95f),
         radius = w * 0.95f, center = Offset(w * 0.5f, h * 0.2f),

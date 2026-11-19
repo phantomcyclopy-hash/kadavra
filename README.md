@@ -15,14 +15,18 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
   plays on its own output and pauses the session), standalone slicer and two-source merge, export ranges, Velazquez,
   sessions surviving process death, per-track zoom/selection polish, tests that need a device. See `docs/ARCHITECTURE.md`.
 - Removed on purpose: the light theme and every terminal-style widget (the new look is dark-only).
-- Not verified: how the layout fits the Galaxy A55 (the engine panel scrolls inside itself if it is tight), the cost of the
-  background grid on a real device, `MixPlayer` latency and glitches, sound quality of the engines by ear.
+- Not verified: how the layout fits the Galaxy A55 (the engine panel scrolls inside itself if it is tight), how the glass looks on the real screen, `MixPlayer` latency and glitches, sound quality of the engines by ear.
 
 ## Interface (v0.12.0)
-- Dark Frutiger-Aero look: blue-black glass panels, soft gloss, restrained accents, tactile buttons, glossy sliders; text in
-  the system sans-serif. Only the logo/title signature keeps DejaVu Sans Mono.
-- Behind everything, a layer of three perspective grids that drift very slowly (about 15 redraws per second, plain Canvas
-  lines, static with "remove animations"). It never touches the audio thread.
+- **Liquid glass on absolute black.** The background is pure `#000000`, with nothing behind the panels (no grid, no gradient,
+  no blue tint in the background or glass surfaces). Panels, buttons and sliders are clear glass: translucent white fills over the black, a diagonal rim
+  light, a soft specular sheen in the top-left corner. The only colours are the logo/title, the track identities (a small
+  set of hues) and the functional meter colours (green, amber, red). Text is in the system sans-serif; only the logo/title
+  signature keeps DejaVu Sans Mono.
+- **Fluid motion on every interaction:** buttons squash with a springy overshoot and light up with a cross-fade, slider
+  knobs swell while dragged and glide to typed values, meters and progress bars glide instead of jumping, a panel's
+  content fades and rises into place when the engine or page changes, the engine name pulses while it works.
+  ("Remove animations" turns the pulse off; the interaction springs are short.)
 - Top to bottom: header (logo and `K a d a v r a 𝆯`, unchanged, top-left; track count and version at the right) · track bar
   (7 slots, `+`; Import, Eject, Remove, Export track / mix / result) · timeline panel (seconds on the ruler, amplitude on the
   left, real waveforms, playhead that follows what is heard, loop band, selected region) · transport (rewind, play/pause,

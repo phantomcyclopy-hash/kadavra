@@ -189,11 +189,11 @@ private fun DrawScope.drawTimeline(
     val px = 1.dp.toPx()
 
     // ruler
-    drawRect(Color(0x55000000), Offset(gutter, 0f), Size(w, ruler))
+    drawRect(Color(0x14FFFFFF), Offset(gutter, 0f), Size(w, ruler))
     for (t in TimelineMath.ticks(v, rate, w)) {
         val x = gutter + TimelineMath.xOf(v, t.frame, w)
         val len = if (t.major) 9.dp.toPx() else 4.dp.toPx()
-        drawLine(Color(0x99A9C7F2), Offset(x, ruler - len), Offset(x, ruler), px)
+        drawLine(Color(0x99FFFFFF), Offset(x, ruler - len), Offset(x, ruler), px)
         if (t.label != null) drawText(m, t.label, Offset(x + 3.dp.toPx(), 1.dp.toPx()), small)
     }
 
@@ -202,8 +202,8 @@ private fun DrawScope.drawTimeline(
         if (top + 4f > h) return@forEachIndexed
         val sel = t.id == selectedId
         val color = Aero.trackColor(t.id)
-        drawRoundRect(if (sel) Color(0x331F6FB5) else Color(0x33000000), Offset(gutter, top + 1f), Size(w, rowH - 2f), CornerRadius(6.dp.toPx()))
-        drawRoundRect(if (sel) Aero.Accent.copy(alpha = 0.7f) else Color(0x22A9C7F2), Offset(gutter, top + 1f), Size(w, rowH - 2f), CornerRadius(6.dp.toPx()), style = Stroke(px))
+        drawRoundRect(if (sel) Color(0x1FFFFFFF) else Color(0x0DFFFFFF), Offset(gutter, top + 1f), Size(w, rowH - 2f), CornerRadius(6.dp.toPx()))
+        drawRoundRect(if (sel) Aero.Accent.copy(alpha = 0.7f) else Color(0x1AFFFFFF), Offset(gutter, top + 1f), Size(w, rowH - 2f), CornerRadius(6.dp.toPx()), style = Stroke(px))
         val pyr = pyramidOf(t.id)
         if (pyr != null && t.hasAudio) drawWave(pyr, t, v, rate, vZoom, w, gutter, top, rowH, color)
         else drawText(m, "empty — import audio or generate a sound", Offset(gutter + 8.dp.toPx(), top + rowH / 2 - 6.dp.toPx()), small)
@@ -211,7 +211,7 @@ private fun DrawScope.drawTimeline(
             for ((amp, label) in TimelineMath.amplitudeTicks) {
                 val y = top + TimelineMath.yOf(amp, rowH, vZoom)
                 if (y in top..(top + rowH)) {
-                    drawLine(Color(0x22A9C7F2), Offset(gutter, y), Offset(gutter + w, y), px)
+                    drawLine(Color(0x1FFFFFFF), Offset(gutter, y), Offset(gutter + w, y), px)
                     drawText(m, label, Offset(2.dp.toPx(), y - 5.dp.toPx()), small)
                 }
             }
@@ -242,7 +242,7 @@ private fun DrawScope.drawTimeline(
     val px0 = gutter + TimelineMath.xOf(v, pos, w)
     if (px0 in gutter..(gutter + w)) {
         drawLine(Aero.Accent.copy(alpha = 0.3f), Offset(px0, 0f), Offset(px0, h), 6.dp.toPx())
-        drawLine(Color(0xFFEAF4FF), Offset(px0, 0f), Offset(px0, h), 1.5.dp.toPx())
+        drawLine(Color.White, Offset(px0, 0f), Offset(px0, h), 1.5.dp.toPx())
     }
 }
 
@@ -278,7 +278,7 @@ private fun DrawScope.drawWave(
             path.moveTo(x, y0)
             path.lineTo(x, if (abs(y1 - y0) < 1f) y0 + 1f else y1)
         }
-        drawLine(Color(0x33A9C7F2), Offset(gutter, laneTop + laneH / 2), Offset(gutter + w, laneTop + laneH / 2), 1f)
+        drawLine(Color(0x33FFFFFF), Offset(gutter, laneTop + laneH / 2), Offset(gutter + w, laneTop + laneH / 2), 1f)
         drawPath(path, color.copy(alpha = 0.92f), style = Stroke(1f))
     }
 }

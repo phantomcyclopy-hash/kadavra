@@ -1,5 +1,10 @@
 package com.kadrava.audio.ui
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -51,6 +55,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -77,30 +82,35 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kadrava.audio.util.parseNumber
 
-/** Kadavra's dark Frutiger-Aero look: blue-black glass panels, soft gloss, restrained accents. */
+/**
+ * Kadavra's look: liquid glass on absolute black. Everything is neutral (white at different transparencies): clear
+ * translucent panels with a diagonal rim light and a soft specular sheen, and spring animations on every interaction.
+ * The only colours are the track identities and the functional meter/warning colours.
+ */
 object Aero {
-    val Bg = Color(0xFF04070D)
-    val BgMid = Color(0xFF0B1424)
-    val PanelTop = Color(0xE61D2B43)
-    val PanelBottom = Color(0xE60E1727)
-    val Border = Color(0x77A9C7F2)
-    val BorderDim = Color(0x33A9C7F2)
-    val Gloss = Color(0x2EFFFFFF)
-    val Text = Color(0xFFE8EFFA)
-    val TextDim = Color(0xFF8DA2C0)
-    val Accent = Color(0xFF58B4F2)
-    val AccentDeep = Color(0xFF1F6FB5)
+    val Bg = Color(0xFF000000)
+    val Text = Color(0xFFF5F5F5)
+    val TextDim = Color(0xFF9A9A9A)
+    /** The "lit" tint of active glass: plain white. */
+    val Accent = Color(0xFFFFFFFF)
     val Good = Color(0xFF5FD39A)
     val Warn = Color(0xFFF2B84B)
     val Danger = Color(0xFFE5584F)
-    val Groove = Color(0xFF02050A)
+    val GlassTop = Color(0x2EFFFFFF)
+    val GlassBottom = Color(0x0BFFFFFF)
+    val RimLight = Color(0x8CFFFFFF)
+    val RimDim = Color(0x12FFFFFF)
+    val Specular = Color(0x38FFFFFF)
+    /** Hairlines, ruler marks and grid lines inside the glass. */
+    val Hair = Color(0x24FFFFFF)
     val TrackColors = listOf(
         Color(0xFF5AA9E6), Color(0xFF7BD389), Color(0xFFE6B450), Color(0xFFD9728F),
         Color(0xFFA98BE0), Color(0xFF58C7C0), Color(0xFFE08A5A),
     )
     val sans: FontFamily = FontFamily.SansSerif
-    val radius: Dp = 10.dp
+    val radius: Dp = 18.dp
     val shape = RoundedCornerShape(radius)
+    val buttonShape = RoundedCornerShape(14.dp)
 
     fun trackColor(id: Int): Color = TrackColors[(id - 1).coerceIn(0, TrackColors.size - 1)]
 }
@@ -113,17 +123,19 @@ fun AeroText(text: String, modifier: Modifier = Modifier, size: TextUnit = 12.sp
              weight: FontWeight = FontWeight.Normal, align: TextAlign = TextAlign.Start, maxLines: Int = 1) =
     BasicText(text, modifier, style = auroraStyle(size, color, weight, align), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 
-/** A glass panel: translucent gradient, light border, top gloss and a soft shadow. */
+/** A pane of clear glass on the black: translucent white gradient, diagonal rim light, specular sheen in the top-left. */
 @Composable
 fun AeroPanel(modifier: Modifier = Modifier, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier
-            .shadow(4.dp, Aero.shape, ambientColor = Color(0xAA000000), spotColor = Color(0xAA000000))
             .clip(Aero.shape)
-            .background(Brush.verticalGradient(listOf(Aero.PanelTop, Aero.PanelBottom)))
-            .border(1.dp, Brush.verticalGradient(listOf(Aero.Border, Aero.BorderDim)), Aero.shape)
-            .drawBehind { drawRect(Brush.verticalGradient(listOf(Aero.Gloss, Color.Transparent), endY = size.height * 0.28f)) }
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .background(Brush.verticalGradient(listOf(Aero.GlassTop, Aero.GlassBottom)))
+            .border(1.dp, Brush.linearGradient(listOf(Aero.RimLight, Aero.RimDim, Color(0x40FFFFFF))), Aero.shape)
+            .drawBehind {
+                drawRect(Brush.radialGradient(listOf(Aero.Specular, Color.Transparent), Offset(size.width * 0.12f, 0f), size.width * 0.8f))
+                drawRect(Brush.verticalGradient(listOf(Color(0x1FFFFFFF), Color.Transparent), endY = size.height * 0.22f))
+            }
+            .padding(horizontal = 10.dp, vertical = 7.dp)
     ) {
         if (title != null) {
             AeroText(title.uppercase(), size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
@@ -133,7 +145,10 @@ fun AeroPanel(modifier: Modifier = Modifier, title: String? = null, content: @Co
     }
 }
 
-/** A tactile button. [active] lights it with the accent; pressed looks pushed in; disabled is dimmed. */
+/**
+ * A glass key. Pressed it squashes with a springy overshoot and brightens; [active] lights the glass up with a smooth
+ * cross-fade ([accent] tints it for mute/solo/cancel); disabled is dimmed.
+ */
 @Composable
 fun AeroButton(
     label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
@@ -142,26 +157,43 @@ fun AeroButton(
 ) {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
-    val top = if (active) accent else if (pressed) Color(0xFF16233A) else Color(0xFF2C4262)
-    val bottom = if (active) Aero.AccentDeep else if (pressed) Color(0xFF223652) else Color(0xFF16233A)
-    val shape = RoundedCornerShape(8.dp)
+    val lit by animateFloatAsState(if (active) 1f else 0f, tween(280), label = "lit")
+    val press by animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = 520f), label = "press")
+    val dim = if (enabled) 1f else 0.55f
     Box(
         modifier
             .heightIn(min = minHeight)
             .widthIn(min = minWidth)
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(top, bottom)))
-            .border(1.dp, Brush.verticalGradient(listOf(if (active) Color(0xCCFFFFFF) else Aero.Border, Aero.BorderDim)), shape)
-            .drawBehind { if (!pressed) drawRect(Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color.Transparent), endY = size.height * 0.5f)) }
+            .graphicsLayer { val k = 1f - 0.06f * press; scaleX = k; scaleY = k }
+            .clip(Aero.buttonShape)
+            .background(Brush.verticalGradient(listOf(
+                accent.copy(alpha = (0.17f + 0.26f * lit + 0.12f * press) * dim),
+                accent.copy(alpha = (0.05f + 0.15f * lit + 0.06f * press) * dim),
+            )))
+            .border(1.dp, Brush.linearGradient(listOf(
+                accent.copy(alpha = (0.55f + 0.40f * lit) * dim), accent.copy(alpha = 0.07f), accent.copy(alpha = (0.22f + 0.35f * lit) * dim),
+            )), Aero.buttonShape)
+            .drawBehind {
+                drawRect(Brush.verticalGradient(listOf(Color(0x44FFFFFF), Color.Transparent), endY = size.height * 0.5f), alpha = 1f - 0.7f * press)
+            }
             .clickable(interactionSource = src, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         if (content != null) content() else AeroText(
-            label, color = if (enabled) Aero.Text else Aero.TextDim.copy(alpha = 0.5f), weight = FontWeight.SemiBold, align = TextAlign.Center,
+            label, color = if (enabled) Aero.Text else Aero.TextDim.copy(alpha = 0.6f), weight = FontWeight.SemiBold, align = TextAlign.Center,
         )
     }
+}
+
+/** Fades and rises into place when it first appears (used when a panel's content changes). */
+@Composable
+fun FadeIn(content: @Composable () -> Unit) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    val a by animateFloatAsState(if (shown) 1f else 0f, tween(300), label = "fade")
+    Box(Modifier.graphicsLayer { alpha = a; translationY = (1f - a) * 14f }) { content() }
 }
 
 enum class AeroIcon { PLAY, PAUSE, STOP, REWIND, LOOP }
@@ -191,7 +223,7 @@ private fun DrawScope.drawIcon(icon: AeroIcon, color: Color) {
 @Composable
 fun AeroIconButton(icon: AeroIcon, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, active: Boolean = false) {
     AeroButton(label, onClick, modifier.size(width = 52.dp, height = 40.dp), enabled, active) {
-        Canvas(Modifier.fillMaxSize()) { drawIcon(icon, if (enabled) Aero.Text else Aero.TextDim.copy(alpha = 0.5f)) }
+        Canvas(Modifier.fillMaxSize()) { drawIcon(icon, if (enabled) Aero.Text else Aero.TextDim.copy(alpha = 0.6f)) }
     }
 }
 
@@ -230,6 +262,9 @@ fun AeroSlider(
     val update by rememberUpdatedState(onFraction)
     val knobPx = with(LocalDensity.current) { 9.dp.toPx() }
     val f = fraction.coerceIn(0f, 1f)
+    // while the finger drives it the knob follows exactly; typed or programmatic changes glide there on a spring
+    val shown by animateFloatAsState(f, if (dragging) snap() else spring(stiffness = Spring.StiffnessMediumLow), label = "slider")
+    val grow by animateFloatAsState(if (dragging) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 420f), label = "grow")
     Column(modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AeroText(label, Modifier.weight(1f), size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
@@ -255,46 +290,50 @@ fun AeroSlider(
                     progressBarRangeInfo = ProgressBarRangeInfo(f, 0f..1f)
                     setProgress { target -> update(target.coerceIn(0f, 1f)); true }
                 }
-        ) { drawSlider(f, dragging, enabled) }
+        ) { drawSlider(shown, grow, enabled) }
     }
 }
 
 private fun sliderFraction(x: Float, widthPx: Int, knobPx: Float): Float =
     ((x - knobPx) / (widthPx - 2 * knobPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
 
-private fun DrawScope.drawSlider(f: Float, dragging: Boolean, enabled: Boolean) {
-    val r = 9.dp.toPx()
+private fun DrawScope.drawSlider(f: Float, grow: Float, enabled: Boolean) {
+    val r = 9.dp.toPx() * (1f + 0.22f * grow)
+    val rest = 9.dp.toPx()
     val trackH = 6.dp.toPx()
-    val left = r
-    val right = size.width - r
+    val left = rest
+    val right = size.width - rest
     val cy = size.height / 2
     val kx = left + (right - left) * f
     val groove = Offset(left, cy - trackH / 2)
-    drawRoundRect(Brush.verticalGradient(listOf(Aero.Groove, Color(0xFF1B2B46)), groove.y, groove.y + trackH), groove, Size(right - left, trackH), CornerRadius(trackH / 2))
+    val a = if (enabled) 1f else 0.45f
+    drawRoundRect(Color(0x66000000), groove, Size(right - left, trackH), CornerRadius(trackH / 2))
+    drawRoundRect(Color(0x1FFFFFFF), groove, Size(right - left, trackH), CornerRadius(trackH / 2), style = Stroke(1f))
     if (kx > left) drawRoundRect(
-        Brush.horizontalGradient(listOf(Aero.AccentDeep, Aero.Accent), left, maxOf(kx, left + 1f)),
-        groove, Size(kx - left, trackH), CornerRadius(trackH / 2), alpha = if (enabled) 1f else 0.4f,
+        Brush.horizontalGradient(listOf(Color(0x59FFFFFF), Color(0xE6FFFFFF)), left, maxOf(kx, left + 1f)),
+        groove, Size(kx - left, trackH), CornerRadius(trackH / 2), alpha = a,
     )
-    drawRoundRect(Color(0x33FFFFFF), groove, Size(right - left, trackH), CornerRadius(trackH / 2), style = Stroke(1f))
-    if (dragging) drawCircle(Aero.Accent.copy(alpha = 0.22f), r * 1.9f, Offset(kx, cy))
-    drawCircle(Color(0x77000000), r + 1.5.dp.toPx(), Offset(kx, cy + 1.dp.toPx()))
+    if (grow > 0.01f) drawCircle(Color.White.copy(alpha = 0.16f * grow), r * 1.8f, Offset(kx, cy))
+    drawCircle(Color(0x66000000), r + 1.5.dp.toPx(), Offset(kx, cy + 1.5.dp.toPx()))
     drawCircle(
-        Brush.radialGradient(listOf(Color(0xFFF4FAFF), Color(0xFF8FB8E6), Color(0xFF35629A)), Offset(kx - r * 0.3f, cy - r * 0.4f), r * 1.4f),
-        r, Offset(kx, cy), alpha = if (enabled) 1f else 0.5f,
+        Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFFD9D9D9), Color(0xFF8C8C8C)), Offset(kx - r * 0.3f, cy - r * 0.4f), r * 1.5f),
+        r, Offset(kx, cy), alpha = a,
     )
+    drawCircle(Color(0xCCFFFFFF), r * 0.26f, Offset(kx - r * 0.32f, cy - r * 0.38f), alpha = a)
     drawCircle(Color(0x99FFFFFF), r, Offset(kx, cy), style = Stroke(1.dp.toPx()))
 }
 
-/** Segmented level meter. [level] is 0..1 (see meterFraction). */
+/** Segmented level meter. [level] is 0..1 (see meterFraction); the bars glide instead of jumping. */
 @Composable
 fun LevelMeterBar(level: Float, modifier: Modifier = Modifier, vertical: Boolean = true, segments: Int = 14) {
+    val shown by animateFloatAsState(level.coerceIn(0f, 1f), tween(90), label = "meter")
     Canvas(modifier) {
         val gap = 1.dp.toPx()
-        val lit = (level.coerceIn(0f, 1f) * segments + 0.001f).toInt()
+        val lit = (shown * segments + 0.001f).toInt()
         for (i in 0 until segments) {
             val pos = (i + 1f) / segments
             val color = if (pos > 0.92f) Aero.Danger else if (pos > 0.72f) Aero.Warn else Aero.Good
-            val a = if (i < lit) 1f else 0.14f
+            val a = if (i < lit) 1f else 0.12f
             if (vertical) {
                 val h = (size.height - gap * (segments - 1)) / segments
                 drawRoundRect(color.copy(alpha = a), Offset(0f, size.height - (i + 1) * h - i * gap), Size(size.width, h), CornerRadius(1.5f))
@@ -308,12 +347,13 @@ fun LevelMeterBar(level: Float, modifier: Modifier = Modifier, vertical: Boolean
 
 @Composable
 fun AeroProgress(fraction: Float?, modifier: Modifier = Modifier) {
+    val shown by animateFloatAsState(fraction?.coerceIn(0f, 1f) ?: 0f, tween(220), label = "progress")
     Canvas(modifier.height(6.dp)) {
-        drawRoundRect(Aero.Groove, size = size, cornerRadius = CornerRadius(size.height / 2))
+        drawRoundRect(Color(0x66000000), size = size, cornerRadius = CornerRadius(size.height / 2))
         if (fraction != null) {
-            val w = size.width * fraction.coerceIn(0f, 1f)
-            if (w > 0f) drawRoundRect(Brush.horizontalGradient(listOf(Aero.AccentDeep, Aero.Accent)), size = Size(w, size.height), cornerRadius = CornerRadius(size.height / 2))
+            val w = size.width * shown
+            if (w > 0f) drawRoundRect(Brush.horizontalGradient(listOf(Color(0x66FFFFFF), Color(0xF2FFFFFF))), size = Size(w, size.height), cornerRadius = CornerRadius(size.height / 2))
         }
-        drawRoundRect(Color(0x33FFFFFF), size = size, cornerRadius = CornerRadius(size.height / 2), style = Stroke(1f))
+        drawRoundRect(Color(0x2EFFFFFF), size = size, cornerRadius = CornerRadius(size.height / 2), style = Stroke(1f))
     }
 }

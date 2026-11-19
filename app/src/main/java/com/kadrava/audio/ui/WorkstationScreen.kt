@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -67,7 +68,6 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val meters = vm.meters.collectAsState()
     val liveStats = vm.liveStats.collectAsState()
     val ctx = LocalContext.current
-    val reduced = rememberReducedMotion()
     val versionName = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (_: Exception) { null } }
     val levelFn = remember(vm) { { vm.levelNow() } }
 
@@ -104,7 +104,6 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val displayTracks = vm.tracksForDisplay()
 
     Box(Modifier.fillMaxSize().background(Aero.Bg)) {
-        AeroBackground(reduced)
         Column(
             Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
@@ -234,7 +233,7 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
             for (id in 1..SessionModel.MAX_TRACKS) {
                 val t = session.track(id)
                 Column(
-                    Modifier.weight(1f).clip(Aero.shape).background(if (t != null && id == session.selectedTrack) Color(0x331F6FB5) else Color.Transparent).padding(vertical = 2.dp),
+                    Modifier.weight(1f).clip(Aero.shape).background(if (t != null && id == session.selectedTrack) Color(0x24FFFFFF) else Color.Transparent).padding(vertical = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     AeroText("$id", size = 10.sp, color = if (t != null) Aero.trackColor(id) else Aero.TextDim.copy(alpha = 0.4f), weight = FontWeight.Bold)
@@ -301,7 +300,7 @@ private fun EnginePanel(
         }
         Spacer(Modifier.height(4.dp))
         Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-            ModuleView(spec.pages, ui.page, ui.sub, vm::setPage, vm::setSub)
+            key(ui.selectedEngine, ui.page, ui.sub) { FadeIn { ModuleView(spec.pages, ui.page, ui.sub, vm::setPage, vm::setSub) } }
         }
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
