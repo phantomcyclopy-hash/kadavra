@@ -26,7 +26,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
+import android.os.SystemClock
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -70,6 +75,11 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val ctx = LocalContext.current
     val versionName = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (_: Exception) { null } }
     val levelFn = remember(vm) { { vm.levelNow() } }
+    val reduced = rememberReducedMotion()
+    val reflection = remember { mutableFloatStateOf(0.14f) }
+    LaunchedEffect(reduced) {
+        if (!reduced) while (true) { reflection.floatValue = (SystemClock.uptimeMillis() % 12000L) / 12000f; delay(33) }
+    }
 
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importAudio(uri) }
     var exportKind by remember { mutableStateOf("result") }
@@ -103,6 +113,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val done = ui.process as? ProcessState.Done
     val displayTracks = vm.tracksForDisplay()
 
+    CompositionLocalProvider(LocalReflection provides reflection) {
     Box(Modifier.fillMaxSize().background(Aero.Bg)) {
         Column(
             Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
@@ -140,6 +151,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
 
             StatusBar(ui, spec, track, meters, liveStats)
         }
+    }
     }
 }
 
@@ -292,7 +304,7 @@ private fun EnginePanel(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AeroButton("Previous engine", { vm.moveEngine(-1) }, Modifier.width(40.dp), minHeight = 34.dp) { AeroText("‹", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                EngineName(engineName, Palette.Rainbow[idx % Palette.Rainbow.size], glowing = busyProc || liveOn, reduced = rememberReducedMotion())
+                EngineName(engineName.uppercase(), Aero.Text, glowing = busyProc || liveOn, reduced = rememberReducedMotion())
                 if (!implemented) AeroText("  (n/a)", color = Aero.TextDim)
                 AeroText("  ${idx + 1}/${list.size}", size = 11.sp, color = Aero.TextDim)
             }
@@ -334,7 +346,7 @@ private fun EnginePanel(
 
 @Composable
 private fun EngineName(name: String, color: Color, glowing: Boolean, reduced: Boolean) {
-    val base = TextStyle(fontFamily = Aero.sans, fontSize = 16.sp, color = color, fontWeight = FontWeight.Bold)
+    val base = TextStyle(fontFamily = Aero.sans, fontSize = 15.sp, color = color, fontWeight = FontWeight.SemiBold, letterSpacing = 1.6.sp)
     if (!glowing) {
         BasicText(name, style = base)
     } else {

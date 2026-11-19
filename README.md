@@ -18,14 +18,18 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 - Not verified: how the layout fits the Galaxy A55 (the engine panel scrolls inside itself if it is tight), how the glass looks on the real screen, `MixPlayer` latency and glitches, sound quality of the engines by ear.
 
 ## Interface (v0.12.0)
-- **Liquid glass on absolute black.** The background is pure `#000000`, with nothing behind the panels (no grid, no gradient,
-  no blue tint in the background or glass surfaces). Panels, buttons and sliders are clear glass: translucent white fills over the black, a diagonal rim
-  light, a soft specular sheen in the top-left corner. The only colours are the logo/title, the track identities (a small
-  set of hues) and the functional meter colours (green, amber, red). Text is in the system sans-serif; only the logo/title
-  signature keeps DejaVu Sans Mono.
+- **Clear liquid glass on absolute black.** The background is pure `#000000`: nothing behind the panels. Panels, buttons and
+  slider beads are almost invisible glass: a hairline white rim (brightest on the top and bottom edges), soft blooms, and
+  **iridescent lips** where the curved edges bend the light (white, cyan, deep blue, yellow, orange, magenta, violet). The lips
+  are crescents that hug the top and bottom edges and taper to nothing at the sides (a rounded rectangle minus itself shifted
+  up or down). On panels and on active buttons the spectrum **flows** along the edge and a diagonal sheen sweeps across
+  (one shared clock, one cycle about every 12 s, ~30 redraws per second; a still frame with "remove animations"; idle buttons
+  are still frames and cost nothing). Interface text is **Inter** (18 pt cut: Regular, Medium, SemiBold, Bold; tabular figures),
+  licence in `third_party/Inter-OFL.txt`. Engine names are white and in capitals. The logo and the title `K a d a v r a 𝆯`
+  are unchanged (the title keeps DejaVu Sans Mono).
 - **Fluid motion on every interaction:** buttons squash with a springy overshoot and light up with a cross-fade, slider
   knobs swell while dragged and glide to typed values, meters and progress bars glide instead of jumping, a panel's
-  content fades and rises into place when the engine or page changes, the engine name pulses while it works.
+  content fades and rises into place when the engine or page changes, the engine name pulses white while it works.
   ("Remove animations" turns the pulse off; the interaction springs are short.)
 - Top to bottom: header (logo and `K a d a v r a 𝆯`, unchanged, top-left; track count and version at the right) · track bar
   (7 slots, `+`; Import, Eject, Remove, Export track / mix / result) · timeline panel (seconds on the ruler, amplitude on the

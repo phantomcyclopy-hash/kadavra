@@ -80,6 +80,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.text.font.Font
+import com.kadrava.audio.R
 import com.kadrava.audio.util.parseNumber
 
 /**
@@ -107,7 +117,13 @@ object Aero {
         Color(0xFF5AA9E6), Color(0xFF7BD389), Color(0xFFE6B450), Color(0xFFD9728F),
         Color(0xFFA98BE0), Color(0xFF58C7C0), Color(0xFFE08A5A),
     )
-    val sans: FontFamily = FontFamily.SansSerif
+    /** Inter (SIL OFL, third_party/Inter-OFL.txt) for every piece of interface text; the logo/title keeps DejaVu Sans Mono. */
+    val sans: FontFamily = FontFamily(
+        Font(R.font.inter_regular, FontWeight.Normal),
+        Font(R.font.inter_medium, FontWeight.Medium),
+        Font(R.font.inter_semibold, FontWeight.SemiBold),
+        Font(R.font.inter_bold, FontWeight.Bold),
+    )
     val radius: Dp = 18.dp
     val shape = RoundedCornerShape(radius)
     val buttonShape = RoundedCornerShape(14.dp)
@@ -116,26 +132,114 @@ object Aero {
 }
 
 fun auroraStyle(size: TextUnit = 12.sp, color: Color = Aero.Text, weight: FontWeight = FontWeight.Normal, align: TextAlign = TextAlign.Start) =
-    TextStyle(fontFamily = Aero.sans, fontSize = size, color = color, fontWeight = weight, textAlign = align)
+    TextStyle(fontFamily = Aero.sans, fontSize = size, color = color, fontWeight = weight, textAlign = align, fontFeatureSettings = "tnum")
 
 @Composable
 fun AeroText(text: String, modifier: Modifier = Modifier, size: TextUnit = 12.sp, color: Color = Aero.Text,
              weight: FontWeight = FontWeight.Normal, align: TextAlign = TextAlign.Start, maxLines: Int = 1) =
     BasicText(text, modifier, style = auroraStyle(size, color, weight, align), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 
-/** A pane of clear glass on the black: translucent white gradient, diagonal rim light, specular sheen in the top-left. */
+private val StillReflection: State<Float> = mutableFloatStateOf(0.14f)
+
+/** The shared 0..1 clock of the reflections (one cycle every ~12 s); a constant when animations are off. */
+val LocalReflection = staticCompositionLocalOf { StillReflection }
+
+/**
+ * The spectrum seen in a glass edge: white, cyan, deep blue, yellow, orange, magenta, violet, back to white, so the
+ * repeated gradient is seamless while it flows.
+ */
+internal val Spectrum = listOf(
+    Color(0xFFFFFFFF), Color(0xFFA6EEFF), Color(0xFF3F7DFF), Color(0xFF2A35C8), Color(0xFFFFE15A),
+    Color(0xFFFF9438), Color(0xFFFF4D9E), Color(0xFF7B4DFF), Color(0xFFA6EEFF), Color(0xFFFFFFFF),
+)
+
+/** A horizontal spectrum that has travelled [phase] of one period (period = [period] x the width). */
+internal fun spectrumBrush(w: Float, phase: Float, period: Float = 1.5f): Brush {
+    val p = w * period
+    val x0 = -phase * p
+    return Brush.horizontalGradient(Spectrum, startX = x0, endX = x0 + p, tileMode = TileMode.Repeated)
+}
+
+/**
+ * The crescents of a rounded rectangle that hug its top and bottom edges and taper to nothing at the sides:
+ * the shape minus itself shifted down by [d] (top lip) plus the shape minus itself shifted up by [d] (bottom lip).
+ */
+internal fun lipPath(w: Float, h: Float, r: Float, d: Float): Path {
+    val outer = Path().apply { addRoundRect(RoundRect(0f, 0f, w, h, CornerRadius(r))) }
+    val down = Path().apply { addRoundRect(RoundRect(0f, d, w, h + d, CornerRadius(r))) }
+    val up = Path().apply { addRoundRect(RoundRect(0f, -d, w, h - d, CornerRadius(r))) }
+    fun op(o: PathOperation, a: Path, b: Path): Path = Path().also { it.op(a, b, o) }
+    return op(PathOperation.Union, op(PathOperation.Difference, outer, down), op(PathOperation.Difference, outer, up))
+}
+
+/**
+ * Clear glass: an almost invisible interior, a hairline rim that is brightest on the top and bottom edges, iridescent lips
+ * where the curved edges bend the light, soft blooms and a diagonal sheen that sweeps across. [flow] makes the spectrum
+ * travel and the sheen move with [phase]; otherwise it is a still frame (and costs no redraws). [lit] and [press] (read while
+ * drawing, so they never recompose) brighten the glass for active and pressed controls.
+ */
+fun Modifier.glass(
+    radius: Dp, lip: Dp, phase: State<Float>, flow: Boolean = true, tint: Color = Color.White,
+    lit: () -> Float = { 0f }, press: () -> Float = { 0f }, lipBoost: Float = 1f, sheenOffset: Float = 0f, soft: Boolean = true,
+): Modifier = drawWithCache {
+    val r = radius.toPx()
+    val w = size.width
+    val h = size.height
+    val corner = CornerRadius(r)
+    val d = lip.toPx()
+    val thin = lipPath(w, h, r, d)
+    val wide = lipPath(w, h, r, d * 2.8f)
+    val hair = 1.dp.toPx()
+    onDrawBehind {
+        val p = if (flow) phase.value else 0.14f
+        val l = lit()
+        val pr = press()
+        drawRoundRect(
+            Brush.verticalGradient(listOf(
+                tint.copy(alpha = 0.075f + 0.17f * l + 0.10f * pr),
+                tint.copy(alpha = 0.018f + 0.09f * l + 0.05f * pr),
+                tint.copy(alpha = 0.065f + 0.15f * l + 0.08f * pr),
+            )),
+            cornerRadius = corner,
+        )
+        if (soft) {
+            val br = w * 0.42f
+            drawCircle(Brush.radialGradient(listOf(Color(0x14FFFFFF), Color.Transparent), Offset(w * 0.5f, h * 0.17f), br), br, Offset(w * 0.5f, h * 0.17f))
+            drawCircle(Brush.radialGradient(listOf(Color(0x12FFFFFF), Color.Transparent), Offset(w * 0.5f, h * 0.83f), br), br, Offset(w * 0.5f, h * 0.83f))
+        }
+        val x0 = (((p + sheenOffset) % 1f) * 1.9f - 0.6f) * w
+        drawRect(
+            Brush.linearGradient(
+                listOf(Color.Transparent, Color(0x1AFFFFFF), Color(0x34FFFFFF), Color(0x1AFFFFFF), Color.Transparent),
+                Offset(x0, 0f), Offset(x0 + w * 0.38f, h * 0.7f),
+            ),
+        )
+        val spectrum = spectrumBrush(w, p)
+        drawPath(wide, spectrum, alpha = (0.20f * lipBoost * (1f + 0.7f * l)).coerceAtMost(1f))
+        drawPath(thin, spectrum, alpha = ((0.78f + 0.22f * l) * lipBoost).coerceAtMost(1f))
+        if (soft) {
+            val cr = r * 2.4f
+            for ((cx, cy) in listOf(r * 0.7f to r * 0.7f, w - r * 0.7f to r * 0.7f, r * 0.7f to h - r * 0.7f, w - r * 0.7f to h - r * 0.7f)) {
+                drawCircle(Brush.radialGradient(listOf(Color(0x40FFFFFF), Color.Transparent), Offset(cx, cy), cr), cr, Offset(cx, cy))
+            }
+        }
+        drawRoundRect(
+            Brush.verticalGradient(listOf(Color(0xE0FFFFFF), Color(0x40FFFFFF), Color(0x40FFFFFF), Color(0xE0FFFFFF))),
+            Offset(hair / 2, hair / 2), Size(w - hair, h - hair), corner, style = Stroke(hair),
+        )
+    }
+}
+
+/** A pane of clear glass on the black (see [glass]). */
 @Composable
 fun AeroPanel(modifier: Modifier = Modifier, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    val phase = LocalReflection.current
+    val offset = remember { kotlin.random.Random.nextFloat() }
     Column(
         modifier
             .clip(Aero.shape)
-            .background(Brush.verticalGradient(listOf(Aero.GlassTop, Aero.GlassBottom)))
-            .border(1.dp, Brush.linearGradient(listOf(Aero.RimLight, Aero.RimDim, Color(0x40FFFFFF))), Aero.shape)
-            .drawBehind {
-                drawRect(Brush.radialGradient(listOf(Aero.Specular, Color.Transparent), Offset(size.width * 0.12f, 0f), size.width * 0.8f))
-                drawRect(Brush.verticalGradient(listOf(Color(0x1FFFFFFF), Color.Transparent), endY = size.height * 0.22f))
-            }
-            .padding(horizontal = 10.dp, vertical = 7.dp)
+            .glass(Aero.radius, 3.5.dp, phase, sheenOffset = offset)
+            .padding(horizontal = 11.dp, vertical = 8.dp)
     ) {
         if (title != null) {
             AeroText(title.uppercase(), size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
@@ -147,7 +251,7 @@ fun AeroPanel(modifier: Modifier = Modifier, title: String? = null, content: @Co
 
 /**
  * A glass key. Pressed it squashes with a springy overshoot and brightens; [active] lights the glass up with a smooth
- * cross-fade ([accent] tints it for mute/solo/cancel); disabled is dimmed.
+ * cross-fade and sets its edge light flowing ([accent] tints it for mute/solo/cancel); disabled is dimmed.
  */
 @Composable
 fun AeroButton(
@@ -159,23 +263,18 @@ fun AeroButton(
     val pressed by src.collectIsPressedAsState()
     val lit by animateFloatAsState(if (active) 1f else 0f, tween(280), label = "lit")
     val press by animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = 520f), label = "press")
-    val dim = if (enabled) 1f else 0.55f
+    val phase = LocalReflection.current
+    val offset = remember { kotlin.random.Random.nextFloat() }
     Box(
         modifier
             .heightIn(min = minHeight)
             .widthIn(min = minWidth)
             .graphicsLayer { val k = 1f - 0.06f * press; scaleX = k; scaleY = k }
             .clip(Aero.buttonShape)
-            .background(Brush.verticalGradient(listOf(
-                accent.copy(alpha = (0.17f + 0.26f * lit + 0.12f * press) * dim),
-                accent.copy(alpha = (0.05f + 0.15f * lit + 0.06f * press) * dim),
-            )))
-            .border(1.dp, Brush.linearGradient(listOf(
-                accent.copy(alpha = (0.55f + 0.40f * lit) * dim), accent.copy(alpha = 0.07f), accent.copy(alpha = (0.22f + 0.35f * lit) * dim),
-            )), Aero.buttonShape)
-            .drawBehind {
-                drawRect(Brush.verticalGradient(listOf(Color(0x44FFFFFF), Color.Transparent), endY = size.height * 0.5f), alpha = 1f - 0.7f * press)
-            }
+            .glass(
+                14.dp, 1.7.dp, phase, flow = active, tint = accent.copy(alpha = if (enabled) 1f else 0.45f),
+                lit = { lit }, press = { press }, lipBoost = if (enabled) 1f else 0.35f, sheenOffset = offset, soft = false,
+            )
             .clickable(interactionSource = src, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp)
             .semantics { contentDescription = label },
@@ -298,8 +397,8 @@ private fun sliderFraction(x: Float, widthPx: Int, knobPx: Float): Float =
     ((x - knobPx) / (widthPx - 2 * knobPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
 
 private fun DrawScope.drawSlider(f: Float, grow: Float, enabled: Boolean) {
-    val r = 9.dp.toPx() * (1f + 0.22f * grow)
     val rest = 9.dp.toPx()
+    val r = rest * (1f + 0.22f * grow)
     val trackH = 6.dp.toPx()
     val left = rest
     val right = size.width - rest
@@ -307,20 +406,28 @@ private fun DrawScope.drawSlider(f: Float, grow: Float, enabled: Boolean) {
     val kx = left + (right - left) * f
     val groove = Offset(left, cy - trackH / 2)
     val a = if (enabled) 1f else 0.45f
-    drawRoundRect(Color(0x66000000), groove, Size(right - left, trackH), CornerRadius(trackH / 2))
-    drawRoundRect(Color(0x1FFFFFFF), groove, Size(right - left, trackH), CornerRadius(trackH / 2), style = Stroke(1f))
+    drawRoundRect(Color(0x55000000), groove, Size(right - left, trackH), CornerRadius(trackH / 2))
+    drawRoundRect(Color(0x33FFFFFF), groove, Size(right - left, trackH), CornerRadius(trackH / 2), style = Stroke(1f))
     if (kx > left) drawRoundRect(
-        Brush.horizontalGradient(listOf(Color(0x59FFFFFF), Color(0xE6FFFFFF)), left, maxOf(kx, left + 1f)),
+        Brush.horizontalGradient(listOf(Color(0x40FFFFFF), Color(0xD9FFFFFF)), left, maxOf(kx, left + 1f)),
         groove, Size(kx - left, trackH), CornerRadius(trackH / 2), alpha = a,
     )
-    if (grow > 0.01f) drawCircle(Color.White.copy(alpha = 0.16f * grow), r * 1.8f, Offset(kx, cy))
-    drawCircle(Color(0x66000000), r + 1.5.dp.toPx(), Offset(kx, cy + 1.5.dp.toPx()))
-    drawCircle(
-        Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFFD9D9D9), Color(0xFF8C8C8C)), Offset(kx - r * 0.3f, cy - r * 0.4f), r * 1.5f),
-        r, Offset(kx, cy), alpha = a,
+    if (grow > 0.01f) drawCircle(Color.White.copy(alpha = 0.10f * grow), r * 1.9f, Offset(kx, cy))
+    // the bead: clear glass, a rim, a specular spot and an iridescent arc along its lower edge
+    drawCircle(Color(0x44000000), r + 1.2.dp.toPx(), Offset(kx, cy + 1.2.dp.toPx()))
+    drawCircle(Brush.radialGradient(listOf(Color(0x2EFFFFFF), Color(0x0DFFFFFF)), Offset(kx, cy), r), r, Offset(kx, cy), alpha = a)
+    val inset = 1.8.dp.toPx()
+    drawArc(
+        Brush.sweepGradient(Spectrum, Offset(kx, cy)), 15f, 150f, false,
+        Offset(kx - r + inset, cy - r + inset), Size(2 * (r - inset), 2 * (r - inset)),
+        alpha = a * (0.75f + 0.25f * grow), style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round),
     )
-    drawCircle(Color(0xCCFFFFFF), r * 0.26f, Offset(kx - r * 0.32f, cy - r * 0.38f), alpha = a)
-    drawCircle(Color(0x99FFFFFF), r, Offset(kx, cy), style = Stroke(1.dp.toPx()))
+    drawArc(
+        Color(0xCCFFFFFF), 200f, 70f, false,
+        Offset(kx - r + inset, cy - r + inset), Size(2 * (r - inset), 2 * (r - inset)),
+        alpha = a, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round),
+    )
+    drawCircle(Color(0xB3FFFFFF), r, Offset(kx, cy), alpha = a, style = Stroke(1.dp.toPx()))
 }
 
 /** Segmented level meter. [level] is 0..1 (see meterFraction); the bars glide instead of jumping. */

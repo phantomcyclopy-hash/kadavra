@@ -6,7 +6,8 @@
 - Timeline: `PeakPyramid` (real min/max peaks at several resolutions), `TimelineMath` (zoom, pan, ruler in seconds), pinch/drag/tap/long-press gestures, stereo lanes, amplitude axis, loop band, selection.
 - `RawPcmFileSource` can skip a header (plays rendered WAVs directly); `MixBounce`; `Meter` scale.
 - Tests added: peak pyramid, timeline math, mix bounce, WAV-header PCM source, meter scale.
-- Design change: the perspective-grid background is gone (pure black), and the whole look is now neutral liquid glass (translucent white panels, rim light, specular sheen, no blue) with spring animations on buttons, slider knobs, meters, progress and panel content. `AeroBackground` is no longer mounted by `WorkstationScreen`; its source file remains.
+- Design change 2: clearer glass with flowing iridescent edge lips and sweeping sheen (animated reflections on panels and active buttons), Inter as the interface font (`inter_*.ttf` in `res/font`, licence in `third_party`), engine names white and upper-case.
+- Design change: the perspective-grid background is gone (pure black), and the whole look is now neutral liquid glass (translucent white panels, rim light, specular sheen, no blue) with spring animations on buttons, slider knobs, meters, progress and panel content. `AeroBackground.kt` deleted.
 - Fix (found by the first 0.12.0 build): `TruncatedPcmSource` was missing from `dsp/PcmSource.kt` (a script of mine that added `headerBytes` to `RawPcmFileSource` overwrote the rest of the file); restored with its own test file `TruncatedPcmSourceTest`.
 - Not verified in a build or on a device.
 
