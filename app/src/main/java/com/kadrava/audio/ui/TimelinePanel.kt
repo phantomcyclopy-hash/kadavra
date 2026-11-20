@@ -214,7 +214,12 @@ private fun DrawScope.drawTimeline(
         val x = gutter + TimelineMath.xOf(v, t.frame, w)
         val len = if (t.major) 9.dp.toPx() else 4.dp.toPx()
         drawLine(Color(0x66FFFFFF), Offset(x, ruler - len), Offset(x, ruler), px)
-        if (t.label != null) drawText(m, t.label, Offset(x + 3.dp.toPx(), 1.dp.toPx()), small)
+        if (t.label != null) {
+            val labelX = x + 3.dp.toPx()
+            if (labelX < size.width) {
+                drawText(m, t.label, Offset(labelX, 1.dp.toPx()), small)
+            }
+        }
     }
 
     tracks.forEachIndexed { i, t ->
