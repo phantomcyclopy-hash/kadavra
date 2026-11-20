@@ -18,21 +18,21 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 - Not verified: how the layout fits the Galaxy A55 (the engine panel scrolls inside itself if it is tight), how the glass looks on the real screen, `MixPlayer` latency and glitches, sound quality of the engines by ear.
 
 ## Interface (v0.12.0)
-- **Restrained Liquid Glass on absolute black.** The background is pure `#000000`. Panels, keys and slider beads are almost
-  clear glass: a very light vertical fill, a 0.75 dp diagonal rim lit from the top-left, one small specular line on the top
-  edge (a dimmer one below) and a faint chromatic fringe on two opposite corners (a pale cool tint at one, a pale warm tint at
-  the other, at about 10-15 % opacity). White, grey and transparency dominate; there are no rainbow edges, no flowing
-  spectrum and no heavy shadows. Keys are quiet by default (fill only; the rim appears when pressed or active) and only the
-  primary actions (Play, Process, Cancel) keep a visible edge. The glass has no looping animation: `drawWithCache` keeps its
-  brushes between draws (they depend only on the size), and the surface is redrawn only when its size, active state or press
-  changes; there is no full-screen blur (on a pure black background there is nothing to
-  refract, and `Modifier.blur` only blurs a surface's own content). Interface text is **Inter**, licence in
-  `third_party/Inter-OFL.txt`. The logo and the title `K a d a v r a 𝆯` are unchanged (the title keeps DejaVu Sans Mono).
+- **Optical glass on absolute black.** The background is pure `#000000`. Panels, keys and slider beads are clear glass drawn
+  with a small optical model (`ui/optics/`): a Schlick-Fresnel rim over an approximated bevel, thin-film interference colour
+  (petrol blue, pearly cyan, deep blue, violet, soft magenta, pearly pink, champagne, amber; no green, no neon, no full
+  rainbow), specular lines and lobes from one shared virtual light, an internal reflection, and a very faint cool/warm
+  dispersion. Panels are discreet, keys strengthen when pressed or active, primary actions (Play, Process, Cancel) and slider
+  beads are stronger. The light and the film colours drift slowly (96 s cycle, one shared 8 Hz clock for the whole screen, off
+  while the app is in the background); with the system's "remove animations" the composition is static. Everything is drawn
+  with Canvas brushes cached per size: no shader, no blur, no full-screen layer. The look is still to be judged on the real
+  device; the preview used during development was a Python model, not a screen capture. Interface text is **Inter**, licence
+  in `third_party/Inter-OFL.txt`. The logo and the title `K a d a v r a 𝆯` are unchanged (the title keeps DejaVu Sans Mono).
 - **Neutral waveforms.** Waveforms, track names, the playhead and the selection are white/grey (`Aero.Wave`, `Aero.TrackName`,
   `Aero.Playhead`, `Aero.SelectionFill/Edge`); the selected row is brighter than the others. Meter colours, the loop band
   (amber), mute/solo, errors and the logo keep their own colours.
-- **Motion:** springs on press (a 3.5 % squash with a quick brightening), a short cross-fade for active keys, knobs that swell
-  while dragged, content that fades in when the engine or page changes. No animation runs for idle components; with the system's
+- **Motion:** the slow shared light (above); springs on press (a 3.5 % squash with a quick brightening), a short cross-fade for active keys, knobs that swell
+  while dragged, content that fades in when the engine or page changes. No per-component animation loops run for idle components; with the system's
   "remove animations" every spring, fade, meter and progress bar becomes instant. The engine name in the header glows only while processing or live.
 - Top to bottom: header (logo and `K a d a v r a 𝆯` on the left; **the selected engine with ‹ › on the right**) · track bar
   (7 slots, `+`; Import, Eject, Remove, Export track / mix / result) · timeline panel (time readout and zoom, ruler in seconds,

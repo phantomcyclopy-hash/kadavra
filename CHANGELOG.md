@@ -1,5 +1,35 @@
 # Changelog
-## Unreleased — Liquid Glass redesign (UI only, no audio change)
+## Unreleased — Advanced optical glass material system (UI only, no audio change)
+- New package `ui/optics/` replaces the single `Aero.glass()` modifier. Pure-Kotlin maths (no Android, unit-tested): `ThinFilm`
+  (two-beam thin-film interference with an analytic CIE colour-matching fit, sRGB output, closed thickness loop), `Fresnel`
+  (Schlick reflectance sampled over a quarter-circle bevel profile), `OpticalLighting`/`LightSpec` (one shared virtual light:
+  intensity, colour temperature, softness, height, rest position, travel, period, ambient, reach), `Specular` (edge-facing
+  lobes from that light) and `OpticalMaterial` (Panel, Key, KeyPrimary, Bead presets with per-function strength).
+  Compose side: `OpticalEnvironment`/`ProvideOptics` (one clock for the whole screen), `opticalGlass` (Canvas drawing of the
+  rim in layers) and `BeadKit` (slider bead).
+- Palette: petrol blue, pearly cyan, deep blue, violet, soft magenta, pearly pink, champagne, amber. The film window
+  (378 nm +/- 52 nm) was chosen with a hue check so that the ring contains no green and no saturated yellow; the angle
+  dependence of the film is deliberately attenuated (`ThinFilm.ANGLE_STRENGTH = 0.15`, a visual choice, not physics).
+- Layers per surface: Fresnel-weighted rim, film rings at three bevel depths, a thin primary specular line, a softer secondary
+  lobe, an internal reflection on the opposite side, a small hotspot, a very slight cool/warm dispersion pair, and a faint
+  optical-depth tint. Panels are discreet, keys gain strength with press/active state, primary actions are stronger, slider
+  beads are the most polished. Highlights fade over four vertical bands instead of one hard cut.
+- Animation: a single wall-clock-based clock (8 Hz, 96 s period) drives the light and the slow drift of the film colours for
+  every surface; no per-component loops. It stops when the app is in the background. With "remove animations" the clock is
+  fixed and the composition is static. The clock is read at draw time (no recomposition); glass is a separate layer from
+  panel content, and the timeline canvases have their own layers, so a lighting tick does not re-record waveforms.
+- Brushes are built once per size and reused; moving highlights and film colours are slid by translating static brushes, so a
+  tick has minimal allocation (the glass reuses its Stroke objects and scratch buffers; the slider bead's strokes and the boxing of
+  some State reads remain). Canvas only: no AGSL/RuntimeShader, no blur, so minSdk 26 needs no fallback.
+- Not touched: audio/DSP/mixer/transport/recording/export/session code, the logo and its animation, waveform/track-name/
+  playhead/selection colours, meters, typography, layout. `AeroBackground.kt` remains in the project, unused.
+- Tests: `OpticsTest` (12 tests: film colours against an independent Python model, thickness/angle behaviour, palette without
+  green or saturated yellow, closed loop, Schlick bounds, light path, tint, surface geometry, lobe, material tiers).
+- Not verified: Gradle build (no Android SDK or plugins reachable here), the Compose files compile only against hand-written
+  API stubs, no emulator/device run, no profiling; the preview images came from a Python model of the renderer, not from a
+  screen capture. Look, strength and frame cost on the Galaxy A55 are still to be checked on the device.
+
+## Liquid Glass redesign (UI only, no audio change; superseded in part by the optical system above)
 - Restrained Liquid Glass: almost clear surfaces, hairline rim, small specular line, faint cool/warm corner fringe; the flowing
   iridescent lips, the 12 s reflection clock (33 ms loop) and the sweeping sheen are gone. `Aero.glass()` uses `drawWithCache` to reuse its
   brushes between draws (they depend only on the size) and takes `lit`/`press` as draw-time lambdas, so a press redraws the

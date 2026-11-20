@@ -29,6 +29,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -156,15 +157,16 @@ fun TimelinePanel(
                     )
                 }
         ) {
+            // own layer (graphicsLayer): the shared light's redraws elsewhere never re-record it.
             // waveforms, ruler, selections: redrawn only when the view, the tracks or a drag change (never per playback frame)
-            Canvas(Modifier.fillMaxSize()) {
+            Canvas(Modifier.fillMaxSize().graphicsLayer { }) {
                 drawTimeline(
                     measurer, scratch, tracks, selectedId, sessionRate, viewport, vZoom, pyramidOf, waveVersion,
                     drag, dragTrack, gutterPx, rulerPx, minRowPx, maxRowPx,
                 )
             }
             // loop band and playhead: the only layer that follows the position
-            Canvas(Modifier.fillMaxSize()) {
+            Canvas(Modifier.fillMaxSize().graphicsLayer { }) {
                 drawTransportOverlay(viewport, position.value, loopOn, loopStart, loopEnd, gutterPx, rulerPx)
             }
         }

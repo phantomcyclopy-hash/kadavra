@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kadrava.audio.ui.optics.ProvideOptics
+import com.kadrava.audio.ui.optics.opticalRoot
 import com.kadrava.audio.engine.EngineCatalog
 import com.kadrava.audio.session.SessionModel
 import com.kadrava.audio.session.TrackModel
@@ -112,7 +114,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val displayTracks = vm.tracksForDisplay()
 
     CompositionLocalProvider(LocalReducedMotion provides reduced) {
-    Box(Modifier.fillMaxSize().background(Aero.Bg)) {
+    ProvideOptics(reduced) { optics ->
+    Box(Modifier.fillMaxSize().background(Aero.Bg).opticalRoot(optics)) {
         Column(
             Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -154,6 +157,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
 
             StatusBar(ui, spec, track, meters, liveStats, designVersion(versionName))
         }
+    }
     }
     }
 }

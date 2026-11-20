@@ -20,17 +20,35 @@
 
 ## Delivered in Stage B (v0.12.0)
 - `waveform/PeakPyramid.kt`, `waveform/TimelineMath.kt` (pure, tested), `session/MixBounce.kt` (pure, tested).
-- `ui/Aero.kt` (design system: `glass`, `AeroPanel`, `AeroButton`, `AeroSlider`, neutral waveform colours), `ui/TimelinePanel.kt` (waveform canvas + separate playhead overlay), `ui/WorkstationScreen.kt`, `ui/ModuleView.kt` (restyled).
+- `ui/Aero.kt` (design system: `AeroPanel`, `AeroButton`, `AeroSlider`, neutral waveform colours), `ui/TimelinePanel.kt` (waveform canvas + separate playhead overlay), `ui/WorkstationScreen.kt`, `ui/ModuleView.kt` (restyled).
 - `ui/KadavraViewModel.kt` rewritten around the session: tracks and their PCM caches, `Mixer` + `MixPlayer`, per-track processing
   (`RawPcmFileSource` on the track's cache), result preview through the mixer, apply, live Safo, export.
 - Compromises (honest): live Safo has its own `AudioTrack` and pauses the mixer; session state is not persisted across process
   death; the waveform is blocky below 128 frames per column; the layout was sized for a 411x891 dp phone but not run on one.
 
+## Optical glass material system (UI only, Unreleased)
+- `ui/optics/` (pure Kotlin, unit-tested in `OpticsTest`): `ThinFilm` (two-beam interference, CIE fit, closed loop),
+  `Fresnel` (Schlick over a quarter-circle bevel, ring boundaries), `OpticalLighting` + `LightSpec` (shared light position,
+  colour temperature, softness, ambient, reach, period), `Specular` (per-surface edge-facing lobes), `OpticalMaterial`
+  (presets Panel, Key, KeyPrimary, Bead: bevel, f0, Fresnel, film window and strength, specular/diffuse/internal/hotspot,
+  dispersion, depth, light influence, interaction gain).
+- Compose side: `OpticalEnvironment` + `ProvideOptics` (one clock, root size, paused in the background, fixed under reduced
+  motion) with `Modifier.opticalRoot` on the screen root; `Modifier.opticalGlass` (`GlassKit` brush cache per size, layered
+  draw) used by `AeroPanel` and `AeroButton`; `BeadKit` used by `AeroSlider`.
+- Cost model: the clock is a `State` read inside draw, so a tick redraws only the glass layers; glass is a sibling layer of the
+  panel content and the timeline canvases have their own `graphicsLayer`, so waveforms are not re-recorded. Brushes are cached
+  per size; moving lobes and film colours are static brushes translated at draw time (minimal allocation per tick: Stroke objects and scratch buffers are reused; the slider bead's strokes and State boxing remain). Canvas only,
+  no AGSL, so minSdk 26 needs no fallback. These are design-level properties; no profiling has been done.
+- Stylisation: the film's angle dependence is attenuated (`ANGLE_STRENGTH`) and the thickness window is fixed to avoid greens
+  and saturated yellows; this is a choice for the palette, not physical accuracy.
+- Not covered: Compose code was type-checked only against hand-written stubs (no Android SDK here); visuals and frame cost
+  need a device.
+
 ## Stages still to do (each must build green and keep every test before the next starts)
 - **B — Workstation UI (written, see above; Stage-B items not yet done: engine panels as separate windows):** replace the terminal screen: header with the unchanged logo/title, track navigation, timeline
   with waveforms (peak pyramid built from the PCM cache, seconds on the x axis, amplitude on the y axis, zoom, selection,
   playhead from `MixPlayer.soundingPosition`), mixer strips with meters, transport, engine panels, status panel;
-  restrained Liquid Glass on absolute black (`Aero.glass`: cached gradients, no background layer, no shader, no blur) with spring animations on interactions.
+  optical glass on absolute black (`ui/optics`, see below: cached brushes, no background layer, no shader, no blur) with spring animations on interactions.
   The ViewModel moves from "one audio" to `SessionModel` + `Mixer` + `MixPlayer`.
 - **C — Instruments and recording:** Guglielmo as an independent track source (no input needed; already works as a
   generator after the 0.11.0 fix), Safo live as a track voice, Safo live recording with `AudioRecord` (RECORD_AUDIO
