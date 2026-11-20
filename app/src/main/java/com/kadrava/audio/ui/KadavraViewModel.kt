@@ -978,19 +978,20 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         if (u.rec is RecState.On) return
         if (u.process is ProcessState.Running || u.export is ExportState.Running || u.load is LoadState.Loading) { setMessage("wait for the running task to finish"); return }
         CrashLog.crumb("startRecording")
-        val err = ensureInput()
-        if (err != null) { setMessage(err); return }
         var t = selectedTrack()
         if (t == null || t.hasAudio) {
-            if (_ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { setMessage("all ${SessionModel.MAX_TRACKS} tracks are used: eject or remove one first"); closeInputIfIdle(); return }
+            if (_ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { setMessage("all ${SessionModel.MAX_TRACKS} tracks are used: eject or remove one first"); return }
             addTrack()
             t = selectedTrack()
         }
         val id = t?.id ?: return
         if (_ui.value.preview != PreviewState.Off) stopListening()
+        val err = ensureInput()
+        if (err != null) { setMessage(err); return }
+        val inp = input ?: run { setMessage("microphone could not be initialized"); return }
         val file = trackCache.prepare(id)
         try {
-            input!!.startFile(FileOutputStream(file).buffered(1 shl 16))
+            inp.startFile(FileOutputStream(file).buffered(1 shl 16))
         } catch (e: IOException) {
             setMessage("cannot write the recording: ${e.message}"); closeInputIfIdle(); return
         }
