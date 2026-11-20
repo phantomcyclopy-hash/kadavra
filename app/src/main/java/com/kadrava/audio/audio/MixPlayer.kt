@@ -47,8 +47,12 @@ class MixPlayer(private val mixer: Mixer, private val onError: (String) -> Unit)
     fun soundingPosition(): Long {
         val t = track
         if (!running || t == null) return mixer.position
-        val head = t.playbackHeadPosition.toLong() and 0xFFFFFFFFL
-        return mixer.soundingPosition(max(0L, written - head))
+        return try {
+            val head = t.playbackHeadPosition.toLong() and 0xFFFFFFFFL
+            mixer.soundingPosition(max(0L, written - head))
+        } catch (_: Exception) {          // the track was released a moment ago by the audio thread
+            mixer.position
+        }
     }
 
     private fun loop() {
@@ -76,7 +80,7 @@ class MixPlayer(private val mixer: Mixer, private val onError: (String) -> Unit)
                 if (w < 0) { onError("audio output error ($w)"); break }
                 written += BLOCK
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             if (running) onError(e.message ?: e.javaClass.simpleName)
         } finally {
             running = false

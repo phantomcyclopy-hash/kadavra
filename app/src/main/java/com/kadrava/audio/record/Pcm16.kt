@@ -1,0 +1,12 @@
+package com.kadrava.audio.record
+
+/** 16-bit samples to little-endian bytes (the PCM cache format). Returns the number of bytes written to [dst]. */
+fun shortsToLittleEndian(src: ShortArray, off: Int, n: Int, dst: ByteArray): Int {
+    var o = 0
+    for (i in 0 until n) {
+        val v = src[off + i].toInt()
+        dst[o++] = (v and 0xFF).toByte()
+        dst[o++] = ((v shr 8) and 0xFF).toByte()
+    }
+    return o
+}

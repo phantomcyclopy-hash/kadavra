@@ -50,6 +50,15 @@ class MixerState(
 class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
     @Volatile var state: MixerState = initial
 
+    /** When false the tracks are not mixed and the transport does not advance; live voices still sound. */
+    @Volatile var transportOn: Boolean = true
+
+    /** Real-time voices (live Safo, input monitor) mixed in on top of the tracks. */
+    @Volatile var voices: List<LiveVoice> = emptyList()
+
+    /** Message of the last voice that threw; that voice is removed instead of stopping the audio. */
+    @Volatile var voiceError: String? = null
+
     /** Next timeline frame to be rendered. */
     @Volatile var position: Long = 0L
         private set
@@ -89,22 +98,28 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         if (seek >= 0) { position = seek; wrapCount = 0; pendingSeek = -1L }
         java.util.Arrays.fill(out, 0, frames * 2, 0f)
         val tp = FloatArray(PEAK_SLOTS)
-        var pos = position
-        var done = 0
-        var wraps = wrapCount
-        while (done < frames) {
-            var seg = frames - done
-            if (st.loopActive) {
-                if (pos >= st.loopEnd) { pos = st.loopStart; wraps++ }
-                seg = min(seg.toLong(), st.loopEnd - pos).toInt()
+        if (transportOn) {
+            var pos = position
+            var done = 0
+            var wraps = wrapCount
+            while (done < frames) {
+                var seg = frames - done
+                if (st.loopActive) {
+                    if (pos >= st.loopEnd) { pos = st.loopStart; wraps++ }
+                    seg = min(seg.toLong(), st.loopEnd - pos).toInt()
+                }
+                for (t in st.tracks) if (st.isAudible(t)) mixSegment(t, pos, out, done, seg, tp)
+                pos += seg
+                done += seg
+                if (st.loopActive && pos >= st.loopEnd) { pos = st.loopStart; wraps++ }
             }
-            for (t in st.tracks) if (st.isAudible(t)) mixSegment(t, pos, out, done, seg, tp)
-            pos += seg
-            done += seg
-            if (st.loopActive && pos >= st.loopEnd) { pos = st.loopStart; wraps++ }
+            position = pos
+            wrapCount = wraps
         }
-        position = pos
-        wrapCount = wraps
+        val vs = voices
+        for (v in vs) {
+            try { v.render(out, frames) } catch (e: Exception) { voiceError = "${e.javaClass.simpleName}: ${e.message}"; voices = voices - v }
+        }
         var mL = 0f
         var mR = 0f
         for (i in 0 until frames) {

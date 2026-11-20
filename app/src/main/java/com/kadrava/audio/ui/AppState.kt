@@ -44,6 +44,14 @@ sealed interface LiveState {
     data object On : LiveState
 }
 
+sealed interface RecState {
+    data object Off : RecState
+    data class On(val trackId: Int) : RecState
+}
+
+/** Microphone readouts: input level (0..1 linear peak), recording time and samples lost to a slow disk. */
+data class InputStats(val level: Float = 0f, val elapsedMs: Long = 0L, val dropped: Long = 0L)
+
 /** Polled readouts of the live Safo player (kept apart from [UiState] so they do not recompose everything). */
 data class LiveStats(val load: Float = 0f, val peakL: Float = 0f, val peakR: Float = 0f, val readFraction: Double = 0.0)
 
@@ -74,6 +82,11 @@ data class UiState(
     val gug: GuglielmoParams = GuglielmoParams(),
     val live: LiveState = LiveState.Off,
     val liveFrozen: Boolean = false,
+    /** Live Safo reads the microphone (a circular window of the last seconds) instead of the selected track. */
+    val liveInput: Boolean = false,
+    val rec: RecState = RecState.Off,
+    /** The microphone is heard through the mixer. */
+    val monitor: Boolean = false,
     val process: ProcessState = ProcessState.Idle,
     val export: ExportState = ExportState.Idle,
     val preview: PreviewState = PreviewState.Off,

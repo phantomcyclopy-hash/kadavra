@@ -1,21 +1,41 @@
-# Kadavra (v0.12.0)
+# Kadavra (v0.13.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
-- **v0.10.1 and earlier built green on GitHub Actions**; 0.8.x was tried on the device. **0.11.0 and 0.12.0 have not been built.**
-- **v0.12.0 = Stage B of the v1.0.0 plan, not v1.0.0.** The screen is now a graphical workstation on a session of up to
-  7 tracks: tracks with real waveforms on a shared timeline, a central mixer with meters, one transport, engine panels
-  restyled, import/process/preview/apply/eject per track, export of a track, of the mix and of a result.
-- **Done in code (unverified until the build is green and a device run):** session model, central `Mixer` + `MixPlayer`,
-  peak pyramid and timeline math (tested), per-track processing from the track's PCM cache, result preview through the
-  mixer, apply to track / new track, Guglielmo as a generator on an empty track, offline master bounce.
-- **Not done yet (Stages C-E):** live recording with `AudioRecord`, Safo as a track voice inside the mixer (live Safo still
-  plays on its own output and pauses the session), standalone slicer and two-source merge, export ranges, Velazquez,
-  sessions surviving process death, per-track zoom/selection polish, tests that need a device. See `docs/ARCHITECTURE.md`.
-- Removed on purpose: the light theme and every terminal-style widget (the new look is dark-only).
-- Not verified: how the layout fits the Galaxy A55 (the engine panel scrolls inside itself if it is tight), how the glass looks on the real screen, `MixPlayer` latency and glitches, sound quality of the engines by ear.
+- **v0.13.0 = Stage C of the v1.0.0 plan, not v1.0.0.** Nothing in 0.11.0-0.13.0 has been compiled by me (no Android SDK or
+  Kotlin compiler here); the repository owner builds on GitHub Actions. Stage B (workstation UI, sessions, mixer) was built and
+  run on the device; **it closed the app in Preview, Listen and Apply** and the cause was not found by reading the code (see
+  "Closing bug" below).
+- **Stage C, written and unverified:** live recording with `AudioRecord` into a track; input monitoring; Safo as a **voice of the
+  central mixer** (it plays together with the transport on the same audio thread, with parameters changeable while it sounds)
+  reading the selected track **or the live microphone** (a circular window of the last 6 s, freezable); the on-device crash
+  report; coroutine and audio-thread hardening.
+- **Not done yet (Stages D-E):** standalone slicer and two-source merge, export ranges, Velazquez, sessions surviving process
+  death. Safo cannot follow a recording that is still growing (it granulates the circular input window instead), and its
+  microphone window freezes the material rather than "reading a region while it records".
+- Not verified: everything that needs the device (microphone, latency, glitches, the optical UI's cost on the A55).
+
+## Closing bug (Preview, Listen, Apply)
+What was checked: the whole data path (track PCM -> truncated source -> engine -> WAV -> result source -> peak pyramid -> mixer
+-> copy into a track cache) is exercised by `ResultFlowTest` for mono/stereo at 22.05, 44.1 and 48 kHz, plus the earlier tests;
+the ViewModel, mixer and player were identical in the repository that crashed. So the cause is on the Android side. Fragile spots
+found and fixed: the position ticker and the audio thread did not handle exceptions (an `IllegalStateException` from a released
+`AudioTrack` would have closed the app), no coroutine had an exception handler, and selecting a track discarded a finished result.
+**To find the real cause:** the app now writes every uncaught exception, with the last 60 actions, to a file and shows it on the
+next start with a Copy button. After the next crash, open the app, tap **Copy**, and send the report.
+
+## Stage C features (v0.13.0)
+- **Rec** (transport): records the microphone (mono, 16-bit, 44.1 kHz) into the selected track when it is empty, otherwise into a
+  new track. The permission is asked at that moment. A capture thread feeds a ring buffer that a second thread writes to disk, so
+  a slow disk shows up as counted lost samples, never as an audio stall. The status bar shows time, input level and lost
+  samples. Overdubbing is possible (play other tracks while recording): use headphones.
+- **Mon**: hears the microphone through the mixer (bounded latency, off by default).
+- **Safo Live** plays inside the mixer together with the transport; **In** switches its source from the selected track to the
+  microphone window; **Freeze** holds the material.
+- Hardware-dependent parts (`AudioInput`, `MixPlayer`) are not covered by unit tests; the rings, the capture window, the
+  voices, the mixer's voice handling, the resampler and the crash log are.
 
 ## Interface (v0.12.0)
 - **Optical glass on absolute black.** The background is pure `#000000`. Panels, keys and slider beads are clear glass drawn

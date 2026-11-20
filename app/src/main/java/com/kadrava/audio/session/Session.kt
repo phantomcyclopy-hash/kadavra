@@ -35,7 +35,7 @@ data class EngineCaps(
     companion object {
         val all: List<EngineCaps> = listOf(
             EngineCaps("mouton", true, false, true, false, false, false, false, true, true),
-            EngineCaps("safo", true, false, true, true, false, true, true, true, true),
+            EngineCaps("safo", true, false, true, true, true, true, true, true, true),
             EngineCaps("mose", true, false, true, false, false, false, false, true, true),
             EngineCaps("wagner", true, false, true, false, false, false, false, true, true),
             EngineCaps("heisenberg", true, false, true, false, false, false, false, true, true),

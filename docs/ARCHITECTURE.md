@@ -1,6 +1,6 @@
 # Kadavra architecture (target for v1.0.0, and what exists)
 
-**Status:** Stage A (v0.11.0) and Stage B (v0.12.0) are written; neither has been built yet.
+**Status:** Stage A (v0.11.0) and Stage B (v0.12.0) were built and run on the device (Stage B closed the app in Preview/Listen/Apply); Stage C (v0.13.0) is written and unbuilt.
 
 ## Delivered in Stage A (v0.11.0) — pure Kotlin, covered by unit tests, not yet wired to the UI
 - `session/Session.kt`: `SessionModel` (up to 7 independent `TrackModel`s, master gain, loop, selection),
@@ -43,6 +43,14 @@
   and saturated yellows; this is a choice for the palette, not physical accuracy.
 - Not covered: Compose code was type-checked only against hand-written stubs (no Android SDK here); visuals and frame cost
   need a device.
+
+## Delivered in Stage C (v0.13.0)
+- `record/ShortRing` (lock-free SPSC ring with overrun counting), `record/CaptureWindow` (circular mono source of the last 6 s of input),
+  `record/AudioInput` (AudioRecord capture thread + disk-writer thread + monitor ring; hardware-dependent).
+- `session/LiveVoice`, `session/SafoVoice`, `session/MonitorVoice`: real-time sources mixed by `Mixer` on the one audio thread.
+  `Mixer.transportOn` lets the voices sound without the tracks; a voice that throws is dropped (`voiceError`).
+- `dsp/ResampledPcmSource` (a source at another rate), `diag/CrashLog` (on-device crash report), the ViewModel's microphone,
+  recording and live functions, and the transport/status/engine-panel controls.
 
 ## Stages still to do (each must build green and keep every test before the next starts)
 - **B — Workstation UI (written, see above; Stage-B items not yet done: engine panels as separate windows):** replace the terminal screen: header with the unchanged logo/title, track navigation, timeline

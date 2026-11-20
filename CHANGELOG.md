@@ -1,4 +1,12 @@
 # Changelog
+## 0.13.0 — v1.0.0 Stage C (recording, live Safo in the mixer, crash report)
+- Live recording: `AudioInput` (AudioRecord, capture thread, disk-writer thread, `ShortRing`), `Rec` and `Mon` in the transport, RECORD_AUDIO asked when needed, input level/time/lost samples in the status bar; the result is a RECORDED track with its waveform.
+- Safo live is now a `LiveVoice` of the central `Mixer` (`SafoVoice`): same audio thread, master and limiter as the tracks, plays with the transport, parameters and Freeze live; source = selected track (resampled if its rate differs) or the live microphone window (`CaptureWindow`). `SafoLive` (its own AudioTrack) is removed. The mixer gained `transportOn` and `voices` (a voice that throws is removed, not fatal).
+- Closing bug (Preview/Listen/Apply): not found by reading; hardened the ticker (try/catch), the audio thread (catches Throwable) and `soundingPosition`; every coroutine now has an exception handler; selecting a track keeps a finished result; `CrashLog` writes uncaught exceptions with the last 60 actions and the next start shows them with a Copy button.
+- Safo `EngineCaps.record = true`.
+- Tests added: `ShortRingTest`, `LiveVoiceTest`, `CrashLogTest`, `ResultFlowTest` (the Preview/Listen/Apply data path, mono and stereo at three sample rates).
+- Not verified in a build or on a device.
+
 ## Unreleased — Advanced optical glass material system (UI only, no audio change)
 - New package `ui/optics/` replaces the single `Aero.glass()` modifier. Pure-Kotlin maths (no Android, unit-tested): `ThinFilm`
   (two-beam thin-film interference with an analytic CIE colour-matching fit, sRGB output, closed thickness loop), `Fresnel`

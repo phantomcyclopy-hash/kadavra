@@ -1,5 +1,6 @@
 package com.kadrava.audio.ui
 
+import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
@@ -61,6 +62,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kadrava.audio.ui.optics.ProvideOptics
 import com.kadrava.audio.ui.optics.opticalRoot
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import com.kadrava.audio.diag.CrashLog
 import com.kadrava.audio.engine.EngineCatalog
 import com.kadrava.audio.session.SessionModel
 import com.kadrava.audio.session.TrackModel
@@ -76,6 +81,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val pos = vm.positionFrames.collectAsState()
     val meters = vm.meters.collectAsState()
     val liveStats = vm.liveStats.collectAsState()
+    val inputStats = vm.inputStats.collectAsState()
     val ctx = LocalContext.current
     val versionName = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (_: Exception) { null } }
     val levelFn = remember(vm) { { vm.levelNow() } }
@@ -86,7 +92,19 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-wav")) { uri ->
         if (uri != null) when (exportKind) { "track" -> vm.exportTrackTo(uri); "mix" -> vm.exportMixTo(uri); else -> vm.exportResultTo(uri) }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.pause(); vm.stopLive() }
+    // the microphone permission is asked for at the moment it is needed (record, monitor, live input), then the action runs
+    var pendingMic by remember { mutableStateOf<String?>(null) }
+    val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val what = pendingMic
+        pendingMic = null
+        if (!granted) vm.micDenied()
+        else when (what) { "rec" -> vm.startRecording(); "mon" -> vm.setMonitor(true); "live" -> vm.toggleLive(); else -> Unit }
+    }
+    fun withMic(what: String, action: () -> Unit) {
+        if (vm.micGranted()) action() else { pendingMic = what; micLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+    }
+    var crashText by remember { mutableStateOf(CrashLog.pending() ?: CrashLog.pendingHandled()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.stopRecording(); vm.setMonitor(false); vm.pause(); vm.stopLive() }
 
     val session = ui.session
     val track = session.track(session.selectedTrack ?: -1)
@@ -147,16 +165,22 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 )
             }
 
-            TransportPanel(ui, vm, canLoopSel = track?.hasSelection == true)
+            TransportPanel(
+                ui, vm, canLoopSel = track?.hasSelection == true,
+                onRec = { if (ui.rec is RecState.On) vm.stopRecording() else withMic("rec") { vm.startRecording() } },
+                onMon = { if (ui.monitor) vm.setMonitor(false) else withMic("mon") { vm.setMonitor(true) } },
+            )
 
             MixerPanel(session, meters, vm)
 
             AeroPanel(Modifier.weight(1f).fillMaxWidth()) {
-                EnginePanel(ui, vm, spec, engine.implemented, track, done, liveOn, Modifier.weight(1f).fillMaxWidth())
+                EnginePanel(ui, vm, spec, engine.implemented, track, done, liveOn, { if (ui.live != LiveState.Off || !ui.liveInput) vm.toggleLive() else withMic("live") { vm.toggleLive() } }, Modifier.weight(1f).fillMaxWidth())
             }
 
-            StatusBar(ui, spec, track, meters, liveStats, designVersion(versionName))
+            StatusBar(ui, spec, track, meters, liveStats, inputStats, designVersion(versionName))
         }
+        val shownCrash = crashText
+        if (shownCrash != null) CrashOverlay(shownCrash, onDismiss = { CrashLog.clear(); crashText = null })
     }
     }
     }
@@ -229,7 +253,7 @@ private fun TrackBar(
 }
 
 @Composable
-private fun TransportPanel(ui: UiState, vm: KadavraViewModel, canLoopSel: Boolean) {
+private fun TransportPanel(ui: UiState, vm: KadavraViewModel, canLoopSel: Boolean, onRec: () -> Unit, onMon: () -> Unit) {
     AeroPanel(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             AeroIconButton(AeroIcon.REWIND, "Rewind", vm::rewind)
@@ -237,6 +261,10 @@ private fun TransportPanel(ui: UiState, vm: KadavraViewModel, canLoopSel: Boolea
             else AeroIconButton(AeroIcon.PLAY, "Play", vm::play, prominent = true)
             AeroIconButton(AeroIcon.STOP, "Stop", vm::stop)
             AeroIconButton(AeroIcon.LOOP, "Loop", vm::toggleLoop, active = ui.session.loop)
+            AeroButton("Record the microphone", onRec, enabled = ui.rec is RecState.On || (ui.process !is ProcessState.Running && ui.load !is LoadState.Loading), active = ui.rec is RecState.On, accent = Aero.Danger, minHeight = 36.dp) {
+                AeroText(if (ui.rec is RecState.On) "Stop" else "Rec", size = 11.sp, weight = FontWeight.Bold, color = if (ui.rec is RecState.On) Aero.Text else Aero.Danger)
+            }
+            AeroButton("Hear the microphone through the output (use headphones)", onMon, active = ui.monitor, minHeight = 36.dp) { AeroText("Mon", size = 11.sp, weight = FontWeight.SemiBold) }
             Spacer(Modifier.weight(1f))
             AeroButton("Loop the selected region", vm::loopToSelection, enabled = canLoopSel, minHeight = 36.dp) { AeroText("Sel → Loop", size = 11.sp, weight = FontWeight.SemiBold) }
             if (ui.preview != PreviewState.Off) {
@@ -304,7 +332,7 @@ private fun StripMeters(id: Int, meters: State<Meters>, active: Boolean) {
 @Composable
 private fun EnginePanel(
     ui: UiState, vm: KadavraViewModel, spec: EngineSpec, implemented: Boolean,
-    track: TrackModel?, done: ProcessState.Done?, liveOn: Boolean, modifier: Modifier,
+    track: TrackModel?, done: ProcessState.Done?, liveOn: Boolean, onLive: () -> Unit, modifier: Modifier,
 ) {
     val busyProc = ui.process is ProcessState.Running
     val busyExp = ui.export is ExportState.Running
@@ -323,8 +351,14 @@ private fun EnginePanel(
                 else -> {
                     AeroButton("Process", spec.onProcess, Modifier.weight(1f), enabled = spec.canProcess, prominent = true, minHeight = 38.dp) { AeroText("Process", weight = FontWeight.Bold, align = TextAlign.Center, color = if (spec.canProcess) Aero.Text else Aero.TextDim) }
                     AeroButton("Preview", spec.onPreview, Modifier.weight(1f), enabled = spec.canProcess, minHeight = 38.dp) { AeroText("Preview", weight = FontWeight.Bold, align = TextAlign.Center, color = if (spec.canProcess) Aero.Text else Aero.TextDim) }
-                    if (spec.showLive) AeroButton("Real-time playback", vm::toggleLive, Modifier.weight(1f), enabled = hasAudio, active = liveOn, minHeight = 38.dp) {
-                        AeroText(if (ui.live == LiveState.Off) "Live" else "Stop live", weight = FontWeight.Bold, align = TextAlign.Center, color = if (hasAudio) Aero.Text else Aero.TextDim)
+                    if (spec.showLive) {
+                        val canLive = hasAudio || ui.liveInput
+                        AeroButton("Real-time playback", onLive, Modifier.weight(1f), enabled = canLive, active = liveOn, minHeight = 38.dp) {
+                            AeroText(if (ui.live == LiveState.Off) "Live" else "Stop live", weight = FontWeight.Bold, align = TextAlign.Center, color = if (canLive) Aero.Text else Aero.TextDim)
+                        }
+                        AeroButton("Live Safo reads the microphone instead of the track", { vm.setLiveInput(!ui.liveInput) }, Modifier.width(48.dp), active = ui.liveInput, minHeight = 38.dp) {
+                            AeroText("In", weight = FontWeight.Bold, align = TextAlign.Center)
+                        }
                     }
                 }
             }
@@ -362,7 +396,7 @@ private fun EngineName(name: String, color: Color, glowing: Boolean, reduced: Bo
 
 /** One line: progress, live readouts, last message or result, in that order of priority. */
 @Composable
-private fun StatusBar(ui: UiState, spec: EngineSpec, track: TrackModel?, meters: State<Meters>, liveStats: State<LiveStats>, version: String) {
+private fun StatusBar(ui: UiState, spec: EngineSpec, track: TrackModel?, meters: State<Meters>, liveStats: State<LiveStats>, inputStats: State<InputStats>, version: String) {
     val st = ui.process
     val ex = ui.export
     val ld = ui.load
@@ -370,7 +404,15 @@ private fun StatusBar(ui: UiState, spec: EngineSpec, track: TrackModel?, meters:
     var text: String
     var progress: Float? = null
     var bad = false
+    val inp = inputStats.value
+    val inLevel = meterFraction(inp.level)
     when {
+        ui.rec is RecState.On -> {
+            val secs = inp.elapsedMs / 1000
+            text = "REC %d:%02d   in %s dB".format(secs / 60, secs % 60, com.kadrava.audio.util.meterDbText(inp.level)) + (if (inp.dropped > 0) "   lost ${inp.dropped}" else "")
+            progress = inLevel
+        }
+        ui.monitor || (ui.live == LiveState.On && ui.liveInput) -> { text = "microphone   in ${com.kadrava.audio.util.meterDbText(inp.level)} dB"; progress = inLevel }
         st is ProcessState.Running -> { text = "${st.stage} ${(st.progress * 100).toInt()}%"; progress = st.progress }
         ex is ExportState.Running -> { text = "export ${ex.label} ${(ex.progress * 100).toInt()}%"; progress = ex.progress }
         ld is LoadState.Loading -> { text = ld.stage + (ld.progress?.let { " ${(it * 100).toInt()}%" } ?: ""); progress = ld.progress }
@@ -399,4 +441,24 @@ private fun StatusBar(ui: UiState, spec: EngineSpec, track: TrackModel?, meters:
 private fun LoadReadout(ui: UiState, meters: State<Meters>, liveStats: State<LiveStats>) {
     val load = if (ui.live == LiveState.On) liveStats.value.load else if (ui.playing) meters.value.load else null
     if (load != null) AeroText("LOAD ${(load * 100).toInt()}%", size = 10.sp, color = if (load > 0.7f) Aero.Warn else Aero.TextDim)
+}
+
+/** Shown at the start after the app closed (or survived an error): the evidence, ready to copy and send. */
+@Composable
+private fun CrashOverlay(text: String, onDismiss: () -> Unit) {
+    val clipboard = LocalClipboardManager.current
+    Box(Modifier.fillMaxSize().background(Color(0xE6000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
+        AeroPanel(Modifier.fillMaxSize(), title = "Kadavra closed unexpectedly last time") {
+            AeroText("Copy this report and send it; it is what lets the problem be fixed. Nothing leaves the device by itself.", size = 10.sp, color = Aero.TextDim, maxLines = 3)
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                BasicText(text, style = TextStyle(fontFamily = Term.font, fontSize = 9.sp, color = Aero.Text))
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                AeroButton("Copy the report", { clipboard.setText(AnnotatedString(text)) }, Modifier.weight(1f), prominent = true) { AeroText("Copy", weight = FontWeight.Bold, align = TextAlign.Center) }
+                AeroButton("Dismiss the report", onDismiss, Modifier.weight(1f)) { AeroText("Dismiss", weight = FontWeight.Bold, align = TextAlign.Center) }
+            }
+        }
+    }
 }
