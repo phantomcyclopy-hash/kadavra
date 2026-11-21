@@ -213,27 +213,111 @@ fun FadeIn(content: @Composable () -> Unit) {
 enum class AeroIcon { PLAY, PAUSE, STOP, REWIND, LOOP }
 
 private fun DrawScope.drawIcon(icon: AeroIcon, color: Color) {
-    val w = size.width; val h = size.height
+    val w = size.width
+    val h = size.height
     val s = minOf(w, h) * 0.36f
     val c = Offset(w / 2, h / 2)
+
+    fun roundedTriangle(points: List<Offset>, radius: Float) {
+        val path = Path()
+        for (i in points.indices) {
+            val prev = points[(i - 1 + points.size) % points.size]
+            val current = points[i]
+            val next = points[(i + 1) % points.size]
+
+            val toCurrent = Offset(
+                current.x + (prev.x - current.x) * radius,
+                current.y + (prev.y - current.y) * radius
+            )
+            val fromCurrent = Offset(
+                current.x + (next.x - current.x) * radius,
+                current.y + (next.y - current.y) * radius
+            )
+
+            if (i == 0) path.moveTo(toCurrent.x, toCurrent.y)
+            else path.lineTo(toCurrent.x, toCurrent.y)
+
+            path.quadraticBezierTo(
+                current.x, current.y,
+                fromCurrent.x, fromCurrent.y
+            )
+        }
+        path.close()
+        drawPath(path, color)
+    }
+
     when (icon) {
-        AeroIcon.PLAY -> drawPath(Path().apply { moveTo(c.x - s * 0.7f, c.y - s); lineTo(c.x + s, c.y); lineTo(c.x - s * 0.7f, c.y + s); close() }, color)
+        AeroIcon.PLAY -> roundedTriangle(
+            listOf(
+                Offset(c.x - s * 0.7f, c.y - s),
+                Offset(c.x + s, c.y),
+                Offset(c.x - s * 0.7f, c.y + s)
+            ), 0.13f
+        )
+
         AeroIcon.PAUSE -> {
-            drawRect(color, Offset(c.x - s * 0.9f, c.y - s), Size(s * 0.65f, s * 2))
-            drawRect(color, Offset(c.x + s * 0.25f, c.y - s), Size(s * 0.65f, s * 2))
+            val barWidth = s * 0.62f
+            val barHeight = s * 1.85f
+            val radius = androidx.compose.ui.geometry.CornerRadius(s * 0.22f)
+
+            drawRoundRect(
+                color,
+                Offset(c.x - s * 0.88f, c.y - barHeight / 2),
+                Size(barWidth, barHeight),
+                radius
+            )
+            drawRoundRect(
+                color,
+                Offset(c.x + s * 0.26f, c.y - barHeight / 2),
+                Size(barWidth, barHeight),
+                radius
+            )
         }
-        AeroIcon.STOP -> drawRect(color, Offset(c.x - s * 0.85f, c.y - s * 0.85f), Size(s * 1.7f, s * 1.7f))
+
+        AeroIcon.STOP -> {
+            val side = s * 1.65f
+            drawRoundRect(
+                color,
+                Offset(c.x - side / 2, c.y - side / 2),
+                Size(side, side),
+                androidx.compose.ui.geometry.CornerRadius(s * 0.24f)
+            )
+        }
+
         AeroIcon.REWIND -> {
-            drawRect(color, Offset(c.x - s, c.y - s), Size(s * 0.3f, s * 2))
-            drawPath(Path().apply { moveTo(c.x + s, c.y - s); lineTo(c.x - s * 0.55f, c.y); lineTo(c.x + s, c.y + s); close() }, color)
+            val barWidth = s * 0.28f
+            drawRoundRect(
+                color,
+                Offset(c.x - s, c.y - s),
+                Size(barWidth, s * 2),
+                androidx.compose.ui.geometry.CornerRadius(barWidth / 2)
+            )
+            roundedTriangle(
+                listOf(
+                    Offset(c.x + s, c.y - s),
+                    Offset(c.x - s * 0.55f, c.y),
+                    Offset(c.x + s, c.y + s)
+                ), 0.13f
+            )
         }
+
         AeroIcon.LOOP -> {
-            drawArc(color, 40f, 280f, false, Offset(c.x - s, c.y - s), Size(s * 2, s * 2), style = Stroke(s * 0.28f, cap = StrokeCap.Round))
-            drawPath(Path().apply { moveTo(c.x + s * 1.25f, c.y - s * 0.55f); lineTo(c.x + s * 0.2f, c.y - s * 0.55f); lineTo(c.x + s * 0.9f, c.y + s * 0.4f); close() }, color)
+            drawArc(
+                color, 40f, 280f, false,
+                Offset(c.x - s, c.y - s),
+                Size(s * 2, s * 2),
+                style = Stroke(s * 0.28f, cap = StrokeCap.Round)
+            )
+            roundedTriangle(
+                listOf(
+                    Offset(c.x + s * 1.25f, c.y - s * 0.55f),
+                    Offset(c.x + s * 0.2f, c.y - s * 0.55f),
+                    Offset(c.x + s * 0.9f, c.y + s * 0.4f)
+                ), 0.16f
+            )
         }
     }
 }
-
 @Composable
 fun AeroIconButton(
     icon: AeroIcon, label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
