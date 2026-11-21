@@ -37,12 +37,12 @@ data class OpticalMaterial(
 )
 
 object OpticalMaterials {
-    /** Panels: discreet reflections, all layers, the glass itself stays clear. */
+    /** Neutral panels: a quiet Fresnel rim and slow, localized white reflections; no visible thin-film colour. */
     val Panel = OpticalMaterial(
-        bevelDp = 5f, f0 = 0.04f, fresnel = 0.55f,
-        filmCenterNm = 378f, filmSpanNm = 52f, filmBase = 0.22f, filmBoost = 0.50f,
-        specular = 0.80f, diffuse = 0.30f, internal = 0.30f, hotspot = 0.55f, dispersion = 0.55f, depth = 0.60f,
-        lightInfluence = 1f, interaction = 0.5f, detail = 2,
+        bevelDp = 4f, f0 = 0.04f, fresnel = 0.34f,
+        filmCenterNm = 378f, filmSpanNm = 52f, filmBase = 0f, filmBoost = 0f,
+        specular = 0.46f, diffuse = 0.12f, internal = 0.08f, hotspot = 0.16f, dispersion = 0f, depth = 0.10f,
+        lightInfluence = 1f, interaction = 0.30f, detail = 2,
     )
 
     /** Secondary keys: the cheap layers; the optics show mostly when touched or active. */
