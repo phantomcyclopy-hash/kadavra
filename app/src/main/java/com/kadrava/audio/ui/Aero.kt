@@ -214,7 +214,7 @@ enum class AeroIcon { PLAY, PAUSE, STOP, REWIND, LOOP }
 
 private fun DrawScope.drawIcon(icon: AeroIcon, color: Color) {
     val w = size.width; val h = size.height
-    val s = minOf(w, h) * 0.42f
+    val s = minOf(w, h) * 0.36f
     val c = Offset(w / 2, h / 2)
     when (icon) {
         AeroIcon.PLAY -> drawPath(Path().apply { moveTo(c.x - s * 0.7f, c.y - s); lineTo(c.x + s, c.y); lineTo(c.x - s * 0.7f, c.y + s); close() }, color)
@@ -239,7 +239,7 @@ fun AeroIconButton(
     icon: AeroIcon, label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     enabled: Boolean = true, active: Boolean = false, prominent: Boolean = false,
 ) {
-    AeroButton(label, onClick, modifier.size(width = 52.dp, height = 40.dp), enabled, active, prominent = prominent) {
+    AeroButton(label, onClick, modifier.size(width = 44.dp, height = 36.dp), enabled, active, prominent = prominent, minHeight = 32.dp) {
         Canvas(Modifier.fillMaxSize()) { drawIcon(icon, if (enabled) Aero.Text else Aero.TextDim.copy(alpha = 0.6f)) }
     }
 }
