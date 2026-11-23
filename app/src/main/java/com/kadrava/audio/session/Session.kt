@@ -59,7 +59,8 @@ data class EngineSettings(
     val slicesEnabled: Boolean = false,
 )
 
-enum class SourceKind { EMPTY, IMPORTED, RECORDED, GENERATED, PROCESSED }
+/** [RECORDED] = from the microphone, [INTERNAL] = recorded from Kadavra's own output (the master bus). */
+enum class SourceKind { EMPTY, IMPORTED, RECORDED, GENERATED, PROCESSED, INTERNAL }
 
 /**
  * One track. It never depends on another track. Audio lives in a PCM cache file (16-bit little-endian interleaved,

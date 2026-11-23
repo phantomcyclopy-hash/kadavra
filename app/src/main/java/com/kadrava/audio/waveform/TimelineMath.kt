@@ -77,6 +77,12 @@ object TimelineMath {
         return out
     }
 
+    /**
+     * Whether a text label whose top-left corner is at ([x], [y]) can be laid out in a canvas of [width] x [height]: Compose
+     * gives it (width - x) x (height - y), which must stay positive.
+     */
+    fun labelFits(x: Float, y: Float, width: Float, height: Float): Boolean = x < width - 1f && y < height - 1f
+
     /** Amplitude gridlines for the vertical axis: value and label. */
     val amplitudeTicks: List<Pair<Float, String>> = listOf(1f to "1.0", 0.5f to "0.5", 0f to "0", -0.5f to "-0.5", -1f to "-1.0")
 

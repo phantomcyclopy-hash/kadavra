@@ -49,6 +49,16 @@ sealed interface RecState {
     data class On(val trackId: Int) : RecState
 }
 
+/** Recording of the app's own output. [Finishing] is the short time between Stop and the new track being ready. */
+sealed interface InternalRecState {
+    data object Off : InternalRecState
+    data class On(val trackId: Int) : InternalRecState
+    data class Finishing(val trackId: Int) : InternalRecState
+}
+
+/** Internal recording readouts: time, frames lost to a full ring, output level (linear peak). */
+data class InternalStats(val elapsedMs: Long = 0L, val droppedFrames: Long = 0L, val level: Float = 0f)
+
 /** Microphone readouts: input level (0..1 linear peak), recording time and samples lost to a slow disk. */
 data class InputStats(val level: Float = 0f, val elapsedMs: Long = 0L, val dropped: Long = 0L)
 
@@ -85,6 +95,8 @@ data class UiState(
     /** Live Safo reads the microphone (a circular window of the last seconds) instead of the selected track. */
     val liveInput: Boolean = false,
     val rec: RecState = RecState.Off,
+    /** The app's own output is being recorded into a new track (independent of the microphone). */
+    val irec: InternalRecState = InternalRecState.Off,
     /** The microphone is heard through the mixer. */
     val monitor: Boolean = false,
     val process: ProcessState = ProcessState.Idle,

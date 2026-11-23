@@ -194,6 +194,16 @@ private val SmallStyle = TextStyle(fontFamily = Aero.sans, fontSize = 9.sp, colo
 private val NameStyle = TextStyle(fontFamily = Aero.sans, fontSize = 10.sp, color = Aero.TrackName, fontWeight = FontWeight.SemiBold)
 private val NameDimStyle = NameStyle.copy(color = Aero.TrackNameDim)
 
+/**
+ * drawText never asked for a negative layout size: without an explicit size Compose lays the text out in
+ * (canvas width - x) by (canvas height - y), so a label that starts at or beyond the canvas edge (a ruler mark at the right
+ * end, a row label on a row cut off at the bottom) crashed with "maxWidth(-7)". Such a label is simply not drawn.
+ */
+private fun DrawScope.drawLabel(m: TextMeasurer, text: String, x: Float, y: Float, style: TextStyle) {
+    if (!TimelineMath.labelFits(x, y, size.width, size.height)) return
+    drawText(m, text, Offset(x, y), style)
+}
+
 private fun DrawScope.drawTimeline(
     m: TextMeasurer, scratch: WaveScratch, tracks: List<TrackModel>, selectedId: Int?, rate: Int, v: Viewport, vZoom: Float,
     pyramidOf: (Int) -> PeakPyramid?, @Suppress("UNUSED_PARAMETER") version: Int,
@@ -215,10 +225,7 @@ private fun DrawScope.drawTimeline(
         val len = if (t.major) 9.dp.toPx() else 4.dp.toPx()
         drawLine(Color(0x66FFFFFF), Offset(x, ruler - len), Offset(x, ruler), px)
         if (t.label != null) {
-            val labelX = x + 3.dp.toPx()
-            if (labelX < size.width) {
-                drawText(m, t.label, Offset(labelX, 1.dp.toPx()), small)
-            }
+            drawLabel(m, t.label, x + 3.dp.toPx(), 1.dp.toPx(), small)
         }
     }
 
@@ -232,17 +239,17 @@ private fun DrawScope.drawTimeline(
         if (sel) drawRoundRect(Color(0x47FFFFFF), Offset(gutter, top + 1f), Size(w, rowH - 2f), CornerRadius(8.dp.toPx()), style = Stroke(px))
         val pyr = pyramidOf(t.id)
         if (pyr != null && t.hasAudio) drawWave(pyr, scratch, t, v, rate, vZoom, w, gutter, top, rowH, color)
-        else drawText(m, "empty — import audio or generate a sound", Offset(gutter + 8.dp.toPx(), top + rowH / 2 - 6.dp.toPx()), small)
+        else drawLabel(m, "empty — import audio or generate a sound", gutter + 8.dp.toPx(), top + rowH / 2 - 6.dp.toPx(), small)
         if (sel && rowH >= 64.dp.toPx()) {
             for ((amp, label) in TimelineMath.amplitudeTicks) {
                 val y = top + TimelineMath.yOf(amp, rowH, vZoom)
                 if (y in top..(top + rowH)) {
                     drawLine(Color(0x14FFFFFF), Offset(gutter, y), Offset(gutter + w, y), px)
-                    drawText(m, label, Offset(2.dp.toPx(), y - 5.dp.toPx()), small)
+                    drawLabel(m, label, 2.dp.toPx(), y - 5.dp.toPx(), small)
                 }
             }
         }
-        drawText(m, "${t.id} ${t.name}", Offset(gutter + 6.dp.toPx(), top + 3.dp.toPx()), if (sel) NameStyle else NameDimStyle)
+        drawLabel(m, "${t.id} ${t.name}", gutter + 6.dp.toPx(), top + 3.dp.toPx(), if (sel) NameStyle else NameDimStyle)
         if (t.hasSelection) {
             val a = t.offsetFrames + t.selStart * rate / max(1, t.sampleRate)
             val b = t.offsetFrames + t.selEnd * rate / max(1, t.sampleRate)

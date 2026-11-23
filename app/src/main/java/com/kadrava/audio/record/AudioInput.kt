@@ -33,11 +33,11 @@ class AudioInput(private val onError: (String) -> Unit) {
     val droppedFileSamples: Long get() = fileRing?.dropped ?: 0L
 
     @Volatile private var recording = false
+    @Volatile private var blocksCaptured = 0L
     @Volatile private var fileRing: ShortRing? = null
-    @Volatile private var writerError: String? = null
+    private var writer: ShortRingWriter? = null
     private var rec: AudioRecord? = null
     private var captureThread: Thread? = null
-    private var writerThread: Thread? = null
     private var fileOut: OutputStream? = null
 
     /** Opens the microphone and starts capturing. Returns null on success or a message. */
@@ -79,6 +79,7 @@ class AudioInput(private val onError: (String) -> Unit) {
                 window.write(buf, n)
                 if (recording) fileRing?.write(buf, 0, n)
                 if (monitoring) monitorRing.write(buf, 0, n)
+                blocksCaptured++
             }
         } catch (e: Throwable) {
             if (isOpen) onError("microphone: ${e.message ?: e.javaClass.simpleName}")
@@ -96,41 +97,25 @@ class AudioInput(private val onError: (String) -> Unit) {
         fileRing = ring
         fileOut = os
         recordedFrames = 0L
-        writerError = null
+        writer = ShortRingWriter(ring, os).also { it.start() }
         recording = true
-        writerThread = Thread({ writerLoop(ring, os) }, "kadavra-rec-writer").also { it.start() }
     }
 
-    private fun writerLoop(ring: ShortRing, os: OutputStream) {
-        val shorts = ShortArray(4096)
-        val bytes = ByteArray(8192)
-        try {
-            while (true) {
-                val n = ring.read(shorts, 0, shorts.size)
-                if (n > 0) {
-                    os.write(bytes, 0, shortsToLittleEndian(shorts, 0, n, bytes))
-                    recordedFrames += n
-                } else if (!recording) {
-                    break
-                } else {
-                    Thread.sleep(4)
-                }
-            }
-            os.flush()
-        } catch (e: Throwable) {
-            writerError = e.message ?: e.javaClass.simpleName
-            recording = false
-        }
-    }
-
-    /** Stops the file recording, waits for the writer to drain, closes the stream and reports what was written. */
+    /**
+     * Stops the file recording. The capture thread is given a moment to finish the block it may be pushing, then the writer
+     * drains everything left in the ring, closes the stream and reports what was written.
+     */
     fun stopFile(): RecordingResult {
         recording = false
-        try { writerThread?.join(4000) } catch (_: InterruptedException) {}
-        writerThread = null
-        try { fileOut?.close() } catch (e: Exception) { if (writerError == null) writerError = e.message }
+        val seen = blocksCaptured
+        var waited = 0
+        while (isOpen && blocksCaptured == seen && waited < 100) { try { Thread.sleep(2) } catch (_: InterruptedException) {}; waited += 2 }
+        val w = writer
+        writer = null
+        val frames = w?.finish() ?: 0L
+        recordedFrames = frames
         fileOut = null
-        return RecordingResult(recordedFrames, fileRing?.dropped ?: 0L, writerError)
+        return RecordingResult(frames, fileRing?.dropped ?: 0L, w?.error)
     }
 
     fun close() {

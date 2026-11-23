@@ -1,6 +1,10 @@
 package com.kadrava.audio.ui
 
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -197,6 +201,41 @@ fun AeroButton(
         if (content != null) content() else AeroText(
             label, color = if (enabled) Aero.Text else Aero.TextDim.copy(alpha = 0.6f), weight = FontWeight.SemiBold, align = TextAlign.Center,
         )
+    }
+}
+
+/**
+ * The internal-record key: a red circle on the same glass key as the transport. Idle it is a calm red disc; while recording
+ * the key is lit red and a soft halo breathes around the disc (a still halo with animations off); while the take is being
+ * saved the disc dims and the key ignores touches. The state it shows is the state of the recorder, set by the caller.
+ */
+@Composable
+fun AeroRecordButton(
+    label: String, onClick: () -> Unit, recording: Boolean, finishing: Boolean = false,
+    modifier: Modifier = Modifier, enabled: Boolean = true,
+) {
+    val reduced = LocalReducedMotion.current
+    val pulse = if (recording && !reduced) {
+        val t = rememberInfiniteTransition(label = "rec")
+        t.animateFloat(0.45f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "recPulse").value
+    } else 1f
+    val usable = enabled && !finishing
+    AeroButton(
+        label, onClick, modifier.size(width = 44.dp, height = 36.dp),
+        enabled = usable, active = recording, accent = Aero.Danger, minHeight = 32.dp,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val r = minOf(size.width, size.height) * 0.30f
+            val c = Offset(size.width / 2f, size.height / 2f)
+            val dim = if (finishing || !enabled) 0.45f else 1f
+            if (recording) drawCircle(Aero.Danger.copy(alpha = 0.30f * pulse), r * 1.7f, c)
+            drawCircle(
+                Brush.radialGradient(listOf(Color(0xFFFF8A80).copy(alpha = dim), Aero.Danger.copy(alpha = dim), Color(0xFFB3261E).copy(alpha = dim)), Offset(c.x - r * 0.3f, c.y - r * 0.35f), r * 1.5f),
+                r, c,
+            )
+            drawCircle(Color.White.copy(alpha = 0.40f * dim), r * 0.26f, Offset(c.x - r * 0.32f, c.y - r * 0.38f))
+            drawCircle(Color.White.copy(alpha = 0.35f * dim), r, c, style = Stroke(1.dp.toPx()))
+        }
     }
 }
 

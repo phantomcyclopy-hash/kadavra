@@ -1,41 +1,31 @@
-# Kadavra (v0.13.0)
+# Kadavra (v0.14.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
-- **v0.13.0 = Stage C of the v1.0.0 plan, not v1.0.0.** Nothing in 0.11.0-0.13.0 has been compiled by me (no Android SDK or
-  Kotlin compiler here); the repository owner builds on GitHub Actions. Stage B (workstation UI, sessions, mixer) was built and
-  run on the device; **it closed the app in Preview, Listen and Apply** and the cause was not found by reading the code (see
-  "Closing bug" below).
-- **Stage C, written and unverified:** live recording with `AudioRecord` into a track; input monitoring; Safo as a **voice of the
-  central mixer** (it plays together with the transport on the same audio thread, with parameters changeable while it sounds)
-  reading the selected track **or the live microphone** (a circular window of the last 6 s, freezable); the on-device crash
-  report; coroutine and audio-thread hardening.
-- **Not done yet (Stages D-E):** standalone slicer and two-source merge, export ranges, Velazquez, sessions surviving process
-  death. Safo cannot follow a recording that is still growing (it granulates the circular input window instead), and its
-  microphone window freezes the material rather than "reading a region while it records".
+- **v0.14.0 = Stage D (first part).** v0.13.0 was built and run on a Samsung SM-A556E (Android 17). Everything in 0.14.0 was
+  written without a compiler or a device: a Gradle build and a run on the phone are still to be done. See
+  `docs/AUDIT_0.13.0_TO_0.14.0.md` for the chronology since v0.13.0 and the root causes.
+- **Fixed in 0.14.0 (by analysis and tests, not yet seen on the device):** Play did nothing after a recording until MON was
+  toggled (the transport decided on a stale mixer position); the remaining unguarded timeline labels (`maxWidth(-7)` family).
+- **New in 0.14.0:** internal recording (below); the microphone buttons moved to the import area.
+- **Not done yet:** standalone slicer and two-source merge, export ranges, Velazquez, sessions surviving process death; Safo
+  cannot follow a recording that is still growing (it granulates the circular microphone window instead).
 - Not verified: everything that needs the device (microphone, latency, glitches, the optical UI's cost on the A55).
+- `audio/SafoLive.kt` is dead code since 0.13.0 (kept, not used).
 
-## Closing bug (Preview, Listen, Apply)
-What was checked: the whole data path (track PCM -> truncated source -> engine -> WAV -> result source -> peak pyramid -> mixer
--> copy into a track cache) is exercised by `ResultFlowTest` for mono/stereo at 22.05, 44.1 and 48 kHz, plus the earlier tests;
-the ViewModel, mixer and player were identical in the repository that crashed. So the cause is on the Android side. Fragile spots
-found and fixed: the position ticker and the audio thread did not handle exceptions (an `IllegalStateException` from a released
-`AudioTrack` would have closed the app), no coroutine had an exception handler, and selecting a track discarded a finished result.
-**To find the real cause:** the app now writes every uncaught exception, with the last 60 actions, to a file and shows it on the
-next start with a Copy button. After the next crash, open the app, tap **Copy**, and send the report.
-
-## Stage C features (v0.13.0)
-- **Rec** (transport): records the microphone (mono, 16-bit, 44.1 kHz) into the selected track when it is empty, otherwise into a
-  new track. The permission is asked at that moment. A capture thread feeds a ring buffer that a second thread writes to disk, so
-  a slow disk shows up as counted lost samples, never as an audio stall. The status bar shows time, input level and lost
-  samples. Overdubbing is possible (play other tracks while recording): use headphones.
-- **Mon**: hears the microphone through the mixer (bounded latency, off by default).
-- **Safo Live** plays inside the mixer together with the transport; **In** switches its source from the selected track to the
-  microphone window; **Freeze** holds the material.
-- Hardware-dependent parts (`AudioInput`, `MixPlayer`) are not covered by unit tests; the rings, the capture window, the
-  voices, the mixer's voice handling, the resampler and the crash log are.
+## Recording: two independent captures
+- **Internal recording (red circle in the transport).** Records Kadavra's own output, the final master bus, into a new track. It
+  needs no microphone and no permission. It captures what the mixer produces: the tracks, Safo live, gains, pans, mutes, solos,
+  master volume and the limiter, including changes made while it records. It is not an acoustic recording and never contains the
+  microphone, even when MON is on. The audio engine keeps running while it records, so pauses are recorded as silence; stopping it
+  pauses the transport (so the new track cannot sound on top of itself) and creates track `Out n` (stereo, 44.1 kHz) with its
+  waveform. While it runs, edits that rewrite tracks are refused.
+- **External recording (`Mic` in the import area).** Records the microphone (mono, 16-bit, 44.1 kHz) into the selected empty
+  track or a new one. `Mon` hears the microphone through the output (use headphones); it is not part of an internal recording.
+- Both write 16-bit PCM through a lock-free ring and a separate writer thread, never from the audio thread, and report frames lost
+  to a slow disk.
 
 ## Interface (v0.12.0)
 - **Optical glass on absolute black.** The background is pure `#000000`. Panels, keys and slider beads are clear glass drawn
@@ -55,7 +45,7 @@ next start with a Copy button. After the next crash, open the app, tap **Copy**,
   while dragged, content that fades in when the engine or page changes. No per-component animation loops run for idle components; with the system's
   "remove animations" every spring, fade, meter and progress bar becomes instant. The engine name in the header glows only while processing or live.
 - Top to bottom: header (logo and `K a d a v r a 𝆯` on the left; **the selected engine with ‹ › on the right**) · track bar
-  (7 slots, `+`; Import, Eject, Remove, Export track / mix / result) · timeline panel (time readout and zoom, ruler in seconds,
+  (7 slots, `+`; Import, **Mic, Mon**, Eject, Remove, Export track / mix / result) · transport (rewind, play/pause, stop, loop, **the red internal-record circle**, selection to loop) · timeline panel (time readout and zoom, ruler in seconds,
   amplitude on the left, real waveforms, playhead that follows what is heard, loop band, selected region) · transport (rewind,
   play/pause, stop, loop, selection to loop) · mixer (per-track meters, mute/solo, gain/pan of the selected track, master) ·
   engine panel (page tabs that extend sideways, sliders in a 3-column grid, Process / Preview / Live / Cancel, Listen / Apply /

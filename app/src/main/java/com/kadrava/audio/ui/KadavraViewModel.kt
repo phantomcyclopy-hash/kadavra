@@ -44,8 +44,10 @@ import com.kadrava.audio.dsp.WavFormat
 import com.kadrava.audio.diag.CrashLog
 import com.kadrava.audio.engine.EngineCatalog
 import com.kadrava.audio.record.AudioInput
+import com.kadrava.audio.record.InternalRecorder
 import com.kadrava.audio.session.MonitorVoice
 import com.kadrava.audio.session.SafoVoice
+import com.kadrava.audio.session.TransportRules
 import com.kadrava.audio.session.EngineSettings
 import com.kadrava.audio.session.MixBounce
 import com.kadrava.audio.session.MixTrack
@@ -228,6 +230,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun removeTrack(id: Int) {
+        if (recordingBusy("remove a track")) return
         CrashLog.crumb("removeTrack $id")
         if (_ui.value.session.track(id) == null) return
         stopLive()
@@ -244,6 +247,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Removes the selected track's audio (the track stays, empty). Imported files are never touched. */
     fun eject() {
+        if (recordingBusy("eject")) return
         CrashLog.crumb("eject")
         val id = _ui.value.session.selectedTrack ?: return
         loadJob?.cancel(); procJob?.cancel(); previewJob?.cancel()
@@ -331,6 +335,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     // ---------------------------------------------------------------- import
 
     fun importAudio(uri: Uri) {
+        if (recordingBusy("import")) return
         CrashLog.crumb("importAudio")
         val id = _ui.value.session.selectedTrack ?: return
         loadJob?.cancel()
@@ -370,9 +375,9 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     /** Puts PCM already written in [file] on track [id]: builds its waveform pyramid and refreshes the mixer. */
     private suspend fun commitTrackAudio(
         id: Int, kind: SourceKind, label: String, displayName: String,
-        file: File, rate: Int, channels: Int, frames: Long, engineId: String?,
+        file: File, rate: Int, channels: Int, frames: Long, engineId: String?, stopLiveFirst: Boolean = true,
     ) {
-        stopLive()
+        if (stopLiveFirst) stopLive()
         val pyr = withContext(Dispatchers.Default) {
             RawPcmFileSource(file, rate, channels).use { PeakPyramid.build(it, cancelled = { !isActive }) }
         }
@@ -408,7 +413,9 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         if (durationFrames() <= 0L) { setMessage("nothing to play: import audio or generate a sound"); return }
         CrashLog.crumb("play (preview=${_ui.value.preview}, tracks=${_ui.value.session.tracks.count { it.hasAudio }})")
         rebuildMixer()
-        if (mixer.position >= durationFrames()) mixer.seek(0)
+        val here = mixer.currentPosition()
+        val start = TransportRules.startFrame(here, durationFrames())
+        if (start != here) mixer.seek(start)
         mixer.transportOn = true
         ensurePlayer()
         _ui.update { it.copy(playing = true, message = null) }
@@ -420,7 +427,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     /** The tracks stop sounding and the transport holds where it was heard; live voices (Safo, monitor) keep going. */
     private fun pausePlayback() {
         mixer.transportOn = false
-        val heard = if (player.isPlaying) player.soundingPosition() else mixer.position
+        val heard = if (player.isPlaying) player.soundingPosition() else mixer.currentPosition()
         mixer.seek(heard)
         _pos.value = heard
         _ui.update { if (it.playing) it.copy(playing = false) else it }
@@ -440,7 +447,8 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     private fun ensurePlayer() { if (!player.isPlaying) player.play() }
 
     private fun releasePlayerIfIdle() {
-        if (!_ui.value.playing && mixer.voices.isEmpty()) player.pause()
+        val u = _ui.value
+        if (!u.playing && mixer.voices.isEmpty() && mixer.monitors.isEmpty() && u.irec is InternalRecState.Off) player.pause()
     }
 
     fun rewind() { mixer.seek(0); _pos.value = 0 }
@@ -477,7 +485,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
                 try {
                     val u = _ui.value
                     val inputBusy = u.rec is RecState.On || u.monitor || (u.live == LiveState.On && u.liveInput)
-                    if (!(u.playing || u.live == LiveState.On || inputBusy)) break
+                    if (!(u.playing || u.live == LiveState.On || inputBusy || u.irec !is InternalRecState.Off)) break
                     if (player.isPlaying) {
                         if (u.playing) _pos.value = player.soundingPosition()
                         val tp = FloatArray(Mixer.PEAK_SLOTS)
@@ -486,9 +494,10 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     if (u.playing) {
                         val end = durationFrames()
-                        if (!mixer.state.loopActive && end > 0 && mixer.position >= end + 2048) { stop(); _meters.value = Meters() }
+                        if (TransportRules.reachedEnd(mixer.currentPosition(), end, mixer.state.loopActive)) { stop(); _meters.value = Meters() }
                     }
                     voice?.let { _liveStats.value = LiveStats(it.load, it.peakL, it.peakR, it.readFraction) }
+                    if (u.irec is InternalRecState.On) watchInternalRecording()
                     input?.let { inp ->
                         val ms = if (u.rec is RecState.On) SystemClock.elapsedRealtime() - recStartMs else 0L
                         _inputStats.value = InputStats(inp.level, ms, inp.droppedFileSamples)
@@ -573,6 +582,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
      * again) or, with [newTrack], on a new track. The result file is only read; originals are never touched.
      */
     fun applyResult(newTrack: Boolean) {
+        if (recordingBusy("apply a result")) return
         CrashLog.crumb("applyResult newTrack=$newTrack")
         val done = _ui.value.process as? ProcessState.Done ?: return
         if (newTrack && _ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { setMessage("a session holds at most ${SessionModel.MAX_TRACKS} tracks"); return }
@@ -933,6 +943,121 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         closeInputIfIdle()
     }
 
+    // ---------------------------------------------------------------- internal recording: the app's own output
+
+    private var irecorder: InternalRecorder? = null
+    private var irecTrackId = -1
+    private var irecTrackIsNew = false
+    private var irecFile: File? = null
+    private var irecStartMs = 0L
+
+    private val _internalStats = MutableStateFlow(InternalStats())
+    /** Time, lost frames and output level of the running internal recording. */
+    val internalStats: StateFlow<InternalStats> = _internalStats.asStateFlow()
+
+    /** True (with a message) while the output is being recorded: structural edits would pull files out from under it. */
+    private fun recordingBusy(what: String): Boolean {
+        if (_ui.value.irec is InternalRecState.Off) return false
+        setMessage("finish the internal recording before you $what")
+        return true
+    }
+
+    /**
+     * Records what Kadavra itself plays (the final master bus: tracks, Safo live, volumes, pans, mutes, solos and every change you
+     * make meanwhile) into a new track, without the microphone. The audio engine keeps running while it records, so silences are
+     * recorded as silences. The track that will receive it is reserved at the start. The microphone monitor is not recorded.
+     */
+    fun startInternalRecording() {
+        val u = _ui.value
+        if (u.irec !is InternalRecState.Off) return
+        if (u.rec is RecState.On) { setMessage("stop the microphone recording first"); return }
+        if (u.process is ProcessState.Running || u.export is ExportState.Running || u.load is LoadState.Loading) { setMessage("wait for the running task to finish"); return }
+        CrashLog.crumb("startInternalRecording")
+        if (u.preview != PreviewState.Off) stopListening()
+        val session = _ui.value.session
+        val selected = session.selectedTrack?.let { session.track(it) }
+        var isNew = false
+        val id: Int
+        if (selected != null && !selected.hasAudio) {
+            id = selected.id
+        } else {
+            if (session.tracks.size >= SessionModel.MAX_TRACKS) { setMessage("all ${SessionModel.MAX_TRACKS} tracks are used: eject or remove one first"); return }
+            val grown = session.addTrack()
+            id = grown.tracks.first { t -> session.track(t.id) == null }.id
+            _ui.update { it.copy(session = grown.withTrack(id) { t -> t.copy(name = "Out $id") }) }
+            isNew = true
+        }
+        val file = trackCache.prepare(id)
+        val rec = try {
+            InternalRecorder(FileOutputStream(file).buffered(1 shl 16)).also { it.start() }
+        } catch (e: IOException) {
+            if (isNew) _ui.update { it.copy(session = it.session.removeTrack(id)) }
+            setMessage("cannot write the recording: ${e.message}")
+            return
+        }
+        irecorder = rec; irecTrackId = id; irecTrackIsNew = isNew; irecFile = file; irecStartMs = SystemClock.elapsedRealtime()
+        mixer.voiceError = null
+        mixer.tap = rec.tap
+        ensurePlayer()
+        _internalStats.value = InternalStats()
+        _ui.update { it.copy(irec = InternalRecState.On(id), message = null) }
+        ensureTicker()
+    }
+
+    /** Stops the capture and saves it as the reserved track. The last captured blocks are written before the file is closed. */
+    fun stopInternalRecording(reason: String? = null) {
+        val rec = irecorder
+        val file = irecFile
+        val st = _ui.value.irec
+        if (st !is InternalRecState.On || rec == null || file == null) return
+        CrashLog.crumb("stopInternalRecording ${reason ?: ""}")
+        val id = st.trackId
+        val isNew = irecTrackIsNew
+        irecorder = null; irecFile = null
+        _ui.update { it.copy(irec = InternalRecState.Finishing(id)) }
+        // the transport stops so the new track cannot sound on top of what was just recorded
+        if (_ui.value.playing) pausePlayback()
+        launchSafe {
+            var committed = false
+            try {
+                val res = withContext(Dispatchers.IO) {
+                    // 1. nothing new is captured; 2. wait for a render that may still hold the old tap; 3. drain, flush, close
+                    val before = mixer.blocksRendered
+                    mixer.tap = null
+                    var waited = 0
+                    while (player.isPlaying && mixer.blocksRendered == before && waited < 100) { Thread.sleep(2); waited += 2 }
+                    rec.finish()
+                }
+                if (res.frames <= 0L) {
+                    file.delete()
+                    if (isNew) _ui.update { it.copy(session = it.session.removeTrack(id)) }
+                    setMessage(res.error?.let { "internal recording failed: $it" } ?: reason ?: "nothing was recorded")
+                } else {
+                    commitTrackAudio(id, SourceKind.INTERNAL, "kadavra output", "Out $id", file, sessionRate, 2, res.frames, null, stopLiveFirst = false)
+                    committed = true
+                    val secs = res.frames.toDouble() / sessionRate
+                    val lost = if (res.droppedFrames > 0) " — ${res.droppedFrames} frames were lost (the device could not keep up)" else ""
+                    val why = reason?.let { " ($it)" } ?: ""
+                    setMessage("recorded the output: ${formatClock((secs * 1000).toLong())} on track $id$lost$why")
+                }
+            } finally {
+                mixer.tap = null
+                _ui.update { it.copy(irec = InternalRecState.Off) }
+                _internalStats.value = InternalStats()
+                releasePlayerIfIdle()
+                if (!committed) rebuildMixer()
+            }
+        }
+    }
+
+    /** Called by the ticker: the indicator must never claim a recording that has already failed. */
+    private fun watchInternalRecording() {
+        val rec = irecorder ?: return
+        val problem = com.kadrava.audio.record.InternalRecHealth.problem(rec.failed, mixer.tap != null, player.isPlaying, mixer.voiceError)
+        if (problem != null) { stopInternalRecording(problem); return }
+        _internalStats.value = InternalStats(SystemClock.elapsedRealtime() - irecStartMs, rec.droppedFrames, maxOf(mixer.masterPeakL, mixer.masterPeakR))
+    }
+
     // ---------------------------------------------------------------- microphone: recording and monitoring
 
     fun micGranted(): Boolean =
@@ -976,6 +1101,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     fun startRecording() {
         val u = _ui.value
         if (u.rec is RecState.On) return
+        if (recordingBusy("record the microphone")) return
         if (u.process is ProcessState.Running || u.export is ExportState.Running || u.load is LoadState.Loading) { setMessage("wait for the running task to finish"); return }
         CrashLog.crumb("startRecording")
         var t = selectedTrack()
@@ -1038,12 +1164,12 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
             inp.monitoring = true
             val mv = MonitorVoice(inp.monitorRing)
             monitorVoice = mv
-            mixer.voices = mixer.voices + mv
+            mixer.monitors = mixer.monitors + mv
             ensurePlayer()
             _ui.update { it.copy(monitor = true, message = "monitoring: use headphones to avoid feedback") }
             ensureTicker()
         } else {
-            monitorVoice?.let { mixer.voices = mixer.voices - it }
+            monitorVoice?.let { mixer.monitors = mixer.monitors - it }
             monitorVoice = null
             input?.monitoring = false
             _ui.update { it.copy(monitor = false) }
@@ -1086,8 +1212,8 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     fun exportTrackTo(uri: Uri) {
         val t = selectedTrack()?.takeIf { it.hasAudio } ?: run { setMessage("the selected track has no audio"); return }
         runExport("track ${t.id}", uri, "track ${t.id}") { dst, progress ->
-            dst.write(WavFormat.pcm16Header(t.sampleRate, t.channels, t.frames))
-            copyStream(FileInputStream(File(t.cacheFile!!)), t.frames * t.channels * 2L, dst, progress, 0f, 1f)
+            val job = currentCoroutineContext()[Job]!!
+            com.kadrava.audio.session.TrackExport.writeWav(File(t.cacheFile!!), t.sampleRate, t.channels, t.frames, dst, progress) { !job.isActive }
         }
     }
 
@@ -1155,6 +1281,8 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         loadJob?.cancel(); procJob?.cancel(); exportJob?.cancel(); previewJob?.cancel(); liveJob?.cancel(); tickJob?.cancel()
         if (_ui.value.rec is RecState.On) { try { input?.stopFile() } catch (_: Exception) {} }
+        mixer.tap = null
+        try { irecorder?.finish() } catch (_: Exception) {}
         stopLive()
         setMonitor(false)
         input?.close()

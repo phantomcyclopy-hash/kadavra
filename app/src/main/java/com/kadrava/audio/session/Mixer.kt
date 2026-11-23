@@ -56,8 +56,21 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
     /** Real-time voices (live Safo, input monitor) mixed in on top of the tracks. */
     @Volatile var voices: List<LiveVoice> = emptyList()
 
-    /** Message of the last voice that threw; that voice is removed instead of stopping the audio. */
+    /**
+     * Input-monitoring voices (the microphone heard through the output). They are added AFTER the master tap: the microphone is
+     * not Kadavra's own sound, so it never reaches an internal recording.
+     */
+    @Volatile var monitors: List<LiveVoice> = emptyList()
+
+    /** Listener on the final master block (see [MasterTap]); null when nothing records the output. */
+    @Volatile var tap: MasterTap? = null
+
+    /** Message of the last voice or tap that threw; the offender is removed instead of stopping the audio. */
     @Volatile var voiceError: String? = null
+
+    /** Blocks rendered so far: lets a caller wait until a render that started before a change has finished. */
+    @Volatile var blocksRendered: Long = 0L
+        private set
 
     /** Next timeline frame to be rendered. */
     @Volatile var position: Long = 0L
@@ -72,6 +85,12 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
 
     fun seek(frame: Long) { pendingSeek = max(0L, frame) }
 
+    /**
+     * Where the transport is for every decision outside the audio thread: a pending seek counts, because [render] has not
+     * applied it yet and [position] is stale until it does (see [TransportRules]).
+     */
+    fun currentPosition(): Long { val s = pendingSeek; return if (s >= 0) s else position }
+
     /** Peak of track [id] (1..7) in the last rendered block: channel 0 = left, 1 = right. */
     fun trackPeak(id: Int, channel: Int): Float = peaks.getOrElse(id * 2 + channel) { 0f }
     val masterPeakL: Float get() = peaks[0]
@@ -82,6 +101,8 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
      * the output device. With looping, a position that fell before the loop start wrapped around once.
      */
     fun soundingPosition(lagFrames: Long): Long {
+        val pending = pendingSeek
+        if (pending >= 0) return pending
         val st = state
         var p = position - max(0L, lagFrames)
         if (st.loopActive && wrapCount > 0 && p < st.loopStart) p += st.loopEnd - st.loopStart
@@ -120,19 +141,30 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         for (v in vs) {
             try { v.render(out, frames) } catch (e: Exception) { voiceError = "${e.javaClass.simpleName}: ${e.message}"; voices = voices - v }
         }
+        for (i in 0 until frames * 2) out[i] = softClip(out[i] * st.masterGain)
+        val tp0 = tap
+        if (tp0 != null) {
+            try { tp0.onBlock(out, frames) } catch (e: Exception) { voiceError = "recording tap: ${e.javaClass.simpleName}: ${e.message}"; tap = null }
+        }
+        val ms = monitors
+        if (ms.isNotEmpty()) {
+            for (v in ms) {
+                try { v.render(out, frames) } catch (e: Exception) { voiceError = "${e.javaClass.simpleName}: ${e.message}"; monitors = monitors - v }
+            }
+            for (i in 0 until frames * 2) out[i] = softClip(out[i])
+        }
         var mL = 0f
         var mR = 0f
         for (i in 0 until frames) {
-            val l = softClip(out[2 * i] * st.masterGain)
-            val r = softClip(out[2 * i + 1] * st.masterGain)
-            out[2 * i] = l
-            out[2 * i + 1] = r
-            if (abs(l) > mL) mL = abs(l)
-            if (abs(r) > mR) mR = abs(r)
+            val l = abs(out[2 * i])
+            val r = abs(out[2 * i + 1])
+            if (l > mL) mL = l
+            if (r > mR) mR = r
         }
         tp[0] = mL
         tp[1] = mR
         peaks = tp
+        blocksRendered++
     }
 
     private fun mixSegment(t: MixTrack, pos: Long, out: FloatArray, outFrame: Int, seg: Int, tp: FloatArray) {

@@ -52,6 +52,11 @@
 - `dsp/ResampledPcmSource` (a source at another rate), `diag/CrashLog` (on-device crash report), the ViewModel's microphone,
   recording and live functions, and the transport/status/engine-panel controls.
 
+## Delivered in Stage D, first part (v0.14.0)
+- `session/MasterTap` + `Mixer.tap`, `Mixer.monitors`, `Mixer.currentPosition()`, `Mixer.blocksRendered`; `session/TransportRules`.
+- `record/FloatRing`, `record/InternalRecorder`, `record/ShortRingWriter`, `record/InternalRecHealth`; `session/TrackExport`.
+- Master bus order: tracks + live voices -> master gain -> limiter -> **tap (internal recording)** -> input monitors -> final limiter -> meters.
+
 ## Stages still to do (each must build green and keep every test before the next starts)
 - **B — Workstation UI (written, see above; Stage-B items not yet done: engine panels as separate windows):** replace the terminal screen: header with the unchanged logo/title, track navigation, timeline
   with waveforms (peak pyramid built from the PCM cache, seconds on the x axis, amplitude on the y axis, zoom, selection,
