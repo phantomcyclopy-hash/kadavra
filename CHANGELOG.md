@@ -5,6 +5,7 @@
 - **Microphone recording moved** from the transport to the import area (track bar: `Mic`, `Mon`, next to `Import`); behaviour unchanged. Its disk writer is now the shared `ShortRingWriter` and closing waits for the last captured block.
 - **Timeline:** every `drawText` goes through `drawLabel`, which skips a label that would be laid out with a negative size (`TimelineMath.labelFits`); the ruler guard of a817d2f covered only one of four calls.
 - `TrackExport.writeWav` (pure) used by the track export.
+- Test fix (found by the first Actions run of 0.14.0, 252 of 253 passed): `MixerTapTest.theRecordingFollows...` compared the RMS of two blocks of free-running 220 and 330 Hz sines, which are different stretches of the signal (the RMS of their sum wanders about 12% between blocks, so the ratio came out 0.223 instead of 0.25 although the mixer applies the gain exactly). It now uses sources that repeat exactly every 1024 frames, compares every block with analytic values at a 1e-4 tolerance, and also covers Solo (and Solo winning over Mute), which the old test never exercised. The mixer and the tap were not at fault.
 - Tests added: `TransportRulesTest`, `PlaybackAfterRecordingTest`, `MixerTapTest`, `InternalRecorderTest`, `MicPipelineTest`, `TimelineLabelAndLayoutTest`.
 - Not verified: no Gradle build or test run was possible where this was written; nothing was run on a device.
 
