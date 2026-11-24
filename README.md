@@ -1,9 +1,11 @@
-# Kadavra (v0.18.1)
+# Kadavra (v0.18.2)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.18.2** fixes 0.18.1's build script: `java.util.Base64` did not resolve there (in a build script with plugins, `java` is
+  Gradle's java extension); it is now imported. Reproduced and checked here with Gradle 8.14.3 and the `java` plugin applied.
 - **v0.18.1** fixes the 0.18.0 build on GitHub Actions: it stopped at signing because the binary key file
   (`app/kadavra-debug.keystore`) never reached the repository (`*.keystore` is in `.gitignore`). The key now travels as text
   (`app/kadavra-debug.keystore.b64`). The 0.18.0 log showed the Kotlin compiling with two warnings and no errors (both warnings

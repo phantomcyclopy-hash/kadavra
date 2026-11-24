@@ -1,4 +1,12 @@
 # Changelog
+## 0.18.2 — build script fix
+- **Fix:** 0.18.1 failed while compiling `app/build.gradle.kts`: "Unresolved reference: util" at `java.util.Base64`. In a build
+  script that applies plugins, `java` names Gradle's java extension, which hides the `java` package. `Base64` is now imported at
+  the top of the script. My earlier check used a script without plugins, so it missed this; reproduced here with Gradle 8.14.3
+  and the `java` plugin applied (same error), then the fix passed the same check and decoded the key with the same SHA-256
+  fingerprint. The Android plugin itself cannot be loaded here, so the rest of the script is checked on Actions.
+- Verified here: 354 tests ran and passed (all but `CrashLogTest`).
+
 ## 0.18.1 — the build on GitHub Actions signs again
 - **Fix:** 0.18.0 stopped at `validateSigningDebug`: "Keystore file … app/kadavra-debug.keystore not found". The binary key never
   reached the repository (`*.keystore` is ignored by `.gitignore`, and a binary can also be lost when copying). The same key now

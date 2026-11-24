@@ -1,9 +1,12 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// (Base64 is imported above: inside this script "java" names Gradle's java extension, so "java.util.Base64" does not resolve.)
 // The shared debug key travels as text (app/kadavra-debug.keystore.b64): a binary *.keystore can be left out by .gitignore or
 // by copying, and then the build failed. It is decoded into build/signing at configuration time. Without it the build still
 // works, signed with the machine's own debug key (but such an APK does not install over one signed with the shared key).
@@ -13,7 +16,7 @@ val sharedDebugKeystore: File? = run {
         logger.warn("kadavra-debug.keystore.b64 not found: signing with this machine's default debug key")
         null
     } else {
-        val bytes = java.util.Base64.getMimeDecoder().decode(b64.readText())
+        val bytes = Base64.getMimeDecoder().decode(b64.readText())
         val out = layout.buildDirectory.file("signing/kadavra-debug.keystore").get().asFile
         if (!out.isFile || !out.readBytes().contentEquals(bytes)) {
             out.parentFile.mkdirs()
@@ -31,8 +34,8 @@ android {
         applicationId = "com.kadrava.audio"
         minSdk = 26
         targetSdk = 34
-        versionCode = 24
-        versionName = "0.18.1"
+        versionCode = 25
+        versionName = "0.18.2"
     }
 
     // One fixed debug key (see sharedDebugKeystore above) so every APK built on GitHub Actions has the same signature and
