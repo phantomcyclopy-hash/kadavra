@@ -45,9 +45,10 @@ class RenderResult(
 
 /**
  * Two passes, bounded memory: (1) the engine writes to a float32 scratch file while the true peak is
- * measured; (2) scratch -> 16-bit PCM WAV. If the peak exceeds [PEAK_CEILING] the whole file is scaled
- * down by one constant gain (never boosted). No dither. Partial outputs are deleted on failure/cancel.
- * [produce] receives the sink and a 0..1 progress callback and returns the number of frames written.
+ * measured; (2) scratch -> WAV in [format] (16-bit by default; engine results are float since 0.18.0, exports
+ * use the chosen format). If the peak exceeds [PEAK_CEILING] the whole file is scaled down by one constant gain
+ * (never boosted). Integer formats get TPDF dither when [dither] is on. Partial outputs are deleted on
+ * failure/cancel. [produce] receives the sink and a 0..1 progress callback and returns the number of frames written.
  */
 object OfflineRenderer {
     const val PEAK_CEILING = 0.98f
@@ -60,6 +61,8 @@ object OfflineRenderer {
         workDir: File,
         onProgress: (Float) -> Unit = {},
         cancelled: () -> Boolean = { false },
+        format: SampleFormat = SampleFormat.PCM16,
+        dither: Boolean = false,
         produce: (SampleSink, (Float) -> Unit) -> Long,
     ): RenderResult {
         workDir.mkdirs()
@@ -79,23 +82,20 @@ object OfflineRenderer {
             val totalBytes = frames * channels * 4
             var remaining = totalBytes
             val chunk = ByteArray(1 shl 16)
-            val inBuf = ByteBuffer.wrap(chunk).order(ByteOrder.LITTLE_ENDIAN)
-            val outChunk = ByteArray((1 shl 16) / 2)
+            val floats = FloatArray(chunk.size / 4)
+            val enc = SampleEncoder(format, dither && !format.isFloat)
+            val outChunk = ByteArray(floats.size * format.bytes)
             DataInputStream(BufferedInputStream(FileInputStream(scratchFile), 1 shl 16)).use { input ->
                 BufferedOutputStream(FileOutputStream(outWav), 1 shl 16).use { out ->
-                    out.write(WavFormat.pcm16Header(sampleRate, channels, frames))
+                    out.write(WavFormat.header(sampleRate, channels, frames, format))
                     while (remaining > 0) {
                         if (cancelled()) throw ProcessingCancelled()
                         val n = minOf(chunk.size.toLong(), remaining).toInt()
                         input.readFully(chunk, 0, n)
                         val samples = n / 4
-                        for (i in 0 until samples) {
-                            val v = (inBuf.getFloat(i * 4) * gain).coerceIn(-1f, 1f)
-                            val s = Math.round(v * 32767f)
-                            outChunk[i * 2] = s.toByte()
-                            outChunk[i * 2 + 1] = (s shr 8).toByte()
-                        }
-                        out.write(outChunk, 0, samples * 2)
+                        SampleDecoder.decode(chunk, 0, samples, SampleFormat.FLOAT32, floats, 0)
+                        val w = enc.encode(floats, 0, samples, gain, outChunk, 0)
+                        out.write(outChunk, 0, w)
                         remaining -= n
                         onProgress(PRODUCE_SHARE + (1f - PRODUCE_SHARE) * (1f - remaining.toFloat() / totalBytes))
                     }

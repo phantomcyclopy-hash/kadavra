@@ -6,6 +6,7 @@ import com.kadrava.audio.dsp.InvalidParamException
 import com.kadrava.audio.dsp.LimitException
 import com.kadrava.audio.dsp.PaulstretchParams
 import com.kadrava.audio.dsp.SafoParams
+import com.kadrava.audio.dsp.SampleFormat
 import com.kadrava.audio.dsp.SliceParams
 import com.kadrava.audio.dsp.WagnerParams
 
@@ -66,8 +67,8 @@ data class EngineSettings(
 enum class SourceKind { EMPTY, IMPORTED, RECORDED, GENERATED, PROCESSED, INTERNAL }
 
 /**
- * One track. It never depends on another track. Audio lives in a PCM cache file (16-bit little-endian interleaved,
- * at the track's own [sampleRate]); [offsetFrames] is in session frames, the selection in track frames.
+ * One track. It never depends on another track. Audio lives in a file of raw interleaved little-endian samples in
+ * [sampleFormat], at the track's own [sampleRate]; [offsetFrames] is in session frames, the selection in track frames.
  */
 data class TrackModel(
     val id: Int,
@@ -90,6 +91,8 @@ data class TrackModel(
     /** Selected region in track frames; -1 = none. */
     val selStart: Long = -1L,
     val selEnd: Long = -1L,
+    /** How the samples are stored in [cacheFile]: 16-bit for imports and recordings, float for engine results (0.18.0). */
+    val sampleFormat: SampleFormat = SampleFormat.PCM16,
 ) {
     val hasAudio: Boolean get() = kind != SourceKind.EMPTY && cacheFile != null && frames > 0 && sampleRate > 0
     val durationSeconds: Double get() = if (sampleRate > 0) frames.toDouble() / sampleRate else 0.0

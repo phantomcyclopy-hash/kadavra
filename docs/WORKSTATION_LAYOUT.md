@@ -16,13 +16,18 @@ is unchanged.
 ## The module panel (implemented in 0.17.0)
 Top to bottom, inside the panel:
 1. **Picture header** when the module has one (Velazquez).
-2. **Role line** — one to three lines that say what the module does (from `guide/ModuleGuide.kt`).
+2. **Role line** — one to three lines that say what the module does (from `guide/ModuleGuide.kt`), with the **Expand / Timeline**
+   key (0.17.1) that gives the panel the timeline's room.
 3. **Page tabs** — the functional groups of the module; pages marked **ADV** hold advanced or specialised controls (dimmed until
    opened). Groups inside a page keep their ‹ › arrows.
 4. **Context line** — the summary of the open page; as soon as a control is touched (slider tap or drag, button, number label,
    − / +) it shows that control's name and what it does, with its unit and range.
-5. **Controls** — the 3-column grid; this part scrolls on its own, so the tabs and the context line stay in view.
-6. **Actions** — Process, Preview, Live; Listen, Apply, New track (unchanged).
+5. **Controls** — a grid of two columns on phones, three from 600 dp (0.17.1); this part scrolls on its own, so the tabs and the
+   context line stay in view. Sliders move relatively, only with sideways movement, with a fine mode (0.17.1).
+6. **Actions** — Process, Preview, Live; Listen, Apply, New track appear once there is a result (0.17.1).
+
+The timeline (0.17.1) has a draggable playhead and start (cyan) / end (pink) markers with handles at the bottom; the mixer's
+gain/pan/master row is folded by default.
 
 Every value remains typeable (tap the number). Every page and control shown in the panels has a description; a unit test reads
 the real panels and fails if a new control lacks one, or if a text is longer than 150 characters (three lines on a phone).

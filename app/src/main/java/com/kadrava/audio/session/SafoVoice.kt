@@ -11,7 +11,11 @@ import kotlin.math.min
  * thread. [params] may be replaced from any thread while it sounds (the engine applies them between grains), [frozen]
  * holds the current material. The source must run at the mixer's sample rate.
  */
-class SafoVoice(source: PcmSource, initial: SafoParams, peaks: FloatArray?) : LiveVoice {
+class SafoVoice(
+    source: PcmSource, initial: SafoParams, peaks: FloatArray?,
+    /** Called at the start of every audio block (the live input window moves to the newest audio here). */
+    private val beforeBlock: (() -> Unit)? = null,
+) : LiveVoice {
     private val sampleRate = source.sampleRate
     private val synth = SafoSynth(source, initial, Long.MAX_VALUE, BLOCK, peaks?.let { p -> DoubleArray(p.size) { p[it].toDouble() } })
     private val tmp = FloatArray(BLOCK * 2)
@@ -35,6 +39,7 @@ class SafoVoice(source: PcmSource, initial: SafoParams, peaks: FloatArray?) : Li
 
     override fun render(out: FloatArray, frames: Int) {
         val t0 = System.nanoTime()
+        beforeBlock?.invoke()
         var done = 0
         while (done < frames) {
             val n = min(BLOCK, frames - done)

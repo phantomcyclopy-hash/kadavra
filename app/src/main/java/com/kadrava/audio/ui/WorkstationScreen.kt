@@ -114,7 +114,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         if (vm.micGranted()) action() else { pendingMic = what; micLauncher.launch(Manifest.permission.RECORD_AUDIO) }
     }
     var crashText by remember { mutableStateOf(CrashLog.pending() ?: CrashLog.pendingHandled()) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.stopInternalRecording("the app went to the background"); vm.stopRecording(); vm.setMonitor(false); vm.pause(); vm.stopLive() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.stopInternalRecording("the app went to the background"); vm.stopRecording(); vm.setMonitor(false); vm.pause(); vm.stopLive(); vm.saveNow() }
+    val benchText by vm.bench.collectAsState()
 
     val session = ui.session
     val track = session.track(session.selectedTrack ?: -1)
@@ -168,6 +169,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 onMic = { if (ui.rec is RecState.On) vm.stopRecording() else withMic("rec") { vm.startRecording() } },
                 onMon = { if (ui.monitor) vm.setMonitor(false) else withMic("mon") { vm.setMonitor(true) } },
                 onScope = vm::toggleExportScope, onExportAll = { folderPicker.launch(null) },
+                onFormat = vm::cycleExportFormat, onNew = vm::newSession, onBench = vm::runBenchmark,
             )
 
             // 3. the selected module's panel, 4. the timeline (layout order of v0.17.0: the panel moved above the timeline)
@@ -196,6 +198,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         }
         val shownCrash = crashText
         if (shownCrash != null) CrashOverlay(shownCrash, onDismiss = { CrashLog.clear(); crashText = null })
+        else benchText?.let { t -> TextOverlay("Benchmark (also saved as benchmark.txt)", "How fast each engine runs on this phone. Copy it and send it: the next phases are sized from these numbers.", t, vm::closeBenchmark) }
     }
     }
     }
@@ -237,6 +240,7 @@ private fun TrackBar(
     onSelect: (Int) -> Unit, onAdd: () -> Unit, onImport: () -> Unit, onEject: () -> Unit, onRemove: () -> Unit,
     onExport: (String, String) -> Unit, trackName: String, resultName: String,
     onMic: () -> Unit, onMon: () -> Unit, onScope: () -> Unit, onExportAll: () -> Unit,
+    onFormat: () -> Unit, onNew: () -> Unit, onBench: () -> Unit,
 ) {
     val busy = ui.process is ProcessState.Running || ui.export is ExportState.Running || ui.load is LoadState.Loading
     val sel = session.track(session.selectedTrack ?: -1)
@@ -269,9 +273,14 @@ private fun TrackBar(
             AeroButton("What the exports cover: everything, or only what lies between the start and end markers", onScope, active = ui.exportScope == com.kadrava.audio.session.ExportScope.LOOP, minHeight = 32.dp) {
                 AeroText(if (ui.exportScope == com.kadrava.audio.session.ExportScope.LOOP) "Range: markers" else "Range: all", size = 11.sp, weight = FontWeight.SemiBold)
             }
+            AeroButton("Format of every export: WAV 16-bit, 24-bit or 32-bit float", onFormat, minHeight = 32.dp) {
+                AeroText(ui.exportFormat.label, size = 11.sp, weight = FontWeight.SemiBold)
+            }
             AeroButton("Export every track as WAV into a folder", onExportAll, enabled = session.tracks.any { it.hasAudio } && !busy, minHeight = 32.dp) { AeroText("Export all", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Export the whole mix as WAV", { onExport("mix", "mix.wav") }, enabled = session.durationFrames > 0 && !busy, minHeight = 32.dp) { AeroText("Export mix", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Export the finished result as WAV", { onExport("result", resultName) }, enabled = hasResult && !busy, minHeight = 32.dp) { AeroText("Export result", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Measure how fast every engine runs on this phone", onBench, enabled = !busy, minHeight = 32.dp) { AeroText("Bench", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Start a new, empty session (press twice)", onNew, enabled = !busy, accent = Aero.Danger, minHeight = 32.dp) { AeroText("New", size = 11.sp, weight = FontWeight.SemiBold) }
         }
     }
 }
@@ -496,6 +505,26 @@ private fun StatusBar(ui: UiState, spec: EngineSpec, track: TrackModel?, meters:
 private fun LoadReadout(ui: UiState, meters: State<Meters>, liveStats: State<LiveStats>) {
     val load = if (ui.live == LiveState.On) liveStats.value.load else if (ui.playing) meters.value.load else null
     if (load != null) AeroText("LOAD ${(load * 100).toInt()}%", size = 10.sp, color = if (load > 0.7f) Aero.Warn else Aero.TextDim)
+}
+
+/** A report over the screen (the benchmark): text that can be copied, and Close. */
+@Composable
+private fun TextOverlay(title: String, intro: String, text: String, onClose: () -> Unit) {
+    val clipboard = LocalClipboardManager.current
+    Box(Modifier.fillMaxSize().background(Color(0xE6000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
+        AeroPanel(Modifier.fillMaxSize(), title = title) {
+            AeroText(intro, size = 10.sp, color = Aero.TextDim, maxLines = 3)
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())) {
+                BasicText(text, style = TextStyle(fontFamily = Term.font, fontSize = 9.sp, color = Aero.Text))
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                AeroButton("Copy the report", { clipboard.setText(AnnotatedString(text)) }, Modifier.weight(1f), prominent = true) { AeroText("Copy", weight = FontWeight.Bold, align = TextAlign.Center) }
+                AeroButton("Close the report", onClose, Modifier.weight(1f)) { AeroText("Close", weight = FontWeight.Bold, align = TextAlign.Center) }
+            }
+        }
+    }
 }
 
 /** Shown at the start after the app closed (or survived an error): the evidence, ready to copy and send. */

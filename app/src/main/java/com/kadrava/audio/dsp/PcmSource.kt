@@ -47,12 +47,17 @@ class MemorySink(private val channels: Int, capacityFrames: Int) : SampleSink {
 }
 
 /**
- * 16-bit little-endian interleaved PCM read through a RandomAccessFile. [headerBytes] skips a header (44 for the WAV
- * files written by [OfflineRenderer], so a result can be played without converting it).
+ * Interleaved little-endian PCM read through a RandomAccessFile, 16-bit by default or any [SampleFormat] (track files of
+ * results are float since 0.18.0). [headerBytes] skips a header (see [WavFormat.headerSize] for the WAV files written by
+ * [OfflineRenderer], so a result can be played without converting it).
  */
-class RawPcmFileSource(file: File, override val sampleRate: Int, override val channels: Int, private val headerBytes: Long = 0L) : PcmSource, Closeable {
+class RawPcmFileSource(
+    file: File, override val sampleRate: Int, override val channels: Int, private val headerBytes: Long = 0L,
+    val format: SampleFormat = SampleFormat.PCM16,
+) : PcmSource, Closeable {
     private val raf = RandomAccessFile(file, "r")
-    override val frames: Long = maxOf(0L, raf.length() - headerBytes) / (2L * channels)
+    private val frameBytes = format.bytes * channels
+    override val frames: Long = maxOf(0L, raf.length() - headerBytes) / frameBytes
     private var scratch = ByteArray(0)
 
     override fun read(startFrame: Long, count: Int, out: FloatArray) {
@@ -60,17 +65,11 @@ class RawPcmFileSource(file: File, override val sampleRate: Int, override val ch
         val a = maxOf(startFrame, 0L)
         val b = minOf(startFrame + count, frames)
         if (b <= a) return
-        val bytes = ((b - a) * channels * 2).toInt()
+        val bytes = ((b - a) * frameBytes).toInt()
         if (scratch.size < bytes) scratch = ByteArray(bytes)
-        raf.seek(headerBytes + a * channels * 2)
+        raf.seek(headerBytes + a * frameBytes)
         raf.readFully(scratch, 0, bytes)
-        var o = ((a - startFrame) * channels).toInt()
-        var i = 0
-        while (i < bytes) {
-            val v = (scratch[i + 1].toInt() shl 8) or (scratch[i].toInt() and 0xFF)
-            out[o++] = v.toShort() / 32768f
-            i += 2
-        }
+        SampleDecoder.decode(scratch, 0, ((b - a) * channels).toInt(), format, out, ((a - startFrame) * channels).toInt())
     }
 
     override fun close() = raf.close()

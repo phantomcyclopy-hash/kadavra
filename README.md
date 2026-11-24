@@ -1,9 +1,14 @@
-# Kadavra (v0.17.1)
+# Kadavra (v0.18.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.18.0 = phase 2 of the plan** (persistence, safe reading of the live input, float results, WAV 24/32f, benchmark) on
+  top of the 0.17.1 adjustments. **Not built yet.** What was really run here: the Android-free sources compiled with
+  Kotlin 2.0.21 and **353 of the 357 unit tests ran and passed** (all but `CrashLogTest`, which needs Android). Not run here:
+  the Android/Compose code, `assembleDebug`, anything on the device (restoring after the app is killed, gestures, the
+  benchmark's numbers).
 - **v0.17.1** (adjustments after the first look at 0.17.0): easier sliders, more room for the module panel, start/end markers
   and a draggable playhead on the timeline, dB gridlines that no longer overlap, softer rewind and loop keys, and a fixed
   debug signing key so new APKs install over the old one. Not built yet; 324 of the 328 unit tests ran here and passed (CrashLogTest needs Android).
@@ -16,8 +21,10 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
   SDK in this environment); the new layout has not been seen on a screen.
 - **Fixed in 0.17.0:** Safo's shape slider did nothing in CLOUD mode; it is now hidden there and named FOCUS (PROB) or TURB
   (FIELD), the modes that read it.
-- **Not done yet (planned, phase 2):** sessions surviving the app being closed; Safo reading a recording while it grows (it uses a
-  6 s circular window); WAV 24-bit and 32-bit float.
+- **Done in 0.18.0 (phase 2):** sessions survive the app being closed or killed; live Safo reads the microphone from a
+  one-minute buffer without ever crossing the write head; engine results stay 32-bit float on their tracks; WAV 24-bit and
+  32-bit float exports; an on-device benchmark. Still open from phase 2: waveform pyramids are rebuilt at start (not saved);
+  Safo cannot yet read parts of a recording older than the one-minute buffer (that needs the disk reader thread).
 - Not verified: everything that needs the device (see `docs/RELEASE_1.0.0.md`).
 - `audio/SafoLive.kt` is dead code since 0.13.0 (kept, not used).
 
@@ -56,6 +63,41 @@ the previous one and keeps the app's data. **Once**, the app built before 0.17.1
 machine) has to be uninstalled before installing 0.17.1; after that, updates install directly. The key is a debug key, public
 by design: it must never sign a release meant for distribution.
 
+## Sessions are saved (0.18.0)
+- Everything is kept in the app's own storage (`files/projects/current/`, not the cache Android may empty): `session.json`
+  (tracks, mixer, markers, loop, every engine's settings, the export choices; format "kadavra-session", version 1) and the
+  tracks' audio in `audio/`. It is saved about a second after each change and when the app goes to the background, and
+  opened again at start (the waveforms are rebuilt then, which takes a moment with long tracks).
+- **Safe saving:** the file is written aside, flushed to the device and renamed over the old one, which is kept as
+  `session.json.bak`; new audio always goes to a new file, the old one is removed only when nothing refers to it. If the
+  app is killed while writing, the previous save (or the backup) opens.
+- **Recovery:** an audio file that was cut short gives a shorter track, a missing one an empty track (the status line says
+  which). A microphone or output recording that was running when the app was closed or killed is recovered as far as it
+  reached the disk. A session saved by a newer Kadavra is kept aside (`session.vN.json`), never overwritten; a session that
+  cannot be opened is moved aside whole (`projects/current-aside-…`), nothing deleted.
+- Not restored: a result waiting to be applied (it lives in the scratch folder), the live voice, a running recording (it is
+  recovered as a track instead).
+- **New** (track bar, press twice) clears the session: every track and its audio.
+
+## Formats (0.18.0)
+- **Engine results are 32-bit float** (WAV float in the scratch folder, raw float on the track once applied), so a chain of
+  modules no longer re-quantises to 16 bits at each step. Imports and recordings stay 16-bit (that is what they are).
+- **Exports:** the format key in the track bar cycles **WAV 16 / WAV 24 / WAV 32f** for every export (track, mix, all tracks,
+  result). 16 and 24-bit are dithered (TPDF, one step) from the mixer's float output; 32f is written as is
+  (`WAVE_FORMAT_IEEE_FLOAT` with a `fact` chunk).
+- FLAC and Opus are evaluated in `docs/MASTER_PLAN.md` (phase 7); MP3 is not planned (no platform encoder).
+
+## Live input (0.18.0)
+The microphone is kept in a one-minute circular buffer with an absolute frame count. Live Safo granulates its newest six
+seconds, a window that ends at the newest audio, so grains never cross the seam between new and old audio as they could
+before. **Freeze** holds that window while the capture (and a recording) goes on; the held audio stays playable until the
+buffer has gone round once, then it reads as silence, never as newer audio. Reads never block, allocate or touch the disk.
+
+## Benchmark (0.18.0)
+**Bench** (track bar) times every engine on the phone: Mouton, Mose, Heisenberg, Wagner, Safo offline, Guglielmo, the mixer
+with seven tracks and the live Safo voice, each on ten seconds of synthetic audio, and reports how many times faster than real
+time each runs. The report can be copied and is saved as `files/benchmark.txt`. Cancel stops it.
+
 ## Slicer and Merge (tools)
 Both are in the engine carousel, work on tracks without changing them, and give a result that goes through Listen / Apply / New
 track / Export like any engine's. Both are built on one arrangement renderer: pieces of the sources played one after another,
@@ -69,7 +111,7 @@ of cuts, never a sum of volumes (tested).
   ALL together), REVERSE, SIZE VAR, XFADE, GAP, SEED. B is read at A's sample rate; the result has the larger channel count.
 
 ## Export
-WAV 16-bit (Android has no MP3 encoder). **Export track**: the selected track as it sounds in the mix (gain, pan; not the other
+WAV 16-bit, 24-bit or 32-bit float (the format key; Android has no MP3 encoder). **Export track**: the selected track as it sounds in the mix (gain, pan; not the other
 tracks, mute/solo or master), stereo 44.1 kHz. **Export mix**: all tracks through the mixer and master. **Export all**: every
 track with audio, one file each ("01 Name.wav") in a folder you pick. **Export result**: the last render as rendered.
 **Range: all / markers** sets what track, mix and all-tracks exports cover (markers: only between the start and end markers). Progress and Cancel; a cancelled or failed file is
@@ -190,9 +232,9 @@ activity-compose 1.9.2, lifecycle 2.8.6, coroutines 1.8.1, JUnit 4.13.2. Release
 `signingConfigs` through local properties (never commit it), `./gradlew assembleRelease`.
 
 ## Limits
-Input ≤ 2 h, output ≤ 1 h and ≤ 1.5 GB, mono/stereo only, 16-bit WAV out (no MP3: Android has no MP3 encoder),
-peaks above 0.98 are lowered by one gain (never boosted), no dither. Track caches are 16-bit and live in the cache folder, so a
-session does not survive the app being closed (phase 2 of the plan).
+Input ≤ 2 h, output ≤ 1 h and ≤ 1.5 GB (results are float since 0.18.0: an hour of stereo at 44.1 kHz is about 1.3 GB, so
+long results at high sample rates hit the size limit sooner than before), mono/stereo only, WAV out (no MP3: Android has no MP3
+encoder), result peaks above 0.98 are lowered by one gain (never boosted). Exports in 16 and 24-bit are dithered.
 
 ## Multitrack design (original notes; tracks, mixer, capture and recording were built in 0.11.0–0.13.0)
 Aim: work with several audios at once, up to 7 tracks, and treat the whole as one living audio.
@@ -215,11 +257,10 @@ Aim: work with several audios at once, up to 7 tracks, and treat the whole as on
 
 ## Roadmap
 Full detail, per-module tables and acceptance criteria: `docs/MASTER_PLAN.md`. Recommended order:
-1. **0.17.0 — interface** (this version): module panel above the timeline, descriptions, advanced tiers. Next: build on Actions and
-   check on the A55.
-2. **Phase 2 — persistence and growing recordings:** project folder in app storage, versioned session file, autosave and
-   recovery; float32 track files; Safo reading any region of a recording in progress (bounded by the frames already written, disk
-   on its own thread); WAV 24-bit and 32-bit float export; an on-device benchmark.
+1. **0.17.x — interface:** module panel above the timeline, descriptions, advanced tiers, sliders, markers. Done; to check on the A55.
+2. **0.18.0 — phase 2:** sessions saved and recovered, float results, safe live-input reads, WAV 24/32f, benchmark. Done in code;
+   to build and check on the A55 (kill the app while recording and reopen it; run Bench and send the report). Left for later:
+   saved waveform pyramids, Safo reading parts of a recording older than the one-minute buffer (disk reader thread).
 3. **Phase 3a — editing:** parameter model with ids, ViewModel split, non-destructive regions, undo/redo.
    **Phase 3b — automation and routing:** sample-accurate automation, per-track inserts, buses and sends.
 4. **Phase 4 — SYNTHESIS** (new polyphonic synth; architecture proposed in the plan, not implemented).

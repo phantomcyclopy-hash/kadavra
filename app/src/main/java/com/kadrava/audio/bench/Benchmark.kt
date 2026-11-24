@@ -1,0 +1,139 @@
+package com.kadrava.audio.bench
+
+import com.kadrava.audio.dsp.ArrayPcmSource
+import com.kadrava.audio.dsp.DistShape
+import com.kadrava.audio.dsp.EqEngine
+import com.kadrava.audio.dsp.EqParams
+import com.kadrava.audio.dsp.GuglielmoEngine
+import com.kadrava.audio.dsp.GuglielmoParams
+import com.kadrava.audio.dsp.HeisenbergEngine
+import com.kadrava.audio.dsp.HeisenbergParams
+import com.kadrava.audio.dsp.PaulstretchEngine
+import com.kadrava.audio.dsp.PaulstretchParams
+import com.kadrava.audio.dsp.SafoEngine
+import com.kadrava.audio.dsp.SafoParams
+import com.kadrava.audio.dsp.SampleSink
+import com.kadrava.audio.dsp.WagnerEngine
+import com.kadrava.audio.dsp.WagnerParams
+import com.kadrava.audio.session.MixTrack
+import com.kadrava.audio.session.Mixer
+import com.kadrava.audio.session.MixerState
+import com.kadrava.audio.session.SafoVoice
+import kotlin.math.PI
+import kotlin.math.sin
+
+/** One measurement: [audioSeconds] of output took [wallSeconds] to compute. */
+class BenchResult(val name: String, val audioSeconds: Double, val wallSeconds: Double, val error: String? = null) {
+    /** How many times faster than real time (above 1 = it keeps up). */
+    val realtime: Double get() = if (wallSeconds > 0) audioSeconds / wallSeconds else Double.POSITIVE_INFINITY
+
+    fun line(): String = if (error != null) "%-28s failed: %s".format(name, error)
+    else "%-28s %7.1f s in %6.2f s  = %6.1fx real time".format(name, audioSeconds, wallSeconds, realtime)
+}
+
+/**
+ * Measures the engines on the device (phase 2: the plan's later choices — voices, inserts, oversampling, convolution — need
+ * real numbers from the Galaxy A55, not guesses). Each case runs the real engine code on a synthetic stereo signal of
+ * [inputSeconds] at 44.1 kHz into a sink that only counts; the two real-time cases (the mixer with seven tracks, live Safo)
+ * render in the mixer's 1024-frame blocks. Everything is deterministic except the timing itself.
+ */
+object Benchmark {
+    const val RATE = 44100
+
+    private class CountingSink : SampleSink {
+        var frames = 0L
+        override fun write(interleaved: FloatArray, frames: Int) { this.frames += frames }
+    }
+
+    private fun signal(seconds: Double): ArrayPcmSource {
+        val n = (seconds * RATE).toInt()
+        var x = 0x9E3779B97F4A7C15uL.toLong()
+        val data = FloatArray(n * 2)
+        for (i in 0 until n) {
+            x = x xor (x shl 13); x = x xor (x ushr 7); x = x xor (x shl 17)
+            val noise = ((x ushr 40).toInt() / 16777216f - 0.5f) * 0.2f
+            val tone = (0.3 * sin(2 * PI * 220.0 * i / RATE)).toFloat()
+            data[2 * i] = tone + noise
+            data[2 * i + 1] = tone - noise
+        }
+        return ArrayPcmSource(RATE, 2, data)
+    }
+
+    private inline fun measure(name: String, clock: () -> Long, body: () -> Long): BenchResult {
+        return try {
+            val t0 = clock()
+            val frames = body()
+            val t1 = clock()
+            BenchResult(name, frames.toDouble() / RATE, (t1 - t0) / 1e9)
+        } catch (e: Throwable) {
+            BenchResult(name, 0.0, 0.0, e.message ?: e.javaClass.simpleName)
+        }
+    }
+
+    /** Runs every case; [onProgress] gets the share done and the case about to run. */
+    fun run(
+        inputSeconds: Double = 10.0,
+        clock: () -> Long = System::nanoTime,
+        onProgress: (Float, String) -> Unit = { _, _ -> },
+        cancelled: () -> Boolean = { false },
+    ): List<BenchResult> {
+        val src = signal(inputSeconds)
+        val cases: List<Pair<String, () -> Long>> = listOf(
+            "Mouton stretch 8x" to { PaulstretchEngine(PaulstretchParams(stretch = 8.0)).run(src, CountingSink(), cancelled = cancelled) },
+            "Mose 6 bands" to {
+                EqEngine(EqParams.default.withGains(listOf(3.0, -2.0, 4.0, -6.0, 2.0, 5.0))).run(src, CountingSink(), cancelled = cancelled)
+            },
+            "Heisenberg delay + fold" to {
+                HeisenbergEngine(HeisenbergParams(feedback = 0.6, shift = 3.0, shape = DistShape.FOLD, drive = 0.6)).run(src, CountingSink(), cancelled = cancelled)
+            },
+            "Wagner reverb" to { WagnerEngine(WagnerParams()).run(src, CountingSink(), cancelled = cancelled) },
+            "Safo offline" to {
+                SafoEngine(SafoParams(durationSeconds = inputSeconds.coerceAtLeast(SafoParams.MIN_DURATION_S))).run(src, CountingSink(), cancelled = cancelled)
+            },
+            "Guglielmo generator" to {
+                GuglielmoEngine(GuglielmoParams(durationSeconds = inputSeconds.coerceAtLeast(1.0))).generate(CountingSink(), cancelled = cancelled)
+            },
+            "Mixer 7 tracks (live)" to { mixer7(src, inputSeconds, cancelled) },
+            "Safo live voice" to { safoLive(src, inputSeconds, cancelled) },
+        )
+        val out = ArrayList<BenchResult>()
+        for ((i, c) in cases.withIndex()) {
+            if (cancelled()) break
+            onProgress(i.toFloat() / cases.size, c.first)
+            out.add(measure(c.first, clock, c.second))
+        }
+        onProgress(1f, "done")
+        return out
+    }
+
+    private fun mixer7(src: ArrayPcmSource, seconds: Double, cancelled: () -> Boolean): Long {
+        val tracks = (1..7).map { id -> MixTrack(id, src, gain = 0.5f + id * 0.05f, pan = (id - 4) / 4f) }
+        val m = Mixer(RATE, MixerState(tracks))
+        return blocks(seconds, cancelled) { out, n -> m.render(out, n) }
+    }
+
+    private fun safoLive(src: ArrayPcmSource, seconds: Double, cancelled: () -> Boolean): Long {
+        val v = SafoVoice(src, SafoParams(), null)
+        return blocks(seconds, cancelled) { out, n -> java.util.Arrays.fill(out, 0f); v.render(out, n) }
+    }
+
+    private inline fun blocks(seconds: Double, cancelled: () -> Boolean, render: (FloatArray, Int) -> Unit): Long {
+        val total = (seconds * RATE).toLong()
+        val out = FloatArray(BLOCK * 2)
+        var done = 0L
+        while (done < total && !cancelled()) {
+            render(out, BLOCK)
+            done += BLOCK
+        }
+        return done
+    }
+
+    const val BLOCK = 1024
+
+    fun report(results: List<BenchResult>, device: String, version: String): String = buildString {
+        appendLine("Kadavra $version benchmark on $device")
+        appendLine("input: synthetic stereo, 44.1 kHz; offline engines report their output length")
+        for (r in results) appendLine(r.line())
+        appendLine("above 1x the engine is faster than real time; the live cases must stay well above 1x to leave room for the rest")
+    }
+}

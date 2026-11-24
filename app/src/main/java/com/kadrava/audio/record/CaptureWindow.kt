@@ -3,6 +3,9 @@ package com.kadrava.audio.record
 import com.kadrava.audio.dsp.PcmSource
 
 /**
+ * Not used since 0.18.0 (replaced by [RecordingRing] and [RecordingWindowSource], which never let a reader cross the write
+ * head); kept because its tests document the behaviour of earlier versions.
+ *
  * The last [seconds] of the live input as a mono source of constant length: the capture thread overwrites it in a circle
  * ([write]) while a reader (live Safo) reads positions inside the window. [frozen] stops the writing, which freezes the
  * material. Reads and the writer run on different threads; float and long accesses are atomic, so a reader at worst hears the

@@ -3,6 +3,7 @@ package com.kadrava.audio.ui
 import com.kadrava.audio.dsp.GuglielmoParams
 import com.kadrava.audio.dsp.HeisenbergParams
 import com.kadrava.audio.dsp.SafoParams
+import com.kadrava.audio.dsp.SampleFormat
 import com.kadrava.audio.dsp.WagnerParams
 import com.kadrava.audio.session.Mixer
 import com.kadrava.audio.session.ExportScope
@@ -27,6 +28,8 @@ sealed interface ProcessState {
     data class Done(
         val file: File, val summary: String, val suggestedName: String,
         val sampleRate: Int, val channels: Int, val frames: Long, val engine: String,
+        /** How [file] stores its samples: engine results are float since 0.18.0. */
+        val format: SampleFormat = SampleFormat.PCM16,
     ) : ProcessState
     data class Failed(val message: String) : ProcessState
 }
@@ -105,8 +108,10 @@ data class UiState(
     val merge: MergeParams = MergeParams(),
     /** Track B of the merge (A is the selected track). */
     val mergeB: Int? = null,
-    /** Whether exports cover everything or only the loop region. */
+    /** Whether exports cover everything or only what lies between the start and end markers. */
     val exportScope: ExportScope = ExportScope.WHOLE,
+    /** The format every export writes (WAV 16, WAV 24 or WAV 32f). */
+    val exportFormat: SampleFormat = SampleFormat.PCM16,
     val live: LiveState = LiveState.Off,
     val liveFrozen: Boolean = false,
     /** Live Safo reads the microphone (a circular window of the last seconds) instead of the selected track. */

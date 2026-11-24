@@ -12,8 +12,8 @@ android {
         applicationId = "com.kadrava.audio"
         minSdk = 26
         targetSdk = 34
-        versionCode = 22
-        versionName = "0.17.1"
+        versionCode = 23
+        versionName = "0.18.0"
     }
 
     // One fixed debug key (app/kadavra-debug.keystore, kept in the repository on purpose) so every APK built on GitHub Actions

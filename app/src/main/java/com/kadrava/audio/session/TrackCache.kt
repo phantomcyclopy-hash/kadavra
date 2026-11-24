@@ -2,7 +2,11 @@ package com.kadrava.audio.session
 
 import java.io.File
 
-/** Where each track's decoded PCM lives on disk (nothing is kept whole in RAM). */
+/**
+ * Where each track's decoded PCM lived on disk up to 0.17.x (one fixed file per track in the cache folder). Not used by the
+ * app since 0.18.0: tracks live in the saved session ([com.kadrava.audio.project.ProjectStore], new files from
+ * [com.kadrava.audio.project.TrackFiles]). Kept for its tests.
+ */
 class TrackCache(private val root: File) {
     fun fileFor(id: Int): File = File(root, "track$id.pcm")
 

@@ -13,14 +13,17 @@ class RecordingResult(val frames: Long, val droppedSamples: Long, val error: Str
 
 /**
  * The microphone: one capture thread reads [AudioRecord] (mono, 16-bit) and feeds, without ever blocking on them,
- * (1) the circular [window] that live Safo can granulate, (2) a ring for the disk writer while recording and (3) a small
+ * (1) the [ring] of the last minute, whose newest seconds ([window]) live Safo granulates, (2) a ring for the disk writer while recording and (3) a small
  * ring for input monitoring. A second thread drains the file ring to the output stream, so a slow disk shows up as counted
  * overruns ([RecordingResult.droppedSamples]) instead of audio-thread stalls.
  * Needs the RECORD_AUDIO permission to be granted before [open]. Hardware-dependent: not covered by unit tests.
  */
 class AudioInput(private val onError: (String) -> Unit) {
     val sampleRate = 44100
-    val window = CaptureWindow(sampleRate, 6.0)
+    /** The last minute of input, readable by region while the capture goes on (see [RecordingRing]). */
+    val ring = RecordingRing(sampleRate, RING_SECONDS)
+    /** What live Safo granulates: the newest [WINDOW_SECONDS] of [ring] (or held there, frozen, while the capture continues). */
+    val window = RecordingWindowSource(ring, WINDOW_SECONDS)
     val monitorRing = ShortRing(1 shl 14)
 
     @Volatile var monitoring = false
@@ -76,7 +79,7 @@ class AudioInput(private val onError: (String) -> Unit) {
                 var peak = 0
                 for (i in 0 until n) { val a = abs(buf[i].toInt()); if (a > peak) peak = a }
                 level = max(peak / 32768f, level * 0.85f)
-                window.write(buf, n)
+                ring.write(buf, n)
                 if (recording) fileRing?.write(buf, 0, n)
                 if (monitoring) monitorRing.write(buf, 0, n)
                 blocksCaptured++
@@ -124,5 +127,10 @@ class AudioInput(private val onError: (String) -> Unit) {
         try { captureThread?.join(1500) } catch (_: InterruptedException) {}
         captureThread = null
         monitoring = false
+    }
+
+    companion object {
+        const val RING_SECONDS = 60.0
+        const val WINDOW_SECONDS = 6.0
     }
 }

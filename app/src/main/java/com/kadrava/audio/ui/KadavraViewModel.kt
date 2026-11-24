@@ -45,6 +45,13 @@ import com.kadrava.audio.dsp.TruncatedPcmSource
 import com.kadrava.audio.dsp.WagnerEngine
 import com.kadrava.audio.dsp.WagnerParams
 import com.kadrava.audio.dsp.WavFormat
+import com.kadrava.audio.dsp.SampleFormat
+import com.kadrava.audio.dsp.WavTranscode
+import com.kadrava.audio.project.ProjectSnapshot
+import com.kadrava.audio.project.ProjectStore
+import com.kadrava.audio.project.RecordingMark
+import com.kadrava.audio.project.TrackFiles
+import com.kadrava.audio.project.UiParams
 import com.kadrava.audio.diag.CrashLog
 import com.kadrava.audio.engine.EngineCatalog
 import com.kadrava.audio.session.ExportNames
@@ -71,7 +78,6 @@ import com.kadrava.audio.session.Mixer
 import com.kadrava.audio.session.MixerState
 import com.kadrava.audio.session.SessionModel
 import com.kadrava.audio.session.SourceKind
-import com.kadrava.audio.session.TrackCache
 import com.kadrava.audio.session.TrackModel
 import com.kadrava.audio.util.dbfsText
 import com.kadrava.audio.util.formatClock
@@ -123,7 +129,15 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     private val player = MixPlayer(mixer) { msg -> launchSafe { pausePlayback(); setMessage("playback error: $msg") } }
 
     private val cacheRoot: File get() = getApplication<Application>().cacheDir
-    private val trackCache = TrackCache(File(cacheRoot, "kadavra-session"))
+    /** The session lives in app storage (filesDir), not in the cache Android may empty: see [ProjectStore]. */
+    private val project = ProjectStore(File(app.filesDir, "projects/current"))
+    private val trackFiles = TrackFiles(project.audioDir)
+    /** Recordings running now, saved with the session so a killed app can adopt what reached the disk. */
+    private val recordingMarks = java.util.concurrent.CopyOnWriteArrayList<RecordingMark>()
+    /** Nothing is saved before the previous session was restored (or found absent): an empty start must not overwrite it. */
+    @Volatile private var restored = false
+    private var saveJob: Job? = null
+    private var lastSaved: ProjectSnapshot? = null
     private val workDir: File get() = File(cacheRoot, "kadavra-work")
     private val exportDir: File get() = File(cacheRoot, "kadavra-export")
 
@@ -281,7 +295,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun dropTrackAudio(id: Int) {
-        trackCache.delete(id)
+        // the file itself goes with the next save's cleanup, once nothing refers to it
         pyramids.remove(id)
         waveforms.remove(id)
         closeLater(sources.remove(id))
@@ -330,7 +344,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         val have = sources[t.id]
         if (have != null && sourcePaths[t.id] == path) return have
         return try {
-            RawPcmFileSource(File(path), t.sampleRate, t.channels).also {
+            RawPcmFileSource(File(path), t.sampleRate, t.channels, format = t.sampleFormat).also {
                 closeLater(have); sources[t.id] = it; sourcePaths[t.id] = path
             }
         } catch (_: Exception) { null }
@@ -388,9 +402,12 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         if (_ui.value.preview != PreviewState.Off) stopListening()
         _ui.update { it.copy(load = LoadState.Loading(null, "decoding"), message = null) }
         loadJob = launchSafe {
+            var pending: File? = null
+            var committed = false
             try {
                 val name = queryName(uri)
-                val file = withContext(Dispatchers.IO) { trackCache.prepare(id) }
+                val file = trackFiles.newFile(id, SampleFormat.PCM16)
+                pending = file
                 val wf = withContext(Dispatchers.IO) {
                     FileOutputStream(file).buffered(1 shl 16).use { sink ->
                         WaveformDecoder.decode(getApplication(), uri, pcmSink = sink) { p ->
@@ -402,11 +419,14 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
                 if (wf.frames <= 0L) throw DecodeException("the file has no audio")
                 _ui.update { it.copy(load = LoadState.Loading(null, "building waveform")) }
                 commitTrackAudio(id, SourceKind.IMPORTED, name, name.substringBeforeLast('.', name).take(28), file, wf.sampleRate, wf.channels, wf.frames, null)
+                committed = true
                 _ui.update { it.copy(load = LoadState.Idle) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _ui.update { it.copy(load = LoadState.Error(e.message ?: e.javaClass.simpleName)) }
+            } finally {
+                if (!committed) pending?.let { trackFiles.abandon(it) }
             }
         }
     }
@@ -421,10 +441,11 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun commitTrackAudio(
         id: Int, kind: SourceKind, label: String, displayName: String,
         file: File, rate: Int, channels: Int, frames: Long, engineId: String?, stopLiveFirst: Boolean = true,
+        format: SampleFormat = SampleFormat.PCM16,
     ) {
         if (stopLiveFirst) stopLive()
         val pyr = withContext(Dispatchers.Default) {
-            RawPcmFileSource(file, rate, channels).use { PeakPyramid.build(it, cancelled = { !isActive }) }
+            RawPcmFileSource(file, rate, channels, format = format).use { PeakPyramid.build(it, cancelled = { !isActive }) }
         }
         closeLater(sources.remove(id)); sourcePaths.remove(id)
         pyramids[id] = pyr
@@ -433,11 +454,13 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
             val session = try {
                 u.session.withTrack(id) {
                     it.copy(kind = kind, sourceLabel = label, name = displayName, cacheFile = file.path, sampleRate = rate,
-                        channels = channels, frames = frames, selStart = -1L, selEnd = -1L, engineId = engineId ?: it.engineId)
+                        channels = channels, frames = frames, selStart = -1L, selEnd = -1L, engineId = engineId ?: it.engineId, sampleFormat = format)
                 }
             } catch (_: InvalidParamException) { u.session }
             u.copy(session = session, waveVersion = u.waveVersion + 1)
         }
+        // only now, with the session pointing at it, does the file stop being protected as "being written"
+        trackFiles.settle(file)
         rebuildMixer()
     }
 
@@ -597,10 +620,10 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         _ui.update { it.copy(preview = PreviewState.Loading, message = null) }
         previewJob = launchSafe {
             try {
-                val header = WavFormat.HEADER_SIZE.toLong()
-                val src = RawPcmFileSource(done.file, done.sampleRate, done.channels, header)
+                val header = WavFormat.headerSize(done.format).toLong()
+                val src = RawPcmFileSource(done.file, done.sampleRate, done.channels, header, done.format)
                 val pyr = withContext(Dispatchers.Default) {
-                    RawPcmFileSource(done.file, done.sampleRate, done.channels, header).use { PeakPyramid.build(it, cancelled = { !isActive }) }
+                    RawPcmFileSource(done.file, done.sampleRate, done.channels, header, done.format).use { PeakPyramid.build(it, cancelled = { !isActive }) }
                 }
                 previewSource = src; previewPyramid = pyr
                 previewFrames = src.frames; previewRate = done.sampleRate; previewChannels = done.channels
@@ -647,22 +670,28 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         if (newTrack) addTrack()
         val id = _ui.value.session.selectedTrack ?: return
         launchSafe {
+            // the result keeps its format (float since 0.18.0): no re-quantisation on its way to the track
+            val out = trackFiles.newFile(id, done.format)
+            var committed = false
             try {
                 val file = withContext(Dispatchers.IO) {
-                    val out = trackCache.prepare(id)
                     FileInputStream(done.file).use { input ->
-                        input.skip(WavFormat.HEADER_SIZE.toLong())
+                        var skip = WavFormat.headerSize(done.format).toLong()
+                        while (skip > 0) { val k = input.skip(skip); if (k <= 0) break; skip -= k }
                         FileOutputStream(out).buffered(1 shl 16).use { input.copyTo(it) }
                     }
                     out
                 }
                 val kind = if (EngineCatalogCaps.generates(done.engine)) SourceKind.GENERATED else SourceKind.PROCESSED
-                commitTrackAudio(id, kind, done.suggestedName, done.suggestedName.removeSuffix(".wav").take(28), file, done.sampleRate, done.channels, done.frames, done.engine)
+                commitTrackAudio(id, kind, done.suggestedName, done.suggestedName.removeSuffix(".wav").take(28), file, done.sampleRate, done.channels, done.frames, done.engine, format = done.format)
+                committed = true
                 _ui.update { it.copy(process = ProcessState.Idle, message = "applied to track $id") }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 setMessage("could not apply the result: ${e.message ?: e.javaClass.simpleName}")
+            } finally {
+                if (!committed) trackFiles.abandon(out)
             }
         }
     }
@@ -849,7 +878,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
             tag = "merge_${a.id}_${b.id}" + if (preview) "_preview" else "", stage = "merge",
             check = { fr, _, sr, free -> OfflinePlanner.plan(fr, MergeTool.arrange(fr, bFramesAtA, sr, p).outputFrames, outCh, sr, free) },
             produce = { src, sink, prog, canc ->
-                RawPcmFileSource(bFile, b.sampleRate, b.channels).use { rawB ->
+                RawPcmFileSource(bFile, b.sampleRate, b.channels, format = b.sampleFormat).use { rawB ->
                     val bAtRate: com.kadrava.audio.dsp.PcmSource = if (rawB.sampleRate != src.sampleRate) ResampledPcmSource(rawB, src.sampleRate) else rawB
                     val bSrc = if (preview) TruncatedPcmSource(bAtRate, (PREVIEW_IN_MOSE_S * src.sampleRate).toLong()) else bAtRate
                     val arr = MergeTool.arrange(src.frames, bSrc.frames, src.sampleRate, p)
@@ -1022,18 +1051,18 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         var ok = false
         try {
             check(track.frames, track.channels, track.sampleRate, work.usableSpace)
-            val r = RawPcmFileSource(File(track.cacheFile!!), track.sampleRate, track.channels).use { raw ->
+            val r = RawPcmFileSource(File(track.cacheFile!!), track.sampleRate, track.channels, format = track.sampleFormat).use { raw ->
                 val base: PcmSource = if (truncateSeconds != null) TruncatedPcmSource(raw, (truncateSeconds * raw.sampleRate).toLong()) else raw
                 slices?.validate()
                 val src: PcmSource = if (slices != null) SlicedPcmSource(base, Slicer.plan(base.frames, base.sampleRate, slices)) else base
                 OfflineRenderer.render(outChannels ?: track.channels, track.sampleRate, out, work, { p ->
                     report(if (p < 0.85f) stage else "writing", p)
-                }, cancelled) { sink, prog -> produce(src, sink, prog, cancelled) }
+                }, cancelled, format = SampleFormat.FLOAT32) { sink, prog -> produce(src, sink, prog, cancelled) }
             }
             ok = true
             ProcessState.Done(out, summaryOf(r.outputFrames, r.sampleRate, r.channels, r.peak, r.gain, (if (truncateSeconds != null) " preview" else "") +
                 (if (slices != null) " ${minOf(slices.factor.toLong(), track.frames)} slices" else "") + note(r.sampleRate)),
-                "${baseName}_$tag.wav", r.sampleRate, r.channels, r.outputFrames, engine)
+                "${baseName}_$tag.wav", r.sampleRate, r.channels, r.outputFrames, engine, SampleFormat.FLOAT32)
         } finally {
             if (!ok) out.delete()
         }
@@ -1076,10 +1105,10 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
                     var ok = false
                     try {
                         check(work.usableSpace)
-                        val r = OfflineRenderer.render(2, sampleRate, out, work, { p -> report(if (p < 0.85f) stage else "writing", p) }, cancelled) { sink, prog -> produce(sink, prog, cancelled) }
+                        val r = OfflineRenderer.render(2, sampleRate, out, work, { p -> report(if (p < 0.85f) stage else "writing", p) }, cancelled, format = SampleFormat.FLOAT32) { sink, prog -> produce(sink, prog, cancelled) }
                         ok = true
                         ProcessState.Done(out, summaryOf(r.outputFrames, r.sampleRate, r.channels, r.peak, r.gain, if (preview) " preview" else ""),
-                            "$tag.wav", r.sampleRate, r.channels, r.outputFrames, engine)
+                            "$tag.wav", r.sampleRate, r.channels, r.outputFrames, engine, SampleFormat.FLOAT32)
                     } finally {
                         if (!ok) out.delete()
                     }
@@ -1125,11 +1154,12 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
                 val t = selectedTrack()
                 if (t == null || !t.hasAudio) { setMessage("live Safo needs audio on the selected track (or use the microphone input)"); return }
                 if (u.preview != PreviewState.Off) stopListening()
-                raw = RawPcmFileSource(File(t.cacheFile!!), t.sampleRate, t.channels)
+                raw = RawPcmFileSource(File(t.cacheFile!!), t.sampleRate, t.channels, format = t.sampleFormat)
                 src = if (raw.sampleRate != sessionRate) ResampledPcmSource(raw, sessionRate) else raw
                 peaks = waveforms[t.id]?.peaks
             }
-            val v = SafoVoice(src, u.safo, peaks)
+            val win = if (u.liveInput) input?.window else null
+            val v = SafoVoice(src, u.safo, peaks, win?.let { w -> { w.follow() } })
             v.frozen = u.liveFrozen
             if (u.liveInput) input?.window?.frozen = u.liveFrozen
             voice?.let { mixer.voices = mixer.voices - it }
@@ -1206,14 +1236,17 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
             _ui.update { it.copy(session = grown.withTrack(id) { t -> t.copy(name = "Out $id") }) }
             isNew = true
         }
-        val file = trackCache.prepare(id)
+        val file = trackFiles.newFile(id, SampleFormat.PCM16)
         val rec = try {
             InternalRecorder(FileOutputStream(file).buffered(1 shl 16)).also { it.start() }
         } catch (e: IOException) {
+            trackFiles.abandon(file)
             if (isNew) _ui.update { it.copy(session = it.session.removeTrack(id)) }
             setMessage("cannot write the recording: ${e.message}")
             return
         }
+        recordingMarks.add(RecordingMark(id, file.path, SourceKind.INTERNAL, sessionRate, 2, SampleFormat.PCM16, "Out $id"))
+        requestSave()
         irecorder = rec; irecTrackId = id; irecTrackIsNew = isNew; irecFile = file; irecStartMs = SystemClock.elapsedRealtime()
         mixer.voiceError = null
         mixer.tap = rec.tap
@@ -1247,8 +1280,9 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
                     while (player.isPlaying && mixer.blocksRendered == before && waited < 100) { Thread.sleep(2); waited += 2 }
                     rec.finish()
                 }
+                recordingMarks.removeAll { it.file == file.path }
                 if (res.frames <= 0L) {
-                    file.delete()
+                    trackFiles.abandon(file)
                     if (isNew) _ui.update { it.copy(session = it.session.removeTrack(id)) }
                     setMessage(res.error?.let { "internal recording failed: $it" } ?: reason ?: "nothing was recorded")
                 } else {
@@ -1334,12 +1368,15 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         val err = ensureInput()
         if (err != null) { setMessage(err); return }
         val inp = input ?: run { setMessage("microphone could not be initialized"); return }
-        val file = trackCache.prepare(id)
+        val file = trackFiles.newFile(id, SampleFormat.PCM16)
         try {
             inp.startFile(FileOutputStream(file).buffered(1 shl 16))
         } catch (e: IOException) {
+            trackFiles.abandon(file)
             setMessage("cannot write the recording: ${e.message}"); closeInputIfIdle(); return
         }
+        recordingMarks.add(RecordingMark(id, file.path, SourceKind.RECORDED, inp.sampleRate, 1, SampleFormat.PCM16, "Rec $id"))
+        requestSave()
         recTrackId = id; recFile = file; recStartMs = SystemClock.elapsedRealtime()
         _ui.update { it.copy(rec = RecState.On(id), message = null) }
         ensureTicker()
@@ -1353,9 +1390,10 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         val id = recTrackId
         val res = inp.stopFile()
         recFile = null
+        recordingMarks.removeAll { it.file == file.path }
         _ui.update { it.copy(rec = RecState.Off) }
         if (res.frames <= 0L) {
-            file.delete()
+            trackFiles.abandon(file)
             setMessage(res.error?.let { "recording failed: $it" } ?: "nothing was recorded")
             closeInputIfIdle()
             return
@@ -1421,25 +1459,43 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** The finished render, exactly as rendered (WAV). */
+    /** The finished render (WAV), in the chosen export format: copied as is when it already is, converted otherwise. */
     fun exportResultTo(uri: Uri) {
         val done = _ui.value.process as? ProcessState.Done ?: return
-        runExport("result", uri, "result") { dst, progress -> copyStream(FileInputStream(done.file), done.file.length(), dst, progress, 0f, 1f) }
+        val fmt = _ui.value.exportFormat
+        runExport("result", uri, "result") { dst, progress ->
+            if (fmt == done.format) copyStream(FileInputStream(done.file), done.file.length(), dst, progress, 0f, 1f)
+            else {
+                val job = currentCoroutineContext()[Job]!!
+                WavTranscode.write(done.file, WavFormat.headerSize(done.format).toLong(), done.format, done.sampleRate, done.channels, done.frames,
+                    fmt, dither = true, out = dst, onProgress = progress, cancelled = { !job.isActive })
+            }
+        }
+    }
+
+    /** WAV 16 → WAV 24 → WAV 32f: the format every export writes. */
+    fun cycleExportFormat() {
+        val all = SampleFormat.entries
+        _ui.update { it.copy(exportFormat = all[(all.indexOf(it.exportFormat) + 1) % all.size]) }
     }
 
     private fun mixTrackOf(t: TrackModel, opened: MutableList<RawPcmFileSource>): MixTrack {
-        val src = RawPcmFileSource(File(t.cacheFile!!), t.sampleRate, t.channels).also { opened.add(it) }
+        val src = RawPcmFileSource(File(t.cacheFile!!), t.sampleRate, t.channels, format = t.sampleFormat).also { opened.add(it) }
         return MixTrack(t.id, src, t.gain, t.pan, t.mute, t.solo, t.offsetFrames)
     }
 
     /** Bounces [range] of the timeline through the mixer into a temporary WAV, then copies it to [dst]. */
-    private suspend fun bounceTo(dst: OutputStream, state: MixerState, range: FrameRange, progress: (Float) -> Unit, from: Float, to: Float) {
+    private suspend fun bounceTo(
+        dst: OutputStream, state: MixerState, range: FrameRange, progress: (Float) -> Unit, from: Float, to: Float,
+        format: SampleFormat = _ui.value.exportFormat,
+    ) {
         val dir = File(exportDir, "bounce").also { it.deleteRecursively(); it.mkdirs() }
         val tmp = File(dir, "bounce.wav")
         try {
             val job = currentCoroutineContext()[Job]!!
             val mid = from + (to - from) * 0.7f
-            OfflineRenderer.render(2, sessionRate, tmp, dir, { p -> progress(from + (mid - from) * p) }, { !job.isActive }) { sink, prog ->
+            // integer formats are dithered (TPDF) from the mixer's float output
+            OfflineRenderer.render(2, sessionRate, tmp, dir, { p -> progress(from + (mid - from) * p) }, { !job.isActive }, format = format, dither = !format.isFloat) { sink, prog ->
                 MixBounce.render(state, sessionRate, range.length, sink, prog, { !job.isActive }, startFrame = range.start)
             }
             copyStream(FileInputStream(tmp), tmp.length(), dst, progress, mid, to)
@@ -1571,6 +1627,201 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         return q ?: uri.lastPathSegment ?: "audio"
     }
 
+    // ---------------------------------------------------------------- the session on disk (decision A)
+
+    private fun snapshot(): ProjectSnapshot {
+        val u = _ui.value
+        val sel = u.session.selectedTrack
+        val session = if (sel != null && u.session.track(sel) != null) {
+            try { u.session.withTrack(sel) { it.copy(settings = currentSettings()) } } catch (_: InvalidParamException) { u.session }
+        } else u.session
+        val params = UiParams(
+            selectedEngine = u.selectedEngine, page = u.page, sub = u.sub, stretch = u.stretch, windowSeconds = u.windowSeconds,
+            seed = u.seed, slicesEnabled = u.slicesEnabled, sliceFactor = u.sliceFactor, sliceVariation = u.sliceVariation,
+            eqGains = u.eqGains, safo = u.safo, heis = u.heis, wag = u.wag, gug = u.gug, vel = u.vel, slicer = u.slicer,
+            merge = u.merge, mergeB = u.mergeB, exportScope = u.exportScope, exportFormat = u.exportFormat,
+        )
+        return ProjectSnapshot(session, params, recordingMarks.toList())
+    }
+
+    private fun applyUiParams(p: UiParams, u: UiState): UiState = u.copy(
+        selectedEngine = p.selectedEngine, page = p.page, sub = p.sub, stretch = p.stretch, windowSeconds = p.windowSeconds,
+        seed = p.seed, slicesEnabled = p.slicesEnabled, sliceFactor = p.sliceFactor, sliceVariation = p.sliceVariation,
+        eqGains = p.eqGains, safo = p.safo, heis = p.heis, wag = p.wag, gug = p.gug, vel = p.vel, slicer = p.slicer,
+        merge = p.merge, mergeB = p.mergeB, exportScope = p.exportScope, exportFormat = p.exportFormat,
+    )
+
+    /** Names of the audio files the session uses right now (asked file by file while orphans are removed). */
+    private fun fileInUse(name: String): Boolean =
+        name in trackFiles.pendingNames() ||
+            _ui.value.session.tracks.any { it.cacheFile != null && File(it.cacheFile).name == name } ||
+            recordingMarks.any { File(it.file).name == name }
+
+    /** Saves about a second after a change (at most one save waiting); identical sessions are not written again. */
+    private fun requestSave() {
+        if (!restored || saveJob?.isActive == true) return
+        saveJob = launchSafe {
+            delay(SAVE_DELAY_MS)
+            saveProject()
+        }
+    }
+
+    /** Saves now (the app goes to the background). */
+    fun saveNow() {
+        if (!restored) return
+        saveJob?.cancel()
+        saveJob = launchSafe { saveProject() }
+    }
+
+    private suspend fun saveProject() {
+        val snap = snapshot()
+        if (snap == lastSaved) return
+        try {
+            withContext(Dispatchers.IO) {
+                project.save(snap)
+                project.cleanOrphans(::fileInUse)
+            }
+            lastSaved = snap
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            CrashLog.recordHandled("saving the session", e)
+            setMessage("the session could not be saved: ${e.message ?: e.javaClass.simpleName}")
+        }
+    }
+
+    /**
+     * Brings back the session saved last time: tracks and their audio, mixer, markers, the panels' settings, and recordings
+     * that were running when the app was closed. If it cannot be restored, the whole session folder is set aside (nothing is
+     * deleted) and an empty session starts.
+     */
+    private fun restoreProject() {
+        launchSafe {
+            _ui.update { it.copy(load = LoadState.Loading(null, "restoring the session")) }
+            var note: String? = null
+            try {
+                val r = withContext(Dispatchers.IO) {
+                    // track caches of versions before 0.18.0 lived in the cache folder and were never restored: free that space
+                    try { File(cacheRoot, "kadavra-session").deleteRecursively() } catch (_: Exception) {}
+                    project.load()
+                }
+                val snap = r.snapshot
+                if (snap != null) {
+                    val pyrs = HashMap<Int, PeakPyramid>()
+                    for (t in snap.session.tracks) if (t.hasAudio) {
+                        pyrs[t.id] = withContext(Dispatchers.Default) {
+                            RawPcmFileSource(File(t.cacheFile!!), t.sampleRate, t.channels, format = t.sampleFormat).use { PeakPyramid.build(it, cancelled = { !isActive }) }
+                        }
+                    }
+                    for ((id, pyr) in pyrs) {
+                        val t = snap.session.track(id)!!
+                        pyramids[id] = pyr
+                        waveforms[id] = waveformOf(pyr, t.sampleRate, t.channels, t.frames)
+                    }
+                    val n = snap.session.tracks.count { it.hasAudio }
+                    note = if (r.problems.isEmpty()) (if (n > 0) "session restored ($n track${if (n == 1) "" else "s"} with audio)" else null)
+                    else "session restored: " + r.problems.joinToString("; ")
+                    _ui.update { applyUiParams(snap.ui, it.copy(session = snap.session, waveVersion = it.waveVersion + 1)) }
+                    rebuildMixer()
+                } else if (r.problems.isNotEmpty()) {
+                    note = r.problems.joinToString("; ")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                CrashLog.recordHandled("restoring the session", e)
+                val aside = try { withContext(Dispatchers.IO) { project.setAside() } } catch (_: Exception) { null }
+                pyramids.clear(); waveforms.clear()
+                _ui.update { UiState(waveVersion = it.waveVersion + 1) }
+                note = "the saved session could not be opened (${e.message ?: e.javaClass.simpleName}); it was kept in ${aside?.name ?: "the app folder"}"
+            } finally {
+                restored = true
+                _ui.update { it.copy(load = LoadState.Idle, message = note ?: it.message) }
+                requestSave()
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- benchmark (phase 2: real numbers from the device)
+
+    private val _bench = MutableStateFlow<String?>(null)
+    /** The last benchmark report, shown over the screen until closed (null = none). */
+    val bench: StateFlow<String?> = _bench.asStateFlow()
+
+    /**
+     * Times every engine on this device (see [com.kadrava.audio.bench.Benchmark]) in the processing slot, so Cancel stops it.
+     * Playback and live voices are stopped first: they would compete for the processor and spoil the numbers.
+     */
+    fun runBenchmark() {
+        val u = _ui.value
+        if (u.process is ProcessState.Running || u.export is ExportState.Running || u.load is LoadState.Loading) { setMessage("wait for the running task to finish"); return }
+        if (u.process is ProcessState.Done) { setMessage("apply, export or discard the waiting result first: the benchmark uses the processing slot"); return }
+        if (u.rec is RecState.On || u.irec !is InternalRecState.Off) { setMessage("stop the recording first"); return }
+        CrashLog.crumb("benchmark")
+        stopLive()
+        if (u.preview != PreviewState.Off) stopListening()
+        pausePlayback()
+        val started = SystemClock.elapsedRealtime()
+        _ui.update { it.copy(process = ProcessState.Running("benchmark", 0f, started), message = null) }
+        procJob = launchSafe {
+            try {
+                val text = withContext(Dispatchers.Default) {
+                    val job = this.coroutineContext[Job]!!
+                    val results = com.kadrava.audio.bench.Benchmark.run(
+                        onProgress = { p, name -> _ui.update { s -> if (s.process is ProcessState.Running) s.copy(process = ProcessState.Running("bench: $name", p, started)) else s } },
+                        cancelled = { !job.isActive },
+                    )
+                    job.ensureActive()
+                    val app = getApplication<Application>()
+                    val version = try { app.packageManager.getPackageInfo(app.packageName, 0).versionName ?: "?" } catch (_: Exception) { "?" }
+                    val device = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE}, " +
+                        "${Runtime.getRuntime().availableProcessors()} cores"
+                    com.kadrava.audio.bench.Benchmark.report(results, device, version)
+                }
+                try { withContext(Dispatchers.IO) { File(getApplication<Application>().filesDir, "benchmark.txt").writeText(text) } } catch (_: Exception) {}
+                _bench.value = text
+                _ui.update { it.copy(process = ProcessState.Idle, message = "benchmark finished") }
+            } catch (e: CancellationException) {
+                _ui.update { it.copy(process = ProcessState.Idle, message = "benchmark cancelled") }
+                throw e
+            } catch (e: Throwable) {
+                failProcess(e)
+            }
+        }
+    }
+
+    fun closeBenchmark() { _bench.value = null }
+
+    private var newSessionArmedAt = 0L
+
+    /** Clears the session (every track and its audio), after a second press within four seconds. */
+    fun newSession() {
+        val u = _ui.value
+        if (u.rec is RecState.On || u.irec !is InternalRecState.Off) { setMessage("stop the recording first"); return }
+        if (u.process is ProcessState.Running || u.export is ExportState.Running || u.load is LoadState.Loading) { setMessage("wait for the running task to finish"); return }
+        val now = SystemClock.elapsedRealtime()
+        if (now - newSessionArmedAt > 4000L) {
+            newSessionArmedAt = now
+            setMessage("press New again to clear the session: every track and its audio")
+            return
+        }
+        newSessionArmedAt = 0L
+        CrashLog.crumb("newSession")
+        stopLive()
+        if (u.preview != PreviewState.Off) stopListening()
+        stop()
+        for (t in u.session.tracks) dropTrackAudio(t.id)
+        _ui.value = UiState(waveVersion = u.waveVersion + 1, message = "new session")
+        rebuildMixer()
+        saveNow()
+    }
+
+    init {
+        restoreProject()
+        // every change to the session or the panels is saved shortly after (see requestSave)
+        viewModelScope.launch { _ui.collect { requestSave() } }
+    }
+
     override fun onCleared() {
         velGrid = null
         loadJob?.cancel(); procJob?.cancel(); exportJob?.cancel(); previewJob?.cancel(); liveJob?.cancel(); tickJob?.cancel()
@@ -1584,11 +1835,14 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         closePreview()
         sources.values.forEach { try { it.close() } catch (_: Exception) {} }
         sources.clear()
-        try { trackCache.clear(); workDir.deleteRecursively(); exportDir.deleteRecursively() } catch (_: Exception) {}
+        // the session stays: save it one last time (synchronously: the scope is gone), only the scratch folders go
+        if (restored) try { project.save(snapshot()) } catch (e: Exception) { CrashLog.recordHandled("final save", e) }
+        try { workDir.deleteRecursively(); exportDir.deleteRecursively() } catch (_: Exception) {}
     }
 
     private companion object {
         const val PREVIEW_OUT_S = 8.0
+        const val SAVE_DELAY_MS = 1000L
         /** Closest the start and end markers may come (about 23 ms at 44.1 kHz). */
         const val MIN_MARKER_GAP = 1024L
         const val PREVIEW_IN_MOUTON_S = 4.0

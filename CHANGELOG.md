@@ -1,4 +1,35 @@
 # Changelog
+## 0.18.0 — phase 2: sessions saved and recovered, float results, safe live-input reads, WAV 24/32f, benchmark
+- **Sessions (decision A):** `project/ProjectStore` keeps the session in app storage (`files/projects/current/`):
+  `session.json` (format "kadavra-session", version 1, migration hook) and `audio/`. Atomic saves (temporary file, `fsync`,
+  rename; previous save kept as `.bak`), autosave about 1 s after a change and on going to the background, a last save in
+  `onCleared`. Restore at start rebuilds waveforms and the mixer; repairs: audio cut short (shorter track), missing audio (empty
+  track), running recordings adopted (`RecordingMark`), newer format kept aside, an unopenable session moved aside whole.
+  `TrackFiles`: new audio always goes to a new file; files are deleted only when nothing refers to them (checked file by file).
+  `project/Json` (reader/writer, no dependency) and `project/ParamCodec` (field-name codec: missing fields keep defaults,
+  unknown ones are ignored, values failing `validate()` fall back to defaults). **New** key (press twice) clears the session.
+  The old cache folder of earlier versions is removed at start.
+- **Formats (decision C):** `dsp/SampleFormat` (PCM16, PCM24, FLOAT32), `SampleEncoder` (clip, TPDF dither), `SampleDecoder`,
+  `WavFormat.header` (24-bit PCM; float with an 18-byte fmt and a `fact` chunk), `WavTranscode`. `RawPcmFileSource` reads any
+  format; `TrackModel.sampleFormat`. **Engine results are float** (render, preview, Apply, New track keep float);
+  `OfflineRenderer` takes a format and dither; planners count float result sizes (`resultWavBytes`). **Export format key**
+  (WAV 16 / 24 / 32f) for every export; "Export result" converts when the formats differ.
+- **Live input (decision B):** `record/RecordingRing` (one-minute ring with an absolute frame count; the writer publishes after
+  writing, in pieces no larger than a guard band; a read re-checks the count and silences anything overwritten meanwhile; no
+  locks, allocation or disk) and `RecordingWindowSource` (the newest 6 s for live Safo; follows the newest audio once per block,
+  holds when frozen while the capture continues). `AudioInput` uses them; `SafoVoice` takes a per-block hook. `CaptureWindow`
+  is no longer used (kept for its tests).
+- **Benchmark:** `bench/Benchmark` times Mouton, Mose, Heisenberg, Wagner, Safo offline, Guglielmo, the mixer with seven tracks
+  and the live Safo voice on the device; **Bench** key, report overlay with Copy, saved as `files/benchmark.txt`.
+- Tests added: `ProjectStoreTest` (12), `SampleFormatTest` (7), `RecordingRingTest` (7), `BenchmarkTest` (3); total 357.
+  Two expectations of mine in `SampleFormatTest` were wrong and were corrected (not loosened): the integer formats write
+  v x (2^(n-1) - 1) and read / 2^(n-1), the convention of the 16-bit code since the first versions, so -1.0 reads back as
+  -32767/32768. One expectation in `RecordingRingTest` was wrong (it assumed the whole held region was overwritten when only
+  part of it was) and was corrected.
+- Verified here: Android-free sources compiled with Kotlin 2.0.21; 353 tests ran and passed (all but `CrashLogTest`); static
+  check of the Compose files (one false report: a nested class written with its outer name). Not verified: the Android build,
+  saving and restoring on the device, killing the app while recording, the benchmark's numbers.
+
 ## 0.17.1 — adjustments: sliders, panel room, timeline markers, keys, updates over the old app
 - **Texts:** Mouton "Extreme spectral time stretch: …"; Safo "Advanced granular synthesis: …" (also in the engine catalog).
 - **Sliders:** relative drag (the value never jumps where the finger lands), only sideways movement drives them so a vertical

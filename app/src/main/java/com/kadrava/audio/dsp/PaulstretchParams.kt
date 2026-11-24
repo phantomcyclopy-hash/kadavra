@@ -53,6 +53,10 @@ class PaulstretchPlan(
     val diskBytesNeeded: Long,
 )
 
+/** Size of a result WAV: engine results are written as 32-bit float (see [OfflineRenderer] and [SampleFormat]). */
+fun resultWavBytes(frames: Long, channels: Int): Long =
+    frames * channels * SampleFormat.FLOAT32.bytes + WavFormat.headerSize(SampleFormat.FLOAT32)
+
 /** Pre-flight checks: refuses jobs that would exceed duration, WAV size or disk limits. */
 object PaulstretchPlanner {
     const val MAX_INPUT_SECONDS = 7200.0
@@ -61,8 +65,8 @@ object PaulstretchPlanner {
     const val DISK_MARGIN_BYTES = 64L * 1024 * 1024
 
     /**
-     * Disk need = float32 scratch (4 B/sample) + final 16-bit WAV (2 B/sample) + [inputPcmBytesStillNeeded]
-     * (the temporary 16-bit copy of the input, when it has not been written yet).
+     * Disk need = float32 scratch (4 B/sample) + the result WAV (float since 0.18.0: 4 B/sample, see [resultWavBytes]) +
+     * [inputPcmBytesStillNeeded] (the temporary copy of the input, when it has not been written yet).
      */
     fun plan(
         params: PaulstretchParams, inputFrames: Long, channels: Int, sampleRate: Int,
@@ -78,7 +82,7 @@ object PaulstretchPlanner {
         if (outSeconds > MAX_OUTPUT_SECONDS)
             throw LimitException("The output would be %.0f min; the maximum is %.0f min. Lower the stretch.".format(outSeconds / 60, MAX_OUTPUT_SECONDS / 60))
         val out = params.outputFrames(inputFrames)
-        val wav = out * channels * 2 + 44
+        val wav = resultWavBytes(out, channels)
         if (wav > MAX_WAV_BYTES)
             throw LimitException("The output WAV would exceed %d MB. Lower the stretch.".format(MAX_WAV_BYTES / 1_000_000))
         val need = out * channels * 4 + wav + inputPcmBytesStillNeeded
@@ -101,7 +105,7 @@ object OfflinePlanner {
             throw LimitException("Audio too long (maximum ${PaulstretchPlanner.MAX_INPUT_SECONDS.toInt() / 60} min).")
         if (outputFrames.toDouble() / sampleRate > PaulstretchPlanner.MAX_OUTPUT_SECONDS)
             throw LimitException("The output would exceed the maximum of %.0f min.".format(PaulstretchPlanner.MAX_OUTPUT_SECONDS / 60))
-        val wav = outputFrames * channels * 2 + 44
+        val wav = resultWavBytes(outputFrames, channels)
         if (wav > PaulstretchPlanner.MAX_WAV_BYTES)
             throw LimitException("The output WAV would exceed %d MB.".format(PaulstretchPlanner.MAX_WAV_BYTES / 1_000_000))
         val need = outputFrames * channels * 4 + wav + inputPcmBytesStillNeeded
