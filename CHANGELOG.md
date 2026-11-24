@@ -1,4 +1,15 @@
 # Changelog
+## 0.18.1 — the build on GitHub Actions signs again
+- **Fix:** 0.18.0 stopped at `validateSigningDebug`: "Keystore file … app/kadavra-debug.keystore not found". The binary key never
+  reached the repository (`*.keystore` is ignored by `.gitignore`, and a binary can also be lost when copying). The same key now
+  travels as text, `app/kadavra-debug.keystore.b64`, decoded by `app/build.gradle.kts` into `build/signing/` at configuration
+  time (checked here with Gradle 8.14.3: the decoded key has the same SHA-256 fingerprint). Without the file the build still
+  succeeds with the machine's own debug key and logs a warning. The binary file and its `.gitignore` exception were removed.
+- **Warnings fixed:** `ParamCodec` (`enumConstants` is nullable), `Aero` (`quadraticBezierTo` → `quadraticTo`).
+- Test added: `SigningKeyTest` (the text key exists and is a PKCS12 key store with `androiddebugkey`); total 358.
+- Verified here: 354 tests ran and passed (all but `CrashLogTest`). The 0.18.0 log on Actions showed `compileDebugKotlin`
+  with only those two warnings; the unit tests and the APK there are still to come.
+
 ## 0.18.0 — phase 2: sessions saved and recovered, float results, safe live-input reads, WAV 24/32f, benchmark
 - **Sessions (decision A):** `project/ProjectStore` keeps the session in app storage (`files/projects/current/`):
   `session.json` (format "kadavra-session", version 1, migration hook) and `audio/`. Atomic saves (temporary file, `fsync`,

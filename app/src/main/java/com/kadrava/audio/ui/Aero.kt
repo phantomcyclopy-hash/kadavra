@@ -282,7 +282,7 @@ private fun DrawScope.drawIcon(icon: AeroIcon, color: Color) {
             if (i == 0) path.moveTo(toCurrent.x, toCurrent.y)
             else path.lineTo(toCurrent.x, toCurrent.y)
 
-            path.quadraticBezierTo(
+            path.quadraticTo(
                 current.x, current.y,
                 fromCurrent.x, fromCurrent.y
             )

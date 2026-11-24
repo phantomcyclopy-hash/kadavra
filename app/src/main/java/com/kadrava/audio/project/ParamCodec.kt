@@ -56,7 +56,7 @@ class ParamCodec(private val factories: Map<Class<*>, () -> Any> = emptyMap()) {
                 cls == java.lang.Float.TYPE || cls == java.lang.Float::class.java -> (json as? Number)?.toFloat()?.takeIf { it.isFinite() } ?: current
                 cls == java.lang.Double.TYPE || cls == java.lang.Double::class.java -> (json as? Number)?.toDouble()?.takeIf { it.isFinite() } ?: current
                 cls == java.lang.Short.TYPE || cls == java.lang.Short::class.java -> (json as? Number)?.toShort() ?: current
-                cls.isEnum -> cls.enumConstants.firstOrNull { (it as Enum<*>).name == json } ?: run { problems.add("$path: unknown value '$json'"); current }
+                cls.isEnum -> cls.enumConstants?.firstOrNull { (it as Enum<*>).name == json } ?: run { problems.add("$path: unknown value '$json'"); current }
                 List::class.java.isAssignableFrom(cls) -> decodeList(json, type, current, path)
                 cls == FloatArray::class.java -> (json as? List<*>)?.let { l -> FloatArray(l.size) { (l[it] as Number).toFloat() } } ?: current
                 cls == DoubleArray::class.java -> (json as? List<*>)?.let { l -> DoubleArray(l.size) { (l[it] as Number).toDouble() } } ?: current

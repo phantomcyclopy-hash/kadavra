@@ -4,6 +4,25 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// The shared debug key travels as text (app/kadavra-debug.keystore.b64): a binary *.keystore can be left out by .gitignore or
+// by copying, and then the build failed. It is decoded into build/signing at configuration time. Without it the build still
+// works, signed with the machine's own debug key (but such an APK does not install over one signed with the shared key).
+val sharedDebugKeystore: File? = run {
+    val b64 = file("kadavra-debug.keystore.b64")
+    if (!b64.isFile) {
+        logger.warn("kadavra-debug.keystore.b64 not found: signing with this machine's default debug key")
+        null
+    } else {
+        val bytes = java.util.Base64.getMimeDecoder().decode(b64.readText())
+        val out = layout.buildDirectory.file("signing/kadavra-debug.keystore").get().asFile
+        if (!out.isFile || !out.readBytes().contentEquals(bytes)) {
+            out.parentFile.mkdirs()
+            out.writeBytes(bytes)
+        }
+        out
+    }
+}
+
 android {
     namespace = "com.kadrava.audio"
     compileSdk = 34
@@ -12,19 +31,21 @@ android {
         applicationId = "com.kadrava.audio"
         minSdk = 26
         targetSdk = 34
-        versionCode = 23
-        versionName = "0.18.0"
+        versionCode = 24
+        versionName = "0.18.1"
     }
 
-    // One fixed debug key (app/kadavra-debug.keystore, kept in the repository on purpose) so every APK built on GitHub Actions
-    // has the same signature and installs over the previous one. Without it each runner made a new random debug key and
-    // Android refused the update. It is a debug key, public by design: never use it to sign a release for distribution.
+    // One fixed debug key (see sharedDebugKeystore above) so every APK built on GitHub Actions has the same signature and
+    // installs over the previous one. Without it each runner made a new random debug key and Android refused the update.
+    // It is a debug key, public by design: never use it to sign a release for distribution.
     signingConfigs {
         getByName("debug") {
-            storeFile = file("kadavra-debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            if (sharedDebugKeystore != null) {
+                storeFile = sharedDebugKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
     }
 

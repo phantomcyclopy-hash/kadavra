@@ -1,9 +1,13 @@
-# Kadavra (v0.18.0)
+# Kadavra (v0.18.1)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.18.1** fixes the 0.18.0 build on GitHub Actions: it stopped at signing because the binary key file
+  (`app/kadavra-debug.keystore`) never reached the repository (`*.keystore` is in `.gitignore`). The key now travels as text
+  (`app/kadavra-debug.keystore.b64`). The 0.18.0 log showed the Kotlin compiling with two warnings and no errors (both warnings
+  fixed now); its unit tests did not run, because the build stopped first. Here: 354 of 358 tests ran and passed.
 - **v0.18.0 = phase 2 of the plan** (persistence, safe reading of the live input, float results, WAV 24/32f, benchmark) on
   top of the 0.17.1 adjustments. **Not built yet.** What was really run here: the Android-free sources compiled with
   Kotlin 2.0.21 and **353 of the 357 unit tests ran and passed** (all but `CrashLogTest`, which needs Android). Not run here:
@@ -58,10 +62,12 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
   zoom.
 
 ## Installing updates over the previous version
-APKs are signed with one fixed debug key kept in the repository (`app/kadavra-debug.keystore`), so each new build installs over
-the previous one and keeps the app's data. **Once**, the app built before 0.17.1 (signed with a random key of the build
-machine) has to be uninstalled before installing 0.17.1; after that, updates install directly. The key is a debug key, public
-by design: it must never sign a release meant for distribution.
+APKs are signed with one fixed debug key kept in the repository as text, `app/kadavra-debug.keystore.b64`; `app/build.gradle.kts`
+decodes it into `build/signing/` at each build. So each new build installs over the previous one and keeps the app's data.
+**Once**, an app built with another key (every version before 0.18.1 that was installed) has to be uninstalled; after that,
+updates install directly. If the `.b64` file is missing, the build still succeeds with the machine's own key (and
+`SigningKeyTest` fails, to say so). The key is a debug key, public by design: it must never sign a release meant for
+distribution.
 
 ## Sessions are saved (0.18.0)
 - Everything is kept in the app's own storage (`files/projects/current/`, not the cache Android may empty): `session.json`
