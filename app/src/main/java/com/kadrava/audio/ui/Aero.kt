@@ -150,6 +150,9 @@ fun AeroText(text: String, modifier: Modifier = Modifier, size: TextUnit = 12.sp
 /** True when the user turned animations off in the system settings; springs and slides then become instant. */
 val LocalReducedMotion = staticCompositionLocalOf { false }
 
+/** Called with a control's label when the user touches it, so the module panel can show what that control does. */
+val LocalParamFocus = staticCompositionLocalOf<(String) -> Unit> { {} }
+
 /** A pane of optical glass on the black (see [opticalGlass]; panels carry every optical layer, discreetly). */
 @Composable
 fun AeroPanel(modifier: Modifier = Modifier, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
@@ -407,6 +410,7 @@ fun AeroSlider(
     var origin by remember { mutableStateOf(Offset.Zero) }
     val f = fraction.coerceIn(0f, 1f)
     val reduced = LocalReducedMotion.current
+    val focus = LocalParamFocus.current
     // while the finger drives it the knob follows exactly; typed or programmatic changes glide there on a spring
     val shown by animateFloatAsState(f, if (dragging || reduced) snap() else spring(stiffness = Spring.StiffnessMediumLow), label = "slider")
     val grow by animateFloatAsState(if (dragging) 1f else 0f, if (reduced) snap() else spring(dampingRatio = 0.6f, stiffness = 420f), label = "grow")
@@ -422,11 +426,11 @@ fun AeroSlider(
                 .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
                 .onGloballyPositioned { origin = it.positionInRoot() }
                 .pointerInput(enabled) {
-                    if (enabled) detectTapGestures { update(sliderFraction(it.x, widthPx, knobPx)) }
+                    if (enabled) detectTapGestures { focus(label); update(sliderFraction(it.x, widthPx, knobPx)) }
                 }
                 .pointerInput(enabled) {
                     if (enabled) detectDragGestures(
-                        onDragStart = { dragging = true; update(sliderFraction(it.x, widthPx, knobPx)) },
+                        onDragStart = { focus(label); dragging = true; update(sliderFraction(it.x, widthPx, knobPx)) },
                         onDragEnd = { dragging = false }, onDragCancel = { dragging = false },
                     ) { change, _ -> change.consume(); update(sliderFraction(change.position.x, widthPx, knobPx)) }
                 }

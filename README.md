@@ -1,21 +1,33 @@
-# Kadavra (v0.16.0)
+# Kadavra (v0.17.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
-- **v0.16.0 = release candidate for 1.0.0.** Every part of the plan now has code. It is not 1.0.0 yet: the device checklist in
-  `docs/RELEASE_1.0.0.md` has to pass on the Galaxy A55, and three open decisions are listed there.
-- **0.15.0** built on GitHub Actions. **0.16.0** has not been built yet.
-- **What was really run for 0.16.0:** the Android-free part (55 source files: DSP, session, mixer, export plan, recording buffers,
-  waveform, Velazquez, slicer and merge tools) compiled with Kotlin 2.0.21; **302 of the 306 unit tests ran and passed**. Not run
-  here: `CrashLogTest` (needs Android), the Android/Compose code and `assembleDebug` (no Android SDK in this environment).
-- **New in 0.16.0:** the **Slicer** tool (any track: order, reverse, crossfade, gaps, silent slices), **Merge** (two tracks slice
-  by slice: share of B, pattern, shuffle, crossfade), exports with **Range: all / loop**, **Export all** (one WAV per track into a
-  folder), and tracks exported as they sound in the mix (gain and pan).
-- **Not done:** sessions surviving the app being closed; Safo reading a recording while it grows (it uses a 6 s circular window).
-- Not verified: everything that needs the device (see the checklist).
+- **v0.17.0 = start of the professional-platform plan.** This delivery is an audit (`docs/AUDIT_0.16.0.md`), a module map and
+  master plan (`docs/MASTER_PLAN.md`), a layout proposal (`docs/WORKSTATION_LAYOUT.md`) and the first interface change: the
+  **module panel now sits above the timeline** and explains its controls. No new engine was added.
+- **0.16.0** built on GitHub Actions. **0.17.0** has not been built yet.
+- **What was really run for 0.17.0:** the Android-free part compiled with Kotlin 2.0.21; **312 of the 316 unit tests ran and
+  passed** (all but `CrashLogTest`, which needs Android). Not run here: the Android/Compose code and `assembleDebug` (no Android
+  SDK in this environment); the new layout has not been seen on a screen.
+- **Fixed in 0.17.0:** Safo's shape slider did nothing in CLOUD mode; it is now hidden there and named FOCUS (PROB) or TURB
+  (FIELD), the modes that read it.
+- **Not done yet (planned, phase 2):** sessions surviving the app being closed; Safo reading a recording while it grows (it uses a
+  6 s circular window); WAV 24-bit and 32-bit float.
+- Not verified: everything that needs the device (see `docs/RELEASE_1.0.0.md`).
 - `audio/SafoLive.kt` is dead code since 0.13.0 (kept, not used).
+
+## Module panel (v0.17.0)
+- Order on screen: header (logo, title, engine selector) · track bar and import · **module panel** · timeline · transport · mixer
+  · status. The module panel takes the larger share of the height (weight 1.3 against 0.9 for the timeline).
+- Under the module name, a line says what the module does. Page tabs marked **ADV** hold advanced settings (for example Safo ENV
+  and FX, the slicer pre-stage); the main pages come first.
+- Touching a slider, key or number shows a **context line** with the control's name, what it does, its range and unit (from
+  `guide/ModuleGuide.kt`; a test checks that every control on every panel has one). With nothing touched, it shows what the page
+  is for.
+- The controls scroll inside the panel, independently of the timeline. Values can still be typed.
+- The mixer always shows meters, mute and solo; **Gain · Pan · Master** folds away to give the panels more room.
 
 ## Slicer and Merge (tools)
 Both are in the engine carousel, work on tracks without changing them, and give a result that goes through Listen / Apply / New
@@ -61,7 +73,7 @@ is in `docs/VELAZQUEZ.md` and covered by tests.
 - Both write 16-bit PCM through a lock-free ring and a separate writer thread, never from the audio thread, and report frames lost
   to a slow disk.
 
-## Interface (v0.12.0)
+## Interface (look since v0.12.0)
 - **Optical glass on absolute black.** The background is pure `#000000`. Panels, keys and slider beads are clear glass drawn
   with a small optical model (`ui/optics/`): a Schlick-Fresnel rim over an approximated bevel, thin-film interference colour
   (petrol blue, pearly cyan, deep blue, violet, soft magenta, pearly pink, champagne, amber; no green, no neon, no full
@@ -78,12 +90,8 @@ is in `docs/VELAZQUEZ.md` and covered by tests.
 - **Motion:** the slow shared light (above); springs on press (a 3.5 % squash with a quick brightening), a short cross-fade for active keys, knobs that swell
   while dragged, content that fades in when the engine or page changes. No per-component animation loops run for idle components; with the system's
   "remove animations" every spring, fade, meter and progress bar becomes instant. The engine name in the header glows only while processing or live.
-- Top to bottom: header (logo and `K a d a v r a 𝆯` on the left; **the selected engine with ‹ › on the right**) · track bar
-  (7 slots, `+`; Import, **Mic, Mon**, Eject, Remove, Export track / mix / result) · transport (rewind, play/pause, stop, loop, **the red internal-record circle**, selection to loop) · timeline panel (time readout and zoom, ruler in seconds,
-  amplitude on the left, real waveforms, playhead that follows what is heard, loop band, selected region) · transport (rewind,
-  play/pause, stop, loop, selection to loop) · mixer (per-track meters, mute/solo, gain/pan of the selected track, master) ·
-  engine panel (page tabs that extend sideways, sliders in a 3-column grid, Process / Preview / Live / Cancel, Listen / Apply /
-  New track) · a one-line status (progress, messages, load, version).
+- Layout before 0.17.0 (now replaced by the order in "Module panel" above): header, track bar, transport, timeline, transport,
+  mixer, engine panel, status.
 - Timeline gestures: one finger pans, two fingers zoom, a tap seeks and selects the row, a long press and drag selects a
   region; buttons for zoom out/in, fit, and vertical zoom. The waveform comes from a peak pyramid (min/max per bucket,
   128 frames at the finest level); deeper zoom than that is blocky.
@@ -156,9 +164,10 @@ activity-compose 1.9.2, lifecycle 2.8.6, coroutines 1.8.1, JUnit 4.13.2. Release
 
 ## Limits
 Input ≤ 2 h, output ≤ 1 h and ≤ 1.5 GB, mono/stereo only, 16-bit WAV out (no MP3: Android has no MP3 encoder),
-peaks above 0.98 are lowered by one gain (never boosted), no dither.
+peaks above 0.98 are lowered by one gain (never boosted), no dither. Track caches are 16-bit and live in the cache folder, so a
+session does not survive the app being closed (phase 2 of the plan).
 
-## Multitrack goal (design, not built)
+## Multitrack design (original notes; tracks, mixer, capture and recording were built in 0.11.0–0.13.0)
 Aim: work with several audios at once, up to 7 tracks, and treat the whole as one living audio.
 - **Model:** a Session of up to 7 Tracks. A Track = decoded PCM cache file + peaks, the chosen engine with its own
   parameters, and a mixer strip (gain, pan, mute, solo). The screen gets a track selector (1–7) like Grainstorm's.
@@ -178,8 +187,17 @@ Aim: work with several audios at once, up to 7 tracks, and treat the whole as on
   meter; M3 merge tools (shuffle, random FX, crossfade); M4 capture/freeze; M5 live recording.
 
 ## Roadmap
-1. Make 0.8.0 compile and pass its tests; fix what the device shows.
-2. Multitrack M1–M2 (the architecture above), then M3–M5.
-3. Safo: ENV page (ENV2), LFOs, envelope followers, the FX rack, phase vocoder.
-4. Wagner convolution (needs a second audio as IR), Guglielmo extras (spectral freeze, loaded audio as bank input); Heisenberg extras
-   (frequency shifter, granular and spectral delays).
+Full detail, per-module tables and acceptance criteria: `docs/MASTER_PLAN.md`. Recommended order:
+1. **0.17.0 — interface** (this version): module panel above the timeline, descriptions, advanced tiers. Next: build on Actions and
+   check on the A55.
+2. **Phase 2 — persistence and growing recordings:** project folder in app storage, versioned session file, autosave and
+   recovery; float32 track files; Safo reading any region of a recording in progress (bounded by the frames already written, disk
+   on its own thread); WAV 24-bit and 32-bit float export; an on-device benchmark.
+3. **Phase 3a — editing:** parameter model with ids, ViewModel split, non-destructive regions, undo/redo.
+   **Phase 3b — automation and routing:** sample-accurate automation, per-track inserts, buses and sends.
+4. **Phase 4 — SYNTHESIS** (new polyphonic synth; architecture proposed in the plan, not implemented).
+5. **Phase 5 — engine expansions** (Mouton phase vocoder with transients, parametric Mose, Heisenberg oversampling, Wagner
+   convolution, Safo modulation, …).
+6. **Phase 6 — analysis and editing tools** (spectrum, LUFS, true peak, transient slicing).
+7. **Phase 7 — formats and mastering** (FLAC, Opus on Android 10+, mastering chain).
+8. **Phase 8 — optimisation and validation on the A55.**

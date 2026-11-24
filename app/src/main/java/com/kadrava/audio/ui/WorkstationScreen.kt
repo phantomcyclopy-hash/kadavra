@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,6 +93,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     // Velazquez reads a picture: the document picker grants read access only, so the original cannot be changed
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importImage(uri) }
     val velPreview by vm.velPreview.collectAsState()
+    var mixerOpen by rememberSaveable { mutableStateOf(true) }
     // "Export all": the user picks a folder; one WAV per track is created in it
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) vm.exportAllTo(uri) }
     var exportKind by remember { mutableStateOf("result") }
@@ -166,7 +168,12 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 onScope = vm::toggleExportScope, onExportAll = { folderPicker.launch(null) },
             )
 
-            AeroPanel(Modifier.weight(1.05f).fillMaxWidth()) {
+            // 3. the selected module's panel, 4. the timeline (layout order of v0.17.0: the panel moved above the timeline)
+            AeroPanel(Modifier.weight(1.3f).fillMaxWidth()) {
+                EnginePanel(ui, vm, spec, engine.implemented, track, done, liveOn, { if (ui.live != LiveState.Off || !ui.liveInput) vm.toggleLive() else withMic("live") { vm.toggleLive() } }, Modifier.weight(1f).fillMaxWidth())
+            }
+
+            AeroPanel(Modifier.weight(0.9f).fillMaxWidth()) {
                 TimelinePanel(
                     tracks = displayTracks, selectedId = session.selectedTrack, sessionRate = vm.sessionRate,
                     durationFrames = vm.durationFrames(), pyramidOf = vm::pyramid, waveVersion = ui.waveVersion,
@@ -179,11 +186,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
 
             TransportPanel(ui, vm, canLoopSel = track?.hasSelection == true)
 
-            MixerPanel(session, meters, vm)
-
-            AeroPanel(Modifier.weight(1f).fillMaxWidth()) {
-                EnginePanel(ui, vm, spec, engine.implemented, track, done, liveOn, { if (ui.live != LiveState.Off || !ui.liveInput) vm.toggleLive() else withMic("live") { vm.toggleLive() } }, Modifier.weight(1f).fillMaxWidth())
-            }
+            MixerPanel(session, meters, vm, mixerOpen) { mixerOpen = !mixerOpen }
 
             StatusBar(ui, spec, track, meters, liveStats, inputStats, internalStats, designVersion(versionName))
         }
@@ -297,9 +300,16 @@ private fun gainText(g: Float) = if (g <= 0.0001f) "-inf" else "%.1f dB".format(
 private fun panText(p: Float) = if (kotlin.math.abs(p) < 0.005f) "C" else if (p < 0) "L %d".format((-p * 100).toInt()) else "R %d".format((p * 100).toInt())
 
 @Composable
-private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: KadavraViewModel) {
+private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: KadavraViewModel, open: Boolean, onToggle: () -> Unit) {
     val sel = session.track(session.selectedTrack ?: -1)
-    AeroPanel(Modifier.fillMaxWidth(), title = "Mixer") {
+    AeroPanel(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            AeroText("MIXER", Modifier.weight(1f), size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
+            AeroButton(if (open) "Hide gain, pan and master" else "Show gain, pan and master", onToggle, minHeight = 24.dp) {
+                AeroText(if (open) "Less" else "Gain · Pan · Master", size = 9.sp, weight = FontWeight.SemiBold)
+            }
+        }
+        Spacer(Modifier.height(2.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             for (id in 1..SessionModel.MAX_TRACKS) {
                 val t = session.track(id)
@@ -321,6 +331,7 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
                 Spacer(Modifier.height(24.dp))
             }
         }
+        if (open) {
         Spacer(Modifier.height(2.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val g = sel?.gain ?: 1f
@@ -332,6 +343,7 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
             val m = session.masterGain
             AeroSlider("MASTER", gainText(m), m / 2f, { f -> vm.setMasterGain(f * 2f) },
                 { db -> vm.setMasterGain(10.0.pow(db / 20.0).toFloat()) }, Modifier.weight(1f))
+        }
         }
     }
 }
@@ -360,8 +372,12 @@ private fun EnginePanel(
     Column(modifier) {
         if (!implemented) AeroText("This engine is not available yet.", size = 10.sp, color = Aero.TextDim)
         spec.header?.let { header -> header(); Spacer(Modifier.height(4.dp)) }
-        Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-            key(ui.selectedEngine, ui.page, ui.sub) { FadeIn { ModuleView(spec.pages, ui.page, ui.sub, vm::setPage, vm::setSub) } }
+        com.kadrava.audio.guide.ModuleGuides.of(ui.selectedEngine)?.let { g ->
+            AeroText(g.role, size = 10.sp, color = Aero.TextDim, maxLines = 3)
+            Spacer(Modifier.height(4.dp))
+        }
+        key(ui.selectedEngine) {
+            ModuleView(spec.pages, ui.page, ui.sub, vm::setPage, vm::setSub, Modifier.weight(1f).fillMaxWidth(), moduleId = ui.selectedEngine)
         }
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

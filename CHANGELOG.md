@@ -1,4 +1,25 @@
 # Changelog
+## 0.17.0 — audit, master plan and the module panel above the timeline
+- **Layout:** the screen is now header · track bar and import · **module panel** · timeline · transport · mixer · status. The
+  module panel has the larger share of the height (weight 1.3 vs. 0.9) and its controls scroll inside it, independently of the
+  timeline. Typography, optical materials, logo and title are unchanged.
+- **Module guide** (`guide/ModuleGuide.kt`, pure Kotlin): for every module a role line, a summary and a tier (MAIN / ADVANCED)
+  per page, and a description with range and unit for every control, taken from each engine's `validate()` limits.
+- **Module panel:** the role line under the engine name; page tabs of advanced pages are dimmed and marked ADV; a **context line**
+  shows the touched control's description (sliders, keys, numbers via `LocalParamFocus`) or, with nothing touched, the page
+  summary.
+- **Mixer:** meters, mute and solo always visible; the gain/pan/master row folds away (`Gain · Pan · Master` / `Less`).
+- **Fix (Safo):** the shape slider was shown in CLOUD mode, where the engine never reads it. It is hidden there and labelled FOCUS
+  (PROB) or TURB (FIELD).
+- Docs: `docs/AUDIT_0.16.0.md` (architecture, module map, 15 findings), `docs/MASTER_PLAN.md` (per-module tables, infrastructure,
+  SYNTHESIS architecture proposal, formats evaluation, phases with acceptance criteria, recommended order), `docs/WORKSTATION_LAYOUT.md`.
+  README status and roadmap updated.
+- Tests added: `ModuleGuideTest` (6: every panel label and page in `EngineSpecs.kt` is described, no stale entries, runtime labels
+  resolve, text length, Safo CLOUD hides the shape control), `WorkstationLayoutTest` (4, source-level: component order, panel
+  weights, scrolling inside the module panel, mixer fold); total 316.
+- Verified here: the Android-free sources compiled with Kotlin 2.0.21; 312 tests ran and passed (all but `CrashLogTest`); static
+  check of the Compose files (brackets, imports). Not verified: the Android build, how the new layout looks and feels on the A55.
+
 ## 0.16.0 — release candidate (Stage D completed: slicer, merge, export)
 - **Arrangement renderer** (`tools/Arrangement`): pieces of one or more sources in sequence, equal-power crossfades (never more
   than half a piece) or gaps of silence, reversed pieces, mono/stereo adaptation, progress and cancel; the sources are only read.

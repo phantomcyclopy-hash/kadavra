@@ -11,6 +11,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import com.kadrava.audio.guide.ModuleGuides
+import com.kadrava.audio.guide.Tier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -49,19 +59,35 @@ class EngineSpec(
 )
 
 
-/** An engine's pages as tabs (they extend sideways), its sub-pages with arrows, and the cells in a 3-column grid. */
+/**
+ * A module's panel body, in three parts:
+ * 1. the page tabs (they extend sideways; advanced pages carry a small "ADV" mark), and the group arrows of a page;
+ * 2. a context line: the summary of the open page, or, once a control is touched, what that control does (from [ModuleGuides]);
+ * 3. the controls in a 3-column grid, which scroll on their own so the tabs and the context line stay in view.
+ */
 @Composable
-fun ModuleView(pages: List<ModulePage>, page: Int, sub: Int, onPage: (Int) -> Unit, onSub: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun ModuleView(
+    pages: List<ModulePage>, page: Int, sub: Int, onPage: (Int) -> Unit, onSub: (Int) -> Unit,
+    modifier: Modifier = Modifier, moduleId: String? = null,
+) {
     if (pages.isEmpty()) return
     val pi = page.coerceIn(0, pages.size - 1)
     val pg = pages[pi]
     val si = sub.coerceIn(0, pg.subs.size - 1)
+    val guide = ModuleGuides.of(moduleId)
+    val focused = remember(moduleId, pi, si) { mutableStateOf<String?>(null) }
+    val onFocus: (String) -> Unit = remember(focused) { { label -> focused.value = label } }
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 pages.forEachIndexed { i, p ->
-                    AeroButton(p.name, { onPage(i) }, Modifier, active = i == pi, minHeight = 32.dp) {
-                        AeroText(p.name, size = 10.sp, weight = FontWeight.SemiBold, align = TextAlign.Center)
+                    val advanced = guide?.page(p.name)?.tier == Tier.ADVANCED
+                    AeroButton(p.name + if (advanced) " (advanced)" else "", { onPage(i) }, Modifier, active = i == pi, minHeight = 32.dp) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            AeroText(p.name, size = 10.sp, weight = FontWeight.SemiBold, align = TextAlign.Center,
+                                color = if (advanced && i != pi) Aero.TextDim else Aero.Text)
+                            if (advanced) AeroText(" ADV", size = 7.sp, weight = FontWeight.SemiBold, color = Aero.TextDim)
+                        }
                     }
                 }
             }
@@ -72,7 +98,29 @@ fun ModuleView(pages: List<ModulePage>, page: Int, sub: Int, onPage: (Int) -> Un
             }
         }
         Spacer(Modifier.height(4.dp))
-        CellGrid(pg.subs[si])
+        ContextLine(focused.value, guide?.let { g -> focused.value?.let { g.param(it) } }, guide?.page(pg.name)?.summary)
+        Spacer(Modifier.height(4.dp))
+        Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            CompositionLocalProvider(LocalParamFocus provides onFocus) {
+                key(pi, si) { FadeIn { CellGrid(pg.subs[si]) } }
+            }
+        }
+    }
+}
+
+/** Up to three lines that explain the panel: what the touched control does, or else what the open page is for. */
+@Composable
+private fun ContextLine(label: String?, description: String?, pageSummary: String?) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
+        if (label != null && description != null) {
+            Row(verticalAlignment = Alignment.Top) {
+                AeroText(label, size = 10.sp, weight = FontWeight.Bold, color = Aero.Text)
+                Spacer(Modifier.width(6.dp))
+                AeroText(description, size = 10.sp, color = Aero.TextDim, maxLines = 3)
+            }
+        } else if (pageSummary != null) {
+            AeroText(pageSummary, size = 10.sp, color = Aero.TextDim, maxLines = 3)
+        }
     }
 }
 
@@ -114,18 +162,20 @@ private fun CellView(cell: Cell, modifier: Modifier) {
     when (cell) {
         is SliderCell -> AeroSlider(cell.label, cell.valueText, cell.fraction, cell.onFraction, cell.onType, modifier)
         is ButtonCell -> Column(modifier) {
+            val focus = LocalParamFocus.current
             AeroText(cell.label, size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
-            AeroButton(cell.label + " " + cell.valueText, cell.onClick, Modifier.fillMaxWidth(), enabled = cell.enabled,
+            AeroButton(cell.label + " " + cell.valueText, { focus(cell.label); cell.onClick() }, Modifier.fillMaxWidth(), enabled = cell.enabled,
                 active = cell.valueText.equals("ON", ignoreCase = true), minHeight = 32.dp) {
                 AeroText(cell.valueText, size = 11.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (cell.enabled) Aero.Text else Aero.TextDim)
             }
         }
         is NumberCell -> Column(modifier) {
-            AeroText(cell.label, size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
+            val focus = LocalParamFocus.current
+            AeroText(cell.label, Modifier.clickable { focus(cell.label) }, size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
             AeroValueField(cell.valueText, if (cell.enabled) cell.onType else null, Modifier.fillMaxWidth(), align = TextAlign.Center)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                AeroButton("${cell.label} minus", cell.onMinus, Modifier.weight(1f), enabled = cell.enabled, minHeight = 30.dp) { AeroText("−", weight = FontWeight.Bold, align = TextAlign.Center) }
-                AeroButton("${cell.label} plus", cell.onPlus, Modifier.weight(1f), enabled = cell.enabled, minHeight = 30.dp) { AeroText("+", weight = FontWeight.Bold, align = TextAlign.Center) }
+                AeroButton("${cell.label} minus", { focus(cell.label); cell.onMinus() }, Modifier.weight(1f), enabled = cell.enabled, minHeight = 30.dp) { AeroText("−", weight = FontWeight.Bold, align = TextAlign.Center) }
+                AeroButton("${cell.label} plus", { focus(cell.label); cell.onPlus() }, Modifier.weight(1f), enabled = cell.enabled, minHeight = 30.dp) { AeroText("+", weight = FontWeight.Bold, align = TextAlign.Center) }
             }
         }
         is WideSliderCell -> {}

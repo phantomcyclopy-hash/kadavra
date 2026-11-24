@@ -229,14 +229,15 @@ fun safoSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
             },
             { setSpeed(it) }, { setSpeed(round((sp.speed - 0.05) * 1000) / 1000) }, { setSpeed(round((sp.speed + 0.05) * 1000) / 1000) }),
     )
-    val shapeLabel = when (sp.mode) { SafoMode.STOCHASTIC -> "SHAPE"; SafoMode.PROBABILITY -> "FOCUS"; SafoMode.VECTOR_FIELD -> "TURB" }
-    val wave2 = listOf<Cell>(
+    // the shape parameter only acts in PROBABILITY (focus) and VECTOR_FIELD (turbulence); in cloud mode it does nothing, so no control
+    val shapeLabel: String? = when (sp.mode) { SafoMode.STOCHASTIC -> null; SafoMode.PROBABILITY -> "FOCUS"; SafoMode.VECTOR_FIELD -> "TURB" }
+    val wave2 = listOfNotNull<Cell>(
         ButtonCell("LOOP", sp.loopMode.label, !b, "loop") { vm.safo { it.copy(loopMode = it.loopMode.next()) } },
         ButtonCell("SOURCE", sp.mode.label, !b, "source") { vm.safo { it.copy(mode = it.mode.next()) } },
         slider("LENGTH", "%.0f s".format(sp.durationSeconds), logFrac(sp.durationSeconds, SafoParams.MIN_DURATION_S, SafoParams.MAX_DURATION_S),
             { f -> vm.safo { it.copy(durationSeconds = round(logVal(f, SafoParams.MIN_DURATION_S, SafoParams.MAX_DURATION_S))) } },
             { v -> vm.safo { it.copy(durationSeconds = v.coerceIn(SafoParams.MIN_DURATION_S, SafoParams.MAX_DURATION_S)) } }),
-        unit(shapeLabel, sp.shape) { p, v -> p.copy(shape = v) },
+        shapeLabel?.let { label -> unit(label, sp.shape) { p, v -> p.copy(shape = v) } },
         NumberCell("SEED", "${sp.seed}", { v -> vm.safo { it.copy(seed = max(0L, v.toLong())) } },
             { vm.safo { it.copy(seed = max(0L, it.seed - 1)) } }, { vm.safo { it.copy(seed = it.seed + 1) } }, !b),
     )
