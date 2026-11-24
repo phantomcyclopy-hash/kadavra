@@ -13,7 +13,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -95,6 +95,9 @@ import com.kadrava.audio.ui.optics.OpticalEnvironment
 import com.kadrava.audio.ui.optics.OpticalMaterials
 import com.kadrava.audio.ui.optics.opticalGlass
 import com.kadrava.audio.util.parseNumber
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 
@@ -327,45 +330,61 @@ private fun DrawScope.drawIcon(icon: AeroIcon, color: Color) {
         }
 
         AeroIcon.REWIND -> {
-            val barWidth = s * 0.28f
+            // smaller and softer than the other icons: a short rounded bar and a well-rounded triangle
+            val k = s * 0.78f
+            val barWidth = k * 0.30f
             drawRoundRect(
-                color,
-                Offset(c.x - s, c.y - s),
-                Size(barWidth, s * 2),
+                color.copy(alpha = color.alpha * 0.9f),
+                Offset(c.x - k * 0.95f, c.y - k * 0.82f),
+                Size(barWidth, k * 1.64f),
                 androidx.compose.ui.geometry.CornerRadius(barWidth / 2)
             )
             roundedTriangle(
                 listOf(
-                    Offset(c.x + s, c.y - s),
-                    Offset(c.x - s * 0.55f, c.y),
-                    Offset(c.x + s, c.y + s)
-                ), 0.13f
+                    Offset(c.x + k * 0.95f, c.y - k * 0.88f),
+                    Offset(c.x - k * 0.42f, c.y),
+                    Offset(c.x + k * 0.95f, c.y + k * 0.88f)
+                ), 0.24f
             )
         }
 
         AeroIcon.LOOP -> {
+            // a round loop: a 290-degree arc with round ends and a soft arrowhead lying on the arc's clockwise tangent
+            val r = s * 0.78f
+            val stroke = s * 0.22f
+            val startDeg = -30f
+            val sweep = 290f
             drawArc(
-                color, 40f, 280f, false,
-                Offset(c.x - s, c.y - s),
-                Size(s * 2, s * 2),
-                style = Stroke(s * 0.28f, cap = StrokeCap.Round)
+                color, startDeg, sweep, false,
+                Offset(c.x - r, c.y - r), Size(r * 2, r * 2),
+                style = Stroke(stroke, cap = StrokeCap.Round)
             )
+            val end = Math.toRadians((startDeg + sweep).toDouble())
+            val n = Offset(cos(end).toFloat(), sin(end).toFloat())         // outward normal at the end of the arc
+            val t = Offset(-n.y, n.x)                                      // clockwise tangent (y grows downwards)
+            val p = Offset(c.x + n.x * r, c.y + n.y * r)
+            val half = stroke * 1.55f
+            val len = stroke * 2.1f
             roundedTriangle(
                 listOf(
-                    Offset(c.x + s * 1.25f, c.y - s * 0.55f),
-                    Offset(c.x + s * 0.2f, c.y - s * 0.55f),
-                    Offset(c.x + s * 0.9f, c.y + s * 0.4f)
-                ), 0.16f
+                    Offset(p.x + t.x * len, p.y + t.y * len),
+                    Offset(p.x + n.x * half - t.x * stroke * 0.2f, p.y + n.y * half - t.y * stroke * 0.2f),
+                    Offset(p.x - n.x * half - t.x * stroke * 0.2f, p.y - n.y * half - t.y * stroke * 0.2f)
+                ), 0.22f
             )
         }
     }
 }
+
+/** Transport icon key. [compact] keys (rewind, loop) are a little smaller than the others. */
 @Composable
 fun AeroIconButton(
     icon: AeroIcon, label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
-    enabled: Boolean = true, active: Boolean = false, prominent: Boolean = false,
+    enabled: Boolean = true, active: Boolean = false, prominent: Boolean = false, compact: Boolean = false,
 ) {
-    AeroButton(label, onClick, modifier.size(width = 44.dp, height = 36.dp), enabled, active, prominent = prominent, minHeight = 32.dp) {
+    val w = if (compact) 38.dp else 44.dp
+    val h = if (compact) 32.dp else 36.dp
+    AeroButton(label, onClick, modifier.size(width = w, height = h), enabled, active, prominent = prominent, minHeight = if (compact) 28.dp else 32.dp) {
         Canvas(Modifier.fillMaxSize()) { drawIcon(icon, if (enabled) Aero.Text else Aero.TextDim.copy(alpha = 0.6f)) }
     }
 }
@@ -394,7 +413,14 @@ fun AeroValueField(valueText: String, onType: ((Double) -> Unit)?, modifier: Mod
     }
 }
 
-/** Label and typeable value above a glass slider (drag or tap anywhere on the groove). */
+/**
+ * Label and typeable value above a glass slider.
+ * - **Relative drag:** the knob moves by how far the finger moves, from wherever the finger lands, so touching never makes the
+ *   value jump. Only sideways movement drives it: a vertical swipe still scrolls the panel.
+ * - **Fine mode:** sliding the finger more than [FINE_DISTANCE] above or below the slider while dragging moves the value
+ *   [FINE_FACTOR] times as fast; "fine" shows next to the label while it is on.
+ * - A tap shows what the control does (context line); the value can be typed over.
+ */
 @Composable
 fun AeroSlider(
     label: String, valueText: String, fraction: Float, onFraction: (Float) -> Unit,
@@ -402,13 +428,16 @@ fun AeroSlider(
 ) {
     var widthPx by remember { mutableIntStateOf(1) }
     var dragging by remember { mutableStateOf(false) }
+    var fine by remember { mutableStateOf(false) }
     val update by rememberUpdatedState(onFraction)
     val density = LocalDensity.current
     val knobPx = with(density) { 9.dp.toPx() }
+    val fineDistPx = with(density) { FINE_DISTANCE.toPx() }
     val env = LocalOptics.current
     val bead = remember(density, env) { BeadKit(density, env.spec) }
     var origin by remember { mutableStateOf(Offset.Zero) }
     val f = fraction.coerceIn(0f, 1f)
+    val current by rememberUpdatedState(f)
     val reduced = LocalReducedMotion.current
     val focus = LocalParamFocus.current
     // while the finger drives it the knob follows exactly; typed or programmatic changes glide there on a spring
@@ -417,22 +446,32 @@ fun AeroSlider(
     Column(modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AeroText(label, Modifier.weight(1f), size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
+            if (dragging && fine) AeroText("fine ", size = 9.sp, color = Aero.Text, weight = FontWeight.SemiBold)
             AeroValueField(valueText, if (enabled) onType else null, Modifier.widthIn(min = 40.dp, max = 90.dp))
         }
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(26.dp)
+                .height(34.dp)
                 .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
                 .onGloballyPositioned { origin = it.positionInRoot() }
                 .pointerInput(enabled) {
-                    if (enabled) detectTapGestures { focus(label); update(sliderFraction(it.x, widthPx, knobPx)) }
+                    if (enabled) detectTapGestures { focus(label) }
                 }
                 .pointerInput(enabled) {
-                    if (enabled) detectDragGestures(
-                        onDragStart = { focus(label); dragging = true; update(sliderFraction(it.x, widthPx, knobPx)) },
-                        onDragEnd = { dragging = false }, onDragCancel = { dragging = false },
-                    ) { change, _ -> change.consume(); update(sliderFraction(change.position.x, widthPx, knobPx)) }
+                    if (!enabled) return@pointerInput
+                    var acc = 0f
+                    var startY = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { o -> focus(label); dragging = true; fine = false; acc = current; startY = o.y },
+                        onDragEnd = { dragging = false; fine = false },
+                        onDragCancel = { dragging = false; fine = false },
+                    ) { change, dx ->
+                        change.consume()
+                        fine = abs(change.position.y - startY) > fineDistPx
+                        acc = sliderStep(acc, dx, widthPx, knobPx, if (fine) FINE_FACTOR else 1f)
+                        update(acc)
+                    }
                 }
                 .semantics {
                     contentDescription = label
@@ -444,8 +483,8 @@ fun AeroSlider(
     }
 }
 
-private fun sliderFraction(x: Float, widthPx: Int, knobPx: Float): Float =
-    ((x - knobPx) / (widthPx - 2 * knobPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
+/** How far above or below the slider the finger has to move for fine control (see [FINE_FACTOR]). */
+val FINE_DISTANCE = 40.dp
 
 private fun DrawScope.drawSlider(bead: BeadKit, env: OpticalEnvironment, origin: Offset, f: Float, grow: Float, enabled: Boolean) {
     val rest = bead.radius

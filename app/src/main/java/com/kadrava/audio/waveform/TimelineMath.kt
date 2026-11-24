@@ -1,5 +1,6 @@
 package com.kadrava.audio.waveform
 
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -88,4 +89,61 @@ object TimelineMath {
 
     /** Row amplitude -> y in [0, height] (centre = 0), with [vZoom] as extra vertical gain. */
     fun yOf(amplitude: Float, height: Float, vZoom: Float): Float = height / 2f - amplitude.coerceIn(-1f / vZoom, 1f / vZoom) * vZoom * height / 2f
+
+    private val DB_STEPS = intArrayOf(0, -3, -6, -9, -12, -18, -24, -30, -36, -42, -48, -60)
+
+    /**
+     * dB gridlines for one waveform lane of [laneH] pixels at vertical zoom [vZoom]: (amplitude, label) above and below the
+     * centre line. Only levels that are on screen are listed, and a level is skipped when its line would come closer than
+     * [minGapPx] to the previous one or to the centre, so the labels never pile up (V+ used to squeeze 1.0 and 0.5 onto the
+     * edge of the lane, one over the other).
+     */
+    fun dbTicks(vZoom: Float, laneH: Float, minGapPx: Float): List<Pair<Float, String>> {
+        val out = ArrayList<Pair<Float, String>>()
+        val visible = 1f / vZoom * 1.0001f
+        var last = Float.MAX_VALUE
+        for (db in DB_STEPS) {
+            val amp = Math.pow(10.0, db / 20.0).toFloat()
+            if (amp > visible) continue
+            val d = amp * vZoom * laneH / 2f                 // distance from the centre line in pixels
+            if (d < minGapPx || last - d < minGapPx) continue
+            last = d
+            val label = if (db == 0) "0" else db.toString()
+            out.add(amp to label)
+            out.add(-amp to label)
+        }
+        return out
+    }
+
+    /** Where a label of [labelH] pixels centred on line [y] goes so that it stays inside [top, top + height]. */
+    fun labelTop(y: Float, labelH: Float, top: Float, height: Float): Float =
+        (y - labelH / 2f).coerceIn(top, max(top, top + height - labelH))
+
+    /**
+     * What a finger that lands at ([x], [y]) grabs on the timeline: the start or end marker by its handle in the bottom
+     * [handlePx] band, the playhead anywhere on the ruler (scrub) or within [slopPx] of its line, otherwise nothing (and the
+     * usual pan, zoom, tap and long-press gestures apply). X values are in canvas pixels.
+     */
+    fun grabAt(
+        x: Float, y: Float, height: Float, rulerPx: Float, handlePx: Float, slopPx: Float,
+        playheadX: Float?, startX: Float, endX: Float,
+    ): TimelineGrab {
+        if (y >= height - handlePx) {
+            val ds = abs(x - startX)
+            val de = abs(x - endX)
+            if (ds <= slopPx || de <= slopPx) {
+                return when {
+                    ds < de -> TimelineGrab.START
+                    de < ds -> TimelineGrab.END
+                    else -> if (x <= startX) TimelineGrab.START else TimelineGrab.END
+                }
+            }
+        }
+        if (y < rulerPx) return TimelineGrab.PLAYHEAD
+        if (playheadX != null && abs(x - playheadX) <= slopPx) return TimelineGrab.PLAYHEAD
+        return TimelineGrab.NONE
+    }
 }
+
+/** What a drag on the timeline moves (see [TimelineMath.grabAt]). */
+enum class TimelineGrab { NONE, PLAYHEAD, START, END }

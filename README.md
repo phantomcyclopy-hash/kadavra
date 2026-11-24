@@ -1,9 +1,12 @@
-# Kadavra (v0.17.0)
+# Kadavra (v0.17.1)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.17.1** (adjustments after the first look at 0.17.0): easier sliders, more room for the module panel, start/end markers
+  and a draggable playhead on the timeline, dB gridlines that no longer overlap, softer rewind and loop keys, and a fixed
+  debug signing key so new APKs install over the old one. Not built yet; 324 of the 328 unit tests ran here and passed (CrashLogTest needs Android).
 - **v0.17.0 = start of the professional-platform plan.** This delivery is an audit (`docs/AUDIT_0.16.0.md`), a module map and
   master plan (`docs/MASTER_PLAN.md`), a layout proposal (`docs/WORKSTATION_LAYOUT.md`) and the first interface change: the
   **module panel now sits above the timeline** and explains its controls. No new engine was added.
@@ -26,8 +29,32 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 - Touching a slider, key or number shows a **context line** with the control's name, what it does, its range and unit (from
   `guide/ModuleGuide.kt`; a test checks that every control on every panel has one). With nothing touched, it shows what the page
   is for.
-- The controls scroll inside the panel, independently of the timeline. Values can still be typed.
-- The mixer always shows meters, mute and solo; **Gain · Pan · Master** folds away to give the panels more room.
+- The controls scroll inside the panel, independently of the timeline, in **two columns on a phone** (three on wide screens).
+- **Sliders (0.17.1):** drag sideways from anywhere on a slider: the value moves with the finger and never jumps where you
+  touch. A vertical swipe scrolls the panel instead. Move the finger more than about 40 dp above or below the slider while
+  dragging for **fine** control (5x slower; "fine" shows next to the label). A tap shows what the control does. Values can
+  still be typed.
+- **Expand** (next to the module description) gives the module panel the timeline's room; **Timeline** brings it back. The
+  transport stays.
+- Listen / Apply / New track appear once there is a result.
+- The mixer always shows meters, mute and solo; **Gain · Pan · Master** (folded by default) opens the sliders.
+
+## Timeline: playhead and markers (0.17.1)
+- **Playhead:** drag its line, or drag anywhere on the ruler, to move it (while playing, the transport jumps when you lift the
+  finger). A tap still seeks.
+- **Start marker (cyan) and end marker (pink):** drag them by their handles at the bottom of the timeline. Outside them the
+  timeline is dimmed. With the markers set, Play starts at the start marker (or where the playhead is, if it is between them)
+  and stops at the end marker; Stop returns to the start marker; Rewind goes to the start marker, and pressed again to 0:00.
+  Loop repeats what lies between them. **Range: markers** exports only that part (track, mix, all tracks). Markers covering the
+  whole session are "unset" and follow it as it grows. Sel → Loop moves the markers to the selection and loops it.
+- **Amplitude grid:** labels in dB (0, -3, -6, -12 …), per channel on stereo rows, spaced so they never overlap at any V+
+  zoom.
+
+## Installing updates over the previous version
+APKs are signed with one fixed debug key kept in the repository (`app/kadavra-debug.keystore`), so each new build installs over
+the previous one and keeps the app's data. **Once**, the app built before 0.17.1 (signed with a random key of the build
+machine) has to be uninstalled before installing 0.17.1; after that, updates install directly. The key is a debug key, public
+by design: it must never sign a release meant for distribution.
 
 ## Slicer and Merge (tools)
 Both are in the engine carousel, work on tracks without changing them, and give a result that goes through Listen / Apply / New
@@ -45,7 +72,7 @@ of cuts, never a sum of volumes (tested).
 WAV 16-bit (Android has no MP3 encoder). **Export track**: the selected track as it sounds in the mix (gain, pan; not the other
 tracks, mute/solo or master), stereo 44.1 kHz. **Export mix**: all tracks through the mixer and master. **Export all**: every
 track with audio, one file each ("01 Name.wav") in a folder you pick. **Export result**: the last render as rendered.
-**Range: all / loop** sets what track, mix and all-tracks exports cover. Progress and Cancel; a cancelled or failed file is
+**Range: all / markers** sets what track, mix and all-tracks exports cover (markers: only between the start and end markers). Progress and Cancel; a cancelled or failed file is
 removed; the originals are never written.
 
 ## Velazquez (image to sound)

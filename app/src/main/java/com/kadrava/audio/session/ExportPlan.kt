@@ -9,7 +9,7 @@ data class FrameRange(val start: Long, val end: Long) {
     val length: Long get() = end - start
 }
 
-/** What an export covers: the whole thing, or only the loop region of the session. */
+/** What an export covers: the whole thing, or only what lies between the start and end markers (stored as the loop region). */
 enum class ExportScope { WHOLE, LOOP }
 
 /**
@@ -22,6 +22,10 @@ enum class ExportScope { WHOLE, LOOP }
 object ExportPlan {
     fun loopRange(session: SessionModel): FrameRange? =
         if (session.loopEnd > session.loopStart) FrameRange(session.loopStart, session.loopEnd) else null
+
+    /** With the markers unset they stand at the session's ends, so exporting "between the markers" is exporting everything. */
+    fun effectiveScope(session: SessionModel, scope: ExportScope): ExportScope =
+        if (scope == ExportScope.LOOP && loopRange(session) == null) ExportScope.WHOLE else scope
 
     fun mixRange(session: SessionModel, scope: ExportScope): FrameRange? {
         val whole = session.durationFrames

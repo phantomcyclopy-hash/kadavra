@@ -1,5 +1,8 @@
 package com.kadrava.audio.session
 
+import kotlin.math.max
+import kotlin.math.min
+
 /**
  * The decisions the transport takes from the mixer position, kept pure so they can be tested. They must be fed
  * [Mixer.currentPosition] (which counts a pending seek), never the rendered [Mixer.position]: after a stop, a rewind or a tap on
@@ -15,4 +18,48 @@ object TransportRules {
     /** True when playback has run [END_MARGIN_FRAMES] past the end of the session and is not looping: time to stop by itself. */
     fun reachedEnd(current: Long, endFrames: Long, loopActive: Boolean): Boolean =
         !loopActive && endFrames > 0 && current >= endFrames + END_MARGIN_FRAMES
+
+    /**
+     * The start (cyan) and end (pink) markers of the session. Unset markers ([loopEnd] <= [loopStart]) stand at the start and the
+     * end of the session and follow it as it grows; set markers are clamped to the session.
+     */
+    fun markers(loopStart: Long, loopEnd: Long, duration: Long): FrameRange {
+        val d = max(0L, duration)
+        if (loopEnd <= loopStart) return FrameRange(0, d)
+        val a = loopStart.coerceIn(0L, d)
+        return FrameRange(a, loopEnd.coerceIn(a, d))
+    }
+
+    /** True when the markers cut something off: playback then plays only between them, and "Range: markers" exports only that. */
+    fun markersSet(loopStart: Long, loopEnd: Long, duration: Long): Boolean {
+        if (loopEnd <= loopStart || duration <= 0) return false
+        val m = markers(loopStart, loopEnd, duration)
+        return m.length > 0 && (m.start > 0 || m.end < duration)
+    }
+
+    /** Where Play starts when the markers are set: where the transport is if that is between them, else at the start marker. */
+    fun startFrame(current: Long, markers: FrameRange): Long = if (current < markers.start || current >= markers.end) markers.start else current
+
+    /** Where Rewind goes: to the start marker, or to the very start when the transport is already on the start marker. */
+    fun rewindFrame(current: Long, markers: FrameRange): Long = if (current != markers.start) markers.start else 0L
+
+    /**
+     * The markers after one of them was dragged to [frame]: each stays inside the session and the start stays at least
+     * [minGap] frames before the end (the dragged marker gives way, the other does not move).
+     */
+    fun dragMarker(current: FrameRange, start: Boolean, frame: Long, duration: Long, minGap: Long): FrameRange {
+        val d = max(0L, duration)
+        val gap = minGap.coerceIn(0L, d)
+        return if (start) {
+            val a = frame.coerceIn(0L, max(0L, current.end - gap))
+            FrameRange(a, max(a, current.end))
+        } else {
+            val b = frame.coerceIn(min(d, current.start + gap), d)
+            FrameRange(min(current.start, b), b)
+        }
+    }
+
+    /** How the markers are stored in the session: covering the whole session they are "unset" (0, 0), so they follow it. */
+    fun storedMarkers(m: FrameRange, duration: Long): Pair<Long, Long> =
+        if (m.start <= 0L && m.end >= duration) 0L to 0L else m.start to m.end
 }

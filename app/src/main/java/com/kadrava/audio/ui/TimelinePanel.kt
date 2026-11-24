@@ -1,6 +1,8 @@
 package com.kadrava.audio.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -45,7 +48,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kadrava.audio.session.FrameRange
 import com.kadrava.audio.session.TrackModel
+import com.kadrava.audio.session.TransportRules
+import com.kadrava.audio.waveform.TimelineGrab
 import com.kadrava.audio.util.formatPrecise
 import com.kadrava.audio.waveform.PeakPyramid
 import com.kadrava.audio.waveform.TimelineMath
@@ -58,6 +64,8 @@ import kotlin.math.min
  * The centre of the workstation: every track's real waveform on one shared time axis (seconds on the ruler, amplitude on the
  * left), the playhead that follows what is heard, the loop band and each track's selected region.
  * One finger pans, two fingers zoom, a tap seeks and selects the row, a long press and drag selects a region.
+ * The playhead can be dragged (by its line, or anywhere on the ruler); the start (cyan) and end (pink) markers are dragged by
+ * their handles at the bottom. What plays and what "Range: markers" exports lies between the markers.
  */
 @Composable
 fun TimelinePanel(
@@ -68,12 +76,13 @@ fun TimelinePanel(
     pyramidOf: (Int) -> PeakPyramid?,
     waveVersion: Int,
     position: State<Long>,
+    playing: Boolean,
     loopOn: Boolean,
-    loopStart: Long,
-    loopEnd: Long,
+    markers: FrameRange,
     onSelectTrack: (Int) -> Unit,
     onSeek: (Long) -> Unit,
     onSelectRange: (Int, Long, Long) -> Unit,
+    onMarkers: (Long, Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val minSpan = 2048L
@@ -88,6 +97,13 @@ fun TimelinePanel(
     val seekS by rememberUpdatedState(onSeek)
     val selectTrackS by rememberUpdatedState(onSelectTrack)
     val selectRangeS by rememberUpdatedState(onSelectRange)
+    val markersS by rememberUpdatedState(markers)
+    val playingS by rememberUpdatedState(playing)
+    val markersCb by rememberUpdatedState(onMarkers)
+    // while a marker is dragged it is drawn from here and sent once, when the finger lifts
+    var markDrag by remember { mutableStateOf<FrameRange?>(null) }
+    // while the playhead is dragged during playback it is drawn here and the transport jumps once, when the finger lifts
+    var scrub by remember { mutableStateOf<Long?>(null) }
     val measurer = rememberTextMeasurer()
     val scratch = remember { WaveScratch() }
     val density = LocalDensity.current
@@ -95,6 +111,8 @@ fun TimelinePanel(
     val rulerPx = with(density) { 22.dp.toPx() }
     val minRowPx = with(density) { 22.dp.toPx() }
     val maxRowPx = with(density) { 150.dp.toPx() }
+    val handlePx = with(density) { 22.dp.toPx() }
+    val slopPx = with(density) { 22.dp.toPx() }
     LaunchedEffect(durationFrames) { viewport = TimelineMath.whole(durationFrames, minSpan) }
 
     fun waveWidth() = (canvasW - gutterPx).coerceAtLeast(1f)
@@ -116,7 +134,49 @@ fun TimelinePanel(
                 .fillMaxWidth()
                 .clipToBounds()
                 .onSizeChanged { canvasW = it.width; canvasH = it.height }
-                .semantics { contentDescription = "Timeline with the waveform of every track" }
+                .semantics { contentDescription = "Timeline with the waveform of every track, the playhead and the start and end markers" }
+                // first, and on the Initial pass: a drag that starts on the playhead or on a marker handle belongs to it, and
+                // consuming it keeps pan, tap and long-press selection out of the way
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        val w = waveWidth()
+                        val v0 = viewport
+                        val x = down.position.x
+                        if (x < gutterPx) return@awaitEachGesture
+                        val phX = gutterPx + TimelineMath.xOf(v0, position.value, w)
+                        val m0 = markersS
+                        val grab = TimelineMath.grabAt(
+                            x, down.position.y, canvasH.toFloat(), rulerPx, handlePx, slopPx,
+                            phX.takeIf { it in gutterPx..(gutterPx + w) },
+                            gutterPx + TimelineMath.xOf(v0, m0.start, w), gutterPx + TimelineMath.xOf(v0, m0.end, w),
+                        )
+                        if (grab == TimelineGrab.NONE) return@awaitEachGesture
+                        down.consume()
+                        fun frameAtX(px: Float) = TimelineMath.frameAt(viewport, px - gutterPx, waveWidth())
+                        fun moveTo(px: Float) {
+                            val f = frameAtX(px)
+                            when (grab) {
+                                TimelineGrab.PLAYHEAD -> if (playingS) scrub = f else seekS(f)
+                                TimelineGrab.START -> markDrag = TransportRules.dragMarker(markDrag ?: m0, true, f, dur, MARKER_GAP)
+                                TimelineGrab.END -> markDrag = TransportRules.dragMarker(markDrag ?: m0, false, f, dur, MARKER_GAP)
+                                TimelineGrab.NONE -> Unit
+                            }
+                        }
+                        if (grab == TimelineGrab.PLAYHEAD) moveTo(x)
+                        while (true) {
+                            val ev = awaitPointerEvent(PointerEventPass.Initial)
+                            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!ch.pressed) { ch.consume(); break }
+                            ch.consume()
+                            moveTo(ch.position.x)
+                        }
+                        scrub?.let { seekS(it) }
+                        scrub = null
+                        markDrag?.let { markersCb(it.start, it.end) }
+                        markDrag = null
+                    }
+                }
                 .pointerInput(Unit) {
                     detectTransformGestures { centroid, pan, zoom, _ ->
                         val w = waveWidth()
@@ -167,7 +227,7 @@ fun TimelinePanel(
             }
             // loop band and playhead: the only layer that follows the position
             Canvas(Modifier.fillMaxSize().graphicsLayer { }) {
-                drawTransportOverlay(viewport, position.value, loopOn, loopStart, loopEnd, gutterPx, rulerPx)
+                drawTransportOverlay(viewport, scrub ?: position.value, loopOn, markDrag ?: markers, durationFrames, gutterPx, rulerPx, handlePx)
             }
         }
     }
@@ -218,8 +278,9 @@ private fun DrawScope.drawTimeline(
     val small = SmallStyle
     val px = 1.dp.toPx()
 
-    // ruler
+    // ruler; the unit of the gridline labels sits above them
     drawRect(Color(0x0DFFFFFF), Offset(gutter, 0f), Size(w, ruler))
+    drawLabel(m, "dB", 2.dp.toPx(), 4.dp.toPx(), small)
     for (t in TimelineMath.ticks(v, rate, w)) {
         val x = gutter + TimelineMath.xOf(v, t.frame, w)
         val len = if (t.major) 9.dp.toPx() else 4.dp.toPx()
@@ -240,12 +301,17 @@ private fun DrawScope.drawTimeline(
         val pyr = pyramidOf(t.id)
         if (pyr != null && t.hasAudio) drawWave(pyr, scratch, t, v, rate, vZoom, w, gutter, top, rowH, color)
         else drawLabel(m, "empty — import audio or generate a sound", gutter + 8.dp.toPx(), top + rowH / 2 - 6.dp.toPx(), small)
-        if (sel && rowH >= 64.dp.toPx()) {
-            for ((amp, label) in TimelineMath.amplitudeTicks) {
-                val y = top + TimelineMath.yOf(amp, rowH, vZoom)
-                if (y in top..(top + rowH)) {
+        if (sel && rowH >= 48.dp.toPx()) {
+            // dB gridlines per lane (stereo rows have two), spaced so the labels never overlap, whatever V+ does
+            val lanes = if (pyr != null && pyr.channels == 2 && rowH >= 56.dp.toPx()) 2 else 1
+            val laneH = rowH / lanes
+            val labelH = 11.dp.toPx()
+            for (lane in 0 until lanes) {
+                val laneTop = top + lane * laneH
+                for ((amp, label) in TimelineMath.dbTicks(vZoom, laneH, 12.dp.toPx())) {
+                    val y = laneTop + TimelineMath.yOf(amp, laneH, vZoom)
                     drawLine(Color(0x14FFFFFF), Offset(gutter, y), Offset(gutter + w, y), px)
-                    drawLabel(m, label, 2.dp.toPx(), y - 5.dp.toPx(), small)
+                    drawLabel(m, label, 2.dp.toPx(), TimelineMath.labelTop(y, labelH, laneTop, laneH), small)
                 }
             }
         }
@@ -269,26 +335,45 @@ private fun DrawScope.drawTimeline(
     }
 }
 
+/** Start and end marker colours: cyan and pink. */
+val MarkerStart = Color(0xFF4FD8EB)
+val MarkerEnd = Color(0xFFFF6FB5)
+private const val MARKER_GAP = 1024L
+
 /**
- * Loop band (functional amber) and playhead. The playhead is a hairline of plain white with a small cap on the ruler; it stays
- * distinct from the selection (a translucent white block with two edge lines) by being thin, opaque and full height.
+ * Markers, loop band and playhead. Outside the markers the timeline is dimmed (that part is not played nor exported with
+ * "Range: markers"); with Loop on the part between them carries the functional amber. Each marker is a full-height line with a
+ * handle at the bottom (cyan start pointing in, pink end pointing in). The playhead is a hairline of plain white with a small
+ * cap on the ruler.
  */
-private fun DrawScope.drawTransportOverlay(v: Viewport, pos: Long, loopOn: Boolean, loopStart: Long, loopEnd: Long, gutter: Float, ruler: Float) {
+private fun DrawScope.drawTransportOverlay(
+    v: Viewport, pos: Long, loopOn: Boolean, marks: FrameRange, duration: Long, gutter: Float, ruler: Float, handle: Float,
+) {
     val w = size.width - gutter
     val h = size.height
-    if (w <= 1f) return
+    if (w <= 1f || duration <= 0L) return
     val px = 1.dp.toPx()
-    if (loopOn && loopEnd > loopStart) {
-        val x0 = gutter + TimelineMath.xOf(v, loopStart, w).coerceIn(0f, w)
-        val x1 = gutter + TimelineMath.xOf(v, loopEnd, w).coerceIn(0f, w)
-        drawRect(Aero.Warn.copy(alpha = 0.10f), Offset(x0, 0f), Size(max(0f, x1 - x0), h))
-        drawLine(Aero.Warn.copy(alpha = 0.7f), Offset(x0, 0f), Offset(x0, h), px)
-        drawLine(Aero.Warn.copy(alpha = 0.7f), Offset(x1, 0f), Offset(x1, h), px)
+    val xs = gutter + TimelineMath.xOf(v, marks.start, w)
+    val xe = gutter + TimelineMath.xOf(v, marks.end, w)
+    val x0 = xs.coerceIn(gutter, gutter + w)
+    val x1 = xe.coerceIn(gutter, gutter + w)
+    if (marks.start > 0 && x0 > gutter) drawRect(Color(0x73000000), Offset(gutter, 0f), Size(x0 - gutter, h))
+    if (marks.end < duration && x1 < gutter + w) drawRect(Color(0x73000000), Offset(x1, 0f), Size(gutter + w - x1, h))
+    if (loopOn && x1 > x0) drawRect(Aero.Warn.copy(alpha = 0.08f), Offset(x0, 0f), Size(x1 - x0, h))
+    val tab = handle * 0.62f
+    val r = CornerRadius(tab * 0.35f)
+    if (xs in gutter..(gutter + w)) {
+        drawLine(MarkerStart.copy(alpha = 0.9f), Offset(xs, 0f), Offset(xs, h), 1.5f * px)
+        drawRoundRect(MarkerStart, Offset(xs, h - tab - 2 * px), Size(tab, tab), r)
+    }
+    if (xe in gutter..(gutter + w)) {
+        drawLine(MarkerEnd.copy(alpha = 0.9f), Offset(xe, 0f), Offset(xe, h), 1.5f * px)
+        drawRoundRect(MarkerEnd, Offset(xe - tab, h - tab - 2 * px), Size(tab, tab), r)
     }
     val x = gutter + TimelineMath.xOf(v, pos, w)
     if (x in gutter..(gutter + w)) {
         drawLine(Aero.Playhead, Offset(x, 0f), Offset(x, h), 1.dp.toPx())
-        drawCircle(Aero.Playhead, 3.dp.toPx(), Offset(x, ruler / 2))
+        drawCircle(Aero.Playhead, 3.5f * px, Offset(x, ruler / 2))
     }
 }
 

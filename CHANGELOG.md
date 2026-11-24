@@ -1,4 +1,27 @@
 # Changelog
+## 0.17.1 — adjustments: sliders, panel room, timeline markers, keys, updates over the old app
+- **Texts:** Mouton "Extreme spectral time stretch: …"; Safo "Advanced granular synthesis: …" (also in the engine catalog).
+- **Sliders:** relative drag (the value never jumps where the finger lands), only sideways movement drives them so a vertical
+  swipe scrolls the panel, **fine mode** (finger more than 40 dp off the slider: 5x slower, shown as "fine"), taller touch area
+  (34 dp); a tap shows the description instead of setting the value. `ControlMath.kt` (pure): `sliderStep`, `gridColumns`.
+- **More room for the module panel:** two columns of controls on phones; **Expand / Timeline** key hides the timeline (the
+  transport stays); Listen / Apply / New track only appear with a result; mixer details folded by default; weights 1.4 / 0.85.
+- **Timeline:** the playhead can be dragged (its line, or anywhere on the ruler); **start (cyan) and end (pink) markers** with
+  handles at the bottom; outside them is dimmed. Play, Stop, Rewind and Loop follow the markers; the mixer goes silent exactly at
+  the end marker (`MixerState.stopAt`, `Mixer.pastStop` so the playhead stops when the marker is heard) and the transport
+  stops there. "Range: loop" became **Range: markers**; with unset markers it exports everything (`ExportPlan.effectiveScope`).
+  New pure rules in `TransportRules` (markers, markersSet, startFrame, rewindFrame, dragMarker, storedMarkers) and
+  `TimelineMath` (dbTicks, labelTop, grabAt).
+- **Fix:** the amplitude labels piled up with V+ (1.0 and 0.5 were clamped onto the lane edge). The grid is now in dB, per
+  channel on stereo rows, and skips lines closer than 12 dp.
+- **Keys:** Rewind and Loop slightly smaller (38 x 32 dp); rewind softer (shorter bar, rounder triangle); loop redrawn as a round
+  290° arc with round ends and an arrowhead on its tangent.
+- **Updates:** a fixed debug keystore (`app/kadavra-debug.keystore`, allowed in `.gitignore`) signs every debug build, so new
+  APKs install over the previous one. The app installed before 0.17.1 must be uninstalled once.
+- Tests added: `MarkersAndControlsTest` (11), `WorkstationLayoutTest` +1 (expand hides only the timeline); total 328.
+- Verified here: Android-free sources compiled with Kotlin 2.0.21, 324 tests ran and passed (all but `CrashLogTest`); static
+  check of the Compose files. Not verified: the Android build, gestures and drawing on the device.
+
 ## 0.17.0 — audit, master plan and the module panel above the timeline
 - **Layout:** the screen is now header · track bar and import · **module panel** · timeline · transport · mixer · status. The
   module panel has the larger share of the height (weight 1.3 vs. 0.9) and its controls scroll inside it, independently of the

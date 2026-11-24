@@ -35,10 +35,20 @@ class WorkstationLayoutTest {
         assumeTrue(s != null)
         fun weightBefore(marker: String): Float {
             val i = s!!.indexOf(marker)
-            val m = Regex("""AeroPanel\(Modifier\.weight\(([0-9.]+)f\)""").findAll(s.substring(0, i)).last()
+            // the module panel's weight with the timeline shown: "weight(if (panelWide) 1f else 1.4f)"
+            val m = Regex("""AeroPanel\(Modifier\.weight\((?:if \(panelWide\) [0-9.]+f else )?([0-9.]+)f\)""").findAll(s.substring(0, i)).last()
             return m.groupValues[1].toFloat()
         }
         assertTrue(weightBefore("EnginePanel(") > weightBefore("TimelinePanel("))
+    }
+
+    @Test fun expandingTheModulePanelHidesOnlyTheTimeline() {
+        val s = screenBody()
+        assumeTrue(s != null)
+        val gate = s!!.indexOf("if (!panelWide) AeroPanel(")
+        assertTrue("the timeline panel is the one that gives way", gate in 0 until s.indexOf("TimelinePanel("))
+        assertTrue("the transport stays", s.indexOf("TransportPanel(ui") > s.indexOf("TimelinePanel("))
+        assertFalse("nothing else depends on the expanded state", s.substring(s.indexOf("TransportPanel(ui")).contains("panelWide"))
     }
 
     @Test fun theControlsScrollOnTheirOwnWhileTabsAndExplanationsStay() {

@@ -35,7 +35,7 @@ object ModuleGuides {
 
     val all: Map<String, ModuleGuide> = mapOf(
         "mouton" to ModuleGuide(
-            "Extreme spectral time stretch (Paulstretch): slows the sound down up to 100x while keeping its pitch, turning it into a smooth texture.",
+            "Extreme spectral time stretch: slows the sound down up to 100x while keeping its pitch, turning it into a smooth texture.",
             mapOf("STRETCH" to PageGuide("How much longer the sound becomes and how its spectrum is analysed.", Tier.MAIN), slicesPage),
             mapOf(
                 "STRETCH" to "Length factor, 1x to 100x. 8x turns 10 s into 80 s. Pitch stays the same; attacks dissolve into texture.",
@@ -44,7 +44,7 @@ object ModuleGuides {
             ) + slicesParams,
         ),
         "safo" to ModuleGuide(
-            "Granular synthesis modelled on Grainstorm: thousands of tiny grains read from a track or the microphone, offline (Process) or live (Live).",
+            "Advanced granular synthesis: thousands of tiny grains read from a track or the microphone, offline (Process) or live (Live).",
             mapOf(
                 "GRANULATION" to PageGuide("The grains themselves: their size, how many per second, how scattered in time, space and pitch.", Tier.MAIN),
                 "WAVEFORM" to PageGuide("Where in the source the grains are read: the loop region, its playback speed, the reading mode and the output length.", Tier.MAIN),

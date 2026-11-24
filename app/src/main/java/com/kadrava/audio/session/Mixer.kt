@@ -30,6 +30,8 @@ class MixerState(
     val loop: Boolean = false,
     val loopStart: Long = 0L,
     val loopEnd: Long = 0L,
+    /** Without looping, the transport goes silent at this frame and stays there (the end marker); -1 = play to the end. */
+    val stopAt: Long = -1L,
 ) {
     private val anySolo: Boolean = tracks.any { it.solo }
 
@@ -80,6 +82,9 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
     @Volatile var wrapCount: Long = 0L
         private set
 
+    /** Frames rendered as silence after the transport reached [MixerState.stopAt] (what is still buffered drains meanwhile). */
+    @Volatile var pastStop: Long = 0L
+        private set
     @Volatile private var pendingSeek: Long = -1L
     @Volatile private var peaks: FloatArray = FloatArray(PEAK_SLOTS)
 
@@ -104,7 +109,8 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         val pending = pendingSeek
         if (pending >= 0) return pending
         val st = state
-        var p = position - max(0L, lagFrames)
+        var p = position + pastStop - max(0L, lagFrames)
+        if (pastStop > 0) p = min(p, position)          // held at the end marker: never past it
         if (st.loopActive && wrapCount > 0 && p < st.loopStart) p += st.loopEnd - st.loopStart
         return max(0L, p)
     }
@@ -116,18 +122,22 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         require(frames >= 0 && out.size >= frames * 2)
         val st = state
         val seek = pendingSeek
-        if (seek >= 0) { position = seek; wrapCount = 0; pendingSeek = -1L }
+        if (seek >= 0) { position = seek; wrapCount = 0; pastStop = 0L; pendingSeek = -1L }
         java.util.Arrays.fill(out, 0, frames * 2, 0f)
         val tp = FloatArray(PEAK_SLOTS)
         if (transportOn) {
             var pos = position
             var done = 0
             var wraps = wrapCount
+            if (st.loopActive || st.stopAt < 0 || pos < st.stopAt) pastStop = 0L
             while (done < frames) {
                 var seg = frames - done
                 if (st.loopActive) {
                     if (pos >= st.loopEnd) { pos = st.loopStart; wraps++ }
                     seg = min(seg.toLong(), st.loopEnd - pos).toInt()
+                } else if (st.stopAt >= 0) {
+                    if (pos >= st.stopAt) { pastStop += frames - done; break }
+                    seg = min(seg.toLong(), st.stopAt - pos).toInt()
                 }
                 for (t in st.tracks) if (st.isAudible(t)) mixSegment(t, pos, out, done, seg, tp)
                 pos += seg

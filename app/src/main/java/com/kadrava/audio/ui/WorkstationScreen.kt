@@ -93,7 +93,9 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     // Velazquez reads a picture: the document picker grants read access only, so the original cannot be changed
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importImage(uri) }
     val velPreview by vm.velPreview.collectAsState()
-    var mixerOpen by rememberSaveable { mutableStateOf(true) }
+    var mixerOpen by rememberSaveable { mutableStateOf(false) }
+    // the module panel can take the timeline's place for more room (the transport stays)
+    var panelWide by rememberSaveable { mutableStateOf(false) }
     // "Export all": the user picks a folder; one WAV per track is created in it
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) vm.exportAllTo(uri) }
     var exportKind by remember { mutableStateOf("result") }
@@ -169,17 +171,19 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             )
 
             // 3. the selected module's panel, 4. the timeline (layout order of v0.17.0: the panel moved above the timeline)
-            AeroPanel(Modifier.weight(1.3f).fillMaxWidth()) {
-                EnginePanel(ui, vm, spec, engine.implemented, track, done, liveOn, { if (ui.live != LiveState.Off || !ui.liveInput) vm.toggleLive() else withMic("live") { vm.toggleLive() } }, Modifier.weight(1f).fillMaxWidth())
+            AeroPanel(Modifier.weight(if (panelWide) 1f else 1.4f).fillMaxWidth()) {
+                EnginePanel(ui, vm, spec, engine.implemented, track, done, liveOn, { if (ui.live != LiveState.Off || !ui.liveInput) vm.toggleLive() else withMic("live") { vm.toggleLive() } },
+                    panelWide, { panelWide = !panelWide }, Modifier.weight(1f).fillMaxWidth())
             }
 
-            AeroPanel(Modifier.weight(0.9f).fillMaxWidth()) {
+            if (!panelWide) AeroPanel(Modifier.weight(0.85f).fillMaxWidth()) {
                 TimelinePanel(
                     tracks = displayTracks, selectedId = session.selectedTrack, sessionRate = vm.sessionRate,
                     durationFrames = vm.durationFrames(), pyramidOf = vm::pyramid, waveVersion = ui.waveVersion,
-                    position = pos, loopOn = session.loop, loopStart = session.loopStart, loopEnd = session.loopEnd,
+                    position = pos, playing = ui.playing, loopOn = session.loop,
+                    markers = vm.markers(),
                     onSelectTrack = vm::selectTrack, onSeek = vm::seek,
-                    onSelectRange = vm::setSelection,
+                    onSelectRange = vm::setSelection, onMarkers = vm::setMarkers,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
             }
@@ -262,8 +266,8 @@ private fun TrackBar(
             AeroButton("Eject the selected track's audio", onEject, enabled = sel?.hasAudio == true || ui.process is ProcessState.Done, minHeight = 32.dp) { AeroText("Eject", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Remove the selected track", onRemove, enabled = !busy, minHeight = 32.dp) { AeroText("Remove", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Export the selected track as WAV", { onExport("track", "${trackName}.wav") }, enabled = sel?.hasAudio == true && !busy, minHeight = 32.dp) { AeroText("Export track", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("What the exports cover: everything, or only the loop region", onScope, active = ui.exportScope == com.kadrava.audio.session.ExportScope.LOOP, minHeight = 32.dp) {
-                AeroText(if (ui.exportScope == com.kadrava.audio.session.ExportScope.LOOP) "Range: loop" else "Range: all", size = 11.sp, weight = FontWeight.SemiBold)
+            AeroButton("What the exports cover: everything, or only what lies between the start and end markers", onScope, active = ui.exportScope == com.kadrava.audio.session.ExportScope.LOOP, minHeight = 32.dp) {
+                AeroText(if (ui.exportScope == com.kadrava.audio.session.ExportScope.LOOP) "Range: markers" else "Range: all", size = 11.sp, weight = FontWeight.SemiBold)
             }
             AeroButton("Export every track as WAV into a folder", onExportAll, enabled = session.tracks.any { it.hasAudio } && !busy, minHeight = 32.dp) { AeroText("Export all", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Export the whole mix as WAV", { onExport("mix", "mix.wav") }, enabled = session.durationFrames > 0 && !busy, minHeight = 32.dp) { AeroText("Export mix", size = 11.sp, weight = FontWeight.SemiBold) }
@@ -276,11 +280,11 @@ private fun TrackBar(
 private fun TransportPanel(ui: UiState, vm: KadavraViewModel, canLoopSel: Boolean) {
     AeroPanel(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            AeroIconButton(AeroIcon.REWIND, "Rewind", vm::rewind)
+            AeroIconButton(AeroIcon.REWIND, "Back to the start marker", vm::rewind, compact = true)
             if (ui.playing) AeroIconButton(AeroIcon.PAUSE, "Pause", vm::pause, active = true)
             else AeroIconButton(AeroIcon.PLAY, "Play", vm::play, prominent = true)
             AeroIconButton(AeroIcon.STOP, "Stop", vm::stop)
-            AeroIconButton(AeroIcon.LOOP, "Loop", vm::toggleLoop, active = ui.session.loop)
+            AeroIconButton(AeroIcon.LOOP, "Loop between the markers", vm::toggleLoop, active = ui.session.loop, compact = true)
             AeroRecordButton(
                 "Record the Kadavra output into a new track",
                 { if (ui.irec is InternalRecState.On) vm.stopInternalRecording() else vm.startInternalRecording() },
@@ -288,7 +292,7 @@ private fun TransportPanel(ui: UiState, vm: KadavraViewModel, canLoopSel: Boolea
                 enabled = ui.irec is InternalRecState.On || (ui.rec !is RecState.On && ui.process !is ProcessState.Running && ui.load !is LoadState.Loading && ui.export !is ExportState.Running),
             )
             Spacer(Modifier.weight(1f))
-            AeroButton("Loop the selected region", vm::loopToSelection, enabled = canLoopSel, minHeight = 36.dp) { AeroText("Sel → Loop", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Move the start and end markers to the selected region and loop it", vm::loopToSelection, enabled = canLoopSel, minHeight = 36.dp) { AeroText("Sel → Loop", size = 11.sp, weight = FontWeight.SemiBold) }
             if (ui.preview != PreviewState.Off) {
                 AeroButton("Back to the session", vm::stopListening, active = true, minHeight = 36.dp) { AeroText("Result", size = 11.sp, weight = FontWeight.SemiBold) }
             }
@@ -363,7 +367,8 @@ private fun StripMeters(id: Int, meters: State<Meters>, active: Boolean) {
 @Composable
 private fun EnginePanel(
     ui: UiState, vm: KadavraViewModel, spec: EngineSpec, implemented: Boolean,
-    track: TrackModel?, done: ProcessState.Done?, liveOn: Boolean, onLive: () -> Unit, modifier: Modifier,
+    track: TrackModel?, done: ProcessState.Done?, liveOn: Boolean, onLive: () -> Unit,
+    wide: Boolean, onWide: () -> Unit, modifier: Modifier,
 ) {
     val busyProc = ui.process is ProcessState.Running
     val busyExp = ui.export is ExportState.Running
@@ -372,10 +377,14 @@ private fun EnginePanel(
     Column(modifier) {
         if (!implemented) AeroText("This engine is not available yet.", size = 10.sp, color = Aero.TextDim)
         spec.header?.let { header -> header(); Spacer(Modifier.height(4.dp)) }
-        com.kadrava.audio.guide.ModuleGuides.of(ui.selectedEngine)?.let { g ->
-            AeroText(g.role, size = 10.sp, color = Aero.TextDim, maxLines = 3)
-            Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            AeroText(com.kadrava.audio.guide.ModuleGuides.of(ui.selectedEngine)?.role ?: "", Modifier.weight(1f), size = 10.sp, color = Aero.TextDim, maxLines = 3)
+            Spacer(Modifier.width(6.dp))
+            AeroButton(if (wide) "Show the timeline again" else "Give the module panel the timeline's room", onWide, active = wide, minHeight = 26.dp) {
+                AeroText(if (wide) "Timeline" else "Expand", size = 9.sp, weight = FontWeight.SemiBold)
+            }
         }
+        Spacer(Modifier.height(4.dp))
         key(ui.selectedEngine) {
             ModuleView(spec.pages, ui.page, ui.sub, vm::setPage, vm::setSub, Modifier.weight(1f).fillMaxWidth(), moduleId = ui.selectedEngine)
         }
@@ -399,6 +408,8 @@ private fun EnginePanel(
                 }
             }
         }
+        // Listen / Apply / New track only take room once there is a result to use
+        if (done != null || ui.preview != PreviewState.Off) {
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val enabled = done != null && !busyProc && !busyExp
@@ -411,6 +422,7 @@ private fun EnginePanel(
             AeroButton("Put the result on a new track", { vm.applyResult(true) }, Modifier.weight(1f), enabled = enabled && ui.session.tracks.size < SessionModel.MAX_TRACKS, minHeight = 36.dp) {
                 AeroText("New track", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled && ui.session.tracks.size < SessionModel.MAX_TRACKS) Aero.Text else Aero.TextDim)
             }
+        }
         }
     }
 }

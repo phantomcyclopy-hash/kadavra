@@ -12,11 +12,26 @@ android {
         applicationId = "com.kadrava.audio"
         minSdk = 26
         targetSdk = 34
-        versionCode = 21
-        versionName = "0.17.0"
+        versionCode = 22
+        versionName = "0.17.1"
+    }
+
+    // One fixed debug key (app/kadavra-debug.keystore, kept in the repository on purpose) so every APK built on GitHub Actions
+    // has the same signature and installs over the previous one. Without it each runner made a new random debug key and
+    // Android refused the update. It is a debug key, public by design: never use it to sign a release for distribution.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("kadavra-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
             // Signing: see README ("Release build"). No keystore is bundled.

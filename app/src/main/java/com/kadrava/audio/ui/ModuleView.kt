@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
@@ -43,7 +44,7 @@ class WideSliderCell(
     val onFraction: (Float) -> Unit, val onType: ((Double) -> Unit)?, val onMinus: (() -> Unit)?, val onPlus: (() -> Unit)?,
 ) : Cell
 
-/** A module page: one or more sub-pages, each a group of cells shown in a 3-column grid. */
+/** A module page: one or more sub-pages, each a group of cells shown in a grid. */
 class ModulePage(val name: String, val subs: List<List<Cell>>)
 
 /** What an engine offers the screen: its pages and the actions behind [Process], [Preview] and [Live]. */
@@ -63,7 +64,8 @@ class EngineSpec(
  * A module's panel body, in three parts:
  * 1. the page tabs (they extend sideways; advanced pages carry a small "ADV" mark), and the group arrows of a page;
  * 2. a context line: the summary of the open page, or, once a control is touched, what that control does (from [ModuleGuides]);
- * 3. the controls in a 3-column grid, which scroll on their own so the tabs and the context line stay in view.
+ * 3. the controls in a grid (two columns on a phone, three on wider screens), which scroll on their own so the tabs and the
+ *    context line stay in view.
  */
 @Composable
 fun ModuleView(
@@ -126,6 +128,11 @@ private fun ContextLine(label: String?, description: String?, pageSummary: Strin
 
 @Composable
 private fun CellGrid(cells: List<Cell>) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) { CellRows(cells, gridColumns(maxWidth.value)) }
+}
+
+@Composable
+private fun CellRows(cells: List<Cell>, columns: Int) {
     val rows = ArrayList<List<Cell>>()
     var cur = ArrayList<Cell>()
     for (c in cells) {
@@ -134,11 +141,11 @@ private fun CellGrid(cells: List<Cell>) {
             rows.add(listOf(c))
         } else {
             cur.add(c)
-            if (cur.size == 3) { rows.add(cur); cur = ArrayList() }
+            if (cur.size == columns) { rows.add(cur); cur = ArrayList() }
         }
     }
     if (cur.isNotEmpty()) rows.add(cur)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for (row in rows) {
             val only = row.singleOrNull()
             if (only is WideSliderCell) {
@@ -148,9 +155,9 @@ private fun CellGrid(cells: List<Cell>) {
                     if (only.onPlus != null) AeroButton("${only.label} plus", only.onPlus, Modifier.width(34.dp), minHeight = 32.dp) { AeroText("+", weight = FontWeight.Bold, align = TextAlign.Center) }
                 }
             } else {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (c in row) CellView(c, Modifier.weight(1f).padding(horizontal = 4.dp))
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

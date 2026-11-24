@@ -345,7 +345,36 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         } else {
             s.tracks.filter { it.hasAudio }.mapNotNull { t -> sourceFor(t)?.let { MixTrack(t.id, it, t.gain, t.pan, t.mute, t.solo, t.offsetFrames) } }
         }
-        mixer.state = MixerState(tracks, s.masterGain, s.loop && !previewOn, s.loopStart, s.loopEnd)
+        // without looping, playback ends at the end marker when the markers are set and the transport is before it
+        val dur = durationFrames()
+        val stopAt = if (!previewOn && !s.loop && TransportRules.markersSet(s.loopStart, s.loopEnd, dur)) {
+            val m = TransportRules.markers(s.loopStart, s.loopEnd, dur)
+            if (mixer.currentPosition() < m.end) m.end else -1L
+        } else -1L
+        mixer.state = MixerState(tracks, s.masterGain, s.loop && !previewOn, s.loopStart, s.loopEnd, stopAt)
+    }
+
+    /** The start (cyan) and end (pink) markers as they stand on the timeline (see [TransportRules.markers]). */
+    fun markers(): FrameRange {
+        val s = _ui.value.session
+        return TransportRules.markers(s.loopStart, s.loopEnd, durationFrames())
+    }
+
+    private fun markersSet(): Boolean {
+        val s = _ui.value.session
+        return _ui.value.preview == PreviewState.Off && TransportRules.markersSet(s.loopStart, s.loopEnd, durationFrames())
+    }
+
+    /** Both markers at once (the timeline sends them when a marker drag ends). Covering everything, they become unset. */
+    fun setMarkers(start: Long, end: Long) {
+        val dur = durationFrames()
+        if (dur <= 0L || _ui.value.preview != PreviewState.Off) return
+        val a = start.coerceIn(0L, dur)
+        val b = end.coerceIn(a, dur)
+        if (b - a < MIN_MARKER_GAP && !(a == 0L && b == dur)) return
+        val (ls, le) = TransportRules.storedMarkers(FrameRange(a, b), dur)
+        _ui.update { it.copy(session = it.session.copy(loopStart = ls, loopEnd = le, loop = it.session.loop && le > ls)) }
+        rebuildMixer()
     }
 
     // ---------------------------------------------------------------- import
@@ -430,7 +459,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         CrashLog.crumb("play (preview=${_ui.value.preview}, tracks=${_ui.value.session.tracks.count { it.hasAudio }})")
         rebuildMixer()
         val here = mixer.currentPosition()
-        val start = TransportRules.startFrame(here, durationFrames())
+        val start = if (markersSet()) TransportRules.startFrame(here, markers()) else TransportRules.startFrame(here, durationFrames())
         if (start != here) mixer.seek(start)
         mixer.transportOn = true
         ensurePlayer()
@@ -453,8 +482,9 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     fun stop() {
         CrashLog.crumb("stop")
         mixer.transportOn = false
-        mixer.seek(0)
-        _pos.value = 0
+        val home = if (markersSet()) markers().start else 0L
+        mixer.seek(home)
+        _pos.value = home
         _ui.update { if (it.playing) it.copy(playing = false) else it }
         releasePlayerIfIdle()
     }
@@ -467,12 +497,19 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         if (!u.playing && mixer.voices.isEmpty() && mixer.monitors.isEmpty() && u.irec is InternalRecState.Off) player.pause()
     }
 
-    fun rewind() { mixer.seek(0); _pos.value = 0 }
+    /** To the start marker; pressed again (or with the markers unset) to the very start. */
+    fun rewind() {
+        val f = if (markersSet()) TransportRules.rewindFrame(mixer.currentPosition(), markers()) else 0L
+        mixer.seek(f)
+        _pos.value = f
+        if (markersSet()) rebuildMixer()
+    }
 
     fun seek(frame: Long) {
         val f = frame.coerceIn(0L, max(0L, durationFrames()))
         mixer.seek(f)
         _pos.value = f
+        if (markersSet()) rebuildMixer()        // past the end marker playback runs on to the end; before it, it stops there
     }
 
     fun toggleLoop() {
@@ -480,7 +517,8 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         val on = !s.loop
         var ls = s.loopStart
         var le = s.loopEnd
-        if (on) {
+        if (on && le <= ls) {
+            // markers unset: loop the selection if there is one (the markers move there), else the whole session
             val sel = selectionRangeInSession()
             if (sel != null) { ls = sel.first; le = sel.second } else { ls = 0L; le = durationFrames() }
         }
@@ -510,7 +548,9 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     if (u.playing) {
                         val end = durationFrames()
-                        if (TransportRules.reachedEnd(mixer.currentPosition(), end, mixer.state.loopActive)) { stop(); _meters.value = Meters() }
+                        val st = mixer.state
+                        val atMarker = !st.loopActive && st.stopAt >= 0 && player.soundingPosition() >= st.stopAt
+                        if (atMarker || TransportRules.reachedEnd(mixer.currentPosition(), end, st.loopActive)) { stop(); _meters.value = Meters() }
                     }
                     voice?.let { _liveStats.value = LiveStats(it.load, it.peakL, it.peakR, it.readFraction) }
                     if (u.irec is InternalRecState.On) watchInternalRecording()
@@ -683,7 +723,6 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleExportScope() {
         val s = _ui.value
-        if (s.exportScope == ExportScope.WHOLE && ExportPlan.loopRange(s.session) == null) { setMessage("set a loop region first (Loop or Sel → Loop)"); return }
         _ui.update { it.copy(exportScope = if (it.exportScope == ExportScope.WHOLE) ExportScope.LOOP else ExportScope.WHOLE) }
     }
 
@@ -1416,7 +1455,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     fun exportTrackTo(uri: Uri) {
         val s = _ui.value
         val t = selectedTrack()?.takeIf { it.hasAudio } ?: run { setMessage("the selected track has no audio"); return }
-        val range = ExportPlan.trackRange(s.session, t, s.exportScope) ?: run { setMessage("track ${t.id} has no audio inside the loop region"); return }
+        val range = ExportPlan.trackRange(s.session, t, ExportPlan.effectiveScope(s.session, s.exportScope)) ?: run { setMessage("track ${t.id} has no audio between the markers"); return }
         runExport("track ${t.id}", uri, "track ${t.id}") { dst, progress ->
             val opened = ArrayList<RawPcmFileSource>()
             try {
@@ -1430,7 +1469,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     /** The mix through the mixer (gains, pans, mutes, solos, offsets, master, limiter), whole or only the loop region. */
     fun exportMixTo(uri: Uri) {
         val s = _ui.value
-        val range = ExportPlan.mixRange(s.session, s.exportScope) ?: run { setMessage(if (s.exportScope == ExportScope.LOOP) "the loop region is empty" else "nothing to export"); return }
+        val range = ExportPlan.mixRange(s.session, ExportPlan.effectiveScope(s.session, s.exportScope)) ?: run { setMessage(if (s.exportScope == ExportScope.LOOP) "nothing between the markers" else "nothing to export"); return }
         runExport("mix", uri, "mix") { dst, progress ->
             val opened = ArrayList<RawPcmFileSource>()
             try {
@@ -1449,8 +1488,9 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     fun exportAllTo(treeUri: Uri) {
         val s = _ui.value
         if (s.export is ExportState.Running) return
-        val jobs = s.session.tracks.filter { it.hasAudio }.mapNotNull { t -> ExportPlan.trackRange(s.session, t, s.exportScope)?.let { t to it } }
-        if (jobs.isEmpty()) { setMessage(if (s.exportScope == ExportScope.LOOP) "no track has audio inside the loop region" else "no track has audio"); return }
+        val scope = ExportPlan.effectiveScope(s.session, s.exportScope)
+        val jobs = s.session.tracks.filter { it.hasAudio }.mapNotNull { t -> ExportPlan.trackRange(s.session, t, scope)?.let { t to it } }
+        if (jobs.isEmpty()) { setMessage(if (s.exportScope == ExportScope.LOOP) "no track has audio between the markers" else "no track has audio"); return }
         val names = ExportNames.forTracks(jobs.map { it.first })
         CrashLog.crumb("exportAll ${jobs.size}")
         _ui.update { it.copy(export = ExportState.Running("all tracks", 0f), message = null) }
@@ -1549,6 +1589,8 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val PREVIEW_OUT_S = 8.0
+        /** Closest the start and end markers may come (about 23 ms at 44.1 kHz). */
+        const val MIN_MARKER_GAP = 1024L
         const val PREVIEW_IN_MOUTON_S = 4.0
         const val PREVIEW_IN_MOSE_S = 10.0
     }
