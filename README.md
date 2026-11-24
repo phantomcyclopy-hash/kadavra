@@ -1,26 +1,40 @@
-# Kadavra (v0.15.0)
+# Kadavra (v0.16.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
-- **v0.15.0 = Stage E, first part: Velazquez.** Not v1.0.0: Stage D is not finished (standalone slicer, two-source merge, export
-  ranges are missing), and no version after 0.13.0 has been run on the phone.
-- **v0.14.0** compiled on GitHub Actions; the first run failed one test (`MixerTapTest`, a test-methodology fault, fixed).
-- **What was really run for 0.15.0:** the Android-free part of the project (51 source files: DSP, session, mixer, recording
-  buffers, waveform, Velazquez) and 277 of its 281 unit tests were **compiled with Kotlin 2.0.21 and run with JUnit 4.13.2: all
-  277 pass.** Not run here: `CrashLogTest` (4 tests, needs Android classes), the Android/Compose code (screens, ViewModel,
-  AudioRecord, AudioTrack) and `assembleDebug` (no Android SDK, and Maven/Google repositories are blocked in this environment).
-  Run `gradle testDebugUnitTest assembleDebug` on Actions before calling it built.
-- **New in 0.15.0:** Velazquez, image to sound, four modes (below and `docs/VELAZQUEZ.md`); integrated as a generator (no audio
-  input): Image, Preview, Process, Listen, Apply / New track, export like any other result.
-- **Fixed in 0.14.0 (by analysis and tests, not yet seen on the device):** Play did nothing after a recording until MON was
-  toggled; the remaining unguarded timeline labels (`maxWidth(-7)` family). New: internal recording.
-- **Not done yet:** standalone slicer and two-source merge, export ranges, sessions surviving process death; Safo cannot follow
-  a recording that is still growing.
-- Not verified: everything that needs the device (microphone, latency, glitches, the optical UI's cost on the A55, image
-  decoding of real photos).
+- **v0.16.0 = release candidate for 1.0.0.** Every part of the plan now has code. It is not 1.0.0 yet: the device checklist in
+  `docs/RELEASE_1.0.0.md` has to pass on the Galaxy A55, and three open decisions are listed there.
+- **0.15.0** built on GitHub Actions. **0.16.0** has not been built yet.
+- **What was really run for 0.16.0:** the Android-free part (55 source files: DSP, session, mixer, export plan, recording buffers,
+  waveform, Velazquez, slicer and merge tools) compiled with Kotlin 2.0.21; **302 of the 306 unit tests ran and passed**. Not run
+  here: `CrashLogTest` (needs Android), the Android/Compose code and `assembleDebug` (no Android SDK in this environment).
+- **New in 0.16.0:** the **Slicer** tool (any track: order, reverse, crossfade, gaps, silent slices), **Merge** (two tracks slice
+  by slice: share of B, pattern, shuffle, crossfade), exports with **Range: all / loop**, **Export all** (one WAV per track into a
+  folder), and tracks exported as they sound in the mix (gain and pan).
+- **Not done:** sessions surviving the app being closed; Safo reading a recording while it grows (it uses a 6 s circular window).
+- Not verified: everything that needs the device (see the checklist).
 - `audio/SafoLive.kt` is dead code since 0.13.0 (kept, not used).
+
+## Slicer and Merge (tools)
+Both are in the engine carousel, work on tracks without changing them, and give a result that goes through Listen / Apply / New
+track / Export like any engine's. Both are built on one arrangement renderer: pieces of the sources played one after another,
+joined by an equal-power crossfade or separated by a gap. Outside the crossfades exactly one piece sounds: a merge is a sequence
+of cuts, never a sum of volumes (tested).
+- **Slicer** (selected track): SLICES (2-512) and SIZE VAR (the same cuts as the slicer stage of the engines), ORDER (ORIG,
+  SHUFFLE seeded, BACKWARD), REVERSE (chance per slice), XFADE (0-200 ms), GAP (0-2000 ms of silence between slices), SILENT
+  (KEEP or DROP slices under THRESH dB), SEED.
+- **Merge**: A = the selected track, B = chosen with the B key. SLICES A / SLICES B, PIECES (how many slices the result has),
+  B SHARE (0% = only A, 100% = only B), PATTERN (ALT evenly interleaved, RANDOM, A>B, B>A), SHUFFLE (NONE, EACH source on its own,
+  ALL together), REVERSE, SIZE VAR, XFADE, GAP, SEED. B is read at A's sample rate; the result has the larger channel count.
+
+## Export
+WAV 16-bit (Android has no MP3 encoder). **Export track**: the selected track as it sounds in the mix (gain, pan; not the other
+tracks, mute/solo or master), stereo 44.1 kHz. **Export mix**: all tracks through the mixer and master. **Export all**: every
+track with audio, one file each ("01 Name.wav") in a folder you pick. **Export result**: the last render as rendered.
+**Range: all / loop** sets what track, mix and all-tracks exports cover. Progress and Cancel; a cancelled or failed file is
+removed; the originals are never written.
 
 ## Velazquez (image to sound)
 Pick a picture (`Image` in the engine panel; read-only, the file is never changed), choose a MODE and press Preview (8 s) or
@@ -94,7 +108,8 @@ up whole, one per twelfth. With "remove animations" on, it stays still.
 | Heisenberg | Delay (filtered, pitch-shifting feedback, ping-pong, tail) + distortion (soft, hard, asym, fold, bit-crush/sample-hold, drive, mix, level, pre/post), slicer/shuffler | written, unverified |
 | Wagner | Feedback-delay-network reverb: 8 delay lines + Householder matrix, per-line damping, input diffusers, modulation, pre-delay, width, mix, tail; slicer/shuffler | written, unverified |
 | Guglielmo | Noise and drone **generator** (needs no input audio): resonant band-pass bank at the partials of a root (stiffness stretch, Q, noise colour), wall of up to 128 micro-oscillators with slow amplitude drift, Lorenz-attractor chaos bending the bank, cross-fed saturating feedback loop; fixed 44.1 kHz stereo, deterministic by seed | written, unverified |
-| Velazquez | Image to sound **generator** (no audio input): SPECTRAL (picture as spectrogram), GRAIN (grain cloud), STEP (step sequencer), HARMONY (colour chord); documented mapping in `docs/VELAZQUEZ.md` | written; engine tests run and pass (JVM); app integration not built yet |
+| Velazquez | Image to sound **generator** (no audio input): SPECTRAL (picture as spectrogram), GRAIN (grain cloud), STEP (step sequencer), HARMONY (colour chord); documented mapping in `docs/VELAZQUEZ.md` | built in 0.15.0; engine tests pass; not tried on the device |
+| Slicer, Merge | Tools on tracks (see above) | written in 0.16.0; tests pass (JVM); not built yet |
 
 Cindy (analyzer) was abandoned; Vlad was merged into Heisenberg.
 

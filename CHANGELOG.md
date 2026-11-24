@@ -1,4 +1,23 @@
 # Changelog
+## 0.16.0 — release candidate (Stage D completed: slicer, merge, export)
+- **Arrangement renderer** (`tools/Arrangement`): pieces of one or more sources in sequence, equal-power crossfades (never more
+  than half a piece) or gaps of silence, reversed pieces, mono/stereo adaptation, progress and cancel; the sources are only read.
+- **Slicer tool** (`tools/SliceTool`): the standalone slicer on any track: slices and size variation (same cuts as the engines'
+  slicer stage), order ORIG / SHUFFLE (seeded, never the original order) / BACKWARD, reverse chance, crossfade, gap, dropping
+  slices below a silence threshold. In the engine carousel as "Slicer".
+- **Merge tool** (`tools/MergeTool`): two tracks slice by slice: slices of A and B, number of pieces, share of B, patterns ALT /
+  RANDOM / A>B / B>A, shuffle NONE / EACH / ALL, reverse, crossfade, gap, seed; B resampled to A's rate. In the carousel as
+  "Merge", with A = the selected track and B chosen on the panel.
+- **Export:** `ExportPlan` (pure): ranges for the mix and each track, whole or the loop region (`Range: all / loop`); a track is
+  now exported **as it sounds in the mix** (gain and pan, without the other tracks, mute/solo or master) instead of its raw
+  cache; **Export all** writes one WAV per track ("01 Name.wav", `ExportNames`) into a picked folder, reporting failures per file;
+  `MixBounce` can start at any frame.
+- `EngineCaps` and the catalog list Slicer and Merge as tools.
+- Docs: `docs/RELEASE_1.0.0.md` (acceptance criteria with evidence, device checklist for the A55, open decisions).
+- Tests added: `SliceMergeToolsTest` (20), `ExportPlanTest` (5); total 306.
+- Verified here: the Android-free sources compiled with Kotlin 2.0.21; 302 tests ran and passed (all but `CrashLogTest`).
+  Not verified: the Android build, the screens, file creation in a picked folder, anything on the device.
+
 ## 0.15.0 — Stage E, first part: Velazquez (image to sound)
 - **Velazquez implemented** (`velazquez/`): `ImageGrid` (bounded RGB picture, Rec. 709 lightness, HSV, alpha over black, four
   scan orientations, box resampling), `VelazquezParams` (validated) and `VelazquezEngine` with four modes: SPECTRAL (rows =

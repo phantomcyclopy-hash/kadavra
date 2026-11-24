@@ -5,6 +5,9 @@ import com.kadrava.audio.dsp.HeisenbergParams
 import com.kadrava.audio.dsp.SafoParams
 import com.kadrava.audio.dsp.WagnerParams
 import com.kadrava.audio.session.Mixer
+import com.kadrava.audio.session.ExportScope
+import com.kadrava.audio.tools.MergeParams
+import com.kadrava.audio.tools.SliceToolParams
 import com.kadrava.audio.velazquez.VelazquezParams
 import com.kadrava.audio.session.SessionModel
 import java.io.File
@@ -98,6 +101,12 @@ data class UiState(
     /** The picture loaded into Velazquez (null = none); [velLoading] while it is decoded. */
     val velImage: VelImageInfo? = null,
     val velLoading: Boolean = false,
+    val slicer: SliceToolParams = SliceToolParams(),
+    val merge: MergeParams = MergeParams(),
+    /** Track B of the merge (A is the selected track). */
+    val mergeB: Int? = null,
+    /** Whether exports cover everything or only the loop region. */
+    val exportScope: ExportScope = ExportScope.WHOLE,
     val live: LiveState = LiveState.Off,
     val liveFrozen: Boolean = false,
     /** Live Safo reads the microphone (a circular window of the last seconds) instead of the selected track. */

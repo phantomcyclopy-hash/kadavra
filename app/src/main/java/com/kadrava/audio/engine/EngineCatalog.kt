@@ -12,5 +12,7 @@ object EngineCatalog {
         EngineInfo("heisenberg", "Heisenberg", "delay with filtered, pitch-shifting feedback, plus distortion", true),
         EngineInfo("guglielmo", "Guglielmo", "noise and drone: resonant bank, micro-oscillator wall, chaos, feedback", true),
         EngineInfo("velazquez", "Velazquez", "image to sound: spectrogram, grain cloud, step sequencer, colour harmony", true),
+        EngineInfo("slicer", "Slicer", "cuts a track into slices and rearranges them: order, reverse, crossfade, gaps, silence", true),
+        EngineInfo("merge", "Merge", "merges two tracks slice by slice: ratio, pattern, shuffle, crossfade", true),
     )
 }

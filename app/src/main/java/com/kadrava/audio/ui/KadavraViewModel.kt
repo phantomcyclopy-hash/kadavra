@@ -47,6 +47,15 @@ import com.kadrava.audio.dsp.WagnerParams
 import com.kadrava.audio.dsp.WavFormat
 import com.kadrava.audio.diag.CrashLog
 import com.kadrava.audio.engine.EngineCatalog
+import com.kadrava.audio.session.ExportNames
+import com.kadrava.audio.session.ExportPlan
+import com.kadrava.audio.session.ExportScope
+import com.kadrava.audio.session.FrameRange
+import com.kadrava.audio.tools.ArrangementRenderer
+import com.kadrava.audio.tools.MergeParams
+import com.kadrava.audio.tools.MergeTool
+import com.kadrava.audio.tools.SliceTool
+import com.kadrava.audio.tools.SliceToolParams
 import com.kadrava.audio.velazquez.ImageGrid
 import com.kadrava.audio.velazquez.VelazquezEngine
 import com.kadrava.audio.velazquez.VelazquezParams
@@ -654,6 +663,30 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
 
     fun heis(f: (HeisenbergParams) -> HeisenbergParams) = _ui.update { it.copy(heis = f(it.heis), process = idleIfFinished(it.process)) }
     fun wag(f: (WagnerParams) -> WagnerParams) = _ui.update { it.copy(wag = f(it.wag), process = idleIfFinished(it.process)) }
+    fun slicer(f: (SliceToolParams) -> SliceToolParams) = _ui.update { it.copy(slicer = f(it.slicer), process = idleIfFinished(it.process)) }
+    fun merge(f: (MergeParams) -> MergeParams) = _ui.update { it.copy(merge = f(it.merge), process = idleIfFinished(it.process)) }
+
+    /** Tracks that can be B of a merge: any other track with audio. */
+    fun mergeCandidates(): List<TrackModel> {
+        val s = _ui.value.session
+        return s.tracks.filter { it.hasAudio && it.id != s.selectedTrack }
+    }
+
+    /** Moves B to the next candidate (the selected track is always A). */
+    fun cycleMergeB() {
+        val c = mergeCandidates()
+        if (c.isEmpty()) { setMessage("merge: put audio on another track to use it as B"); return }
+        val cur = _ui.value.mergeB
+        val i = c.indexOfFirst { it.id == cur }
+        _ui.update { it.copy(mergeB = c[(i + 1) % c.size].id, process = idleIfFinished(it.process)) }
+    }
+
+    fun toggleExportScope() {
+        val s = _ui.value
+        if (s.exportScope == ExportScope.WHOLE && ExportPlan.loopRange(s.session) == null) { setMessage("set a loop region first (Loop or Sel → Loop)"); return }
+        _ui.update { it.copy(exportScope = if (it.exportScope == ExportScope.WHOLE) ExportScope.LOOP else ExportScope.WHOLE) }
+    }
+
     fun vel(f: (VelazquezParams) -> VelazquezParams) = _ui.update { it.copy(vel = f(it.vel), process = idleIfFinished(it.process)) }
 
     fun gug(f: (GuglielmoParams) -> GuglielmoParams) = _ui.update { it.copy(gug = f(it.gug), process = idleIfFinished(it.process)) }
@@ -737,6 +770,54 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
             check = { free -> OfflinePlanner.plan(1, gp.outputFrames(), 2, GuglielmoEngine.SAMPLE_RATE, free) },
             produce = { sink, prog, canc -> GuglielmoEngine(gp).generate(sink, prog, canc) },
             preview = preview, engine = "guglielmo",
+        )
+    }
+
+    // ---------------------------------------------------------------- Slicer and Merge (tools)
+
+    /** Cuts the selected track into slices and rearranges them; the result is a new sound like any engine's. */
+    fun startSlicer(preview: Boolean = false) {
+        CrashLog.crumb("startSlicer preview=$preview")
+        val p = _ui.value.slicer
+        startOffline(
+            tag = "slicer" + if (preview) "_preview" else "", stage = "slicer",
+            // the output is at most the input plus the gaps (crossfades and dropped slices only shorten it)
+            check = { fr, ch, sr, free -> p.validate(); OfflinePlanner.plan(fr, fr + Math.round((p.slices - 1) * p.gapMs * 0.001 * sr), ch, sr, free) },
+            produce = { src, sink, prog, canc ->
+                val arr = SliceTool.arrange(src, p, canc)
+                ArrangementRenderer(listOf(src), arr, src.channels).render(sink, prog, canc)
+            },
+            useSlices = false, preview = preview, truncateInputSeconds = PREVIEW_IN_MOSE_S, engine = "slicer",
+        )
+    }
+
+    /**
+     * Merges the selected track (A) with track B slice by slice. B is read at A's sample rate; the result has A's rate and the
+     * larger channel count of the two. Neither track is changed; the result is applied like any other.
+     */
+    fun startMerge(preview: Boolean = false) {
+        CrashLog.crumb("startMerge preview=$preview")
+        val s = _ui.value
+        val a = selectedTrack()
+        val b = s.mergeB?.let { s.session.track(it) }
+        if (a == null || !a.hasAudio) { setMessage("merge: track A (the selected track) needs audio"); return }
+        if (b == null || !b.hasAudio || b.id == a.id) { setMessage("merge: choose track B (another track with audio)"); return }
+        val p = s.merge
+        val outCh = max(a.channels, b.channels)
+        val bFramesAtA = b.frames * a.sampleRate / b.sampleRate
+        val bFile = File(b.cacheFile!!)
+        startOffline(
+            tag = "merge_${a.id}_${b.id}" + if (preview) "_preview" else "", stage = "merge",
+            check = { fr, _, sr, free -> OfflinePlanner.plan(fr, MergeTool.arrange(fr, bFramesAtA, sr, p).outputFrames, outCh, sr, free) },
+            produce = { src, sink, prog, canc ->
+                RawPcmFileSource(bFile, b.sampleRate, b.channels).use { rawB ->
+                    val bAtRate: com.kadrava.audio.dsp.PcmSource = if (rawB.sampleRate != src.sampleRate) ResampledPcmSource(rawB, src.sampleRate) else rawB
+                    val bSrc = if (preview) TruncatedPcmSource(bAtRate, (PREVIEW_IN_MOSE_S * src.sampleRate).toLong()) else bAtRate
+                    val arr = MergeTool.arrange(src.frames, bSrc.frames, src.sampleRate, p)
+                    ArrangementRenderer(listOf(src, bSrc), arr, outCh).render(sink, prog, canc)
+                }
+            },
+            useSlices = false, outChannels = outCh, preview = preview, truncateInputSeconds = PREVIEW_IN_MOSE_S, engine = "merge",
         )
     }
 
@@ -1307,39 +1388,112 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         runExport("result", uri, "result") { dst, progress -> copyStream(FileInputStream(done.file), done.file.length(), dst, progress, 0f, 1f) }
     }
 
-    /** The selected track's audio as a 16-bit WAV at the track's own rate. */
-    fun exportTrackTo(uri: Uri) {
-        val t = selectedTrack()?.takeIf { it.hasAudio } ?: run { setMessage("the selected track has no audio"); return }
-        runExport("track ${t.id}", uri, "track ${t.id}") { dst, progress ->
+    private fun mixTrackOf(t: TrackModel, opened: MutableList<RawPcmFileSource>): MixTrack {
+        val src = RawPcmFileSource(File(t.cacheFile!!), t.sampleRate, t.channels).also { opened.add(it) }
+        return MixTrack(t.id, src, t.gain, t.pan, t.mute, t.solo, t.offsetFrames)
+    }
+
+    /** Bounces [range] of the timeline through the mixer into a temporary WAV, then copies it to [dst]. */
+    private suspend fun bounceTo(dst: OutputStream, state: MixerState, range: FrameRange, progress: (Float) -> Unit, from: Float, to: Float) {
+        val dir = File(exportDir, "bounce").also { it.deleteRecursively(); it.mkdirs() }
+        val tmp = File(dir, "bounce.wav")
+        try {
             val job = currentCoroutineContext()[Job]!!
-            com.kadrava.audio.session.TrackExport.writeWav(File(t.cacheFile!!), t.sampleRate, t.channels, t.frames, dst, progress) { !job.isActive }
+            val mid = from + (to - from) * 0.7f
+            OfflineRenderer.render(2, sessionRate, tmp, dir, { p -> progress(from + (mid - from) * p) }, { !job.isActive }) { sink, prog ->
+                MixBounce.render(state, sessionRate, range.length, sink, prog, { !job.isActive }, startFrame = range.start)
+            }
+            copyStream(FileInputStream(tmp), tmp.length(), dst, progress, mid, to)
+        } finally {
+            dir.deleteRecursively()
         }
     }
 
-    /** The whole session mixed down through the mixer (gains, pans, mutes, solos, offsets, master and limiter). */
-    fun exportMixTo(uri: Uri) {
-        val session = _ui.value.session
-        val total = session.durationFrames
-        if (total <= 0L) { setMessage("nothing to export"); return }
-        runExport("mix", uri, "mix") { dst, progress ->
-            val dir = exportDir
-            dir.deleteRecursively(); dir.mkdirs()
-            val tmp = File(dir, "mix.wav")
+    /**
+     * The selected track as it sounds in the mix (its gain and pan; not the other tracks, mute, solo or master), stereo at the
+     * session rate, over its whole span or the part inside the loop region (EXPORT range).
+     */
+    fun exportTrackTo(uri: Uri) {
+        val s = _ui.value
+        val t = selectedTrack()?.takeIf { it.hasAudio } ?: run { setMessage("the selected track has no audio"); return }
+        val range = ExportPlan.trackRange(s.session, t, s.exportScope) ?: run { setMessage("track ${t.id} has no audio inside the loop region"); return }
+        runExport("track ${t.id}", uri, "track ${t.id}") { dst, progress ->
             val opened = ArrayList<RawPcmFileSource>()
             try {
-                val tracks = session.tracks.filter { it.hasAudio }.map { t ->
-                    val src = RawPcmFileSource(File(t.cacheFile!!), t.sampleRate, t.channels).also { opened.add(it) }
-                    MixTrack(t.id, src, t.gain, t.pan, t.mute, t.solo, t.offsetFrames)
-                }
-                val state = MixerState(tracks, session.masterGain, false, 0, 0)
-                val job = currentCoroutineContext()[Job]!!
-                OfflineRenderer.render(2, sessionRate, tmp, dir, { p -> progress(p * 0.7f) }, { !job.isActive }) { sink, prog ->
-                    MixBounce.render(state, sessionRate, total, sink, prog) { !job.isActive }
-                }
-                copyStream(FileInputStream(tmp), tmp.length(), dst, progress, 0.7f, 1f)
+                bounceTo(dst, ExportPlan.soloState(mixTrackOf(t, opened)), range, progress, 0f, 1f)
             } finally {
                 opened.forEach { try { it.close() } catch (_: Exception) {} }
-                dir.deleteRecursively()
+            }
+        }
+    }
+
+    /** The mix through the mixer (gains, pans, mutes, solos, offsets, master, limiter), whole or only the loop region. */
+    fun exportMixTo(uri: Uri) {
+        val s = _ui.value
+        val range = ExportPlan.mixRange(s.session, s.exportScope) ?: run { setMessage(if (s.exportScope == ExportScope.LOOP) "the loop region is empty" else "nothing to export"); return }
+        runExport("mix", uri, "mix") { dst, progress ->
+            val opened = ArrayList<RawPcmFileSource>()
+            try {
+                val tracks = s.session.tracks.filter { it.hasAudio }.map { mixTrackOf(it, opened) }
+                bounceTo(dst, MixerState(tracks, s.session.masterGain, false, 0, 0), range, progress, 0f, 1f)
+            } finally {
+                opened.forEach { try { it.close() } catch (_: Exception) {} }
+            }
+        }
+    }
+
+    /**
+     * Every track with audio, each as it sounds in the mix, into a folder the user picked (one WAV per track, named
+     * "01 Name.wav"). A file that fails is reported and the others continue.
+     */
+    fun exportAllTo(treeUri: Uri) {
+        val s = _ui.value
+        if (s.export is ExportState.Running) return
+        val jobs = s.session.tracks.filter { it.hasAudio }.mapNotNull { t -> ExportPlan.trackRange(s.session, t, s.exportScope)?.let { t to it } }
+        if (jobs.isEmpty()) { setMessage(if (s.exportScope == ExportScope.LOOP) "no track has audio inside the loop region" else "no track has audio"); return }
+        val names = ExportNames.forTracks(jobs.map { it.first })
+        CrashLog.crumb("exportAll ${jobs.size}")
+        _ui.update { it.copy(export = ExportState.Running("all tracks", 0f), message = null) }
+        exportJob = launchSafe {
+            val cr = getApplication<Application>().contentResolver
+            var ok = 0
+            val failed = ArrayList<String>()
+            try {
+                withContext(Dispatchers.IO) {
+                    val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
+                    jobs.forEachIndexed { i, (t, range) ->
+                        currentCoroutineContext().ensureActive()
+                        val from = i.toFloat() / jobs.size
+                        val to = (i + 1).toFloat() / jobs.size
+                        var doc: Uri? = null
+                        try {
+                            doc = DocumentsContract.createDocument(cr, parent, "audio/x-wav", names[i]) ?: throw IOException("cannot create ${names[i]}")
+                            val os = cr.openOutputStream(doc, "w") ?: throw IOException("cannot open ${names[i]}")
+                            val opened = ArrayList<RawPcmFileSource>()
+                            try {
+                                os.buffered(1 shl 16).use { dst ->
+                                    bounceTo(dst, ExportPlan.soloState(mixTrackOf(t, opened)), range, { p ->
+                                        _ui.update { st -> if (st.export is ExportState.Running) st.copy(export = ExportState.Running("track ${t.id} (${i + 1}/${jobs.size})", p)) else st }
+                                    }, from, to)
+                                }
+                            } finally {
+                                opened.forEach { try { it.close() } catch (_: Exception) {} }
+                            }
+                            ok++
+                        } catch (e: CancellationException) {
+                            doc?.let { discardPartial(it) }
+                            throw e
+                        } catch (e: Exception) {
+                            doc?.let { discardPartial(it) }
+                            failed.add("${names[i]}: ${e.message ?: e.javaClass.simpleName}")
+                        }
+                    }
+                }
+                val msg = "exported $ok of ${jobs.size} tracks" + if (failed.isEmpty()) "" else " — failed: ${failed.joinToString("; ")}"
+                _ui.update { it.copy(export = ExportState.Idle, message = msg) }
+            } catch (e: CancellationException) {
+                _ui.update { it.copy(export = ExportState.Idle, message = "export cancelled after $ok of ${jobs.size} tracks") }
+                throw e
             }
         }
     }

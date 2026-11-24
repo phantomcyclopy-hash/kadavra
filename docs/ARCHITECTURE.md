@@ -62,6 +62,11 @@
   decoding in the ViewModel (`importImage`, `decodeImage`, read-only); `velazquezSpec` and `EngineSpec.header` in the UI.
   Velazquez is a generator like Guglielmo: `startGenerative` -> `ProcessState.Done` -> Listen / Apply / New track / export.
 
+## Delivered in v0.16.0 (Stage D completed)
+- `tools/Arrangement` (+ `ArrangementRenderer`), `tools/SliceTool`, `tools/MergeTool`: pure, tested; Slicer and Merge run through
+  `startOffline` like the engines. `session/ExportPlan` + `ExportNames`: export ranges, track-as-mixed state, file names.
+- See `docs/RELEASE_1.0.0.md` for what 1.0.0 still needs.
+
 ## Stages still to do (each must build green and keep every test before the next starts)
 - **B — Workstation UI (written, see above; Stage-B items not yet done: engine panels as separate windows):** replace the terminal screen: header with the unchanged logo/title, track navigation, timeline
   with waveforms (peak pyramid built from the PCM cache, seconds on the x axis, amplitude on the y axis, zoom, selection,

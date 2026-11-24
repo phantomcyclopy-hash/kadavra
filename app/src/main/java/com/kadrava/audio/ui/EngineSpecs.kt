@@ -41,6 +41,11 @@ import com.kadrava.audio.dsp.SafoParams
 import com.kadrava.audio.dsp.SliceParams
 import com.kadrava.audio.dsp.WagnerParams
 import com.kadrava.audio.util.formatPrecise
+import com.kadrava.audio.tools.MergePattern
+import com.kadrava.audio.tools.MergeShuffle
+import com.kadrava.audio.tools.SliceOrder
+import com.kadrava.audio.tools.SliceToolParams
+import com.kadrava.audio.tools.MergeParams
 import com.kadrava.audio.velazquez.Scan
 import com.kadrava.audio.velazquez.StepScale
 import com.kadrava.audio.velazquez.VelazquezEngine
@@ -568,5 +573,89 @@ fun velazquezSpec(ui: UiState, vm: KadavraViewModel, preview: ImageBitmap?, onPi
         onProcess = { vm.startVelazquez() },
         onPreview = { vm.startVelazquez(preview = true) },
         header = { VelazquezHeader(ui, preview, onPick) },
+    )
+}
+
+// ------------------------------------------------------------------------------------------------------------ Slicer and Merge
+
+private fun msCell(label: String, v: Double, hi: Double, set: (Double) -> Unit) =
+    SliderCell(label, "%.0f ms".format(v), linFrac(v, 0.0, hi), { f -> set(round(linVal(f, 0.0, hi))) }, { t -> set(t.coerceIn(0.0, hi)) })
+
+private fun shareCell(label: String, v: Double, set: (Double) -> Unit) =
+    SliderCell(label, "%.0f%%".format(v * 100), v.toFloat(), { f -> set(r2(f.toDouble())) }, { t -> set((t / 100.0).coerceIn(0.0, 1.0)) })
+
+/** The slicer as a tool on the selected track (it never changes the track; the result is applied like any other). */
+@Composable
+fun slicerSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.session.TrackModel?): EngineSpec {
+    val p = ui.slicer
+    val b = busy(ui)
+    fun upd(f: (SliceToolParams) -> SliceToolParams) = vm.slicer(f)
+    val cut = listOf<Cell>(
+        SliderCell("SLICES", "${p.slices}", logFrac(p.slices.toDouble(), 2.0, 512.0),
+            { f -> upd { it.copy(slices = logVal(f, 2.0, 512.0).roundToInt().coerceIn(2, 512)) } }, { v -> upd { it.copy(slices = v.roundToInt().coerceIn(2, 512)) } }),
+        shareCell("SIZE VAR", p.sizeVariation) { v -> upd { it.copy(sizeVariation = v) } },
+        ButtonCell("ORDER", p.order.label, !b) { upd { it.copy(order = SliceOrder.values()[(it.order.ordinal + 1) % SliceOrder.values().size]) } },
+        shareCell("REVERSE", p.reverseChance) { v -> upd { it.copy(reverseChance = v) } },
+        NumberCell("SEED", "${p.seed}", { v -> upd { it.copy(seed = max(0L, v.toLong())) } },
+            { upd { it.copy(seed = max(0L, it.seed - 1)) } }, { upd { it.copy(seed = it.seed + 1) } }, !b),
+    )
+    val joins = listOf<Cell>(
+        msCell("XFADE", p.crossfadeMs, 200.0) { v -> upd { it.copy(crossfadeMs = v) } },
+        msCell("GAP", p.gapMs, 2000.0) { v -> upd { it.copy(gapMs = v) } },
+        ButtonCell("SILENT", if (p.dropSilent) "DROP" else "KEEP", !b) { upd { it.copy(dropSilent = !it.dropSilent) } },
+        SliderCell("THRESH", "%.0f dB".format(p.silenceDb), linFrac(p.silenceDb, -80.0, -10.0),
+            { f -> upd { it.copy(silenceDb = round(linVal(f, -80.0, -10.0))) } }, { v -> upd { it.copy(silenceDb = v.coerceIn(-80.0, -10.0)) } }),
+    )
+    val valid = runCatching { p.validate() }
+    val hasAudio = track?.hasAudio == true
+    return EngineSpec(
+        pages = listOf(ModulePage("CUT", listOf(cut)), ModulePage("JOINS", listOf(joins))),
+        canProcess = hasAudio && valid.isSuccess,
+        problem = if (!hasAudio) "slicer: the selected track needs audio" else valid.exceptionOrNull()?.message,
+        onProcess = { vm.startSlicer() },
+        onPreview = { vm.startSlicer(preview = true) },
+    )
+}
+
+/** Merging the selected track (A) with another track (B), slice by slice. */
+@Composable
+fun mergeSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.session.TrackModel?): EngineSpec {
+    val p = ui.merge
+    val b = busy(ui)
+    fun upd(f: (MergeParams) -> MergeParams) = vm.merge(f)
+    val bTrack = ui.mergeB?.let { ui.session.track(it) }?.takeIf { it.hasAudio && it.id != ui.session.selectedTrack }
+    fun slicesCell(label: String, v: Int, set: (Int) -> Unit) = SliderCell(label, "$v", logFrac(v.toDouble(), 2.0, 256.0),
+        { f -> set(logVal(f, 2.0, 256.0).roundToInt().coerceIn(2, 256)) }, { t -> set(t.roundToInt().coerceIn(2, 256)) })
+    val sources = listOf<Cell>(
+        ButtonCell("A", track?.takeIf { it.hasAudio }?.let { "${it.id} ${it.name}" } ?: "—", false) {},
+        ButtonCell("B", bTrack?.let { "${it.id} ${it.name}" } ?: "CHOOSE", !b) { vm.cycleMergeB() },
+        shareCell("B SHARE", p.ratio) { v -> upd { it.copy(ratio = v) } },
+        slicesCell("SLICES A", p.slicesA) { v -> upd { it.copy(slicesA = v) } },
+        slicesCell("SLICES B", p.slicesB) { v -> upd { it.copy(slicesB = v) } },
+        SliderCell("PIECES", "${p.pieces}", logFrac(p.pieces.toDouble(), 2.0, 1024.0),
+            { f -> upd { it.copy(pieces = logVal(f, 2.0, 1024.0).roundToInt().coerceIn(2, 1024)) } }, { v -> upd { it.copy(pieces = v.roundToInt().coerceIn(2, 1024)) } }),
+    )
+    val order = listOf<Cell>(
+        ButtonCell("PATTERN", p.pattern.label, !b) { upd { it.copy(pattern = MergePattern.values()[(it.pattern.ordinal + 1) % MergePattern.values().size]) } },
+        ButtonCell("SHUFFLE", p.shuffle.label, !b) { upd { it.copy(shuffle = MergeShuffle.values()[(it.shuffle.ordinal + 1) % MergeShuffle.values().size]) } },
+        shareCell("REVERSE", p.reverseChance) { v -> upd { it.copy(reverseChance = v) } },
+        shareCell("SIZE VAR", p.sizeVariation) { v -> upd { it.copy(sizeVariation = v) } },
+        msCell("XFADE", p.crossfadeMs, 200.0) { v -> upd { it.copy(crossfadeMs = v) } },
+        msCell("GAP", p.gapMs, 2000.0) { v -> upd { it.copy(gapMs = v) } },
+        NumberCell("SEED", "${p.seed}", { v -> upd { it.copy(seed = max(0L, v.toLong())) } },
+            { upd { it.copy(seed = max(0L, it.seed - 1)) } }, { upd { it.copy(seed = it.seed + 1) } }, !b),
+    )
+    val valid = runCatching { p.validate() }
+    val hasA = track?.hasAudio == true
+    return EngineSpec(
+        pages = listOf(ModulePage("SOURCES", listOf(sources)), ModulePage("ORDER", listOf(order))),
+        canProcess = hasA && bTrack != null && valid.isSuccess,
+        problem = when {
+            !hasA -> "merge: the selected track (A) needs audio"
+            bTrack == null -> "merge: choose B (another track with audio)"
+            else -> valid.exceptionOrNull()?.message
+        },
+        onProcess = { vm.startMerge() },
+        onPreview = { vm.startMerge(preview = true) },
     )
 }

@@ -41,6 +41,9 @@ data class EngineCaps(
             EngineCaps("heisenberg", true, false, true, false, false, false, false, true, true),
             EngineCaps("guglielmo", false, true, true, false, false, false, true, false, true),
             EngineCaps("velazquez", false, true, true, false, false, false, true, false, true),
+            // tools: the slicer reworks the selected track; the merge builds a new sound from two tracks
+            EngineCaps("slicer", true, false, true, false, false, false, false, true, true),
+            EngineCaps("merge", true, false, true, false, false, false, true, false, true),
         )
 
         fun find(id: String): EngineCaps? = all.firstOrNull { it.id == id }

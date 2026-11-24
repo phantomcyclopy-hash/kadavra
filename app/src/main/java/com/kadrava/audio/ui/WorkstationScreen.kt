@@ -92,6 +92,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     // Velazquez reads a picture: the document picker grants read access only, so the original cannot be changed
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importImage(uri) }
     val velPreview by vm.velPreview.collectAsState()
+    // "Export all": the user picks a folder; one WAV per track is created in it
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) vm.exportAllTo(uri) }
     var exportKind by remember { mutableStateOf("result") }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-wav")) { uri ->
         if (uri != null) when (exportKind) { "track" -> vm.exportTrackTo(uri); "mix" -> vm.exportMixTo(uri); else -> vm.exportResultTo(uri) }
@@ -131,6 +133,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         "wagner" -> wagnerSpec(ui, wf, vm)
         "guglielmo" -> guglielmoSpec(ui, vm)
         "velazquez" -> velazquezSpec(ui, vm, velPreview) { imagePicker.launch(arrayOf("image/*")) }
+        "slicer" -> slicerSpec(ui, vm, track)
+        "merge" -> mergeSpec(ui, vm, track)
         else -> EngineSpec(emptyList(), false, null, {}, {})
     }
     val done = ui.process as? ProcessState.Done
@@ -159,6 +163,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 trackName = track?.name ?: "track", resultName = done?.suggestedName ?: "result.wav",
                 onMic = { if (ui.rec is RecState.On) vm.stopRecording() else withMic("rec") { vm.startRecording() } },
                 onMon = { if (ui.monitor) vm.setMonitor(false) else withMic("mon") { vm.setMonitor(true) } },
+                onScope = vm::toggleExportScope, onExportAll = { folderPicker.launch(null) },
             )
 
             AeroPanel(Modifier.weight(1.05f).fillMaxWidth()) {
@@ -224,7 +229,7 @@ private fun TrackBar(
     session: SessionModel, ui: UiState, hasResult: Boolean,
     onSelect: (Int) -> Unit, onAdd: () -> Unit, onImport: () -> Unit, onEject: () -> Unit, onRemove: () -> Unit,
     onExport: (String, String) -> Unit, trackName: String, resultName: String,
-    onMic: () -> Unit, onMon: () -> Unit,
+    onMic: () -> Unit, onMon: () -> Unit, onScope: () -> Unit, onExportAll: () -> Unit,
 ) {
     val busy = ui.process is ProcessState.Running || ui.export is ExportState.Running || ui.load is LoadState.Loading
     val sel = session.track(session.selectedTrack ?: -1)
@@ -254,6 +259,10 @@ private fun TrackBar(
             AeroButton("Eject the selected track's audio", onEject, enabled = sel?.hasAudio == true || ui.process is ProcessState.Done, minHeight = 32.dp) { AeroText("Eject", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Remove the selected track", onRemove, enabled = !busy, minHeight = 32.dp) { AeroText("Remove", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Export the selected track as WAV", { onExport("track", "${trackName}.wav") }, enabled = sel?.hasAudio == true && !busy, minHeight = 32.dp) { AeroText("Export track", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("What the exports cover: everything, or only the loop region", onScope, active = ui.exportScope == com.kadrava.audio.session.ExportScope.LOOP, minHeight = 32.dp) {
+                AeroText(if (ui.exportScope == com.kadrava.audio.session.ExportScope.LOOP) "Range: loop" else "Range: all", size = 11.sp, weight = FontWeight.SemiBold)
+            }
+            AeroButton("Export every track as WAV into a folder", onExportAll, enabled = session.tracks.any { it.hasAudio } && !busy, minHeight = 32.dp) { AeroText("Export all", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Export the whole mix as WAV", { onExport("mix", "mix.wav") }, enabled = session.durationFrames > 0 && !busy, minHeight = 32.dp) { AeroText("Export mix", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Export the finished result as WAV", { onExport("result", resultName) }, enabled = hasResult && !busy, minHeight = 32.dp) { AeroText("Export result", size = 11.sp, weight = FontWeight.SemiBold) }
         }

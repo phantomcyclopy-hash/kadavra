@@ -1,0 +1,66 @@
+package com.kadrava.audio.session
+
+import kotlin.math.max
+import kotlin.math.min
+
+/** Frames [start, end) on the session timeline. */
+data class FrameRange(val start: Long, val end: Long) {
+    init { require(start >= 0 && end >= start) { "invalid range $start..$end" } }
+    val length: Long get() = end - start
+}
+
+/** What an export covers: the whole thing, or only the loop region of the session. */
+enum class ExportScope { WHOLE, LOOP }
+
+/**
+ * Decides what each export writes, in session frames, so that all of them follow the same rules (pure, tested):
+ * - the mix covers the whole session, or the loop region;
+ * - a track is exported as it sounds in the mix (its gain and pan, without the other tracks and without the master gain), over
+ *   its own span on the timeline, or over the part of it inside the loop region;
+ * - nothing to export gives null.
+ */
+object ExportPlan {
+    fun loopRange(session: SessionModel): FrameRange? =
+        if (session.loopEnd > session.loopStart) FrameRange(session.loopStart, session.loopEnd) else null
+
+    fun mixRange(session: SessionModel, scope: ExportScope): FrameRange? {
+        val whole = session.durationFrames
+        if (whole <= 0L) return null
+        if (scope == ExportScope.WHOLE) return FrameRange(0, whole)
+        val loop = loopRange(session) ?: return null
+        val end = min(loop.end, whole)
+        return if (end > loop.start) FrameRange(loop.start, end) else null
+    }
+
+    /** The track's span on the timeline, in session frames. */
+    fun trackSpan(t: TrackModel, sessionRate: Int): FrameRange? {
+        if (!t.hasAudio) return null
+        return FrameRange(t.offsetFrames, t.offsetFrames + Math.ceil(t.frames.toDouble() * sessionRate / t.sampleRate).toLong())
+    }
+
+    fun trackRange(session: SessionModel, t: TrackModel, scope: ExportScope): FrameRange? {
+        val span = trackSpan(t, session.sampleRate) ?: return null
+        if (scope == ExportScope.WHOLE) return span
+        val loop = loopRange(session) ?: return null
+        val a = max(span.start, loop.start)
+        val b = min(span.end, loop.end)
+        return if (b > a) FrameRange(a, b) else null
+    }
+
+    /** The mixer state that plays one track alone as it sounds in the mix (gain and pan kept, mute/solo and master ignored). */
+    fun soloState(track: MixTrack): MixerState =
+        MixerState(listOf(MixTrack(track.id, track.source, track.gain, track.pan, mute = false, solo = false, offsetFrames = track.offsetFrames)), masterGain = 1f)
+}
+
+/** Safe, distinct file names for exports. */
+object ExportNames {
+    private val BAD = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]")
+
+    fun sanitize(name: String, fallback: String = "track"): String {
+        val s = BAD.replace(name, "_").trim().trim('.').take(60).trim()
+        return if (s.isEmpty()) fallback else s
+    }
+
+    /** "01 Name.wav", "02 Other.wav" ...: the track number keeps the names distinct and sorted. */
+    fun forTracks(tracks: List<TrackModel>): List<String> = tracks.map { "%02d %s.wav".format(it.id, sanitize(it.name, "track ${it.id}")) }
+}
