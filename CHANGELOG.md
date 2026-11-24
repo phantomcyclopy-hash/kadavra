@@ -1,4 +1,27 @@
 # Changelog
+## 0.15.0 — Stage E, first part: Velazquez (image to sound)
+- **Velazquez implemented** (`velazquez/`): `ImageGrid` (bounded RGB picture, Rec. 709 lightness, HSV, alpha over black, four
+  scan orientations, box resampling), `VelazquezParams` (validated) and `VelazquezEngine` with four modes: SPECTRAL (rows =
+  sines, lightness = amplitude, hue x saturation = pan), GRAIN (grain cloud: lightness and Sobel contrast = grain rate,
+  saturation = grain length), STEP (step sequencer over a scale: lightness above gate = note and velocity, saturation = decay,
+  hue = harmonics, swing, humanise), HARMONY (a travelling window's colours as a chord: hue = note, weighted area = loudness,
+  lightness = octave, detuned pairs with glide). Deterministic by seed, 44.1 kHz stereo, tanh-limited, fades, progress, cancel.
+- **App integration:** `Image` in the engine panel (document picker, read-only; decoded through a stream to at most 1024 px,
+  never written), a picture preview with its size, mode and scan; pages IMAGE / mode / PITCH / SOUND; Preview (8 s) and Process
+  through the existing generator path, so the result uses Listen, Apply, New track and the exports like Guglielmo's. The engine
+  catalog and `EngineCaps` mark it implemented (generator, offline, track source).
+- **Bug found by its own tests and fixed before release:** in HARMONY each note's two oscillators started at independent random
+  phases; with no detune they could cancel (amplitude 0.03 for one note with seed 1), so a colour's loudness depended on the
+  seed. They now start in phase. Two test expectations of mine were wrong and were corrected, not loosened: SPECTRAL loudness is
+  absolute and only scaled down (tested against a white reference row), and HARMONY notes are panned by hue (measured on both
+  channels).
+- `EngineSpec.header` (optional content above an engine's pages); the status bar now shows a generator's problem (such as "pick
+  an image") even when the selected track is empty.
+- Docs: `docs/VELAZQUEZ.md` (every visual-to-sound mapping, tests, limits, measured cost).
+- Tests added: `VelazquezTest` (26), `VelazquezResultFlowTest` (2); total 281.
+- Verified here: the Android-free sources compiled with Kotlin 2.0.21 and 277 JUnit tests run and passed (all but `CrashLogTest`,
+  which needs Android). Not verified: the Android build, the screens, image decoding on the device.
+
 ## 0.14.0 — Stage D (play-after-recording fix, internal recording, import-area microphone)
 - **Fix: Play did nothing after a recording until MON was toggled** (and, in general, replaying after a playback that had ended). Cause: the transport decided on the rendered mixer position, which is stale while a seek is pending. New `Mixer.currentPosition()` (counts a pending seek) and `TransportRules.startFrame/reachedEnd`, used by `play()`, `pausePlayback()` and the ticker; `Mixer.soundingPosition()` follows a pending seek. Details in `docs/AUDIT_0.13.0_TO_0.14.0.md`.
 - **Internal recording (new):** the red circle in the transport records what Kadavra itself plays (the final master bus: tracks, Safo live, gains, pans, mutes, solos, master and every change made meanwhile) into a new track, with no microphone and no permission. `Mixer.tap` (`MasterTap`) hands the final block to `InternalRecorder`, which copies it into a lock-free `FloatRing`; a separate thread converts it to 16-bit PCM and writes the file, so the audio thread does no I/O. The track that receives it is reserved when recording starts; stopping first waits for the render that may hold the tap, then writes everything left in the ring, so no final buffer is lost. The audio engine keeps running while it records (silences are recorded). The microphone monitor is mixed after the tap (`Mixer.monitors`), so the microphone is never in the recording. The key shows the recorder's real state (idle disc, lit key with a breathing halo while recording, dimmed while saving); a health rule stops the recording, keeping what was captured, if the writer fails, the tap is removed or the engine stops. Structural edits (import, eject, remove, apply result, microphone recording) are refused meanwhile. New `SourceKind.INTERNAL`.

@@ -57,6 +57,11 @@
 - `record/FloatRing`, `record/InternalRecorder`, `record/ShortRingWriter`, `record/InternalRecHealth`; `session/TrackExport`.
 - Master bus order: tracks + live voices -> master gain -> limiter -> **tap (internal recording)** -> input monitors -> final limiter -> meters.
 
+## Delivered in Stage E, first part (v0.15.0)
+- `velazquez/ImageGrid`, `velazquez/VelazquezParams`, `velazquez/VelazquezEngine` (pure Kotlin, tested); image import and
+  decoding in the ViewModel (`importImage`, `decodeImage`, read-only); `velazquezSpec` and `EngineSpec.header` in the UI.
+  Velazquez is a generator like Guglielmo: `startGenerative` -> `ProcessState.Done` -> Listen / Apply / New track / export.
+
 ## Stages still to do (each must build green and keep every test before the next starts)
 - **B — Workstation UI (written, see above; Stage-B items not yet done: engine panels as separate windows):** replace the terminal screen: header with the unchanged logo/title, track navigation, timeline
   with waveforms (peak pyramid built from the PCM cache, seconds on the x axis, amplitude on the y axis, zoom, selection,
@@ -68,7 +73,7 @@
   permission, ring buffer, monitoring, over/underrun protection).
 - **D — Editing:** standalone slicer/shuffler on any track or result, two-source slice merge, per-track and master
   export (WAV only: Android has no MP3 encoder), export ranges.
-- **E — Remaining engines and release:** Velazquez (documented image-to-sound mappings), performance work, docs, 1.0.0.
+- **E — Remaining engines and release:** Velazquez done in 0.15.0 (see `docs/VELAZQUEZ.md`); still to do: performance work on the device, docs review, 1.0.0 after Stage D is finished and a device run.
 
 ## Engine contract
 Each engine declares an `EngineCaps` row. Engines that generate need no input and open their parameters on an empty

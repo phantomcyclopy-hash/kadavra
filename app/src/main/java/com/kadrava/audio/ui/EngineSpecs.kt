@@ -1,6 +1,24 @@
 package com.kadrava.audio.ui
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.kadrava.audio.audio.WaveformData
@@ -23,6 +41,11 @@ import com.kadrava.audio.dsp.SafoParams
 import com.kadrava.audio.dsp.SliceParams
 import com.kadrava.audio.dsp.WagnerParams
 import com.kadrava.audio.util.formatPrecise
+import com.kadrava.audio.velazquez.Scan
+import com.kadrava.audio.velazquez.StepScale
+import com.kadrava.audio.velazquez.VelazquezEngine
+import com.kadrava.audio.velazquez.VelazquezMode
+import com.kadrava.audio.velazquez.VelazquezParams
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -420,5 +443,130 @@ fun guglielmoSpec(ui: UiState, vm: KadavraViewModel): EngineSpec {
         problem = estimate.exceptionOrNull()?.message,
         onProcess = { vm.startGuglielmo() },
         onPreview = { vm.startGuglielmo(preview = true) },
+    )
+}
+
+// ------------------------------------------------------------------------------------------------------------ Velazquez
+
+private fun <T> nextOf(values: Array<T>, cur: T): T = values[(values.indexOf(cur) + 1) % values.size]
+
+/** The picture Velazquez reads, with its size and the reading direction, and the key that picks another one. */
+@Composable
+private fun VelazquezHeader(ui: UiState, preview: ImageBitmap?, onPick: () -> Unit) {
+    val info = ui.velImage
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(
+            Modifier.size(width = 96.dp, height = 64.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x14FFFFFF)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (preview != null) Image(preview, "The picture Velazquez reads", Modifier.size(width = 96.dp, height = 64.dp), contentScale = ContentScale.Fit)
+            else AeroText(if (ui.velLoading) "reading…" else "no image", size = 10.sp, color = Aero.TextDim)
+        }
+        Column(Modifier.weight(1f)) {
+            AeroText(info?.name ?: "Pick a picture to turn into sound", size = 11.sp, weight = FontWeight.SemiBold)
+            if (info != null) {
+                AeroText("${info.originalWidth}×${info.originalHeight} · read at ${info.width}×${info.height}", size = 10.sp, color = Aero.TextDim)
+                AeroText("${ui.vel.mode.label} · scan ${ui.vel.scan.label}", size = 10.sp, color = Aero.TextDim)
+            }
+        }
+        AeroButton("Pick an image", onPick, enabled = !ui.velLoading, minHeight = 34.dp) {
+            AeroText(if (info == null) "Image" else "Change", size = 11.sp, weight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** Velazquez: turns a picture into sound in four modes (see docs/VELAZQUEZ.md for every mapping). */
+@Composable
+fun velazquezSpec(ui: UiState, vm: KadavraViewModel, preview: ImageBitmap?, onPick: () -> Unit): EngineSpec {
+    val free = LocalContext.current.cacheDir.usableSpace
+    val vp = ui.vel
+    val estimate = remember(vp, free) {
+        runCatching {
+            vp.validate()
+            OfflinePlanner.plan(1, vp.outputFrames(), 2, VelazquezEngine.SAMPLE_RATE, free)
+        }
+    }
+    val b = busy(ui)
+    fun upd(f: (VelazquezParams) -> VelazquezParams) = vm.vel(f)
+    fun unit(label: String, v: Double, f: (VelazquezParams, Double) -> VelazquezParams) =
+        SliderCell(label, "%.2f".format(v), v.toFloat(), { x -> upd { f(it, r2(x.toDouble())) } }, { t -> upd { f(it, t.coerceIn(0.0, 1.0)) } })
+    fun hz(label: String, v: Double, lo: Double, hi: Double, f: (VelazquezParams, Double) -> VelazquezParams) =
+        SliderCell(label, "%.0f Hz".format(v), logFrac(v, lo, hi), { x -> upd { f(it, round(logVal(x, lo, hi))) } }, { t -> upd { f(it, t.coerceIn(lo, hi)) } })
+    fun int(label: String, v: Int, lo: Int, hi: Int, f: (VelazquezParams, Int) -> VelazquezParams) =
+        SliderCell(label, "$v", linFrac(v.toDouble(), lo.toDouble(), hi.toDouble()),
+            { x -> upd { f(it, linVal(x, lo.toDouble(), hi.toDouble()).roundToInt().coerceIn(lo, hi)) } },
+            { t -> upd { f(it, t.roundToInt().coerceIn(lo, hi)) } })
+
+    val image = listOf<Cell>(
+        ButtonCell("MODE", vp.mode.label, !b) { upd { it.copy(mode = nextOf(VelazquezMode.values(), it.mode)) } },
+        ButtonCell("SCAN", vp.scan.label, !b) { upd { it.copy(scan = nextOf(Scan.values(), it.scan)) } },
+        SliderCell("LENGTH", "%.0f s".format(vp.durationSeconds), logFrac(vp.durationSeconds, 1.0, 300.0),
+            { f -> upd { it.copy(durationSeconds = round(logVal(f, 1.0, 300.0)).coerceIn(1.0, 300.0)) } },
+            { v -> upd { it.copy(durationSeconds = v.coerceIn(1.0, 300.0)) } }),
+        ButtonCell("INVERT", if (vp.invert) "ON" else "OFF", !b) { upd { it.copy(invert = !it.invert) } },
+        SliderCell("GAMMA", "%.2f".format(vp.gamma), logFrac(vp.gamma, 0.25, 4.0),
+            { f -> upd { it.copy(gamma = r2(logVal(f, 0.25, 4.0)).coerceIn(0.25, 4.0)) } },
+            { v -> upd { it.copy(gamma = v.coerceIn(0.25, 4.0)) } }),
+        NumberCell("SEED", "${vp.seed}", { v -> upd { it.copy(seed = max(0L, v.toLong())) } },
+            { upd { it.copy(seed = max(0L, it.seed - 1)) } }, { upd { it.copy(seed = it.seed + 1) } }, !b),
+    )
+    val pitch = listOf<Cell>(
+        hz("LOW", vp.fMinHz, 20.0, 2000.0) { p, v -> p.copy(fMinHz = v) },
+        hz("HIGH", vp.fMaxHz, 100.0, 16000.0) { p, v -> p.copy(fMaxHz = v) },
+        int("ROWS", vp.rows, 4, 128) { p, v -> p.copy(rows = v) },
+        ButtonCell("AXIS", if (vp.logFreq) "LOG" else "LIN", !b) { upd { it.copy(logFreq = !it.logFreq) } },
+        hz("ROOT", vp.rootHz, 20.0, 2000.0) { p, v -> p.copy(rootHz = v) },
+        int("OCTAVES", vp.octaves, 1, 6) { p, v -> p.copy(octaves = v) },
+    )
+    val sound = listOf<Cell>(
+        unit("WIDTH", vp.width) { p, v -> p.copy(width = v) },
+        unit("TIMBRE", vp.timbre) { p, v -> p.copy(timbre = v) },
+        SliderCell("LEVEL", "%+.1f dB".format(vp.levelDb), linFrac(vp.levelDb, -36.0, 6.0),
+            { f -> upd { it.copy(levelDb = r1(linVal(f, -36.0, 6.0))) } }, { v -> upd { it.copy(levelDb = v.coerceIn(-36.0, 6.0)) } }),
+        SliderCell("FADE", "%.1f s".format(vp.fadeSeconds), linFrac(vp.fadeSeconds, 0.0, 10.0),
+            { f -> upd { it.copy(fadeSeconds = r1(linVal(f, 0.0, 10.0))) } }, { v -> upd { it.copy(fadeSeconds = v.coerceIn(0.0, 10.0)) } }),
+    )
+    val modePage: ModulePage? = when (vp.mode) {
+        VelazquezMode.SPECTRAL -> null
+        VelazquezMode.GRAIN -> ModulePage("GRAIN", listOf(listOf(
+            SliderCell("GRAIN", "%.0f ms".format(vp.grainMs), logFrac(vp.grainMs, 5.0, 500.0),
+                { f -> upd { it.copy(grainMs = round(logVal(f, 5.0, 500.0)).coerceIn(5.0, 500.0)) } }, { v -> upd { it.copy(grainMs = v.coerceIn(5.0, 500.0)) } }),
+            SliderCell("DENSITY", "%.0f /s".format(vp.density), logFrac(vp.density, 1.0, 2000.0),
+                { f -> upd { it.copy(density = round(logVal(f, 1.0, 2000.0)).coerceIn(1.0, 2000.0)) } }, { v -> upd { it.copy(density = v.coerceIn(1.0, 2000.0)) } }),
+            SliderCell("EDGES", "%.2f".format(vp.edgeBoost), linFrac(vp.edgeBoost, 0.0, 4.0),
+                { f -> upd { it.copy(edgeBoost = r2(linVal(f, 0.0, 4.0))) } }, { v -> upd { it.copy(edgeBoost = v.coerceIn(0.0, 4.0)) } }),
+            SliderCell("JITTER", "%.0f ct".format(vp.jitterCents), linFrac(vp.jitterCents, 0.0, 100.0),
+                { f -> upd { it.copy(jitterCents = round(linVal(f, 0.0, 100.0))) } }, { v -> upd { it.copy(jitterCents = v.coerceIn(0.0, 100.0)) } }),
+        )))
+        VelazquezMode.STEP -> ModulePage("STEP", listOf(listOf(
+            SliderCell("BPM", "%.0f".format(vp.bpm), linFrac(vp.bpm, 30.0, 300.0),
+                { f -> upd { it.copy(bpm = round(linVal(f, 30.0, 300.0))) } }, { v -> upd { it.copy(bpm = v.coerceIn(30.0, 300.0)) } }),
+            int("STEPS", vp.steps, 2, 64) { p, v -> p.copy(steps = v) },
+            int("PER BEAT", vp.stepsPerBeat, 1, 8) { p, v -> p.copy(stepsPerBeat = v) },
+            ButtonCell("SCALE", vp.scale.label, !b) { upd { it.copy(scale = nextOf(StepScale.values(), it.scale)) } },
+            unit("GATE", vp.gate) { p, v -> p.copy(gate = v) },
+            SliderCell("SWING", "%.2f".format(vp.swing), linFrac(vp.swing, 0.0, 0.5),
+                { f -> upd { it.copy(swing = r2(linVal(f, 0.0, 0.5))) } }, { v -> upd { it.copy(swing = v.coerceIn(0.0, 0.5)) } }),
+            unit("HUMAN", vp.humanize) { p, v -> p.copy(humanize = v) },
+        )))
+        VelazquezMode.HARMONY -> ModulePage("HARMONY", listOf(listOf(
+            int("VOICES", vp.voices, 1, 12) { p, v -> p.copy(voices = v) },
+            SliderCell("WINDOW", "%.2f".format(vp.window), linFrac(vp.window, 0.02, 1.0),
+                { f -> upd { it.copy(window = r2(linVal(f, 0.02, 1.0)).coerceIn(0.02, 1.0)) } }, { v -> upd { it.copy(window = v.coerceIn(0.02, 1.0)) } }),
+            SliderCell("GLIDE", "%.2f s".format(vp.glideSeconds), logFrac(vp.glideSeconds, 0.01, 10.0),
+                { f -> upd { it.copy(glideSeconds = r2(logVal(f, 0.01, 10.0)).coerceIn(0.01, 10.0)) } }, { v -> upd { it.copy(glideSeconds = v.coerceIn(0.01, 10.0)) } }),
+            SliderCell("DETUNE", "%.0f ct".format(vp.detuneCents), linFrac(vp.detuneCents, 0.0, 50.0),
+                { f -> upd { it.copy(detuneCents = round(linVal(f, 0.0, 50.0))) } }, { v -> upd { it.copy(detuneCents = v.coerceIn(0.0, 50.0)) } }),
+        )))
+    }
+    val pages = listOfNotNull(ModulePage("IMAGE", listOf(image)), modePage, ModulePage("PITCH", listOf(pitch)), ModulePage("SOUND", listOf(sound)))
+    val hasImage = ui.velImage != null
+    return EngineSpec(
+        pages = pages,
+        canProcess = hasImage && estimate.isSuccess && !ui.velLoading,
+        problem = if (!hasImage) "velazquez: pick an image" else estimate.exceptionOrNull()?.message,
+        onProcess = { vm.startVelazquez() },
+        onPreview = { vm.startVelazquez(preview = true) },
+        header = { VelazquezHeader(ui, preview, onPick) },
     )
 }

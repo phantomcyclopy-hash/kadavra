@@ -5,6 +5,7 @@ import com.kadrava.audio.dsp.HeisenbergParams
 import com.kadrava.audio.dsp.SafoParams
 import com.kadrava.audio.dsp.WagnerParams
 import com.kadrava.audio.session.Mixer
+import com.kadrava.audio.velazquez.VelazquezParams
 import com.kadrava.audio.session.SessionModel
 import java.io.File
 
@@ -43,6 +44,9 @@ sealed interface LiveState {
     data class Preparing(val progress: Float) : LiveState
     data object On : LiveState
 }
+
+/** The picture Velazquez reads: its name, the size the engine works on and the size of the original file. */
+data class VelImageInfo(val name: String, val width: Int, val height: Int, val originalWidth: Int, val originalHeight: Int)
 
 sealed interface RecState {
     data object Off : RecState
@@ -90,6 +94,10 @@ data class UiState(
     val heis: HeisenbergParams = HeisenbergParams(),
     val wag: WagnerParams = WagnerParams(),
     val gug: GuglielmoParams = GuglielmoParams(),
+    val vel: VelazquezParams = VelazquezParams(),
+    /** The picture loaded into Velazquez (null = none); [velLoading] while it is decoded. */
+    val velImage: VelImageInfo? = null,
+    val velLoading: Boolean = false,
     val live: LiveState = LiveState.Off,
     val liveFrozen: Boolean = false,
     /** Live Safo reads the microphone (a circular window of the last seconds) instead of the selected track. */

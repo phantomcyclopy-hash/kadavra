@@ -1,19 +1,39 @@
-# Kadavra (v0.14.0)
+# Kadavra (v0.15.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
-- **v0.14.0 = Stage D (first part).** v0.13.0 was built and run on a Samsung SM-A556E (Android 17). Everything in 0.14.0 was
-  written without a compiler or a device: a Gradle build and a run on the phone are still to be done. See
-  `docs/AUDIT_0.13.0_TO_0.14.0.md` for the chronology since v0.13.0 and the root causes.
+- **v0.15.0 = Stage E, first part: Velazquez.** Not v1.0.0: Stage D is not finished (standalone slicer, two-source merge, export
+  ranges are missing), and no version after 0.13.0 has been run on the phone.
+- **v0.14.0** compiled on GitHub Actions; the first run failed one test (`MixerTapTest`, a test-methodology fault, fixed).
+- **What was really run for 0.15.0:** the Android-free part of the project (51 source files: DSP, session, mixer, recording
+  buffers, waveform, Velazquez) and 277 of its 281 unit tests were **compiled with Kotlin 2.0.21 and run with JUnit 4.13.2: all
+  277 pass.** Not run here: `CrashLogTest` (4 tests, needs Android classes), the Android/Compose code (screens, ViewModel,
+  AudioRecord, AudioTrack) and `assembleDebug` (no Android SDK, and Maven/Google repositories are blocked in this environment).
+  Run `gradle testDebugUnitTest assembleDebug` on Actions before calling it built.
+- **New in 0.15.0:** Velazquez, image to sound, four modes (below and `docs/VELAZQUEZ.md`); integrated as a generator (no audio
+  input): Image, Preview, Process, Listen, Apply / New track, export like any other result.
 - **Fixed in 0.14.0 (by analysis and tests, not yet seen on the device):** Play did nothing after a recording until MON was
-  toggled (the transport decided on a stale mixer position); the remaining unguarded timeline labels (`maxWidth(-7)` family).
-- **New in 0.14.0:** internal recording (below); the microphone buttons moved to the import area.
-- **Not done yet:** standalone slicer and two-source merge, export ranges, Velazquez, sessions surviving process death; Safo
-  cannot follow a recording that is still growing (it granulates the circular microphone window instead).
-- Not verified: everything that needs the device (microphone, latency, glitches, the optical UI's cost on the A55).
+  toggled; the remaining unguarded timeline labels (`maxWidth(-7)` family). New: internal recording.
+- **Not done yet:** standalone slicer and two-source merge, export ranges, sessions surviving process death; Safo cannot follow
+  a recording that is still growing.
+- Not verified: everything that needs the device (microphone, latency, glitches, the optical UI's cost on the A55, image
+  decoding of real photos).
 - `audio/SafoLive.kt` is dead code since 0.13.0 (kept, not used).
+
+## Velazquez (image to sound)
+Pick a picture (`Image` in the engine panel; read-only, the file is never changed), choose a MODE and press Preview (8 s) or
+Process. The result is a stereo 44.1 kHz sound that goes through Listen / Apply / New track / Export like every other result.
+- **SPECTRAL:** the picture is a spectrogram: x = time, y = pitch (log or linear axis between LOW and HIGH), lightness =
+  loudness, hue x saturation = stereo position.
+- **GRAIN:** a grain cloud: lightness and local contrast = how many grains, row = pitch, saturation = grain length, hue = pan.
+- **STEP:** a step sequencer: columns = steps (BPM), rows = notes of a scale, lightness above GATE = a note and its velocity,
+  saturation = decay, hue = brightness of the harmonics.
+- **HARMONY:** a window travels across the picture; its colours are the chord: hue = note (30 degrees per semitone), area x
+  saturation x lightness = loudness, lightness = octave.
+SCAN reads the picture L>R, R>L, T>B or B>T; INVERT, GAMMA, WIDTH, TIMBRE, LEVEL, FADE and SEED apply to every mode. Every mapping
+is in `docs/VELAZQUEZ.md` and covered by tests.
 
 ## Recording: two independent captures
 - **Internal recording (red circle in the transport).** Records Kadavra's own output, the final master bus, into a new track. It
@@ -74,7 +94,7 @@ up whole, one per twelfth. With "remove animations" on, it stays still.
 | Heisenberg | Delay (filtered, pitch-shifting feedback, ping-pong, tail) + distortion (soft, hard, asym, fold, bit-crush/sample-hold, drive, mix, level, pre/post), slicer/shuffler | written, unverified |
 | Wagner | Feedback-delay-network reverb: 8 delay lines + Householder matrix, per-line damping, input diffusers, modulation, pre-delay, width, mix, tail; slicer/shuffler | written, unverified |
 | Guglielmo | Noise and drone **generator** (needs no input audio): resonant band-pass bank at the partials of a root (stiffness stretch, Q, noise colour), wall of up to 128 micro-oscillators with slow amplitude drift, Lorenz-attractor chaos bending the bank, cross-fed saturating feedback loop; fixed 44.1 kHz stereo, deterministic by seed | written, unverified |
-| Velazquez | image to sound | not implemented (`(n/a)`) |
+| Velazquez | Image to sound **generator** (no audio input): SPECTRAL (picture as spectrogram), GRAIN (grain cloud), STEP (step sequencer), HARMONY (colour chord); documented mapping in `docs/VELAZQUEZ.md` | written; engine tests run and pass (JVM); app integration not built yet |
 
 Cindy (analyzer) was abandoned; Vlad was merged into Heisenberg.
 
@@ -146,5 +166,5 @@ Aim: work with several audios at once, up to 7 tracks, and treat the whole as on
 1. Make 0.8.0 compile and pass its tests; fix what the device shows.
 2. Multitrack M1–M2 (the architecture above), then M3–M5.
 3. Safo: ENV page (ENV2), LFOs, envelope followers, the FX rack, phase vocoder.
-4. Wagner convolution (needs a second audio as IR), Velazquez (image to sound), Guglielmo extras (spectral freeze, loaded audio as bank input); Heisenberg extras
+4. Wagner convolution (needs a second audio as IR), Guglielmo extras (spectral freeze, loaded audio as bank input); Heisenberg extras
    (frequency shifter, granular and spectral delays).

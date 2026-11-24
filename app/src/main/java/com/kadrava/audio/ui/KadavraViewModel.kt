@@ -3,10 +3,14 @@ package com.kadrava.audio.ui
 import android.Manifest
 import android.app.Application
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kadrava.audio.audio.DecodeException
@@ -43,6 +47,9 @@ import com.kadrava.audio.dsp.WagnerParams
 import com.kadrava.audio.dsp.WavFormat
 import com.kadrava.audio.diag.CrashLog
 import com.kadrava.audio.engine.EngineCatalog
+import com.kadrava.audio.velazquez.ImageGrid
+import com.kadrava.audio.velazquez.VelazquezEngine
+import com.kadrava.audio.velazquez.VelazquezParams
 import com.kadrava.audio.record.AudioInput
 import com.kadrava.audio.record.InternalRecorder
 import com.kadrava.audio.session.MonitorVoice
@@ -647,6 +654,8 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
 
     fun heis(f: (HeisenbergParams) -> HeisenbergParams) = _ui.update { it.copy(heis = f(it.heis), process = idleIfFinished(it.process)) }
     fun wag(f: (WagnerParams) -> WagnerParams) = _ui.update { it.copy(wag = f(it.wag), process = idleIfFinished(it.process)) }
+    fun vel(f: (VelazquezParams) -> VelazquezParams) = _ui.update { it.copy(vel = f(it.vel), process = idleIfFinished(it.process)) }
+
     fun gug(f: (GuglielmoParams) -> GuglielmoParams) = _ui.update { it.copy(gug = f(it.gug), process = idleIfFinished(it.process)) }
 
     fun setLiveFreeze(on: Boolean) {
@@ -728,6 +737,96 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
             check = { free -> OfflinePlanner.plan(1, gp.outputFrames(), 2, GuglielmoEngine.SAMPLE_RATE, free) },
             produce = { sink, prog, canc -> GuglielmoEngine(gp).generate(sink, prog, canc) },
             preview = preview, engine = "guglielmo",
+        )
+    }
+
+    // ---------------------------------------------------------------- Velazquez: image to sound
+
+    /** The picture as the engine reads it (at most 1024 px a side); the original file is only ever read. */
+    private var velGrid: ImageGrid? = null
+    private val _velPreview = MutableStateFlow<ImageBitmap?>(null)
+    /** A small copy of the picture for the engine panel. */
+    val velPreview: StateFlow<ImageBitmap?> = _velPreview.asStateFlow()
+
+    fun importImage(uri: Uri) {
+        if (_ui.value.velLoading) return
+        CrashLog.crumb("importImage")
+        _ui.update { it.copy(velLoading = true, message = null) }
+        launchSafe {
+            try {
+                val name = queryName(uri)
+                val d = withContext(Dispatchers.IO) { decodeImage(uri) }
+                velGrid = d.grid
+                _velPreview.value = d.preview.asImageBitmap()
+                _ui.update {
+                    it.copy(velLoading = false, process = idleIfFinished(it.process),
+                        velImage = VelImageInfo(name, d.grid.width, d.grid.height, d.originalWidth, d.originalHeight))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _ui.update { it.copy(velLoading = false, message = "cannot read the image: ${e.message ?: e.javaClass.simpleName}") }
+            }
+        }
+    }
+
+    fun clearImage() {
+        velGrid = null
+        _velPreview.value = null
+        _ui.update { it.copy(velImage = null) }
+    }
+
+    private class DecodedImage(val grid: ImageGrid, val preview: Bitmap, val originalWidth: Int, val originalHeight: Int)
+
+    /**
+     * Reads the picture through an input stream (the file is never opened for writing) and keeps a copy of at most
+     * [ImageGrid.MAX_SIDE] pixels a side: the decoder skips pixels by powers of two, then a filtered scale finishes the job.
+     * EXIF rotation is not applied (a photo may be read sideways).
+     */
+    private fun decodeImage(uri: Uri): DecodedImage {
+        val cr = getApplication<Application>().contentResolver
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        (cr.openInputStream(uri) ?: throw IOException("cannot open the image")).use { BitmapFactory.decodeStream(it, null, bounds) }
+        val ow = bounds.outWidth
+        val oh = bounds.outHeight
+        if (ow <= 0 || oh <= 0) throw IOException("this file is not an image Android can read")
+        var sample = 1
+        while (max(ow, oh) / (sample * 2) >= ImageGrid.MAX_SIDE) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
+        var bmp = (cr.openInputStream(uri) ?: throw IOException("cannot open the image")).use { BitmapFactory.decodeStream(it, null, opts) }
+            ?: throw IOException("the image could not be decoded")
+        val scale = minOf(1.0, ImageGrid.MAX_SIDE.toDouble() / max(bmp.width, bmp.height))
+        if (scale < 1.0) {
+            val s = Bitmap.createScaledBitmap(bmp, max(1, (bmp.width * scale).toInt()), max(1, (bmp.height * scale).toInt()), true)
+            if (s !== bmp) bmp.recycle()
+            bmp = s
+        }
+        if (bmp.config != Bitmap.Config.ARGB_8888) {
+            val c = bmp.copy(Bitmap.Config.ARGB_8888, false) ?: throw IOException("unsupported image format")
+            bmp.recycle()
+            bmp = c
+        }
+        val px = IntArray(bmp.width * bmp.height)
+        bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+        val grid = ImageGrid.fromArgb(bmp.width, bmp.height, px)
+        val ps = minOf(1.0, 320.0 / max(bmp.width, bmp.height))
+        val preview = if (ps < 1.0) Bitmap.createScaledBitmap(bmp, max(1, (bmp.width * ps).toInt()), max(1, (bmp.height * ps).toInt()), true) else bmp
+        if (preview !== bmp) bmp.recycle()
+        return DecodedImage(grid, preview, ow, oh)
+    }
+
+    /** Velazquez needs no audio: it generates from the picture; the result goes through Listen / Apply / New track like any other. */
+    fun startVelazquez(preview: Boolean = false) {
+        CrashLog.crumb("startVelazquez preview=$preview")
+        val grid = velGrid ?: run { setMessage("velazquez: pick an image first"); return }
+        val full = _ui.value.vel
+        val vp = if (preview) full.copy(durationSeconds = minOf(full.durationSeconds, PREVIEW_OUT_S)) else full
+        startGenerative(
+            tag = "velazquez_${vp.mode.label.lowercase()}" + if (preview) "_preview" else "", stage = "velazquez",
+            sampleRate = VelazquezEngine.SAMPLE_RATE,
+            check = { free -> vp.validate(); OfflinePlanner.plan(1, vp.outputFrames(), 2, VelazquezEngine.SAMPLE_RATE, free) },
+            produce = { sink, prog, canc -> VelazquezEngine(vp, grid).generate(sink, prog, canc) },
+            preview = preview, engine = "velazquez",
         )
     }
 
@@ -1279,6 +1378,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        velGrid = null
         loadJob?.cancel(); procJob?.cancel(); exportJob?.cancel(); previewJob?.cancel(); liveJob?.cancel(); tickJob?.cancel()
         if (_ui.value.rec is RecState.On) { try { input?.stopFile() } catch (_: Exception) {} }
         mixer.tap = null

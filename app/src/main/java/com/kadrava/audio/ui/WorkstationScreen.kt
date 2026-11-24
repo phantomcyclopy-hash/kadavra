@@ -89,6 +89,9 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val reduced = rememberReducedMotion()
 
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importAudio(uri) }
+    // Velazquez reads a picture: the document picker grants read access only, so the original cannot be changed
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importImage(uri) }
+    val velPreview by vm.velPreview.collectAsState()
     var exportKind by remember { mutableStateOf("result") }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-wav")) { uri ->
         if (uri != null) when (exportKind) { "track" -> vm.exportTrackTo(uri); "mix" -> vm.exportMixTo(uri); else -> vm.exportResultTo(uri) }
@@ -127,6 +130,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         "heisenberg" -> heisenbergSpec(ui, wf, vm)
         "wagner" -> wagnerSpec(ui, wf, vm)
         "guglielmo" -> guglielmoSpec(ui, vm)
+        "velazquez" -> velazquezSpec(ui, vm, velPreview) { imagePicker.launch(arrayOf("image/*")) }
         else -> EngineSpec(emptyList(), false, null, {}, {})
     }
     val done = ui.process as? ProcessState.Done
@@ -346,6 +350,7 @@ private fun EnginePanel(
     val previewOn = ui.preview == PreviewState.On
     Column(modifier) {
         if (!implemented) AeroText("This engine is not available yet.", size = 10.sp, color = Aero.TextDim)
+        spec.header?.let { header -> header(); Spacer(Modifier.height(4.dp)) }
         Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             key(ui.selectedEngine, ui.page, ui.sub) { FadeIn { ModuleView(spec.pages, ui.page, ui.sub, vm::setPage, vm::setSub) } }
         }
@@ -435,7 +440,7 @@ private fun StatusBar(ui: UiState, spec: EngineSpec, track: TrackModel?, meters:
         ld is LoadState.Error -> { text = "error: ${ld.message}"; bad = true }
         st is ProcessState.Failed -> { text = "error: ${st.message}"; bad = true }
         st is ProcessState.Done -> text = st.summary
-        spec.problem != null && track?.hasAudio == true -> text = spec.problem
+        spec.problem != null && (track?.hasAudio == true || com.kadrava.audio.session.EngineCaps.find(ui.selectedEngine ?: "")?.canGenerate == true) -> text = spec.problem
         else -> text = "ready"
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {

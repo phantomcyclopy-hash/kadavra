@@ -40,7 +40,7 @@ data class EngineCaps(
             EngineCaps("wagner", true, false, true, false, false, false, false, true, true),
             EngineCaps("heisenberg", true, false, true, false, false, false, false, true, true),
             EngineCaps("guglielmo", false, true, true, false, false, false, true, false, true),
-            EngineCaps("velazquez", false, true, true, false, false, false, true, false, false),
+            EngineCaps("velazquez", false, true, true, false, false, false, true, false, true),
         )
 
         fun find(id: String): EngineCaps? = all.firstOrNull { it.id == id }

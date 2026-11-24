@@ -44,6 +44,8 @@ class EngineSpec(
     val onProcess: () -> Unit,
     val onPreview: () -> Unit,
     val showLive: Boolean = false,
+    /** Optional content above the pages (Velazquez shows its picture here). */
+    val header: (@Composable () -> Unit)? = null,
 )
 
 
