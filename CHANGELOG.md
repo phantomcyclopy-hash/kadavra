@@ -1,4 +1,35 @@
 # Changelog
+## 0.23.0 — Slicer: random silences, overlaps, pitch and speed per slice (your request)
+- **0.22.0 confirmed** by your report.
+- **Slicer, page SPACE:**
+  - **SILENCE** — chance of a silence after each slice (on top of GAP); **SIL LENGTH** 1–4000 ms; **SIL VAR** shortens each
+    silence at random (0 % = always the length, 100 % = anywhere from 0 to it).
+  - **OVERLAP** — chance that a slice overlaps the next: the next one starts before this one ends and both sound together;
+    **OVL LENGTH** 1–4000 ms; **OVL LIMIT** 5–100 %, the most of the shorter slice an overlap may cover (so short slices are
+    not swallowed). Overlap and silence never fall on the same join (overlap wins).
+- **Slicer, page VARY:**
+  - **PITCH** — chance that a slice is transposed; **PITCH LO / PITCH HI** from −24 to +24 semitones; each chosen slice
+    gets a whole number of semitones in that range. Its length is kept. Moving LO above HI pushes HI along, and vice versa.
+  - **SPEED** — chance that a slice plays faster or slower; **SPEED AMT** how far (50 % = 0.5x to 2x, 100 % = 0.25x to
+    4x). Its pitch is kept.
+- Every decision has its own seeded random stream: raising one chance never reshuffles the order, reversals or the other
+  choices, and a slice that was already transposed keeps its value when you raise PITCH. With all chances at 0 the result is
+  exactly what 0.22 gave (tested).
+- How it works (new `tools/PieceSources.kt`): pitch and speed are done per slice with **WSOLA** time-stretching (Hann frames
+  of ~23 ms placed where they best continue the previous one, so tones keep their waveform and attacks stay sharp) followed
+  by windowed-sinc resampling for the pitch. Streamed with bounded memory, whatever the slice length. Measured here: a
+  440 Hz slice at +12/−12/+7/−24 st comes out at the right frequency within 1 % and the same level within ~1 dB; stretched
+  slices keep 330 Hz within 0.5 %. A 30 s stereo file with every slice pitched and sped up or down renders ~100x real time on
+  this machine's JVM.
+- The size check before a slicer run now accounts for slowed slices and silences (`SliceToolParams.maxOutputFrames`).
+- Guide: texts for the two new pages and eleven controls. A new test checks that every parameter in the model has a guide
+  text (since 0.21 most labels come from the model, which the old check could not see).
+- Tests added: `SlicerVariationTest` (12), `ModuleGuideTest` +1. Total 453.
+- Verified here: 449 of the 453 tests ran and passed (all but `CrashLogTest`); the slicer panel was compiled and every
+  control exercised here against stand-ins for the UI classes. Not verified: the Android build of 0.23.0, the device, and
+  how it sounds — WSOLA on very dense or noisy material can sound slightly grainy at large transpositions; tell me what you
+  hear.
+
 ## 0.22.0 — F2.2 and F2.3 continued: every panel from the parameter model, shared core completed, loudness in results
 - **0.21.0 confirmed** by your report ("tudo ótimo"): built on Actions and running on the A55.
 - **Parameter model, part 2 (F2.2).** Safo, Guglielmo, Velazquez, the Slicer and Merge tools and the shared SLICES page are

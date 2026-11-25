@@ -16,6 +16,13 @@ enum class SliceOrder(val label: String) { ORIGINAL("ORIG"), SHUFFLE("SHUFFLE"),
  * The standalone slicer: cuts one source into [slices] (sizes vary by [sizeVariation], the same cuts as the slicer stage of the
  * engines), reorders them ([order], seeded shuffle), reverses each with probability [reverseChance], joins them with an
  * equal-power crossfade of [crossfadeMs] or separates them by [gapMs] of silence, and can drop slices quieter than [silenceDb].
+ * Per slice or per join, each with its own chance (all seeded, each from its own random stream, so turning one up does not
+ * reshuffle the others):
+ * - silence after a slice ([silenceChance]): [silenceMs] long, shortened at random by up to [silenceVariation];
+ * - overlap with the next slice ([overlapChance]): the next one starts [overlapMs] before this one ends and both sound
+ *   together, never over more than [overlapLimit] of the shorter of the two;
+ * - pitch ([pitchChance]): whole semitones between [pitchLow] and [pitchHigh], duration kept;
+ * - speed ([speedChance]): a factor up to 4^[speedAmount] faster or slower (100 % = 0.25x to 4x), pitch kept.
  */
 data class SliceToolParams(
     val slices: Int = 16,
@@ -27,6 +34,17 @@ data class SliceToolParams(
     val dropSilent: Boolean = false,
     val silenceDb: Double = -45.0,
     val seed: Long = 1L,
+    val silenceChance: Double = 0.0,
+    val silenceMs: Double = 250.0,
+    val silenceVariation: Double = 0.5,
+    val overlapChance: Double = 0.0,
+    val overlapMs: Double = 150.0,
+    val overlapLimit: Double = 0.5,
+    val pitchChance: Double = 0.0,
+    val pitchLow: Double = -12.0,
+    val pitchHigh: Double = 12.0,
+    val speedChance: Double = 0.0,
+    val speedAmount: Double = 0.5,
 ) {
     fun validate() {
         fun r(name: String, v: Double, lo: Double, hi: Double) {
@@ -38,6 +56,27 @@ data class SliceToolParams(
         r("crossfade (ms)", crossfadeMs, 0.0, 200.0)
         r("gap (ms)", gapMs, 0.0, 2000.0)
         r("silence threshold (dB)", silenceDb, -80.0, -10.0)
+        r("silence chance", silenceChance, 0.0, 1.0)
+        r("silence length (ms)", silenceMs, 1.0, 4000.0)
+        r("silence variation", silenceVariation, 0.0, 1.0)
+        r("overlap chance", overlapChance, 0.0, 1.0)
+        r("overlap length (ms)", overlapMs, 1.0, 4000.0)
+        r("overlap limit", overlapLimit, 0.05, 1.0)
+        r("pitch chance", pitchChance, 0.0, 1.0)
+        r("lowest pitch (st)", pitchLow, -24.0, 24.0)
+        r("highest pitch (st)", pitchHigh, -24.0, 24.0)
+        if (pitchLow > pitchHigh) throw InvalidParamException("the lowest pitch ($pitchLow) is above the highest ($pitchHigh).")
+        r("speed chance", speedChance, 0.0, 1.0)
+        r("speed amount", speedAmount, 0.0, 1.0)
+    }
+
+    /** Slowest speed factor a slice can get. */
+    val minSpeed: Double get() = if (speedChance > 0) Math.pow(4.0, -speedAmount) else 1.0
+
+    /** Upper bound of the output length for [inputFrames] at [sampleRate]: slowed slices, gaps and silences (overlaps only shorten). */
+    fun maxOutputFrames(inputFrames: Long, sampleRate: Int): Long {
+        val perJoin = gapMs + (if (silenceChance > 0) silenceMs else 0.0)
+        return Math.ceil(inputFrames / minSpeed).toLong() + slices.toLong() + Math.round((slices - 1) * perJoin * 0.001 * sampleRate)
     }
 }
 
@@ -54,9 +93,42 @@ object SliceTool {
         }
         pieces = ordered(pieces, p.order, XorShift64(p.seed * 2654435761L + 17))
         val rev = XorShift64(p.seed * 40503L + 101)
-        pieces = pieces.map { Piece(it.source, it.start, it.length, rev.nextDouble() < p.reverseChance) }
+        // pitch and speed: two draws per slice whatever the chance, so a slice keeps its values when only the chance changes
+        val pitchRng = XorShift64(p.seed * 7919L + 3)
+        val speedRng = XorShift64(p.seed * 104729L + 5)
+        pieces = pieces.map {
+            val reverse = rev.nextDouble() < p.reverseChance
+            val pRoll = pitchRng.nextDouble(); val pVal = pitchRng.nextDouble()
+            val sRoll = speedRng.nextDouble(); val sVal = speedRng.nextDouble()
+            val st = if (pRoll < p.pitchChance) semitones(p.pitchLow, p.pitchHigh, pVal) else 0.0
+            val speed = if (sRoll < p.speedChance) Math.pow(4.0, p.speedAmount * (2 * sVal - 1)) else 1.0
+            Piece(it.source, it.start, it.length, reverse, st, speed)
+        }
         val sr = src.sampleRate
-        return Arrangement(pieces, Math.round(p.crossfadeMs * sr / 1000.0).toInt(), Math.round(p.gapMs * sr / 1000.0))
+        val joins = maxOf(0, pieces.size - 1)
+        val silRng = XorShift64(p.seed * 1299709L + 7)
+        val ovRng = XorShift64(p.seed * 15485863L + 11)
+        val extra = LongArray(joins)
+        val overlap = LongArray(joins)
+        for (i in 0 until joins) {
+            val oRoll = ovRng.nextDouble()
+            val sRoll = silRng.nextDouble(); val sVal = silRng.nextDouble()
+            if (oRoll < p.overlapChance) {
+                val shorter = minOf(pieces[i].outLength, pieces[i + 1].outLength)
+                overlap[i] = minOf(Math.round(p.overlapMs * sr / 1000.0), (p.overlapLimit * shorter).toLong(), pieces[i].outLength - 1)
+            } else if (sRoll < p.silenceChance) {
+                extra[i] = Math.round(p.silenceMs * (1 - p.silenceVariation * sVal) * sr / 1000.0)
+            }
+        }
+        return Arrangement(pieces, Math.round(p.crossfadeMs * sr / 1000.0).toInt(), Math.round(p.gapMs * sr / 1000.0), extra, overlap)
+    }
+
+    /** Whole semitones in [lo, hi], uniformly, from a draw [u] in [0, 1). */
+    internal fun semitones(lo: Double, hi: Double, u: Double): Double {
+        val a = Math.ceil(lo).toInt()
+        val b = Math.floor(hi).toInt()
+        if (b < a) return 0.0
+        return (a + minOf(b - a, (u * (b - a + 1)).toInt())).toDouble()
     }
 
     internal fun <T> ordered(items: List<T>, order: SliceOrder, rng: XorShift64): List<T> = when (order) {

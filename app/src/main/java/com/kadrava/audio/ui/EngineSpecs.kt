@@ -494,10 +494,27 @@ fun slicerSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.sessi
         boundButton(sl.dropSilent, p, !b, null, up),
         boundSlider(sl.silenceDb, p, up),
     )
+    val space = listOf<Cell>(
+        boundSlider(sl.silenceChance, p, up),
+        boundSlider(sl.silenceMs, p, up),
+        boundSlider(sl.silenceVariation, p, up),
+        boundSlider(sl.overlapChance, p, up),
+        boundSlider(sl.overlapMs, p, up),
+        boundSlider(sl.overlapLimit, p, up),
+    )
+    // the low and high pitch push each other so the range never turns inside out
+    val vary = listOf<Cell>(
+        boundSlider(sl.pitchChance, p, up),
+        specSlider(sl.pitchLow.spec, p.pitchLow) { v -> upd { it.copy(pitchLow = v, pitchHigh = maxOf(it.pitchHigh, v)) } },
+        specSlider(sl.pitchHigh.spec, p.pitchHigh) { v -> upd { it.copy(pitchHigh = v, pitchLow = minOf(it.pitchLow, v)) } },
+        boundSlider(sl.speedChance, p, up),
+        boundSlider(sl.speedAmount, p, up),
+    )
     val valid = runCatching { p.validate() }
     val hasAudio = track?.hasAudio == true
     return EngineSpec(
-        pages = listOf(ModulePage("CUT", listOf(cut)), ModulePage("JOINS", listOf(joins))),
+        pages = listOf(ModulePage("CUT", listOf(cut)), ModulePage("JOINS", listOf(joins)), ModulePage("SPACE", listOf(space)),
+            ModulePage("VARY", listOf(vary))),
         canProcess = hasAudio && valid.isSuccess,
         problem = if (!hasAudio) "slicer: the selected track needs audio" else valid.exceptionOrNull()?.message,
         onProcess = { vm.startSlicer() },

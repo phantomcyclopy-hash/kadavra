@@ -898,8 +898,8 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         val p = _ui.value.slicer
         startOffline(
             tag = "slicer" + if (preview) "_preview" else "", stage = "slicer",
-            // the output is at most the input plus the gaps (crossfades and dropped slices only shorten it)
-            check = { fr, ch, sr, free -> p.validate(); OfflinePlanner.plan(fr, fr + Math.round((p.slices - 1) * p.gapMs * 0.001 * sr), ch, sr, free) },
+            // the output is at most the input slowed down plus the gaps and silences (crossfades, overlaps and dropped slices only shorten it)
+            check = { fr, ch, sr, free -> p.validate(); OfflinePlanner.plan(fr, p.maxOutputFrames(fr, sr), ch, sr, free) },
             produce = { src, sink, prog, canc ->
                 val arr = SliceTool.arrange(src, p, canc)
                 ArrangementRenderer(listOf(src), arr, src.channels).render(sink, prog, canc)

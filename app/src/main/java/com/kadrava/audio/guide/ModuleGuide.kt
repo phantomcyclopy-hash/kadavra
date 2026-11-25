@@ -211,10 +211,12 @@ object ModuleGuides {
             ),
         ),
         "slicer" to ModuleGuide(
-            "Cuts the selected track into slices and rearranges them: order, reversal, crossfades, gaps and silence removal. The track itself is not changed.",
+            "Cuts the selected track into slices and rearranges them: order, reverse, joins, silences, overlaps, pitch, speed. The track is not changed.",
             mapOf(
                 "CUT" to PageGuide("How the track is cut and how the slices are reordered.", Tier.MAIN),
                 "JOINS" to PageGuide("How the slices are joined: crossfade, gap, and whether silent slices are kept.", Tier.MAIN),
+                "SPACE" to PageGuide("Random silences between slices, and slices that overlap the next one and sound together.", Tier.MAIN),
+                "VARY" to PageGuide("Random pitch (in semitones, length kept) and speed (pitch kept) for some of the slices.", Tier.MAIN),
             ),
             mapOf(
                 "SLICES" to "How many slices the track is cut into, 2 to 512.",
@@ -226,6 +228,17 @@ object ModuleGuides {
                 "GAP" to "Silence inserted between slices, 0 to 2000 ms (with a gap the crossfade becomes a fade in/out).",
                 "SILENT" to "KEEP all slices, or DROP the slices quieter than THRESH.",
                 "THRESH" to "Level below which a slice counts as silent, in dB RMS.",
+                "SILENCE" to "Chance of a silence after each slice (on top of GAP).",
+                "SIL LENGTH" to "Length of those silences, 1 to 4000 ms.",
+                "SIL VAR" to "How much each silence is shortened at random: 0% = always SIL LENGTH, 100% = anywhere from 0 to it.",
+                "OVERLAP" to "Chance that a slice overlaps the next: the next one starts before this one ends and both sound together.",
+                "OVL LENGTH" to "How long the two slices sound together, 1 to 4000 ms.",
+                "OVL LIMIT" to "The most of the shorter slice an overlap may cover, 5% to 100%, so short slices are not swallowed.",
+                "PITCH" to "Chance that a slice is transposed (its length is kept).",
+                "PITCH LO" to "Lowest transposition, in semitones (-24 to +24).",
+                "PITCH HI" to "Highest transposition, in semitones (-24 to +24). Each chosen slice gets a whole number of semitones between LO and HI.",
+                "SPEED" to "Chance that a slice plays faster or slower (its pitch is kept).",
+                "SPEED AMT" to "How far the speed may go: 50% = 0.5x to 2x, 100% = 0.25x to 4x.",
             ),
         ),
         "merge" to ModuleGuide(

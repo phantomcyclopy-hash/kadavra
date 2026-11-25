@@ -1,14 +1,17 @@
-# Kadavra (v0.22.0)
+# Kadavra (v0.23.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.23.0**: the Slicer gets random silences between slices (chance, length, variation), overlapping slices (chance,
+  length, limit), transposition per slice from −24 to +24 semitones (chance, range) and speed changes (chance, amount), pitch
+  and speed independent of each other. Here: 449 of the 453 unit tests ran and passed; not built on Actions yet.
 - **v0.22.0** (F2 continued): 0.21.0 confirmed on Actions and the A55 by you. Every module panel is now generated from the
   parameter model (they look and work as before; Safo's MAGIC shows "phase dly" instead of a Portuguese word); every
   processing result shows its loudness in LUFS; new shared code with tests, not yet used by the app: live-capable versions of
   Heisenberg, Wagner and Charon, filters (including a modulation-safe state-variable filter), a cubic delay, smoothers,
-  onset detection and a breakpoint-curve model. Here: 436 of the 440 unit tests ran and passed; not built on Actions yet.
+  onset detection and a breakpoint-curve model. Built on Actions and running on the A55 (your report).
 - **v0.21.0** (start of F2): 0.20.0 confirmed on Actions and the A55 by you. New: tracks at another sample rate than the
   session (a 48 kHz recording, say) are converted with a windowed-sinc resampler instead of linear interpolation (aliases and
   images about 80 dB down instead of a few dB); the Mouton, Charon, Heisenberg and Wagner panels are generated from a parameter

@@ -74,6 +74,22 @@ class ModuleGuideTest {
         }
     }
 
+    @Test fun everyParameterSpecIsDescribed() {
+        // since 0.21 most panel labels come from the parameter specs, not from literals in EngineSpecs.kt
+        val missing = ArrayList<String>()
+        for (m in com.kadrava.audio.param.ParamRegistry.all) {
+            if (m.module == "charon") continue                         // band labels are built from the band (checked below)
+            // the SLICES page appears in the modules that call slicesPage()
+            val ids = if (m.module == "slices") listOf("mouton", "charon", "heisenberg", "wagner") else listOf(m.module)
+            for (id in ids) for (s in m.specs) {
+                if (s.id == "safo.shape") continue                      // shown as FOCUS or TURB (checked below)
+                val g = ModuleGuides.of(id)!!
+                if (g.param(s.label) == null) missing.add("$id: ${s.label}")
+            }
+        }
+        assertTrue("parameters without a description: $missing", missing.isEmpty())
+    }
+
     @Test fun labelsBuiltAtRunTimeAreDescribedToo() {
         // Charon band labels carry their frequency; Safo's shape control is named after the reading mode
         for (l in listOf("LO 80", "PK 250", "PK 2.5k", "HI 12.0k")) assertNotNull(l, ModuleGuides.param("charon", l))

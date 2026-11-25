@@ -112,3 +112,11 @@ classes that can later run inside the mixer.
 - `dsp/Processor.kt`: `Processor` / `Transform` contracts, `ProcessorTransform`, `HeisenbergProcessor`, `WagnerProcessor`,
   `CharonProcessor`. `dsp/Filters.kt`: `FilterDesign.rbj`, `Svf`, `InterpDelay`, `Smoother`.
 - `analysis/OnsetDetector.kt` (with `LevelStats`). `OfflineRenderer` measures loudness while writing (`RenderResult.loudnessLufs`).
+
+## Slicer variations (0.23.0)
+- `tools/PieceSources.kt`: `RegionSource` (a piece, forwards or backwards), `WsolaSource` (time-stretch, pitch kept, streamed with
+  a ring of 32768 frames), `RatioResampledSource` (any ratio, windowed sinc), `PieceTransform` (pitch = WSOLA by r/speed then
+  resample by r; speed = WSOLA alone), `LengthSource`.
+- `tools/Arrangement.kt`: `Piece` has `semitones`, `speed` and `outLength`; `Arrangement` takes per-join extra silence and
+  overlap; the renderer opens a transformed piece's chain when it starts and drops it when it ends.
+- `tools/SliceTool.kt`: the new parameters and their seeded decisions (one random stream per kind of decision).

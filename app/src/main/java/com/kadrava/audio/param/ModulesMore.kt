@@ -192,6 +192,24 @@ object SlicerParamSpecs : SpecTable<SliceToolParams>("slicer") {
     val dropSilent = flag("dropSilent", "SILENT", listOf("KEEP", "DROP"), false, { it.dropSilent }) { p, v -> p.copy(dropSilent = v) }
     val silenceDb = bind(ParamSpec(id("silenceDb"), "THRESH", -80.0, -10.0, -45.0, resolution = 1.0, format = "%.0f dB"),
         { it.silenceDb }, { p, v -> p.copy(silenceDb = v) })
+    // SPACE: silences and overlaps between slices
+    val silenceChance = share("silenceChance", "SILENCE", 0.0, { it.silenceChance }) { p, v -> p.copy(silenceChance = v) }
+    val silenceMs = bind(ParamSpec(id("silenceMs"), "SIL LENGTH", 1.0, 4000.0, 250.0, Scale.LOG, 1.0, "%.0f ms"),
+        { it.silenceMs }, { p, v -> p.copy(silenceMs = v) })
+    val silenceVariation = share("silenceVariation", "SIL VAR", 0.5, { it.silenceVariation }) { p, v -> p.copy(silenceVariation = v) }
+    val overlapChance = share("overlapChance", "OVERLAP", 0.0, { it.overlapChance }) { p, v -> p.copy(overlapChance = v) }
+    val overlapMs = bind(ParamSpec(id("overlapMs"), "OVL LENGTH", 1.0, 4000.0, 150.0, Scale.LOG, 1.0, "%.0f ms"),
+        { it.overlapMs }, { p, v -> p.copy(overlapMs = v) })
+    val overlapLimit = bind(ParamSpec(id("overlapLimit"), "OVL LIMIT", 0.05, 1.0, 0.5, resolution = 100.0, format = "%.0f%%", display = 100.0),
+        { it.overlapLimit }, { p, v -> p.copy(overlapLimit = v) })
+    // VARY: pitch and speed of slices
+    val pitchChance = share("pitchChance", "PITCH", 0.0, { it.pitchChance }) { p, v -> p.copy(pitchChance = v) }
+    val pitchLow = bind(ParamSpec(id("pitchLow"), "PITCH LO", -24.0, 24.0, -12.0, resolution = 1.0, format = "%+.0f st"),
+        { it.pitchLow }, { p, v -> p.copy(pitchLow = v) })
+    val pitchHigh = bind(ParamSpec(id("pitchHigh"), "PITCH HI", -24.0, 24.0, 12.0, resolution = 1.0, format = "%+.0f st"),
+        { it.pitchHigh }, { p, v -> p.copy(pitchHigh = v) })
+    val speedChance = share("speedChance", "SPEED", 0.0, { it.speedChance }) { p, v -> p.copy(speedChance = v) }
+    val speedAmount = share("speedAmount", "SPEED AMT", 0.5, { it.speedAmount }) { p, v -> p.copy(speedAmount = v) }
     val module = module()
 }
 

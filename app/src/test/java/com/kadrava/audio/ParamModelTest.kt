@@ -61,7 +61,9 @@ class ParamModelTest {
         checkAgainstEngine(SafoParamSpecs.module, SafoParams(), { it.validate() }, linked = setOf("safo.loopStart", "safo.loopEnd"))
         checkAgainstEngine(GuglielmoParamSpecs.module, GuglielmoParams(), { it.validate() })
         checkAgainstEngine(VelazquezParamSpecs.module, VelazquezParams(), { it.validate() })
-        checkAgainstEngine(SlicerParamSpecs.module, SliceToolParams(), { it.validate() })
+        checkAgainstEngine(SlicerParamSpecs.module, SliceToolParams(), { it.validate() }, linked = setOf("slicer.pitchLow", "slicer.pitchHigh"))
+        SliceToolParams(pitchLow = -24.0, pitchHigh = -24.0).validate()
+        SliceToolParams(pitchLow = 24.0, pitchHigh = 24.0).validate()
         checkAgainstEngine(MergeParamSpecs.module, MergeParams(), { it.validate() })
         checkAgainstEngine(SlicesParamSpecs.module, SliceParams(), { it.validate() })
         // the linked pair: each end is valid with the other at its own end

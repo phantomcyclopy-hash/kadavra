@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.22.0
+## 2. Real state of 0.23.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 436 of the 440 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 449 of the 453 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 
 | Item | Code | Actions | A55 |
 |---|---|---|---|
@@ -91,12 +91,13 @@ code compiles here with Kotlin 2.0.21 and 436 of the 440 unit tests run and pass
 | Spectral core: real FFT, windows, STFT/ISTFT (0.21.0, F2.3) — not used by the app yet | yes | **yes** | — |
 | BS.1770 loudness (M, S, I, LRA) and true peak (0.21.0, F2.3) — not shown in the app yet | yes | **yes** | — |
 | Parameter model; Mouton, Charon, Heisenberg, Wagner panels generated from it (0.21.0, F2.2 part 1) | yes | **yes** | **yes** (no bug seen) |
-| Every remaining panel (Safo, Guglielmo, Velazquez, Slicer, Merge, SLICES) generated from the model (0.22.0, F2.2 part 2) | yes | not yet | no |
-| Loudness (LUFS) in every result line (0.22.0) | yes | not yet | no |
-| Processor/Transform contracts; Heisenberg, Wagner, Charon processors; filters, SVF, cubic delay, smoothers, onsets, level stats, curve model (0.22.0) — not used by the app yet | yes | not yet | — |
+| Every remaining panel (Safo, Guglielmo, Velazquez, Slicer, Merge, SLICES) generated from the model (0.22.0, F2.2 part 2) | yes | **yes** | **yes** |
+| Loudness (LUFS) in every result line (0.22.0) | yes | **yes** | **yes** |
+| Processor/Transform contracts; Heisenberg, Wagner, Charon processors; filters, SVF, cubic delay, smoothers, onsets, level stats, curve model (0.22.0) — not used by the app yet | yes | **yes** | — |
+| Slicer: random silences, overlaps, pitch (±24 st) and speed per slice, WSOLA + sinc (0.23.0, your request) | yes | not yet | no |
 
 "Actions yes" for 0.17–0.18 = you reported the 0.18.2 run green (`testDebugUnitTest assembleDebug`); for 0.19.1 you reported it
-built and running on the A55 without bugs (25 Nov 2026), which closes F0 except the benchmark report (F0.3), still to come. 0.20.0 reported "tudo perfeito" and 0.21.0 "tudo ótimo" (built and running, no bug seen).
+built and running on the A55 without bugs (25 Nov 2026), which closes F0 except the benchmark report (F0.3), still to come. 0.20.0 reported "tudo perfeito", 0.21.0 "tudo ótimo" and 0.22.0 (built and running, no bug seen). 0.23.0 adds the Slicer options you asked for before F2.1.
 
 **Decisions delegated to me (your instruction of 25 Nov 2026):** from F1 on I decide technical questions myself and record
 them here and in the changelog; you add remarks and report bugs. Decisions so far: tracks streamed by a disk thread with

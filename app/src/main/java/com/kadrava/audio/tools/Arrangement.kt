@@ -8,19 +8,36 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-/** One cut of source [source], frames [start, start + length), placed in the output; [reverse] plays it backwards. */
-class Piece(val source: Int, val start: Long, val length: Long, val reverse: Boolean = false) {
-    init { require(start >= 0 && length > 0) { "a piece needs a start >= 0 and a length > 0" } }
+/**
+ * One cut of source [source], frames [start, start + length), placed in the output; [reverse] plays it backwards. [semitones]
+ * shifts its pitch (duration kept) and [speed] changes its speed (pitch kept), see [PieceTransform]; it then lasts [outLength].
+ */
+class Piece(
+    val source: Int, val start: Long, val length: Long, val reverse: Boolean = false,
+    val semitones: Double = 0.0, val speed: Double = 1.0,
+) {
+    init {
+        require(start >= 0 && length > 0) { "a piece needs a start >= 0 and a length > 0" }
+        require(semitones.isFinite() && speed > 0 && speed.isFinite())
+    }
+
+    val isTransformed: Boolean get() = semitones != 0.0 || speed != 1.0
+    val outLength: Long = maxOf(1L, PieceTransform.outputLength(length, semitones, speed))
 }
 
 /**
- * Pieces played one after another; the sources are only read.
- * - [gapFrames] == 0: consecutive pieces overlap by an equal-power crossfade of up to [crossfadeFrames] (never more than half of
- *   either piece), so the output is shorter than the sum of the pieces by the overlaps.
- * - [gapFrames] > 0: a silence of [gapFrames] between pieces, and each piece fades in and out over up to [crossfadeFrames].
- * Outside the crossfades exactly one piece sounds at a time: an arrangement is a sequence of cuts, never a sum of the sources.
+ * Pieces played one after another; the sources are only read. At each join (between piece i and i + 1):
+ * - [overlap] (i) > 0: the next piece starts that many frames before this one ends and both sound together (layered); each
+ *   fades over up to [crossfadeFrames] at its edges;
+ * - otherwise the silence is [gapFrames] plus [extraGap] (i): with none, the pieces join by an equal-power crossfade of up to
+ *   [crossfadeFrames] (never more than half of either piece); with some, that silence separates them and each piece fades in
+ *   and out over up to [crossfadeFrames].
+ * Outside crossfades and chosen overlaps exactly one piece sounds at a time. Pieces last [Piece.outLength].
  */
-class Arrangement(val pieces: List<Piece>, crossfadeFrames: Int, val gapFrames: Long) {
+class Arrangement(
+    val pieces: List<Piece>, crossfadeFrames: Int, val gapFrames: Long,
+    extraGap: LongArray? = null, overlap: LongArray? = null,
+) {
     val outStart: LongArray
     val fadeIn: IntArray
     val fadeOut: IntArray
@@ -29,22 +46,30 @@ class Arrangement(val pieces: List<Piece>, crossfadeFrames: Int, val gapFrames: 
     init {
         require(pieces.isNotEmpty()) { "an arrangement needs at least one piece" }
         require(crossfadeFrames >= 0 && gapFrames >= 0)
+        require(extraGap == null || (extraGap.size >= pieces.size - 1 && extraGap.all { it >= 0 }))
+        require(overlap == null || (overlap.size >= pieces.size - 1 && overlap.all { it >= 0 }))
         val n = pieces.size
         outStart = LongArray(n); fadeIn = IntArray(n); fadeOut = IntArray(n)
         var pos = 0L
         for (i in 0 until n) {
             outStart[i] = pos
-            val a = pieces[i].length
+            val a = pieces[i].outLength
             if (i == n - 1) { pos += a; break }
-            val b = pieces[i + 1].length
-            if (gapFrames == 0L) {
+            val b = pieces[i + 1].outLength
+            val ov = minOf(overlap?.get(i) ?: 0L, a - 1)
+            val gap = gapFrames + (extraGap?.get(i) ?: 0L)
+            if (ov > 0) {
+                fadeOut[i] = min(crossfadeFrames.toLong(), a / 2).toInt()
+                fadeIn[i + 1] = min(crossfadeFrames.toLong(), b / 2).toInt()
+                pos += a - ov
+            } else if (gap == 0L) {
                 val x = min(crossfadeFrames.toLong(), min(a / 2, b / 2)).toInt()
                 fadeOut[i] = x; fadeIn[i + 1] = x
                 pos += a - x
             } else {
                 fadeOut[i] = min(crossfadeFrames.toLong(), a / 2).toInt()
                 fadeIn[i + 1] = min(crossfadeFrames.toLong(), b / 2).toInt()
-                pos += a + gapFrames
+                pos += a + gap
             }
         }
         outputFrames = pos
@@ -70,6 +95,8 @@ class ArrangementRenderer(private val sources: List<PcmSource>, private val arr:
     }
 
     private var tmp = FloatArray(0)
+    /** Sources of the transformed pieces currently sounding (opened when they start, dropped when they end). */
+    private val open = HashMap<Int, PcmSource>()
 
     fun render(sink: SampleSink, onProgress: (Float) -> Unit = {}, cancelled: () -> Boolean = { false }): Long {
         val block = 4096
@@ -82,7 +109,7 @@ class ArrangementRenderer(private val sources: List<PcmSource>, private val arr:
             val n = min(block.toLong(), total - pos).toInt()
             java.util.Arrays.fill(out, 0, n * channels, 0f)
             val end = pos + n
-            while (first < arr.size && arr.outStart[first] + arr.pieces[first].length <= pos) first++
+            while (first < arr.size && arr.outStart[first] + arr.pieces[first].outLength <= pos) first++
             var i = first
             while (i < arr.size && arr.outStart[i] < end) { addPiece(i, pos, n, out); i++ }
             sink.write(out, n)
@@ -96,14 +123,20 @@ class ArrangementRenderer(private val sources: List<PcmSource>, private val arr:
         val p = arr.pieces[i]
         val s0 = arr.outStart[i]
         val a = max(blockStart, s0)
-        val b = min(blockStart + n, s0 + p.length)
+        val b = min(blockStart + n, s0 + p.outLength)
         if (b <= a) return
         val k0 = a - s0
         val m = (b - a).toInt()
         val src = sources[p.source]
         val sch = src.channels
         if (tmp.size < m * sch) tmp = FloatArray(m * sch)
-        if (!p.reverse) src.read(p.start + k0, m, tmp) else src.read(p.start + p.length - k0 - m, m, tmp)
+        // a transformed piece reads its own chain forwards (the region already plays it backwards when reversed)
+        val forward = p.isTransformed || !p.reverse
+        if (p.isTransformed) {
+            val chain = open.getOrPut(i) { PieceTransform.open(RegionSource(src, p.start, p.length, p.reverse), p.semitones, p.speed) }
+            chain.read(k0, m, tmp)
+            if (b == s0 + p.outLength) open.remove(i)
+        } else if (!p.reverse) src.read(p.start + k0, m, tmp) else src.read(p.start + p.length - k0 - m, m, tmp)
         val fi = arr.fadeIn[i]
         val fo = arr.fadeOut[i]
         val o0 = (a - blockStart).toInt()
@@ -111,9 +144,9 @@ class ArrangementRenderer(private val sources: List<PcmSource>, private val arr:
             val k = k0 + j
             var g = 1f
             if (k < fi) g *= edge(k, fi)
-            val fromEnd = p.length - 1 - k
+            val fromEnd = p.outLength - 1 - k
             if (fromEnd < fo) g *= edge(fromEnd, fo)
-            val t = if (p.reverse) m - 1 - j else j
+            val t = if (forward) j else m - 1 - j
             val o = (o0 + j) * channels
             if (channels == 2) {
                 if (sch == 1) { val v = tmp[t] * g; out[o] += v; out[o + 1] += v }
