@@ -1,9 +1,11 @@
-# Kadavra (v0.19.0)
+# Kadavra (v0.19.1)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.19.1** fixes the 0.19.0 build on Actions: the Safo panel used a constant kept in the ViewModel's private companion
+  (`MAX_LIVE_BACK_S`); it is now `AudioInput.MAX_BACK_SECONDS`. Nothing else changed.
 - **v0.19.0** (phase F0 of `docs/MASTER_PLAN.md`): 0.18.2 built green on Actions (reported by you), so F0.1 is done. New:
   waveforms are saved next to their audio and reused when a session opens (F0.4); live Safo from the microphone can granulate a
   window of up to 2 minutes ending up to 10 minutes behind the newest audio, read back from the recording file by a feeder thread

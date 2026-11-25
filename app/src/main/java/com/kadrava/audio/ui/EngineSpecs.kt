@@ -270,8 +270,8 @@ fun safoSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
             { f -> vm.setLiveWindow(round(logVal(f, 2.0, com.kadrava.audio.record.AudioInput.MAX_WINDOW_SECONDS))) },
             { v -> vm.setLiveWindow(v) }),
         slider("BACK", if (ui.liveBackS <= 0.0) "0 s" else "%.0f s".format(ui.liveBackS),
-            (ui.liveBackS / KadavraViewModel.MAX_LIVE_BACK_S).toFloat(),
-            { f -> vm.setLiveBack(round(f * KadavraViewModel.MAX_LIVE_BACK_S)) },
+            (ui.liveBackS / com.kadrava.audio.record.AudioInput.MAX_BACK_SECONDS).toFloat(),
+            { f -> vm.setLiveBack(round(f * com.kadrava.audio.record.AudioInput.MAX_BACK_SECONDS)) },
             { v -> vm.setLiveBack(v) }),
     )
     return EngineSpec(

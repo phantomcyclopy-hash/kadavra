@@ -163,5 +163,7 @@ class AudioInput(private val onError: (String) -> Unit) {
         const val WINDOW_SECONDS = 6.0
         /** Longest live window: what always fits in the tape's slots (about two minutes). */
         const val MAX_WINDOW_SECONDS = 120.0
+        /** Furthest the live window can end behind the newest audio (seconds); beyond the ring it reads the recording file. */
+        const val MAX_BACK_SECONDS = 600.0
     }
 }

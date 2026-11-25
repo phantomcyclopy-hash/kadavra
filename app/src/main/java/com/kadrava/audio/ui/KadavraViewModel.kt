@@ -771,7 +771,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
 
     /** How far behind the newest audio the live window ends (seconds); changes while it plays. */
     fun setLiveBack(seconds: Double) {
-        val v = seconds.coerceIn(0.0, MAX_LIVE_BACK_S)
+        val v = seconds.coerceIn(0.0, AudioInput.MAX_BACK_SECONDS)
         _ui.update { it.copy(liveBackS = v) }
         input?.window?.let { it.backFrames = (v * it.sampleRate).toLong() }
     }
@@ -1670,7 +1670,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         eqGains = p.eqGains, safo = p.safo, heis = p.heis, wag = p.wag, gug = p.gug, vel = p.vel, slicer = p.slicer,
         merge = p.merge, mergeB = p.mergeB, exportScope = p.exportScope, exportFormat = p.exportFormat,
         liveWindowS = p.liveWindowS.coerceIn(2.0, com.kadrava.audio.record.AudioInput.MAX_WINDOW_SECONDS),
-        liveBackS = p.liveBackS.coerceIn(0.0, MAX_LIVE_BACK_S),
+        liveBackS = p.liveBackS.coerceIn(0.0, AudioInput.MAX_BACK_SECONDS),
     )
 
     /** Names of the audio files the session uses right now (asked file by file while orphans are removed). */
@@ -1882,8 +1882,6 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val PREVIEW_OUT_S = 8.0
         const val SAVE_DELAY_MS = 1000L
-        /** Furthest the live window can end behind the newest audio (seconds); beyond the ring it reads the recording file. */
-        const val MAX_LIVE_BACK_S = 600.0
         /** Closest the start and end markers may come (about 23 ms at 44.1 kHz). */
         const val MIN_MARKER_GAP = 1024L
         const val PREVIEW_IN_MOUTON_S = 4.0

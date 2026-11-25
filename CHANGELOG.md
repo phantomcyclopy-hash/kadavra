@@ -1,4 +1,12 @@
 # Changelog
+## 0.19.1 — build fix
+- **Fix:** 0.19.0 failed in `compileDebugKotlin`: `EngineSpecs.kt` used `KadavraViewModel.MAX_LIVE_BACK_S`, which lives in the
+  ViewModel's private companion object. The constant moved to `AudioInput.MAX_BACK_SECONDS` (public, next to
+  `MAX_WINDOW_SECONDS`); the three uses changed, nothing else. The local JVM compile cannot see this because it skips the
+  Android files; the static checker now also reports members of a private companion used from another file (it flags exactly
+  the two lines of the Actions log in 0.19.0 and none in 0.19.1).
+- Verified here: 367 tests ran and passed (all but `CrashLogTest`).
+
 ## 0.19.0 — phase F0: waveform cache, live Safo on long recordings
 - **F0.1 done:** 0.18.2 green on Actions (your report). `docs/MASTER_PLAN.md` section 2 updated (Actions column).
 - **F0.4 waveform cache:** `waveform/PeakCache` saves each track's pyramid next to its audio (`<file>.peaks`; magic, version,
