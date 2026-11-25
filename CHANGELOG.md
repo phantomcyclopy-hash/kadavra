@@ -1,4 +1,27 @@
 # Changelog
+## 0.25.1 — TWILIGHT as a module of the studio
+0.25.0 confirmed by you ("o Twilight está perfeito"). As you asked, TWILIGHT no longer opens a window of its own:
+- **A module in the carousel**: the 10th, after Merge, chosen with the arrows ‹ › like the other nine. Its tools are in the
+  module panel, organised by class: EDIT, LEVEL, DYNAMICS, TIME, RESTORE, ANALYSIS, CHANNELS, MARKS (advanced), HISTORY
+  (advanced). On a page with operations the **OPERATION** key chooses one, its parameters follow, **Process** applies it
+  and **Preview** renders up to 8 s of it; after a preview the result row offers **A/B** and **Apply**.
+- **The selection is the timeline's** (long press and drag on the track): every edit and operation acts on it, or on the
+  whole track when nothing is selected. On page EDIT the START, END and LENGTH fields type or nudge it (10 ms).
+- **The audio is the studio's timeline**: with TWILIGHT open it zooms down to single samples (drawn from the samples
+  themselves, with dots when they are far apart), and two keys join its zoom keys: **Wave / Spec / Freq** switches the
+  selected track's row to the spectrogram (computed for the visible part, filling in from left to right) or the timeline to
+  the spectrum of the selection; **B/A** shows or hides the small **before/after map** in the lower right corner (mean
+  spectra of the original in grey and the result in colour; tap it while the preview plays to switch A/B).
+- **Fade-in and fade-out with their own length and curve** (LEVEL → OPERATION Fades): FADE IN and FADE OUT from off to 60 s,
+  IN CURVE and OUT CURVE (equal power, linear, exponential, S-curve); the fade-in starts at the selection start, the
+  fade-out ends at its end.
+- Named markers are drawn on the timeline (amber line, name on the ruler) for every module; MARKS moves between them.
+- Not kept from 0.25.0: several selections at once (the timeline holds one), and the marker list with names typed in
+  (markers are named M1, M2… or by what made them; renaming needs a text field the panel does not have yet).
+- Tests: no test changed or removed; the TWILIGHT capabilities are declared like the other modules'
+  (`SessionModelTest` checks every module of the carousel has them). 513 of 517 ran and passed here; the whole app
+  type-checks against the Android stand-ins.
+
 ## 0.25.0 — F3 complete: TWILIGHT, the editing and restoration workspace
 0.24.0 confirmed by you (Actions green, "o app está perfeito"). Phase F3 delivered whole, as you asked. Decisions were mine
 (recorded in `docs/MASTER_PLAN.md`, section 2); the workspace is described in the new `docs/TWILIGHT.md`.

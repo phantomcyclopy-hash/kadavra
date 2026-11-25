@@ -142,6 +142,10 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     // the module registry finds the panel (F2.1): the screen does not know the modules one by one
     val spec: EngineSpec = ModuleRegistry.spec(engine.id, ModuleContext(ui, vm, wf, track, velPreview) { imagePicker.launch(arrayOf("image/*")) })
     val done = ui.process as? ProcessState.Done
+    val twilightOn = engine.id == "twilight"
+    val twExtra: (@Composable () -> Unit)? = if (twilightOn) { @Composable { TwilightViewKeys(ui, vm) } } else null
+    val twOverlay: (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit)? = if (twilightOn) { @Composable { TwilightOverlay(ui, vm) } } else null
+    LaunchedEffect(twilightOn, session.selectedTrack, ui.twilight.view, ui.waveVersion) { if (twilightOn) vm.twilight.refreshSpectrogram() }
     val displayTracks = vm.tracks.tracksForDisplay()
 
     CompositionLocalProvider(LocalReducedMotion provides reduced) {
@@ -169,7 +173,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 onMon = { if (ui.monitor) vm.recording.setMonitor(false) else withMic("mon") { vm.recording.setMonitor(true) } },
                 onScope = vm.export::toggleExportScope, onExportAll = { folderPicker.launch(null) },
                 onFormat = vm.export::cycleExportFormat, onNew = vm.projects::newSession, onBench = vm.projects::runBenchmark,
-                onProjects = vm.library::open, onJobs = { jobsOpen = true }, onTwilight = vm.twilight::open,
+                onProjects = vm.library::open, onJobs = { jobsOpen = true },
             )
 
             // 3. the selected module's panel, 4. the timeline (layout order of v0.17.0: the panel moved above the timeline)
@@ -191,6 +195,14 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                     onSelectTrack = vm.tracks::selectTrack, onSeek = { f -> vm.transport.seek(f); vm.regions.selectAt(f) },
                     onSelectRange = vm.tracks::setSelection, onMarkers = vm.transport::setMarkers,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
+                    namedMarkers = session.markers,
+                    // TWILIGHT works on this timeline: zoom to the sample, spectrogram in the row, spectrum and before/after map
+                    minSpan = if (twilightOn) 64L else 2048L,
+                    spectrogram = if (twilightOn) remember(ui.twilight.spectroVersion, ui.twilight.view, session.selectedTrack) { vm.twilight.timelineImage() } else null,
+                    samples = if (twilightOn) vm.twilight::timelineSamples else null,
+                    onVisible = if (twilightOn) vm.twilight::onTimelineVisible else null,
+                    headerExtra = twExtra,
+                    overlay = twOverlay,
                 )
             }
 
@@ -202,7 +214,6 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         }
         val shownCrash = crashText
         if (shownCrash != null) CrashOverlay(shownCrash, onDismiss = { CrashLog.clear(); crashText = null })
-        else if (ui.twilight.open) TwilightScreen(ui, vm)
         else if (ui.projectsOpen) ProjectsOverlay(ui, vm, onExportZip = { id, name -> zipProject = id; zipExporter.launch(name) }, onImportZip = { zipImporter.launch(arrayOf("application/zip", "application/octet-stream")) })
         else if (jobsOpen) JobsOverlay(ui, vm) { jobsOpen = false }
         else benchText?.let { t -> TextOverlay("Benchmark (also saved as benchmark.txt)", "How fast each engine runs on this phone. Copy it and send it: the next phases are sized from these numbers.", t, vm.projects::closeBenchmark) }
@@ -248,7 +259,7 @@ private fun TrackBar(
     onExport: (String, String) -> Unit, trackName: String, resultName: String,
     onMic: () -> Unit, onMon: () -> Unit, onScope: () -> Unit, onExportAll: () -> Unit,
     onFormat: () -> Unit, onNew: () -> Unit, onBench: () -> Unit,
-    onProjects: () -> Unit, onJobs: () -> Unit, onTwilight: () -> Unit,
+    onProjects: () -> Unit, onJobs: () -> Unit,
 ) {
     val busy = ui.process is ProcessState.Running || ui.export is ExportState.Running || ui.load is LoadState.Loading
     val sel = session.track(session.selectedTrack ?: -1)
@@ -273,7 +284,6 @@ private fun TrackBar(
             AeroButton("Projects: open, create, duplicate, export and import projects", onProjects, minHeight = 32.dp) { AeroText("Projects", size = 11.sp, weight = FontWeight.SemiBold) }
             val waiting = ui.jobs.count { it.state == "queued" || it.state == "running" }
             AeroButton("Jobs: queued renders and the last results", onJobs, active = waiting > 0, minHeight = 32.dp) { AeroText(if (waiting > 0) "Jobs $waiting" else "Jobs", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("TWILIGHT: edit and restore the selected track to the sample", onTwilight, enabled = sel != null, minHeight = 32.dp) { AeroText("TWILIGHT", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Import audio into the selected track", onImport, enabled = !busy, minHeight = 32.dp) { AeroText("Import", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Record the microphone into a track", onMic, enabled = ui.rec is RecState.On || (!busy && ui.irec is InternalRecState.Off), active = ui.rec is RecState.On, accent = Aero.Danger, minHeight = 32.dp) {
                 AeroText(if (ui.rec is RecState.On) "Stop mic" else "Mic", size = 11.sp, weight = FontWeight.SemiBold)
@@ -442,11 +452,21 @@ private fun EnginePanel(
             AeroButton("Listen to the result", { if (previewOn) vm.jobs.stopListening() else vm.jobs.listenResult(true) }, Modifier.weight(1f), enabled = enabled && ui.preview != PreviewState.Loading, active = previewOn, minHeight = 36.dp) {
                 AeroText(if (previewOn) "Stop result" else "Listen", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled) Aero.Text else Aero.TextDim)
             }
+            if (done?.engine == com.kadrava.audio.app.TwilightController.ENGINE_PREVIEW) {
+                // a TWILIGHT preview: switch between processed and original, then render the selection for real
+                AeroButton("Switch the preview between the processed version (B) and the original (A)", vm.twilight::toggleAb, Modifier.weight(1f), enabled = previewOn, active = ui.twilight.ab == AbState.BEFORE, minHeight = 36.dp) {
+                    AeroText(if (ui.twilight.ab == AbState.BEFORE) "A: before" else "B: after", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center)
+                }
+                AeroButton("Render the operation over the selection and put it in place", vm.twilight::applyPreviewed, Modifier.weight(1f), enabled = enabled, minHeight = 36.dp, prominent = true) {
+                    AeroText("Apply", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled) Aero.Text else Aero.TextDim)
+                }
+            } else {
             AeroButton("Put the result on the selected track", { vm.jobs.applyResult(false) }, Modifier.weight(1f), enabled = enabled, minHeight = 36.dp) {
                 AeroText("Apply", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled) Aero.Text else Aero.TextDim)
             }
             AeroButton("Put the result on a new track", { vm.jobs.applyResult(true) }, Modifier.weight(1f), enabled = enabled && ui.session.tracks.size < SessionModel.MAX_TRACKS, minHeight = 36.dp) {
                 AeroText("New track", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled && ui.session.tracks.size < SessionModel.MAX_TRACKS) Aero.Text else Aero.TextDim)
+            }
             }
         }
         }

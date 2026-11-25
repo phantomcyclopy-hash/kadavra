@@ -14,5 +14,6 @@ object EngineCatalog {
         EngineInfo("velazquez", "Velazquez", "image to sound: spectrogram, grain cloud, step sequencer, colour harmony", true),
         EngineInfo("slicer", "Slicer", "cuts a track into slices and rearranges them: order, reverse, crossfade, gaps, silence", true),
         EngineInfo("merge", "Merge", "merges two tracks slice by slice: ratio, pattern, shuffle, crossfade", true),
+        EngineInfo("twilight", "Twilight", "precise editing and restoration of the selected track: cuts, levels, dynamics, time and pitch, repair", true),
     )
 }

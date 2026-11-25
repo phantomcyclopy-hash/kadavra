@@ -37,6 +37,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -91,8 +94,21 @@ fun TimelinePanel(
     onSelectRange: (Int, Long, Long) -> Unit,
     onMarkers: (Long, Long) -> Unit,
     modifier: Modifier = Modifier,
+    /** Narrowest view in frames (TWILIGHT zooms down to single samples). */
+    minSpan: Long = 2048L,
+    /** Named markers of the session (TWILIGHT), drawn across the tracks with their names on the ruler. */
+    namedMarkers: List<com.kadrava.audio.session.Marker> = emptyList(),
+    /** A spectrogram drawn in its track's row instead of the waveform. */
+    spectrogram: TimelineImage? = null,
+    /** At sample zoom, the samples of the selected track for [start, end) session frames (read off the main thread). */
+    samples: (suspend (Long, Long) -> TimelineSamples?)? = null,
+    /** Told the visible session range, the lane width and the row height in pixels when they change. */
+    onVisible: ((Long, Long, Int, Int) -> Unit)? = null,
+    /** Extra keys in the header row (TWILIGHT's view switch). */
+    headerExtra: (@Composable () -> Unit)? = null,
+    /** Drawn over the timeline (TWILIGHT's spectrum and before/after map). */
+    overlay: (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit)? = null,
 ) {
-    val minSpan = 2048L
     var viewport by remember { mutableStateOf(Viewport(0, max(durationFrames, minSpan))) }
     var vZoom by remember { mutableFloatStateOf(1f) }
     var canvasW by remember { mutableIntStateOf(1) }
@@ -121,6 +137,17 @@ fun TimelinePanel(
     val handlePx = with(density) { 22.dp.toPx() }
     val slopPx = with(density) { 22.dp.toPx() }
     LaunchedEffect(durationFrames) { viewport = TimelineMath.whole(durationFrames, minSpan) }
+    // at sample zoom the waveform comes from the samples themselves (the peak pyramid stops at 128 frames)
+    var shownSamples by remember { mutableStateOf<TimelineSamples?>(null) }
+    LaunchedEffect(viewport, waveVersion, selectedId, samples != null) {
+        val src = samples
+        shownSamples = if (src != null && viewport.span <= SAMPLE_SPAN) { kotlinx.coroutines.delay(40); src(viewport.start, viewport.end) } else null
+    }
+    LaunchedEffect(viewport, canvasW, canvasH, tracks.size, onVisible != null) {
+        val cb = onVisible ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(150)
+        cb(viewport.start, viewport.end, (canvasW - gutterPx).toInt().coerceAtLeast(1), ((canvasH - rulerPx) / max(1, tracks.size)).coerceIn(minRowPx, maxRowPx).toInt())
+    }
 
     fun waveWidth() = (canvasW - gutterPx).coerceAtLeast(1f)
     fun rowHeight(): Float = ((canvasH - rulerPx) / max(1, tracksS.size)).coerceIn(minRowPx, maxRowPx)
@@ -129,6 +156,7 @@ fun TimelinePanel(
     Column(modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TimeReadout(position, sessionRate, durationFrames, Modifier.weight(1f), if (showGrid) tempo else null)
+            headerExtra?.invoke()
             AeroButton("Zoom out", { viewport = TimelineMath.zoom(viewport, 0.5, viewport.start + viewport.span / 2, dur, minSpan) }, Modifier.width(36.dp), minHeight = 30.dp) { AeroText("−", weight = FontWeight.Bold, align = androidx.compose.ui.text.style.TextAlign.Center) }
             AeroButton("Zoom in", { viewport = TimelineMath.zoom(viewport, 2.0, viewport.start + viewport.span / 2, dur, minSpan) }, Modifier.width(36.dp), minHeight = 30.dp) { AeroText("+", weight = FontWeight.Bold, align = androidx.compose.ui.text.style.TextAlign.Center) }
             AeroButton("Fit whole session", { viewport = TimelineMath.whole(dur, minSpan) }, Modifier, minHeight = 30.dp) { AeroText("Fit", size = 11.sp, weight = FontWeight.SemiBold) }
@@ -231,12 +259,14 @@ fun TimelinePanel(
                 drawTimeline(
                     measurer, scratch, tracks, selectedId, sessionRate, viewport, vZoom, pyramidOf, waveVersion,
                     drag, dragTrack, gutterPx, rulerPx, minRowPx, maxRowPx, selectedRegion, if (showGrid) tempo else null,
+                    spectrogram, shownSamples, namedMarkers,
                 )
             }
             // loop band and playhead: the only layer that follows the position
             Canvas(Modifier.fillMaxSize().graphicsLayer { }) {
                 drawTransportOverlay(measurer, viewport, scrub ?: position.value, loopOn, markDrag ?: markers, durationFrames, gutterPx, rulerPx, handlePx)
             }
+            overlay?.invoke(this)
         }
     }
 }
@@ -279,6 +309,7 @@ private fun DrawScope.drawTimeline(
     drag: LongArray?, dragTrack: Int,
     gutter: Float, ruler: Float, minRow: Float, maxRow: Float,
     selectedRegion: Int?, grid: TempoMap?,
+    image: TimelineImage? = null, smp: TimelineSamples? = null, named: List<com.kadrava.audio.session.Marker> = emptyList(),
 ) {
     val w = size.width - gutter
     val h = size.height
@@ -320,7 +351,16 @@ private fun DrawScope.drawTimeline(
         drawRoundRect(if (sel) Color(0x14FFFFFF) else Color(0x08FFFFFF), Offset(gutter, top + 1f), Size(w, rowH - 2f), CornerRadius(8.dp.toPx()))
         if (sel) drawRoundRect(Color(0x47FFFFFF), Offset(gutter, top + 1f), Size(w, rowH - 2f), CornerRadius(8.dp.toPx()), style = Stroke(px))
         val pyr = pyramidOf(t.id)
-        if (pyr != null && t.hasAudio) drawWave(pyr, scratch, t, v, rate, vZoom, w, gutter, top, rowH, color)
+        val img = image?.takeIf { it.trackId == t.id && t.hasAudio }
+        val sm = smp?.takeIf { it.trackId == t.id && t.hasAudio }
+        if (img != null) clipRect(gutter, top + 1f, gutter + w, top + rowH - 1f) {
+            val x0 = gutter + TimelineMath.xOf(v, img.start, w)
+            val x1 = gutter + TimelineMath.xOf(v, img.end, w)
+            drawImage(img.image, srcOffset = IntOffset(0, 0), srcSize = IntSize(img.image.width, img.image.height),
+                dstOffset = IntOffset(x0.toInt(), (top + 1f).toInt()), dstSize = IntSize(max(1, (x1 - x0).toInt()), max(1, (rowH - 2f).toInt())))
+        }
+        else if (sm != null) drawSamples(sm, v, vZoom, w, gutter, top, rowH, color, px)
+        else if (pyr != null && t.hasAudio) drawWave(pyr, scratch, t, v, rate, vZoom, w, gutter, top, rowH, color)
         else drawLabel(m, "empty — import audio or generate a sound", gutter + 8.dp.toPx(), top + rowH / 2 - 6.dp.toPx(), small)
         if (t.hasAudio) drawRegions(t, sel, if (sel) selectedRegion else null, v, rate, w, gutter, top, rowH, px)
         if (sel && rowH >= 48.dp.toPx()) {
@@ -355,7 +395,54 @@ private fun DrawScope.drawTimeline(
             drawRect(Color(0x3DFFFFFF), Offset(x0, top + 1f), Size(max(1f, x1 - x0), rowH - 2f))
         }
     }
+    if (named.isNotEmpty()) drawNamedMarkers(m, named, v, w, gutter, ruler, px)
 }
+
+/** Named session markers (TWILIGHT): a thin amber line across the tracks and the name on the ruler. */
+private fun DrawScope.drawNamedMarkers(m: TextMeasurer, named: List<com.kadrava.audio.session.Marker>, v: Viewport, w: Float, gutter: Float, ruler: Float, px: Float) {
+    var lastX = -1e9f
+    for (mk in named) {
+        if (mk.frame < v.start || mk.frame > v.end) continue
+        val x = gutter + TimelineMath.xOf(v, mk.frame, w)
+        drawLine(NamedMarker.copy(alpha = 0.7f), Offset(x, ruler * 0.4f), Offset(x, size.height), px)
+        if (x - lastX > 36.dp.toPx()) { drawLabel(m, mk.name, x + 2.dp.toPx(), ruler * 0.45f, SmallStyle.copy(color = NamedMarker)); lastX = x }
+    }
+}
+
+/** The samples themselves at sample zoom: a line per channel lane, dots once samples are far apart. */
+private fun DrawScope.drawSamples(s: TimelineSamples, v: Viewport, vZoom: Float, w: Float, gutter: Float, top: Float, rowH: Float, color: Color, px: Float) {
+    val ch = max(1, s.channels)
+    val laneH = rowH / ch
+    val n = s.data.size / ch
+    if (n == 0) return
+    val dotGap = w / max(1L, v.span) * s.sessionPerSample.toFloat()
+    clipRect(gutter, top, gutter + w, top + rowH) {
+        for (c in 0 until ch) {
+            val mid = top + laneH * (c + 0.5f)
+            drawLine(Color(0x1FFFFFFF), Offset(gutter, mid), Offset(gutter + w, mid), px)
+            val path = Path()
+            for (i in 0 until n) {
+                val f = s.firstSession + i * s.sessionPerSample
+                val x = gutter + ((f - v.start) / v.span * w).toFloat()
+                val y = mid - (s.data[i * ch + c] * vZoom).coerceIn(-1f, 1f) * laneH / 2 * 0.92f
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                if (dotGap >= 6.dp.toPx()) drawCircle(color, 2.dp.toPx(), Offset(x, y))
+            }
+            drawPath(path, color, style = Stroke(1.2f * px))
+        }
+    }
+}
+
+/** A picture to draw in a track's row over session frames [start, end) (TWILIGHT's spectrogram). */
+class TimelineImage(val trackId: Int, val start: Long, val end: Long, val image: androidx.compose.ui.graphics.ImageBitmap)
+
+/** Samples of a track for the sample zoom: interleaved [data], sample i at session frame firstSession + i·sessionPerSample. */
+class TimelineSamples(val trackId: Int, val data: FloatArray, val channels: Int, val firstSession: Double, val sessionPerSample: Double)
+
+/** Views narrower than this (frames) draw samples when a sample source is given. */
+const val SAMPLE_SPAN = 6000L
+
+private val NamedMarker = Color(0xFFFFC857)
 
 /** Start and end marker colours: cyan and pink. */
 val MarkerStart = Color(0xFF4FD8EB)

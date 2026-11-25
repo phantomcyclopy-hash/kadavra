@@ -169,7 +169,14 @@ object ParamHelp {
     )
 
     /** The description of a parameter, or null when it has none. */
-    fun of(id: String): String? = texts[id]
+    fun of(id: String): String? = texts[id] ?: twilight(id)
+
+    /** TWILIGHT's operations keep their texts beside them ([com.kadrava.audio.twilight.OpHelp]). */
+    private fun twilight(id: String): String? = when {
+        id.startsWith("twilight.op.") -> com.kadrava.audio.twilight.OpHelp.op(id.removePrefix("twilight.op."))
+        id.startsWith("twilight.") -> com.kadrava.audio.twilight.OpHelp.param(id)
+        else -> null
+    }
 
     val ids: Set<String> get() = texts.keys
 }

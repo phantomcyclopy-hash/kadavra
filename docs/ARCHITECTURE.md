@@ -178,3 +178,7 @@ classes that can later run inside the mixer.
   previews through the job queue, A/B by swapping the preview file at the same position, spectrogram computed in the
   background, measurements); `ui/TwilightScreen.kt` (the workspace); `UiState.twilight` (`TwilightState`). Rendered files
   are track files of the project (FLOAT32); the clipboard's files are protected from the orphan cleanup.
+- **Since 0.25.1** TWILIGHT is a module (`EngineCatalog`, `EngineCaps`, `ModuleGuides`, `ModuleRegistry` → `twilightSpec` in
+  `ui/TwilightPanel.kt`); the full-screen `TwilightScreen` is gone. `TimelinePanel` gained optional TWILIGHT hooks: `minSpan`,
+  `namedMarkers`, `spectrogram` (`TimelineImage`), `samples` (`TimelineSamples`, sample zoom), `onVisible`, `headerExtra`,
+  `overlay`. The controller reads the selection from the selected track (`selStart`/`selEnd`).

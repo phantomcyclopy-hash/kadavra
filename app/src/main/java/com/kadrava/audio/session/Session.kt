@@ -45,6 +45,8 @@ data class EngineCaps(
             // tools: the slicer reworks the selected track; the merge builds a new sound from two tracks
             EngineCaps("slicer", true, false, true, false, false, false, false, true, true),
             EngineCaps("merge", true, false, true, false, false, false, true, false, true),
+            // TWILIGHT edits and repairs the selected track: an effect on existing audio, rendered offline (F3)
+            EngineCaps("twilight", true, false, true, false, false, false, false, true, true),
         )
 
         fun find(id: String): EngineCaps? = all.firstOrNull { it.id == id }

@@ -1,16 +1,19 @@
-# Kadavra (v0.25.0)
+# Kadavra (v0.25.1)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.25.1**: TWILIGHT is the 10th module of the carousel: its tools in the module panel by class, the selection and the
+  audio on the studio's timeline (zoom to the sample, spectrogram and spectrum views, before/after map in the corner),
+  fade-in and fade-out with their own lengths and curves. Here: whole app type-checked, 513 of 517 tests ran and passed.
 - **v0.25.0** (phase F3 complete): **TWILIGHT**, the editing and restoration workspace (`docs/TWILIGHT.md`): waveform to
   the sample, typed and multiple selections, cut/copy/paste/ripple and the rest of the edit core on regions, markers;
   level, normalisation (LUFS), fades with curves, envelopes; gate, expander, compressor, true-peak limiter; tempo, pitch,
   fit and BPM changes (phase vocoder with attack protection, WSOLA, varispeed); noise reduction, de-hum, de-click, de-pop,
   de-clip, silences, voice clean-up; spectrogram and spectrum; channel tools; attacks and beats to markers. Preview, A/B
   and apply through the job queue; originals never written. Here: whole app type-checked, 513 of the 517 unit tests ran
-  and passed; not built on Actions yet.
+  and passed. Built and running on the A55 (your report: "o Twilight está perfeito").
 - **v0.24.0** (phase F2 complete): the ViewModel is split into controllers and a module registry (61 lines instead of
   1956); tracks hold **regions** with an edit bar (split, delete, duplicate, fades, reverse, gain, nudge, trim) and
   **undo/redo** of every session change; a **project library** (new from templates, duplicate, rename, delete, ZIP export

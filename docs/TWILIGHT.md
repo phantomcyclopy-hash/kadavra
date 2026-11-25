@@ -1,23 +1,22 @@
 # TWILIGHT: editing and restoration
 
-TWILIGHT is Kadavra's precise editor (phase F3 of `docs/MASTER_PLAN.md`, section 7). It opens with the **TWILIGHT** button of
-the studio on the selected track, full screen, and closes with ✕ or the back gesture. The transport stays: play, pause,
-stop and the position are the studio's.
+TWILIGHT is Kadavra's precise editor (phase F3 of `docs/MASTER_PLAN.md`, section 7). Since 0.25.1 it is the 10th module of
+the carousel (arrows ‹ › at the top), like the other nine: its tools are in the module panel, its audio is the studio's
+timeline.
 
-## Layout (one-handed on a 6.6" phone, top to bottom)
-1. **Header**: track, rate and channels; **L+R / L / R** (the channels rendering operations act on); **Ripple** (deleting or
-   inserting moves what follows); ✕.
-2. **Transport**: Play/Pause, ■, the position (or the preview's), the selection; during a preview the **A/B** key.
-3. **Waveform**: tap = playhead, horizontal drag = selection. Regions show their edges, fades (diagonals) and envelopes
-   (yellow line); markers are yellow lines. At about one frame per pixel or closer the samples themselves are drawn (dots
-   when they are far apart). With **Spectrogram** on (page Spectrum) the same place shows the spectrogram of the view.
-4. **Overview**: the whole track and the visible part; tap or drag to move the view.
-5. **Zoom**: −, +, Fit, Sel (to the selection), 1:1 (single samples around the playhead), ◀ ▶.
-6. **Selection**: START, END, LENGTH typed as `1:02.345`, `62.3 s`, `250 ms`, `12345 smp` or `b3.2` (bar 3, beat 2 of the
-   session grid); **All**, **Region** (the one under the playhead), **S–E** (between the start and end markers), **+Sel**
-   (each new range is added: several ranges at once; edits act on each), **Clear**.
-7. **Pages**: Edit, Level, Dynamics, Time, Restore, Spectrum, Channels, Marks, History.
-8. **Context line**: the last message, the last measurement, and what the chosen operation or the touched control does.
+## Layout
+- **Module panel, one page per class**: EDIT (selection fields and keys · clipboard · arrangement · paste/repeat/crossfade/
+  join), LEVEL (operations · measure, polarity, clear envelopes), DYNAMICS, TIME, RESTORE (operations · noise profile and
+  silences), ANALYSIS (view, analyse, measure, before/after map, A/B matching), CHANNELS (keys · balance and files), MARKS,
+  HISTORY. The page arrows (‹ 1/2 ›) move between the groups of a page.
+- **OPERATION** chooses the operation of the page; its parameters follow; **Process** applies it to the selection (the whole
+  track without one); **Preview** renders up to 8 s of it, and the result row then offers **A/B** and **Apply**.
+- **Selection**: the timeline's (long press and drag on a track); START, END, LENGTH on page EDIT type it in seconds or nudge
+  it by 10 ms; ALL, REGION, S–E, CLEAR.
+- **Timeline** (while TWILIGHT is open): zoom down to single samples; **Wave / Spec / Freq** next to the zoom keys shows the
+  selected track as a waveform, a spectrogram of the visible part, or the spectrum of the selection; **B/A** shows the
+  before/after map in the lower right corner (original grey, result in colour; tap to switch A/B while the preview plays).
+  Named markers are amber lines with their names on the ruler.
 
 ## Two kinds of operations
 - **Region operations** change only regions (positions, cuts, gain, fades, envelopes, polarity, channel map, balance): no

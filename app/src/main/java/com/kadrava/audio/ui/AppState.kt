@@ -147,39 +147,36 @@ data class UiState(
 /** Which version of a TWILIGHT preview is playing: none, the processed one, or the original. */
 enum class AbState { OFF, AFTER, BEFORE }
 
+/** How the timeline shows the selected track while TWILIGHT is the open module. */
+enum class TwilightView(val label: String) { WAVE("Wave"), SPECTROGRAM("Spectrogram"), SPECTRUM("Spectrum") }
+
 /**
- * The TWILIGHT workspace (F3): the track it edits, the visible range ([viewStart]..[viewEnd], track frames), the time
- * selections (several at once; edits act on each, from the last to the first), the channels rendering operations act on,
- * the open page and operation, every operation parameter by id, whether edits ripple, and what the clipboard, the noise
- * profile and the last measurement hold (as text). [spectrum] is the last frequency analysis (dB, one value per display
- * column of a log axis from 30 Hz to Nyquist); [spectroVersion] changes while the spectrogram is computed.
+ * TWILIGHT (F3), the editing and restoration module: it works on the selected track and its selection on the timeline.
+ * Here: every operation parameter by id, the channels rendering operations act on, whether edits ripple, what the
+ * clipboard, the noise profile and the last measurement hold (as text), how the timeline shows the track ([view]), the last
+ * spectrum (dB on a log axis 30 Hz – Nyquist), the progress of the spectrogram ([spectroVersion]) and the A/B preview with
+ * its before/after map (mean spectra of both versions; [showAbMap] shows it in the corner of the timeline).
  */
 data class TwilightState(
-    val open: Boolean = false,
-    val trackId: Int? = null,
-    val viewStart: Long = 0L,
-    val viewEnd: Long = 0L,
-    val selections: List<com.kadrava.audio.twilight.FrameRange> = emptyList(),
-    val mask: com.kadrava.audio.twilight.ChannelMask = com.kadrava.audio.twilight.ChannelMask.BOTH,
-    val group: com.kadrava.audio.twilight.OpGroup = com.kadrava.audio.twilight.OpGroup.EDIT,
-    val opId: String = "gain",
     val values: Map<String, Double> = emptyMap(),
+    /** The operation chosen on each page of the module (page name → operation id). */
+    val ops: Map<String, String> = emptyMap(),
+    val mask: com.kadrava.audio.twilight.ChannelMask = com.kadrava.audio.twilight.ChannelMask.BOTH,
     val ripple: Boolean = true,
-    val addSelection: Boolean = false,
     val clipboard: String? = null,
     val profile: String? = null,
     val readout: String? = null,
+    val view: TwilightView = TwilightView.WAVE,
     val spectrum: List<Float> = emptyList(),
     val spectrumPeakHz: Double = 0.0,
-    val showSpectrogram: Boolean = false,
     val spectroVersion: Int = 0,
     val ab: AbState = AbState.OFF,
     val abMatched: Boolean = true,
-    val showHistory: Boolean = false,
-) {
-    /** The current selection (the last one made). */
-    val selection: com.kadrava.audio.twilight.FrameRange? get() = selections.lastOrNull()
-}
+    val showAbMap: Boolean = false,
+    val abBeforeCurve: List<Float> = emptyList(),
+    val abAfterCurve: List<Float> = emptyList(),
+    val abLabel: String = "",
+)
 
 /** Undo/redo state for the buttons and the history list. */
 data class HistoryInfo(

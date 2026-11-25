@@ -65,7 +65,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.25.0
+## 2. Real state of 0.25.1
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
@@ -105,12 +105,13 @@ a device.
 | F2.5 project library, templates, ZIP export/import (0.24.0) | yes | **yes** | **yes** ("o app está perfeito") |
 | F2.6 BPM, time signature, grid and snapping, metronome, 44.1/48 kHz session rate, event types (0.24.0) | yes | **yes** | **yes** ("o app está perfeito") |
 | F2.7 job queue with previews first, cancel, preview cache (0.24.0) | yes | **yes** | **yes** ("o app está perfeito") |
-| F3.1 TWILIGHT workspace (full screen, transport kept), selection by touch/typing/regions/markers/several ranges, edit core with ripple, clipboard across tracks and projects, markers and named regions, history page (0.25.0) | yes | not yet | no |
-| F3.2 levels, normalisation (peak, true peak, RMS, LUFS), fades with curves, envelopes, polarity, DC, soft clip, measurement; DynamicsCore: gate, expander, compressor, true-peak limiter (0.25.0) | yes | not yet | no |
-| F3.3 StretchCore: phase vocoder with phase locking and attack protection, WSOLA, varispeed; tempo, pitch, fit, BPM → BPM (0.25.0) | yes | not yet | no |
-| F3.4 noise reduction, de-hum, de-click, de-pop/impulsive, de-clip, rumble, voice clean-up, silences (0.25.0) | yes | not yet | no |
-| F3.5 spectrogram of the view (progressive), spectrum of the selection (0.25.0) | yes | not yet | no |
-| F3.6 channel map, balance, polarity per side, split to tracks, mono/stereo files, crossfades, start/end editing, attacks and beats to markers (0.25.0) | yes | not yet | no |
+| F3.1 TWILIGHT workspace (full screen, transport kept), selection by touch/typing/regions/markers/several ranges, edit core with ripple, clipboard across tracks and projects, markers and named regions, history page (0.25.0) | yes | **yes** | **yes** ("o Twilight está perfeito") |
+| F3.2 levels, normalisation (peak, true peak, RMS, LUFS), fades with curves, envelopes, polarity, DC, soft clip, measurement; DynamicsCore: gate, expander, compressor, true-peak limiter (0.25.0) | yes | **yes** | **yes** ("o Twilight está perfeito") |
+| F3.3 StretchCore: phase vocoder with phase locking and attack protection, WSOLA, varispeed; tempo, pitch, fit, BPM → BPM (0.25.0) | yes | **yes** | **yes** ("o Twilight está perfeito") |
+| F3.4 noise reduction, de-hum, de-click, de-pop/impulsive, de-clip, rumble, voice clean-up, silences (0.25.0) | yes | **yes** | **yes** ("o Twilight está perfeito") |
+| F3.5 spectrogram of the view (progressive), spectrum of the selection (0.25.0) | yes | **yes** | **yes** ("o Twilight está perfeito") |
+| F3.6 channel map, balance, polarity per side, split to tracks, mono/stereo files, crossfades, start/end editing, attacks and beats to markers (0.25.0) | yes | **yes** | **yes** ("o Twilight está perfeito") |
+| TWILIGHT as the 10th module: panel pages by class, selection and views on the studio timeline (sample zoom, spectrogram, spectrum, before/after map), fades with lengths and curves (0.25.1, your request) | yes | not yet | no |
 
 "Actions yes" for 0.17–0.18 = you reported the 0.18.2 run green (`testDebugUnitTest assembleDebug`); for 0.19.1 you reported it
 built and running on the A55 without bugs (25 Nov 2026), which closes F0 except the benchmark report (F0.3), still to come. 0.20.0 reported "tudo perfeito", 0.21.0 "tudo ótimo" and 0.22.0 (built and running, no bug seen). 0.23.0 adds the Slicer options you asked for before F2.1. 0.24.0 delivered the rest of F2 in one piece: you reported the build green and "o app está perfeito" (25 Nov 2026). 0.25.0
@@ -149,17 +150,20 @@ the plain vocoder smeared clicks over ±23 ms. De-hum is measured on the hum ban
 by a few degrees, inaudibly). The noise profile and the clipboard live while the app runs; markers are saved. Zoom by keys
 and the overview strip instead of pinch, to keep taps and drags on the waveform unambiguous.
 
-**A55 checklist for 0.25.0** (each line: do it, and tell me only what fails):
-1. Select a track with audio, press **TWILIGHT**: the workspace opens on it; ✕ or back returns to the studio.
-2. Drag on the waveform to select, **Sel**, then **1:1**: single samples drawn; **Fit** back. Type START `0:01` and LENGTH
-   `500 ms`: the selection follows.
-3. **Cut**, then **Paste** elsewhere; **Delete** with Ripple on and off; **Reverse**; **Undo** each from the History page.
-4. Level: **Normalise** to −16 LUFS, **Measure**: the readout shows about −16 LUFS. **Fade** out with the S-curve.
-5. Time: **Pitch** +3 semitones, **Preview**, switch **A/B**, **Apply**; the length does not change. **Tempo** 150 %: the
-   track after the selection moves earlier.
-6. Restore: on a noisy recording select a pause, **Learn**, then **Noise reduction** → Preview / Apply.
-7. Spectrum: **Spectrogram** on; it fills in from left to right.
-8. Marks: **Beats** on a rhythmic track: markers on the beats, the session BPM changes.
+In 0.25.1 (your request after 0.25.0): TWILIGHT became a module of the carousel instead of a full-screen window; its
+selection is the timeline's (one range; the several ranges of 0.25.0 were dropped, the timeline holds one), its views are
+the timeline's (sample zoom only while TWILIGHT is open: elsewhere the timeline keeps its 2048-frame limit); operations are
+chosen per page with an OPERATION key so Process and Preview keep their places; the before/after map shows mean spectra
+(cheap, and readable at 150 × 66 dp) rather than two spectrograms.
+
+**A55 checklist for 0.25.1** (each line: do it, and tell me only what fails):
+1. Arrows ‹ › to TWILIGHT (10/10). Long press and drag on a track to select; EDIT shows START/END/LENGTH.
+2. Zoom in (+ or two fingers) until single samples show as a line with dots.
+3. **Spec**: the row of the selected track turns into a spectrogram, filling from left to right; **Freq** after ANALYSE
+   shows the spectrum; **Wave** back.
+4. LEVEL → OPERATION until **Fades**: FADE IN 2 s, FADE OUT 500 ms, curves of your choice → Process; undo with the EditBar.
+5. TIME → Pitch +3 → **Preview**, then **A/B** in the result row, **B/A** key for the corner map, **Apply**.
+6. EDIT page 2: CUT, then select elsewhere, PASTE.
 
 **Open items of the previous phase 2:** both done in code in 0.19.0 (F0.4 waveform cache, F0.5 disk feeder); to be built and
 checked on the A55.

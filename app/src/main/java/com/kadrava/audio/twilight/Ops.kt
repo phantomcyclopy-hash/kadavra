@@ -98,8 +98,11 @@ object TwilightOps {
             ParamSpec.choice(id("normalize", "target"), "TARGET", NORMALIZE, 0),
             ParamSpec(id("normalize", "level"), "LEVEL", -60.0, 0.0, -1.0, resolution = 10.0, format = "%.1f")),
             limits = "measures the selection, then sets region gain (at most +12 dB); LUFS needs 0.4 s or more"),
-        TwilightOp("fade", "Fade", OpGroup.LEVEL, OpKind.REGION, listOf(
-            ParamSpec.choice(id("fade", "direction"), "FADE", listOf("in", "out"), 0), ParamSpec.choice(id("fade", "shape"), "SHAPE", SHAPES, 0))),
+        TwilightOp("fade", "Fades", OpGroup.LEVEL, OpKind.REGION, listOf(
+            ParamSpec(id("fade", "in"), "FADE IN", 1.0, 60000.0, 1000.0, Scale.LOG, format = "%.0f ms", offValue = 1.0, offText = "off"),
+            ParamSpec(id("fade", "out"), "FADE OUT", 1.0, 60000.0, 1000.0, Scale.LOG, format = "%.0f ms", offValue = 1.0, offText = "off"),
+            ParamSpec.choice(id("fade", "inshape"), "IN CURVE", SHAPES, 0), ParamSpec.choice(id("fade", "outshape"), "OUT CURVE", SHAPES, 0)),
+            limits = "fade-in from the selection start, fade-out to its end (the whole track without a selection)"),
         TwilightOp("envelope", "Envelope point", OpGroup.LEVEL, OpKind.REGION, listOf(db("envelope", "db", "LEVEL", -60.0, 12.0, -6.0)),
             limits = "a point at the playhead; linear between points"),
         TwilightOp("dc", "Remove DC offset", OpGroup.LEVEL, OpKind.RENDER, limits = "subtracts the mean of each channel over the selection",
