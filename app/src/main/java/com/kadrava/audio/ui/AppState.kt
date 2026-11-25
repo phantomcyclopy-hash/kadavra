@@ -116,6 +116,9 @@ data class UiState(
     val liveFrozen: Boolean = false,
     /** Live Safo reads the microphone (a circular window of the last seconds) instead of the selected track. */
     val liveInput: Boolean = false,
+    /** Live Safo from the microphone: window length and how far behind the newest audio it ends (seconds). */
+    val liveWindowS: Double = 6.0,
+    val liveBackS: Double = 0.0,
     val rec: RecState = RecState.Off,
     /** The app's own output is being recorded into a new track (independent of the microphone). */
     val irec: InternalRecState = InternalRecState.Off,

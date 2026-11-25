@@ -73,18 +73,22 @@ code compiles here with Kotlin 2.0.21 and 354 of the 358 unit tests run and pass
 
 | Item | Code | Actions | A55 |
 |---|---|---|---|
-| 0.16.0 and earlier features (7 tracks, mixer, recording, 9 engines/tools, exports) | yes | **yes** (0.16.0 built) | partly (earlier versions were used) |
-| Module panel above the timeline, role line, ADV tiers, context descriptions (0.17.0) | yes | not confirmed | no |
-| Sliders (relative drag, fine mode), two columns, Expand, folded mixer (0.17.1) | yes | not confirmed | no |
-| Cyan/pink markers, draggable playhead, dB grid, rewind/loop keys (0.17.1) | yes | not confirmed | no |
-| Fixed debug key (install over the previous version) (0.17.1, fixed in 0.18.1/0.18.2) | yes | **failed in 0.18.0 and 0.18.1** (signing, then the build script); 0.18.2 not yet run | no |
-| Sessions saved and restored, atomic saves, recovery, New (0.18.0) | yes | not confirmed (0.18.0 log: `compileDebugKotlin` passed with 2 warnings; tests did not run) | no |
-| Float results, WAV 24 / 32f exports, dither (0.18.0) | yes | not confirmed | no |
-| Live input ring (1 min) and safe window for Safo (0.18.0) | yes | not confirmed | no |
-| Benchmark (0.18.0) | yes | not confirmed | no (numbers needed) |
+| 0.16.0 and earlier features (7 tracks, mixer, recording, 9 engines/tools, exports) | yes | **yes** | partly (earlier versions were used) |
+| Module panel above the timeline, role line, ADV tiers, context descriptions (0.17.0) | yes | **yes** (0.18.2 build) | no |
+| Sliders (relative drag, fine mode), two columns, Expand, folded mixer (0.17.1) | yes | **yes** | no |
+| Cyan/pink markers, draggable playhead, dB grid, rewind/loop keys (0.17.1) | yes | **yes** | no |
+| Fixed debug key (install over the previous version) (0.17.1 → 0.18.2) | yes | **yes** (0.18.2 signed with it) | no (first install still needs one uninstall) |
+| Sessions saved and restored, atomic saves, recovery, New (0.18.0) | yes | **yes** | no |
+| Float results, WAV 24 / 32f exports, dither (0.18.0) | yes | **yes** | no |
+| Live input ring (1 min) and safe window for Safo (0.18.0) | yes | **yes** | no |
+| Benchmark (0.18.0) | yes | **yes** | no (numbers needed) |
+| Waveform cache (0.19.0, F0.4) | yes | not yet | no |
+| Live Safo window up to 2 min, anywhere in a recording up to 10 min back (0.19.0, F0.5) | yes | not yet | no |
 
-**Open items of the previous phase 2:** waveform pyramids are rebuilt at every start (not cached); Safo cannot read parts of a
-recording older than the one-minute ring (needs a disk reader thread). Both are in phase 0 below.
+"Actions yes" for 0.17–0.18 = you reported the 0.18.2 run green (`testDebugUnitTest assembleDebug`).
+
+**Open items of the previous phase 2:** both done in code in 0.19.0 (F0.4 waveform cache, F0.5 disk feeder); to be built and
+checked on the A55.
 
 **Nothing of phases 1 and 2 is marked complete** until the Actions build passes and the A55 checklist of phase 0 is done.
 
@@ -383,7 +387,7 @@ Order changes against the suggested structure, with reasons:
 
 | Delivery | Content | Tests | Accepted when |
 |---|---|---|---|
-| F0.1 | 0.18.2 on Actions; fix whatever the full Android build or the 358 tests reveal | the whole suite on Actions | `testDebugUnitTest assembleDebug` green; APK artifact installs on the A55 |
+| F0.1 ✔ | 0.18.2 on Actions; fix whatever the full Android build or the 358 tests reveal (done: green) | the whole suite on Actions | `testDebugUnitTest assembleDebug` green; APK artifact installs on the A55 |
 | F0.2 | A55 checklist: install over itself (second build); restore after force-stop during playback, during a mic recording and during an internal recording; markers, playhead drag, sliders/fine mode, Expand; exports WAV 16/24/32f opened in another app; New session; live Safo with freeze while recording | manual checklist (written in `docs/RELEASE_1.0.0.md`, updated) | every item passes or has an issue with a fix delivered |
 | F0.3 | Benchmark run on the A55; numbers recorded in `docs/BENCHMARK_A55.md`; CPU budgets derived (voices, inserts, grains) | `BenchmarkTest` (exists) | report committed; budgets written into the plan |
 | F0.4 | **Waveform cache**: pyramids saved next to each audio file (versioned binary, checked by file length and a header hash), loaded at restore | round-trip, stale-cache rejection, corrupt-cache fallback to rebuild | a session with 7 long tracks opens without rebuilding; a damaged cache never shows a wrong waveform |

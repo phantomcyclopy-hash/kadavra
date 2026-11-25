@@ -52,6 +52,7 @@ import com.kadrava.audio.project.ProjectStore
 import com.kadrava.audio.project.RecordingMark
 import com.kadrava.audio.project.TrackFiles
 import com.kadrava.audio.project.UiParams
+import com.kadrava.audio.waveform.PeakCache
 import com.kadrava.audio.diag.CrashLog
 import com.kadrava.audio.engine.EngineCatalog
 import com.kadrava.audio.session.ExportNames
@@ -447,6 +448,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         val pyr = withContext(Dispatchers.Default) {
             RawPcmFileSource(file, rate, channels, format = format).use { PeakPyramid.build(it, cancelled = { !isActive }) }
         }
+        saveWaveform(file, pyr)
         closeLater(sources.remove(id)); sourcePaths.remove(id)
         pyramids[id] = pyr
         waveforms[id] = waveformOf(pyr, rate, channels, frames)
@@ -758,6 +760,21 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     fun vel(f: (VelazquezParams) -> VelazquezParams) = _ui.update { it.copy(vel = f(it.vel), process = idleIfFinished(it.process)) }
 
     fun gug(f: (GuglielmoParams) -> GuglielmoParams) = _ui.update { it.copy(gug = f(it.gug), process = idleIfFinished(it.process)) }
+
+    /** Length of the live input window (seconds); a playing live voice restarts with the new window. */
+    fun setLiveWindow(seconds: Double) {
+        val v = seconds.coerceIn(2.0, com.kadrava.audio.record.AudioInput.MAX_WINDOW_SECONDS)
+        if (v == _ui.value.liveWindowS) return
+        _ui.update { it.copy(liveWindowS = v) }
+        if (_ui.value.live == LiveState.On && _ui.value.liveInput) { stopLive(); startLive() }
+    }
+
+    /** How far behind the newest audio the live window ends (seconds); changes while it plays. */
+    fun setLiveBack(seconds: Double) {
+        val v = seconds.coerceIn(0.0, MAX_LIVE_BACK_S)
+        _ui.update { it.copy(liveBackS = v) }
+        input?.window?.let { it.backFrames = (v * it.sampleRate).toLong() }
+    }
 
     fun setLiveFreeze(on: Boolean) {
         _ui.update { it.copy(liveFrozen = on) }
@@ -1148,7 +1165,9 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
             if (u.liveInput) {
                 val err = ensureInput()
                 if (err != null) { setMessage(err); return }
-                src = input!!.window
+                val w = input!!.useWindow(u.liveWindowS)
+                w.backFrames = (u.liveBackS * w.sampleRate).toLong()
+                src = w
                 peaks = null
             } else {
                 val t = selectedTrack()
@@ -1370,7 +1389,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         val inp = input ?: run { setMessage("microphone could not be initialized"); return }
         val file = trackFiles.newFile(id, SampleFormat.PCM16)
         try {
-            inp.startFile(FileOutputStream(file).buffered(1 shl 16))
+            inp.startFile(FileOutputStream(file).buffered(1 shl 16), file)
         } catch (e: IOException) {
             trackFiles.abandon(file)
             setMessage("cannot write the recording: ${e.message}"); closeInputIfIdle(); return
@@ -1640,6 +1659,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
             seed = u.seed, slicesEnabled = u.slicesEnabled, sliceFactor = u.sliceFactor, sliceVariation = u.sliceVariation,
             eqGains = u.eqGains, safo = u.safo, heis = u.heis, wag = u.wag, gug = u.gug, vel = u.vel, slicer = u.slicer,
             merge = u.merge, mergeB = u.mergeB, exportScope = u.exportScope, exportFormat = u.exportFormat,
+            liveWindowS = u.liveWindowS, liveBackS = u.liveBackS,
         )
         return ProjectSnapshot(session, params, recordingMarks.toList())
     }
@@ -1649,10 +1669,19 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         seed = p.seed, slicesEnabled = p.slicesEnabled, sliceFactor = p.sliceFactor, sliceVariation = p.sliceVariation,
         eqGains = p.eqGains, safo = p.safo, heis = p.heis, wag = p.wag, gug = p.gug, vel = p.vel, slicer = p.slicer,
         merge = p.merge, mergeB = p.mergeB, exportScope = p.exportScope, exportFormat = p.exportFormat,
+        liveWindowS = p.liveWindowS.coerceIn(2.0, com.kadrava.audio.record.AudioInput.MAX_WINDOW_SECONDS),
+        liveBackS = p.liveBackS.coerceIn(0.0, MAX_LIVE_BACK_S),
     )
 
     /** Names of the audio files the session uses right now (asked file by file while orphans are removed). */
-    private fun fileInUse(name: String): Boolean =
+    private fun fileInUse(name: String): Boolean {
+        // a saved waveform lives exactly as long as its audio file
+        val audio = PeakCache.audioNameOf(name)
+        if (audio != null) return audioInUse(audio)
+        return audioInUse(name)
+    }
+
+    private fun audioInUse(name: String): Boolean =
         name in trackFiles.pendingNames() ||
             _ui.value.session.tracks.any { it.cacheFile != null && File(it.cacheFile).name == name } ||
             recordingMarks.any { File(it.file).name == name }
@@ -1708,11 +1737,16 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
                 val snap = r.snapshot
                 if (snap != null) {
                     val pyrs = HashMap<Int, PeakPyramid>()
+                    var rebuilt = 0
                     for (t in snap.session.tracks) if (t.hasAudio) {
-                        pyrs[t.id] = withContext(Dispatchers.Default) {
-                            RawPcmFileSource(File(t.cacheFile!!), t.sampleRate, t.channels, format = t.sampleFormat).use { PeakPyramid.build(it, cancelled = { !isActive }) }
-                        }
+                        val audio = File(t.cacheFile!!)
+                        // the saved waveform when it provably belongs to this file (F0.4), else read the audio again and save it
+                        val cached = withContext(Dispatchers.IO) { PeakCache.load(audio, t.frames, t.channels) }
+                        pyrs[t.id] = cached ?: withContext(Dispatchers.Default) {
+                            RawPcmFileSource(audio, t.sampleRate, t.channels, format = t.sampleFormat).use { PeakPyramid.build(it, cancelled = { !isActive }) }
+                        }.also { rebuilt++; saveWaveform(audio, it) }
                     }
+                    if (rebuilt > 0) CrashLog.crumb("restore: $rebuilt waveform(s) rebuilt")
                     for ((id, pyr) in pyrs) {
                         val t = snap.session.track(id)!!
                         pyramids[id] = pyr
@@ -1792,6 +1826,11 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
 
     fun closeBenchmark() { _bench.value = null }
 
+    /** Saves a track's waveform next to its audio; a failure only means it is rebuilt next time. */
+    private suspend fun saveWaveform(audio: File, pyr: PeakPyramid) {
+        try { withContext(Dispatchers.IO) { PeakCache.save(audio, pyr) } } catch (e: Exception) { CrashLog.recordHandled("saving a waveform", e) }
+    }
+
     private var newSessionArmedAt = 0L
 
     /** Clears the session (every track and its audio), after a second press within four seconds. */
@@ -1843,6 +1882,8 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val PREVIEW_OUT_S = 8.0
         const val SAVE_DELAY_MS = 1000L
+        /** Furthest the live window can end behind the newest audio (seconds); beyond the ring it reads the recording file. */
+        const val MAX_LIVE_BACK_S = 600.0
         /** Closest the start and end markers may come (about 23 ms at 44.1 kHz). */
         const val MIN_MARKER_GAP = 1024L
         const val PREVIEW_IN_MOUTON_S = 4.0

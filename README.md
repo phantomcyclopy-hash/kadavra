@@ -1,9 +1,14 @@
-# Kadavra (v0.18.2)
+# Kadavra (v0.19.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.19.0** (phase F0 of `docs/MASTER_PLAN.md`): 0.18.2 built green on Actions (reported by you), so F0.1 is done. New:
+  waveforms are saved next to their audio and reused when a session opens (F0.4); live Safo from the microphone can granulate a
+  window of up to 2 minutes ending up to 10 minutes behind the newest audio, read back from the recording file by a feeder thread
+  (F0.5). Here: 367 of the 371 unit tests ran and passed (`CrashLogTest` needs Android); not built on Actions yet; nothing of
+  0.17–0.19 has been checked on the A55 yet (checklist: `docs/RELEASE_1.0.0.md`, F0.2).
 - **v0.18.2** fixes 0.18.1's build script: `java.util.Base64` did not resolve there (in a build script with plugins, `java` is
   Gradle's java extension); it is now imported. Reproduced and checked here with Gradle 8.14.3 and the `java` plugin applied.
 - **v0.18.1** fixes the 0.18.0 build on GitHub Actions: it stopped at signing because the binary key file
@@ -95,11 +100,22 @@ distribution.
   (`WAVE_FORMAT_IEEE_FLOAT` with a `fact` chunk).
 - FLAC and Opus are evaluated in `docs/MASTER_PLAN.md` (phase 7); MP3 is not planned (no platform encoder).
 
-## Live input (0.18.0)
+## Live input (0.18.0, extended in 0.19.0)
 The microphone is kept in a one-minute circular buffer with an absolute frame count. Live Safo granulates its newest six
 seconds, a window that ends at the newest audio, so grains never cross the seam between new and old audio as they could
 before. **Freeze** holds that window while the capture (and a recording) goes on; the held audio stays playable until the
 buffer has gone round once, then it reads as silence, never as newer audio. Reads never block, allocate or touch the disk.
+
+Since 0.19.0 Safo's **INPUT** page sets the window: **WINDOW** 2–120 s (changing it restarts the live voice) and **BACK** 0–600 s,
+how far behind the newest audio the window ends (changes while it plays). The last minute comes from memory; older audio
+exists only while a **Mic** recording is running (or was just made) and is read back from its file by a feeder thread into a
+fixed set of one-second buffers (about 11 MB), so the audio thread still never touches the disk. A second not loaded yet plays
+as silence. Without a recording, anything older than a minute is silence.
+
+## Waveform cache (0.19.0)
+Each track's waveform is saved next to its audio (`audio/<file>.peaks`) and used when the session opens, but only if it
+provably belongs to that file (same size, frames, channels and a fingerprint of the file); otherwise it is rebuilt and saved.
+It is removed together with its audio.
 
 ## Benchmark (0.18.0)
 **Bench** (track bar) times every engine on the phone: Mouton, Mose, Heisenberg, Wagner, Safo offline, Guglielmo, the mixer

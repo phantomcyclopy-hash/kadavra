@@ -50,6 +50,7 @@ object ModuleGuides {
                 "WAVEFORM" to PageGuide("Where in the source the grains are read: the loop region, its playback speed, the reading mode and the output length.", Tier.MAIN),
                 "ENV" to PageGuide("The shape of each grain's envelope: how it fades in and out.", Tier.ADVANCED),
                 "FX" to PageGuide("Effects after the grains: Magic effects, reverb and freeze.", Tier.ADVANCED),
+                "INPUT" to PageGuide("Live from the microphone: how long the granulated window is and how far behind the newest audio it ends.", Tier.ADVANCED),
             ),
             mapOf(
                 "GRAINSIZE" to "Length of each grain, 5 ms to 1 s. Short grains buzz and blur the pitch; long grains keep the source recognisable.",
@@ -85,6 +86,8 @@ object ModuleGuides {
                 "REVERB" to "Amount of reverb on the grain cloud, 0 to 1.",
                 "FREEZE AT" to "Offline: freezes the reverb at this share of the result, then lets it ring ('off' = never).",
                 "FREEZE" to "Live: holds the current reverb and material while it plays.",
+                "WINDOW" to "Microphone: length of the audio the grains read, 2 to 120 s. Past one minute it needs a recording running.",
+                "BACK" to "Microphone: how far behind the newest audio the window ends, 0 to 600 s; older than 1 min needs a recording.",
             ),
         ),
         "mose" to ModuleGuide(

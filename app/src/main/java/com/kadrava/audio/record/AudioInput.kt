@@ -22,8 +22,26 @@ class AudioInput(private val onError: (String) -> Unit) {
     val sampleRate = 44100
     /** The last minute of input, readable by region while the capture goes on (see [RecordingRing]). */
     val ring = RecordingRing(sampleRate, RING_SECONDS)
-    /** What live Safo granulates: the newest [WINDOW_SECONDS] of [ring] (or held there, frozen, while the capture continues). */
-    val window = RecordingWindowSource(ring, WINDOW_SECONDS)
+    /** The part of a recording older than [ring], read back from its file for live Safo (see [DiskTape]). */
+    val tape = DiskTape(sampleRate)
+    /**
+     * What live Safo granulates: [WINDOW_SECONDS] (or the length chosen with [useWindow]) ending at the newest audio or some
+     * seconds behind it, held when frozen; older than the ring it reads the recording file through [tape].
+     */
+    @Volatile var window = RecordingWindowSource(ring, WINDOW_SECONDS, tape)
+        private set
+
+    /** A new window of [seconds] (a new source for a new live voice; the length of a source is fixed). */
+    fun useWindow(seconds: Double): RecordingWindowSource {
+        val w = RecordingWindowSource(ring, seconds, tape)
+        w.frozen = window.frozen
+        w.backFrames = window.backFrames
+        window = w
+        return w
+    }
+
+    @Volatile private var tapeFile: java.io.File? = null
+    @Volatile private var tapePending = false
     val monitorRing = ShortRing(1 shl 14)
 
     @Volatile var monitoring = false
@@ -61,6 +79,7 @@ class AudioInput(private val onError: (String) -> Unit) {
             return "microphone: ${e.message ?: e.javaClass.simpleName}"
         }
         isOpen = true
+        tape.start()
         captureThread = Thread({ captureLoop() }, "kadavra-capture").also { it.start() }
         return null
     }
@@ -80,7 +99,11 @@ class AudioInput(private val onError: (String) -> Unit) {
                 for (i in 0 until n) { val a = abs(buf[i].toInt()); if (a > peak) peak = a }
                 level = max(peak / 32768f, level * 0.85f)
                 ring.write(buf, n)
-                if (recording) fileRing?.write(buf, 0, n)
+                if (recording) {
+                    // the first block that goes to the file: its absolute position in the ring is the file's frame 0
+                    if (tapePending) { tapeFile?.let { tape.attach(it, ring.committed - n) }; tapePending = false }
+                    fileRing?.write(buf, 0, n)
+                }
                 if (monitoring) monitorRing.write(buf, 0, n)
                 blocksCaptured++
             }
@@ -93,9 +116,14 @@ class AudioInput(private val onError: (String) -> Unit) {
         }
     }
 
-    /** Starts writing the input to [os] as 16-bit little-endian PCM (the track cache format). */
-    fun startFile(os: OutputStream) {
+    /**
+     * Starts writing the input to [os] as 16-bit little-endian PCM (the track cache format). With [file] (the file behind [os])
+     * live Safo can read back the parts of the recording older than the ring.
+     */
+    fun startFile(os: OutputStream, file: java.io.File? = null) {
         if (recording) return
+        tapeFile = file
+        tapePending = file != null
         val ring = ShortRing(1 shl 17)        // about three seconds of slack for a slow disk
         fileRing = ring
         fileOut = os
@@ -124,6 +152,7 @@ class AudioInput(private val onError: (String) -> Unit) {
     fun close() {
         if (recording) stopFile()
         isOpen = false
+        tape.stop()
         try { captureThread?.join(1500) } catch (_: InterruptedException) {}
         captureThread = null
         monitoring = false
@@ -132,5 +161,7 @@ class AudioInput(private val onError: (String) -> Unit) {
     companion object {
         const val RING_SECONDS = 60.0
         const val WINDOW_SECONDS = 6.0
+        /** Longest live window: what always fits in the tape's slots (about two minutes). */
+        const val MAX_WINDOW_SECONDS = 120.0
     }
 }

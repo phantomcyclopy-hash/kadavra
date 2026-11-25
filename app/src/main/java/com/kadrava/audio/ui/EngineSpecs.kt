@@ -263,12 +263,24 @@ fun safoSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
             { v -> vm.safo { it.copy(freezeAt = (v / 100.0).coerceIn(0.0, 1.0)) } }),
         ButtonCell("FREEZE", if (ui.liveFrozen) "on" else "off", true, "freeze") { vm.setLiveFreeze(!ui.liveFrozen) },
     )
+    // live input window (F0.5): length (a new live voice) and distance behind the newest audio (changes while it plays)
+    val input = listOf<Cell>(
+        slider("WINDOW", "%.0f s".format(ui.liveWindowS),
+            logFrac(ui.liveWindowS, 2.0, com.kadrava.audio.record.AudioInput.MAX_WINDOW_SECONDS),
+            { f -> vm.setLiveWindow(round(logVal(f, 2.0, com.kadrava.audio.record.AudioInput.MAX_WINDOW_SECONDS))) },
+            { v -> vm.setLiveWindow(v) }),
+        slider("BACK", if (ui.liveBackS <= 0.0) "0 s" else "%.0f s".format(ui.liveBackS),
+            (ui.liveBackS / KadavraViewModel.MAX_LIVE_BACK_S).toFloat(),
+            { f -> vm.setLiveBack(round(f * KadavraViewModel.MAX_LIVE_BACK_S)) },
+            { v -> vm.setLiveBack(v) }),
+    )
     return EngineSpec(
         pages = listOf(
             ModulePage("GRANULATION", listOf(gran1, gran2)),
             ModulePage("WAVEFORM", listOf(wave1, wave2)),
             ModulePage("ENV", listOf(env)),
             ModulePage("FX", listOf(fx1, fx2)),
+            ModulePage("INPUT", listOf(input)),
         ),
         canProcess = estimate?.isSuccess == true,
         problem = estimate?.exceptionOrNull()?.message,

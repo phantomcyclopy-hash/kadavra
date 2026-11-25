@@ -52,9 +52,55 @@ class PeakPyramid private constructor(
         }
     }
 
+    /** Writes the pyramid (geometry and every level) for [PeakCache]. */
+    fun writeTo(out: java.io.DataOutputStream) {
+        out.writeInt(channels)
+        out.writeLong(frames)
+        out.writeInt(BASE)
+        out.writeInt(FACTOR)
+        out.writeInt(levelCount)
+        for (l in 0 until levelCount) {
+            out.writeInt(buckets[l])
+            val d = data[l]
+            out.writeInt(d.size)
+            for (v in d) out.writeFloat(v)
+        }
+    }
+
+    /** Same peaks, same geometry. */
+    fun sameAs(o: PeakPyramid): Boolean =
+        channels == o.channels && frames == o.frames && buckets.contentEquals(o.buckets) &&
+            data.size == o.data.size && data.indices.all { data[it].contentEquals(o.data[it]) }
+
     companion object {
         const val BASE = 128
         const val FACTOR = 4
+
+        /**
+         * Reads what [writeTo] wrote; null when the geometry does not match [expectFrames]/[expectChannels], when it was made
+         * with another BASE/FACTOR, or when the sizes are inconsistent (a damaged file can never produce a wrong picture).
+         */
+        fun readFrom(input: java.io.DataInputStream, expectFrames: Long, expectChannels: Int): PeakPyramid? {
+            val ch = input.readInt()
+            val frames = input.readLong()
+            if (ch != expectChannels || frames != expectFrames || ch !in 1..2) return null
+            if (input.readInt() != BASE || input.readInt() != FACTOR) return null
+            val levels = input.readInt()
+            if (levels !in 1..40) return null
+            val counts = IntArray(levels)
+            val data = arrayOfNulls<FloatArray>(levels)
+            var expected = max(1L, (frames + BASE - 1) / BASE)
+            for (l in 0 until levels) {
+                val nb = input.readInt()
+                val size = input.readInt()
+                if (nb.toLong() != expected || size.toLong() != nb.toLong() * ch * 2) return null
+                counts[l] = nb
+                data[l] = FloatArray(size) { input.readFloat() }
+                expected = (nb + FACTOR - 1L) / FACTOR
+            }
+            @Suppress("UNCHECKED_CAST")
+            return PeakPyramid(ch, frames, counts, data as Array<FloatArray>)
+        }
 
         fun build(source: PcmSource, cancelled: () -> Boolean = { false }, onProgress: (Float) -> Unit = {}): PeakPyramid {
             val ch = source.channels

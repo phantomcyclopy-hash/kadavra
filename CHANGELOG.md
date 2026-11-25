@@ -1,5 +1,28 @@
 # Changelog
-## Unreleased — planning only (no code changed, version unchanged at 0.18.2)
+## 0.19.0 — phase F0: waveform cache, live Safo on long recordings
+- **F0.1 done:** 0.18.2 green on Actions (your report). `docs/MASTER_PLAN.md` section 2 updated (Actions column).
+- **F0.4 waveform cache:** `waveform/PeakCache` saves each track's pyramid next to its audio (`<file>.peaks`; magic, version,
+  audio length, CRC32 fingerprint of the first and last 64 KiB, geometry) atomically; loaded at restore only when everything
+  matches, otherwise rebuilt and saved. `PeakPyramid.writeTo/readFrom/sameAs`. Cache files are kept and removed with their audio.
+- **F0.5 live Safo beyond the ring:** `record/DiskTape` — a feeder thread reads the running (or last) microphone recording
+  file back into a fixed pool of one-second buffers; loaded seconds are published as immutable chunks by a single reference
+  store, and a buffer is reused only after the audio thread has started two more blocks. `RecordingWindowSource` takes a
+  length up to 120 s, `backFrames` (how far behind the newest audio it ends, up to 600 s) and reads older-than-ring audio from
+  the tape. `AudioInput`: `tape`, `useWindow`, the recording file's position in the ring captured at its first block.
+  Safo: new **INPUT** page (WINDOW, BACK; described in the module guide); both saved with the session.
+- **Bug found and fixed during this delivery:** the first version of `DiskTape` used a stamp check before and after copying;
+  the race test failed once in about 25 full runs (a sample of another second) because a slot could go A → B → A during a copy
+  (ABA). Replaced by the immutable-chunk design above; the tape and ring tests then passed 200 runs in a row. `RecordingRing`'s
+  comment now states why it is safe on ARM (real-time writer, growing counter).
+- Docs: F0.2 device checklist in `docs/RELEASE_1.0.0.md`; README.
+- Tests added: `PeakCacheTest` (5), `DiskTapeTest` (8); total 371. Two
+  expectations of mine in `DiskTapeTest` were wrong (a loaded-seconds count and a boundary read of a second never requested)
+  and were corrected after checking the code.
+- Verified here: Android-free code compiled with Kotlin 2.0.21; 367 tests ran and passed (all but `CrashLogTest`); the tape and
+  ring tests 200 times in a row.
+  Not verified: the Android build of 0.19.0, anything on the A55.
+
+## Planning (with 0.18.2, no code changed)
 - `docs/MASTER_PLAN.md` rewritten as the single master plan: the eight-phase roadmap of 0.17 (archived as
   `docs/archive/MASTER_PLAN_0.17.md`) merged with the expansion to eleven modules (CHARON replaces Mose; new CINDY and TWILIGHT).
   Contents: state of 0.18.2 in three states (code / Actions / A55), audit and architecture problems, module boundaries, shared

@@ -15,6 +15,10 @@ import kotlin.math.min
  *   storing but has not published yet (it must be larger than the writer's block). A read copies, then checks [committed]
  *   again and turns into silence whatever the writer may have reached meanwhile: a reader never gets frames that were not
  *   written yet (they read as silence) nor stale frames from an earlier turn of the circle.
+ * - On processors that may reorder loads (ARM), the after-copy check alone is not a proof; the guard is what makes it safe in
+ *   the app: the writer is the microphone, which advances in real time, so overwriting [guard] frames (93 ms at 44.1 kHz) takes
+ *   far longer than any copy. (The counter only grows, so there is no ABA case; contrast [DiskTape], which republishes slots
+ *   and therefore uses immutable chunks.)
  */
 class RecordingRing(val sampleRate: Int, seconds: Double, val guard: Int = 4096) {
     val capacity: Int = (seconds * sampleRate).toInt().coerceAtLeast(guard + 1)
@@ -85,24 +89,38 @@ class RecordingRing(val sampleRate: Int, seconds: Double, val guard: Int = 4096)
 }
 
 /**
- * A fixed-length window of a [RecordingRing] as a mono source for live Safo: [frames] frames that end at [anchor] (absolute).
- * [follow] moves the window to the newest audio (called once per audio block), [frozen] holds it where it is while the
- * recording goes on (the held audio stays readable until the ring has gone round once; after that it reads as silence, never
- * as newer audio). Unlike the old circular window, the window never contains the write head, so grains never cross the seam
- * between the newest and the oldest audio.
+ * A fixed-length window of the live input as a mono source for live Safo: [frames] frames that end at [anchor] (absolute).
+ * - [follow] (once per audio block) moves the window to the newest audio, or [backFrames] behind it; [frozen] holds it where it
+ *   is while the capture (and a recording) goes on.
+ * - The part of the window still in the [RecordingRing] is read from memory. Older parts come from the [tape] (the recording
+ *   file read back by its feeder thread, see [DiskTape]) when a recording is running or was just made; otherwise they are
+ *   silence. Nothing in [read] blocks, allocates or touches the disk.
+ * - The window never contains the write head, so grains never cross the seam between the newest and the oldest audio.
  */
-class RecordingWindowSource(private val ring: RecordingRing, seconds: Double) : PcmSource {
+class RecordingWindowSource(
+    private val ring: RecordingRing, seconds: Double, private val tape: DiskTape? = null,
+) : PcmSource {
     override val sampleRate: Int get() = ring.sampleRate
     override val channels: Int = 1
-    override val frames: Long = min((seconds * ring.sampleRate).toLong(), ring.capacity.toLong()).coerceAtLeast(1L)
+    override val frames: Long = run {
+        val asked = (seconds * ring.sampleRate).toLong()
+        val cap = if (tape != null) maxOf(ring.capacity.toLong(), tape.maxRegionFrames) else ring.capacity.toLong()
+        min(asked, cap).coerceAtLeast(1L)
+    }
 
     @Volatile var frozen: Boolean = false
+
+    /** How far behind the newest audio the window ends while following (frames). */
+    @Volatile var backFrames: Long = 0L
 
     /** Absolute end of the window (exclusive). */
     @Volatile var anchor: Long = 0L
         private set
 
-    fun follow() { if (!frozen) anchor = ring.committed }
+    fun follow() {
+        if (!frozen) anchor = max(0L, ring.committed - max(0L, backFrames))
+        tape?.want(anchor - frames, anchor)
+    }
 
     /** Absolute frame of window position 0. */
     val start: Long get() = anchor - frames
@@ -112,6 +130,17 @@ class RecordingWindowSource(private val ring: RecordingRing, seconds: Double) : 
         val a = max(0L, startFrame)
         val b = min(frames, startFrame + count)
         if (b <= a) return
-        ring.read(anchor - frames + a, (b - a).toInt(), out, (a - startFrame).toInt())
+        val absA = anchor - frames + a
+        val absB = anchor - frames + b
+        val o = (a - startFrame).toInt()
+        val oldest = ring.oldest
+        if (absA >= oldest || tape == null) {
+            ring.read(absA, (absB - absA).toInt(), out, o)
+            return
+        }
+        // older than the ring: from the tape; the rest (if any) from the ring
+        val split = min(absB, oldest)
+        tape.read(absA, (split - absA).toInt(), out, o)
+        if (absB > split) ring.read(split, (absB - split).toInt(), out, o + (split - absA).toInt())
     }
 }

@@ -39,6 +39,8 @@ data class UiParams(
     val mergeB: Int? = null,
     val exportScope: ExportScope = ExportScope.WHOLE,
     val exportFormat: SampleFormat = SampleFormat.PCM16,
+    val liveWindowS: Double = 6.0,
+    val liveBackS: Double = 0.0,
 )
 
 /**

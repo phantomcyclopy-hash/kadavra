@@ -40,6 +40,51 @@ Do each step; if the app closes, open it again and copy the crash report it show
 10. Rotate nothing (portrait), put the app in the background during a recording: it must stop and keep what was recorded.
 11. Seven tracks playing at once: note LOAD and whether the phone gets warm in 5 minutes.
 
+## F0.2 — checklist for 0.17–0.19 on the A55
+Write ✔ or ✘ next to each item (with a note for ✘) and send it back; every ✘ gets a fix before F1 starts.
+
+**Install and update**
+1. Uninstall the old Kadavra once, install 0.19.0. Later, install the next build over it: it must install without uninstalling
+   and keep the session.
+
+**Interface (0.17)**
+2. The module panel sits above the timeline; the line under the module name explains it; tabs marked ADV are dimmed.
+3. Touch a slider, a key, a number: the context line shows its name, meaning, range and unit.
+4. Sliders: the value never jumps where the finger lands; a vertical swipe scrolls the panel; moving the finger about two
+   centimetres above or below while dragging shows "fine" and moves 5x slower.
+5. **Expand** gives the panel the timeline's room, **Timeline** brings it back; the transport keeps working.
+6. Timeline: drag the playhead (its line, or along the ruler); drag the cyan and pink markers by their handles; outside them is
+   dimmed; Play starts at cyan and stops at pink; Stop and Rewind go to cyan (Rewind twice: 0:00); Loop repeats between them.
+7. V+ several times: the dB labels never pile up.
+8. Rewind and Loop keys look softer and slightly smaller than the others.
+
+**Sessions (0.18)**
+9. Import two tracks, change gains, markers and a few engine settings; close the app from the recent-apps list; reopen:
+   everything is back. The status line says "session restored".
+10. Start a **Mic** recording, wait 20 s, force-stop the app (Settings → Apps → Kadavra → Force stop); reopen: the recording is
+    there as a track ("recovered recording"), about 20 s long.
+11. Same with the **red circle** (output recording).
+12. **New** twice clears the session; once only asks.
+
+**Formats (0.18)**
+13. Process something; Apply; Export result, track and mix in WAV 16, 24 and 32f; open each in another app (a 32f file may not
+    open in every app: note which ones do).
+
+**Waveform cache (0.19, F0.4)**
+14. With long tracks (10 minutes or more), close and reopen the app twice: the second opening must be clearly faster than the
+    first opening after importing (the waveforms are read from the cache, not rebuilt).
+
+**Live input (0.18–0.19, F0.5)**
+15. Safo **Live** with **In** (headphones!): moves while you speak; **FREEZE** holds what it plays while the input goes on.
+16. Start a **Mic** recording into a track and keep it running for 3 minutes; in Safo's **INPUT** page set **WINDOW** to 30 s and
+    **BACK** to 120 s: Safo must play what was recorded about two minutes ago, without gaps after the first second. Move **BACK**
+    while it plays.
+17. Without a recording running, **BACK** beyond 60 s gives silence (nothing older than a minute is kept in memory).
+
+**Benchmark (F0.3)**
+18. With nothing playing, press **Bench**; wait until it finishes; **Copy** and send me the report (it is also in
+    `files/benchmark.txt`).
+
 ## Open decisions (yours)
 - **Session after the app is closed:** sessions are not kept when Android ends the app (the plan says "when applicable").
   Keeping them needs the track caches moved out of the cache folder and a session file; about one stage of work.
