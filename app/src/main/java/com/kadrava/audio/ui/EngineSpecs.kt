@@ -41,6 +41,12 @@ import com.kadrava.audio.dsp.SafoParams
 import com.kadrava.audio.dsp.SliceParams
 import com.kadrava.audio.dsp.WagnerParams
 import com.kadrava.audio.util.formatPrecise
+import com.kadrava.audio.param.CharonParamSpecs
+import com.kadrava.audio.param.HeisenbergParamSpecs
+import com.kadrava.audio.param.MoutonParamSpecs
+import com.kadrava.audio.param.ParamBinding
+import com.kadrava.audio.param.ParamSpec
+import com.kadrava.audio.param.WagnerParamSpecs
 import com.kadrava.audio.tools.MergePattern
 import com.kadrava.audio.tools.MergeShuffle
 import com.kadrava.audio.tools.SliceOrder
@@ -66,6 +72,23 @@ private fun linFrac(v: Double, lo: Double, hi: Double) = ((v - lo) / (hi - lo)).
 private fun linVal(f: Float, lo: Double, hi: Double) = lo + f * (hi - lo)
 private fun r1(v: Double) = round(v * 10) / 10
 private fun r2(v: Double) = round(v * 100) / 100
+
+/** A slider generated from the parameter model (F2.2): range, curve, steps, "off" end and readout all come from [spec]. */
+private fun specSlider(spec: ParamSpec, v: Double, label: String = spec.label, set: (Double) -> Unit): SliderCell =
+    SliderCell(label, spec.format(v), spec.toFraction(v).toFloat(),
+        { f -> set(spec.fromFraction(f.toDouble())) }, { t -> set(spec.typed(t)) })
+
+/** [specSlider] for one field of a module's parameters, changed through [update]. */
+private fun <P> boundSlider(b: ParamBinding<P>, p: P, update: ((P) -> P) -> Unit): SliderCell =
+    specSlider(b.spec, b.get(p)) { v -> update { b.set(it, v) } }
+
+/** A toggle or choice from the parameter model: each press moves to the next value, wrapping round. */
+private fun <P> boundButton(b: ParamBinding<P>, p: P, enabled: Boolean, key: String, update: ((P) -> P) -> Unit): ButtonCell {
+    val s = b.spec
+    return ButtonCell(s.label, s.format(b.get(p)), enabled, key) {
+        update { cur -> val c = b.get(cur); b.set(cur, if (c + 1 > s.max) s.min else c + 1) }
+    }
+}
 
 private fun busy(ui: UiState) = ui.process is ProcessState.Running || ui.export is ExportState.Running
 
@@ -93,14 +116,9 @@ fun moutonSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec
             PaulstretchPlanner.plan(params, wf.frames, wf.channels, wf.sampleRate, free, wf.frames * wf.channels * 2L)
         }
     }
-    val ratio = PaulstretchParams.MAX_WINDOW_S / PaulstretchParams.MIN_WINDOW_S
     val main = listOf<Cell>(
-        SliderCell("STRETCH", "%.1fx".format(ui.stretch), (ln(ui.stretch) / ln(PaulstretchParams.MAX_STRETCH)).toFloat().coerceIn(0f, 1f),
-            { f -> vm.setStretch(round(exp(f * ln(PaulstretchParams.MAX_STRETCH)) * 10.0) / 10.0) },
-            { vm.setStretch(it.coerceIn(PaulstretchParams.MIN_STRETCH, PaulstretchParams.MAX_STRETCH)) }),
-        SliderCell("WINDOW", "%.2f s".format(ui.windowSeconds), (ln(ui.windowSeconds / PaulstretchParams.MIN_WINDOW_S) / ln(ratio)).toFloat().coerceIn(0f, 1f),
-            { f -> vm.setWindow(round(PaulstretchParams.MIN_WINDOW_S * exp(f * ln(ratio)) * 100.0) / 100.0) },
-            { vm.setWindow(it.coerceIn(PaulstretchParams.MIN_WINDOW_S, PaulstretchParams.MAX_WINDOW_S)) }),
+        specSlider(MoutonParamSpecs.stretch.spec, ui.stretch) { vm.setStretch(it) },
+        specSlider(MoutonParamSpecs.windowSeconds.spec, ui.windowSeconds) { vm.setWindow(it) },
         NumberCell("SEED", "${ui.seed}", { vm.setSeed(it.toLong()) }, vm::prevSeed, vm::nextSeed, !busy(ui)),
     )
     return EngineSpec(
@@ -122,15 +140,11 @@ fun charonSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec
             PaulstretchPlanner.plan(PaulstretchParams(stretch = 1.0), wf.frames, wf.channels, wf.sampleRate, free, wf.frames * wf.channels * 2L)
         }
     }
-    val maxG = BandParam.MAX_GAIN_DB
     val cells = ArrayList<Cell>()
     eq.bands.forEachIndexed { i, b ->
         val hz = if (b.freqHz >= 1000) "%.1fk".format(b.freqHz / 1000) else "${b.freqHz.toInt()}"
         val kind = when (b.type) { BandType.LOW_SHELF -> "LO"; BandType.HIGH_SHELF -> "HI"; BandType.PEAK -> "PK" }
-        val g = ui.eqGains[i]
-        cells.add(SliderCell("$kind $hz", "%+.1f dB".format(g), ((g + maxG) / (2 * maxG)).toFloat(),
-            { f -> vm.setEqGain(i, round((f * 2 * maxG - maxG) * 2.0) / 2.0) },
-            { vm.setEqGain(i, it.coerceIn(-maxG, maxG)) }))
+        cells.add(specSlider(CharonParamSpecs.gains[i].spec, ui.eqGains[i], "$kind $hz") { vm.setEqGain(i, it) })
     }
     cells.add(ButtonCell("RESET", "flat", !eq.isFlat) { vm.resetEq() })
     val skipped = if (wf == null) 0 else EqEngine.skipped(eq, wf.sampleRate).size
@@ -302,48 +316,25 @@ fun heisenbergSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): Engine
             OfflinePlanner.plan(wf.frames, wf.frames + hp.tailFrames(wf.sampleRate), 2, wf.sampleRate, free, wf.frames * wf.channels * 2L)
         }
     }
-    fun slider(label: String, text: String, frac: Float, set: (Float) -> Unit, type: (Double) -> Unit) = SliderCell(label, text, frac, set, type)
-    fun unit(label: String, v: Double, f: (HeisenbergParams, Double) -> HeisenbergParams) =
-        slider(label, "%.2f".format(v), v.toFloat(), { x -> vm.heis { f(it, r2(x.toDouble())) } }, { t -> vm.heis { f(it, t.coerceIn(0.0, 1.0)) } })
-
+    val h = HeisenbergParamSpecs
+    val up: ((HeisenbergParams) -> HeisenbergParams) -> Unit = { f -> vm.heis(f) }
     val delay1 = listOf<Cell>(
-        slider("TIME", "%.0f ms".format(hp.delayMs), logFrac(hp.delayMs, 1.0, 2000.0),
-            { f -> vm.heis { it.copy(delayMs = round(logVal(f, 1.0, 2000.0))) } },
-            { v -> vm.heis { it.copy(delayMs = v.coerceIn(1.0, 2000.0)) } }),
-        slider("FEEDBACK", "%.2f".format(hp.feedback), linFrac(hp.feedback, 0.0, 0.95),
-            { f -> vm.heis { it.copy(feedback = r2(linVal(f, 0.0, 0.95))) } },
-            { v -> vm.heis { it.copy(feedback = v.coerceIn(0.0, 0.95)) } }),
-        unit("MIX", hp.delayMix) { p, v -> p.copy(delayMix = v) },
-        ButtonCell("PING", if (hp.pingPong) "on" else "off", !b, "ping") { vm.heis { it.copy(pingPong = !it.pingPong) } },
-        slider("TAIL", "%.1f s".format(hp.tailSeconds), linFrac(hp.tailSeconds, 0.0, 10.0),
-            { f -> vm.heis { it.copy(tailSeconds = r1(linVal(f, 0.0, 10.0))) } },
-            { v -> vm.heis { it.copy(tailSeconds = v.coerceIn(0.0, 10.0)) } }),
-        slider("SHIFT", "%+.1f st".format(hp.shift), linFrac(hp.shift, -12.0, 12.0),
-            { f -> vm.heis { it.copy(shift = r1(linVal(f, -12.0, 12.0))) } },
-            { v -> vm.heis { it.copy(shift = v.coerceIn(-12.0, 12.0)) } }),
+        boundSlider(h.delayMs, hp, up),
+        boundSlider(h.feedback, hp, up),
+        boundSlider(h.delayMix, hp, up),
+        boundButton(h.pingPong, hp, !b, "ping", up),
+        boundSlider(h.tailSeconds, hp, up),
+        boundSlider(h.shift, hp, up),
     )
-    val delay2 = listOf<Cell>(
-        slider("FB LOW", if (hp.fbLowHz >= 19999.0) "off" else "%.0f Hz".format(hp.fbLowHz), 1f - logFrac(hp.fbLowHz, 200.0, 20000.0),
-            { f -> vm.heis { it.copy(fbLowHz = if (f <= 0.01f) 20000.0 else round(logVal(1f - f, 200.0, 20000.0))) } },
-            { v -> vm.heis { it.copy(fbLowHz = v.coerceIn(200.0, 20000.0)) } }),
-        slider("FB HIGH", if (hp.fbHighHz <= 20.5) "off" else "%.0f Hz".format(hp.fbHighHz), logFrac(hp.fbHighHz, 20.0, 2000.0),
-            { f -> vm.heis { it.copy(fbHighHz = if (f <= 0.01f) 20.0 else round(logVal(f, 20.0, 2000.0))) } },
-            { v -> vm.heis { it.copy(fbHighHz = v.coerceIn(20.0, 2000.0)) } }),
-    )
+    val delay2 = listOf<Cell>(boundSlider(h.fbLowHz, hp, up), boundSlider(h.fbHighHz, hp, up))
     val dist = listOf<Cell>(
-        ButtonCell("SHAPE", hp.shape.label, !b, "shape") { vm.heis { it.copy(shape = it.shape.next()) } },
-        unit("DRIVE", hp.drive) { p, v -> p.copy(drive = v) },
-        unit("MIX", hp.distMix) { p, v -> p.copy(distMix = v) },
-        slider("LEVEL", "%+.1f dB".format(hp.levelDb), linFrac(hp.levelDb, -24.0, 12.0),
-            { f -> vm.heis { it.copy(levelDb = r1(linVal(f, -24.0, 12.0))) } },
-            { v -> vm.heis { it.copy(levelDb = v.coerceIn(-24.0, 12.0)) } }),
-        slider("BITS", "${hp.bits}", linFrac(hp.bits.toDouble(), 1.0, 16.0),
-            { f -> vm.heis { it.copy(bits = linVal(f, 1.0, 16.0).roundToInt().coerceIn(1, 16)) } },
-            { v -> vm.heis { it.copy(bits = v.roundToInt().coerceIn(1, 16)) } }),
-        slider("RATE", "${hp.rate}", linFrac(hp.rate.toDouble(), 1.0, 64.0),
-            { f -> vm.heis { it.copy(rate = linVal(f, 1.0, 64.0).roundToInt().coerceIn(1, 64)) } },
-            { v -> vm.heis { it.copy(rate = v.roundToInt().coerceIn(1, 64)) } }),
-        ButtonCell("ORDER", if (hp.distAfter) "post" else "pre", !b, "order") { vm.heis { it.copy(distAfter = !it.distAfter) } },
+        boundButton(h.shape, hp, !b, "shape", up),
+        boundSlider(h.drive, hp, up),
+        boundSlider(h.distMix, hp, up),
+        boundSlider(h.levelDb, hp, up),
+        boundSlider(h.bits, hp, up),
+        boundSlider(h.rate, hp, up),
+        boundButton(h.distAfter, hp, !b, "order", up),
     )
     return EngineSpec(
         pages = listOf(ModulePage("DELAY", listOf(delay1, delay2)), ModulePage("DIST", listOf(dist)), slicesPage(ui, vm)),
@@ -365,29 +356,17 @@ fun wagnerSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec
             OfflinePlanner.plan(wf.frames, wf.frames + wp.tailFrames(wf.sampleRate), 2, wf.sampleRate, free, wf.frames * wf.channels * 2L)
         }
     }
-    fun unit(label: String, v: Double, f: (WagnerParams, Double) -> WagnerParams) =
-        SliderCell(label, "%.2f".format(v), v.toFloat(), { x -> vm.wag { f(it, r2(x.toDouble())) } }, { t -> vm.wag { f(it, t.coerceIn(0.0, 1.0)) } })
+    val w = WagnerParamSpecs
+    val up: ((WagnerParams) -> WagnerParams) -> Unit = { f -> vm.wag(f) }
     val space1 = listOf<Cell>(
-        SliderCell("RT60", "%.1f s".format(wp.rt60), logFrac(wp.rt60, 0.1, 30.0),
-            { f -> vm.wag { it.copy(rt60 = r1(logVal(f, 0.1, 30.0)).coerceAtLeast(0.1)) } },
-            { v -> vm.wag { it.copy(rt60 = v.coerceIn(0.1, 30.0)) } }),
-        SliderCell("SIZE", "%.2fx".format(wp.size), logFrac(wp.size, 0.3, 3.0),
-            { f -> vm.wag { it.copy(size = r2(logVal(f, 0.3, 3.0)).coerceIn(0.3, 3.0)) } },
-            { v -> vm.wag { it.copy(size = v.coerceIn(0.3, 3.0)) } }),
-        unit("DAMP", wp.damp) { p, v -> p.copy(damp = v.coerceIn(0.0, 0.95)) },
-        SliderCell("PRE-DLY", "%.0f ms".format(wp.preDelayMs), linFrac(wp.preDelayMs, 0.0, 250.0),
-            { f -> vm.wag { it.copy(preDelayMs = round(linVal(f, 0.0, 250.0))) } },
-            { v -> vm.wag { it.copy(preDelayMs = v.coerceIn(0.0, 250.0)) } }),
-        unit("DIFFUSE", wp.diffusion) { p, v -> p.copy(diffusion = v) },
-        unit("MOD", wp.mod) { p, v -> p.copy(mod = v) },
+        boundSlider(w.rt60, wp, up),
+        boundSlider(w.size, wp, up),
+        boundSlider(w.damp, wp, up),
+        boundSlider(w.preDelayMs, wp, up),
+        boundSlider(w.diffusion, wp, up),
+        boundSlider(w.mod, wp, up),
     )
-    val space2 = listOf<Cell>(
-        unit("WIDTH", wp.width) { p, v -> p.copy(width = v) },
-        unit("MIX", wp.mix) { p, v -> p.copy(mix = v) },
-        SliderCell("TAIL", "%.1f s".format(wp.tailSeconds), linFrac(wp.tailSeconds, 0.0, 30.0),
-            { f -> vm.wag { it.copy(tailSeconds = r1(linVal(f, 0.0, 30.0))) } },
-            { v -> vm.wag { it.copy(tailSeconds = v.coerceIn(0.0, 30.0)) } }),
-    )
+    val space2 = listOf<Cell>(boundSlider(w.width, wp, up), boundSlider(w.mix, wp, up), boundSlider(w.tailSeconds, wp, up))
     return EngineSpec(
         pages = listOf(ModulePage("SPACE", listOf(space1, space2)), slicesPage(ui, vm)),
         canProcess = estimate?.isSuccess == true && !wp.isNoOp,

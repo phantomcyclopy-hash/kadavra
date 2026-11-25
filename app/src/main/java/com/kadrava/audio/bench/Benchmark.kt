@@ -45,7 +45,7 @@ object Benchmark {
         override fun write(interleaved: FloatArray, frames: Int) { this.frames += frames }
     }
 
-    private fun signal(seconds: Double): ArrayPcmSource {
+    private fun signal(seconds: Double): FloatArray {
         val n = (seconds * RATE).toInt()
         var x = 0x9E3779B97F4A7C15uL.toLong()
         val data = FloatArray(n * 2)
@@ -56,7 +56,7 @@ object Benchmark {
             data[2 * i] = tone + noise
             data[2 * i + 1] = tone - noise
         }
-        return ArrayPcmSource(RATE, 2, data)
+        return data
     }
 
     private inline fun measure(name: String, clock: () -> Long, body: () -> Long): BenchResult {
@@ -77,7 +77,8 @@ object Benchmark {
         onProgress: (Float, String) -> Unit = { _, _ -> },
         cancelled: () -> Boolean = { false },
     ): List<BenchResult> {
-        val src = signal(inputSeconds)
+        val data = signal(inputSeconds)
+        val src = ArrayPcmSource(RATE, 2, data)
         val cases: List<Pair<String, () -> Long>> = listOf(
             "Mouton stretch 8x" to { PaulstretchEngine(PaulstretchParams(stretch = 8.0)).run(src, CountingSink(), cancelled = cancelled) },
             "Charon 6 bands" to {
@@ -95,6 +96,8 @@ object Benchmark {
             },
             "Mixer 7 tracks (live)" to { mixer7(src, inputSeconds, cancelled) },
             "Safo live voice" to { safoLive(src, inputSeconds, cancelled) },
+            "Mixer 7 tracks 48k (live)" to { mixer7(ArrayPcmSource(48000, 2, data), inputSeconds, cancelled) },
+            "Loudness + true peak" to { meters(data) },
         )
         val out = ArrayList<BenchResult>()
         for ((i, c) in cases.withIndex()) {
@@ -110,6 +113,17 @@ object Benchmark {
         val tracks = (1..7).map { id -> MixTrack(id, src, gain = 0.5f + id * 0.05f, pan = (id - 4) / 4f) }
         val m = Mixer(RATE, MixerState(tracks))
         return blocks(seconds, cancelled) { out, n -> m.render(out, n) }
+    }
+
+    /** The BS.1770 meters over the input (loudness, then true peak at 4x): what a loudness analysis of a track costs. */
+    private fun meters(data: FloatArray): Long {
+        val frames = data.size / 2
+        val lm = com.kadrava.audio.analysis.LoudnessMeter(RATE, 2)
+        val tp = com.kadrava.audio.analysis.TruePeakMeter(RATE, 2)
+        lm.process(data, frames)
+        tp.process(data, frames)
+        check(lm.integrated.isFinite() && tp.dbtp.isFinite())
+        return frames.toLong()
     }
 
     private fun safoLive(src: ArrayPcmSource, seconds: Double, cancelled: () -> Boolean): Long {

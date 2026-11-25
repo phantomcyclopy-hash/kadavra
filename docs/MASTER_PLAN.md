@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.18.2
+## 2. Real state of 0.21.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 354 of the 358 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 419 of the 423 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 
 | Item | Code | Actions | A55 |
 |---|---|---|---|
@@ -84,17 +84,24 @@ code compiles here with Kotlin 2.0.21 and 354 of the 358 unit tests run and pass
 | Benchmark (0.18.0) | yes | **yes** | no (numbers needed) |
 | Waveform cache (0.19, F0.4) | yes | **yes** (0.19.1) | **yes** (no bug seen) |
 | Live Safo window up to 2 min, anywhere in a recording up to 10 min back (0.19, F0.5) | yes | **yes** (0.19.1) | **yes** (no bug seen) |
-| Track streaming, pre-roll after seeks, device flush, live Safo in memory (0.20.0) | yes | not yet | no |
-| S/E handles, playhead limited to S–E, rewind/loop keys at the common size (0.20.0, F1.1) | yes | not yet | no |
-| Mose → Charon with session migration to format 2 (0.20.0, F1.2) | yes | not yet | no |
+| Track streaming, pre-roll after seeks, device flush, live Safo in memory (0.20.0) | yes | **yes** | **yes** (no bug seen) |
+| S/E handles, playhead limited to S–E, rewind/loop keys at the common size (0.20.0, F1.1) | yes | **yes** | **yes** (no bug seen) |
+| Mose → Charon with session migration to format 2 (0.20.0, F1.2) | yes | **yes** | **yes** (no bug seen) |
+| Windowed-sinc resampling in the mixer and track conversion, exact phases for common rate pairs (0.21.0, F2.3) | yes | not yet | no |
+| Spectral core: real FFT, windows, STFT/ISTFT (0.21.0, F2.3) — not used by the app yet | yes | not yet | — |
+| BS.1770 loudness (M, S, I, LRA) and true peak (0.21.0, F2.3) — not shown in the app yet | yes | not yet | — |
+| Parameter model; Mouton, Charon, Heisenberg, Wagner panels generated from it (0.21.0, F2.2 part 1) | yes | not yet | no |
 
 "Actions yes" for 0.17–0.18 = you reported the 0.18.2 run green (`testDebugUnitTest assembleDebug`); for 0.19.1 you reported it
-built and running on the A55 without bugs (25 Nov 2026), which closes F0 except the benchmark report (F0.3), still to come.
+built and running on the A55 without bugs (25 Nov 2026), which closes F0 except the benchmark report (F0.3), still to come. 0.20.0 reported "tudo perfeito" (built and running, no bug seen).
 
 **Decisions delegated to me (your instruction of 25 Nov 2026):** from F1 on I decide technical questions myself and record
 them here and in the changelog; you add remarks and report bugs. Decisions so far: tracks streamed by a disk thread with
 pre-roll (instead of reading files on the audio thread); Rewind always to S and the playhead confined to S–E; live Safo
-material held in memory as 16-bit up to ~3 min stereo; the internal id of the equaliser renamed with a format-2 migration.
+material held in memory as 16-bit up to ~3 min stereo; the internal id of the equaliser renamed with a format-2 migration. In 0.21.0: F2 started with its pure-code parts, which compile and
+are tested here (F2.3 resampler/spectral/analysis core, F2.2 parameter model), before F2.1 (ViewModel split), which is
+Android code that only Actions can compile; the mixer's resampler is the windowed sinc at REALTIME quality (48 taps, ~70 dB
+design stopband) with exact polyphase tables for rate pairs of up to 4096 phases; Wagner's DAMP uses the whole slider travel.
 
 **Open items of the previous phase 2:** both done in code in 0.19.0 (F0.4 waveform cache, F0.5 disk feeder); to be built and
 checked on the A55.
@@ -144,7 +151,7 @@ ceiling, any format), `Arrangement` renderer (equal-power crossfades), `PeakPyra
 | A3 | **A track is one file**; edits are destructive renders | TWILIGHT, non-destructive editing, undo, fades, moving regions | **region (clip) model** over immutable source files + session format v2 (F2.4) |
 | A4 | **No processor contract**: offline engines have bespoke `run()` signatures; only Safo plays live | inserts per track, buses, CINDY, live CHARON/WAGNER/HEISENBERG | `Processor` interface for streaming DSP, `Transform` for whole-material jobs (F2.3) |
 | A5 | **No tempo, meter or note events** in the session | BPM sync (HEISENBERG, SAFO, SLICER, MERGE), CINDY sequencing, grid editing in TWILIGHT | session **tempo/meter**, `NoteEvent`/gate/clock types (F2.6) |
-| A6 | **Linear resampling** in the mixer and `ResampledPcmSource` | audible aliasing/dulling for speed changes, sample-rate conversion, oversampling | shared **windowed-sinc polyphase resampler** (F2.3) |
+| A6 | **Linear resampling** in the mixer and `ResampledPcmSource` (fixed in 0.21.0) | audible aliasing/dulling for speed changes, sample-rate conversion, oversampling | shared **windowed-sinc polyphase resampler** (F2.3) |
 | A7 | **FFT is double, complex-only, no STFT framework** | MOUTON, TWILIGHT spectral tools, CHARON analyser, convolution, restoration all need a fast float real FFT with frames, windows and overlap | shared **spectral core** (F2.3) |
 | A8 | **One screen, panels only** | CINDY needs a patching canvas, TWILIGHT a full editor | **workspaces** (full-screen module views with the transport kept) (F1.3) |
 | A9 | **One session only** (`projects/current`) | saving, naming, duplicating projects; templates | project library (F2.5) |
@@ -431,8 +438,8 @@ Order changes against the suggested structure, with reasons:
 | Delivery | Content | Tests | Accepted when |
 |---|---|---|---|
 | F2.1 | **ViewModel split** into Transport, Tracks, Jobs (processing), Export, Recording, Project, Live controllers and one controller per module behind a **module registry** (`ModuleDescriptor`: id, name, kinds, spec, controller factory) — behaviour unchanged | all existing tests; new controller tests on the JVM (controllers free of Android where possible) | no screen calls engine code directly; the screen's `when (engine)` is gone; ViewModel under 400 lines; every feature of 0.18 works on the A55 |
-| F2.2 | **Parameter model**: `ParamSpec`/`ParamId` for every parameter of every module; panels generated from it; `ModuleGuide` texts move into it (its tests keep checking that every control is described); **curve model** (breakpoints, shapes) used later by automation, fades and envelopes | every spec validates its range/default; codec round-trip of parameters by id; guide tests | the panels look and behave as before; every control has an id; a preset (all params of a module by id) saves and loads |
-| F2.3 | **Processor and Transform contracts**; shared core: `Resampler` (windowed-sinc polyphase, quality levels), `SpectralCore` (float real FFT, windows, STFT/ISTFT with perfect reconstruction checks), `Filters` (biquad, TPT SVF), `DelayLine`, `Smoothers`, `Analysis` (peak, RMS, BS.1770 loudness, true peak 4x, onsets by spectral flux) — Heisenberg/Wagner/Safo streaming classes adapted to the contract | null tests (ISTFT∘STFT = identity), resampler alias rejection and passband ripple, filter responses vs analytic, loudness against EBU Tech 3341 cases, true peak cases, offline == streaming for adapted engines | mixer resampling switches to the sinc resampler; existing engines unchanged in sound except where documented |
+| F2.2 (0.21.0: part 1 — model, presets by id, 4 of 9 panels generated) | **Parameter model**: `ParamSpec`/`ParamId` for every parameter of every module; panels generated from it; `ModuleGuide` texts move into it (its tests keep checking that every control is described); **curve model** (breakpoints, shapes) used later by automation, fades and envelopes | every spec validates its range/default; codec round-trip of parameters by id; guide tests | the panels look and behave as before; every control has an id; a preset (all params of a module by id) saves and loads |
+| F2.3 (0.21.0: resampler, spectral core, loudness/true peak done; contracts, filters, delay, smoothers, onsets to do) | **Processor and Transform contracts**; shared core: `Resampler` (windowed-sinc polyphase, quality levels), `SpectralCore` (float real FFT, windows, STFT/ISTFT with perfect reconstruction checks), `Filters` (biquad, TPT SVF), `DelayLine`, `Smoothers`, `Analysis` (peak, RMS, BS.1770 loudness, true peak 4x, onsets by spectral flux) — Heisenberg/Wagner/Safo streaming classes adapted to the contract | null tests (ISTFT∘STFT = identity), resampler alias rejection and passband ripple, filter responses vs analytic, loudness against EBU Tech 3341 cases, true peak cases, offline == streaming for adapted engines | mixer resampling switches to the sinc resampler; existing engines unchanged in sound except where documented |
 | F2.4 | **Regions**: tracks hold regions (source file, source in/out, position, gain, fades, reverse flag, name, colour); sources immutable; renderer through the mixer; **session format v3** (v2 tracks become one region each); **command history** (undo/redo, grouped commands, history list, limits by count and disk) | region rendering equals the old destructive result (null test); fades/crossfades exact; undo/redo of every command; migration v2→v3; orphan cleanup with history | an old session opens unchanged in sound; every edit of the session is undoable; disk use of history bounded and shown |
 | F2.5 | **Project library**: several sessions (new, open, save as, duplicate, rename, delete with confirmation), templates, disk usage per project, export/import a project folder as a ZIP | store tests for every operation; ZIP round-trip | projects survive switching and restarts; deleting one never touches another |
 | F2.6 | **Tempo/meter and events**: session BPM and time signature, grid, metronome (optional click), `NoteEvent`/gate/clock types, sample-accurate event lists in the mixer block; **session rate** choice 44.1 / 48 kHz | grid math, event splitting at sample offsets, rate change of a session (resampled playback) | BPM visible on the timeline; markers snap to the grid when asked; a 48 kHz session plays correctly |
@@ -750,7 +757,7 @@ share a row when everything about them is the same. Statuses were checked in the
 | Real-time processing | 2 (Safo and monitor only) | 1.0 | F4.2 |
 | CPU and memory meters | 2 (live load meter; benchmark) | 1.0 | F4.5 |
 | Latency control; underrun/overrun control | 2 (low-latency output mode; no counter shown) | 1.0 | F4.5 |
-| Different sample rates | 2 (tracks at any rate, linear resampling; session 44.1 kHz) | 1.0 | F2.3, F2.6 |
+| Different sample rates | 2 (tracks at any rate, windowed-sinc resampling since 0.21.0; session 44.1 kHz) | 1.0 | F2.3, F2.6 |
 | Mono and stereo | 1 | done | — |
 | Multichannel | 4 | 2.0+ | — |
 | Processing precision | 1 (float32 results and mixer) | done | — |

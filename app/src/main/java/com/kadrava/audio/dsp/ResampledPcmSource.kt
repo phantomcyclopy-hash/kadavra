@@ -1,30 +1,32 @@
 package com.kadrava.audio.dsp
 
-import kotlin.math.ceil
-import kotlin.math.floor
-import kotlin.math.max
-
-/** [base] seen at [targetRate] (linear interpolation), so a source can feed an engine that runs at another rate. */
-class ResampledPcmSource(private val base: PcmSource, private val targetRate: Int) : PcmSource {
+/**
+ * [base] seen at [targetRate], so a source can feed an engine or a mix that runs at another rate. Windowed-sinc interpolation
+ * ([SincKernel]; linear interpolation until 0.20): flat passband, images and aliases removed instead of let through.
+ * Reads outside the base read silence, so the first and last few milliseconds fade in/out over half a kernel.
+ */
+class ResampledPcmSource(
+    private val base: PcmSource, private val targetRate: Int,
+    quality: SincKernel.Quality = SincKernel.Quality.REALTIME,
+) : PcmSource {
     private val ratio = base.sampleRate.toDouble() / targetRate
+    private val kernel = SincKernel.forRates(base.sampleRate, targetRate, quality)
     override val channels: Int = base.channels
     override val sampleRate: Int = targetRate
     override val frames: Long = Math.round(base.frames / ratio)
     private var tmp = FloatArray(0)
+    private val coef = FloatArray(kernel.taps)
 
     override fun read(startFrame: Long, count: Int, out: FloatArray) {
         val ch = channels
-        val first = floor(startFrame * ratio).toLong()
-        val n = ceil(count * ratio).toInt() + 3
+        if (count <= 0) return
+        val first = kernel.windowStart(startFrame)
+        val n = (kernel.windowEnd(startFrame, count) - first).toInt()
         if (tmp.size < n * ch) tmp = FloatArray(n * ch)
         base.read(first, n, tmp)
-        for (i in 0 until count) {
-            val rel = (startFrame + i) * ratio - first
-            val i0 = floor(rel).toInt().coerceIn(0, n - 2)
-            val f = (rel - i0).toFloat()
-            for (c in 0 until ch) out[i * ch + c] = tmp[i0 * ch + c] * (1f - f) + tmp[(i0 + 1) * ch + c] * f
-        }
-        val validEnd = (frames - startFrame).toInt()
-        if (validEnd < count) java.util.Arrays.fill(out, max(0, validEnd) * ch, count * ch, 0f)
+        kernel.render(tmp, first, ch, startFrame, count, out, coef)
+        val validEnd = (frames - startFrame).coerceIn(0L, count.toLong()).toInt()
+        if (validEnd < count) java.util.Arrays.fill(out, validEnd * ch, count * ch, 0f)
+        if (startFrame < 0) java.util.Arrays.fill(out, 0, (minOf(-startFrame, count.toLong()) * ch).toInt(), 0f)
     }
 }

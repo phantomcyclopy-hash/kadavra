@@ -1,11 +1,10 @@
 package com.kadrava.audio.session
 
 import com.kadrava.audio.dsp.PcmSource
+import com.kadrava.audio.dsp.SincKernel
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.ceil
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -21,7 +20,12 @@ class MixTrack(
     val solo: Boolean = false,
     /** Where the track starts on the timeline, in session frames. */
     val offsetFrames: Long = 0L,
-)
+) {
+    // Resampling kernel for the mixer's session rate, set by [Mixer.prepare] before the state is published (never built on the
+    // audio thread). Null when the source already runs at the session rate.
+    internal var kernel: SincKernel? = null
+    internal var kernelRate: Int = 0
+}
 
 /** Immutable snapshot of everything the audio thread needs; replace it as a whole to change anything. */
 class MixerState(
@@ -44,13 +48,25 @@ class MixerState(
 /**
  * The central mixer: one block-based render for every track, driven by a single transport position, so all tracks
  * are sample-aligned by construction (a track's frame is always derived from the same absolute timeline frame).
- * Tracks may have other sample rates (linear-interpolated resampling) and start offsets. Mono tracks use a
+ * Tracks may have other sample rates (windowed-sinc resampling, [SincKernel]; kernels are prepared when the state is set, so
+ * the audio thread allocates nothing) and start offsets. Mono tracks use a
  * constant-power pan law (-3 dB at centre); stereo tracks use a balance (unity at centre). The master bus applies
  * the master gain and a soft limiter that leaves everything below 0.8 untouched and never exceeds +-1.
  * The output does not depend on how the caller chops time into blocks.
  */
 class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
-    @Volatile var state: MixerState = initial
+    @Volatile var state: MixerState = prepare(initial)
+        set(value) { field = prepare(value) }
+
+    /** Attaches the resampling kernel each track needs at [sessionRate] (caller's thread; cached per ratio). */
+    private fun prepare(st: MixerState): MixerState {
+        for (t in st.tracks) {
+            if (t.kernelRate == sessionRate) continue
+            t.kernel = if (t.source.sampleRate == sessionRate) null else SincKernel.forRates(t.source.sampleRate, sessionRate)
+            t.kernelRate = sessionRate
+        }
+        return st
+    }
 
     /** When false the tracks are not mixed and the transport does not advance; live voices still sound. */
     @Volatile var transportOn: Boolean = true
@@ -96,6 +112,9 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
     @Volatile var prerollBlocks: Long = 0L
         private set
     @Volatile private var peaks: FloatArray = FloatArray(PEAK_SLOTS)
+    // two meter buffers used in turn, so a block allocates nothing (a reader at worst sees one block's partial peaks)
+    private val peakBuffers = arrayOf(FloatArray(PEAK_SLOTS), FloatArray(PEAK_SLOTS))
+    private var peakTurn = 0
 
     fun seek(frame: Long) { pendingSeek = max(0L, frame) }
 
@@ -125,6 +144,8 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
     }
 
     private var tmp = FloatArray(0)
+    private var coef = FloatArray(0)
+    private var res = FloatArray(0)
 
     /** Fills [out] (interleaved stereo) with [frames] frames and advances the transport. */
     fun render(out: FloatArray, frames: Int) {
@@ -133,7 +154,9 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         val seek = pendingSeek
         if (seek >= 0) { position = seek; wrapCount = 0; pastStop = 0L; pendingSeek = -1L; needPreroll = true }
         java.util.Arrays.fill(out, 0, frames * 2, 0f)
-        val tp = FloatArray(PEAK_SLOTS)
+        peakTurn = peakTurn xor 1
+        val tp = peakBuffers[peakTurn]
+        java.util.Arrays.fill(tp, 0f)
         val on = transportOn
         if (on && !lastTransportOn) needPreroll = true
         lastTransportOn = on
@@ -201,10 +224,20 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
 
     /** Source frames [spanFirst, spanEnd) that the mixer reads for track [t] over session frames [pos, pos + n). */
     private fun span(t: MixTrack, pos: Long, n: Long) {
-        val ratio = t.source.sampleRate.toDouble() / sessionRate
-        val first = floor((pos - t.offsetFrames) * ratio).toLong()
-        spanFirst = first
-        spanEnd = first + ceil(n * ratio).toLong() + 3
+        val local0 = pos - t.offsetFrames
+        val k = kernelOf(t)
+        if (k == null) { spanFirst = local0; spanEnd = local0 + n; return }
+        spanFirst = k.windowStart(local0)
+        spanEnd = k.windowStart(local0 + max(1L, n) - 1) + k.taps
+    }
+
+    /** The track's kernel; built here only if the track skipped [prepare] (it never does through [state]). */
+    private fun kernelOf(t: MixTrack): SincKernel? {
+        if (t.kernelRate != sessionRate) {
+            t.kernel = if (t.source.sampleRate == sessionRate) null else SincKernel.forRates(t.source.sampleRate, sessionRate)
+            t.kernelRate = sessionRate
+        }
+        return t.kernel
     }
 
     /** Tells streamed tracks what comes next: [PREFETCH_FRAMES] ahead of [pos], and the loop start when looping. */
@@ -233,7 +266,7 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
     private fun mixSegment(t: MixTrack, pos: Long, out: FloatArray, outFrame: Int, seg: Int, tp: FloatArray) {
         if (seg <= 0) return
         val ch = t.source.channels
-        val ratio = t.source.sampleRate.toDouble() / sessionRate
+        val k = kernelOf(t)
         val local0 = pos - t.offsetFrames
         var gl: Float
         var gr: Float
@@ -250,37 +283,30 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         var pl = 0f
         var pr = 0f
 
-        if (ratio == 1.0) {
+        val src: FloatArray
+        if (k == null) {
             if (tmp.size < seg * ch) tmp = FloatArray(seg * ch)
             t.source.read(local0, seg, tmp)
-            for (i in 0 until seg) {
-                val l0 = tmp[i * ch]
-                val r0 = if (ch == 2) tmp[i * 2 + 1] else l0
-                val l = l0 * gl
-                val r = r0 * gr
-                out[(outFrame + i) * 2] += l
-                out[(outFrame + i) * 2 + 1] += r
-                if (abs(l) > pl) pl = abs(l)
-                if (abs(r) > pr) pr = abs(r)
-            }
+            src = tmp
         } else {
-            val first = floor(local0 * ratio).toLong()
-            val count = ceil(seg * ratio).toInt() + 3
+            val first = k.windowStart(local0)
+            val count = (k.windowEnd(local0, seg) - first).toInt()
             if (tmp.size < count * ch) tmp = FloatArray(count * ch)
+            if (res.size < seg * ch) res = FloatArray(seg * ch)
+            if (coef.size < k.taps) coef = FloatArray(k.taps)
             t.source.read(first, count, tmp)
-            for (i in 0 until seg) {
-                val rel = (local0 + i) * ratio - first
-                val i0 = floor(rel).toInt().coerceIn(0, count - 2)
-                val f = (rel - i0).toFloat()
-                val l0 = tmp[i0 * ch] * (1 - f) + tmp[(i0 + 1) * ch] * f
-                val r0 = if (ch == 2) tmp[i0 * 2 + 1] * (1 - f) + tmp[(i0 + 1) * 2 + 1] * f else l0
-                val l = l0 * gl
-                val r = r0 * gr
-                out[(outFrame + i) * 2] += l
-                out[(outFrame + i) * 2 + 1] += r
-                if (abs(l) > pl) pl = abs(l)
-                if (abs(r) > pr) pr = abs(r)
-            }
+            k.render(tmp, first, ch, local0, seg, res, coef)
+            src = res
+        }
+        for (i in 0 until seg) {
+            val l0 = src[i * ch]
+            val r0 = if (ch == 2) src[i * 2 + 1] else l0
+            val l = l0 * gl
+            val r = r0 * gr
+            out[(outFrame + i) * 2] += l
+            out[(outFrame + i) * 2 + 1] += r
+            if (abs(l) > pl) pl = abs(l)
+            if (abs(r) > pr) pr = abs(r)
         }
         val s = t.id * 2
         if (s + 1 < tp.size) {

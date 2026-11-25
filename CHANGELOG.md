@@ -1,4 +1,44 @@
 # Changelog
+## 0.21.0 — F2 begins: sinc resampling, spectral core, loudness meters, parameter model
+- **0.20.0 confirmed** by your report ("tudo perfeito"): built on Actions and running on the A55 without bugs.
+- **Resampling (F2.3, audit A6).** The mixer and `ResampledPcmSource` used linear interpolation whenever a track's rate
+  differed from the session's (a 48 kHz phone recording in the 44.1 kHz session, for example): highs dulled, images and
+  aliases let through (a 30 kHz tone in a 96 kHz file came back at 14.1 kHz, about −3 dB). Now `dsp/SincKernel`: windowed sinc
+  (Kaiser), cutoff at the lower Nyquist, widened when downsampling, every phase normalised to DC 1. Between two rates the
+  ratio is a fraction (48 k → 44.1 k = 160/147) and its phases are tabulated exactly, positions in integers (no drift, even
+  hours in); other ratios interpolate 256 tabulated phases. Two qualities: REALTIME (48 taps, the mixer and track
+  conversion) and HIGH (128 taps). Measured here: alias of that 30 kHz tone −87 dB (HIGH −111 dB), image of an 8 kHz tone
+  upsampled 22.05 → 44.1 kHz −79 dB (HIGH −112 dB), a 1 kHz tone 48 → 44.1 kHz within −75 dB of the ideal one (level and
+  phase), passband flat within 0.1 dB to 16 kHz. Kernels are attached when the mixer state is set, so the audio thread
+  builds nothing.
+- **Mixer:** the per-block meter array is no longer allocated (two buffers used in turn), the last known allocation on the
+  audio thread.
+- **Spectral core (F2.3, A7):** `dsp/RealFft` (real FFT through a half-size complex one, float in/out, no allocation per
+  call), `dsp/Windows` (periodic Hann, square-root Hann, Blackman-Harris, overlap-add gain check), `dsp/Stft` (streaming
+  STFT/ISTFT with square-root Hann at hop size/2, /4, /8…: the identity comes back exactly, block size irrelevant). Nothing in
+  the app uses them yet; they are the base for the spectral modules.
+- **Loudness and true peak (F2.3):** `analysis/LoudnessMeter` — ITU-R BS.1770-4 / EBU R128: K-weighting designed for any rate
+  (matches the standard's 48 kHz table to 1e-9), momentary, short-term, gated integrated, loudness range (Tech 3342);
+  `analysis/TruePeakMeter` — ×4 oversampling below 96 kHz (×2 below 192 kHz). Checked against the EBU Tech 3341 cases 1–5
+  and Tech 3342 cases 1–3. Not shown in the app yet (the metering views come with F7); the benchmark measures their cost.
+- **Parameter model (F2.2, first part):** `param/ParamSpec` (stable id such as `heisenberg.delayMs` — the field name sessions
+  use —, range, linear/log scale, steps, "off" end with snap, readout format, toggles and choices) and `ModuleParams` (values
+  by id for presets: unknown ids ignored, values clamped). Specs for Mouton, Charon, Heisenberg and Wagner; **their panels
+  are now generated from them** (`specSlider`, `boundSlider`, `boundButton` in `EngineSpecs`): same labels, ranges, steps and
+  readouts as before. One difference, decided: Wagner's DAMP (0–0.95) now uses the whole slider travel (it used to stop at
+  95 %). The old unused `dsp.ParamSpec` (with a Portuguese label) is replaced; `PaulstretchParams.specs` now returns the new
+  specs. Safo, Guglielmo, Velazquez, Slicer and Merge follow in the next part of F2.2.
+- **Benchmark:** two cases added — "Mixer 7 tracks 48k (live)" (every track resampled) and "Loudness + true peak". On this
+  machine's JVM: resampled mixing 35x real time (114x without resampling), meters 34x; the A55 numbers will tell (F0.3).
+- **Tests** added: `ResamplerQualityTest` (9), `SpectralCoreTest` (8), `LoudnessTest` (13), `ParamModelTest` (6). Changed:
+  `MixerTest.otherSampleRatesKeepPitchDurationAndStartPoint` checked the triangle that linear interpolation makes of an
+  impulse (exact neighbour values 0.2); with sinc the impulse rings, so it now checks what the test is about — silent until
+  the kernel reaches the impulse, peak exactly at the expected frame, symmetric, and the right energy (sum within 1e-5).
+  `BenchmarkTest` expects 10 cases instead of 8. No test removed, no tolerance loosened. Total 423.
+- Verified here: 419 of the 423 tests ran and passed (all but `CrashLogTest`); the generated panel code was compiled and exercised here
+  against stand-ins for the UI classes; static check clean apart from its known false positives. Not verified: the Android
+  build of 0.21.0 and the device.
+
 ## 0.20.0 — F0 closed, F1 begins: clean playback after seeks, S/E markers, Charon
 - **F0 closed** on your report (0.19.1 built and ran on the A55 without bugs); the benchmark report (F0.3) is still to come.
 - **Playback after choosing a time (investigated and fixed).** Causes found: (1) the mixer read track files on the audio thread

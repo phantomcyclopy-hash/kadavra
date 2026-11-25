@@ -4,11 +4,6 @@ class InvalidParamException(message: String) : IllegalArgumentException(message)
 class LimitException(message: String) : Exception(message)
 class ProcessingCancelled : Exception("processing cancelled")
 
-data class ParamSpec(
-    val id: String, val label: String, val min: Double, val max: Double,
-    val default: Double, val unit: String, val logScale: Boolean = false,
-)
-
 data class PaulstretchParams(
     val stretch: Double = 8.0,
     val windowSeconds: Double = 0.25,
@@ -39,10 +34,8 @@ data class PaulstretchParams(
         const val MIN_FFT = 1024
         const val MAX_FFT = 131072
 
-        val specs = listOf(
-            ParamSpec("stretch", "stretch factor", MIN_STRETCH, MAX_STRETCH, 8.0, "x", logScale = true),
-            ParamSpec("window", "janela", MIN_WINDOW_S, MAX_WINDOW_S, 0.25, "s", logScale = true),
-        )
+        /** Described by the parameter model since 0.21 (it replaces the earlier, unused spec list here). */
+        val specs: List<com.kadrava.audio.param.ParamSpec> get() = com.kadrava.audio.param.MoutonParamSpecs.module.specs
     }
 }
 

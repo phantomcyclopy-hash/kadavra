@@ -1,14 +1,20 @@
-# Kadavra (v0.20.0)
+# Kadavra (v0.21.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.21.0** (start of F2): 0.20.0 confirmed on Actions and the A55 by you. New: tracks at another sample rate than the
+  session (a 48 kHz recording, say) are converted with a windowed-sinc resampler instead of linear interpolation (aliases and
+  images about 80 dB down instead of a few dB); the Mouton, Charon, Heisenberg and Wagner panels are generated from a parameter
+  model with stable ids (they look and work as before); a spectral core (real FFT, windows, STFT) and BS.1770 loudness and
+  true-peak meters exist as code with tests, not yet shown in the app. Here: 419 of the 423 unit tests ran and passed; not built
+  on Actions yet.
 - **v0.20.0** (end of F0, start of F1): you reported 0.19.1 built and running on the A55 with no bugs found, so F0 is closed
   (the benchmark report is still to come). New: rewind and loop keys back to the common size (new icons kept); S and E letters on
   the marker handles; the playhead limited to the S–E range; playback after a seek fixed (see "Clean starts after a seek"); live
   Safo loads its track into memory first; **Mose is now Charon** (sessions saved by earlier versions open with their Charon
-  settings, format 2). Here: 383 of the 387 unit tests ran and passed (`CrashLogTest` needs Android); not built on Actions yet.
+  settings, format 2). Built on Actions and running on the A55 (your report).
 - **v0.19.1** fixes the 0.19.0 build on Actions: the Safo panel used a constant kept in the ViewModel's private companion
   (`MAX_LIVE_BACK_S`); it is now `AudioInput.MAX_BACK_SECONDS`. Nothing else changed.
 - **v0.19.0** (phase F0 of `docs/MASTER_PLAN.md`): 0.18.2 built green on Actions (reported by you), so F0.1 is done. New:

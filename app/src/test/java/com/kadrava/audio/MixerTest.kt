@@ -111,10 +111,16 @@ class MixerTest {
 
         val imp = mono(22050, FloatArray(400).also { it[100] = 0.4f })
         val o = render(mixer(MixTrack(1, imp, offsetFrames = 1000)), 1400)
-        for (i in 0 until 1199) assertEquals("before the impulse at $i", 0f, o[2 * i], 1e-7f)
-        assertEquals(0.4f * c, o[2 * 1200], 1e-6f)
-        assertEquals(0.2f * c, o[2 * 1199], 1e-6f)
-        assertEquals(0.2f * c, o[2 * 1201], 1e-6f)
+        // 0.21: windowed sinc instead of linear interpolation, so the impulse rings instead of becoming a triangle. What must
+        // hold is where it lands and how loud it is: silent until the kernel reaches it, peaking exactly at 1000 + 2 * 100,
+        // symmetric around it, and with the energy of two source frames' worth of output (each kernel phase sums to 1).
+        val half = com.kadrava.audio.dsp.SincKernel.forRates(22050, sr).half
+        for (i in 0 until 1200 - 2 * half) assertEquals("before the kernel reaches the impulse at $i", 0f, o[2 * i], 1e-7f)
+        for (i in 0 until 1400) if (i != 1200) assertTrue("peak at 1200, not $i", abs(o[2 * i]) < o[2 * 1200])
+        for (k in 1 until 2 * half) assertEquals("symmetric at ±$k", o[2 * (1200 - k)], o[2 * (1200 + k)], 1e-6f)
+        var sum = 0.0
+        for (i in 0 until 1400) sum += o[2 * i]
+        assertEquals(0.8 * c, sum, 1e-5)
     }
 
     @Test fun outputDoesNotDependOnTheBlockSize() {

@@ -11,7 +11,7 @@ class BenchmarkTest {
     @Test fun everyCaseRunsAndReportsItsSpeed() {
         val progress = ArrayList<String>()
         val results = Benchmark.run(inputSeconds = 1.0, onProgress = { _, name -> progress.add(name) })
-        assertEquals(8, results.size)
+        assertEquals(10, results.size)
         for (r in results) {
             assertNull("${r.name}: ${r.error}", r.error)
             assertTrue("${r.name} produced audio", r.audioSeconds > 0.5)
@@ -35,6 +35,6 @@ class BenchmarkTest {
     @Test fun cancellingStopsEarly() {
         var n = 0
         val results = Benchmark.run(inputSeconds = 1.0, onProgress = { _, _ -> n++ }, cancelled = { n >= 2 })
-        assertTrue(results.size < 8)
+        assertTrue(results.size < 10)
     }
 }

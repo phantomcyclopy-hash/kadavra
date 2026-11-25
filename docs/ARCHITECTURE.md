@@ -9,7 +9,7 @@
   track). Audibility rule: if any track is soloed exactly the soloed tracks sound (even if muted), else all non-muted.
 - `session/Mixer.kt`: the central, block-based mixer. One transport position drives every track, so tracks are
   sample-aligned by construction; per-track gain, pan (mono: constant power; stereo: balance), mute/solo, start offset,
-  other sample rates (linear resampling), loop with wrap counting, seek, per-track and master peak meters, master gain
+  other sample rates (windowed-sinc resampling since 0.21, `dsp/SincKernel`), loop with wrap counting, seek, per-track and master peak meters, master gain
   and a soft limiter (identity below 0.8, saturating at exactly 1). Output is independent of the block size (tested).
   Muted/non-audible tracks are never read.
 - `audio/MixPlayer.kt`: the single playback thread and `AudioTrack` (float stereo) for the whole session;
@@ -92,3 +92,14 @@ classes that can later run inside the mixer.
   and seek, block-size independence, limiter, meters), cache handling, the playback gate for generator-only results.
 - Only on a device: `MixPlayer` and `SafoLive` audio output (latency, glitches, LOAD), microphone recording, the
   shader's cost, the Compose layout on the Galaxy A55.
+
+## Shared core and parameter model (0.21.0, F2.3 / F2.2 part 1) — pure Kotlin, unit-tested
+- `dsp/SincKernel.kt`: windowed-sinc (Kaiser) resampling kernel, REALTIME (48 taps) and HIGH (128 taps); exact polyphase tables
+  for rate pairs whose ratio has up to 4096 phases, interpolated phases otherwise. Used by `session/Mixer` (kernels attached
+  to `MixTrack`s when the state is set) and `dsp/ResampledPcmSource`.
+- `dsp/RealFft.kt`, `dsp/Windows.kt`, `dsp/Stft.kt`: float real FFT, analysis windows with an overlap-add check, streaming
+  STFT/ISTFT (latency one frame). Not used by the app yet.
+- `analysis/LoudnessMeter.kt` (BS.1770-4: momentary, short-term, integrated with gating, loudness range) and
+  `analysis/TruePeakMeter.kt` (×4/×2 oversampled peak). Not shown in the app yet; measured by the benchmark.
+- `param/ParamSpec.kt`, `param/Modules.kt`: parameter specs with stable ids (`module.field`), `ModuleParams` for values by id.
+  The Mouton, Charon, Heisenberg and Wagner panels in `ui/EngineSpecs.kt` are built from them.
