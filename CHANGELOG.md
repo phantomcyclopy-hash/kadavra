@@ -23,6 +23,8 @@
   **2**: format-1 files are migrated (`"mose"` → `"charon"` in tracks' `engineId` and `selectedEngine`), so earlier sessions open
   with their Charon settings. Found while doing it: a track that failed validation would have come back as a default "track 1";
   tracks are now decoded one by one and an unreadable one is left out and reported.
+- **Workflow:** the APK is built and uploaded first (named `kadavra-<version>-debug-apk`), then the unit tests run; a failing test
+  turns the run red but the APK stays downloadable, and the test report is uploaded (`kadavra-<version>-test-report`).
 - Tests added: `TrackStreamingTest` (10), `MemoryPcmSourceTest` (4), `ProjectStoreTest` +2 (format-1 migration, unreadable
   track); one expectation changed by decision (`rewindFrame`). Total 387.
 - Verified here: 383 tests ran and passed (all but `CrashLogTest`); static check including private-companion use. Not verified:
