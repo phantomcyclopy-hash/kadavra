@@ -140,7 +140,46 @@ data class UiState(
     val templates: List<com.kadrava.audio.project.TemplateInfo> = emptyList(),
     /** Queued and finished background jobs (F2.7). */
     val jobs: List<JobInfo> = emptyList(),
+    /** The TWILIGHT workspace (F3). */
+    val twilight: TwilightState = TwilightState(),
 )
+
+/** Which version of a TWILIGHT preview is playing: none, the processed one, or the original. */
+enum class AbState { OFF, AFTER, BEFORE }
+
+/**
+ * The TWILIGHT workspace (F3): the track it edits, the visible range ([viewStart]..[viewEnd], track frames), the time
+ * selections (several at once; edits act on each, from the last to the first), the channels rendering operations act on,
+ * the open page and operation, every operation parameter by id, whether edits ripple, and what the clipboard, the noise
+ * profile and the last measurement hold (as text). [spectrum] is the last frequency analysis (dB, one value per display
+ * column of a log axis from 30 Hz to Nyquist); [spectroVersion] changes while the spectrogram is computed.
+ */
+data class TwilightState(
+    val open: Boolean = false,
+    val trackId: Int? = null,
+    val viewStart: Long = 0L,
+    val viewEnd: Long = 0L,
+    val selections: List<com.kadrava.audio.twilight.FrameRange> = emptyList(),
+    val mask: com.kadrava.audio.twilight.ChannelMask = com.kadrava.audio.twilight.ChannelMask.BOTH,
+    val group: com.kadrava.audio.twilight.OpGroup = com.kadrava.audio.twilight.OpGroup.EDIT,
+    val opId: String = "gain",
+    val values: Map<String, Double> = emptyMap(),
+    val ripple: Boolean = true,
+    val addSelection: Boolean = false,
+    val clipboard: String? = null,
+    val profile: String? = null,
+    val readout: String? = null,
+    val spectrum: List<Float> = emptyList(),
+    val spectrumPeakHz: Double = 0.0,
+    val showSpectrogram: Boolean = false,
+    val spectroVersion: Int = 0,
+    val ab: AbState = AbState.OFF,
+    val abMatched: Boolean = true,
+    val showHistory: Boolean = false,
+) {
+    /** The current selection (the last one made). */
+    val selection: com.kadrava.audio.twilight.FrameRange? get() = selections.lastOrNull()
+}
 
 /** Undo/redo state for the buttons and the history list. */
 data class HistoryInfo(

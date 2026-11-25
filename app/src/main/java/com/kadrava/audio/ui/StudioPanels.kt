@@ -42,7 +42,7 @@ import java.util.Date
 
 /** A small button of the edit bar: a short word, a full description for accessibility. */
 @Composable
-private fun EditKey(desc: String, word: String, onClick: () -> Unit, enabled: Boolean = true, active: Boolean = false) {
+internal fun EditKey(desc: String, word: String, onClick: () -> Unit, enabled: Boolean = true, active: Boolean = false) {
     AeroButton(desc, onClick, enabled = enabled, active = active, minHeight = 30.dp) { AeroText(word, size = 11.sp, weight = FontWeight.SemiBold) }
 }
 
@@ -106,7 +106,7 @@ private fun Sheet(title: String, onClose: () -> Unit, content: @Composable () ->
 
 /** One line of text input in the Aero style. */
 @Composable
-private fun NameField(value: String, onChange: (String) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
+internal fun NameField(value: String, onChange: (String) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
     BasicTextField(
         value = value, onValueChange = { onChange(it.take(60)) }, singleLine = true, textStyle = auroraStyle(12.sp, Aero.Text, FontWeight.Medium),
         cursorBrush = SolidColor(Aero.Accent), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onDone() }),

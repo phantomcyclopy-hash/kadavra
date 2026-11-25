@@ -152,3 +152,29 @@ classes that can later run inside the mixer.
 - **Checks run here.** The Android-free code and tests compile and run with Kotlin 2.0.21 on the JVM; the whole app is also
   type-checked against hand-written stand-ins for the Android, Compose, activity and lifecycle classes. Neither replaces the
   Actions build (Compose compiler rules, resources, manifest) nor the device.
+
+## TWILIGHT (0.25.0, F3)
+- **Model.** `session/Region.kt` regions gained `fadeInShape`/`fadeOutShape` (`FadeShape`), `envelope` (`EnvPoint`, linear
+  gain between points), `invertMask`, `channelMap` (`ChannelMap`) and `balance`; `TrackAudioSource` applies them (a slower
+  path only for regions that use channel settings). `SessionModel.markers` (`Marker`, session frames). Defaults keep older
+  sessions unchanged (format 3).
+- **Edit core (`twilight/TrackEdits.kt`).** Pure functions on a track in track frames: `RegionCut.sub` is the one cutting
+  primitive (a part of a region that sounds exactly like it; fades the cut crosses become envelope points), and every edit
+  (delete with or without ripple, paste insert/overwrite/mix, replace, repeat, crop, trim, reverse, join, move, edge editing,
+  crossfade, range mapping, gain, fades, envelopes) is built from it. `Clip` = regions over immutable files.
+- **Operations (`twilight/Ops.kt`, `OpHelp.kt`).** `TwilightOp`: id, `ParamSpec`s (`twilight.<op>.<field>`), kind (REGION or
+  RENDER), limits, and for renders `open(source, values, context)` returning the result as a `PcmSource`, its length and
+  channels, and whether it may act on one channel. `twilight/Render.kt` turns an operation over a range into a source
+  (`MaskedSource` for one side), writes it as raw float (`writeRaw`) and puts it in place (`apply`, through `TrackEdits.replace`).
+- **DSP.** `dsp/SequentialSources.kt` (sources computed front to back: `ProcessorSource` with latency removed, `MaskedSource`,
+  `MapSource`, `DualMonoSource`, `MonoSumSource`, `ReversedSource`, `WindowSource`); `dsp/Dynamics.kt` (DynamicsCore:
+  `GainComputer`, `Compressor`, `Expander`, `Limiter` with `TruePeakEstimator` and `SlidingMin`); `dsp/Stretch.kt`
+  (StretchCore: `PhaseVocoderSource` with identity phase locking and `StretchMap` attack protection, WSOLA, varispeed);
+  `dsp/Restore.kt` (`NoiseProfile`, `StftSource`, `NoiseReducerSource`, `DeHumSource`, `Lsar`, `BlockRepairSource`,
+  `DeClickSource`, `DeClipSource`, `SilenceDetector`, `HighPass`, `VoiceCleanup`).
+- **Analysis.** `analysis/Measure.kt` (`LevelReport`, `Normalize`), `analysis/Spectrogram.kt` (`SpectrogramView`: row ↔
+  frequency, one FFT per column, colours; `Beats`: attacks in 30 s pieces, tempo by autocorrelation and least squares).
+- **App and UI.** `app/TwilightController.kt` (view, selections, edits committed with their own history label, renders and
+  previews through the job queue, A/B by swapping the preview file at the same position, spectrogram computed in the
+  background, measurements); `ui/TwilightScreen.kt` (the workspace); `UiState.twilight` (`TwilightState`). Rendered files
+  are track files of the project (FLOAT32); the clipboard's files are protected from the orphan cleanup.

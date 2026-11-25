@@ -27,6 +27,7 @@ object SessionDiff {
         if (a.snap != b.snap) parts += if (b.snap) "snap on" else "snap off"
         if (a.metronome != b.metronome) parts += if (b.metronome) "click on" else "click off"
         if (a.sampleRate != b.sampleRate) parts += "session rate"
+        if (a.markers != b.markers) parts += "markers"
         return parts.distinct().joinToString(", ").ifEmpty { "edit" }
     }
 

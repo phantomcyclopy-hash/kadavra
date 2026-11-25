@@ -1,4 +1,45 @@
 # Changelog
+## 0.25.0 — F3 complete: TWILIGHT, the editing and restoration workspace
+0.24.0 confirmed by you (Actions green, "o app está perfeito"). Phase F3 delivered whole, as you asked. Decisions were mine
+(recorded in `docs/MASTER_PLAN.md`, section 2); the workspace is described in the new `docs/TWILIGHT.md`.
+- **The workspace (F3.1, with the F1.3 mechanics it needs).** A **TWILIGHT** button in the studio opens the selected track
+  full screen; back or ✕ returns. Transport kept. Waveform down to single samples (zoom −/+/Fit/Sel/1:1, overview strip to
+  move), tap = playhead, drag = selection; typed selection (START/END/LENGTH as `1:02.345`, `62.3 s`, `250 ms`, `12345 smp`
+  or `b3.2`); several ranges at once (**+Sel**); selection from a region or the S–E markers; history page with "undo to here".
+- **Edit core (F3.1).** Cut, copy, paste (insert/overwrite/mix), delete, silence, insert silence, crop, trim, split, join,
+  duplicate, repeat (with crossfades), reverse, move, region start/end to the playhead, crossfade at a cut, loop the
+  selection; **ripple** on or off. Everything works on regions, exact to the frame (tested sample by sample), and is
+  undoable at once. A split inside a fade now keeps the fade's exact levels (before, the fade was shortened). Clipboard
+  across tracks and projects. **Markers** with names (saved with the session) and **named regions**.
+- **Level and dynamics (F3.2).** Gain, normalise to peak / true peak / RMS / LUFS (within 0.1 LU, tested), fades with four
+  curves (equal power, linear, exponential, S), volume envelopes, polarity, DC removal, soft clip, measurement (peak, true
+  peak, RMS, DC, LUFS, clipped samples). New **DynamicsCore**: gate, expander, compressor (attack and release measured
+  within 10 %), true-peak **limiter** (never over its ceiling, tested).
+- **Speed, pitch, duration (F3.3).** New **StretchCore**: phase vocoder with identity phase locking and **attack
+  protection** (a click train stretched 2× keeps every click within ±1 ms; the plain vocoder smears them), WSOLA for speech,
+  sinc varispeed. Tempo (pitch kept), pitch (±24 semitones and cents, duration kept, within 1 cent), speed and pitch
+  together (optionally backwards), fit to a duration, BPM → BPM; quality fast / standard / high / speech. MOUTON's
+  Paulstretch untouched.
+- **Restoration (F3.4).** Noise reduction with a learnt or estimated profile (≥ 8 dB better SNR on the test material),
+  de-hum that follows a drifting mains frequency (hum −30 dB), de-click and de-pop/impulsive noise (AR detection, LSAR
+  rebuild: ≥ 90 % of clicks repaired), de-clip, rumble filter, voice clean-up chain, silences found to ±5 ms (mark,
+  shorten, remove).
+- **Spectrum (F3.5).** Spectrogram of the view, computed progressively (as many FFTs as the view has columns, so a long file
+  stays fast), and the mean spectrum of the selection with its strongest frequency.
+- **Channels and transforms (F3.6).** Swap, mono sum, one side on both, balance, polarity per side (all non-destructive),
+  split to two tracks, mono → stereo and stereo → mono files; attacks → markers; beats → markers plus the session tempo.
+- **Rendering operations** go through the job queue with **Preview** (up to 8 s), **A/B** against the original (loudness
+  matched or not) and **Apply**; the result is a new file for that range, the original file is never written, undo is
+  instant.
+- Session: regions gained fade shapes, envelope, polarity, channel map and balance; the session gained markers. Fields with
+  defaults: sessions of 0.24 open unchanged (format still 3).
+- Tests added: `TwilightEditTest` (9), `DynamicsAndStretchTest` (9), `RestorationTest` (7), `SpectrumAndBeatsTest` (4),
+  `TwilightOpsTest` (4), `TwilightSessionTest` (2). Total 517. No test removed or changed, no tolerance loosened.
+- Verified here: the whole app type-checks against the stand-ins for Android, and 513 of the 517 tests ran and passed (all
+  but `CrashLogTest`). Not verified: the Actions build, the phone, and Compose's own rules.
+- Known limits: zoom by keys and the overview (no pinch yet); region moves by keys or "move to playhead"; spectral editing
+  is 1.x; stereo channels are stretched independently; the noise profile is kept while the app runs (not saved).
+
 ## 0.24.0 — F2 complete: controllers, regions and undo, project library, tempo and metronome, job queue
 Phase F2 delivered whole, as you asked ("F2 completa"). Decisions were mine (recorded in `docs/MASTER_PLAN.md`, section 2).
 - **F2.1 — ViewModel split.** `KadavraViewModel` went from 1956 lines to 61: it creates a `SessionHost` (shared state:

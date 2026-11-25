@@ -132,7 +132,8 @@ data class TrackModel(
 /**
  * The whole session: up to [MAX_TRACKS] independent tracks, the master bus, the transport state and the tempo (F2.6):
  * [bpm] and the time signature [beatsPerBar]/[beatUnit] define the grid; [snap] makes markers land on it; [metronome] adds
- * a click to playback. [sampleRate] is the session (mixing) rate: 44.1 or 48 kHz.
+ * a click to playback. [sampleRate] is the session (mixing) rate: 44.1 or 48 kHz. [markers] are named positions (TWILIGHT,
+ * F3.1), in session frames.
  */
 data class SessionModel(
     val tracks: List<TrackModel> = emptyList(),
@@ -147,6 +148,7 @@ data class SessionModel(
     val beatUnit: Int = 4,
     val snap: Boolean = false,
     val metronome: Boolean = false,
+    val markers: List<Marker> = emptyList(),
 ) {
     val tempo: TempoMap get() = TempoMap(bpm, beatsPerBar, beatUnit, sampleRate)
 
@@ -157,7 +159,8 @@ data class SessionModel(
     fun withRate(rate: Int): SessionModel {
         if (rate == sampleRate) return this
         fun conv(f: Long) = Math.round(f.toDouble() * rate / sampleRate)
-        return copy(sampleRate = rate, loopStart = conv(loopStart), loopEnd = conv(loopEnd), tracks = tracks.map { it.copy(offsetFrames = conv(it.offsetFrames)) })
+        return copy(sampleRate = rate, loopStart = conv(loopStart), loopEnd = conv(loopEnd), tracks = tracks.map { it.copy(offsetFrames = conv(it.offsetFrames)) },
+            markers = markers.map { it.copy(frame = conv(it.frame)) })
     }
 
     fun track(id: Int): TrackModel? = tracks.firstOrNull { it.id == id }
@@ -206,5 +209,19 @@ data class SessionModel(
         const val DEFAULT_RATE = 44100
         /** Session rates offered (F2.6). */
         val RATES = listOf(44100, 48000)
+    }
+}
+
+/** A named position on the session timeline (session frames). */
+data class Marker(val id: Int = 0, val frame: Long = 0L, val name: String = "") {
+    companion object {
+        const val MAX = 999
+
+        /** [list] with a marker added at [frame] (named "M<n>" when [name] is blank), kept in time order. */
+        fun add(list: List<Marker>, frame: Long, name: String = ""): List<Marker> {
+            if (list.size >= MAX) return list
+            val id = (list.maxOfOrNull { it.id } ?: 0) + 1
+            return (list + Marker(id, maxOf(0L, frame), name.ifBlank { "M$id" }.take(40))).sortedBy { it.frame }
+        }
     }
 }

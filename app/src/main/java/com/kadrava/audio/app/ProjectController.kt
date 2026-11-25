@@ -152,6 +152,7 @@ class ProjectController(internal val h: SessionHost) {
         name in h.trackFiles.pendingNames() ||
             h._ui.value.session.tracks.any { t -> t.regions.any { File(it.file).name == name } } ||
             h.history.referencesFile(name) ||
+            name in h.twilight.clipboardFiles ||
             h.recordingMarks.any { File(it.file).name == name }
 
     /** Saves about a second after a change (at most one save waiting); identical sessions are not written again. */

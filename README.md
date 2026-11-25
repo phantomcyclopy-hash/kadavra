@@ -1,16 +1,23 @@
-# Kadavra (v0.24.0)
+# Kadavra (v0.25.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.25.0** (phase F3 complete): **TWILIGHT**, the editing and restoration workspace (`docs/TWILIGHT.md`): waveform to
+  the sample, typed and multiple selections, cut/copy/paste/ripple and the rest of the edit core on regions, markers;
+  level, normalisation (LUFS), fades with curves, envelopes; gate, expander, compressor, true-peak limiter; tempo, pitch,
+  fit and BPM changes (phase vocoder with attack protection, WSOLA, varispeed); noise reduction, de-hum, de-click, de-pop,
+  de-clip, silences, voice clean-up; spectrogram and spectrum; channel tools; attacks and beats to markers. Preview, A/B
+  and apply through the job queue; originals never written. Here: whole app type-checked, 513 of the 517 unit tests ran
+  and passed; not built on Actions yet.
 - **v0.24.0** (phase F2 complete): the ViewModel is split into controllers and a module registry (61 lines instead of
   1956); tracks hold **regions** with an edit bar (split, delete, duplicate, fades, reverse, gain, nudge, trim) and
   **undo/redo** of every session change; a **project library** (new from templates, duplicate, rename, delete, ZIP export
   and import); session **tempo**, time signature, beat grid with snapping, metronome click and a **44.1 / 48 kHz** session
   rate; a **job queue** (queue renders and previews while one runs, cancel, use or discard results). Parameter descriptions
   moved into the parameter model; Safo runs on the Processor contract. Here: the whole app type-checks against stand-ins for
-  Android, and 478 of the 482 unit tests ran and passed; not built on Actions yet.
+  Android, and 478 of the 482 unit tests ran and passed. Built on Actions and running on the A55 (your report: "o app está perfeito").
 - **v0.23.0**: the Slicer gets random silences between slices (chance, length, variation), overlapping slices (chance,
   length, limit), transposition per slice from −24 to +24 semitones (chance, range) and speed changes (chance, amount), pitch
   and speed independent of each other. Here: 449 of the 453 unit tests ran and passed; no Actions report (0.24.0 contains it).

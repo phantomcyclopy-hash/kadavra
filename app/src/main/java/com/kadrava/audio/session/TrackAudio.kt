@@ -39,7 +39,8 @@ class TrackAudioSource(
             val s0 = if (!r.reverse) r.sourceIn + k0 else r.sourceOut - k0 - n
             src.read(s0, n, tmp)
             val o0 = ((a - startFrame) * ch).toInt()
-            val plain = r.gain == 1f && r.fadeIn == 0L && r.fadeOut == 0L
+            val plain = !r.hasAmplitudeChanges
+            if (r.hasChannelChanges) { mixMapped(r, n, k0, o0, rch, ch, out); continue }
             for (j in 0 until n) {
                 val t = if (r.reverse) n - 1 - j else j
                 val g = if (plain) 1f else r.gainAt(k0 + j)
@@ -52,6 +53,33 @@ class TrackAudioSource(
                     out[o] += v; out[o + 1] += v
                 }
             }
+        }
+    }
+
+    /** Polarity, channel map and balance (TWILIGHT): the slower path, only for regions that use them. */
+    private fun mixMapped(r: Region, n: Int, k0: Long, o0: Int, rch: Int, ch: Int, out: FloatArray) {
+        val invL = if (r.invertMask and 1 != 0) -1f else 1f
+        val invR = if (r.invertMask and 2 != 0) -1f else 1f
+        val balL = if (r.balance > 0f) 1f - r.balance else 1f
+        val balR = if (r.balance < 0f) 1f + r.balance else 1f
+        for (j in 0 until n) {
+            val t = if (r.reverse) n - 1 - j else j
+            val g = r.gainAt(k0 + j)
+            var l: Float
+            var rr: Float
+            if (rch == 2) { l = tmp[2 * t]; rr = tmp[2 * t + 1] } else { l = tmp[t]; rr = l }
+            when (r.channelMap) {
+                ChannelMap.NORMAL -> {}
+                ChannelMap.SWAP -> { val x = l; l = rr; rr = x }
+                ChannelMap.MONO -> { val m = 0.5f * (l + rr); l = m; rr = m }
+                ChannelMap.LEFT -> rr = l
+                ChannelMap.RIGHT -> l = rr
+            }
+            val o = o0 + j * ch
+            if (ch == 2) {
+                out[o] += l * invL * balL * g
+                out[o + 1] += rr * invR * balR * g
+            } else out[o] += l * invL * g
         }
     }
 
@@ -95,7 +123,7 @@ interface PeakSource {
 
 /**
  * A track's peaks composed from its files' pyramids, region by region (moved, cut, reversed, with their gain), so editing
- * regions never reads the audio again. Fades are not drawn (the peaks are the region's at full level).
+ * regions never reads the audio again. Fades, envelopes and balance are not drawn (the peaks are the region's at its gain).
  */
 class RegionPeaks(private val track: TrackModel, private val pyramidOf: (String) -> PeakPyramid?) : PeakSource {
     override val channels: Int = track.channels.coerceAtLeast(1)
@@ -120,7 +148,13 @@ class RegionPeaks(private val track: TrackModel, private val pyramidOf: (String)
             val kb = (b - r.offset).toLong()
             val sa = if (!r.reverse) r.sourceIn + ka else r.sourceOut - kb
             val sb = if (!r.reverse) r.sourceIn + kb else r.sourceOut - ka
-            pyr.query(sa, sb, n, if (channel < pyr.channels) channel else 0, tmp)
+            val srcCh = when (r.channelMap) {
+                ChannelMap.SWAP -> 1 - channel
+                ChannelMap.LEFT -> 0
+                ChannelMap.RIGHT -> 1
+                else -> channel
+            }.coerceAtLeast(0)
+            pyr.query(sa, sb, n, if (srcCh < pyr.channels) srcCh else 0, tmp)
             for (j in 0 until n) {
                 val src = if (r.reverse) n - 1 - j else j
                 val c = c0 + j

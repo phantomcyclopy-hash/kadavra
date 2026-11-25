@@ -145,6 +145,31 @@ class JobController(internal val h: SessionHost) {
         }
     }
 
+    /**
+     * Replaces the playing preview by [file] (TWILIGHT's A/B) at the same position, still playing if it was. The waveform
+     * shown stays that of the first version (they cover the same time).
+     */
+    internal fun swapPreview(file: File, rate: Int, channels: Int, format: SampleFormat) {
+        if (h._ui.value.preview != PreviewState.On) return
+        val pos = h._pos.value
+        val playing = h._ui.value.playing
+        h.transport.pausePlayback()
+        h.closeLater(h.previewSource)
+        try {
+            val src = h.streamer.open(file, rate, channels, format, WavFormat.headerSize(format).toLong())
+            h.previewSource = src
+            h.previewFrames = src.frames; h.previewRate = rate; h.previewChannels = channels
+            h.rebuildMixer()
+            val p = pos.coerceIn(0L, maxOf(0L, src.frames - 1))
+            h.mixer.seek(p); h._pos.value = p
+            if (playing) h.transport.play()
+        } catch (e: Exception) {
+            closePreview()
+            h._ui.update { it.copy(preview = PreviewState.Off, message = "cannot play: ${e.message ?: e.javaClass.simpleName}") }
+            h.rebuildMixer()
+        }
+    }
+
     fun stopListening() {
         CrashLog.crumb("stopListening")
         h.previewJob?.cancel()
@@ -169,6 +194,7 @@ class JobController(internal val h: SessionHost) {
         if (h.recording.recordingBusy("apply a result")) return
         CrashLog.crumb("applyResult newTrack=$newTrack")
         val done = h._ui.value.process as? ProcessState.Done ?: return
+        if (done.engine == TwilightController.ENGINE_PREVIEW) { h.setMessage("a TWILIGHT preview: apply it from TWILIGHT"); return }
         if (newTrack && h._ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { h.setMessage("a session holds at most ${SessionModel.MAX_TRACKS} tracks"); return }
         h.live.stopLive()
         if (h._ui.value.preview != PreviewState.Off) stopListening()

@@ -55,10 +55,18 @@ class HistoryController(internal val h: SessionHost) {
         val before = last ?: s
         last = s
         if (paused) return
-        val label = SessionDiff.describe(before, s) ?: return
+        val described = SessionDiff.describe(before, s) ?: return
+        // an edit that names itself (TWILIGHT: "cut", "noise reduction") is listed under that name
+        val label = nextLabel?.also { nextLabel = null } ?: described
         history.record(label, before, s, System.currentTimeMillis())
         publish()
     }
+
+    /** The label of the next recorded edit, instead of the one [SessionDiff] would give. */
+    @Volatile internal var nextLabel: String? = null
+
+    /** Undoes [n] steps at once (the history list: "back to here"). */
+    fun undoSteps(n: Int) { repeat(n.coerceIn(0, history.size)) { step(true) } }
 
     fun undo() = step(true)
     fun redo() = step(false)

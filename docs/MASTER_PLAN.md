@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.24.0
+## 2. Real state of 0.25.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 478 of the 482 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 513 of the 517 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -97,18 +97,24 @@ a device.
 | Every remaining panel (Safo, Guglielmo, Velazquez, Slicer, Merge, SLICES) generated from the model (0.22.0, F2.2 part 2) | yes | **yes** | **yes** |
 | Loudness (LUFS) in every result line (0.22.0) | yes | **yes** | **yes** |
 | Processor/Transform contracts; Heisenberg, Wagner, Charon processors; filters, SVF, cubic delay, smoothers, onsets, level stats, curve model (0.22.0) — not used by the app yet | yes | **yes** | — |
-| Slicer: random silences, overlaps, pitch (±24 st) and speed per slice, WSOLA + sinc (0.23.0, your request) | yes | not reported | not reported |
-| F2.1 ViewModel split into 13 controllers (`app/`) and a module registry; the screen's `when (engine)` gone (0.24.0) | yes | not yet | no |
-| F2.2 parameter descriptions in the model (`ParamHelp`, by id) (0.24.0) | yes | not yet | no |
-| F2.3 Safo on the Processor contract (`SafoProcessor`) (0.24.0) — not used by the app yet | yes | not yet | — |
-| F2.4 regions, session format 3 with migration, edit bar, undo/redo history (0.24.0) | yes | not yet | no |
-| F2.5 project library, templates, ZIP export/import (0.24.0) | yes | not yet | no |
-| F2.6 BPM, time signature, grid and snapping, metronome, 44.1/48 kHz session rate, event types (0.24.0) | yes | not yet | no |
-| F2.7 job queue with previews first, cancel, preview cache (0.24.0) | yes | not yet | no |
+| Slicer: random silences, overlaps, pitch (±24 st) and speed per slice, WSOLA + sinc (0.23.0, your request) | yes | **yes** (0.24.0) | **yes** ("perfeito") |
+| F2.1 ViewModel split into 13 controllers (`app/`) and a module registry; the screen's `when (engine)` gone (0.24.0) | yes | **yes** | **yes** ("o app está perfeito") |
+| F2.2 parameter descriptions in the model (`ParamHelp`, by id) (0.24.0) | yes | **yes** | **yes** ("o app está perfeito") |
+| F2.3 Safo on the Processor contract (`SafoProcessor`) (0.24.0) — not used by the app yet | yes | **yes** | — |
+| F2.4 regions, session format 3 with migration, edit bar, undo/redo history (0.24.0) | yes | **yes** | **yes** ("o app está perfeito") |
+| F2.5 project library, templates, ZIP export/import (0.24.0) | yes | **yes** | **yes** ("o app está perfeito") |
+| F2.6 BPM, time signature, grid and snapping, metronome, 44.1/48 kHz session rate, event types (0.24.0) | yes | **yes** | **yes** ("o app está perfeito") |
+| F2.7 job queue with previews first, cancel, preview cache (0.24.0) | yes | **yes** | **yes** ("o app está perfeito") |
+| F3.1 TWILIGHT workspace (full screen, transport kept), selection by touch/typing/regions/markers/several ranges, edit core with ripple, clipboard across tracks and projects, markers and named regions, history page (0.25.0) | yes | not yet | no |
+| F3.2 levels, normalisation (peak, true peak, RMS, LUFS), fades with curves, envelopes, polarity, DC, soft clip, measurement; DynamicsCore: gate, expander, compressor, true-peak limiter (0.25.0) | yes | not yet | no |
+| F3.3 StretchCore: phase vocoder with phase locking and attack protection, WSOLA, varispeed; tempo, pitch, fit, BPM → BPM (0.25.0) | yes | not yet | no |
+| F3.4 noise reduction, de-hum, de-click, de-pop/impulsive, de-clip, rumble, voice clean-up, silences (0.25.0) | yes | not yet | no |
+| F3.5 spectrogram of the view (progressive), spectrum of the selection (0.25.0) | yes | not yet | no |
+| F3.6 channel map, balance, polarity per side, split to tracks, mono/stereo files, crossfades, start/end editing, attacks and beats to markers (0.25.0) | yes | not yet | no |
 
 "Actions yes" for 0.17–0.18 = you reported the 0.18.2 run green (`testDebugUnitTest assembleDebug`); for 0.19.1 you reported it
-built and running on the A55 without bugs (25 Nov 2026), which closes F0 except the benchmark report (F0.3), still to come. 0.20.0 reported "tudo perfeito", 0.21.0 "tudo ótimo" and 0.22.0 (built and running, no bug seen). 0.23.0 adds the Slicer options you asked for before F2.1. 0.24.0 delivers the rest of F2 in one piece, as you asked; if the
-Actions build fails, fixes follow as 0.24.x.
+built and running on the A55 without bugs (25 Nov 2026), which closes F0 except the benchmark report (F0.3), still to come. 0.20.0 reported "tudo perfeito", 0.21.0 "tudo ótimo" and 0.22.0 (built and running, no bug seen). 0.23.0 adds the Slicer options you asked for before F2.1. 0.24.0 delivered the rest of F2 in one piece: you reported the build green and "o app está perfeito" (25 Nov 2026). 0.25.0
+delivers F3 (TWILIGHT) in one piece; if the Actions build fails, fixes follow as 0.25.x.
 
 **Decisions delegated to me (your instruction of 25 Nov 2026):** from F1 on I decide technical questions myself and record
 them here and in the changelog; you add remarks and report bugs. Decisions so far: tracks streamed by a disk thread with
@@ -131,18 +137,29 @@ runs at a time, previews go first, each job works in its own folder and the last
 nudge keys (a beat with Grid on, 100 ms off) and "to playhead" before drag gestures come with TWILIGHT (F3); parameter
 descriptions are keyed by parameter id so two controls with the same label get their own text.
 
-**A55 checklist for 0.24.0** (each line: do it, and tell me only what fails):
-1. Open the app: your previous session is there, same tracks and sound (it became the first project).
-2. Edit bar: tap a track's audio, **Split**, **Fade in** a few times, **Rev**, **−dB**, **◀ ▶**, then **Undo** until it is
-   back as it was and **Redo** once; the Undo key names each step.
-3. **Grid** on, **BPM** − / + / tap a few times, change the signature: bar lines and numbers on the ruler; move a marker, it
-   snaps. **Click** on and play: the click is heard; record a short take and export a mix: the click is in neither.
-4. **kHz** to 48: play, record, export — speed and pitch correct; back to 44.1.
-5. **Projects**: New from "Seven tracks", Duplicate, Rename, Export ZIP, Import it back, open each, Delete one (two presses);
-   switch back to your first project: untouched.
-6. Start a long render, then **+ Preview** and **+ Queue**; open **Jobs**: the preview runs before the queued render;
-   Cancel one, Use one, Discard one.
-7. Module panels: touch Heisenberg's two MIX controls: each shows its own description.
+In 0.25.0 (F3, TWILIGHT): F1.3 (workspaces) is done only as far as TWILIGHT needs it — one full-screen workspace over the
+studio, transport kept, back closes it — and F1.5 is `docs/TWILIGHT.md` (written by me under your delegation); the generic
+workspace frame and the F1.4 components for the other modules stay with F1/F6. Region operations (edits, gain, fades,
+envelopes, polarity, channel map, balance) never render; only operations that change the sound itself render the
+selection into a new float file through the job queue, so undo is always instant. A split inside a fade turns that fade
+into envelope points (64 per fade) so the parts sound exactly as before. The limiter aims 0.2 dB under its ceiling (its
+true-peak estimate uses a short kernel) and is tested against the BS.1770 meter. The phase vocoder protects attacks by a
+time map that runs at speed 1 over the frames that contain an attack (copied exactly) and stretches the rest a little more;
+the plain vocoder smeared clicks over ±23 ms. De-hum is measured on the hum band only (its notches shift the music's phase
+by a few degrees, inaudibly). The noise profile and the clipboard live while the app runs; markers are saved. Zoom by keys
+and the overview strip instead of pinch, to keep taps and drags on the waveform unambiguous.
+
+**A55 checklist for 0.25.0** (each line: do it, and tell me only what fails):
+1. Select a track with audio, press **TWILIGHT**: the workspace opens on it; ✕ or back returns to the studio.
+2. Drag on the waveform to select, **Sel**, then **1:1**: single samples drawn; **Fit** back. Type START `0:01` and LENGTH
+   `500 ms`: the selection follows.
+3. **Cut**, then **Paste** elsewhere; **Delete** with Ripple on and off; **Reverse**; **Undo** each from the History page.
+4. Level: **Normalise** to −16 LUFS, **Measure**: the readout shows about −16 LUFS. **Fade** out with the S-curve.
+5. Time: **Pitch** +3 semitones, **Preview**, switch **A/B**, **Apply**; the length does not change. **Tempo** 150 %: the
+   track after the selection moves earlier.
+6. Restore: on a noisy recording select a pause, **Learn**, then **Noise reduction** → Preview / Apply.
+7. Spectrum: **Spectrogram** on; it fills in from left to right.
+8. Marks: **Beats** on a rhythmic track: markers on the beats, the session BPM changes.
 
 **Open items of the previous phase 2:** both done in code in 0.19.0 (F0.4 waveform cache, F0.5 disk feeder); to be built and
 checked on the A55.
@@ -463,9 +480,9 @@ Order changes against the suggested structure, with reasons:
 |---|---|---|---|
 | F1.1 (0.20.0: keys, S/E handles, playhead in S–E, clean playback after seeks) | Fixes from the device (layout, touch targets, readability on the A55 and on a 360 dp phone) | layout source tests extended | the checklist of F0.2 has no open UI item |
 | F1.2 (0.20.0, done in code) | **MOSE → CHARON**: visible names, internal id `"charon"`, session format **v2** with migration of `"mose"`, docs, benchmark line, result file names | migration test with a real v1 file; guide/spec label tests updated (no test removed) | an old session with Mose tracks opens as CHARON with its gains; no "Mose" left in the UI or docs except the changelog history |
-| F1.3 | **Workspaces**: a module can open a full-screen workspace (transport and status kept, back returns to the panel); no new module is shown until it exists | navigation state tests; source tests of the layout | the existing panels work unchanged; a test workspace opens/closes keeping transport state |
+| F1.3 (partly, 0.25.0: the TWILIGHT workspace) | **Workspaces**: a module can open a full-screen workspace (transport and status kept, back returns to the panel); no new module is shown until it exists | navigation state tests; source tests of the layout | the existing panels work unchanged; a test workspace opens/closes keeping transport state |
 | F1.4 | **Shared visual components**: log-frequency curve plot with draggable points and numeric fields, spectrum/spectrogram view, meter bars, scope, region strip, parameter map (for VELAZQUEZ) — all drawn in the optics identity | pure math tests (axes, hit-testing, value↔position) | components used by at least one existing panel (Mose/CHARON curve read-only) without frame drops on the A55 |
-| F1.5 | **Interface specifications** for CINDY, TWILIGHT and the visualisations of the other nine modules (section 15 of the expansion plan), as documents with layouts per screen size | — | reviewed and approved by you before F3/F5 start |
+| F1.5 (TWILIGHT part: `docs/TWILIGHT.md`, 0.25.0) | **Interface specifications** for CINDY, TWILIGHT and the visualisations of the other nine modules (section 15 of the expansion plan), as documents with layouts per screen size | — | reviewed and approved by you before F3/F5 start |
 
 **Done** = rename shipped with migration; workspaces and components exist and are used; specifications approved.
 
@@ -496,12 +513,12 @@ Order changes against the suggested structure, with reasons:
 
 | Delivery | Content | Tests | Accepted when |
 |---|---|---|---|
-| F3.1 | Workspace: zoom to the sample, selection by touch/numbers/duration/channels/multi, markers and named regions; edit core (cut, copy, paste, delete, duplicate, split, join, trim, crop, silence, insert silence, replace, move, reverse, repeat, loop selection, ripple delete/trim), clipboard, history panel | command tests for every edit (exact frames), ripple rules, clipboard across tracks | every edit exact to the sample and undoable on the A55 |
-| F3.2 | Amplitude and dynamics: amplify, gain, normalise peak/RMS/LUFS, fades with curves, volume envelope, DC removal, polarity, clipping control; gate, expander, compressor, limiter (**DynamicsCore**) | gain computer curves, attack/release times measured, limiter never exceeds ceiling (true peak), loudness target within 0.1 LU | operations audible in preview with A/B; results measured as specified |
-| F3.3 | Speed, pitch, duration (**StretchCore**: phase-locked vocoder with transient reset; WSOLA; varispeed by sinc resampling): with/without pitch, pitch without duration, fit to duration, BPM → BPM, %, semitones/cents, reverse speed, quality modes | duration exact; pitch accuracy of a sine within 1 cent; transient smearing measured on a click train; speech mode on a speech-like test signal | every function distinct and documented; MOUTON's Paulstretch unchanged |
-| F3.4 | Restoration: noise profile + reduction, de-hum, de-click/de-pop, de-clip, silence detection/truncate/remove, impulsive noise reduction, voice clean-up chain | synthetic material with known damage: SNR gain, hum residual, clicks found/repaired, clipped-sample reconstruction error, silence boundaries ±5 ms | each tool improves its test material measurably, states its limits, A/B on the device |
-| F3.5 | Spectrogram view (with CHARON's analyser components), frequency analysis of the selection, before/after view | STFT view scaling tests | readable spectrogram of a 10-minute file on the A55 (progressive rendering) |
-| F3.6 | Channels and transforms: mono↔stereo, split, swap, balance, phase inversion, crossfades between regions/files, start/end editing, loop creation; transient and beat detection (markers) | channel math tests; onset accuracy on click tracks (±5 ms) | all operations undoable |
+| F3.1 (done in code, 0.25.0) | Workspace: zoom to the sample, selection by touch/numbers/duration/channels/multi, markers and named regions; edit core (cut, copy, paste, delete, duplicate, split, join, trim, crop, silence, insert silence, replace, move, reverse, repeat, loop selection, ripple delete/trim), clipboard, history panel | command tests for every edit (exact frames), ripple rules, clipboard across tracks | every edit exact to the sample and undoable on the A55 |
+| F3.2 (done in code, 0.25.0) | Amplitude and dynamics: amplify, gain, normalise peak/RMS/LUFS, fades with curves, volume envelope, DC removal, polarity, clipping control; gate, expander, compressor, limiter (**DynamicsCore**) | gain computer curves, attack/release times measured, limiter never exceeds ceiling (true peak), loudness target within 0.1 LU | operations audible in preview with A/B; results measured as specified |
+| F3.3 (done in code, 0.25.0) | Speed, pitch, duration (**StretchCore**: phase-locked vocoder with transient reset; WSOLA; varispeed by sinc resampling): with/without pitch, pitch without duration, fit to duration, BPM → BPM, %, semitones/cents, reverse speed, quality modes | duration exact; pitch accuracy of a sine within 1 cent; transient smearing measured on a click train; speech mode on a speech-like test signal | every function distinct and documented; MOUTON's Paulstretch unchanged |
+| F3.4 (done in code, 0.25.0) | Restoration: noise profile + reduction, de-hum, de-click/de-pop, de-clip, silence detection/truncate/remove, impulsive noise reduction, voice clean-up chain | synthetic material with known damage: SNR gain, hum residual, clicks found/repaired, clipped-sample reconstruction error, silence boundaries ±5 ms | each tool improves its test material measurably, states its limits, A/B on the device |
+| F3.5 (done in code, 0.25.0; read-only, as planned for 1.0) | Spectrogram view (with CHARON's analyser components), frequency analysis of the selection, before/after view | STFT view scaling tests | readable spectrogram of a 10-minute file on the A55 (progressive rendering) |
+| F3.6 (done in code, 0.25.0; quantise to grid is 1.x) | Channels and transforms: mono↔stereo, split, swap, balance, phase inversion, crossfades between regions/files, start/end editing, loop creation; transient and beat detection (markers) | channel math tests; onset accuracy on click tracks (±5 ms) | all operations undoable |
 
 **Done** = section 7.4.
 

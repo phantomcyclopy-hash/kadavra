@@ -169,7 +169,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 onMon = { if (ui.monitor) vm.recording.setMonitor(false) else withMic("mon") { vm.recording.setMonitor(true) } },
                 onScope = vm.export::toggleExportScope, onExportAll = { folderPicker.launch(null) },
                 onFormat = vm.export::cycleExportFormat, onNew = vm.projects::newSession, onBench = vm.projects::runBenchmark,
-                onProjects = vm.library::open, onJobs = { jobsOpen = true },
+                onProjects = vm.library::open, onJobs = { jobsOpen = true }, onTwilight = vm.twilight::open,
             )
 
             // 3. the selected module's panel, 4. the timeline (layout order of v0.17.0: the panel moved above the timeline)
@@ -202,6 +202,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         }
         val shownCrash = crashText
         if (shownCrash != null) CrashOverlay(shownCrash, onDismiss = { CrashLog.clear(); crashText = null })
+        else if (ui.twilight.open) TwilightScreen(ui, vm)
         else if (ui.projectsOpen) ProjectsOverlay(ui, vm, onExportZip = { id, name -> zipProject = id; zipExporter.launch(name) }, onImportZip = { zipImporter.launch(arrayOf("application/zip", "application/octet-stream")) })
         else if (jobsOpen) JobsOverlay(ui, vm) { jobsOpen = false }
         else benchText?.let { t -> TextOverlay("Benchmark (also saved as benchmark.txt)", "How fast each engine runs on this phone. Copy it and send it: the next phases are sized from these numbers.", t, vm.projects::closeBenchmark) }
@@ -247,7 +248,7 @@ private fun TrackBar(
     onExport: (String, String) -> Unit, trackName: String, resultName: String,
     onMic: () -> Unit, onMon: () -> Unit, onScope: () -> Unit, onExportAll: () -> Unit,
     onFormat: () -> Unit, onNew: () -> Unit, onBench: () -> Unit,
-    onProjects: () -> Unit, onJobs: () -> Unit,
+    onProjects: () -> Unit, onJobs: () -> Unit, onTwilight: () -> Unit,
 ) {
     val busy = ui.process is ProcessState.Running || ui.export is ExportState.Running || ui.load is LoadState.Loading
     val sel = session.track(session.selectedTrack ?: -1)
@@ -272,6 +273,7 @@ private fun TrackBar(
             AeroButton("Projects: open, create, duplicate, export and import projects", onProjects, minHeight = 32.dp) { AeroText("Projects", size = 11.sp, weight = FontWeight.SemiBold) }
             val waiting = ui.jobs.count { it.state == "queued" || it.state == "running" }
             AeroButton("Jobs: queued renders and the last results", onJobs, active = waiting > 0, minHeight = 32.dp) { AeroText(if (waiting > 0) "Jobs $waiting" else "Jobs", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("TWILIGHT: edit and restore the selected track to the sample", onTwilight, enabled = sel != null, minHeight = 32.dp) { AeroText("TWILIGHT", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Import audio into the selected track", onImport, enabled = !busy, minHeight = 32.dp) { AeroText("Import", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Record the microphone into a track", onMic, enabled = ui.rec is RecState.On || (!busy && ui.irec is InternalRecState.Off), active = ui.rec is RecState.On, accent = Aero.Danger, minHeight = 32.dp) {
                 AeroText(if (ui.rec is RecState.On) "Stop mic" else "Mic", size = 11.sp, weight = FontWeight.SemiBold)

@@ -141,6 +141,7 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
     lateinit var tempo: TempoController
     lateinit var library: LibraryController
     lateinit var queue: JobQueueController
+    lateinit var twilight: TwilightController
 
     internal val _ui = MutableStateFlow(UiState())
     val ui: StateFlow<UiState> = _ui.asStateFlow()

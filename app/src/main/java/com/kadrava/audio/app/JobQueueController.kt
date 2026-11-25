@@ -65,7 +65,9 @@ class JobQueueController(internal val h: SessionHost) {
             try {
                 val done = e.work(dir, ::report)
                 queue.finish(e.id, JobQueue.State.DONE, done)
-                h._ui.update { it.copy(process = done) }
+                // a TWILIGHT render is already in its track: nothing is left to listen to or apply
+                if (done.engine == TwilightController.ENGINE_APPLIED) h._ui.update { it.copy(process = ProcessState.Idle, message = done.summary) }
+                else h._ui.update { it.copy(process = done) }
                 if (e.preview) h.jobs.listenResult(autoPlay = true)
             } catch (ex: CancellationException) {
                 queue.finish(e.id, JobQueue.State.CANCELLED)
@@ -93,6 +95,7 @@ class JobQueueController(internal val h: SessionHost) {
     fun use(id: Int) {
         val done = queue.all.firstOrNull { it.id == id }?.result as? ProcessState.Done ?: return
         if (h._ui.value.process is ProcessState.Running) { h.setMessage("wait for the running job"); return }
+        if (done.engine == TwilightController.ENGINE_APPLIED) { h.setMessage("that TWILIGHT render is already in its track"); return }
         if (!done.file.isFile) { h.setMessage("that result is gone"); return }
         if (h._ui.value.preview != PreviewState.Off) h.jobs.stopListening()
         h._ui.update { it.copy(process = done, message = "result: ${done.suggestedName}") }
