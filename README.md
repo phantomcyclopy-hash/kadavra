@@ -264,16 +264,13 @@ Aim: work with several audios at once, up to 7 tracks, and treat the whole as on
   meter; M3 merge tools (shuffle, random FX, crossfade); M4 capture/freeze; M5 live recording.
 
 ## Roadmap
-Full detail, per-module tables and acceptance criteria: `docs/MASTER_PLAN.md`. Recommended order:
-1. **0.17.x — interface:** module panel above the timeline, descriptions, advanced tiers, sliders, markers. Done; to check on the A55.
-2. **0.18.0 — phase 2:** sessions saved and recovered, float results, safe live-input reads, WAV 24/32f, benchmark. Done in code;
-   to build and check on the A55 (kill the app while recording and reopen it; run Bench and send the report). Left for later:
-   saved waveform pyramids, Safo reading parts of a recording older than the one-minute buffer (disk reader thread).
-3. **Phase 3a — editing:** parameter model with ids, ViewModel split, non-destructive regions, undo/redo.
-   **Phase 3b — automation and routing:** sample-accurate automation, per-track inserts, buses and sends.
-4. **Phase 4 — SYNTHESIS** (new polyphonic synth; architecture proposed in the plan, not implemented).
-5. **Phase 5 — engine expansions** (Mouton phase vocoder with transients, parametric Mose, Heisenberg oversampling, Wagner
-   convolution, Safo modulation, …).
-6. **Phase 6 — analysis and editing tools** (spectrum, LUFS, true peak, transient slicing).
-7. **Phase 7 — formats and mastering** (FLAC, Opus on Android 10+, mastering chain).
-8. **Phase 8 — optimisation and validation on the A55.**
+The single plan is `docs/MASTER_PLAN.md` (it merges the eight-phase roadmap of 0.17, kept in `docs/archive/`, with the expansion
+to eleven modules: MOUTON, SAFO, CHARON — the new name of Mose —, WAGNER, HEISENBERG, GUGLIELMO, VELAZQUEZ, SLICER, MERGE, and the
+new CINDY, modular synthesis, and TWILIGHT, editing and restoration). None of the new modules exists yet. In short:
+- **F0** validate 0.18.x on Actions and the A55, benchmark, waveform cache, Safo on long recordings.
+- **F1** interface: device fixes, rename Mose → CHARON with session migration, workspaces, shared curve/spectrum views.
+- **F2** infrastructure: ViewModel split and module registry, parameter model, processor contract and shared DSP core, regions
+  and undo, project library, tempo/events, job queue.
+- **F3** TWILIGHT · **F4** automation, inserts, buses, sends, sidechain · **F5** CINDY · **F6** expansion of the nine existing
+  engines (one subphase each) · **F7** analysis and meters · **F8** formats and mastering · **F9** optimisation and release.
+- Release scope: 1.0, 1.x and 2.0+ are defined in the plan (section 12), with the reasons for each choice.

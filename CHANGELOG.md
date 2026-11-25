@@ -1,4 +1,12 @@
 # Changelog
+## Unreleased — planning only (no code changed, version unchanged at 0.18.2)
+- `docs/MASTER_PLAN.md` rewritten as the single master plan: the eight-phase roadmap of 0.17 (archived as
+  `docs/archive/MASTER_PLAN_0.17.md`) merged with the expansion to eleven modules (CHARON replaces Mose; new CINDY and TWILIGHT).
+  Contents: state of 0.18.2 in three states (code / Actions / A55), audit and architecture problems, module boundaries, shared
+  integration architecture, CINDY and TWILIGHT architectures, phases F0–F9 with deliveries and acceptance criteria, a classified
+  catalogue of every feature, dependency and module matrices, 1.0 / 1.x / 2.0+ scope with reasons, effort, risks, sequence.
+- README roadmap points to it; `docs/RELEASE_1.0.0.md` marked as written for 0.16.0.
+
 ## 0.18.2 — build script fix
 - **Fix:** 0.18.1 failed while compiling `app/build.gradle.kts`: "Unresolved reference: util" at `java.util.Base64`. In a build
   script that applies plugins, `java` names Gradle's java extension, which hides the `java` package. `Base64` is now imported at

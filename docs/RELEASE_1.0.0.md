@@ -1,5 +1,9 @@
 # Road to 1.0.0
 
+> Written for 0.16.0. The scope of 1.0 is now defined in `docs/MASTER_PLAN.md` (section 12), and the open decisions below were
+> taken since (sessions are saved since 0.18.0; Safo reads a one-minute ring of the input; WAV 24/32f exports exist). The device
+> checklist is still valid and is extended in phase F0.2 of the plan.
+
 v0.16.0 is the release candidate: every part of the plan has code. It becomes 1.0.0 when the device checklist below passes on the
 Galaxy A55 and the open decisions are settled. Until then the version stays 0.16.x.
 

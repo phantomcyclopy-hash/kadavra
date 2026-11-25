@@ -1,179 +1,959 @@
-# Kadavra master plan (from 0.17.0)
+# KADAVRA — Master development plan
 
-Based on `docs/AUDIT_0.16.0.md`. Costs are estimates to be replaced by measurements on the Galaxy A55 (the benchmark harness is
-part of phase 2). "Priority" is within the module; the phases below decide what comes first overall.
+One plan for the whole project. It merges the eight-phase roadmap of 0.17.0 (kept as `docs/archive/MASTER_PLAN_0.17.md`) with
+the eleven-module expansion (MOUTON, SAFO, CHARON, WAGNER, HEISENBERG, GUGLIELMO, VELAZQUEZ, SLICER, MERGE, CINDY, TWILIGHT).
+Written against the code of **0.18.2** (read file by file for this plan, not taken from the README). Nothing here is implemented
+by this document; the only changes in this delivery are documents.
 
-Legend — Priority: P1 next, P2 soon, P3 later. Complexity: S (days), M (one to two weeks), L (several weeks).
-CPU / memory / battery: relative to the module today (= same, + more, ++ much more).
+Kadavra stays free, without ads and without locked premium tools.
 
-## 1. Modules
+---
 
-### Mouton — spectral processing
-| | |
+## Contents
+1. Overview and principles
+2. Real state of 0.18.2 (three states: implemented / build-and-tests / device)
+3. Audit: what the code is today, and the architecture problems that block the expansion
+4. The eleven modules: responsibilities, boundaries and overlaps to avoid
+5. Shared architecture: how the engines integrate
+6. CINDY — architecture
+7. TWILIGHT — architecture
+8. Consolidated roadmap: phases, subphases and deliveries (with acceptance criteria)
+9. Feature catalogue: every feature of both plans, classified, with target release and phase
+10. Dependency matrix
+11. Module matrix (the eleven modules side by side)
+12. Release scope: 1.0, 1.x, 2.0 and later — and why
+13. Effort and complexity estimates
+14. Risks and priorities
+15. Recommended execution sequence
+16. Rules kept in every phase
+
+Legend used throughout:
+
+| Code | Meaning (classification asked for in the expansion plan, section 16) |
 |---|---|
-| Proven in code | Paulstretch STFT, Hann analysis, all phases randomised, sine-window OLA at 50%, RMS matching; stretch 1-100x, window 0.05-1 s; offline, cancellable |
-| Limitations | phase discarded (transients become texture); fixed 50% overlap; no pitch, freeze or band control; stereo phases independent |
-| Proposed | phase-vocoder mode with **phase locking** (identity/scaled, Laroche-Dolson) and **transient preservation** (onset detection, reset phases at onsets); spectral **freeze** and **smear** (magnitude averaging over time); **band-split** processing (different stretch per region); window and overlap control (2x-8x); **pitch shift** by stretch + resample; **formant preservation** (cepstral envelope); quality modes |
-| Priority / complexity | P1 phase vocoder + transients (L); P2 freeze/smear/bands (M); P3 formants (L) |
-| Dependencies | shared STFT framework (also for Safo vocoder, Heisenberg spectral delay, analysis); float track cache (phase 2) |
-| Tests | phase coherence of a sine through PV at stretch 1 (null test); onset time preserved within one hop; freeze = stationary magnitude; pitch shift accuracy |
-| CPU / mem / battery | ++ (8x overlap quadruples FFTs) / + (frames in flight) / + offline only |
+| **1** | Already implemented and functional (in code; see section 2 for whether it was verified) |
+| **2** | Partially implemented |
+| **3** | Exists, needs improvement |
+| **4** | Does not exist |
+| **5** | Not viable or not recommended on Android today (reason given) |
+| **6** | Depends on another feature or architectural change (named) — combined with 2/3/4, e.g. "4·6" |
 
-### Safo — granular synthesis
-| | |
-|---|---|
-| Proven | 3 read modes, 3 loop modes, bursts, S&H, spread/jitter, 4 envelopes + decay/ramp, smoothing, Magic FX, reverb + freeze; live in the mixer with live parameter changes; microphone window (6 s) |
-| Limitations | one envelope; no LFOs, followers or modulation matrix; one voice/source; no per-grain FX; no presets; reads only a circular window while recording |
-| Proposed | **ENV2** and new shapes; **LFOs** and **envelope followers** through a **modulation matrix** (shared with SYNTHESIS); **per-grain FX** (filter, pan law, pitch); **multiple sources/voices** (layers); **cross-synthesis / vocoder** (STFT); **FX rack** (reuse Heisenberg/Wagner streaming classes); **presets**; spatial distribution modes; **reading arbitrary regions of a growing recording** (decision B) |
-| Priority / complexity | P1 growing-recording reader (M, phase 2); P1 modulation matrix + LFO/ENV2 (M, with phase 3/4); P2 layers, FX rack, presets (M); P3 cross-synthesis/vocoder (L) |
-| Dependencies | parameter model with ids (phase 3); recording ring that publishes a written-frames counter (phase 2); STFT framework |
-| Tests | reader never returns unwritten frames; underrun gives silence, not stale data; modulation sweeps produce no clicks (sample-accurate smoothing); presets round-trip |
-| CPU / mem / battery | + to ++ (layers multiply grains) / + / + while live |
+Complexity: **S** (part of one delivery), **M** (one delivery), **L** (two to three deliveries), **XL** (four or more).
+A *delivery* is a unit like 0.18.0: code + unit tests + documentation, built on GitHub Actions, then checked on the Galaxy A55.
+CPU cost (live use): **·** negligible, **▪** light, **▪▪** moderate, **▪▪▪** heavy; offline-only work is marked "offline".
 
-### Mose — equalisation
-| | |
-|---|---|
-| Proven | 6 RBJ biquads (low shelf, 4 peaks, high shelf), gains ±18 dB; offline |
-| Limitations | frequency and Q not exposed (the filters support them); no HP/LP/notch; no curve or spectrum view; not live; no M/S; no dynamic EQ |
-| Proposed | **fully parametric bands** (type, frequency, gain, Q, on/off), **HP/LP 12-48 dB/oct**, **notch**, band-pass, tilt; **response curve** view; **spectrum analyser** behind it; **M/S** processing; **dynamic EQ** (per-band threshold); filters as **TPT/SVF** for modulation-safe live use; live insert |
-| Priority / complexity | P1 parametric + HP/LP/notch + curve (S-M); P2 live insert + analyser (M); P3 dynamic EQ, M/S (M) |
-| Dependencies | routing/inserts (phase 3); analysis FFT (phase 6) |
-| Tests | magnitude response vs. analytic at many frequencies; stability under fast modulation (SVF); M/S null test; dynamic EQ attack/release |
-| CPU / mem / battery | = to + (live) / = / + live |
+---
 
-### Heisenberg — delay and distortion
-| | |
-|---|---|
-| Proven | delay 1-2000 ms, feedback ≤ 0.95 with LP/HP, ping-pong, pitch shift in the loop; distortion soft/hard/asym/fold/crush, pre/post; offline (streaming class exists) |
-| Limitations | no tempo sync, no modulation, single tap; **no oversampling (aliasing)**; two-tap pitch shifter (comb artefacts) |
-| Proposed | **BPM sync**; **multi-tap**; delay **modulation**; **frequency shifter** (Hilbert/SSB); **granular** and **spectral delay**; **2x-8x oversampling** with polyphase half-band filters; new curves (tube-like asymmetric, diode, foldback variants); stereo spread/cross-feed; live insert |
-| Priority / complexity | P1 oversampling + BPM sync (M); P2 multi-tap, modulation, frequency shifter (M); P3 granular/spectral delay (L) |
-| Dependencies | session tempo (phase 3); STFT framework (spectral delay); routing |
-| Tests | aliasing: a 15 kHz sine through FOLD stays below -60 dB of aliases with 4x; frequency shifter moves a sine by exactly Δf; sync: delay = 60/BPM × division |
-| CPU / mem / battery | + (4x oversampling ≈ 4x on the shaper) / = / + |
+## 1. Overview and principles
 
-### Wagner — reverberation and space
-| | |
-|---|---|
-| Proven | 8-line FDN, Householder, damping, 4 diffusers, modulation, pre-delay, width, tail; offline (streaming class exists) |
-| Limitations | no early reflections model, no convolution, no IR import, no room presets |
-| Proposed | **early reflections** (tapped delay from a room geometry); **convolution reverb** with **partitioned FFT convolution** (uniform then non-uniform partitions); **IR import** and **another track as IR**; decay shaping (band-wise RT60); room presets; M/S width; live insert |
-| Priority / complexity | P1 convolution offline + IR from track (M); P2 early reflections + presets (M); P2 live partitioned convolution (L) |
-| Dependencies | FFT framework; float track cache; routing for live |
-| Tests | convolution with a unit impulse = identity; with a known IR = direct convolution (error < 1e-5); RT60 measured vs. set |
-| CPU / mem / battery | ++ live convolution of long IRs / + (IR spectra) / + |
+**Goal.** A professional, integrated and creative audio laboratory for Android: synthesis, editing, transformation, generation
+and analysis. Each module deep enough to be a serious tool on its own; together, possibilities no single module offers.
 
-### Guglielmo — generative synthesis
-| | |
-|---|---|
-| Proven | resonant bank (≤16 partials, stiffness), micro-oscillator wall (≤128), Lorenz chaos, cross-feedback; offline |
-| Limitations | partials only as harmonic + stretch; no per-partial control; no external excitation; no freeze |
-| Proposed | **partial editor** (amplitude, ratio, decay, pan per partial); **additive bank** of oscillators; **imported audio as excitation** (track into the bank); **spectral freeze** of a texture; more attractors (Rössler, Chua) as modulators; feedback network options; scene morphing |
-| Priority / complexity | P2 excitation from a track + partial editor (M); P3 additive bank, freeze, attractors (M) |
-| Dependencies | parameter model (partials as arrays); STFT (freeze) |
-| Tests | excitation: bank output correlates with the source's spectrum at the partials; partial editor: measured peaks = edited partials |
-| CPU / mem / battery | + (more partials) / = / offline |
+**Principles that decide the order of work**
+1. **Infrastructure before features.** Editing, automation, presets, modulation and a modular synth all need the same things:
+   parameters with stable identities, non-destructive regions, an undo history, a processor contract shared by offline and
+   real-time rendering, a tempo. Building modules first would mean rebuilding them later.
+2. **One DSP implementation per job.** Time-stretch, filters, dynamics, delay lines, oscillators, resampling, FFT and analysis
+   live in a shared core; modules differ by purpose and interface, not by duplicated algorithms.
+3. **Offline and real time from the same code.** A processor renders the same samples whether it runs live in the mixer or
+   offline into a file (as `SafoVoice` and the Safo offline engine already do).
+4. **Android first.** Bounded memory, no disk I/O, locks or allocation on the audio thread, battery and heat in mind, every
+   cost measured on the A55 (the benchmark exists since 0.18.0; its numbers are still to come).
+5. **Stability first.** A release is never "done in code" only: it builds and passes its tests on Actions and is checked on the
+   phone. Existing features are never removed without your decision; sessions of older versions always open.
+6. **Honesty.** Nothing is announced before it exists; restoration tools state their limits and offer A/B comparison.
 
-### Velazquez — sonification
-| | |
-|---|---|
-| Proven | SPECTRAL, GRAIN, STEP, HARMONY; 4 scans; lightness, hue, saturation, Sobel contrast; deterministic; documented |
-| Limitations | EXIF ignored; resolution fixed per mode; mapping fixed per mode; no motion over time other than the scan |
-| Proposed | **EXIF orientation**; resolution control; more features (texture energy, region segmentation, centroid/shape descriptors); **configurable mapping** (feature → parameter table); new modes (contour tracing, region voices); moving scan paths (circular, spiral); image sequences / video frames (audiovisual) |
-| Priority / complexity | P1 EXIF (S); P2 configurable mapping + resolution (M); P3 regions, contours, video (L) |
-| Dependencies | parameter model (mapping targets) |
-| Tests | rotated JPEG reads as upright; mapping table round-trip; determinism preserved |
-| CPU / mem / battery | = / + (larger grids) / offline |
+---
 
-### Slicer — editing and re-arrangement
-| | |
-|---|---|
-| Proven | slices 2-512, size variation, order ORIG/SHUFFLE/BACKWARD, reverse chance, equal-power crossfade, gaps, silence drop |
-| Limitations | cuts are not musical (no transients, no grid); no per-slice editing or envelopes; no presets |
-| Proposed | **transient detection** (spectral flux) and **silence detection** cuts; **BPM grid** and **quantisation**; **per-slice editing** (gain, reverse, pitch, envelope, mute) in a slice view; manual reordering; probability/variation per slice; rearrangement presets |
-| Priority / complexity | P1 transient + grid cuts (M); P2 slice view with per-slice edits (M, needs the region editor of phase 3) |
-| Dependencies | non-destructive regions (phase 3); session tempo |
-| Tests | onsets of a click track found within 5 ms; grid cuts at 60/BPM × division; per-slice gain exact |
-| CPU / mem / battery | = / = / offline |
+## 2. Real state of 0.18.2
 
-### Merge — composition across sources
-| | |
-|---|---|
-| Proven | two sources, slices, pieces, share, 4 patterns, 3 shuffles, reverse, crossfade, gap, seed; never a sum |
-| Limitations | two sources only; no tempo alignment; transitions are only crossfades |
-| Proposed | **N sources**; pattern language (e.g. "AABAC" with probabilities); **transitions** (crossfade shapes, filter sweeps); **tempo sync** (time-stretch slices to a grid with Mouton's PV); proportion per section; results of any module as sources |
-| Priority / complexity | P2 N sources + pattern language (M); P3 tempo sync (L, needs PV) |
-| Dependencies | arrangement renderer (exists); PV time-stretch |
-| Tests | pattern string → exact source sequence; N-source ratios; never-a-sum property for N sources |
-| CPU / mem / battery | = / = / offline |
+Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
+tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
+code compiles here with Kotlin 2.0.21 and 354 of the 358 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 
-### SYNTHESIS — new polyphonic instrument (proposal, section 3)
-
-## 2. Infrastructure
-| Area | Proposed | Complexity | Depends on |
+| Item | Code | Actions | A55 |
 |---|---|---|---|
-| Sessions (decision A) | project folder in `filesDir/projects/<id>/` (not cacheDir): `session.json` (versioned schema), track audio as **32-bit float** files, waveform pyramids on disk; autosave on every change (debounced, atomic write + rename); recovery on start; orphan cleanup | M | — |
-| Growing recordings (decision B) | the recorder writes to the track file and publishes `framesCommitted` (atomic); a reader source returns frames < committed only, silence otherwise; reads from disk happen on a feeder thread into a lock-free ring, never on the audio thread | M | sessions |
-| Parameter model | stable ids, ranges, units, scaling, default, description per parameter (the guide of 0.17.0 becomes its text) | M | — |
-| Non-destructive editing | regions (source file, in, out, offset, gain, fades, reverse) per track; commands with do/undo; history | L | parameter model, sessions |
-| Automation | breakpoint curves per parameter id, sample-accurate interpolation in the mixer block; recorded while playing | L | parameter model, regions |
-| Routing | per-track insert chain (streaming effects: Mose SVF, Heisenberg, Wagner), 2 buses, sends, master chain | L | real-time versions of the effects |
-| Analysis | spectrum and spectrogram (shared FFT), peak/true peak (4x oversampled), RMS, LUFS (ITU-R BS.1770: K-weighting, gating), correlation, phase scope | M | — |
-| Formats (decision C) | see section 4 | S-M | — |
+| 0.16.0 and earlier features (7 tracks, mixer, recording, 9 engines/tools, exports) | yes | **yes** (0.16.0 built) | partly (earlier versions were used) |
+| Module panel above the timeline, role line, ADV tiers, context descriptions (0.17.0) | yes | not confirmed | no |
+| Sliders (relative drag, fine mode), two columns, Expand, folded mixer (0.17.1) | yes | not confirmed | no |
+| Cyan/pink markers, draggable playhead, dB grid, rewind/loop keys (0.17.1) | yes | not confirmed | no |
+| Fixed debug key (install over the previous version) (0.17.1, fixed in 0.18.1/0.18.2) | yes | **failed in 0.18.0 and 0.18.1** (signing, then the build script); 0.18.2 not yet run | no |
+| Sessions saved and restored, atomic saves, recovery, New (0.18.0) | yes | not confirmed (0.18.0 log: `compileDebugKotlin` passed with 2 warnings; tests did not run) | no |
+| Float results, WAV 24 / 32f exports, dither (0.18.0) | yes | not confirmed | no |
+| Live input ring (1 min) and safe window for Safo (0.18.0) | yes | not confirmed | no |
+| Benchmark (0.18.0) | yes | not confirmed | no (numbers needed) |
 
-## 3. SYNTHESIS — architecture proposal (not implemented)
-- **Voice engine**: fixed pool of N voices (default 16), allocated by a voice allocator with stealing (oldest / quietest);
-  block processing (64-sample sub-blocks inside the mixer's 1024-frame block for modulation resolution); no allocation in render.
-- **Per-voice graph** (fixed topology for speed, extensible by adding modules): up to 3 oscillators → mixer → 2 filters (serial
-  or parallel) → amp → pan. Oscillators: **band-limited virtual analog** (PolyBLEP/PolyBLAMP), **wavetable** with mip-mapped tables
-  and position morphing, **FM** (4 operators, algorithm table), **additive** (up to 64 partials); **unison** (up to 8 detuned
-  copies with stereo spread). Filters: **TPT state-variable** (LP/BP/HP/notch, stable under modulation) and **ladder** (4-pole,
-  saturating).
-- **Modulation**: ADSR × 3 (amp, filter, mod), LFO × 3 (shapes, tempo sync, phase per voice or global), velocity, key tracking,
-  aftertouch; a **modulation matrix** (source → destination × amount, 16 slots) on the shared parameter model.
-- **Notes**: a `NoteEvent` timeline per synth track (piano roll), a step sequencer and an arpeggiator that produce note events.
-- **Patches**: serialisable data (JSON) → presets; same model as other modules.
-- **Integration**: v1 renders offline to a track through the generator path (like Guglielmo/Velazquez), so every module can
-  process it at once; v2 plays live as a `LiveVoice` of the mixer with the same code (offline = real time by construction).
-- **Tests**: alias level of saws (PolyBLEP) at high notes; filter frequency response and self-oscillation pitch; ADSR timing;
-  voice stealing; offline == real-time render for the same events.
-- **Cost**: dominated by unison × voices × oscillators; budget to be set from the A55 benchmark (phase 2).
+**Open items of the previous phase 2:** waveform pyramids are rebuilt at every start (not cached); Safo cannot read parts of a
+recording older than the one-minute ring (needs a disk reader thread). Both are in phase 0 below.
 
-## 4. Formats (decision C)
-| Format | How | License / size | Android | Plan |
-|---|---|---|---|---|
-| WAV 16-bit | own writer (exists) | — | all | keep |
-| WAV 24-bit PCM | own writer (TPDF dither from float) | — | all | phase 2 (cheap) |
-| WAV 32-bit float | own writer (`WAVE_FORMAT_IEEE_FLOAT`) | — | all | phase 2 (also the internal track format) |
-| FLAC | MediaCodec FLAC encoder (Android 4.1+); `MediaMuxer` cannot write `.flac`, so a small FLAC stream writer (STREAMINFO + frames) is needed | platform | API 26 ok | phase 7 |
-| Opus | MediaCodec Opus encoder + Ogg muxer (Android 10+) | platform | API 29+ only; minSdk is 26 → either hide on 26-28 or ship libopus (BSD) via NDK (~400 KB per ABI) | phase 7 (platform first) |
-| MP3 | not a priority | — | no platform encoder | — |
+**Nothing of phases 1 and 2 is marked complete** until the Actions build passes and the A55 checklist of phase 0 is done.
 
-## 5. Phases and acceptance criteria
-Order requested: UI → persistence & growing recordings → editing/undo/automation/routing → synth → engine expansion → analysis &
-editing tools → formats & mastering → optimisation. **Recommended changes, with reasons:**
-- **Move WAV 24/32-bit float and the float track cache into phase 2.** Persistence fixes the on-disk format; choosing 16-bit
-  then and float later would mean a migration. Float caches also stop the re-quantisation and level changes between modules
-  (finding 1), which the integration goal depends on.
-- **Add a benchmark harness to phase 2.** Every later phase needs real A55 numbers (CPU budget for routing, synth voices, live
-  convolution); measuring first avoids designing for the wrong budget.
-- **Split phase 3 into 3a (parameter model, controllers, regions, undo) and 3b (automation, routing).** Automation and presets
-  need stable parameter ids; undo needs the ViewModel split (finding 13).
-- **Keep the synth after phase 3**: its notes, modulation matrix and presets reuse the parameter model and automation.
+---
 
-| Phase | Content | Acceptance criteria |
+## 3. Audit: what the code is today
+
+### 3.1 Size and shape (0.18.2, lines of Kotlin)
+| Area | Files (lines) | Notes |
 |---|---|---|
-| 1 (0.17.0 / 0.17.1: done in code) | layout: module panel above the timeline; role, page tiers, context descriptions; independent scrolling; collapsible mixer details; audit and plan | Actions build and tests pass; every panel control has a description (test); device: panel usable on the A55 without hidden main controls |
-| 2 (0.18.0: done in code, device checks pending; open: saved pyramids, disk reader beyond the 1-minute ring) | sessions (filesDir project, versioned JSON, autosave, recovery); float32 track cache; growing-recording reader for Safo; WAV 24/32f export; benchmark screen | kill the app during playback and recording → reopen restores tracks, mixer, settings; Safo reads a region of a recording in progress with no underrun at the edge; tests for schema migration, atomic save, reader bounds; A55 numbers documented |
-| 3a | parameter model; ViewModel split into controllers; regions (cut, split, move, fades); undo/redo | every edit undoable; originals never written; region render == previous destructive result (null test) |
-| 3b | automation (gain, pan, engine and effect parameters); per-track inserts; buses and sends | automation sample-accurate (test); offline bounce == live playback (null test); no allocation on the audio thread (test) |
-| 4 | SYNTHESIS v1 offline, then live; presets | tests in section 3; a synth track processed by every module |
-| 5 | engine expansions by priority (P1 rows above) | per-module tests above |
-| 6 | analysis (spectrum, spectrogram, LUFS, true peak, correlation); slicer transients/grid; slice view | LUFS within 0.1 LU of reference signals (EBU tech 3341 cases); onset detection accuracy |
-| 7 | FLAC, Opus, mastering chain (EQ, compressor/limiter with true-peak ceiling) | files decode in other apps; true-peak limit held |
-| 8 | optimisation, profiling on the A55, documentation of costs | budgets met; battery measured over 30 min sessions |
+| ViewModel | `ui/KadavraViewModel.kt` (1856) | transport, tracks, every engine's start function, recording, export, sessions, benchmark: one class |
+| Screen and panels | `WorkstationScreen.kt` (548), `EngineSpecs.kt` (662), `ModuleView.kt` (190), `TimelinePanel.kt` (417), `Aero.kt` (541), `ui/optics/*` (777) | the panel of each engine is a hand-written spec (labels are the only identity of a control) |
+| Engines | `dsp/*` (2700), `velazquez/*` (710), `tools/*` (323) | offline engines; streaming classes exist for Safo (`SafoSynth`), Heisenberg (`HeisenbergFx`), Wagner (`WagnerFx`) |
+| Session and mixer | `session/*` (870) | 7 tracks; a track = one audio file (no regions); mixer: block render, linear resampling, constant-power pan, soft limiter |
+| Live input / recording | `record/*` (560) | 16-bit capture, monitor, internal recording of the master, one-minute ring |
+| Sessions on disk | `project/*` (573) | JSON v1, field-name codec, atomic save, recovery |
+| Tests | 45 files, 358 tests | pure-Kotlin engines and rules are well covered; the Compose screens only by source-level layout tests |
 
-## 6. Rules kept for every phase
-No disk I/O, locks or allocation on the audio thread; bounded buffers; reliable cancellation; originals never written;
-offline and real time from the same code; new tests for new modules; no feature announced before it exists; tolerances and tests
-never loosened to pass.
+### 3.2 Modules as they are (proven in code)
+| Module (today's name) | What the code does | Main limits |
+|---|---|---|
+| Mouton | Paulstretch: Hann analysis, all phases randomised, sine-window OLA at 50 %, RMS matching; stretch 1–100x, window 0.05–1 s | phases discarded (transients smear by design), fixed overlap, no pitch/formant/freeze controls |
+| Safo | granular synthesis offline and **live**: 3 read modes (cloud/prob/field), 3 loop modes, 4 envelopes, bursts, S&H, spread, jitter, Magic FX (chorus, tremolo, Haas, phased delay, vibrato), reverb + freeze; live from a track or the microphone ring | one envelope, no LFO/mod matrix, one source, no per-grain filter, no presets |
+| Mose → **CHARON** | 6 RBJ biquads (low shelf, 4 peaks, high shelf), gains ±18 dB, offline | frequency/Q fixed in the UI, no HP/LP/notch, no curve or analyser, not live, no M/S, no dynamics |
+| Wagner | FDN, 8 lines, Householder, damping, 4 diffusers, modulation, pre-delay, width, tail; offline (`WagnerFx` streams) | no early reflections, no convolution, no room types |
+| Heisenberg | delay 1–2000 ms, feedback ≤ 0.95 with LP/HP, ping-pong, pitch shift in the loop; distortion soft/hard/asym/fold/crush pre or post | no tempo sync, one tap, no modulation, **no oversampling** (aliasing), two-tap shifter |
+| Guglielmo | resonant bank (≤ 16 modes, stiffness, Q), noise (colour, level), micro-oscillator wall (≤ 128), Lorenz chaos, cross-feedback; offline | one noise colour control, one attractor, no physical models, no per-partial control |
+| Velazquez | image to sound: SPECTRAL, GRAIN, STEP, HARMONY; 4 scans; lightness, hue, saturation, Sobel contrast; deterministic | EXIF orientation ignored, fixed mapping per mode, fixed resolution |
+| Slicer | 2–512 slices, size variation, order ORIG/SHUFFLE/BACKWARD, reverse chance, equal-power crossfade, gaps, silence drop; plus a slices pre-stage for Mouton/Mose/Heisenberg/Wagner | cuts are not musical (no onsets, no grid), no per-slice edits |
+| Merge | two sources, slices per source, pieces, ratio, 4 patterns, 3 shuffles, reverse, crossfade, gap, seed; never a sum | two sources only, no tempo alignment, crossfades only |
+| CINDY | — | does not exist |
+| TWILIGHT | — (the timeline has selection, markers, Sel → Loop; exports by range) | does not exist |
+
+Shared pieces that already exist and will be reused: `Fft` (radix-2, double, complex), `XorShift64`, `PcmSource` family
+(`RawPcmFileSource` in any format, `ResampledPcmSource` linear, `TruncatedPcmSource`), `OfflineRenderer` (float scratch, peak
+ceiling, any format), `Arrangement` renderer (equal-power crossfades), `PeakPyramid`, `RecordingRing`, `ProjectStore`,
+`SampleEncoder`/`Decoder` (TPDF dither), `Benchmark`.
+
+### 3.3 Architecture problems that block the expansion (and the fix)
+| # | Problem (where) | Why it blocks | Fix (phase) |
+|---|---|---|---|
+| A1 | **Monolithic ViewModel** (1856 lines; one `startX` per engine; `when (engine)` in the screen) | two large modules (CINDY, TWILIGHT) and nine expanded ones cannot be added safely; every change risks transport/recording | split into controllers and a **module registry** (F2.1) |
+| A2 | **Controls have no identity** — a control is its label; `ParamSpec` exists only for Mouton | automation, presets, modulation, MIDI learn, undo of parameter changes, CINDY all need stable ids, ranges, units, curves | **parameter model** (F2.2); `ModuleGuide` texts move into it |
+| A3 | **A track is one file**; edits are destructive renders | TWILIGHT, non-destructive editing, undo, fades, moving regions | **region (clip) model** over immutable source files + session format v2 (F2.4) |
+| A4 | **No processor contract**: offline engines have bespoke `run()` signatures; only Safo plays live | inserts per track, buses, CINDY, live CHARON/WAGNER/HEISENBERG | `Processor` interface for streaming DSP, `Transform` for whole-material jobs (F2.3) |
+| A5 | **No tempo, meter or note events** in the session | BPM sync (HEISENBERG, SAFO, SLICER, MERGE), CINDY sequencing, grid editing in TWILIGHT | session **tempo/meter**, `NoteEvent`/gate/clock types (F2.6) |
+| A6 | **Linear resampling** in the mixer and `ResampledPcmSource` | audible aliasing/dulling for speed changes, sample-rate conversion, oversampling | shared **windowed-sinc polyphase resampler** (F2.3) |
+| A7 | **FFT is double, complex-only, no STFT framework** | MOUTON, TWILIGHT spectral tools, CHARON analyser, convolution, restoration all need a fast float real FFT with frames, windows and overlap | shared **spectral core** (F2.3) |
+| A8 | **One screen, panels only** | CINDY needs a patching canvas, TWILIGHT a full editor | **workspaces** (full-screen module views with the transport kept) (F1.3) |
+| A9 | **One session only** (`projects/current`) | saving, naming, duplicating projects; templates | project library (F2.5) |
+| A10 | **Undo does not exist** | every destructive tool needs it; CINDY patch editing needs it | command history (F2.4) |
+| A11 | **Live engine set in one mixer thread, Kotlin** | many CINDY voices + inserts may exceed a single core; GC pauses | allocation-free processors, CPU gating, measured budget; C++/NDK only if the benchmark proves it necessary (F0, F9) |
+| A12 | Session rate fixed at **44.1 kHz**; many phones run at 48 kHz natively | the system resamples the output (latency, quality) | session-rate choice (44.1/48) after F2.3 (F2.6) |
+
+### 3.4 MOSE → CHARON: compatibility assessment
+`"mose"` is a stored identifier: it is the `engineId` of tracks and the `selectedEngine` saved in `session.json` (format v1), and
+appears in `EngineCatalog`, `EngineCaps`, `ModuleGuide`, `EngineSpecs`, the screen's `when`, the ViewModel (`startMose`,
+`PREVIEW_IN_MOSE_S`), the benchmark and `ModuleGuideTest`. Plan (F1.2):
+- every **visible** name becomes CHARON (title, catalog, guide, docs, benchmark line, result file names `*_charon.wav`);
+- the **internal id** becomes `"charon"` too, with a **session migration**: `ProjectStore` format v1 → v2 maps `"mose"` to
+  `"charon"` (tracks' `engineId`, `selectedEngine`); a test opens a v1 file containing `"mose"`; older files still open;
+- the parameter class `EqParams` keeps its fields (their names are what the session stores), so saved gains survive.
+Risk: low, once the migration test exists. Doing it early (before sessions accumulate and before CHARON grows) is cheapest.
+
+---
+
+## 4. The eleven modules: responsibilities and boundaries
+
+### 4.1 One sentence each (the identity that decides where a feature belongs)
+| # | Module | Responsibility | It is **not** |
+|---|---|---|---|
+| 1 | **MOUTON** | deep **spectral transformation** and extreme or high-quality time manipulation in the frequency domain | a practical speed/pitch editor (that is TWILIGHT, on the same core) |
+| 2 | **SAFO** | **granular** synthesis and microscopic sample manipulation, offline and live | a modular synth (CINDY) |
+| 3 | **CHARON** | **tonal and spectral shaping**: equalisation, filters, frequency-dependent dynamics, spectral analysis, M/S tone | a distortion box (HEISENBERG), a generator (GUGLIELMO), the mixer |
+| 4 | **WAGNER** | **acoustic space**: algorithmic, convolution and hybrid reverberation | a delay (HEISENBERG) |
+| 5 | **HEISENBERG** | **repetition and feedback**: delays, echoes, feedback networks, buffer loops, with character distortion in the loop | a reverb or an EQ |
+| 6 | **GUGLIELMO** | **autonomous generation**: noise, chaos, physical and modal systems, emergent behaviour | an instrument you build or play (CINDY) |
+| 7 | **VELAZQUEZ** | **image to sound** and audiovisual analysis and mapping | a general synth |
+| 8 | **SLICER** | **rhythmic slicing** of one source: detection, grids, per-slice edits, patterns, loops | a region editor (TWILIGHT) or a multi-source composer (MERGE) |
+| 9 | **MERGE** | **composition across several sources**: distribution, alternation, transitions, alignment | a mixer (never a sum) |
+| 10 | **CINDY** | **modular synthesis environment**: build instruments, patches, sequences and drones from connectable modules | a fixed polyphonic synth |
+| 11 | **TWILIGHT** | **editing, timing, amplitude correction and restoration** of recordings and regions | a creative spectral processor (MOUTON) or a tonal shaper (CHARON) |
+
+### 4.2 Boundaries where two modules meet (shared core, separate interfaces)
+| Territory | Who owns what | Shared DSP |
+|---|---|---|
+| Time-stretch and pitch | TWILIGHT: practical speed/pitch/duration with quality presets, BPM→BPM, sliding changes. MOUTON: extreme stretch, spectral freeze/smear/morph, formant work, partial tracking | `StretchCore` (phase vocoder with phase locking + transient handling; WSOLA for speech) and the resampler |
+| Dynamics | TWILIGHT: corrective (normalise, gate, compressor, limiter, de-clip, clipping control) on regions. CHARON: frequency-dependent (dynamic EQ, multiband, de-esser, resonance control). Mastering chain (F8): final limiter and loudness | `DynamicsCore` (detectors peak/RMS, gain computers with knee, attack/release smoothing, lookahead) |
+| Spectral editing and analysis | TWILIGHT: spectrogram selection, spectral delete/attenuate/repair on a time-frequency region (corrective). MOUTON: global creative transformations. CHARON: analyser, resonance detection, spectral dynamics | `SpectralCore` (STFT, windows, overlap, real FFT), `Analysis` (features, onsets, loudness) |
+| Filters | CHARON: EQ and tonal filters. CINDY: synth filters (SVF, ladder, comb, formant) as modules. HEISENBERG: filters in the feedback path | `Filters` (biquad, TPT state-variable, ladder, comb, all-pass, formant) |
+| Saturation | HEISENBERG: character distortion in the loop. CHARON: subtle harmonic enhancement/exciter only. CINDY: wavefolders and filter drive as modules | `Shaper` (curves + oversampling) |
+| Noise and oscillators | GUGLIELMO: autonomous noise and oscillator clouds. CINDY: noise and oscillators as patchable sources and modulators. VELAZQUEZ: its synthesis voices | `Oscillators` (PolyBLEP/BLAMP, wavetable mip-maps, FM operator), `Noise` (white, pink, brown, blue, violet, velvet) |
+| Slicing | SLICER: rhythmic slicing of one source. TWILIGHT: split/join/move regions. MERGE: slices of several sources | `Onsets` (spectral flux, energy, silence), `Arrangement` renderer (exists) |
+| Sequencing | CINDY: note and modulation sequencers. VELAZQUEZ STEP: image-driven steps. SLICER: slice-order patterns | `Clock/Tempo`, `Scales/Tuning` (scales, microtuning) |
+| Delay lines | HEISENBERG: delays. WAGNER: early reflections and FDN lines. CINDY: delay module | `DelayLine` (fractional, modulated) |
+| Reverberation | WAGNER only. HEISENBERG's "diffused delay" stays a delay (all-pass diffusion inside the repeats, no reverb tail engine) | `FDN`, `Convolver` |
+| Stereo and M/S | Mixer: track gain, pan, mute, solo, sends. CHARON: M/S and L/R tonal processing, width as tonal decision, correlation view. TWILIGHT: channel operations (swap, split, mono/stereo) | `StereoTools` |
+| Granular | SAFO only. CINDY does **not** get a granular module (it can host SAFO's live voice as a source in 2.0, by the processor contract) | `SafoSynth` (exists) |
+
+---
+
+## 5. Shared architecture: how the engines integrate
+
+```
+ UI workspaces (panel · TWILIGHT editor · CINDY patcher · mixer · meters)   ← Compose, optics identity kept
+        │ intents
+ Controllers (Transport · Tracks/Regions · Jobs · Export · Recording · Project · one per module)
+        │ commands (undoable)                    │ reads
+ Session model v2: tracks → regions → sources · automation · routing · tempo/meter · patches · markers
+        │                                         │
+ Engine host ─────────────┬───────────────────────┴──────────────┐
+   Real-time graph        │ Offline renderer (exists, generalised)│ Job queue (background, progress, cancel)
+   (mixer thread)         │                                       │
+        │ Processor contract (prepare / process(block, params, events) / reset / latency / tail)
+        │ Transform contract (whole material, random access, cancellable)
+ Shared DSP core: Filters · DelayLine · Resampler · SpectralCore · StretchCore · DynamicsCore · Shaper ·
+                  Oscillators · Noise · Onsets · Analysis · Convolver · FDN · Smoothers · Random
+```
+
+**Kinds of module** (one module can offer more than one):
+- **Source** (writes new audio): GUGLIELMO, VELAZQUEZ, CINDY, SAFO (from a source).
+- **Processor** (streams; can be a live insert or render offline): CHARON, WAGNER, HEISENBERG, SAFO live, CINDY effects.
+- **Transform** (needs the whole material or random access; offline): MOUTON, SLICER, MERGE, most TWILIGHT operations.
+
+**Contracts (F2.3)**
+- `Processor`: `prepare(sampleRate, maxBlock, channelsIn, channelsOut)`, `process(io: AudioBlock, params: ParamFrame,
+  events: EventList)`, `reset()`, `latencyFrames`, `tailFrames`. No allocation, locks or I/O inside `process`. Parameter changes
+  arrive smoothed (per sample or per sub-block of 32 frames).
+- `Transform`: `run(sources, params, sink, progress, cancelled)`; may read anywhere; runs on the job queue.
+- Every module output can land as a **region** on a new track or replace a region (undoable) — this is how modules chain:
+  CINDY → track → SAFO → track → WAGNER insert, and so on. Results stay float.
+- `ParamSpec` (F2.2): stable id (`charon.band3.freq`), name, unit, range, scaling (lin/log/dB/semitones), default, step,
+  smoothing, description (today's `ModuleGuide` texts), tier (main/advanced). Used by panels, automation, modulation,
+  presets, MIDI learn and undo.
+- `EventList`: notes (pitch as float semitones for microtuning, velocity, id), gates, triggers, clock ticks — sample-accurate
+  inside a block.
+- **Tempo/meter** in the session (constant BPM and meter first; a tempo map in 2.0).
+
+**Real-time rules**: one audio thread renders the graph (tracks → inserts → sends → buses → master); disk reads happen on a
+feeder thread into rings (the `RecordingRing` pattern, generalised); patch or chain changes are compiled off the audio thread
+and swapped atomically with a short crossfade; CPU per block is measured and new voices/grains are gated before underruns.
+
+---
+
+## 6. CINDY — architecture (synthesis and modular environment)
+
+**Identity.** An instrument you build. Modules with typed jacks, connected freely; mono or polyphonic cables; sequencers inside
+the patch; the result is an instrument track in the session, playable live and renderable offline. Original design, in the
+optics/terminal identity of Kadavra; no imitation of any rack's look.
+
+### 6.1 Signal types and connections
+| Type | Content | Rate | Jack colour (proposal) |
+|---|---|---|---|
+| Audio | samples, nominal ±1 | audio | warm (amber family) |
+| Control | modulation value, unipolar 0..1 or bipolar −1..1 (declared by the jack) | audio-rate buffers, usually smooth | cool (cyan family) |
+| Gate/Trigger | 0/1 with sample-accurate edges | audio | green |
+| Pitch | semitones (float, microtonal), 0 = A4 or a reference set by the patch | audio-rate buffers | violet |
+| Poly cable | 1–16 voices of any of the above | — | thicker cable |
+
+Rules checked when connecting (and again when a patch is loaded): an output can feed many inputs; an input takes one cable
+(a mixer module sums); audio → control is allowed (audio-rate modulation), control → audio through an explicit VCA/offset
+module; gate inputs accept any signal through a threshold (documented); poly → mono goes through a "sum" or "voice select";
+**cycles are allowed only through a delay of one sub-block** (32 frames), inserted automatically and shown on the cable, so
+feedback is always stable and deterministic; feedback gain is limited by the receiving module where it can blow up.
+
+### 6.2 Engine
+- **Graph compiler** (off the audio thread): validates types, finds cycles (Tarjan), orders modules topologically, assigns
+  preallocated buffers, produces an immutable `CompiledPatch`; the audio thread swaps to it with a 10 ms crossfade.
+- **Rendering**: sub-blocks of 32 frames inside the mixer's block; audio and control buffers per sub-block; parameters
+  smoothed; events split at their sample offsets. **Offline render = live render** (same compiled patch, same events).
+- **Polyphony**: a voice allocator (1–16 voices; steal oldest/quietest/lowest priority; release tails), modes mono, legato,
+  poly, paraphonic (shared filter/VCA); unison per voice (up to 8, detune, spread); portamento (time or rate, legato only option).
+- **Notes in**: on-screen keyboard/pads, sequencers inside the patch, `android.media.midi` (USB/Bluetooth MIDI, API 23+, so
+  available at minSdk 26), the session's note clips (piano roll) in 1.x.
+- **CPU**: every module declares its cost class; the patch shows an estimate; the engine gates new voices when the block
+  budget is exceeded. Numbers from the A55 benchmark set the default voice limit.
+
+### 6.3 Module library (by release)
+| Group | 1.0 (CINDY core) | 1.x | 2.0+ |
+|---|---|---|---|
+| Oscillators | VCO: sine, triangle, saw, square, pulse with width and PWM (PolyBLEP/BLAMP); sub-oscillator; hard sync; linear and exponential FM input; noise: white, pink, brown, blue | wavetable (built-in and imported, mip-mapped, position morph); FM/PM operator (4-op algorithms); AM and ring mod; soft sync; wavefolder; phase distortion; supersaw/unison oscillator; additive with partial control; harmonic/inharmonic banks | sample playback with zones; external audio input module; more noise distributions (velvet, crackle) |
+| Filters | multimode TPT state-variable (LP/HP/BP/notch, 12 dB) with drive; 4-pole ladder (LP 24 dB, resonance to self-oscillation) | comb (feedback/feedforward), formant (vowel morph), slopes 6–48 dB, band-stop, filter FM | analogue-inspired variants (documented as inspired, not emulations) |
+| Modulation | ADSR; LFO (sine, tri, saw, square, S&H, random smooth; BPM sync; phase per voice); envelope follower; sample & hold; slew limiter; random generator | multi-stage envelopes (drawable); function generator; chained modulation; drawable curves; modulation matrix view of the patch | — |
+| Utilities | mixer (4 in), VCA, attenuverter, offset, multiple (splitter), inverter, quantizer (scales), clock, clock divider/multiplier, gate/trigger converter, output | comparators, logic (and/or/xor/flip-flop), switches, sequential switch, MIDI-to-CV, CV-to-MIDI (send notes out), meters, scope | subpatches with exposed ports (macros), grouping |
+| Sequencing | step sequencer (16 steps, pitch/gate/velocity, length, ratchets), Euclidean rhythm, arpeggiator (up/down/random/order, octaves, rate synced) | probability per step, random sequencing, polyrhythms (independent lengths), modulation sequences, procedural patterns, microtonal tunings (EDO n, Scala-style tables) | generative pattern composer |
+| Instrument | poly voice section, presets, patch save/load, example patches (didactic) | instrument library, preset browser with tags | sharing patches as files |
+
+### 6.4 Patching interface on a phone (decision)
+Free-form canvases with drag-to-connect are imprecise on a 6.6" screen. Proposal: a **rack** of module cards (columns that
+scroll vertically, zoomable), jacks labelled; **connect by two taps** (tap an output → compatible inputs light up, others dim
+→ tap the input); drag-to-connect stays available for larger screens; long-press a cable to delete, recolour or add a delay.
+A **connection list** view (from → to, editable) for precision and accessibility. Zoom and pan with two fingers; a minimap
+when zoomed. Select, move, duplicate, delete, group (2.0: subpatch); every edit undoable. Each module card shows its main
+controls (same `ParamSpec`-driven controls as the panels, with typed values) and small scopes where useful.
+
+### 6.5 Integration with the session
+Instrument tracks: a CINDY patch is the source of a track, played live in the mixer (inserts and sends apply); **Record** turns
+the performance into audio on a track (the internal recorder exists), and in 1.x into note clips as well; **Render** produces
+the audio offline from the sequencers/note clips; transport start/stop/position and BPM drive the patch clocks. Patches are
+saved in the session (and as files in 1.x).
+
+### 6.6 What "CINDY done" means for 1.0
+A patch built from the 1.0 library plays polyphonically from the keyboard and MIDI without underruns on the A55 at the
+measured voice limit; offline render equals the live render sample for sample; patches survive save/restore and migrations;
+every patch edit is undoable; four example patches (bass, pad, drone, sequence) are included; tests listed in F5.
+
+---
+
+## 7. TWILIGHT — architecture (editing and restoration laboratory)
+
+**Identity.** The precise editor of Kadavra: regions, time, amplitude, cleaning. Its own workspace with a waveform editor down
+to the sample, numeric selection, and a set of operations grouped by purpose. No copy of other editors' menus.
+
+### 7.1 Model
+- **Selection**: one or several time ranges, a channel mask (L, R, both), set by touch, by numbers (time, samples, duration,
+  bars/beats when tempo is set) or by detectors (silence, transients, beats). Named regions and markers.
+- **Edits on regions are non-destructive** (F2.4): cut, copy, paste, delete, split, join, trim, crop, move, duplicate, repeat,
+  ripple delete/trim, insert silence, fades and gain envelopes are region operations — no audio is rewritten.
+- **Rendering operations** (speed, pitch, restoration, spectral edits, normalisation by analysis…) render the selection into a
+  **new source file**; the region now points to it; the original source file stays, so undo is instant and the original is
+  never touched.
+- **Operation contract**: `id`, `ParamSpec`s, `preview(range)` (a short render around the cursor, or live where the processor
+  streams), `apply(range)`, an honest note of limitations and an estimate of quality where it can be measured (for example
+  residual noise in the profile band), progress and cancel through the job queue.
+- **A/B**: every rendering operation can be auditioned against the original, optionally loudness-matched; "compare" keeps
+  both on the clipboard of results until applied or discarded.
+- **Clipboard**: internal, file-backed (copy/paste between tracks and sessions of the app); system clipboard for audio is 2.0
+  (needs a content provider and is of limited use on Android).
+
+### 7.2 Operations and algorithms
+| Group | Operations | Algorithm (own implementation unless noted) | Release |
+|---|---|---|---|
+| Edit | cut, copy, paste, delete, duplicate, split, join, trim, crop, silence, insert silence, replace, move, reverse, repeat, loop selection, ripple delete/trim, numeric/duration/channel/multi selection, markers, named regions, history, undo/redo, clipboard | region commands; reverse renders | 1.0 |
+| Speed/pitch/duration | speed up/down with pitch (varispeed); speed with pitch kept; pitch with duration kept; fit to duration; BPM → BPM; % ; semitones/cents; reverse speed; quality modes | varispeed: windowed-sinc resampler; stretch/pitch: `StretchCore` (phase vocoder with identity phase locking and transient reset; WSOLA mode for speech); pitch = stretch + resample | 1.0 |
+| | sliding stretch, sliding pitch, gradual speed/pitch changes, variable-speed playback | the same core driven by a curve (automation curve model) | 1.x |
+| Amplitude | amplify, gain, normalise peak, RMS, loudness (LUFS), fades in/out with curves (linear, equal-power, exponential, S), adjustable fades, volume envelope, DC offset removal, polarity inversion, peak/RMS measurement, clipping control (soft clip) | gain ops; BS.1770 loudness (shared `Analysis`); envelope = automation curve | 1.0 |
+| Dynamics | noise gate, expander, compressor, limiter (lookahead) | `DynamicsCore` | 1.0 |
+| | multiband compressor | crossovers (Linkwitz-Riley) + `DynamicsCore`; shares CHARON's multiband engine | 1.x |
+| | auto ducking | needs sidechain routing (F4.4) | 1.x |
+| Restoration | noise profile + noise reduction; de-hum (50/60 Hz and harmonics, tracking); de-click and de-pop; de-clip; silence detection, truncate silence, pause detection, remove silent regions; impulsive noise reduction; voice clean-up preset chain | spectral subtraction with oversubtraction and smoothing, then MMSE-STSA style gain with a noise profile; notch comb with frequency tracking; click detection by AR-model residual and interpolation by least-squares AR (LSAR); de-clip by detecting clipped runs and AR/cubic reconstruction; silence by gated RMS | 1.0 (noise reduction, de-hum, de-click, de-clip, silence tools) |
+| | de-crackle, repair of short damaged passages, continuous-noise removal beyond the profile, background-noise reduction with adaptive profile | dense-click detection; spectral interpolation across time; adaptive noise floor tracking | 1.x |
+| | de-rustle | needs source separation (usually machine-learned) | 2.0 (code 5 today: no reliable lightweight method on the phone) |
+| Spectral | spectrogram view, time-frequency selection, attenuate/delete/repair inside the selection, isolated-component removal, tonal-noise identification, frequency analysis, before/after | `SpectralCore`; repair by magnitude interpolation from neighbouring frames, phase from the vocoder | view 1.0 (read-only, with CHARON's analyser); editing 1.x |
+| Channels and transforms | crossfade between regions/files, repeat, reverse, phase inversion, mono↔stereo, split channels, swap L/R, balance, start/end editing, duration fit, markers, loops | region commands and simple renders | 1.0 |
+| | transient and beat detection, quantise regions to the grid | `Onsets` + tempo (F2.6) | 1.0 (detection), 1.x (quantise) |
+| | sample-level editing (draw) | pencil on the waveform at sample zoom | 1.x |
+| Formats | see F8 (shared with exports): WAV 16/24/32f exist; FLAC, Opus, sample-rate and bit-depth conversion, dither, metadata | — | F8 |
+
+### 7.3 Safety (every destructive-looking operation)
+Preview before applying; A/B; cancel; undo/redo; processing of a copy (new source file); original file never written; background
+rendering with progress (the job queue); a clear message when an operation cannot do what it promises on this material.
+
+### 7.4 What "TWILIGHT done" means for 1.0
+All 1.0 operations of 7.2 on mono and stereo material at any session rate; every operation undoable without re-rendering;
+numeric selection exact to the sample; restoration tools tested on synthetic signals with known noise/clicks/hum/clipping
+(objective improvement measured: SNR, residual hum level, click count, clipped-sample error), with A/B on the device; the
+workspace usable one-handed on the A55; tests listed in F3.
+
+---
+
+## 8. Consolidated roadmap
+
+How the previous plan maps onto this one (nothing dropped):
+
+| 0.17 plan | Here |
+|---|---|
+| Phase 1 interface | F1 (and F0 for the device check) |
+| Phase 2 persistence, growing recordings, float, WAV 24/32f, benchmark | F0 (validation and the two open items), F2.5 (project library) |
+| Phase 3a parameter model, ViewModel split, regions, undo | F2.1, F2.2, F2.4 |
+| Phase 3b automation, inserts, buses, sends | F4 |
+| Phase 4 polyphonic synth | F5 CINDY (the synth becomes a modular environment) |
+| Phase 5 engine expansions | F6.1–F6.9 |
+| Phase 6 analysis | F2.3 (analysis core), F7 (metering workspace) |
+| Phase 7 formats and mastering | F8 |
+| Phase 8 optimisation and A55 validation | F0 (benchmark), F9; and a device check closes every phase |
+
+Order changes against the suggested structure, with reasons:
+- **The rename MOSE → CHARON goes into F1**, not later: it changes a stored identifier, and every session saved before it needs
+  the migration; the fewer sessions exist, the cheaper.
+- **The shared DSP core is built in F2.3 and by the first module that needs each part** (DynamicsCore with TWILIGHT F3.2,
+  StretchCore with F3.3, Oscillators with CINDY F5.2) but always in the shared package with its own tests, so the second user
+  (CHARON, MOUTON, GUGLIELMO, VELAZQUEZ) finds it ready.
+- **TWILIGHT (F3) before automation (F4)**: it is the first and strongest test of the region model and the undo history, and it
+  does not need routing. Auto ducking (needs sidechain) moves to F4.4.
+- **CINDY (F5) after F4**: an instrument track needs live inserts, the parameter model for modulation/automation, tempo and
+  events — all ready by then.
+- **F1.3–F1.5 (workspaces, components, specifications) run after F2.1–F2.4** in time (section 15): adding workspaces is safer
+  once the ViewModel is split and the parameter model exists; F1.1–F1.2 come first.
+- **F6 subphases are independent**, each split into a 1.0 part and later parts; some can run in parallel with F4/F5 when they do
+  not need live processing (CHARON's offline parametric EQ, SLICER's detection, VELAZQUEZ's EXIF).
+
+### F0 — Validation of the current state (0.18.x)
+- **Objective**: turn "implemented" into "validated": a green build, the phone checklist, the benchmark, the two open items.
+- **Dependencies**: none. **Subsystems**: build script, everything of 0.17–0.18. **Complexity**: M. **Risks**: device-only bugs
+  (gestures, restoring after a kill, audio focus), slow restore with long sessions.
+
+| Delivery | Content | Tests | Accepted when |
+|---|---|---|---|
+| F0.1 | 0.18.2 on Actions; fix whatever the full Android build or the 358 tests reveal | the whole suite on Actions | `testDebugUnitTest assembleDebug` green; APK artifact installs on the A55 |
+| F0.2 | A55 checklist: install over itself (second build); restore after force-stop during playback, during a mic recording and during an internal recording; markers, playhead drag, sliders/fine mode, Expand; exports WAV 16/24/32f opened in another app; New session; live Safo with freeze while recording | manual checklist (written in `docs/RELEASE_1.0.0.md`, updated) | every item passes or has an issue with a fix delivered |
+| F0.3 | Benchmark run on the A55; numbers recorded in `docs/BENCHMARK_A55.md`; CPU budgets derived (voices, inserts, grains) | `BenchmarkTest` (exists) | report committed; budgets written into the plan |
+| F0.4 | **Waveform cache**: pyramids saved next to each audio file (versioned binary, checked by file length and a header hash), loaded at restore | round-trip, stale-cache rejection, corrupt-cache fallback to rebuild | a session with 7 long tracks opens without rebuilding; a damaged cache never shows a wrong waveform |
+| F0.5 | **Safo reads a growing recording beyond the ring**: disk feeder thread reads the recording file into a lock-free ring ahead of the read heads; reads bounded by committed frames; underrun → silence + counter | feeder bounds, concurrency stress, underrun behaviour (extends `RecordingRingTest`) | Safo granulates any region of a 10-minute recording in progress on the A55 without glitches; no disk access on the audio thread (test) |
+
+**Done** = the table of section 2 shows "yes / yes / yes" for every 0.17–0.18 item.
+
+### F1 — Interface and experience
+- **Objective**: a definitive organisation of the module interfaces that will scale to eleven modules and two workspaces,
+  without redesigning the identity (typography, optical materials, logo).
+- **Dependencies**: F0.2 findings. **Subsystems**: `ui/*`, `guide/ModuleGuide.kt`, `engine/EngineCatalog.kt`,
+  `project/ProjectStore.kt` (migration). **Complexity**: L. **Risks**: workspace navigation conflicting with the single-screen
+  model; Compose performance of large views.
+
+| Delivery | Content | Tests | Accepted when |
+|---|---|---|---|
+| F1.1 | Fixes from the device (layout, touch targets, readability on the A55 and on a 360 dp phone) | layout source tests extended | the checklist of F0.2 has no open UI item |
+| F1.2 | **MOSE → CHARON**: visible names, internal id `"charon"`, session format **v2** with migration of `"mose"`, docs, benchmark line, result file names | migration test with a real v1 file; guide/spec label tests updated (no test removed) | an old session with Mose tracks opens as CHARON with its gains; no "Mose" left in the UI or docs except the changelog history |
+| F1.3 | **Workspaces**: a module can open a full-screen workspace (transport and status kept, back returns to the panel); no new module is shown until it exists | navigation state tests; source tests of the layout | the existing panels work unchanged; a test workspace opens/closes keeping transport state |
+| F1.4 | **Shared visual components**: log-frequency curve plot with draggable points and numeric fields, spectrum/spectrogram view, meter bars, scope, region strip, parameter map (for VELAZQUEZ) — all drawn in the optics identity | pure math tests (axes, hit-testing, value↔position) | components used by at least one existing panel (Mose/CHARON curve read-only) without frame drops on the A55 |
+| F1.5 | **Interface specifications** for CINDY, TWILIGHT and the visualisations of the other nine modules (section 15 of the expansion plan), as documents with layouts per screen size | — | reviewed and approved by you before F3/F5 start |
+
+**Done** = rename shipped with migration; workspaces and components exist and are used; specifications approved.
+
+### F2 — Infrastructure and internal architecture
+- **Objective**: remove A1–A12: controllers and a module registry, the parameter model, the processor contract and shared DSP
+  core, regions and undo, projects, tempo/events, the job queue.
+- **Dependencies**: F1.2 (format v2). **Subsystems**: `ui/KadavraViewModel.kt` (split), new `params/`, `engine/`, `dsp/core/`,
+  `session/` (regions), `project/` (v3, library), `history/`. **Complexity**: XL. **Risks**: regressions in transport and
+  recording while splitting; session migration bugs; performance of the region renderer.
+
+| Delivery | Content | Tests | Accepted when |
+|---|---|---|---|
+| F2.1 | **ViewModel split** into Transport, Tracks, Jobs (processing), Export, Recording, Project, Live controllers and one controller per module behind a **module registry** (`ModuleDescriptor`: id, name, kinds, spec, controller factory) — behaviour unchanged | all existing tests; new controller tests on the JVM (controllers free of Android where possible) | no screen calls engine code directly; the screen's `when (engine)` is gone; ViewModel under 400 lines; every feature of 0.18 works on the A55 |
+| F2.2 | **Parameter model**: `ParamSpec`/`ParamId` for every parameter of every module; panels generated from it; `ModuleGuide` texts move into it (its tests keep checking that every control is described); **curve model** (breakpoints, shapes) used later by automation, fades and envelopes | every spec validates its range/default; codec round-trip of parameters by id; guide tests | the panels look and behave as before; every control has an id; a preset (all params of a module by id) saves and loads |
+| F2.3 | **Processor and Transform contracts**; shared core: `Resampler` (windowed-sinc polyphase, quality levels), `SpectralCore` (float real FFT, windows, STFT/ISTFT with perfect reconstruction checks), `Filters` (biquad, TPT SVF), `DelayLine`, `Smoothers`, `Analysis` (peak, RMS, BS.1770 loudness, true peak 4x, onsets by spectral flux) — Heisenberg/Wagner/Safo streaming classes adapted to the contract | null tests (ISTFT∘STFT = identity), resampler alias rejection and passband ripple, filter responses vs analytic, loudness against EBU Tech 3341 cases, true peak cases, offline == streaming for adapted engines | mixer resampling switches to the sinc resampler; existing engines unchanged in sound except where documented |
+| F2.4 | **Regions**: tracks hold regions (source file, source in/out, position, gain, fades, reverse flag, name, colour); sources immutable; renderer through the mixer; **session format v3** (v2 tracks become one region each); **command history** (undo/redo, grouped commands, history list, limits by count and disk) | region rendering equals the old destructive result (null test); fades/crossfades exact; undo/redo of every command; migration v2→v3; orphan cleanup with history | an old session opens unchanged in sound; every edit of the session is undoable; disk use of history bounded and shown |
+| F2.5 | **Project library**: several sessions (new, open, save as, duplicate, rename, delete with confirmation), templates, disk usage per project, export/import a project folder as a ZIP | store tests for every operation; ZIP round-trip | projects survive switching and restarts; deleting one never touches another |
+| F2.6 | **Tempo/meter and events**: session BPM and time signature, grid, metronome (optional click), `NoteEvent`/gate/clock types, sample-accurate event lists in the mixer block; **session rate** choice 44.1 / 48 kHz | grid math, event splitting at sample offsets, rate change of a session (resampled playback) | BPM visible on the timeline; markers snap to the grid when asked; a 48 kHz session plays correctly |
+| F2.7 | **Job queue**: background jobs with progress, cancel, priorities (preview first), preview cache; replaces the single processing slot | queue ordering, cancellation, cleanup of partial files | two renders can be queued; cancelling never leaves partial files; previews start within a second |
+
+**Done** = A1–A12 resolved (A11 partly: allocation-free contract; NDK decision in F9), all existing features intact on the A55.
+
+### F3 — TWILIGHT
+- **Objective**: the editing and restoration laboratory of section 7, 1.0 scope.
+- **Dependencies**: F1.3 workspaces, F1.4 components, F2.2 params/curves, F2.3 core, F2.4 regions/undo, F2.6 grid, F2.7 jobs.
+- **Subsystems**: new `twilight/` (workspace UI, operations), `dsp/core/` (DynamicsCore, StretchCore, restoration).
+- **Complexity**: XL. **Risks**: restoration quality expectations; long renders on long files; precision of touch selection.
+
+| Delivery | Content | Tests | Accepted when |
+|---|---|---|---|
+| F3.1 | Workspace: zoom to the sample, selection by touch/numbers/duration/channels/multi, markers and named regions; edit core (cut, copy, paste, delete, duplicate, split, join, trim, crop, silence, insert silence, replace, move, reverse, repeat, loop selection, ripple delete/trim), clipboard, history panel | command tests for every edit (exact frames), ripple rules, clipboard across tracks | every edit exact to the sample and undoable on the A55 |
+| F3.2 | Amplitude and dynamics: amplify, gain, normalise peak/RMS/LUFS, fades with curves, volume envelope, DC removal, polarity, clipping control; gate, expander, compressor, limiter (**DynamicsCore**) | gain computer curves, attack/release times measured, limiter never exceeds ceiling (true peak), loudness target within 0.1 LU | operations audible in preview with A/B; results measured as specified |
+| F3.3 | Speed, pitch, duration (**StretchCore**: phase-locked vocoder with transient reset; WSOLA; varispeed by sinc resampling): with/without pitch, pitch without duration, fit to duration, BPM → BPM, %, semitones/cents, reverse speed, quality modes | duration exact; pitch accuracy of a sine within 1 cent; transient smearing measured on a click train; speech mode on a speech-like test signal | every function distinct and documented; MOUTON's Paulstretch unchanged |
+| F3.4 | Restoration: noise profile + reduction, de-hum, de-click/de-pop, de-clip, silence detection/truncate/remove, impulsive noise reduction, voice clean-up chain | synthetic material with known damage: SNR gain, hum residual, clicks found/repaired, clipped-sample reconstruction error, silence boundaries ±5 ms | each tool improves its test material measurably, states its limits, A/B on the device |
+| F3.5 | Spectrogram view (with CHARON's analyser components), frequency analysis of the selection, before/after view | STFT view scaling tests | readable spectrogram of a 10-minute file on the A55 (progressive rendering) |
+| F3.6 | Channels and transforms: mono↔stereo, split, swap, balance, phase inversion, crossfades between regions/files, start/end editing, loop creation; transient and beat detection (markers) | channel math tests; onset accuracy on click tracks (±5 ms) | all operations undoable |
+
+**Done** = section 7.4.
+
+### F4 — Automation, routing and advanced mixer
+- **Objective**: parameters that change over time, effects per track, buses, sends, sidechain, latency and CPU under control.
+- **Dependencies**: F2.2 (params/curves), F2.3 (contract), F2.6 (tempo/events). **Subsystems**: `session/` (routing, automation),
+  mixer/engine host, mixer UI. **Complexity**: XL. **Risks**: CPU budget, latency compensation errors, allocation in the graph.
+
+| Delivery | Content | Tests | Accepted when |
+|---|---|---|---|
+| F4.1 | **Automation**: curves per `ParamId` per track and module; draw, edit, record while playing (touch); read/write/latch modes; sample-accurate interpolation | curve evaluation, block-size independence, recording thinning | automation of gain, pan and any live parameter plays identically offline and live (null test) |
+| F4.2 | **Live processors and insert chains**: CHARON EQ (TPT/biquad, modulation-safe), HEISENBERG and WAGNER as live inserts; up to N inserts per track (N from the benchmark); bypass, reorder | offline == live for each processor; no allocation on the audio thread (instrumented test) | a session with 7 tracks × 2 inserts plays without underruns on the A55 (or the limit is set lower from measurement) |
+| F4.3 | **Buses and sends** (pre/post fader), parallel processing, master insert slot | routing graph validation (no cycles), gain staging tests | sends to a WAGNER bus behave like an insert at 100 % wet minus dry (null test) |
+| F4.4 | **Sidechain**: key input for dynamics (ducking in TWILIGHT, dynamic EQ in CHARON later) | detector fed by key signal | auto ducking of music under a voice track works live and offline |
+| F4.5 | **Latency compensation** (lookahead, convolution, linear phase), CPU and memory meters per track/module, underrun counter, safety limits | delay-compensated null tests | parallel paths with different latencies stay aligned to the sample |
+| F4.6 | **Cross-module flows**: any track as source of any module; result to new track/replace region; "send to module" from TWILIGHT and the timeline; chain recipes documented (the five flows of the expansion plan section 13) | integration tests running each of the five flows offline | each of the five flows can be done on the A55 without leaving the app |
+
+**Done** = automation, inserts, buses, sends, sidechain and compensation work live and offline with identical output.
+
+### F5 — CINDY
+- **Objective**: section 6, 1.0 scope. **Dependencies**: F1.3, F1.4, F1.5 (approved UI), F2.2, F2.3, F2.4 (undo), F2.6
+  (events/tempo), F4.2 (instrument track in the mixer). **Subsystems**: new `cindy/` (graph, modules, voices, patcher UI,
+  sequencers), `dsp/core/` (Oscillators, Noise, filters). **Complexity**: XL. **Risks**: CPU of many voices in Kotlin; touch
+  precision of patching; scope creep.
+
+| Delivery | Content | Tests | Accepted when |
+|---|---|---|---|
+| F5.1 | Graph engine: typed ports, validation, cycle handling with one-sub-block delay, compiler, atomic swap, sub-block rendering | type/cycle rules, deterministic order, swap without clicks (level step < −60 dB), allocation-free render | a 50-module patch compiles in < 50 ms on the A55 and renders without allocation |
+| F5.2 | Module library v1 (section 6.3, 1.0 column) with **Oscillators** and **Noise** in the shared core | alias level of PolyBLEP saw at high notes, filter frequency response and self-oscillation pitch, ADSR timing, LFO sync, quantizer scales, clock divisions | every module tested; documentation per module |
+| F5.3 | Voices: allocator, mono/legato/poly/paraphonic, unison per voice, portamento | stealing order, legato retrigger rules, glide time | 16 voices (or the measured limit) without underruns |
+| F5.4 | Patcher UI: rack, two-tap connections, connection list, zoom/pan, duplicate/delete, undo, scopes | hit-testing and connection rules (pure), undo of patch edits | a new patch can be built one-handed on the A55; no mis-connections in the test protocol |
+| F5.5 | Sequencing v1: step sequencer, Euclidean, ratchets, arpeggiator, scales, sync to transport and BPM | timing to the sample, Euclidean patterns vs reference, arpeggio orders | sequences stay in time with the transport for 30 minutes |
+| F5.6 | Integration: instrument tracks, on-screen keyboard/pads, MIDI in, record performance to audio, offline render, presets, four example patches | offline == live, MIDI parsing, preset round-trip | section 6.6 |
+| F5.7 (1.x) | Library v2 and sequencing v2 (section 6.3, 1.x column), note clips/piano roll, patch files | per-module tests | — |
+
+### F6 — Expansion of the existing engines
+Each engine is its own subphase, split into **.1 (1.0)**, **.2 (1.x)**, **.3 (2.0+)**. Full feature lists with status in
+section 9; here the deliveries and what "done" means.
+
+| Subphase | 1.0 part (done when) | 1.x part | 2.0+ part | Depends on |
+|---|---|---|---|---|
+| F6.1 CHARON | parametric EQ (bands with type LS/HS/bell/HP/LP/BP/notch/tilt, freq, gain, Q, slopes 12–48 dB, bypass, solo), curve with draggable points and numeric fields, live analyser behind the curve (pre/post), A/B, presets, M/S and L/R modes, live insert. *Done*: response within 0.1 dB of analytic; live == offline; usable curve editing on the A55 | dynamic EQ (threshold, attack, release, ratio, knee, range, peak/RMS detectors, gain-reduction view), multiband dynamics, de-esser, graphic EQ, resonance detection and suppression, spectral features (centroid, rolloff, flatness, flux, balance), stereo width/correlation view, Baxandall and resonant EQ, comb/all-pass/formant/harmonic/morphing filters, harmonic enhancer | linear-phase mode (latency), spectral dynamics, frequency-dependent transient control, external sidechain for dynamic EQ (F4.4 first) | F1.4, F2.2, F2.3, F4.2 (live) |
+| F6.2 WAGNER | room types (room, hall, plate, chamber, cathedral, ambience) as FDN configurations with early reflections; ER/LR balance, HF/LF decay, freeze/infinite, reverse reverb (offline), ducking; **convolution offline** (IR import WAV mono/stereo, trim, normalise, reverse, preview) with uniform partitioned FFT. *Done*: RT60 within 10 % of setting per band; convolution equals direct convolution (error < 1e-5) | **live partitioned convolution** (non-uniform partitions, latency controlled), IR memory limits, built-in small IR set (own recordings or synthesised; licences checked), hybrid (IR early part + FDN tail), spring | IR crossfade/morph, large IR libraries | F2.3 (SpectralCore), F4.2, F4.5 (latency) |
+| F6.3 HEISENBERG | **oversampling** (2x/4x, polyphase half-band) for the distortion; BPM sync with dotted/triplet; stereo delay with independent feedback per channel; multitap (up to 4); modulated delay; feedback saturation; freeze/hold of the buffer; stability limiter. *Done*: aliases of a 15 kHz sine through FOLD below −60 dB at 4x; sync exact | tape-style and BBD-style delay (wow/flutter, companding, filtering — "inspired by"), reverse delay, slapback/rhythmic patterns, cross-feedback and feedback matrix, diffused delay (all-pass in the loop), randomised and glitch delay, stutter, buffer looping, pitch-shifted echoes with the StretchCore shifter | delays with continuous time variation from automation curves (needs F4.1) | F2.3, F2.6 |
+| F6.4 MOUTON | phase-vocoder mode with phase locking and transient preservation (shared StretchCore), FFT size/window/overlap control, spectral freeze, smear/blur, spectral pitch shift; Paulstretch kept as the "extreme" mode. *Done*: PV at stretch 1 null test; onsets within one hop | formant preservation and shifting (cepstral envelope), spectral gating/filtering, stretching/compression/expansion of the spectrum, diffusion, frequency-bin manipulation, spectral envelope manipulation, reorganisation of spectral regions | spectral morphing and cross-synthesis, resynthesis, partial tracking (sinusoidal modelling), harmonic/percussive separation | F2.3, F3.3 |
+| F6.5 SAFO | presets; growing-buffer sources (F0.5); per-grain filter, pan and amplitude; position quantisation and grain probability; modulation from LFOs/envelopes (parameter model); multiple sources (layers, 2); live performance mode (big controls). *Done*: modulated parameters without clicks; presets round-trip; growing buffer test | multiple playback heads, grain synchronisation (to tempo), per-grain saturation and spatialisation, cross-synthesis granular, granular sequencing, grain capture (freeze to a new source), granular time-stretch mode | granular resynthesis, grain feedback networks, multivoice clouds beyond 2 layers | F0.5, F2.2, F2.6, F4.1 |
+| F6.6 GUGLIELMO | noise colours (white, pink, brown, blue, violet) with shaping; Rössler, logistic and Hénon maps besides Lorenz; random walks/Brownian modulation; Karplus–Strong strings and modal bells/metal (resonator banks with excitation models); seeded reproducibility kept. *Done*: spectral slopes of noise colours within 0.5 dB/oct; attractors bounded; modal frequencies as specified | additive partial generators, inharmonic and dissonant drones, random frequency banks, detuned clouds, membranes (2D modal), interconnected chaotic generators, generative structures (slow morphing, scheduled evolution) | waveguide networks and richer physical models, autonomous soundscape composer | F2.2, F2.3 (Oscillators/Noise built in F5.2 — or here first if F6.6 runs earlier) |
+| F6.7 VELAZQUEZ | EXIF orientation; parameter visualisation (feature maps over the picture); configurable mapping (feature → parameter table) for the four modes; resolution control; histograms and block/region analysis. *Done*: rotated photos read upright; determinism kept; mapping round-trips | texture, orientation, spatial-frequency and geometry features; colour → timbre, texture → granularity (via SAFO engine), geometry → rhythm, edges → events; image comparison; high-resolution tiling | image sequences/animation, video frames, multiple synthesis engines (CINDY patches as voices) | F1.4, F2.2 |
+| F6.8 SLICER | onset/transient, silence and grid slicing (beats/bars from BPM), manual slicing, divisions, per-slice gain, reverse, mute, delete, duplicate, microfades, export individual slices. *Done*: onsets within 5 ms on click tracks; exported slices sample-exact | BPM and beat detection, per-slice pitch, pan, envelopes, probability, pattern sequencing and generation, repetition, loop creation, pattern presets | — | F2.3 (Onsets), F2.6 (grid), F2.4 (regions) |
+| F6.9 MERGE | N sources (up to the 7 tracks), probability and proportion per source, gain/pan per source, crossfade shapes and transition envelopes, duration sync, sample-rate/channel adaptation, preview, originals preserved. *Done*: source ratios match over seeds; never a sum (test kept) | pattern language ("AABAC" with probabilities), BPM sync (time-stretch to grid via StretchCore), transient alignment, start/end alignment, procedural composition | — | F2.3, F2.6, F3.3 |
+
+### F7 — Analysis and engineering tools
+- **Objective**: a meters workspace and measurement tools. Core algorithms already exist from F2.3; here the views and tools.
+- **Dependencies**: F2.3, F1.4, F4.5 (taps on any bus). **Complexity**: L. **Risks**: CPU of real-time views; accuracy claims.
+
+| Delivery | Content | Tests | Accepted when |
+|---|---|---|---|
+| F7.1 | Meters: LUFS momentary/short-term/integrated, LRA, true peak, RMS, peak hold; per track/bus/master | EBU Tech 3341/3342 conformance cases | values within the tolerances of the EBU cases |
+| F7.2 | Spectrum (FFT size, averaging, peak hold, waterfall), correlation meter, goniometer/phase scope, phase analysis between channels | view math; correlation of known signals (+1, 0, −1) | readable at 30 fps on the A55 without audio underruns |
+| F7.3 | Measurement tools: fundamental detection (YIN), harmonic analysis, peaks list, band energy, transient map, test signals (sine, sweep, noise) | f0 accuracy on synthetic tones | — |
+
+### F8 — Formats, export and mastering
+- **Objective**: decision C completed (WAV 16/24/32f exist), compressed formats, conversion, metadata, a mastering chain, export
+  quality control. **Dependencies**: F2.3 (resampler), F6.1/F3.2 (EQ, dynamics), F7.1 (loudness). **Complexity**: L.
+
+| Delivery | Content | Licence / size | Accepted when |
+|---|---|---|---|
+| F8.1 | **FLAC** export: platform MediaCodec FLAC encoder (Android 4.1+) + own FLAC stream writer (MediaMuxer cannot write `.flac`) | platform, no dependency | files decode bit-exactly back to the source (16/24-bit) |
+| F8.2 | **Opus**: MediaCodec Opus encoder + MediaMuxer Ogg output on Android 10+ (API 29); hidden on 26–28 | platform; libopus (BSD, ~0.4 MB/ABI) via NDK only if 26–28 support is wanted later | plays in other apps; bitrate options |
+| F8.3 | Sample-rate conversion (sinc, F2.3), bit depth, dither options (TPDF exists; noise-shaped), mono/stereo on export | — | conversion passband/alias specs met |
+| F8.4 | Metadata: WAV LIST/INFO and BWF `bext`; FLAC and Opus tags; preserved from imports where readable | — | tags readable in other apps |
+| F8.5 | **Mastering chain**: CHARON EQ → multiband (CHARON) → limiter with true-peak ceiling (DynamicsCore) → loudness target | — | true-peak ceiling held; target within 0.5 LU |
+| F8.6 | Export quality control: report of peak, true peak, LUFS, clipping, DC; decode-back check | — | report shown with every export |
+| F8.7 (2.0) | Ogg Vorbis (no platform encoder → libvorbis BSD via NDK); MP3 (LAME is LGPL: dynamic linking and source offer needed; patents expired) — evaluated, only if wanted | as stated | — |
+
+### F9 — Optimisation, tests and release
+| Delivery | Content | Accepted when |
+|---|---|---|
+| F9.1 | Profiling on the A55 (CPU per module, GC, allocations), optimisation; **NDK/C++ decision** for hot paths (CINDY graph, convolution) only if measurements show Kotlin cannot meet the budget; Oboe (Apache-2.0) or AAudio evaluated for lower output latency for live playing | budgets met with headroom; decision documented with numbers |
+| F9.2 | Stress and long-session tests: 1-hour sessions, 7 tracks with inserts and CINDY voices, thermal behaviour, battery over 30 minutes | no underruns at the declared limits; no memory growth |
+| F9.3 | Compatibility: Android 8–15 (API 26–35), other phones (at least one low-end), 44.1/48 kHz devices, Bluetooth output latency, audio focus and calls | checklist per device |
+| F9.4 | Accessibility (content descriptions, font scaling, contrast), user manual, in-app help from the parameter model | manual covers every module |
+| F9.5 | Distribution: release key kept out of the repository, release build, F-Droid/GitHub releases (and Play if you want), privacy statement (no data collected), free and without ads | a signed release installs on a clean phone |
+
+---
+
+## 9. Feature catalogue (every feature of both plans)
+
+Columns: **St** = status code (legend at the top), **Rel** = release (1.0 / 1.x / 2.0+), **Ph** = delivery. Several features
+share a row when everything about them is the same. Statuses were checked in the code of 0.18.2.
+
+### 9.1 CINDY (all new: status 4·6 unless noted; depends on F2.2, F2.3, F2.6, F4.2)
+| Feature | St | Rel | Ph |
+|---|---|---|---|
+| Sine, square, triangle, saw; pulse with variable width; PWM | 4·6 | 1.0 | F5.2 |
+| Sub-oscillator; hard sync; audio-rate FM (linear/exponential) | 4·6 | 1.0 | F5.2 |
+| Noise: white, pink, brown, blue | 4·6 | 1.0 | F5.2 |
+| FM and PM operators; AM and ring modulation; soft sync; wavefolding; phase distortion | 4·6 | 1.x | F5.7 |
+| Wavetable synthesis; imported wavetables | 4·6 | 1.x | F5.7 |
+| Additive with partial control; harmonic and inharmonic oscillators; unison, detune, supersaw oscillator | 4·6 | 1.x | F5.7 |
+| Other noise distributions (violet, velvet, crackle) | 4·6 | 2.0+ | — |
+| External audio sources (mic, another track) as module inputs; sample playback | 4·6 | 2.0+ (track input 1.x) | F5.7 |
+| Precise numeric controls and modulation of every source parameter | 4·6 | 1.0 | F5.2 (via F2.2) |
+| LP, HP, BP, notch/band-stop; multimode SVF; ladder; resonance with self-oscillation; integrated drive; cutoff/resonance modulation | 4·6 | 1.0 | F5.2 |
+| Comb, formant filters; selectable slopes (6–48 dB); filter FM | 4·6 | 1.x | F5.7 |
+| Analogue-inspired filter models (documented as inspired, not emulations) | 4·6 | 2.0+ | — |
+| ADSR; LFOs (shapes, BPM sync, phase); envelope follower; S&H; random; noise as modulation; slew; bipolar/unipolar jacks; modulation of amplitude, frequency, phase, position, filter; modulating one module by another | 4·6 | 1.0 | F5.2 |
+| Multi-stage envelopes; function generators; drawable curves; chained modulation; modulation matrix view | 4·6 | 1.x | F5.7 |
+| Mixers, VCAs, attenuators/attenuverters, splitters/multiples, inverters, offset, quantizer, clock, clock divider/multiplier, trigger/gate tools, output | 4·6 | 1.0 | F5.2 |
+| Comparators, logic, switches, sequential switches, combiners, multipliers, meters, scopes, MIDI-to-CV, CV-to-MIDI | 4·6 | 1.x | F5.7 |
+| Step sequencer, ratchets, gate patterns, Euclidean rhythms, arpeggiator, scales, note quantisation, duration and velocity, BPM and transport sync | 4·6 | 1.0 | F5.5 |
+| Probability and random sequencing, polyrhythms, note sequencer/piano roll, modulation sequences, procedural patterns, microtonality and alternative divisions of the octave | 4·6 | 1.x | F5.7 |
+| Polyphonic voices, voice allocation, unison and detune per voice, portamento, legato, mono/poly/paraphonic | 4·6 | 1.0 | F5.3 |
+| MIDI note input (USB/Bluetooth, `android.media.midi`) | 4·6 | 1.0 | F5.6 |
+| Presets, reusable instruments, save/load patches | 4·6 | 1.0 (in session), 1.x (files, library) | F5.6/F5.7 |
+| Add/remove, connect/disconnect, move, duplicate modules; undo/redo; zoom and navigation; cable identification; type and cycle checks; signal scopes | 4·6 | 1.0 | F5.1/F5.4 |
+| Grouping; subpatches | 4·6 | 2.0+ (grouping 1.x) | — |
+| Didactic example patches | 4 | 1.0 (four) | F5.6 |
+| Generate to a new or the selected track; offline render; live play; record; export; transport/BPM sync; route to the other modules | 4·6 | 1.0 | F5.6, F4.6 |
+| External inputs into a patch | 4·6 | 2.0+ | — |
+
+### 9.2 TWILIGHT (all new unless noted)
+| Feature | St | Rel | Ph |
+|---|---|---|---|
+| Cut, copy, paste, delete, duplicate, split, join, trim, crop, silence, insert silence, replace, move regions, reverse, repeat, ripple delete/trim | 4·6 (F2.4) | 1.0 | F3.1 |
+| Loop selection | 2 (Sel → Loop exists on the timeline) | 1.0 | F3.1 |
+| Selection by time, duration, samples, channels; multiple regions | 2 (one selection per track, by touch) | 1.0 | F3.1 |
+| Markers and named regions | 2 (start/end markers exist) | 1.0 | F3.1 |
+| Edit history, undo/redo, audio clipboard (internal) | 4·6 (F2.4) | 1.0 | F3.1 |
+| System clipboard for audio | 4 | 2.0+ | — |
+| Speed up/down; speed keeping pitch; pitch keeping duration; speed and pitch together; conventional stretch; pitch shift; fit to duration; BPM → BPM; %; semitones/cents; reverse speed; quality options | 4·6 (F2.3) | 1.0 | F3.3 |
+| Sliding stretch and pitch; gradual speed/pitch; variable-speed playback | 4·6 (F2.2 curves) | 1.x | F3.3 |
+| Amplify, gain, normalise peak, RMS, loudness; fades with curves; adjustable fades; volume envelope; DC offset; polarity; peak/RMS measurement; clipping control | 4·6 | 1.0 | F3.2 |
+| Noise gate, expander, compressor, limiter | 4 | 1.0 | F3.2 |
+| Multiband compressor | 4·6 | 1.x | F3.2 + F6.1 |
+| Auto ducking | 4·6 (F4.4) | 1.x | F4.4 |
+| Noise profiling, noise reduction/denoising, de-hum, de-click, de-pop, de-clip/clip repair, silence detection, truncate silence, pause detection, remove silent regions, impulsive noise reduction, voice clean-up, gate for recordings | 4 | 1.0 | F3.4 |
+| De-crackle, repair of short damaged passages, continuous/background noise beyond the profile | 4 | 1.x | F3.4 |
+| De-rustle | 5 (needs source separation; no reliable light method on a phone today) | 2.0+ | — |
+| Spectrogram view, frequency analysis, before/after comparison | 4·6 (F2.3) | 1.0 | F3.5 |
+| Time-frequency selection, localised spectral editing, attenuation, spectral delete/repair, removal of isolated components, tonal-noise identification | 4·6 | 1.x | F3.5 |
+| Crossfades between regions/files, repetition, reverse, phase inversion, mono/stereo, channel split, swap L/R, balance, start/end editing, duration fit, markers, loops | 4·6 | 1.0 | F3.6 |
+| Transient and beat detection | 4·6 (F2.3) | 1.0 | F3.6 |
+| Quantise regions to the musical grid | 4·6 (F2.6) | 1.x | F3.6 |
+| Sample-level editing | 4 | 1.x | F3.6 |
+| WAV 16 / 24 / 32f | 1 | done | — |
+| Dither | 1 (TPDF) | done; noise-shaped 1.x | F8.3 |
+| FLAC; Opus; sample-rate conversion; bit-depth conversion; mono/stereo on export; metadata | 4 | 1.0 | F8 |
+| Ogg Vorbis; MP3 | 4 (no platform encoders) | 2.0+ (if licences fit) | F8.7 |
+| Preview, A/B, cancel, undo/redo, comparison, processing of a copy, non-destructive editing, original preserved, background rendering, progress | 2 (preview, cancel, progress, originals kept exist for engines) | 1.0 | F2.7, F3 |
+
+### 9.3 CHARON (from Mose)
+| Feature | St | Rel | Ph |
+|---|---|---|---|
+| Low shelf, high shelf, bell (peak); gain per band | 3 (6 fixed bands, frequency/Q fixed) | 1.0 | F6.1 |
+| Parametric bands (frequency, gain, Q), configurable number of bands, HP, LP, BP, notch, tilt, slopes 12–48 dB, band bypass and solo, A/B, presets | 4·6 | 1.0 | F6.1 |
+| Response curve with draggable points, numeric editing, log scales, labelled frequency/gain/Q | 4·6 (F1.4) | 1.0 | F6.1 |
+| Real-time analyser, pre/post | 4·6 (F2.3, F4.2) | 1.0 | F6.1 |
+| Mid/Side EQ, independent L/R EQ, side/mid filtering | 4 | 1.0 | F6.1 |
+| Graphic EQ; resonant EQ; Baxandall-style EQ | 4 | 1.x | F6.1 |
+| Minimum phase | 1 (biquads are minimum phase) | done | — |
+| Linear phase and other phase modes | 4·6 (latency compensation F4.5) | 2.0+ | F6.1 |
+| Drawable curves with many points (curve-fitted EQ) | 4 | 1.x | F6.1 |
+| Dynamic EQ, band compression/expansion, threshold/attack/release/ratio/knee/range, RMS/peak detectors, gain-reduction view | 4·6 (DynamicsCore F3.2) | 1.x | F6.1 |
+| External sidechain | 4·6 (F4.4) | 2.0+ | F6.1 |
+| Comb, all-pass, resonator banks, formant, harmonic, multimode, morphing and variable-slope filters, configurable responses | 4 | 1.x | F6.1 |
+| Frequency-dependent modulation (filter modulation, not delay effects) | 4·6 (F4.1) | 2.0+ | F6.1 |
+| FFT analyser, waterfall, peak hold, average, spectral comparison | 4·6 | 1.0 (analyser), 1.x (rest) | F6.1/F7.2 |
+| Fundamental detection, harmonic analysis, peaks, band energy, centroid, rolloff, flatness, flux, balance, resonance identification, problem-frequency detection | 4 | 1.x | F6.1/F7.3 |
+| Stereo balance, width, mono compatibility, phase correction, correlation view, stereo image | 4 | 1.x | F6.1/F7.2 |
+| De-esser, resonance suppression, dynamic resonance control, multiband dynamics | 4·6 | 1.x | F6.1 |
+| Spectral dynamics, frequency-dependent transient control | 4·6 | 2.0+ | F6.1 |
+| Harmonic enhancement, exciter, subtle tonal saturation (not distortion), bass/treble, harshness and muddiness control, dominant frequency detection | 4 | 1.x | F6.1 |
+| Gain-reduction meters | 4·6 | 1.x | F6.1 |
+
+### 9.4 WAGNER
+| Feature | St | Rel | Ph |
+|---|---|---|---|
+| FDN reverb (8 lines, Householder), diffusion, decay (RT60), pre-delay, damping, modulation, width, size, wet/dry | 1 | done | — |
+| Density | 2 (diffusers) | 1.0 | F6.2 |
+| High-frequency decay | 2 (one damping control) | 1.0 | F6.2 |
+| Low-frequency decay; shape; ER/LR balance; early and late reflections | 4 | 1.0 | F6.2 |
+| Room, hall, plate, chamber, cathedral, ambiences (types) | 4 | 1.0 | F6.2 |
+| Spring | 4 | 1.x | F6.2 |
+| Freeze, infinite sustain, reverse reverb, ducking | 4 | 1.0 | F6.2 |
+| Convolution offline: IR import (WAV, mono/stereo), trim, normalise, reverse, preview | 4·6 (F2.3) | 1.0 | F6.2 |
+| Live convolution with partitioning; latency control | 4·6 (F4.2, F4.5) | 1.x | F6.2 |
+| IR libraries (rooms, studios, churches, cathedrals, halls, outdoor, captured equipment) | 4 | 1.x (small own set), 2.0+ (larger) | F6.2 |
+| Crossfade between IRs | 4 | 2.0+ | F6.2 |
+| Hybrid IR + FDN tail; configurable memory limits | 4·6 | 1.x | F6.2 |
+
+### 9.5 HEISENBERG
+| Feature | St | Rel | Ph |
+|---|---|---|---|
+| Delay with feedback, feedback filtering (LP/HP), ping-pong, digital delay, pitch shift in the feedback, pitch-shifted echoes | 1 | done | — |
+| Slapback, cross-feedback | 2 (possible by settings / ping-pong only) | 1.0 (presets) | F6.3 |
+| Stability control | 2 (feedback ≤ 0.95) | 1.0 (loop limiter) | F6.3 |
+| Feedback pitch shifting quality | 3 (two-tap shifter) | 1.x (StretchCore shifter) | F6.3 |
+| Stereo delay with independent feedback per channel; multitap; modulated delay; feedback saturation in the loop; freeze/hold of the buffer | 4 | 1.0 | F6.3 |
+| Tempo sync with dotted and triplet divisions | 4·6 (F2.6) | 1.0 | F6.3 |
+| Oversampling and anti-aliasing of the distortion | 4·6 (F2.3) | 1.0 | F6.3 |
+| Reverse delay, tape-style, BBD-style, rhythmic delay and patterns, diffused delay, multi-stage feedback, feedback matrix, randomised, glitch, stutter, buffer looping, time modulation | 4 | 1.x | F6.3 |
+| Continuous delay-time variation from automation | 4·6 (F4.1) | 2.0+ | F6.3 |
+
+### 9.6 MOUTON
+| Feature | St | Rel | Ph |
+|---|---|---|---|
+| Extreme time stretching (Paulstretch) | 1 | done | — |
+| FFT size configurable | 2 (window length sets it) | 1.0 | F6.4 |
+| Window functions | 3 (Hann only) | 1.0 | F6.4 |
+| Overlap configurable | 4 | 1.0 | F6.4 |
+| High-quality stretching, phase vocoder, phase locking, transient detection and preservation, spectral pitch shifting | 4·6 (StretchCore F3.3) | 1.0 | F6.4 |
+| Spectral freeze, smear, blur | 4 | 1.0 | F6.4 |
+| Formant preservation and shifting; spectral envelope manipulation | 4 | 1.x | F6.4 |
+| Spectral diffusion, stretching, compression, expansion, gating, filtering, interpolation; frequency-bin manipulation; reorganisation of spectral regions | 4 | 1.x | F6.4 |
+| Spectral morphing, cross-synthesis, resynthesis, partial tracking, harmonic/percussive separation | 4 | 2.0+ | F6.4 |
+
+### 9.7 SAFO
+| Feature | St | Rel | Ph |
+|---|---|---|---|
+| Grain size, density/rate, position, position jitter (spray), pitch per grain, pitch randomisation, pan randomisation, envelope, reverse grains, freeze, buffer scanning (speed), scatter (timing deviation), distribution (cloud/prob/field), stereo spread, clouds, textures | 1 | done | — |
+| Overlap (implicit from size × density); probability (bursts/hold) | 2 | 1.0 (explicit controls) | F6.5 |
+| Duration randomisation | 4 | 1.0 | F6.5 |
+| Grain quantisation (position), grain probability per grain | 4 | 1.0 | F6.5 |
+| Multiple playback heads; grain synchronisation to tempo | 4·6 (F2.6) | 1.x | F6.5 |
+| Sources: audio file/track, microphone, live buffer, loops | 1 | done | — |
+| Growing buffer during recording | 2 (one-minute ring; disk feeder in F0.5) | 1.0 | F0.5 |
+| Selected regions as source | 2 (loop start/end fractions) | 1.0 (region/marker link) | F6.5 |
+| Multiple sources (2 layers), source alternation | 4 | 1.0 (2 layers), 1.x (alternation) | F6.5 |
+| Granular cross-synthesis | 4 | 1.x | F6.5 |
+| Per-grain pitch, pan | 1 | done | — |
+| Per-grain amplitude and envelope | 2 | 1.0 | F6.5 |
+| Per-grain filter | 4 | 1.0 | F6.5 |
+| Per-grain saturation, spatialisation | 4 | 1.x | F6.5 |
+| Modulation (LFO/envelope) of grain parameters | 4·6 (F2.2) | 1.0 | F6.5 |
+| Presets; live performance mode | 4·6 / 2 (live exists) | 1.0 | F6.5 |
+| Multivoice granular; granular sequencing; grain capture; granular time-stretch mode; randomised generative patterns | 4 / 2 (seeded randomness exists) | 1.x | F6.5 |
+| Granular resynthesis; grain feedback | 4 | 2.0+ | F6.5 |
+
+### 9.8 GUGLIELMO
+| Feature | St | Rel | Ph |
+|---|---|---|---|
+| Autonomous oscillators, micro-oscillator banks, detuned clouds, harmonic drones, resonator banks, controlled instability (chaos), procedural drones, evolving textures, Lorenz, seeded and reproducible generation, export | 1 | done | — |
+| White/pink/brown/blue/violet noise, noise shaping, coloured noise | 2 (one continuous colour control) | 1.0 | F6.6 |
+| Modal synthesis, metallic and bell-like generators, excitation models | 2 (resonant bank with stiffness, noise excitation) | 1.0 | F6.6 |
+| String-like resonators (Karplus–Strong) | 4 | 1.0 | F6.6 |
+| Rössler, logistic map, Hénon map, random walks, Brownian modulation | 4 / 2 | 1.0 | F6.6 |
+| Additive partial generators, inharmonic spectra, dissonant drones, random frequency banks | 2 | 1.x | F6.6 |
+| Membrane-like resonators, interconnected chaotic generators, feedback networks beyond cross-feedback, stochastic systems | 4 / 2 | 1.x | F6.6 |
+| Autonomous soundscapes, randomised harmonic structures, dynamic resonances, generative sequences, evolution over time | 2 / 4 | 1.x | F6.6 |
+| Slow morphing between states | 4·6 (F4.1) | 1.x | F6.6 |
+| Richer physical modelling (waveguide networks) | 4 | 2.0+ | F6.6 |
+
+### 9.9 VELAZQUEZ
+| Feature | St | Rel | Ph |
+|---|---|---|---|
+| Colour (hue), luminance, saturation, contrast/edges (Sobel), brightness → amplitude, seed determinism, audio export, four synthesis modes | 1 | done | — |
+| Block analysis; texture → granularity; colours → timbres; edges → events; detail density | 2 | 1.0 (configurable) | F6.7 |
+| EXIF orientation (and relevant EXIF data) | 3 (ignored) | 1.0 | F6.7 |
+| High-resolution sonification | 3 (fixed grids) | 1.0 (resolution control), 1.x (tiling) | F6.7 |
+| Histograms, region analysis, feature maps, configurable image→sound mapping, visualisation of extracted parameters | 4 | 1.0 | F6.7 |
+| Texture, geometry, spatial frequencies, orientation, pixel distribution; geometry → rhythm; image comparison | 4 | 1.x | F6.7 |
+| Parameter animation; image sequences; multiple synthesis engines (CINDY voices) | 4·6 | 2.0+ | F6.7 |
+
+### 9.10 SLICER
+| Feature | St | Rel | Ph |
+|---|---|---|---|
+| Configurable divisions, randomised order, rearrangement (orig/shuffle/backward), crossfade, microfades | 1 | done | — |
+| Silence detection; slice deletion; reverse per slice; grid slicing (equal divisions) | 2 | 1.0 | F6.8 |
+| Manual slicing, transient/onset detection, bar and beat slicing, individual gain, muting, duplication, export of individual slices | 4·6 (F2.3, F2.6) | 1.0 | F6.8 |
+| Beat and BPM detection, quantisation, slice envelopes, individual pitch and pan, probability per slice, pattern sequencing and generation, repetition, loop creation, pattern presets | 4·6 | 1.x | F6.8 |
+
+### 9.11 MERGE
+| Feature | St | Rel | Ph |
+|---|---|---|---|
+| Slice distribution, alternation, sequencing patterns, randomisation, reorganisation, crossfade, proportion, sample-rate and channel adaptation, reverse, seed, preview, export, originals preserved | 1 | done | — |
+| Multiple files/tracks as sources | 2 (two tracks) | 1.0 (N tracks) | F6.9 |
+| Three or more sources; probability, gain and pan per source; transition envelopes; duration sync | 4 / 2 | 1.0 | F6.9 |
+| Pattern generation; procedural composition | 2 (four patterns) | 1.x (pattern language) | F6.9 |
+| BPM sync, transient alignment, start/end alignment | 4·6 (F2.6, F3.3) | 1.x | F6.9 |
+
+### 9.12 Infrastructure (section 14 of the expansion plan and the previous plan)
+| Feature | St | Rel | Ph |
+|---|---|---|---|
+| Persistent sessions, autosave, recovery after a crash or kill | 1 (validation pending) | 1.0 | F0 |
+| Project library (several sessions), file management | 2 (one session) | 1.0 | F2.5 |
+| Global undo/redo, per-operation history, non-destructive editing | 4·6 | 1.0 | F2.4 |
+| Parameter automation per track and per module | 4·6 | 1.0 | F4.1 |
+| Routing, buses, sends, parallel processing | 4·6 | 1.0 | F4.3 |
+| Sidechain | 4·6 | 1.x | F4.4 |
+| Presets and a preset library | 4·6 | 1.0 (per module), 1.x (library) | F2.2 |
+| Robust import/export | 3 | 1.0 | F8 |
+| Offline rendering, cancellation, progress | 1 | done (generalised in F2.7) | — |
+| Real-time processing | 2 (Safo and monitor only) | 1.0 | F4.2 |
+| CPU and memory meters | 2 (live load meter; benchmark) | 1.0 | F4.5 |
+| Latency control; underrun/overrun control | 2 (low-latency output mode; no counter shown) | 1.0 | F4.5 |
+| Different sample rates | 2 (tracks at any rate, linear resampling; session 44.1 kHz) | 1.0 | F2.3, F2.6 |
+| Mono and stereo | 1 | done | — |
+| Multichannel | 4 | 2.0+ | — |
+| Processing precision | 1 (float32 results and mixer) | done | — |
+| Audio quality tests | 2 (per-engine tests) | 1.0 (null tests, conformance cases) | every phase |
+
+---
+
+## 10. Dependency matrix
+
+Read a row as "this needs everything in the right column first". Features that share a prerequisite are delivered after it,
+never in parallel with it (to avoid building twice).
+
+| Feature | Needs | Why |
+|---|---|---|
+| Everything of F1–F9 | F0.1 (green build) | no work on a red build |
+| MOSE → CHARON rename | session format v2 migration | `"mose"` is stored in sessions |
+| Workspaces (CINDY, TWILIGHT) | F1.3 | they are full-screen views |
+| Curves, spectra, scopes in panels | F1.4 | shared drawing components |
+| Any new module or controller | F2.1 module registry | the ViewModel cannot take more |
+| Automation, presets, modulation, MIDI learn, CINDY ports, undo of parameter changes | F2.2 parameter model | stable ids, ranges, units |
+| Fades, volume envelopes, sliding stretch, automation | F2.2 curve model | one curve model for all |
+| Live inserts, buses, CINDY, live convolution, real-time analysis | F2.3 Processor contract | one way to stream DSP |
+| TWILIGHT speed/pitch, MOUTON PV, MERGE BPM sync, HEISENBERG better shifter | StretchCore (F3.3) on SpectralCore + Resampler (F2.3) | one stretch implementation |
+| Spectrogram, CHARON analyser, restoration, convolution, onsets | SpectralCore (F2.3) | float real FFT, STFT |
+| Sample-rate conversion, varispeed, oversampling | Resampler (F2.3) | sinc quality |
+| TWILIGHT, non-destructive editing, SLICER manual slices, MERGE regions | F2.4 regions + history | regions over immutable sources |
+| Undo everywhere | F2.4 command history | — |
+| BPM sync (HEISENBERG, SAFO, SLICER, MERGE), grid editing, CINDY clocks | F2.6 tempo/meter | — |
+| CINDY sequencing, MIDI, note clips | F2.6 events | sample-accurate notes |
+| Several background renders, previews | F2.7 job queue | — |
+| Dynamics in TWILIGHT, CHARON dynamic EQ/multiband/de-esser, mastering limiter | DynamicsCore (F3.2) | one dynamics implementation |
+| Auto ducking, external sidechain for dynamic EQ | F4.4 sidechain | key inputs in routing |
+| CHARON live, WAGNER live, HEISENBERG live | F4.2 inserts | — |
+| Convolution live, linear-phase EQ, lookahead limiter in parallel paths | F4.5 latency compensation | — |
+| CINDY instrument tracks | F4.2 (track sources in the graph), F2.6, F2.2 | — |
+| CINDY oscillators/noise; GUGLIELMO noise colours; VELAZQUEZ voices | Oscillators/Noise in the shared core (F5.2, or F6.6 if it comes first) | one oscillator library |
+| Convolution reverb | SpectralCore, IR loading with memory limits, (live) F4.2/F4.5 | — |
+| Real-time analysis views | stable audio infrastructure (F4.5 taps), F1.4 | — |
+| Mastering chain | CHARON EQ (F6.1), multiband (F6.1.2), DynamicsCore, loudness (F2.3/F7.1) | — |
+| FLAC/Opus export with metadata | F8 writer work; Resampler for rate conversion | — |
+| SAFO growing buffer beyond one minute | F0.5 disk feeder | — |
+| SAFO modulation, presets | F2.2 | — |
+| GUGLIELMO slow morphing, HEISENBERG time variation | F4.1 automation | — |
+| VELAZQUEZ multiple engines (CINDY voices) | F5 | — |
+| NDK/C++ for any hot path | F0.3 + F9.1 measurements | only with numbers |
+
+---
+
+## 11. Module matrix
+
+| Module | Responsibility | Today | Main expansions | Shared parts | Overlaps to avoid | Depends on | Complexity | CPU (live) | Main risks | Key tests |
+|---|---|---|---|---|---|---|---|---|---|---|
+| MOUTON | spectral transformation | Paulstretch | PV with phase locking/transients, freeze/smear, formants, morph/cross-synthesis | SpectralCore, StretchCore | practical stretch (TWILIGHT) | F2.3, F3.3 | L | offline (▪▪ if a live freeze is added) | phasiness, transient smearing | null at stretch 1, onset timing, formant envelope error |
+| SAFO | granular | rich granular, live | modulation, per-grain filter, 2 sources, presets, heads, capture | SafoSynth, Filters, params | modular synthesis (CINDY) | F0.5, F2.2, F2.6 | L | ▪▪ per voice | CPU with many grains; clicks on modulation | growing-buffer bounds, modulation smoothness, presets |
+| CHARON | tonal/spectral shaping | 6 fixed bands | parametric/dynamic EQ, analyser, M/S, de-esser, multiband, filters | Filters, DynamicsCore, SpectralCore, views | distortion (HEISENBERG), mixer | F1.4, F2.2, F2.3, F4.2 | XL | ▪ (EQ), ▪▪ (dynamic/multiband), ▪▪▪ (linear phase) | modulation-safe filters, latency | response vs analytic, live == offline, GR timing |
+| WAGNER | acoustic space | FDN | room types, ER, convolution (offline then live), hybrid | FDN, Convolver, SpectralCore | delays (HEISENBERG) | F2.3, F4.2, F4.5 | XL | ▪▪ (FDN), ▪▪▪ (live convolution) | memory of IRs, latency | RT60 per band, convolution vs direct, IR limits |
+| HEISENBERG | repetition and feedback | delay + distortion | sync, multitap, stereo feedback, oversampling, tape/BBD, glitch, loops | DelayLine, Shaper, Resampler, StretchCore | reverb (WAGNER), EQ (CHARON) | F2.3, F2.6 | L | ▪ to ▪▪ (oversampling ×2–4 on the shaper) | runaway feedback, aliasing | alias levels, sync accuracy, stability |
+| GUGLIELMO | autonomous generation | bank, wall, Lorenz | noise colours, more attractors, strings, modal, generative structures | Noise, Oscillators, Filters | instruments (CINDY) | F2.2, F2.3 | L | offline (▪▪ if live later) | instability, CPU of large banks | noise slopes, attractor bounds, reproducibility |
+| VELAZQUEZ | image to sound | 4 modes | EXIF, feature maps, configurable mapping, more features, sequences | Oscillators, SafoSynth, views | general synths | F1.4, F2.2 | L | offline | memory of large images | determinism, orientation, mapping round-trip |
+| SLICER | rhythmic slicing | equal slices, orders | onsets, grid, per-slice edits, patterns, export slices | Onsets, Arrangement, regions | region editing (TWILIGHT), multi-source (MERGE) | F2.3, F2.4, F2.6 | M | offline | detection errors | onset accuracy, slice exactness |
+| MERGE | multi-source composition | 2 sources | N sources, per-source controls, transitions, BPM/transient alignment | Arrangement, Onsets, StretchCore | mixer (never a sum) | F2.3, F2.6, F3.3 | M | offline | complexity of the UI | ratios, never-a-sum, alignment |
+| CINDY | modular synthesis | — | section 6 | Oscillators, Noise, Filters, DynamicsCore, events, params | granular (SAFO), generative (GUGLIELMO) | F1.3–F1.5, F2.2–F2.7, F4.2 | XL | ▪▪ to ▪▪▪ (voices × modules) | CPU in Kotlin, touch precision, scope | type/cycle rules, offline == live, alias, timing |
+| TWILIGHT | editing and restoration | — | section 7 | StretchCore, DynamicsCore, SpectralCore, Analysis, regions | MOUTON (creative spectral), CHARON (tone) | F1.3, F1.4, F2.2–F2.7 | XL | offline (previews ▪) | restoration expectations, long files | exact edits, undo, objective restoration measures |
+
+### 11.1 Engineering sheet of the main algorithms (section 17 of the expansion plan)
+Own Kotlin implementations unless stated; no external libraries are planned before F8.7. Costs to be replaced by A55 numbers.
+
+| Algorithm | Used by | Licence / dependency | CPU | Memory | Latency | Limits | Quality tests |
+|---|---|---|---|---|---|---|---|
+| Windowed-sinc polyphase resampler (Kaiser) | mixer, TWILIGHT, F8, oversampling | own | ▪ (32–64 taps) | taps × phases | ~taps/2 frames | — | passband ripple < 0.1 dB, alias < −90 dB (high quality) |
+| Real FFT float + STFT/ISTFT | spectral tools, analysis, convolution | own (existing `Fft` replaced) | ▪ per frame | frames in flight | window length (offline: none) | power-of-two sizes | ISTFT∘STFT identity < 1e-6 |
+| Phase vocoder, identity phase locking, transient reset; WSOLA | StretchCore | own | ▪▪ | window × overlap | offline (live 1.x: one window) | phasiness at large ratios | 1-cent pitch, onset timing, duration exact |
+| TPT state-variable filter, biquads, ladder | CHARON, CINDY, HEISENBERG | own | · per filter | — | 0 | ladder self-oscillation level | response vs analytic, stability under modulation |
+| Dynamics: peak/RMS detectors, gain computer with knee, lookahead limiter | TWILIGHT, CHARON, mastering | own | ▪ | lookahead buffer | lookahead (≤ 5 ms) | — | ceiling held, timing constants |
+| Noise reduction (spectral subtraction + MMSE-STSA-style gain with profile) | TWILIGHT | own | offline ▪▪ | STFT frames | offline | musical noise at strong settings | SNR improvement, residual noise |
+| De-click (AR residual detection, LSAR interpolation), de-clip (AR/cubic), de-hum (tracked notch comb) | TWILIGHT | own | offline ▪▪ | AR order × block | offline | long gaps not restorable | clicks found/repaired, reconstruction error |
+| Uniform and non-uniform partitioned convolution | WAGNER | own | ▪▪▪ live with long IRs | IR spectra ≈ 2× IR length (complex float) | first partition (e.g. 128–256 frames) | IR length limit configurable | equals direct convolution < 1e-5 |
+| FDN with ER tapped delay | WAGNER | own (exists) | ▪▪ | delay lines | pre-delay | — | RT60 per band |
+| PolyBLEP/BLAMP oscillators, mip-mapped wavetables, FM operators | CINDY, VELAZQUEZ, GUGLIELMO | own | · to ▪ per voice | tables (≈ 2 KB × mips) | 0 | aliasing at very high notes | alias level per octave |
+| Onsets (spectral flux, adaptive threshold), BPM (autocorrelation of onset envelope), YIN f0 | SLICER, TWILIGHT, MERGE, CHARON | own | offline ▪ | — | — | ambiguous tempi (×2, ÷2) | accuracy on click tracks and synthetic tones |
+| BS.1770 loudness, true peak (4x) | meters, normalise, mastering | own | ▪ | gating blocks | 400 ms windows | — | EBU Tech 3341/3342 cases |
+| FLAC stream writer around MediaCodec | F8 | platform | ▪ (offline) | — | — | — | bit-exact decode |
+| Opus via MediaCodec + MediaMuxer (Ogg) | F8 | platform, API 29+ | ▪ | — | — | hidden on API 26–28 | decodes elsewhere |
+| libvorbis / LAME | F8.7 | BSD / LGPL, NDK (size per ABI) | ▪ | — | — | licence duties (LGPL) | — |
+| Oboe/AAudio output | F9.1 (only if needed) | Apache-2.0, NDK | — | — | lower than AudioTrack | adds C++ | latency measured on the A55 |
+
+---
+
+## 12. Release scope
+
+### 12.1 Kadavra 1.0 — the first solid public version
+Principle: everything a user needs to **record, edit safely, synthesise, process, mix and export** professionally, with every
+module coherent and the two new modules usable at their core; nothing experimental, nothing that needs infrastructure the
+1.0 will not have.
+
+| Area | In 1.0 | Why before 1.0 |
+|---|---|---|
+| Foundations | F0 (validation, waveform cache, growing buffer), F1 (rename, workspaces, components), F2 (all), F2.5 project library | without them nothing else is safe or undoable |
+| TWILIGHT | edit core, amplitude and dynamics, speed/pitch/duration, restoration basics (noise reduction, de-hum, de-click/pop, de-clip, silence tools), spectrogram view, channel tools, transient detection | editing safely is the base of a workstation; restoration of voice/field recordings is a primary use on a phone |
+| Mixer | automation, inserts, buses and sends, latency compensation, CPU meters | "integration between modules" in real time |
+| CINDY | core library, polyphony, patcher, sequencing v1, MIDI, presets in session, examples | the new identity of the synthesis side; core already justifies it |
+| CHARON | parametric EQ with curve, analyser, M/S, presets, live | the most-used tool of any mix |
+| WAGNER | room types + ER, freeze, reverse, offline convolution | space is essential; live convolution is expensive (1.x) |
+| HEISENBERG | oversampling, sync, multitap, stereo feedback, modulation, freeze, stability | fixes aliasing (quality) and adds tempo |
+| MOUTON | PV mode with phase locking/transients, FFT/window/overlap, freeze/smear | shares StretchCore with TWILIGHT: low extra cost |
+| SAFO | presets, growing buffer, per-grain filter, modulation, 2 layers, performance mode | completes decision B and makes it playable |
+| GUGLIELMO | noise colours, new attractors, strings, modal | cheap, high creative value |
+| VELAZQUEZ | EXIF, feature maps, configurable mapping, resolution | quality fixes and understanding of the mapping |
+| SLICER | onsets, grid, per-slice gain/reverse/mute/delete/duplicate, export slices | makes slicing musical |
+| MERGE | N sources, per-source controls, transitions, duration sync | removes the two-source limit |
+| Analysis | LUFS, true peak, RMS, correlation, spectrum (F7.1, F7.2) | needed for normalisation, mastering and export QC |
+| Formats | FLAC, Opus (API 29+), SRC, metadata, mastering chain, export QC (F8.1–F8.6) | public release needs compressed delivery formats |
+| Release | F9 (profiling, stress, compatibility, accessibility, manual, signed release) | a public version must be stable |
+
+### 12.2 Kadavra 1.x (minor releases after 1.0)
+Everything marked **1.x** in section 9: CINDY library v2 and sequencing v2, TWILIGHT sliding changes, spectral editing,
+de-crackle, multiband, auto ducking (sidechain); CHARON dynamic EQ, multiband, de-esser, graphic/Baxandall/resonant EQ, analysis
+features, enhancer; WAGNER live convolution, hybrid, spring, small IR set; HEISENBERG tape/BBD, reverse, glitch, matrix;
+MOUTON formants and spectral operations; SAFO heads, sync, capture, cross-synthesis; GUGLIELMO additive, membranes, generative
+structures; VELAZQUEZ extra features and comparison; SLICER patterns and per-slice pitch/pan/envelopes; MERGE pattern language,
+BPM and transient alignment; preset library; F7.3 measurement tools. **Why after 1.0**: each builds on 1.0 infrastructure and adds
+depth without changing it; several are CPU-heavy (live convolution, multiband) and need the 1.0 performance data first.
+
+### 12.3 Kadavra 2.0 and later
+Linear-phase EQ, spectral dynamics, external sidechain for EQ; IR libraries and IR morphing; continuous delay-time automation;
+MOUTON morphing, cross-synthesis, resynthesis, partial tracking, HPSS; SAFO resynthesis and grain feedback; waveguide physical
+models; VELAZQUEZ animation, image sequences and CINDY voices; CINDY subpatches, external inputs, sample zones, analogue-inspired
+filters; de-rustle (if a light method becomes viable); system audio clipboard; multichannel; tempo maps; Ogg Vorbis and MP3
+(licence review). **Why later**: experimental, expensive in CPU or memory, or dependent on infrastructure the 1.x line will
+provide (tempo maps, multichannel, latency-heavy modes). None is removed from the plan.
+
+---
+
+## 13. Effort and complexity
+
+Estimated in deliveries (see the legend). Each delivery includes its tests and documentation and ends with an Actions build and
+an A55 check — that cycle, not the writing of code, sets the pace.
+
+| Phase | Deliveries to 1.0 | Complexity | After 1.0 (1.x / 2.0+) |
+|---|---|---|---|
+| F0 | 3–5 | M | — |
+| F1 | 4–5 | L | — |
+| F2 | 8–11 | XL | tempo maps (2.0) |
+| F3 TWILIGHT | 7–9 | XL | 3–4 |
+| F4 | 5–7 | XL | 1–2 |
+| F5 CINDY | 8–11 | XL | 5–7 |
+| F6 (nine engines, 1.0 parts) | 11–15 | L each | 15–22 |
+| F7 | 2–3 | L | 1–2 |
+| F8 | 4–6 | L | 1–2 |
+| F9 | 3–5 | L | continuous |
+| **Total to 1.0** | **≈ 55–77 deliveries** | | **≈ 26–39 more** (2.0 items not all estimated) |
+
+This is long. The way to keep a stable version along the road: every step ends in a usable 0.x release (section 15), and
+CINDY or TWILIGHT can be held back from 1.0 only if you decide so (they are planned in it).
+
+---
+
+## 14. Risks and priorities
+
+| # | Risk | Impact | Mitigation | Priority |
+|---|---|---|---|---|
+| R1 | Kotlin/ART real-time performance (GC pauses, JIT) with many voices and inserts | underruns | allocation-free contract and tests; measure on the A55 (F0.3, F9.1); CPU gating; NDK only with numbers | high |
+| R2 | ViewModel split breaks transport/recording | regressions | split with behaviour unchanged first (F2.1), all tests kept, device check before continuing | high |
+| R3 | Session migrations (v1→v2→v3) | lost projects | migration tests with real files of each version; set-aside of unopenable sessions (exists) | high |
+| R4 | No Android build or device here | late discovery of build/device bugs | small deliveries; Actions on every delivery; A55 checklist per phase | high |
+| R5 | Output latency of AudioTrack for live playing (CINDY keyboard) | poor playability | measure; low-latency mode exists; Oboe/AAudio evaluation in F9.1 | medium |
+| R6 | Touch precision for patching and sample editing | frustration | two-tap connections, connection list, numeric entry everywhere, magnifier at sample zoom | medium |
+| R7 | Restoration quality expectations | disappointment | objective tests, stated limits, A/B, presets per use case | medium |
+| R8 | Disk growth (float tracks, history, results) | full storage | history limits, orphan cleanup (exists), usage shown, project trimming | medium |
+| R9 | Memory of IRs, large images, long STFTs | crashes on smaller phones | configurable limits, streaming/tiling, refusal with a clear message (as the planners do today) | medium |
+| R10 | Scope creep and module overlap | unfinished modules | boundaries of section 4.2; 1.0 scope fixed; new ideas go to 1.x/2.0 lists | medium |
+| R11 | Codec licences (MP3/LGPL, NDK size) | legal or size problems | platform codecs first; LGPL only after review | low |
+| R12 | Thermal throttling and battery in long sessions | dropouts after minutes | stress tests (F9.2), quality modes, CPU meters | medium |
+| R13 | 44.1 vs 48 kHz devices | system resampling, latency | session-rate choice (F2.6) | low |
+| R14 | MIDI device variety | notes lost | standard `android.media.midi` parsing tests, device list in docs | low |
+
+Priorities, in order: stability of what exists (F0) → infrastructure (F1.2, F2) → safe editing (F3) → real-time integration (F4)
+→ synthesis (F5) → depth of the engines (F6) → measurement, formats, release (F7–F9).
+
+---
+
+## 15. Recommended execution sequence
+
+| Step | Work | Version (proposal) | You can test on the A55 |
+|---|---|---|---|
+| 1 | F0.1–F0.3 (green build, checklist, benchmark) | 0.18.x | everything of 0.17–0.18 |
+| 2 | F0.4–F0.5 (waveform cache, growing buffer) | 0.19.0 | faster opening, Safo on long recordings |
+| 3 | F1.1–F1.2 (device fixes, CHARON rename + migration) | 0.20.0 | CHARON name, old sessions open |
+| 4 | F2.1 (ViewModel split, module registry) — no visible change | 0.21.0 | regression check only |
+| 5 | F2.2 (parameter model, presets per module) | 0.22.0 | presets |
+| 6 | F2.3 (contracts, shared core, sinc resampler) | 0.23.0 | better resampling |
+| 7 | F2.4 (regions, history, format v3) | 0.24.0 | undo/redo of session edits |
+| 8 | F1.3–F1.5 (workspaces, components, CINDY/TWILIGHT specs for your approval) | 0.25.0 | workspaces, curve view in CHARON |
+| 9 | F2.5–F2.7 (project library, tempo/events/48 kHz, job queue) | 0.26.0 | several projects, BPM |
+| 10 | F3.1–F3.3 (TWILIGHT edit, amplitude/dynamics, speed/pitch) | 0.27–0.29 | TWILIGHT core |
+| 11 | F3.4–F3.6 (restoration, spectrogram, channels) | 0.30–0.32 | restoration |
+| 12 | F4.1–F4.6 (automation, inserts, buses, sidechain, latency, flows) | 0.33–0.37 | live mixing with effects |
+| 13 | F6.1.1 CHARON (can start after step 8 for the offline part) | 0.38 | new CHARON |
+| 14 | F5.1–F5.6 CINDY | 0.39–0.46 | CINDY |
+| 15 | F6.2–F6.9 1.0 parts (in this order: HEISENBERG, WAGNER, MOUTON, SAFO, SLICER, MERGE, GUGLIELMO, VELAZQUEZ) | 0.47–0.58 | each engine |
+| 16 | F7.1–F7.2, F8.1–F8.6 | 0.59–0.65 | meters, FLAC/Opus, mastering |
+| 17 | F9 | 0.66–0.7x → **1.0.0** | release candidate |
+
+Engines whose 1.0 part needs no live processing (SLICER detection, VELAZQUEZ EXIF, GUGLIELMO noise colours) may be pulled
+forward into gaps between infrastructure steps if a delivery is waiting for a device check.
+
+---
+
+## 16. Rules kept in every phase
+- No disk I/O, locks or allocation on the audio thread; bounded buffers; reliable cancellation.
+- Offline and real time from the same code; null tests where they apply.
+- Originals never written; every destructive operation previewable, comparable and undoable.
+- New modules and features come with their tests; no test removed, no tolerance loosened to pass.
+- Sessions of earlier versions always open (migration tests per format version).
+- No dependency without checking licence, size, maintenance and Android support; platform APIs first.
+- No feature announced before it exists; the three states of section 2 are kept for every phase.
+- Visual identity kept (typography, optical materials, logo); no imitation of other software.
+- No commits, pushes, releases or version changes without your authorisation.
+- Kadavra stays free, without ads, without locked tools.
