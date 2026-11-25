@@ -19,6 +19,9 @@ fun asciiBar(fraction: Float, width: Int = 20): String {
 }
 
 /** Peak/level in dBFS text; non-positive linear values print "-inf". */
+/** Integrated loudness for result lines: "-14.3 LUFS", or "" when there is nothing measurable. */
+fun lufsText(lufs: Double): String = if (!lufs.isFinite()) "" else "%.1f LUFS".format(lufs)
+
 fun dbfsText(linear: Float): String =
     if (!(linear > 0f)) "-inf" else "%.1f".format(20.0 * Math.log10(linear.toDouble()))
 

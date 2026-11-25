@@ -42,6 +42,12 @@ import com.kadrava.audio.dsp.SliceParams
 import com.kadrava.audio.dsp.WagnerParams
 import com.kadrava.audio.util.formatPrecise
 import com.kadrava.audio.param.CharonParamSpecs
+import com.kadrava.audio.param.GuglielmoParamSpecs
+import com.kadrava.audio.param.MergeParamSpecs
+import com.kadrava.audio.param.SafoParamSpecs
+import com.kadrava.audio.param.SlicerParamSpecs
+import com.kadrava.audio.param.SlicesParamSpecs
+import com.kadrava.audio.param.VelazquezParamSpecs
 import com.kadrava.audio.param.HeisenbergParamSpecs
 import com.kadrava.audio.param.MoutonParamSpecs
 import com.kadrava.audio.param.ParamBinding
@@ -68,22 +74,18 @@ import kotlin.math.sign
 
 private fun logFrac(v: Double, lo: Double, hi: Double) = (ln(v / lo) / ln(hi / lo)).toFloat().coerceIn(0f, 1f)
 private fun logVal(f: Float, lo: Double, hi: Double) = lo * exp(f * ln(hi / lo))
-private fun linFrac(v: Double, lo: Double, hi: Double) = ((v - lo) / (hi - lo)).toFloat().coerceIn(0f, 1f)
-private fun linVal(f: Float, lo: Double, hi: Double) = lo + f * (hi - lo)
-private fun r1(v: Double) = round(v * 10) / 10
-private fun r2(v: Double) = round(v * 100) / 100
 
 /** A slider generated from the parameter model (F2.2): range, curve, steps, "off" end and readout all come from [spec]. */
 private fun specSlider(spec: ParamSpec, v: Double, label: String = spec.label, set: (Double) -> Unit): SliderCell =
     SliderCell(label, spec.format(v), spec.toFraction(v).toFloat(),
-        { f -> set(spec.fromFraction(f.toDouble())) }, { t -> set(spec.typed(t)) })
+        { f -> set(spec.fromFraction(f.toDouble())) }, { t -> set(spec.fromTyped(t)) })
 
 /** [specSlider] for one field of a module's parameters, changed through [update]. */
 private fun <P> boundSlider(b: ParamBinding<P>, p: P, update: ((P) -> P) -> Unit): SliderCell =
     specSlider(b.spec, b.get(p)) { v -> update { b.set(it, v) } }
 
 /** A toggle or choice from the parameter model: each press moves to the next value, wrapping round. */
-private fun <P> boundButton(b: ParamBinding<P>, p: P, enabled: Boolean, key: String, update: ((P) -> P) -> Unit): ButtonCell {
+private fun <P> boundButton(b: ParamBinding<P>, p: P, enabled: Boolean, key: String?, update: ((P) -> P) -> Unit): ButtonCell {
     val s = b.spec
     return ButtonCell(s.label, s.format(b.get(p)), enabled, key) {
         update { cur -> val c = b.get(cur); b.set(cur, if (c + 1 > s.max) s.min else c + 1) }
@@ -93,16 +95,11 @@ private fun <P> boundButton(b: ParamBinding<P>, p: P, enabled: Boolean, key: Str
 private fun busy(ui: UiState) = ui.process is ProcessState.Running || ui.export is ExportState.Running
 
 private fun slicesPage(ui: UiState, vm: KadavraViewModel): ModulePage {
-    val maxF = SliceParams.MAX_FACTOR.toDouble()
-    val minF = SliceParams.MIN_FACTOR.toDouble()
     val b = busy(ui)
     return ModulePage("SLICES", listOf(listOf(
         ButtonCell("SLICES", if (ui.slicesEnabled) "on" else "off", !b, "slices") { vm.setSlices(!ui.slicesEnabled) },
-        SliderCell("FACTOR", "${ui.sliceFactor}", logFrac(ui.sliceFactor.toDouble(), minF, maxF),
-            { f -> vm.setSliceFactor(round(logVal(f, minF, maxF)).toInt().coerceIn(SliceParams.MIN_FACTOR, SliceParams.MAX_FACTOR)) },
-            { vm.setSliceFactor(it.roundToInt().coerceIn(SliceParams.MIN_FACTOR, SliceParams.MAX_FACTOR)) }),
-        SliderCell("VARIATION", "%.2f".format(ui.sliceVariation), ui.sliceVariation.toFloat(),
-            { f -> vm.setSliceVariation(r2(f.toDouble())) }, { vm.setSliceVariation(it.coerceIn(0.0, 1.0)) }),
+        specSlider(SlicesParamSpecs.factor.spec, ui.sliceFactor.toDouble()) { vm.setSliceFactor(it.toInt()) },
+        specSlider(SlicesParamSpecs.sizeVariation.spec, ui.sliceVariation) { vm.setSliceVariation(it) },
     )))
 }
 
@@ -176,47 +173,26 @@ fun safoSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
     val durationSec = (wf?.durationMs ?: 0L) / 1000.0
 
     fun slider(label: String, text: String, frac: Float, set: (Float) -> Unit, type: (Double) -> Unit) = SliderCell(label, text, frac, set, type)
-    fun unit(label: String, v: Double, f: (SafoParams, Double) -> SafoParams) =
-        slider(label, "%.2f".format(v), v.toFloat(), { x -> vm.safo { f(it, r2(x.toDouble())) } }, { t -> vm.safo { f(it, t.coerceIn(0.0, 1.0)) } })
-
+    val sf = SafoParamSpecs
+    val up: ((SafoParams) -> SafoParams) -> Unit = { f -> vm.safo(f) }
     val gran1 = listOf<Cell>(
-        slider("GRAINSIZE", "%.0f ms".format(sp.grainMs), logFrac(sp.grainMs, SafoParams.MIN_GRAIN_MS, SafoParams.MAX_GRAIN_MS),
-            { f -> vm.safo { it.copy(grainMs = round(logVal(f, SafoParams.MIN_GRAIN_MS, SafoParams.MAX_GRAIN_MS))) } },
-            { v -> vm.safo { it.copy(grainMs = v.coerceIn(SafoParams.MIN_GRAIN_MS, SafoParams.MAX_GRAIN_MS)) } }),
-        slider("DENSITY", "%.0f Hz".format(sp.densityHz), logFrac(sp.densityHz, SafoParams.MIN_DENSITY, SafoParams.MAX_DENSITY),
-            { f -> vm.safo { it.copy(densityHz = round(logVal(f, SafoParams.MIN_DENSITY, SafoParams.MAX_DENSITY))) } },
-            { v -> vm.safo { it.copy(densityHz = v.coerceIn(SafoParams.MIN_DENSITY, SafoParams.MAX_DENSITY)) } }),
-        unit("DEVIATION", sp.deviation) { p, v -> p.copy(deviation = v) },
-        unit("RND READ", sp.rndRead) { p, v -> p.copy(rndRead = v) },
-        unit("PANNING", sp.panning) { p, v -> p.copy(panning = v) },
-        slider("ENV CYCLES", "${sp.envCycles}", linFrac(sp.envCycles.toDouble(), 1.0, 16.0),
-            { f -> vm.safo { it.copy(envCycles = linVal(f, 1.0, 16.0).roundToInt().coerceIn(1, 32)) } },
-            { v -> vm.safo { it.copy(envCycles = v.roundToInt().coerceIn(1, 32)) } }),
-        unit("ENV PHASE", sp.envPhase) { p, v -> p.copy(envPhase = v) },
-        slider("PITCH", "%+.1f st".format(sp.pitch), linFrac(sp.pitch, -24.0, 24.0),
-            { f -> vm.safo { it.copy(pitch = r1(linVal(f, -24.0, 24.0))) } },
-            { v -> vm.safo { it.copy(pitch = v.coerceIn(-24.0, 24.0)) } }),
-        slider("GLISS", "%+.1f st".format(sp.gliss), linFrac(sp.gliss, -12.0, 12.0),
-            { f -> vm.safo { it.copy(gliss = r1(linVal(f, -12.0, 12.0))) } },
-            { v -> vm.safo { it.copy(gliss = v.coerceIn(-12.0, 12.0)) } }),
+        boundSlider(sf.grainMs, sp, up),
+        boundSlider(sf.densityHz, sp, up),
+        boundSlider(sf.deviation, sp, up),
+        boundSlider(sf.rndRead, sp, up),
+        boundSlider(sf.panning, sp, up),
+        boundSlider(sf.envCycles, sp, up),
+        boundSlider(sf.envPhase, sp, up),
+        boundSlider(sf.pitch, sp, up),
+        boundSlider(sf.gliss, sp, up),
     )
     val gran2 = listOf<Cell>(
-        unit("REVERSE", sp.reverse) { p, v -> p.copy(reverse = v) },
-        slider("GRAINS", "${sp.burstGrains}", linFrac(sp.burstGrains.toDouble(), 1.0, 16.0),
-            { f -> vm.safo { it.copy(burstGrains = linVal(f, 1.0, 16.0).roundToInt().coerceIn(1, 64)) } },
-            { v -> vm.safo { it.copy(burstGrains = v.roundToInt().coerceIn(1, 64)) } }),
-        slider("SILENCE", "${sp.burstSilence}", linFrac(sp.burstSilence.toDouble(), 0.0, 16.0),
-            { f -> vm.safo { it.copy(burstSilence = linVal(f, 0.0, 16.0).roundToInt().coerceIn(0, 64)) } },
-            { v -> vm.safo { it.copy(burstSilence = v.roundToInt().coerceIn(0, 64)) } }),
-        slider("S&H", "${sp.hold}", linFrac(sp.hold.toDouble(), 1.0, 16.0),
-            { f -> vm.safo { it.copy(hold = linVal(f, 1.0, 16.0).roundToInt().coerceIn(1, 16)) } },
-            { v -> vm.safo { it.copy(hold = v.roundToInt().coerceIn(1, 16)) } }),
-        slider("SPREAD", "±%.1f st".format(sp.pitchSpread), linFrac(sp.pitchSpread, 0.0, 12.0),
-            { f -> vm.safo { it.copy(pitchSpread = r1(linVal(f, 0.0, 12.0))) } },
-            { v -> vm.safo { it.copy(pitchSpread = v.coerceIn(0.0, 12.0)) } }),
-        slider("JITTER", "±%.1f st".format(sp.pitchJitter), linFrac(sp.pitchJitter, 0.0, 12.0),
-            { f -> vm.safo { it.copy(pitchJitter = r1(linVal(f, 0.0, 12.0))) } },
-            { v -> vm.safo { it.copy(pitchJitter = v.coerceIn(0.0, 12.0)) } }),
+        boundSlider(sf.reverse, sp, up),
+        boundSlider(sf.burstGrains, sp, up),
+        boundSlider(sf.burstSilence, sp, up),
+        boundSlider(sf.hold, sp, up),
+        boundSlider(sf.pitchSpread, sp, up),
+        boundSlider(sf.pitchJitter, sp, up),
     )
 
     // loop region: precise times (m:ss.mmm), typed seconds, nudge buttons of 0.1 s
@@ -224,9 +200,8 @@ fun safoSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
     fun nudge(seconds: Double) = if (durationSec > 0) seconds / durationSec else 0.001
     fun setStart(v: Double) = vm.safo { it.copy(loopStart = v.coerceIn(0.0, it.loopEnd - SafoParams.MIN_LOOP)) }
     fun setEnd(v: Double) = vm.safo { it.copy(loopEnd = v.coerceIn(it.loopStart + SafoParams.MIN_LOOP, 1.0)) }
-    val maxSp = SafoParams.MAX_SPEED
-    val speedFrac = (0.5 + 0.5 * sign(sp.speed) * (ln(1 + abs(sp.speed) * 10) / ln(1 + maxSp * 10))).toFloat()
-    fun setSpeed(v: Double) = vm.safo { it.copy(speed = v.coerceIn(-maxSp, maxSp)) }
+    val speed = sf.speed.spec
+    fun setSpeed(v: Double) = vm.safo { it.copy(speed = speed.clamp(v)) }
     val wave1 = listOf<Cell>(
         WideSliderCell("START", timeText(sp.loopStart), sp.loopStart.toFloat(),
             { f -> setStart(f.toDouble()) },
@@ -236,45 +211,33 @@ fun safoSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
             { f -> setEnd(f.toDouble()) },
             { t -> if (durationSec > 0) setEnd(t / durationSec) },
             { setEnd(sp.loopEnd - nudge(0.1)) }, { setEnd(sp.loopEnd + nudge(0.1)) }),
-        WideSliderCell("SPEED", "%+.3fx".format(sp.speed), speedFrac,
-            { f ->
-                val s = (f - 0.5f) * 2f
-                setSpeed(r2(sign(s.toDouble()) * (exp(abs(s.toDouble()) * ln(1 + maxSp * 10)) - 1) / 10))
-            },
+        WideSliderCell(speed.label, speed.format(sp.speed), speed.toFraction(sp.speed).toFloat(),
+            { f -> setSpeed(speed.fromFraction(f.toDouble())) },
             { setSpeed(it) }, { setSpeed(round((sp.speed - 0.05) * 1000) / 1000) }, { setSpeed(round((sp.speed + 0.05) * 1000) / 1000) }),
     )
     // the shape parameter only acts in PROBABILITY (focus) and VECTOR_FIELD (turbulence); in cloud mode it does nothing, so no control
     val shapeLabel: String? = when (sp.mode) { SafoMode.STOCHASTIC -> null; SafoMode.PROBABILITY -> "FOCUS"; SafoMode.VECTOR_FIELD -> "TURB" }
     val wave2 = listOfNotNull<Cell>(
-        ButtonCell("LOOP", sp.loopMode.label, !b, "loop") { vm.safo { it.copy(loopMode = it.loopMode.next()) } },
-        ButtonCell("SOURCE", sp.mode.label, !b, "source") { vm.safo { it.copy(mode = it.mode.next()) } },
-        slider("LENGTH", "%.0f s".format(sp.durationSeconds), logFrac(sp.durationSeconds, SafoParams.MIN_DURATION_S, SafoParams.MAX_DURATION_S),
-            { f -> vm.safo { it.copy(durationSeconds = round(logVal(f, SafoParams.MIN_DURATION_S, SafoParams.MAX_DURATION_S))) } },
-            { v -> vm.safo { it.copy(durationSeconds = v.coerceIn(SafoParams.MIN_DURATION_S, SafoParams.MAX_DURATION_S)) } }),
-        shapeLabel?.let { label -> unit(label, sp.shape) { p, v -> p.copy(shape = v) } },
+        boundButton(sf.loopMode, sp, !b, "loop", up),
+        boundButton(sf.mode, sp, !b, "source", up),
+        boundSlider(sf.durationSeconds, sp, up),
+        shapeLabel?.let { label -> specSlider(sf.shape.spec, sp.shape, label) { v -> up { p -> sf.shape.set(p, v) } } },
         NumberCell("SEED", "${sp.seed}", { v -> vm.safo { it.copy(seed = max(0L, v.toLong())) } },
             { vm.safo { it.copy(seed = max(0L, it.seed - 1)) } }, { vm.safo { it.copy(seed = it.seed + 1) } }, !b),
     )
     val env = listOf<Cell>(
-        ButtonCell("ENV", sp.envShape.label, !b, "env") { vm.safo { it.copy(envShape = it.envShape.next()) } },
-        unit("DECAY", sp.decay) { p, v -> p.copy(decay = v) },
-        slider("RAMP", "%+.2f".format(sp.ramp), linFrac(sp.ramp, -1.0, 1.0),
-            { f -> vm.safo { it.copy(ramp = r2(linVal(f, -1.0, 1.0))) } },
-            { v -> vm.safo { it.copy(ramp = v.coerceIn(-1.0, 1.0)) } }),
+        boundButton(sf.envShape, sp, !b, "env", up),
+        boundSlider(sf.decay, sp, up),
+        boundSlider(sf.ramp, sp, up),
     )
     val fx1 = listOf<Cell>(
-        slider("SMOOTH", if (sp.smoothHz >= 19999.0) "off" else "%.0f Hz".format(sp.smoothHz),
-            1f - logFrac(sp.smoothHz, SafoParams.MIN_SMOOTH_HZ, 20000.0),
-            { f -> vm.safo { it.copy(smoothHz = if (f <= 0.01f) 20000.0 else round(logVal(1f - f, SafoParams.MIN_SMOOTH_HZ, 20000.0))) } },
-            { v -> vm.safo { it.copy(smoothHz = v.coerceIn(SafoParams.MIN_SMOOTH_HZ, 20000.0)) } }),
-        ButtonCell("MAGIC", sp.magic.label, !b, "magic") { vm.safo { it.copy(magic = it.magic.next()) } },
-        unit("AMOUNT", sp.magicAmount) { p, v -> p.copy(magicAmount = v) },
+        boundSlider(sf.smoothHz, sp, up),
+        boundButton(sf.magic, sp, !b, "magic", up),
+        boundSlider(sf.magicAmount, sp, up),
     )
     val fx2 = listOf<Cell>(
-        unit("REVERB", sp.reverbAmount) { p, v -> p.copy(reverbAmount = v) },
-        slider("FREEZE AT", if (sp.freezeAt >= 1.0) "off" else "%.0f %%".format(sp.freezeAt * 100), sp.freezeAt.toFloat(),
-            { f -> vm.safo { it.copy(freezeAt = r2(f.toDouble())) } },
-            { v -> vm.safo { it.copy(freezeAt = (v / 100.0).coerceIn(0.0, 1.0)) } }),
+        boundSlider(sf.reverbAmount, sp, up),
+        boundSlider(sf.freezeAt, sp, up),
         ButtonCell("FREEZE", if (ui.liveFrozen) "on" else "off", true, "freeze") { vm.setLiveFreeze(!ui.liveFrozen) },
     )
     // live input window (F0.5): length (a new live voice) and distance behind the newest audio (changes while it plays)
@@ -388,49 +351,23 @@ fun guglielmoSpec(ui: UiState, vm: KadavraViewModel): EngineSpec {
         }
     }
     val b = busy(ui)
-    fun unit(label: String, v: Double, f: (GuglielmoParams, Double) -> GuglielmoParams) =
-        SliderCell(label, "%.2f".format(v), v.toFloat(), { x -> vm.gug { f(it, r2(x.toDouble())) } }, { t -> vm.gug { f(it, t.coerceIn(0.0, 1.0)) } })
+    val g = GuglielmoParamSpecs
+    val up: ((GuglielmoParams) -> GuglielmoParams) -> Unit = { f -> vm.gug(f) }
     val bank = listOf<Cell>(
-        SliderCell("ROOT", "%.1f Hz".format(gp.rootHz), logFrac(gp.rootHz, 20.0, 2000.0),
-            { f -> vm.gug { it.copy(rootHz = r1(logVal(f, 20.0, 2000.0))) } },
-            { v -> vm.gug { it.copy(rootHz = v.coerceIn(20.0, 2000.0)) } }),
-        SliderCell("MODES", "${gp.modes}", linFrac(gp.modes.toDouble(), 1.0, 16.0),
-            { f -> vm.gug { it.copy(modes = linVal(f, 1.0, 16.0).roundToInt().coerceIn(1, 16)) } },
-            { v -> vm.gug { it.copy(modes = v.roundToInt().coerceIn(1, 16)) } }),
-        unit("STRETCH", gp.stretch) { p, v -> p.copy(stretch = v) },
-        SliderCell("Q", "%.0f".format(gp.q), logFrac(gp.q, 5.0, 1000.0),
-            { f -> vm.gug { it.copy(q = round(logVal(f, 5.0, 1000.0))) } },
-            { v -> vm.gug { it.copy(q = v.coerceIn(5.0, 1000.0)) } }),
-        unit("NOISE", gp.noiseLevel) { p, v -> p.copy(noiseLevel = v) },
-        unit("COLOR", gp.noiseColor) { p, v -> p.copy(noiseColor = v) },
+        boundSlider(g.rootHz, gp, up),
+        boundSlider(g.modes, gp, up),
+        boundSlider(g.stretch, gp, up),
+        boundSlider(g.q, gp, up),
+        boundSlider(g.noiseLevel, gp, up),
+        boundSlider(g.noiseColor, gp, up),
     )
-    val wall = listOf<Cell>(
-        SliderCell("COUNT", "${gp.wallCount}", linFrac(gp.wallCount.toDouble(), 0.0, 128.0),
-            { f -> vm.gug { it.copy(wallCount = linVal(f, 0.0, 128.0).roundToInt().coerceIn(0, 128)) } },
-            { v -> vm.gug { it.copy(wallCount = v.roundToInt().coerceIn(0, 128)) } }),
-        unit("LEVEL", gp.wallLevel) { p, v -> p.copy(wallLevel = v) },
-        SliderCell("SPREAD", "%.0f ct".format(gp.wallSpread), linFrac(gp.wallSpread, 0.0, 100.0),
-            { f -> vm.gug { it.copy(wallSpread = round(linVal(f, 0.0, 100.0))) } },
-            { v -> vm.gug { it.copy(wallSpread = v.coerceIn(0.0, 100.0)) } }),
-    )
-    val chaos = listOf<Cell>(
-        unit("CHAOS", gp.chaos) { p, v -> p.copy(chaos = v) },
-        SliderCell("RATE", "%.2f Hz".format(gp.chaosRate), logFrac(gp.chaosRate, 0.01, 10.0),
-            { f -> vm.gug { it.copy(chaosRate = r2(logVal(f, 0.01, 10.0)).coerceAtLeast(0.01)) } },
-            { v -> vm.gug { it.copy(chaosRate = v.coerceIn(0.01, 10.0)) } }),
-        unit("FEEDBACK", gp.feedback) { p, v -> p.copy(feedback = v) },
-    )
+    val wall = listOf<Cell>(boundSlider(g.wallCount, gp, up), boundSlider(g.wallLevel, gp, up), boundSlider(g.wallSpread, gp, up))
+    val chaos = listOf<Cell>(boundSlider(g.chaos, gp, up), boundSlider(g.chaosRate, gp, up), boundSlider(g.feedback, gp, up))
     val out = listOf<Cell>(
-        SliderCell("LENGTH", "%.0f s".format(gp.durationSeconds), logFrac(gp.durationSeconds, 1.0, 600.0),
-            { f -> vm.gug { it.copy(durationSeconds = round(logVal(f, 1.0, 600.0))) } },
-            { v -> vm.gug { it.copy(durationSeconds = v.coerceIn(1.0, 600.0)) } }),
-        unit("WIDTH", gp.width) { p, v -> p.copy(width = v) },
-        SliderCell("LEVEL", "%+.1f dB".format(gp.levelDb), linFrac(gp.levelDb, -24.0, 6.0),
-            { f -> vm.gug { it.copy(levelDb = r1(linVal(f, -24.0, 6.0))) } },
-            { v -> vm.gug { it.copy(levelDb = v.coerceIn(-24.0, 6.0)) } }),
-        SliderCell("FADE", "%.1f s".format(gp.fadeSeconds), linFrac(gp.fadeSeconds, 0.0, 10.0),
-            { f -> vm.gug { it.copy(fadeSeconds = r1(linVal(f, 0.0, 10.0))) } },
-            { v -> vm.gug { it.copy(fadeSeconds = v.coerceIn(0.0, 10.0)) } }),
+        boundSlider(g.durationSeconds, gp, up),
+        boundSlider(g.width, gp, up),
+        boundSlider(g.levelDb, gp, up),
+        boundSlider(g.fadeSeconds, gp, up),
         NumberCell("SEED", "${gp.seed}", { v -> vm.gug { it.copy(seed = max(0L, v.toLong())) } },
             { vm.gug { it.copy(seed = max(0L, it.seed - 1)) } }, { vm.gug { it.copy(seed = it.seed + 1) } }, !b),
     )
@@ -444,8 +381,6 @@ fun guglielmoSpec(ui: UiState, vm: KadavraViewModel): EngineSpec {
 }
 
 // ------------------------------------------------------------------------------------------------------------ Velazquez
-
-private fun <T> nextOf(values: Array<T>, cur: T): T = values[(values.indexOf(cur) + 1) % values.size]
 
 /** The picture Velazquez reads, with its size and the reading direction, and the key that picks another one. */
 @Composable
@@ -485,75 +420,42 @@ fun velazquezSpec(ui: UiState, vm: KadavraViewModel, preview: ImageBitmap?, onPi
     }
     val b = busy(ui)
     fun upd(f: (VelazquezParams) -> VelazquezParams) = vm.vel(f)
-    fun unit(label: String, v: Double, f: (VelazquezParams, Double) -> VelazquezParams) =
-        SliderCell(label, "%.2f".format(v), v.toFloat(), { x -> upd { f(it, r2(x.toDouble())) } }, { t -> upd { f(it, t.coerceIn(0.0, 1.0)) } })
-    fun hz(label: String, v: Double, lo: Double, hi: Double, f: (VelazquezParams, Double) -> VelazquezParams) =
-        SliderCell(label, "%.0f Hz".format(v), logFrac(v, lo, hi), { x -> upd { f(it, round(logVal(x, lo, hi))) } }, { t -> upd { f(it, t.coerceIn(lo, hi)) } })
-    fun int(label: String, v: Int, lo: Int, hi: Int, f: (VelazquezParams, Int) -> VelazquezParams) =
-        SliderCell(label, "$v", linFrac(v.toDouble(), lo.toDouble(), hi.toDouble()),
-            { x -> upd { f(it, linVal(x, lo.toDouble(), hi.toDouble()).roundToInt().coerceIn(lo, hi)) } },
-            { t -> upd { f(it, t.roundToInt().coerceIn(lo, hi)) } })
-
+    val vz = VelazquezParamSpecs
+    val up: ((VelazquezParams) -> VelazquezParams) -> Unit = { f -> vm.vel(f) }
     val image = listOf<Cell>(
-        ButtonCell("MODE", vp.mode.label, !b) { upd { it.copy(mode = nextOf(VelazquezMode.values(), it.mode)) } },
-        ButtonCell("SCAN", vp.scan.label, !b) { upd { it.copy(scan = nextOf(Scan.values(), it.scan)) } },
-        SliderCell("LENGTH", "%.0f s".format(vp.durationSeconds), logFrac(vp.durationSeconds, 1.0, 300.0),
-            { f -> upd { it.copy(durationSeconds = round(logVal(f, 1.0, 300.0)).coerceIn(1.0, 300.0)) } },
-            { v -> upd { it.copy(durationSeconds = v.coerceIn(1.0, 300.0)) } }),
-        ButtonCell("INVERT", if (vp.invert) "ON" else "OFF", !b) { upd { it.copy(invert = !it.invert) } },
-        SliderCell("GAMMA", "%.2f".format(vp.gamma), logFrac(vp.gamma, 0.25, 4.0),
-            { f -> upd { it.copy(gamma = r2(logVal(f, 0.25, 4.0)).coerceIn(0.25, 4.0)) } },
-            { v -> upd { it.copy(gamma = v.coerceIn(0.25, 4.0)) } }),
+        boundButton(vz.mode, vp, !b, null, up),
+        boundButton(vz.scan, vp, !b, null, up),
+        boundSlider(vz.durationSeconds, vp, up),
+        boundButton(vz.invert, vp, !b, null, up),
+        boundSlider(vz.gamma, vp, up),
         NumberCell("SEED", "${vp.seed}", { v -> upd { it.copy(seed = max(0L, v.toLong())) } },
             { upd { it.copy(seed = max(0L, it.seed - 1)) } }, { upd { it.copy(seed = it.seed + 1) } }, !b),
     )
     val pitch = listOf<Cell>(
-        hz("LOW", vp.fMinHz, 20.0, 2000.0) { p, v -> p.copy(fMinHz = v) },
-        hz("HIGH", vp.fMaxHz, 100.0, 16000.0) { p, v -> p.copy(fMaxHz = v) },
-        int("ROWS", vp.rows, 4, 128) { p, v -> p.copy(rows = v) },
-        ButtonCell("AXIS", if (vp.logFreq) "LOG" else "LIN", !b) { upd { it.copy(logFreq = !it.logFreq) } },
-        hz("ROOT", vp.rootHz, 20.0, 2000.0) { p, v -> p.copy(rootHz = v) },
-        int("OCTAVES", vp.octaves, 1, 6) { p, v -> p.copy(octaves = v) },
+        boundSlider(vz.fMinHz, vp, up),
+        boundSlider(vz.fMaxHz, vp, up),
+        boundSlider(vz.rows, vp, up),
+        boundButton(vz.logFreq, vp, !b, null, up),
+        boundSlider(vz.rootHz, vp, up),
+        boundSlider(vz.octaves, vp, up),
     )
-    val sound = listOf<Cell>(
-        unit("WIDTH", vp.width) { p, v -> p.copy(width = v) },
-        unit("TIMBRE", vp.timbre) { p, v -> p.copy(timbre = v) },
-        SliderCell("LEVEL", "%+.1f dB".format(vp.levelDb), linFrac(vp.levelDb, -36.0, 6.0),
-            { f -> upd { it.copy(levelDb = r1(linVal(f, -36.0, 6.0))) } }, { v -> upd { it.copy(levelDb = v.coerceIn(-36.0, 6.0)) } }),
-        SliderCell("FADE", "%.1f s".format(vp.fadeSeconds), linFrac(vp.fadeSeconds, 0.0, 10.0),
-            { f -> upd { it.copy(fadeSeconds = r1(linVal(f, 0.0, 10.0))) } }, { v -> upd { it.copy(fadeSeconds = v.coerceIn(0.0, 10.0)) } }),
-    )
+    val sound = listOf<Cell>(boundSlider(vz.width, vp, up), boundSlider(vz.timbre, vp, up), boundSlider(vz.levelDb, vp, up), boundSlider(vz.fadeSeconds, vp, up))
     val modePage: ModulePage? = when (vp.mode) {
         VelazquezMode.SPECTRAL -> null
-        VelazquezMode.GRAIN -> ModulePage("GRAIN", listOf(listOf(
-            SliderCell("GRAIN", "%.0f ms".format(vp.grainMs), logFrac(vp.grainMs, 5.0, 500.0),
-                { f -> upd { it.copy(grainMs = round(logVal(f, 5.0, 500.0)).coerceIn(5.0, 500.0)) } }, { v -> upd { it.copy(grainMs = v.coerceIn(5.0, 500.0)) } }),
-            SliderCell("DENSITY", "%.0f /s".format(vp.density), logFrac(vp.density, 1.0, 2000.0),
-                { f -> upd { it.copy(density = round(logVal(f, 1.0, 2000.0)).coerceIn(1.0, 2000.0)) } }, { v -> upd { it.copy(density = v.coerceIn(1.0, 2000.0)) } }),
-            SliderCell("EDGES", "%.2f".format(vp.edgeBoost), linFrac(vp.edgeBoost, 0.0, 4.0),
-                { f -> upd { it.copy(edgeBoost = r2(linVal(f, 0.0, 4.0))) } }, { v -> upd { it.copy(edgeBoost = v.coerceIn(0.0, 4.0)) } }),
-            SliderCell("JITTER", "%.0f ct".format(vp.jitterCents), linFrac(vp.jitterCents, 0.0, 100.0),
-                { f -> upd { it.copy(jitterCents = round(linVal(f, 0.0, 100.0))) } }, { v -> upd { it.copy(jitterCents = v.coerceIn(0.0, 100.0)) } }),
+        VelazquezMode.GRAIN -> ModulePage("GRAIN", listOf(listOf<Cell>(
+            boundSlider(vz.grainMs, vp, up), boundSlider(vz.density, vp, up), boundSlider(vz.edgeBoost, vp, up), boundSlider(vz.jitterCents, vp, up),
         )))
-        VelazquezMode.STEP -> ModulePage("STEP", listOf(listOf(
-            SliderCell("BPM", "%.0f".format(vp.bpm), linFrac(vp.bpm, 30.0, 300.0),
-                { f -> upd { it.copy(bpm = round(linVal(f, 30.0, 300.0))) } }, { v -> upd { it.copy(bpm = v.coerceIn(30.0, 300.0)) } }),
-            int("STEPS", vp.steps, 2, 64) { p, v -> p.copy(steps = v) },
-            int("PER BEAT", vp.stepsPerBeat, 1, 8) { p, v -> p.copy(stepsPerBeat = v) },
-            ButtonCell("SCALE", vp.scale.label, !b) { upd { it.copy(scale = nextOf(StepScale.values(), it.scale)) } },
-            unit("GATE", vp.gate) { p, v -> p.copy(gate = v) },
-            SliderCell("SWING", "%.2f".format(vp.swing), linFrac(vp.swing, 0.0, 0.5),
-                { f -> upd { it.copy(swing = r2(linVal(f, 0.0, 0.5))) } }, { v -> upd { it.copy(swing = v.coerceIn(0.0, 0.5)) } }),
-            unit("HUMAN", vp.humanize) { p, v -> p.copy(humanize = v) },
+        VelazquezMode.STEP -> ModulePage("STEP", listOf(listOf<Cell>(
+            boundSlider(vz.bpm, vp, up),
+            boundSlider(vz.steps, vp, up),
+            boundSlider(vz.stepsPerBeat, vp, up),
+            boundButton(vz.scale, vp, !b, null, up),
+            boundSlider(vz.gate, vp, up),
+            boundSlider(vz.swing, vp, up),
+            boundSlider(vz.humanize, vp, up),
         )))
-        VelazquezMode.HARMONY -> ModulePage("HARMONY", listOf(listOf(
-            int("VOICES", vp.voices, 1, 12) { p, v -> p.copy(voices = v) },
-            SliderCell("WINDOW", "%.2f".format(vp.window), linFrac(vp.window, 0.02, 1.0),
-                { f -> upd { it.copy(window = r2(linVal(f, 0.02, 1.0)).coerceIn(0.02, 1.0)) } }, { v -> upd { it.copy(window = v.coerceIn(0.02, 1.0)) } }),
-            SliderCell("GLIDE", "%.2f s".format(vp.glideSeconds), logFrac(vp.glideSeconds, 0.01, 10.0),
-                { f -> upd { it.copy(glideSeconds = r2(logVal(f, 0.01, 10.0)).coerceIn(0.01, 10.0)) } }, { v -> upd { it.copy(glideSeconds = v.coerceIn(0.01, 10.0)) } }),
-            SliderCell("DETUNE", "%.0f ct".format(vp.detuneCents), linFrac(vp.detuneCents, 0.0, 50.0),
-                { f -> upd { it.copy(detuneCents = round(linVal(f, 0.0, 50.0))) } }, { v -> upd { it.copy(detuneCents = v.coerceIn(0.0, 50.0)) } }),
+        VelazquezMode.HARMONY -> ModulePage("HARMONY", listOf(listOf<Cell>(
+            boundSlider(vz.voices, vp, up), boundSlider(vz.window, vp, up), boundSlider(vz.glideSeconds, vp, up), boundSlider(vz.detuneCents, vp, up),
         )))
     }
     val pages = listOfNotNull(ModulePage("IMAGE", listOf(image)), modePage, ModulePage("PITCH", listOf(pitch)), ModulePage("SOUND", listOf(sound)))
@@ -570,33 +472,27 @@ fun velazquezSpec(ui: UiState, vm: KadavraViewModel, preview: ImageBitmap?, onPi
 
 // ------------------------------------------------------------------------------------------------------------ Slicer and Merge
 
-private fun msCell(label: String, v: Double, hi: Double, set: (Double) -> Unit) =
-    SliderCell(label, "%.0f ms".format(v), linFrac(v, 0.0, hi), { f -> set(round(linVal(f, 0.0, hi))) }, { t -> set(t.coerceIn(0.0, hi)) })
-
-private fun shareCell(label: String, v: Double, set: (Double) -> Unit) =
-    SliderCell(label, "%.0f%%".format(v * 100), v.toFloat(), { f -> set(r2(f.toDouble())) }, { t -> set((t / 100.0).coerceIn(0.0, 1.0)) })
-
 /** The slicer as a tool on the selected track (it never changes the track; the result is applied like any other). */
 @Composable
 fun slicerSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.session.TrackModel?): EngineSpec {
     val p = ui.slicer
     val b = busy(ui)
     fun upd(f: (SliceToolParams) -> SliceToolParams) = vm.slicer(f)
+    val sl = SlicerParamSpecs
+    val up: ((SliceToolParams) -> SliceToolParams) -> Unit = { f -> vm.slicer(f) }
     val cut = listOf<Cell>(
-        SliderCell("SLICES", "${p.slices}", logFrac(p.slices.toDouble(), 2.0, 512.0),
-            { f -> upd { it.copy(slices = logVal(f, 2.0, 512.0).roundToInt().coerceIn(2, 512)) } }, { v -> upd { it.copy(slices = v.roundToInt().coerceIn(2, 512)) } }),
-        shareCell("SIZE VAR", p.sizeVariation) { v -> upd { it.copy(sizeVariation = v) } },
-        ButtonCell("ORDER", p.order.label, !b) { upd { it.copy(order = SliceOrder.values()[(it.order.ordinal + 1) % SliceOrder.values().size]) } },
-        shareCell("REVERSE", p.reverseChance) { v -> upd { it.copy(reverseChance = v) } },
+        boundSlider(sl.slices, p, up),
+        boundSlider(sl.sizeVariation, p, up),
+        boundButton(sl.order, p, !b, null, up),
+        boundSlider(sl.reverseChance, p, up),
         NumberCell("SEED", "${p.seed}", { v -> upd { it.copy(seed = max(0L, v.toLong())) } },
             { upd { it.copy(seed = max(0L, it.seed - 1)) } }, { upd { it.copy(seed = it.seed + 1) } }, !b),
     )
     val joins = listOf<Cell>(
-        msCell("XFADE", p.crossfadeMs, 200.0) { v -> upd { it.copy(crossfadeMs = v) } },
-        msCell("GAP", p.gapMs, 2000.0) { v -> upd { it.copy(gapMs = v) } },
-        ButtonCell("SILENT", if (p.dropSilent) "DROP" else "KEEP", !b) { upd { it.copy(dropSilent = !it.dropSilent) } },
-        SliderCell("THRESH", "%.0f dB".format(p.silenceDb), linFrac(p.silenceDb, -80.0, -10.0),
-            { f -> upd { it.copy(silenceDb = round(linVal(f, -80.0, -10.0))) } }, { v -> upd { it.copy(silenceDb = v.coerceIn(-80.0, -10.0)) } }),
+        boundSlider(sl.crossfadeMs, p, up),
+        boundSlider(sl.gapMs, p, up),
+        boundButton(sl.dropSilent, p, !b, null, up),
+        boundSlider(sl.silenceDb, p, up),
     )
     val valid = runCatching { p.validate() }
     val hasAudio = track?.hasAudio == true
@@ -616,24 +512,23 @@ fun mergeSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.sessio
     val b = busy(ui)
     fun upd(f: (MergeParams) -> MergeParams) = vm.merge(f)
     val bTrack = ui.mergeB?.let { ui.session.track(it) }?.takeIf { it.hasAudio && it.id != ui.session.selectedTrack }
-    fun slicesCell(label: String, v: Int, set: (Int) -> Unit) = SliderCell(label, "$v", logFrac(v.toDouble(), 2.0, 256.0),
-        { f -> set(logVal(f, 2.0, 256.0).roundToInt().coerceIn(2, 256)) }, { t -> set(t.roundToInt().coerceIn(2, 256)) })
+    val mg = MergeParamSpecs
+    val up: ((MergeParams) -> MergeParams) -> Unit = { f -> vm.merge(f) }
     val sources = listOf<Cell>(
         ButtonCell("A", track?.takeIf { it.hasAudio }?.let { "${it.id} ${it.name}" } ?: "—", false) {},
         ButtonCell("B", bTrack?.let { "${it.id} ${it.name}" } ?: "CHOOSE", !b) { vm.cycleMergeB() },
-        shareCell("B SHARE", p.ratio) { v -> upd { it.copy(ratio = v) } },
-        slicesCell("SLICES A", p.slicesA) { v -> upd { it.copy(slicesA = v) } },
-        slicesCell("SLICES B", p.slicesB) { v -> upd { it.copy(slicesB = v) } },
-        SliderCell("PIECES", "${p.pieces}", logFrac(p.pieces.toDouble(), 2.0, 1024.0),
-            { f -> upd { it.copy(pieces = logVal(f, 2.0, 1024.0).roundToInt().coerceIn(2, 1024)) } }, { v -> upd { it.copy(pieces = v.roundToInt().coerceIn(2, 1024)) } }),
+        boundSlider(mg.ratio, p, up),
+        boundSlider(mg.slicesA, p, up),
+        boundSlider(mg.slicesB, p, up),
+        boundSlider(mg.pieces, p, up),
     )
     val order = listOf<Cell>(
-        ButtonCell("PATTERN", p.pattern.label, !b) { upd { it.copy(pattern = MergePattern.values()[(it.pattern.ordinal + 1) % MergePattern.values().size]) } },
-        ButtonCell("SHUFFLE", p.shuffle.label, !b) { upd { it.copy(shuffle = MergeShuffle.values()[(it.shuffle.ordinal + 1) % MergeShuffle.values().size]) } },
-        shareCell("REVERSE", p.reverseChance) { v -> upd { it.copy(reverseChance = v) } },
-        shareCell("SIZE VAR", p.sizeVariation) { v -> upd { it.copy(sizeVariation = v) } },
-        msCell("XFADE", p.crossfadeMs, 200.0) { v -> upd { it.copy(crossfadeMs = v) } },
-        msCell("GAP", p.gapMs, 2000.0) { v -> upd { it.copy(gapMs = v) } },
+        boundButton(mg.pattern, p, !b, null, up),
+        boundButton(mg.shuffle, p, !b, null, up),
+        boundSlider(mg.reverseChance, p, up),
+        boundSlider(mg.sizeVariation, p, up),
+        boundSlider(mg.crossfadeMs, p, up),
+        boundSlider(mg.gapMs, p, up),
         NumberCell("SEED", "${p.seed}", { v -> upd { it.copy(seed = max(0L, v.toLong())) } },
             { upd { it.copy(seed = max(0L, it.seed - 1)) } }, { upd { it.copy(seed = it.seed + 1) } }, !b),
     )

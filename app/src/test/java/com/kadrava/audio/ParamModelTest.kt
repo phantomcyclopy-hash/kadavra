@@ -5,6 +5,18 @@ import com.kadrava.audio.dsp.HeisenbergParams
 import com.kadrava.audio.dsp.InvalidParamException
 import com.kadrava.audio.dsp.PaulstretchParams
 import com.kadrava.audio.dsp.WagnerParams
+import com.kadrava.audio.dsp.GuglielmoParams
+import com.kadrava.audio.dsp.SafoParams
+import com.kadrava.audio.dsp.SliceParams
+import com.kadrava.audio.param.GuglielmoParamSpecs
+import com.kadrava.audio.param.MergeParamSpecs
+import com.kadrava.audio.param.SafoParamSpecs
+import com.kadrava.audio.param.SlicerParamSpecs
+import com.kadrava.audio.param.SlicesParamSpecs
+import com.kadrava.audio.param.VelazquezParamSpecs
+import com.kadrava.audio.tools.MergeParams
+import com.kadrava.audio.tools.SliceToolParams
+import com.kadrava.audio.velazquez.VelazquezParams
 import com.kadrava.audio.param.CharonParamSpecs
 import com.kadrava.audio.param.HeisenbergParamSpecs
 import com.kadrava.audio.param.ModuleParams
@@ -23,15 +35,16 @@ import org.junit.Test
 
 /** Parameter model (F2.2): specs agree with the engines, map controls as the panels did, and carry presets by id. */
 class ParamModelTest {
-    private fun <P> checkAgainstEngine(m: ModuleParams<P>, base: P, validate: (P) -> Unit, checkOutside: Boolean = true) {
+    private fun <P> checkAgainstEngine(m: ModuleParams<P>, base: P, validate: (P) -> Unit, checkOutside: Boolean = true,
+                                       linked: Set<String> = emptySet()) {
         // defaults are the parameter class's own
         val d = m.values(base)
         for (s in m.specs) assertEquals("default of $s", s.default, d[s.id]!!, 0.0)
         validate(m.defaults(base))
         for (b in m.bindings) {
             val s = b.spec
-            validate(b.set(base, s.min))      // both ends are accepted by the engine…
-            validate(b.set(base, s.max))
+            // both ends are accepted by the engine… (except where another parameter limits it, e.g. loop start < loop end)
+            if (s.id !in linked) { validate(b.set(base, s.min)); validate(b.set(base, s.max)) }
             if (!checkOutside || s.choices != null || s.toggle || s.id.endsWith(".seed")) continue
             val eps = if (s.isInteger) 1.0 else 1e-6 * (s.max - s.min)
             for (outside in doubleArrayOf(s.min - eps, s.max + eps)) {   // …and a step outside is refused
@@ -45,6 +58,57 @@ class ParamModelTest {
         checkAgainstEngine(WagnerParamSpecs.module, WagnerParams(), { it.validate() })
         checkAgainstEngine(MoutonParamSpecs.module, PaulstretchParams(), { it.validate() })
         checkAgainstEngine(CharonParamSpecs.module, List(6) { 0.0 }, { EqParams.default.withGains(it).validate() })
+        checkAgainstEngine(SafoParamSpecs.module, SafoParams(), { it.validate() }, linked = setOf("safo.loopStart", "safo.loopEnd"))
+        checkAgainstEngine(GuglielmoParamSpecs.module, GuglielmoParams(), { it.validate() })
+        checkAgainstEngine(VelazquezParamSpecs.module, VelazquezParams(), { it.validate() })
+        checkAgainstEngine(SlicerParamSpecs.module, SliceToolParams(), { it.validate() })
+        checkAgainstEngine(MergeParamSpecs.module, MergeParams(), { it.validate() })
+        checkAgainstEngine(SlicesParamSpecs.module, SliceParams(), { it.validate() })
+        // the linked pair: each end is valid with the other at its own end
+        SafoParams(loopStart = 0.0, loopEnd = SafoParams.MIN_LOOP).validate()
+        SafoParams(loopStart = 1.0 - SafoParams.MIN_LOOP, loopEnd = 1.0).validate()
+    }
+
+    @Test fun everyModuleIsDescribed() {
+        assertEquals(listOf("mouton", "charon", "safo", "heisenberg", "wagner", "guglielmo", "velazquez", "slicer", "merge", "slices"),
+            ParamRegistry.all.map { it.module })
+        // every field of the parameter classes has a spec (seeds included), so a preset by id carries the whole module
+        for ((m, cls) in listOf(SafoParamSpecs.module to SafoParams::class.java, GuglielmoParamSpecs.module to GuglielmoParams::class.java,
+                VelazquezParamSpecs.module to VelazquezParams::class.java, SlicerParamSpecs.module to SliceToolParams::class.java,
+                MergeParamSpecs.module to MergeParams::class.java, HeisenbergParamSpecs.module to HeisenbergParams::class.java,
+                WagnerParamSpecs.module to WagnerParams::class.java, MoutonParamSpecs.module to PaulstretchParams::class.java)) {
+            val fields = cls.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }.map { it.name }.toSet()
+            assertEquals(cls.simpleName, fields, m.specs.map { it.field }.toSet())
+        }
+    }
+
+    @Test fun safoControlsMapAsBefore() {
+        val speed = SafoParamSpecs.speed.spec
+        for (v in doubleArrayOf(-16.0, -1.0, -0.05, 0.0, 0.3, 1.0, 4.0, 16.0)) {
+            val old = 0.5 + 0.5 * kotlin.math.sign(v) * (kotlin.math.ln(1 + kotlin.math.abs(v) * 10) / kotlin.math.ln(1 + 16.0 * 10))
+            assertEquals("speed $v", old, speed.toFraction(v), 1e-12)
+        }
+        for (i in 0..40) {
+            val s = (i / 40.0 - 0.5) * 2
+            val old = kotlin.math.round(kotlin.math.sign(s) * (kotlin.math.exp(kotlin.math.abs(s) * kotlin.math.ln(1 + 16.0 * 10)) - 1) / 10 * 100) / 100
+            assertEquals("speed at ${i / 40.0}", old, speed.fromFraction(i / 40.0), 1e-12)
+        }
+        // grains: the slider covers 1..16, typing reaches the engine's 64
+        val grains = SafoParamSpecs.burstGrains.spec
+        assertEquals(16.0, grains.fromFraction(1.0), 0.0)
+        assertEquals(40.0, grains.fromTyped(40.0), 0.0)
+        assertEquals(64.0, grains.fromTyped(400.0), 0.0)
+        assertEquals(1.0, grains.toFraction(40.0), 0.0)
+        // freeze: percent on screen, off at 100 %
+        val freeze = SafoParamSpecs.freezeAt.spec
+        assertEquals("25 %", freeze.format(0.25))
+        assertEquals("off", freeze.format(1.0))
+        assertEquals(0.3, freeze.fromTyped(30.0), 1e-12)
+        assertEquals("off", SafoParamSpecs.smoothHz.spec.format(20000.0))
+        assertEquals("phase dly", SafoParamSpecs.magic.spec.format(4.0))
+        assertEquals("25%", SlicerParamSpecs.reverseChance.spec.format(0.25))
+        assertEquals("DROP", SlicerParamSpecs.dropSilent.spec.format(1.0))
+        assertEquals("LOG", VelazquezParamSpecs.logFreq.spec.format(VelazquezParamSpecs.logFreq.spec.default))
     }
 
     @Test fun idsAreUniqueAndNameRealFields() {

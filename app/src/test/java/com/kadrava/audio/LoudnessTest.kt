@@ -15,6 +15,21 @@ import kotlin.math.sin
  * Tech 3342 (loudness range, ±1 LU); the filter coefficients are the 48 kHz table of BS.1770.
  */
 class LoudnessTest {
+    @get:org.junit.Rule val tmp = org.junit.rules.TemporaryFolder()
+
+    @Test fun renderedResultsCarryTheirLoudness() {
+        // a −23 dBFS stereo sine reads −23 LUFS; a 0 dBFS one is lowered to the ceiling and its loudness follows the gain
+        for ((db, expected) in listOf(-23.0 to -23.0, 0.0 to 20 * log10(com.kadrava.audio.dsp.OfflineRenderer.PEAK_CEILING.toDouble()))) {
+            val x = sines(48000, db to 5.0)
+            val out = java.io.File(tmp.root, "r$db.wav")
+            val r = com.kadrava.audio.dsp.OfflineRenderer.render(2, 48000, out, java.io.File(tmp.root, "w")) { sink, _ -> sink.write(x, x.size / 2); x.size / 2L }
+            assertEquals("$db dBFS", expected, r.loudnessLufs, 0.1)
+            assertEquals(0.0, r.loudnessRange, 0.5)
+        }
+        assertEquals("-14.3 LUFS", com.kadrava.audio.util.lufsText(-14.26))
+        assertEquals("", com.kadrava.audio.util.lufsText(Double.NEGATIVE_INFINITY))
+    }
+
     /** Stereo 1 kHz sine, each part (dBFS, seconds) one after the other, continuous phase. */
     private fun sines(rate: Int, vararg parts: Pair<Double, Double>, channels: Int = 2): FloatArray {
         val total = parts.sumOf { (rate * it.second).toInt() }

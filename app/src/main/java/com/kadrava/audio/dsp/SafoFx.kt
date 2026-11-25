@@ -88,7 +88,7 @@ class Reverb(sampleRate: Int) {
 
 /** The "Magic" panel: one effect chosen, one amount control. amount 0 is an exact bypass. */
 enum class MagicEffect(val label: String) {
-    OFF("off"), CHORUS("chorus"), TREMOLO("tremolo"), HAAS("haas"), PHASED_DELAY("delay-fase"), STUTTER_VIBRATO("vibrato");
+    OFF("off"), CHORUS("chorus"), TREMOLO("tremolo"), HAAS("haas"), PHASED_DELAY("phase dly"), STUTTER_VIBRATO("vibrato");
 
     fun next(): MagicEffect = entries[(ordinal + 1) % entries.size]
 }

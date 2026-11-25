@@ -1,4 +1,40 @@
 # Changelog
+## 0.22.0 — F2.2 and F2.3 continued: every panel from the parameter model, shared core completed, loudness in results
+- **0.21.0 confirmed** by your report ("tudo ótimo"): built on Actions and running on the A55.
+- **Parameter model, part 2 (F2.2).** Safo, Guglielmo, Velazquez, the Slicer and Merge tools and the shared SLICES page are
+  described by specs too (`param/ModulesMore.kt`, built with a small `SpecTable` helper), and **all their panels are generated
+  from them** — every module of the app now is. Each parameter class is covered field by field (a test checks it), so a
+  preset by id carries a whole module. New in the model: a slider range narrower than the valid range (Safo's GRAINS,
+  SILENCE and ENV CYCLES slide over 1–16 as before, typing still reaches 64/64/32), a display factor (percentages typed and
+  shown as 25 % for 0.25), and a bipolar logarithmic scale (Safo's SPEED, the same curve as before). Labels, ranges, steps
+  and readouts are unchanged, checked against the formulas the panels used. Fixed on the way: Safo's MAGIC effect read
+  "delay-fase" (Portuguese in the English UI); it reads "phase dly" (sessions store the effect by its internal name, so
+  nothing changes for saved sessions).
+- **Curve model (F2.2):** `param/Curve` — breakpoints with linear, hold, exponential (with tension) and S-curve segments,
+  allocation-free evaluation; the shared description for automation, fades and envelopes to come. Not used by the app yet.
+- **Shared core, rest of F2.3:**
+  - `dsp/Processor.kt`: the **Processor** (stereo, in place, block by block, real-time safe) and **Transform** (whole
+    material) contracts; `ProcessorTransform` renders any processor offline; Heisenberg, Wagner and Charon as processors.
+    Their offline output equals the existing engines' sample for sample (tested), so the same code can later run live.
+  - `dsp/Filters.kt`: RBJ low/high/band-pass, notch and all-pass (checked against the analytic Butterworth response to
+    1e-6 dB), a **TPT state-variable filter** (stable when cutoff and Q change every sample; matches its analog prototype
+    within 0.02 dB), a **cubic-interpolated delay** for modulated delays (at least 5x more accurate than linear on a 2 kHz
+    tone), and **smoothers** (linear ramp, exponential) against zipper noise.
+  - `analysis/OnsetDetector`: spectral flux with an adaptive threshold, then each attack placed in the time domain; on click
+    tracks and tone bursts it lands within 0.2 ms (the plan asked for 5 ms); silence, noise and sound endings give none.
+    `analysis/LevelStats`: peak, RMS, DC offset, crest factor.
+- **Visible: loudness of every result.** The offline renderer measures the result while writing it (BS.1770 integrated
+  loudness and range; costs almost nothing — the meter runs ~1000x real time here), and the result line shows it, e.g.
+  `0:20 44100Hz 2ch peak -0.4dB -14.3 LUFS`. True peak is not measured there yet: at the quality it needs it would add
+  noticeable time to long renders on the phone; it comes with the metering views.
+- Tests added: `SharedCoreTest` (8), `CurveAndOnsetTest` (6), `ParamModelTest` +2 (all modules against their engines, field
+  coverage, Safo's controls as before), `LoudnessTest` +1 (loudness of rendered results). No test removed or loosened.
+  Total 440.
+- Verified here: 436 of the 440 tests ran and passed (all but `CrashLogTest`); the new panel code was compiled and every
+  control exercised here against stand-ins for the UI classes (each module's parameters still validate after pressing
+  everything); static check clean apart from its known false positives. Not verified: the Android build of 0.22.0 and the
+  device.
+
 ## 0.21.0 — F2 begins: sinc resampling, spectral core, loudness meters, parameter model
 - **0.20.0 confirmed** by your report ("tudo perfeito"): built on Actions and running on the A55 without bugs.
 - **Resampling (F2.3, audit A6).** The mixer and `ResampledPcmSource` used linear interpolation whenever a track's rate

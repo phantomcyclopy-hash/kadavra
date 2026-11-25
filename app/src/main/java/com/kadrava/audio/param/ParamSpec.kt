@@ -5,8 +5,11 @@ import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.round
 
-/** How a control's travel maps onto the value. */
-enum class Scale { LINEAR, LOG }
+/**
+ * How a control's travel maps onto the value. BIPOLAR_LOG is for a range symmetric around 0 (a speed of −16…+16): logarithmic
+ * on each side of the centre, so small values get as much travel as large ones; [ParamSpec.curve] sets how strongly.
+ */
+enum class Scale { LINEAR, LOG, BIPOLAR_LOG }
 
 /**
  * One parameter of a module, described once (parameter model, F2.2): a stable [id] ("heisenberg.delayMs": module, then the
@@ -16,6 +19,8 @@ enum class Scale { LINEAR, LOG }
  * Values are doubles; a toggle is 0/1 and a choice is the index into [choices].
  * [offValue] is an end of the range that means "off" (a low-pass at 20 kHz): it reads [offText], and a drag within 1 % of
  * that end lands exactly on it. [inverted] puts the maximum at the left end of the control.
+ * The control may cover less than the valid range ([sliderMin]..[sliderMax], e.g. 1–16 grains of a valid 1–64): typing still
+ * reaches the whole range. [display] scales the value for reading and typing (100 shows 0.25 as 25 %).
  */
 class ParamSpec(
     val id: String,
@@ -35,13 +40,22 @@ class ParamSpec(
     val offTolerance: Double = 0.0,
     val inverted: Boolean = false,
     val toggle: Boolean = false,
+    val sliderMin: Double = min,
+    val sliderMax: Double = max,
+    val display: Double = 1.0,
+    /** Strength of the BIPOLAR_LOG curve. */
+    val curve: Double = 10.0,
 ) {
     init {
         require(id.matches(Regex("[a-z][a-zA-Z0-9]*(\\.[a-zA-Z][a-zA-Z0-9]*)+"))) { "bad parameter id '$id'" }
         require(min.isFinite() && max.isFinite() && min < max) { "$id: range $min..$max" }
         require(default in min..max) { "$id: default $default outside $min..$max" }
         require(scale != Scale.LOG || min > 0) { "$id: a log scale needs a positive range" }
-        require(offValue == null || offValue == min || offValue == max) { "$id: off must be an end of the range" }
+        require(sliderMin >= min && sliderMax <= max && sliderMin < sliderMax) { "$id: slider range $sliderMin..$sliderMax" }
+        require(scale != Scale.LOG || sliderMin > 0) { "$id: a log scale needs a positive slider range" }
+        require(scale != Scale.BIPOLAR_LOG || (sliderMin == -sliderMax && curve > 0)) { "$id: bipolar range must be symmetric" }
+        require(offValue == null || offValue == sliderMin || offValue == sliderMax) { "$id: off must be an end of the slider" }
+        require(display > 0)
         if (choices != null) require(min == 0.0 && max == choices.size - 1.0 && resolution == 1.0) { "$id: choice range" }
     }
 
@@ -57,15 +71,19 @@ class ParamSpec(
     /** Rounded to [resolution], then clamped. */
     fun quantize(v: Double): Double = clamp(if (resolution > 0) round(v * resolution) / resolution else v)
 
-    /** A typed or loaded value: clamped, and rounded when the parameter is a whole number. */
+    /** A loaded value: clamped, and rounded when the parameter is a whole number. */
     fun typed(v: Double): Double = if (isInteger) round(clamp(v)) else clamp(v)
+
+    /** A number typed on the panel, in display units (25 for 25 %). */
+    fun fromTyped(t: Double): Double = typed(t / display)
 
     /** Position of [v] on the control, 0..1. */
     fun toFraction(v: Double): Double {
-        val c = clamp(v)
+        val c = clamp(v).coerceIn(sliderMin, sliderMax)
         val f = when (scale) {
-            Scale.LINEAR -> (c - min) / (max - min)
-            Scale.LOG -> ln(c / min) / ln(max / min)
+            Scale.LINEAR -> (c - sliderMin) / (sliderMax - sliderMin)
+            Scale.LOG -> ln(c / sliderMin) / ln(sliderMax / sliderMin)
+            Scale.BIPOLAR_LOG -> 0.5 + 0.5 * kotlin.math.sign(c) * ln(1 + abs(c) * curve) / ln(1 + sliderMax * curve)
         }
         return (if (inverted) 1 - f else f).coerceIn(0.0, 1.0)
     }
@@ -76,12 +94,16 @@ class ParamSpec(
         val f = if (inverted) 1 - f0 else f0
         val off = offValue
         if (off != null) {
-            val offEnd = if (off == min) 0.0 else 1.0
+            val offEnd = if (off == sliderMin) 0.0 else 1.0
             if (abs(f - offEnd) <= SNAP) return off
         }
         val v = when (scale) {
-            Scale.LINEAR -> min + f * (max - min)
-            Scale.LOG -> min * exp(f * ln(max / min))
+            Scale.LINEAR -> sliderMin + f * (sliderMax - sliderMin)
+            Scale.LOG -> sliderMin * exp(f * ln(sliderMax / sliderMin))
+            Scale.BIPOLAR_LOG -> {
+                val u = 2 * f - 1
+                kotlin.math.sign(u) * (exp(abs(u) * ln(1 + sliderMax * curve)) - 1) / curve
+            }
         }
         return quantize(v)
     }
@@ -93,7 +115,7 @@ class ParamSpec(
         choices != null -> choices[clamp(v).toInt()]
         toggle -> if (v >= 0.5) "on" else "off"
         isOff(v) -> offText
-        else -> format.format(v)
+        else -> format.format(v * display)
     }
 
     override fun toString(): String = id

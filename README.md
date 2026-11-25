@@ -1,15 +1,19 @@
-# Kadavra (v0.21.0)
+# Kadavra (v0.22.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.22.0** (F2 continued): 0.21.0 confirmed on Actions and the A55 by you. Every module panel is now generated from the
+  parameter model (they look and work as before; Safo's MAGIC shows "phase dly" instead of a Portuguese word); every
+  processing result shows its loudness in LUFS; new shared code with tests, not yet used by the app: live-capable versions of
+  Heisenberg, Wagner and Charon, filters (including a modulation-safe state-variable filter), a cubic delay, smoothers,
+  onset detection and a breakpoint-curve model. Here: 436 of the 440 unit tests ran and passed; not built on Actions yet.
 - **v0.21.0** (start of F2): 0.20.0 confirmed on Actions and the A55 by you. New: tracks at another sample rate than the
   session (a 48 kHz recording, say) are converted with a windowed-sinc resampler instead of linear interpolation (aliases and
   images about 80 dB down instead of a few dB); the Mouton, Charon, Heisenberg and Wagner panels are generated from a parameter
   model with stable ids (they look and work as before); a spectral core (real FFT, windows, STFT) and BS.1770 loudness and
-  true-peak meters exist as code with tests, not yet shown in the app. Here: 419 of the 423 unit tests ran and passed; not built
-  on Actions yet.
+  true-peak meters exist as code with tests, not yet shown in the app. Built on Actions and running on the A55 (your report).
 - **v0.20.0** (end of F0, start of F1): you reported 0.19.1 built and running on the A55 with no bugs found, so F0 is closed
   (the benchmark report is still to come). New: rewind and loop keys back to the common size (new icons kept); S and E letters on
   the marker handles; the playhead limited to the S–E range; playback after a seek fixed (see "Clean starts after a seek"); live

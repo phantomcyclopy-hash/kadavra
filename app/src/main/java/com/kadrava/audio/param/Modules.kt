@@ -7,8 +7,8 @@ import com.kadrava.audio.dsp.PaulstretchParams
 import com.kadrava.audio.dsp.WagnerParams
 
 /*
- * Parameter specs of the modules whose panels are generated from the model (F2.2, first part: Mouton, Charon, Heisenberg,
- * Wagner). Ranges are the engines' own validation limits (tests check both ends against validate()), defaults are the
+ * Parameter specs of Mouton, Charon, Heisenberg and Wagner (F2.2, part 1; the other modules are in ModulesMore.kt).
+ * Ranges are the engines' own validation limits (tests check both ends against validate()), defaults are the
  * parameter classes' defaults, and labels, scales, steps and formats are what the panels showed before.
  */
 
@@ -122,7 +122,11 @@ const val MAX_SEED = 9_007_199_254_740_992.0
 
 /** Every module described by the parameter model so far. */
 object ParamRegistry {
-    val all: List<ModuleParams<*>> = listOf(MoutonParamSpecs.module, CharonParamSpecs.module, HeisenbergParamSpecs.module, WagnerParamSpecs.module)
+    val all: List<ModuleParams<*>> = listOf(
+        MoutonParamSpecs.module, CharonParamSpecs.module, SafoParamSpecs.module, HeisenbergParamSpecs.module,
+        WagnerParamSpecs.module, GuglielmoParamSpecs.module, VelazquezParamSpecs.module, SlicerParamSpecs.module,
+        MergeParamSpecs.module, SlicesParamSpecs.module,
+    )
 
     fun spec(id: String): ParamSpec? = all.firstNotNullOfOrNull { it[id] }
 }

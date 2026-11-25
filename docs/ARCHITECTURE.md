@@ -103,3 +103,12 @@ classes that can later run inside the mixer.
   `analysis/TruePeakMeter.kt` (×4/×2 oversampled peak). Not shown in the app yet; measured by the benchmark.
 - `param/ParamSpec.kt`, `param/Modules.kt`: parameter specs with stable ids (`module.field`), `ModuleParams` for values by id.
   The Mouton, Charon, Heisenberg and Wagner panels in `ui/EngineSpecs.kt` are built from them.
+
+## F2 continued (0.22.0)
+- `param/ModulesMore.kt`: specs of Safo, Guglielmo, Velazquez, Slicer, Merge and the SLICES page (`SpecTable` helper). Every
+  panel in `ui/EngineSpecs.kt` is now built from specs (`specSlider`, `boundSlider`, `boundButton`), except values that are not
+  module parameters (Safo's loop times and live input window, Merge's source B, seeds as number cells).
+- `param/Curve.kt`: breakpoint curves (linear, hold, exponential, S-curve).
+- `dsp/Processor.kt`: `Processor` / `Transform` contracts, `ProcessorTransform`, `HeisenbergProcessor`, `WagnerProcessor`,
+  `CharonProcessor`. `dsp/Filters.kt`: `FilterDesign.rbj`, `Svf`, `InterpDelay`, `Smoother`.
+- `analysis/OnsetDetector.kt` (with `LevelStats`). `OfflineRenderer` measures loudness while writing (`RenderResult.loudnessLufs`).

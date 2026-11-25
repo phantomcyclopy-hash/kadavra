@@ -84,6 +84,7 @@ import com.kadrava.audio.session.StreamedPcmSource
 import com.kadrava.audio.session.TrackModel
 import com.kadrava.audio.session.TrackStreamer
 import com.kadrava.audio.util.dbfsText
+import com.kadrava.audio.util.lufsText
 import com.kadrava.audio.util.formatClock
 import com.kadrava.audio.waveform.PeakPyramid
 import kotlinx.coroutines.CancellationException
@@ -1109,18 +1110,19 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
             }
             ok = true
             ProcessState.Done(out, summaryOf(r.outputFrames, r.sampleRate, r.channels, r.peak, r.gain, (if (truncateSeconds != null) " preview" else "") +
-                (if (slices != null) " ${minOf(slices.factor.toLong(), track.frames)} slices" else "") + note(r.sampleRate)),
+                (if (slices != null) " ${minOf(slices.factor.toLong(), track.frames)} slices" else "") + note(r.sampleRate), lufs = r.loudnessLufs),
                 "${baseName}_$tag.wav", r.sampleRate, r.channels, r.outputFrames, engine, SampleFormat.FLOAT32)
         } finally {
             if (!ok) out.delete()
         }
     }
 
-    private fun summaryOf(frames: Long, rate: Int, ch: Int, peak: Float, gain: Float, extra: String): String {
+    private fun summaryOf(frames: Long, rate: Int, ch: Int, peak: Float, gain: Float, extra: String, lufs: Double = Double.NEGATIVE_INFINITY): String {
         val secs = frames.toDouble() / rate
         val outPeak = minOf(peak, PaulstretchRenderer.PEAK_CEILING)
         val gainNote = if (gain < 1f) " (lowered from ${dbfsText(peak)} dB)" else ""
-        return "${formatClock((secs * 1000).toLong())} ${rate}Hz ${ch}ch peak ${dbfsText(outPeak)}dB$extra$gainNote"
+        val loud = lufsText(lufs).let { if (it.isEmpty()) "" else " $it" }
+        return "${formatClock((secs * 1000).toLong())} ${rate}Hz ${ch}ch peak ${dbfsText(outPeak)}dB$loud$extra$gainNote"
     }
 
     private fun startGenerative(
@@ -1155,7 +1157,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
                         check(work.usableSpace)
                         val r = OfflineRenderer.render(2, sampleRate, out, work, { p -> report(if (p < 0.85f) stage else "writing", p) }, cancelled, format = SampleFormat.FLOAT32) { sink, prog -> produce(sink, prog, cancelled) }
                         ok = true
-                        ProcessState.Done(out, summaryOf(r.outputFrames, r.sampleRate, r.channels, r.peak, r.gain, if (preview) " preview" else ""),
+                        ProcessState.Done(out, summaryOf(r.outputFrames, r.sampleRate, r.channels, r.peak, r.gain, if (preview) " preview" else "", lufs = r.loudnessLufs),
                             "$tag.wav", r.sampleRate, r.channels, r.outputFrames, engine, SampleFormat.FLOAT32)
                     } finally {
                         if (!ok) out.delete()
