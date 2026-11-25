@@ -19,7 +19,7 @@ class ModuleGuideTest {
         listOf(File(rel), File("app/$rel")).firstOrNull { it.exists() }?.readText()
 
     private val specFunctions = mapOf(
-        "moutonSpec" to "mouton", "safoSpec" to "safo", "moseSpec" to "mose", "wagnerSpec" to "wagner",
+        "moutonSpec" to "mouton", "safoSpec" to "safo", "charonSpec" to "charon", "wagnerSpec" to "wagner",
         "heisenbergSpec" to "heisenberg", "guglielmoSpec" to "guglielmo", "velazquezSpec" to "velazquez",
         "slicerSpec" to "slicer", "mergeSpec" to "merge",
     )
@@ -75,10 +75,10 @@ class ModuleGuideTest {
     }
 
     @Test fun labelsBuiltAtRunTimeAreDescribedToo() {
-        // Mose band labels carry their frequency; Safo's shape control is named after the reading mode
-        for (l in listOf("LO 80", "PK 250", "PK 2.5k", "HI 12.0k")) assertNotNull(l, ModuleGuides.param("mose", l))
+        // Charon band labels carry their frequency; Safo's shape control is named after the reading mode
+        for (l in listOf("LO 80", "PK 250", "PK 2.5k", "HI 12.0k")) assertNotNull(l, ModuleGuides.param("charon", l))
         for (l in listOf("FOCUS", "TURB", "S&H")) assertNotNull(l, ModuleGuides.param("safo", l))
-        for (l in listOf("GAIN", "PAN")) assertEquals(null, ModuleGuides.param("mose", l))      // unknown labels give no text
+        for (l in listOf("GAIN", "PAN")) assertEquals(null, ModuleGuides.param("charon", l))      // unknown labels give no text
     }
 
     @Test fun everyTextFitsTheContextLine() {

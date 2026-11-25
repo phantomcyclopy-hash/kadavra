@@ -112,9 +112,9 @@ fun moutonSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec
     )
 }
 
-/** Mose: six fixed bands (low shelf, four peaks, high shelf); gain is the control (+-18 dB). */
+/** Charon (formerly Mose): six fixed bands (low shelf, four peaks, high shelf); gain is the control (+-18 dB). */
 @Composable
-fun moseSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
+fun charonSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
     val free = LocalContext.current.cacheDir.usableSpace
     val eq = EqParams.default.withGains(ui.eqGains)
     val estimate = remember(wf, free) {
@@ -138,8 +138,8 @@ fun moseSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
         pages = listOf(ModulePage("BANDS", listOf(cells)), slicesPage(ui, vm)),
         canProcess = estimate?.isSuccess == true && !eq.isFlat,
         problem = estimate?.exceptionOrNull()?.message ?: if (skipped > 0) "$skipped band(s) above 0.45 x rate will be skipped" else null,
-        onProcess = { vm.startMose() },
-        onPreview = { vm.startMose(preview = true) },
+        onProcess = { vm.startCharon() },
+        onPreview = { vm.startCharon(preview = true) },
     )
 }
 

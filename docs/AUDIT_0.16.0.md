@@ -1,5 +1,7 @@
 # Technical audit of Kadavra 0.16.0
 
+> Historical document. The module called Mose here was renamed **Charon** in 0.20.0.
+
 Method: the code, not the documentation. Sizes, parameters and behaviours below were read from the sources (and the claims about
 behaviour were checked in the engine code). What was compiled and run is stated at the end.
 

@@ -31,6 +31,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -157,7 +159,8 @@ fun TimelinePanel(
                         fun moveTo(px: Float) {
                             val f = frameAtX(px)
                             when (grab) {
-                                TimelineGrab.PLAYHEAD -> if (playingS) scrub = f else seekS(f)
+                                // the playhead never leaves the markers: outside them nothing plays
+                                TimelineGrab.PLAYHEAD -> { val m = markDrag ?: markersS; val g = f.coerceIn(m.start, max(m.start, m.end)); if (playingS) scrub = g else seekS(g) }
                                 TimelineGrab.START -> markDrag = TransportRules.dragMarker(markDrag ?: m0, true, f, dur, MARKER_GAP)
                                 TimelineGrab.END -> markDrag = TransportRules.dragMarker(markDrag ?: m0, false, f, dur, MARKER_GAP)
                                 TimelineGrab.NONE -> Unit
@@ -227,7 +230,7 @@ fun TimelinePanel(
             }
             // loop band and playhead: the only layer that follows the position
             Canvas(Modifier.fillMaxSize().graphicsLayer { }) {
-                drawTransportOverlay(viewport, scrub ?: position.value, loopOn, markDrag ?: markers, durationFrames, gutterPx, rulerPx, handlePx)
+                drawTransportOverlay(measurer, viewport, scrub ?: position.value, loopOn, markDrag ?: markers, durationFrames, gutterPx, rulerPx, handlePx)
             }
         }
     }
@@ -343,11 +346,11 @@ private const val MARKER_GAP = 1024L
 /**
  * Markers, loop band and playhead. Outside the markers the timeline is dimmed (that part is not played nor exported with
  * "Range: markers"); with Loop on the part between them carries the functional amber. Each marker is a full-height line with a
- * handle at the bottom (cyan start pointing in, pink end pointing in). The playhead is a hairline of plain white with a small
- * cap on the ruler.
+ * handle at the bottom: a soft rounded tab, lit from above, carrying its letter (S cyan for start, E pink for end) and lying
+ * inside the marked range. The playhead is a hairline of plain white with a small cap on the ruler.
  */
 private fun DrawScope.drawTransportOverlay(
-    v: Viewport, pos: Long, loopOn: Boolean, marks: FrameRange, duration: Long, gutter: Float, ruler: Float, handle: Float,
+    m: TextMeasurer, v: Viewport, pos: Long, loopOn: Boolean, marks: FrameRange, duration: Long, gutter: Float, ruler: Float, handle: Float,
 ) {
     val w = size.width - gutter
     val h = size.height
@@ -360,21 +363,37 @@ private fun DrawScope.drawTransportOverlay(
     if (marks.start > 0 && x0 > gutter) drawRect(Color(0x73000000), Offset(gutter, 0f), Size(x0 - gutter, h))
     if (marks.end < duration && x1 < gutter + w) drawRect(Color(0x73000000), Offset(x1, 0f), Size(gutter + w - x1, h))
     if (loopOn && x1 > x0) drawRect(Aero.Warn.copy(alpha = 0.08f), Offset(x0, 0f), Size(x1 - x0, h))
-    val tab = handle * 0.62f
-    val r = CornerRadius(tab * 0.35f)
+    val tab = handle * 0.74f
     if (xs in gutter..(gutter + w)) {
         drawLine(MarkerStart.copy(alpha = 0.9f), Offset(xs, 0f), Offset(xs, h), 1.5f * px)
-        drawRoundRect(MarkerStart, Offset(xs, h - tab - 2 * px), Size(tab, tab), r)
+        drawMarkerHandle(m, "S", MarkerStart, Offset(xs, h - tab - 2 * px), tab)
     }
     if (xe in gutter..(gutter + w)) {
         drawLine(MarkerEnd.copy(alpha = 0.9f), Offset(xe, 0f), Offset(xe, h), 1.5f * px)
-        drawRoundRect(MarkerEnd, Offset(xe - tab, h - tab - 2 * px), Size(tab, tab), r)
+        drawMarkerHandle(m, "E", MarkerEnd, Offset(xe - tab, h - tab - 2 * px), tab)
     }
     val x = gutter + TimelineMath.xOf(v, pos, w)
     if (x in gutter..(gutter + w)) {
         drawLine(Aero.Playhead, Offset(x, 0f), Offset(x, h), 1.dp.toPx())
         drawCircle(Aero.Playhead, 3.5f * px, Offset(x, ruler / 2))
     }
+}
+
+/** Marker letters: small, semibold, in a dark ink that sits softly on the coloured glass of the tab. */
+private val MarkerLetter = TextStyle(fontFamily = Aero.sans, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = Color(0xD90B0F14))
+
+/** One marker handle: a rounded tab with a gentle top-lit gradient, a faint rim and its letter centred. */
+private fun DrawScope.drawMarkerHandle(m: TextMeasurer, letter: String, color: Color, topLeft: Offset, size: Float) {
+    val r = CornerRadius(size * 0.38f)
+    // soft halo so the tab reads on any waveform
+    drawRoundRect(color.copy(alpha = 0.22f), topLeft - Offset(1.5f, 1.5f), Size(size + 3f, size + 3f), CornerRadius(r.x + 1.5f))
+    drawRoundRect(
+        Brush.verticalGradient(listOf(lerp(color, Color.White, 0.28f), color, lerp(color, Color.Black, 0.12f)), topLeft.y, topLeft.y + size),
+        topLeft, Size(size, size), r,
+    )
+    drawRoundRect(Color.White.copy(alpha = 0.30f), topLeft, Size(size, size), r, style = Stroke(0.8f))
+    val layout = m.measure(letter, MarkerLetter)
+    drawText(layout, topLeft = Offset(topLeft.x + (size - layout.size.width) / 2f, topLeft.y + (size - layout.size.height) / 2f))
 }
 
 private fun DrawScope.drawWave(

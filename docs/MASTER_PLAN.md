@@ -82,10 +82,19 @@ code compiles here with Kotlin 2.0.21 and 354 of the 358 unit tests run and pass
 | Float results, WAV 24 / 32f exports, dither (0.18.0) | yes | **yes** | no |
 | Live input ring (1 min) and safe window for Safo (0.18.0) | yes | **yes** | no |
 | Benchmark (0.18.0) | yes | **yes** | no (numbers needed) |
-| Waveform cache (0.19.0, F0.4) | yes | not yet | no |
-| Live Safo window up to 2 min, anywhere in a recording up to 10 min back (0.19.0, F0.5) | yes | not yet | no |
+| Waveform cache (0.19, F0.4) | yes | **yes** (0.19.1) | **yes** (no bug seen) |
+| Live Safo window up to 2 min, anywhere in a recording up to 10 min back (0.19, F0.5) | yes | **yes** (0.19.1) | **yes** (no bug seen) |
+| Track streaming, pre-roll after seeks, device flush, live Safo in memory (0.20.0) | yes | not yet | no |
+| S/E handles, playhead limited to S–E, rewind/loop keys at the common size (0.20.0, F1.1) | yes | not yet | no |
+| Mose → Charon with session migration to format 2 (0.20.0, F1.2) | yes | not yet | no |
 
-"Actions yes" for 0.17–0.18 = you reported the 0.18.2 run green (`testDebugUnitTest assembleDebug`).
+"Actions yes" for 0.17–0.18 = you reported the 0.18.2 run green (`testDebugUnitTest assembleDebug`); for 0.19.1 you reported it
+built and running on the A55 without bugs (25 Nov 2026), which closes F0 except the benchmark report (F0.3), still to come.
+
+**Decisions delegated to me (your instruction of 25 Nov 2026):** from F1 on I decide technical questions myself and record
+them here and in the changelog; you add remarks and report bugs. Decisions so far: tracks streamed by a disk thread with
+pre-roll (instead of reading files on the audio thread); Rewind always to S and the playhead confined to S–E; live Safo
+material held in memory as 16-bit up to ~3 min stereo; the internal id of the equaliser renamed with a format-2 migration.
 
 **Open items of the previous phase 2:** both done in code in 0.19.0 (F0.4 waveform cache, F0.5 disk feeder); to be built and
 checked on the A55.
@@ -388,10 +397,10 @@ Order changes against the suggested structure, with reasons:
 | Delivery | Content | Tests | Accepted when |
 |---|---|---|---|
 | F0.1 ✔ | 0.18.2 on Actions; fix whatever the full Android build or the 358 tests reveal (done: green) | the whole suite on Actions | `testDebugUnitTest assembleDebug` green; APK artifact installs on the A55 |
-| F0.2 | A55 checklist: install over itself (second build); restore after force-stop during playback, during a mic recording and during an internal recording; markers, playhead drag, sliders/fine mode, Expand; exports WAV 16/24/32f opened in another app; New session; live Safo with freeze while recording | manual checklist (written in `docs/RELEASE_1.0.0.md`, updated) | every item passes or has an issue with a fix delivered |
+| F0.2 ✔ (by your report) | A55 checklist: install over itself (second build); restore after force-stop during playback, during a mic recording and during an internal recording; markers, playhead drag, sliders/fine mode, Expand; exports WAV 16/24/32f opened in another app; New session; live Safo with freeze while recording | manual checklist (written in `docs/RELEASE_1.0.0.md`, updated) | every item passes or has an issue with a fix delivered |
 | F0.3 | Benchmark run on the A55; numbers recorded in `docs/BENCHMARK_A55.md`; CPU budgets derived (voices, inserts, grains) | `BenchmarkTest` (exists) | report committed; budgets written into the plan |
-| F0.4 | **Waveform cache**: pyramids saved next to each audio file (versioned binary, checked by file length and a header hash), loaded at restore | round-trip, stale-cache rejection, corrupt-cache fallback to rebuild | a session with 7 long tracks opens without rebuilding; a damaged cache never shows a wrong waveform |
-| F0.5 | **Safo reads a growing recording beyond the ring**: disk feeder thread reads the recording file into a lock-free ring ahead of the read heads; reads bounded by committed frames; underrun → silence + counter | feeder bounds, concurrency stress, underrun behaviour (extends `RecordingRingTest`) | Safo granulates any region of a 10-minute recording in progress on the A55 without glitches; no disk access on the audio thread (test) |
+| F0.4 ✔ | **Waveform cache**: pyramids saved next to each audio file (versioned binary, checked by file length and a header hash), loaded at restore | round-trip, stale-cache rejection, corrupt-cache fallback to rebuild | a session with 7 long tracks opens without rebuilding; a damaged cache never shows a wrong waveform |
+| F0.5 ✔ | **Safo reads a growing recording beyond the ring**: disk feeder thread reads the recording file into a lock-free ring ahead of the read heads; reads bounded by committed frames; underrun → silence + counter | feeder bounds, concurrency stress, underrun behaviour (extends `RecordingRingTest`) | Safo granulates any region of a 10-minute recording in progress on the A55 without glitches; no disk access on the audio thread (test) |
 
 **Done** = the table of section 2 shows "yes / yes / yes" for every 0.17–0.18 item.
 
@@ -404,8 +413,8 @@ Order changes against the suggested structure, with reasons:
 
 | Delivery | Content | Tests | Accepted when |
 |---|---|---|---|
-| F1.1 | Fixes from the device (layout, touch targets, readability on the A55 and on a 360 dp phone) | layout source tests extended | the checklist of F0.2 has no open UI item |
-| F1.2 | **MOSE → CHARON**: visible names, internal id `"charon"`, session format **v2** with migration of `"mose"`, docs, benchmark line, result file names | migration test with a real v1 file; guide/spec label tests updated (no test removed) | an old session with Mose tracks opens as CHARON with its gains; no "Mose" left in the UI or docs except the changelog history |
+| F1.1 (0.20.0: keys, S/E handles, playhead in S–E, clean playback after seeks) | Fixes from the device (layout, touch targets, readability on the A55 and on a 360 dp phone) | layout source tests extended | the checklist of F0.2 has no open UI item |
+| F1.2 (0.20.0, done in code) | **MOSE → CHARON**: visible names, internal id `"charon"`, session format **v2** with migration of `"mose"`, docs, benchmark line, result file names | migration test with a real v1 file; guide/spec label tests updated (no test removed) | an old session with Mose tracks opens as CHARON with its gains; no "Mose" left in the UI or docs except the changelog history |
 | F1.3 | **Workspaces**: a module can open a full-screen workspace (transport and status kept, back returns to the panel); no new module is shown until it exists | navigation state tests; source tests of the layout | the existing panels work unchanged; a test workspace opens/closes keeping transport state |
 | F1.4 | **Shared visual components**: log-frequency curve plot with draggable points and numeric fields, spectrum/spectrogram view, meter bars, scope, region strip, parameter map (for VELAZQUEZ) — all drawn in the optics identity | pure math tests (axes, hit-testing, value↔position) | components used by at least one existing panel (Mose/CHARON curve read-only) without frame drops on the A55 |
 | F1.5 | **Interface specifications** for CINDY, TWILIGHT and the visualisations of the other nine modules (section 15 of the expansion plan), as documents with layouts per screen size | — | reviewed and approved by you before F3/F5 start |

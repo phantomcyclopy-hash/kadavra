@@ -40,8 +40,11 @@ object TransportRules {
     /** Where Play starts when the markers are set: where the transport is if that is between them, else at the start marker. */
     fun startFrame(current: Long, markers: FrameRange): Long = if (current < markers.start || current >= markers.end) markers.start else current
 
-    /** Where Rewind goes: to the start marker, or to the very start when the transport is already on the start marker. */
-    fun rewindFrame(current: Long, markers: FrameRange): Long = if (current != markers.start) markers.start else 0L
+    /**
+     * Where Rewind goes: always to the start marker. (Until 0.19 a second press went to 0:00; since 0.20 the playhead stays
+     * between the markers, because what lies outside them is neither played nor exported.)
+     */
+    fun rewindFrame(@Suppress("UNUSED_PARAMETER") current: Long, markers: FrameRange): Long = markers.start
 
     /**
      * The markers after one of them was dragged to [frame]: each stays inside the session and the start stays at least

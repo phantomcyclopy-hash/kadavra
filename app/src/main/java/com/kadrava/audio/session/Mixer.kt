@@ -86,6 +86,15 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
     @Volatile var pastStop: Long = 0L
         private set
     @Volatile private var pendingSeek: Long = -1L
+
+    /** After a seek or a start, the transport waits (silent, position held) until streamed tracks have the audio loaded. */
+    private var needPreroll = true
+    private var prerollWaited = 0
+    private var lastTransportOn = false
+
+    /** Blocks the transport has waited for audio to load since it started (pre-roll), and blocks played with missing audio. */
+    @Volatile var prerollBlocks: Long = 0L
+        private set
     @Volatile private var peaks: FloatArray = FloatArray(PEAK_SLOTS)
 
     fun seek(frame: Long) { pendingSeek = max(0L, frame) }
@@ -122,10 +131,19 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         require(frames >= 0 && out.size >= frames * 2)
         val st = state
         val seek = pendingSeek
-        if (seek >= 0) { position = seek; wrapCount = 0; pastStop = 0L; pendingSeek = -1L }
+        if (seek >= 0) { position = seek; wrapCount = 0; pastStop = 0L; pendingSeek = -1L; needPreroll = true }
         java.util.Arrays.fill(out, 0, frames * 2, 0f)
         val tp = FloatArray(PEAK_SLOTS)
-        if (transportOn) {
+        val on = transportOn
+        if (on && !lastTransportOn) needPreroll = true
+        lastTransportOn = on
+        prefetch(st, position)
+        var play = on
+        if (on && needPreroll) {
+            if (allReady(st, position, frames) || prerollWaited >= MAX_PREROLL_BLOCKS) { needPreroll = false; prerollWaited = 0 }
+            else { prerollWaited++; prerollBlocks++; play = false }
+        }
+        if (play) {
             var pos = position
             var done = 0
             var wraps = wrapCount
@@ -175,6 +193,41 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         tp[1] = mR
         peaks = tp
         blocksRendered++
+    }
+
+    // result of [span] (audio thread only; fields, so nothing is allocated per block)
+    private var spanFirst = 0L
+    private var spanEnd = 0L
+
+    /** Source frames [spanFirst, spanEnd) that the mixer reads for track [t] over session frames [pos, pos + n). */
+    private fun span(t: MixTrack, pos: Long, n: Long) {
+        val ratio = t.source.sampleRate.toDouble() / sessionRate
+        val first = floor((pos - t.offsetFrames) * ratio).toLong()
+        spanFirst = first
+        spanEnd = first + ceil(n * ratio).toLong() + 3
+    }
+
+    /** Tells streamed tracks what comes next: [PREFETCH_FRAMES] ahead of [pos], and the loop start when looping. */
+    private fun prefetch(st: MixerState, pos: Long) {
+        for (t in st.tracks) {
+            val p = t.source as? Prefetchable ?: continue
+            span(t, pos, PREFETCH_FRAMES)
+            p.want(0, spanFirst - 8, spanEnd)
+            if (st.loopActive) {
+                span(t, st.loopStart, LOOP_PRELOAD_FRAMES)
+                p.want(1, spanFirst - 8, spanEnd)
+            } else p.want(1, 0, 0)
+        }
+    }
+
+    private fun allReady(st: MixerState, pos: Long, frames: Int): Boolean {
+        for (t in st.tracks) {
+            if (!st.isAudible(t)) continue
+            val p = t.source as? Prefetchable ?: continue
+            span(t, pos, frames.toLong())
+            if (!p.isReady(spanFirst, spanEnd)) return false
+        }
+        return true
     }
 
     private fun mixSegment(t: MixTrack, pos: Long, out: FloatArray, outFrame: Int, seg: Int, tp: FloatArray) {
@@ -237,6 +290,12 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
     }
 
     companion object {
+        /** How far ahead streamed tracks are loaded (session frames; about 2 s at 44.1 kHz). */
+        const val PREFETCH_FRAMES = 88_200L
+        /** How much of the loop start is kept loaded while looping (about 1 s). */
+        const val LOOP_PRELOAD_FRAMES = 44_100L
+        /** Longest pre-roll wait before playing anyway (blocks of the player; 12 × 1024 frames ≈ 0.28 s). */
+        const val MAX_PREROLL_BLOCKS = 12
         const val PEAK_SLOTS = (SessionModel.MAX_TRACKS + 1) * 2
         private const val KNEE = 0.8f
 

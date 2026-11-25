@@ -12,11 +12,17 @@ import kotlin.math.max
  * one [AudioTrack] (float stereo), whatever the number of tracks. [pause] keeps the transport position;
  * [stop] rewinds to 0. [soundingPosition] accounts for the frames still buffered in the device, so a playhead
  * drawn from it follows what is actually heard.
+ * - The device buffer is filled before the track starts ([PREFILL_BLOCKS]), so playback does not begin with an underrun.
+ * - [flush] (called on a seek while playing) drops what is still queued in the device, so the old position is not heard for
+ *   another ~0.1 s after the jump.
  * Not unit-testable (needs the audio hardware): docs/ARCHITECTURE.md lists what tests cover and what needs a device.
  */
 class MixPlayer(private val mixer: Mixer, private val onError: (String) -> Unit) {
     @Volatile private var running = false
     @Volatile private var written = 0L
+    /** Device head position right after the last start or flush (the head counts from there). */
+    @Volatile private var headBase = 0L
+    @Volatile private var flushRequested = false
     @Volatile private var track: AudioTrack? = null
     private var thread: Thread? = null
 
@@ -38,6 +44,9 @@ class MixPlayer(private val mixer: Mixer, private val onError: (String) -> Unit)
         thread = null
     }
 
+    /** Drops the audio queued in the device (applied by the audio thread before its next block). */
+    fun flush() { if (running) flushRequested = true }
+
     fun stop() {
         pause()
         mixer.seek(0)
@@ -48,8 +57,8 @@ class MixPlayer(private val mixer: Mixer, private val onError: (String) -> Unit)
         val t = track
         if (!running || t == null) return mixer.position
         return try {
-            val head = t.playbackHeadPosition.toLong() and 0xFFFFFFFFL
-            mixer.soundingPosition(max(0L, written - head))
+            val head = (t.playbackHeadPosition.toLong() and 0xFFFFFFFFL) - headBase
+            mixer.soundingPosition(max(0L, written - max(0L, head)))
         } catch (_: Exception) {          // the track was released a moment ago by the audio thread
             mixer.position
         }
@@ -69,10 +78,21 @@ class MixPlayer(private val mixer: Mixer, private val onError: (String) -> Unit)
                 .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
                 .build()
             track = t
-            t.play()
             val out = FloatArray(BLOCK * 2)
             val budgetNs = BLOCK * 1e9 / sr
+            headBase = t.playbackHeadPosition.toLong() and 0xFFFFFFFFL
+            prefill(t, out)
+            t.play()
             while (running) {
+                if (flushRequested) {
+                    flushRequested = false
+                    t.pause()
+                    t.flush()
+                    written = 0L
+                    headBase = t.playbackHeadPosition.toLong() and 0xFFFFFFFFL
+                    prefill(t, out)
+                    t.play()
+                }
                 val t0 = System.nanoTime()
                 mixer.render(out, BLOCK)
                 load = load * 0.9f + 0.1f * ((System.nanoTime() - t0) / budgetNs).toFloat()
@@ -90,5 +110,17 @@ class MixPlayer(private val mixer: Mixer, private val onError: (String) -> Unit)
         }
     }
 
-    private companion object { const val BLOCK = 1024 }
+    /** Writes the first blocks before the track plays (the buffer holds four, so these never block). */
+    private fun prefill(t: AudioTrack, out: FloatArray) {
+        repeat(PREFILL_BLOCKS) {
+            mixer.render(out, BLOCK)
+            val w = t.write(out, 0, out.size, AudioTrack.WRITE_BLOCKING)
+            if (w > 0) written += BLOCK
+        }
+    }
+
+    private companion object {
+        const val BLOCK = 1024
+        const val PREFILL_BLOCKS = 2
+    }
 }

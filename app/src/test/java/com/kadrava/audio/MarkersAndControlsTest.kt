@@ -41,7 +41,7 @@ class MarkersAndControlsTest {
         assertEquals(1000L, TransportRules.startFrame(200, m))
         assertEquals(1000L, TransportRules.startFrame(3000, m))
         assertEquals(1000L, TransportRules.rewindFrame(2500, m))
-        assertEquals(0L, TransportRules.rewindFrame(1000, m))           // second press: the very start
+        assertEquals("since 0.20 the playhead stays between the markers", 1000L, TransportRules.rewindFrame(1000, m))
     }
 
     @Test fun aDraggedMarkerStaysInsideAndNeverCrossesTheOther() {

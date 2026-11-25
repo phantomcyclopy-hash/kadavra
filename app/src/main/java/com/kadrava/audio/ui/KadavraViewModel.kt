@@ -46,6 +46,7 @@ import com.kadrava.audio.dsp.WagnerEngine
 import com.kadrava.audio.dsp.WagnerParams
 import com.kadrava.audio.dsp.WavFormat
 import com.kadrava.audio.dsp.SampleFormat
+import com.kadrava.audio.dsp.MemoryPcmSource
 import com.kadrava.audio.dsp.WavTranscode
 import com.kadrava.audio.project.ProjectSnapshot
 import com.kadrava.audio.project.ProjectStore
@@ -79,7 +80,9 @@ import com.kadrava.audio.session.Mixer
 import com.kadrava.audio.session.MixerState
 import com.kadrava.audio.session.SessionModel
 import com.kadrava.audio.session.SourceKind
+import com.kadrava.audio.session.StreamedPcmSource
 import com.kadrava.audio.session.TrackModel
+import com.kadrava.audio.session.TrackStreamer
 import com.kadrava.audio.util.dbfsText
 import com.kadrava.audio.util.formatClock
 import com.kadrava.audio.waveform.PeakPyramid
@@ -144,10 +147,15 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
 
     private val waveforms = HashMap<Int, WaveformData>()
     private val pyramids = HashMap<Int, PeakPyramid>()
-    private val sources = HashMap<Int, RawPcmFileSource>()
+    /**
+     * Tracks are streamed into memory by one disk thread ([TrackStreamer]); the mixer only reads memory, so a seek can never
+     * make the audio thread wait for storage (what made playback stutter right after choosing a time).
+     */
+    private val streamer = TrackStreamer { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO) }
+    private val sources = HashMap<Int, StreamedPcmSource>()
     private val sourcePaths = HashMap<Int, String>()
 
-    private var previewSource: RawPcmFileSource? = null
+    private var previewSource: StreamedPcmSource? = null
     private var previewPyramid: PeakPyramid? = null
     private var previewFrames = 0L
     private var previewRate = 44100
@@ -158,6 +166,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     private var procJob: Job? = null
     private var exportJob: Job? = null
     private var previewJob: Job? = null
+    /** Loads a track into memory before live Safo starts (cancelled by pressing Live again). */
     private var liveJob: Job? = null
     private var voice: SafoVoice? = null
     private var liveSrc: RawPcmFileSource? = null
@@ -335,17 +344,21 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------------------------------------------------------- mixer wiring
 
-    private fun closeLater(src: RawPcmFileSource?) {
+    /** Closes a source a moment later, once the audio thread has surely moved on to a newer mixer state. */
+    private fun closeLater(src: java.io.Closeable?) {
         if (src == null) return
-        launchSafe { delay(400); try { src.close() } catch (_: Exception) {} }
+        launchSafe {
+            delay(400)
+            try { if (src is StreamedPcmSource) streamer.release(src) else src.close() } catch (_: Exception) {}
+        }
     }
 
-    private fun sourceFor(t: TrackModel): RawPcmFileSource? {
+    private fun sourceFor(t: TrackModel): StreamedPcmSource? {
         val path = t.cacheFile ?: return null
         val have = sources[t.id]
         if (have != null && sourcePaths[t.id] == path) return have
         return try {
-            RawPcmFileSource(File(path), t.sampleRate, t.channels, format = t.sampleFormat).also {
+            streamer.open(File(path), t.sampleRate, t.channels, t.sampleFormat).also {
                 closeLater(have); sources[t.id] = it; sourcePaths[t.id] = path
             }
         } catch (_: Exception) { null }
@@ -390,6 +403,14 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         val (ls, le) = TransportRules.storedMarkers(FrameRange(a, b), dur)
         _ui.update { it.copy(session = it.session.copy(loopStart = ls, loopEnd = le, loop = it.session.loop && le > ls)) }
         rebuildMixer()
+        keepPlayheadInMarkers()
+    }
+
+    /** The playhead follows a marker moved past it: it never stands outside the markers. */
+    private fun keepPlayheadInMarkers() {
+        val m = markers()
+        val p = mixer.currentPosition()
+        if (p < m.start || p > m.end) seek(p.coerceIn(m.start, max(m.start, m.end)))
     }
 
     // ---------------------------------------------------------------- import
@@ -522,19 +543,27 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         if (!u.playing && mixer.voices.isEmpty() && mixer.monitors.isEmpty() && u.irec is InternalRecState.Off) player.pause()
     }
 
-    /** To the start marker; pressed again (or with the markers unset) to the very start. */
+    /** To the start marker (with the markers unset, the very start). */
     fun rewind() {
         val f = if (markersSet()) TransportRules.rewindFrame(mixer.currentPosition(), markers()) else 0L
+        if (_ui.value.playing) player.flush()
         mixer.seek(f)
         _pos.value = f
         if (markersSet()) rebuildMixer()
     }
 
+    /**
+     * Moves the playhead. It stays between the start and end markers (what lies outside them is neither played nor
+     * exported, so it cannot be chosen either). While playing, the device's queued audio is dropped so the jump is heard at
+     * once, and the mixer waits for the new position to be loaded (pre-roll) instead of stuttering.
+     */
     fun seek(frame: Long) {
-        val f = frame.coerceIn(0L, max(0L, durationFrames()))
+        val m = markers()
+        val f = frame.coerceIn(m.start, max(m.start, m.end))
         mixer.seek(f)
         _pos.value = f
-        if (markersSet()) rebuildMixer()        // past the end marker playback runs on to the end; before it, it stops there
+        if (_ui.value.playing) player.flush()
+        if (markersSet()) rebuildMixer()
     }
 
     fun toggleLoop() {
@@ -549,12 +578,14 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         }
         _ui.update { it.copy(session = s.copy(loop = on && le > ls, loopStart = ls, loopEnd = le)) }
         rebuildMixer()
+        keepPlayheadInMarkers()
     }
 
     fun loopToSelection() {
         val sel = selectionRangeInSession() ?: run { setMessage("select a region first (long press and drag on a track)"); return }
         _ui.update { it.copy(session = it.session.copy(loop = true, loopStart = sel.first, loopEnd = sel.second)) }
         rebuildMixer()
+        keepPlayheadInMarkers()
     }
 
     private fun ensureTicker() {
@@ -623,7 +654,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         previewJob = launchSafe {
             try {
                 val header = WavFormat.headerSize(done.format).toLong()
-                val src = RawPcmFileSource(done.file, done.sampleRate, done.channels, header, done.format)
+                val src = streamer.open(done.file, done.sampleRate, done.channels, done.format, header)
                 val pyr = withContext(Dispatchers.Default) {
                     RawPcmFileSource(done.file, done.sampleRate, done.channels, header, done.format).use { PeakPyramid.build(it, cancelled = { !isActive }) }
                 }
@@ -796,16 +827,16 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    fun startMose(preview: Boolean = false) {
+    fun startCharon(preview: Boolean = false) {
         val eq = EqParams.default.withGains(_ui.value.eqGains)
-        if (eq.isFlat) { setMessage("mose: all bands flat"); return }
+        if (eq.isFlat) { setMessage("charon: all bands flat"); return }
         startOffline(
-            tag = "mose" + if (preview) "_preview" else "",
-            stage = "mose",
+            tag = "charon" + if (preview) "_preview" else "",
+            stage = "charon",
             check = { fr, ch, sr, free -> PaulstretchPlanner.plan(PaulstretchParams(stretch = 1.0), fr, ch, sr, free) },
             produce = { src, sink, prog, canc -> EqEngine(eq).run(src, sink, prog, canc) },
             note = { sr -> val sk = EqEngine.skipped(eq, sr).size; if (sk == 0) "" else " $sk band(s) above 0.45 x rate skipped" },
-            preview = preview, truncateInputSeconds = PREVIEW_IN_MOSE_S, engine = "mose",
+            preview = preview, truncateInputSeconds = PREVIEW_IN_S, engine = "charon",
         )
     }
 
@@ -817,7 +848,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
             stage = "heisenberg",
             check = { fr, _, sr, free -> OfflinePlanner.plan(fr, fr + hp.tailFrames(sr), 2, sr, free) },
             produce = { src, sink, prog, canc -> HeisenbergEngine(hp).run(src, sink, prog, canc) },
-            outChannels = 2, preview = preview, truncateInputSeconds = PREVIEW_IN_MOSE_S, engine = "heisenberg",
+            outChannels = 2, preview = preview, truncateInputSeconds = PREVIEW_IN_S, engine = "heisenberg",
         )
     }
 
@@ -829,7 +860,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
             stage = "wagner",
             check = { fr, _, sr, free -> OfflinePlanner.plan(fr, fr + wp.tailFrames(sr), 2, sr, free) },
             produce = { src, sink, prog, canc -> WagnerEngine(wp).run(src, sink, prog, canc) },
-            outChannels = 2, preview = preview, truncateInputSeconds = PREVIEW_IN_MOSE_S, engine = "wagner",
+            outChannels = 2, preview = preview, truncateInputSeconds = PREVIEW_IN_S, engine = "wagner",
         )
     }
 
@@ -872,7 +903,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
                 val arr = SliceTool.arrange(src, p, canc)
                 ArrangementRenderer(listOf(src), arr, src.channels).render(sink, prog, canc)
             },
-            useSlices = false, preview = preview, truncateInputSeconds = PREVIEW_IN_MOSE_S, engine = "slicer",
+            useSlices = false, preview = preview, truncateInputSeconds = PREVIEW_IN_S, engine = "slicer",
         )
     }
 
@@ -897,12 +928,12 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
             produce = { src, sink, prog, canc ->
                 RawPcmFileSource(bFile, b.sampleRate, b.channels, format = b.sampleFormat).use { rawB ->
                     val bAtRate: com.kadrava.audio.dsp.PcmSource = if (rawB.sampleRate != src.sampleRate) ResampledPcmSource(rawB, src.sampleRate) else rawB
-                    val bSrc = if (preview) TruncatedPcmSource(bAtRate, (PREVIEW_IN_MOSE_S * src.sampleRate).toLong()) else bAtRate
+                    val bSrc = if (preview) TruncatedPcmSource(bAtRate, (PREVIEW_IN_S * src.sampleRate).toLong()) else bAtRate
                     val arr = MergeTool.arrange(src.frames, bSrc.frames, src.sampleRate, p)
                     ArrangementRenderer(listOf(src, bSrc), arr, outCh).render(sink, prog, canc)
                 }
             },
-            useSlices = false, outChannels = outCh, preview = preview, truncateInputSeconds = PREVIEW_IN_MOSE_S, engine = "merge",
+            useSlices = false, outChannels = outCh, preview = preview, truncateInputSeconds = PREVIEW_IN_S, engine = "merge",
         )
     }
 
@@ -1143,7 +1174,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------------------------------------------------------- Safo live
 
-    fun toggleLive() { if (_ui.value.live == LiveState.Off) startLive() else stopLive() }
+    fun toggleLive() { if (_ui.value.live == LiveState.Off) startLive() else stopLive() }  // pressed while preparing: cancels
 
     fun setLiveInput(on: Boolean) {
         if (_ui.value.liveInput == on) return
@@ -1158,45 +1189,73 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     private fun startLive() {
         val u = _ui.value
         CrashLog.crumb("startLive (input=${u.liveInput})")
-        var raw: RawPcmFileSource? = null
-        val src: com.kadrava.audio.dsp.PcmSource
-        val peaks: FloatArray?
-        try {
-            if (u.liveInput) {
+        if (u.liveInput) {
+            try {
                 val err = ensureInput()
                 if (err != null) { setMessage(err); return }
                 val w = input!!.useWindow(u.liveWindowS)
                 w.backFrames = (u.liveBackS * w.sampleRate).toLong()
-                src = w
-                peaks = null
-            } else {
-                val t = selectedTrack()
-                if (t == null || !t.hasAudio) { setMessage("live Safo needs audio on the selected track (or use the microphone input)"); return }
-                if (u.preview != PreviewState.Off) stopListening()
-                raw = RawPcmFileSource(File(t.cacheFile!!), t.sampleRate, t.channels, format = t.sampleFormat)
-                src = if (raw.sampleRate != sessionRate) ResampledPcmSource(raw, sessionRate) else raw
-                peaks = waveforms[t.id]?.peaks
+                installLiveVoice(w, null, null, w)
+            } catch (e: Exception) {
+                CrashLog.recordHandled("startLive", e)
+                setMessage("live: ${e.message ?: e.javaClass.simpleName}")
             }
-            val win = if (u.liveInput) input?.window else null
-            val v = SafoVoice(src, u.safo, peaks, win?.let { w -> { w.follow() } })
-            v.frozen = u.liveFrozen
-            if (u.liveInput) input?.window?.frozen = u.liveFrozen
-            voice?.let { mixer.voices = mixer.voices - it }
-            closeLater(liveSrc)
-            voice = v
-            liveSrc = raw
-            mixer.voices = mixer.voices + v
-            ensurePlayer()
-            _ui.update { it.copy(live = LiveState.On, message = null) }
-            ensureTicker()
-        } catch (e: Exception) {
-            try { raw?.close() } catch (_: Exception) {}
-            CrashLog.recordHandled("startLive", e)
-            setMessage("live: ${e.message ?: e.javaClass.simpleName}")
+            return
+        }
+        val t = selectedTrack()
+        if (t == null || !t.hasAudio) { setMessage("live Safo needs audio on the selected track (or use the microphone input)"); return }
+        if (u.preview != PreviewState.Off) stopListening()
+        // grains read anywhere at any moment: the track goes into memory first (no disk reads on the audio thread)
+        _ui.update { it.copy(live = LiveState.Preparing(0f), message = null) }
+        liveJob = launchSafe {
+            var raw: RawPcmFileSource? = null
+            try {
+                raw = RawPcmFileSource(File(t.cacheFile!!), t.sampleRate, t.channels, format = t.sampleFormat)
+                val file = raw
+                val mem = withContext(Dispatchers.IO) {
+                    MemoryPcmSource.load(file, onProgress = { p -> _ui.update { s -> if (s.live is LiveState.Preparing) s.copy(live = LiveState.Preparing(p)) else s } },
+                        cancelled = { !isActive })
+                }
+                val base: com.kadrava.audio.dsp.PcmSource
+                val keep: RawPcmFileSource?
+                if (mem != null) { base = mem; keep = null; raw.close() }
+                else { base = raw; keep = raw; setMessage("track longer than about 3 min (stereo): live Safo reads it from storage and may stutter") }
+                raw = null
+                val src = if (base.sampleRate != sessionRate) ResampledPcmSource(base, sessionRate) else base
+                installLiveVoice(src, waveforms[t.id]?.peaks, keep, null)
+            } catch (e: CancellationException) {
+                try { raw?.close() } catch (_: Exception) {}
+                throw e
+            } catch (e: Exception) {
+                try { raw?.close() } catch (_: Exception) {}
+                CrashLog.recordHandled("startLive", e)
+                _ui.update { it.copy(live = LiveState.Off) }
+                setMessage("live: ${e.message ?: e.javaClass.simpleName}")
+            }
         }
     }
 
+    private fun installLiveVoice(
+        src: com.kadrava.audio.dsp.PcmSource, peaks: FloatArray?, fileSource: RawPcmFileSource?,
+        window: com.kadrava.audio.record.RecordingWindowSource?,
+    ) {
+        val u = _ui.value
+        val v = SafoVoice(src, u.safo, peaks, window?.let { w -> { w.follow() } })
+        v.frozen = u.liveFrozen
+        if (window != null) window.frozen = u.liveFrozen
+        voice?.let { mixer.voices = mixer.voices - it }
+        closeLater(liveSrc)
+        voice = v
+        liveSrc = fileSource
+        mixer.voices = mixer.voices + v
+        ensurePlayer()
+        _ui.update { it.copy(live = LiveState.On) }
+        ensureTicker()
+    }
+
     fun stopLive() {
+        liveJob?.cancel()
+        liveJob = null
         val v = voice
         if (v != null) {
             mixer.voices = mixer.voices - v
@@ -1872,8 +1931,8 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         input?.close()
         player.stop()
         closePreview()
-        sources.values.forEach { try { it.close() } catch (_: Exception) {} }
         sources.clear()
+        streamer.stop()
         // the session stays: save it one last time (synchronously: the scope is gone), only the scratch folders go
         if (restored) try { project.save(snapshot()) } catch (e: Exception) { CrashLog.recordHandled("final save", e) }
         try { workDir.deleteRecursively(); exportDir.deleteRecursively() } catch (_: Exception) {}
@@ -1885,7 +1944,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         /** Closest the start and end markers may come (about 23 ms at 44.1 kHz). */
         const val MIN_MARKER_GAP = 1024L
         const val PREVIEW_IN_MOUTON_S = 4.0
-        const val PREVIEW_IN_MOSE_S = 10.0
+        const val PREVIEW_IN_S = 10.0
     }
 }
 

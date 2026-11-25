@@ -1,9 +1,14 @@
-# Kadavra (v0.19.1)
+# Kadavra (v0.20.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.20.0** (end of F0, start of F1): you reported 0.19.1 built and running on the A55 with no bugs found, so F0 is closed
+  (the benchmark report is still to come). New: rewind and loop keys back to the common size (new icons kept); S and E letters on
+  the marker handles; the playhead limited to the S–E range; playback after a seek fixed (see "Clean starts after a seek"); live
+  Safo loads its track into memory first; **Mose is now Charon** (sessions saved by earlier versions open with their Charon
+  settings, format 2). Here: 383 of the 387 unit tests ran and passed (`CrashLogTest` needs Android); not built on Actions yet.
 - **v0.19.1** fixes the 0.19.0 build on Actions: the Safo panel used a constant kept in the ViewModel's private companion
   (`MAX_LIVE_BACK_S`); it is now `AudioInput.MAX_BACK_SECONDS`. Nothing else changed.
 - **v0.19.0** (phase F0 of `docs/MASTER_PLAN.md`): 0.18.2 built green on Actions (reported by you), so F0.1 is done. New:
@@ -62,9 +67,14 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 ## Timeline: playhead and markers (0.17.1)
 - **Playhead:** drag its line, or drag anywhere on the ruler, to move it (while playing, the transport jumps when you lift the
   finger). A tap still seeks.
-- **Start marker (cyan) and end marker (pink):** drag them by their handles at the bottom of the timeline. Outside them the
-  timeline is dimmed. With the markers set, Play starts at the start marker (or where the playhead is, if it is between them)
-  and stops at the end marker; Stop returns to the start marker; Rewind goes to the start marker, and pressed again to 0:00.
+- **Start marker (cyan, **S**) and end marker (pink, **E**):** drag them by their lettered handles at the bottom of the
+  timeline. Outside them the timeline is dimmed. With the markers set, Play starts at the start marker (or where the playhead
+  is) and stops at the end marker; Stop and Rewind return to the start marker. **Since 0.20 the playhead always stays between
+  S and E** (tap, drag, Rewind): what lies outside them is neither played nor exported, so it cannot be chosen either; a marker
+  moved past the playhead takes it along.
+- **Clean starts after a seek (0.20):** tracks are streamed into memory by a disk thread, so the audio thread never waits for
+  storage; after a seek the transport waits silently (at most about 0.3 s) until the new position is loaded, and the audio
+  still queued in the device from the old position is dropped, so the jump is heard at once.
   Loop repeats what lies between them. **Range: markers** exports only that part (track, mix, all tracks). Markers covering the
   whole session are "unset" and follow it as it grows. Sel → Loop moves the markers to the selection and loops it.
 - **Amplitude grid:** labels in dB (0, -3, -6, -12 …), per channel on stereo rows, spaced so they never overlap at any V+
@@ -120,7 +130,7 @@ provably belongs to that file (same size, frames, channels and a fingerprint of 
 It is removed together with its audio.
 
 ## Benchmark (0.18.0)
-**Bench** (track bar) times every engine on the phone: Mouton, Mose, Heisenberg, Wagner, Safo offline, Guglielmo, the mixer
+**Bench** (track bar) times every engine on the phone: Mouton, Charon, Heisenberg, Wagner, Safo offline, Guglielmo, the mixer
 with seven tracks and the live Safo voice, each on ten seconds of synthetic audio, and reports how many times faster than real
 time each runs. The report can be copied and is saved as `files/benchmark.txt`. Cancel stops it.
 
@@ -207,7 +217,7 @@ up whole, one per twelfth. With "remove animations" on, it stays still.
 |---|---|---|
 | Mouton | Paulstretch-style spectral stretch (STFT, random phase), slicer/shuffler | done (compiled in 0.2.0) |
 | Safo | Granular synth modelled on The Secret Laboratory's Grainstorm, **live and offline** | written, unverified |
-| Mose | 6-band biquad EQ, slicer/shuffler | written, unverified |
+| Charon (named Mose before 0.20) | 6-band biquad EQ, slicer/shuffler | written, unverified |
 | Heisenberg | Delay (filtered, pitch-shifting feedback, ping-pong, tail) + distortion (soft, hard, asym, fold, bit-crush/sample-hold, drive, mix, level, pre/post), slicer/shuffler | written, unverified |
 | Wagner | Feedback-delay-network reverb: 8 delay lines + Householder matrix, per-line damping, input diffusers, modulation, pre-delay, width, mix, tail; slicer/shuffler | written, unverified |
 | Guglielmo | Noise and drone **generator** (needs no input audio): resonant band-pass bank at the partials of a root (stiffness stretch, Q, noise colour), wall of up to 128 micro-oscillators with slow amplitude drift, Lorenz-attractor chaos bending the bank, cross-fed saturating feedback loop; fixed 44.1 kHz stereo, deterministic by seed | written, unverified |
@@ -244,7 +254,7 @@ envelopes (ENV2), grain-by-grain effects, recording/loading presets. "Exactly li
 Real-time: `[Live]` decodes the loaded audio once to a cache file, then a worker thread renders 1024-frame blocks
 and streams them to an `AudioTrack` (float, stereo). The status line shows LOAD (render time / block time) and
 L/R levels. `[Process]`/`[Preview]` render offline (preview = at most 8 s of output for Safo, the first 4 s of
-input for Mouton, 10 s for Mose).
+input for Mouton, 10 s for Charon and the others).
 
 ### Reintegrate
 `[Reintegrate]` copies the result to a lasting cache file and loads it as the current audio, as many times as you
@@ -271,7 +281,7 @@ Aim: work with several audios at once, up to 7 tracks, and treat the whole as on
   transitions/crossfades between tracks).
 - **Live:** one audio thread renders every track's synth block by block, sums them on the master bus, limits, and streams
   to a single `AudioTrack` (no thread per track). `SafoSynth` and `HeisenbergFx` are already streaming and
-  instantiable several times; Mose (biquads) is trivially streamable; Mouton needs a real-time STFT variant.
+  instantiable several times; Charon (biquads) is trivially streamable; Mouton needs a real-time STFT variant.
 - **Freeze and capture:** a ring buffer records the master (or a track) output; "freeze" loops a selected region and can
   feed Safo as its source, so a frozen moment becomes grain material while everything else keeps moving.
 - **Live recording:** `AudioRecord` (needs the RECORD_AUDIO permission, asked at first use) writes into a track's

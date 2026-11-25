@@ -43,7 +43,7 @@ data class EqParams(val bands: List<BandParam>) {
     }
 
     companion object {
-        /** Mose's six fixed bands (gain is the user control; frequency/Q are fixed in the UI). */
+        /** Charon's six fixed bands (gain is the user control; frequency/Q are fixed in the UI). */
         val default = EqParams(
             listOf(
                 BandParam(BandType.LOW_SHELF, 80.0, 0.0, 0.7071),
@@ -121,7 +121,7 @@ object BiquadDesign {
 }
 
 /**
- * Mose: cascade of biquad bands, offline, streaming (bounded memory). Bands at 0 dB are bypassed
+ * Charon (named Mose before 0.20): cascade of biquad bands, offline, streaming (bounded memory). Bands at 0 dB are bypassed
  * exactly; bands at or above 0.45 x sample rate are skipped (reported by [skipped]). No latency.
  * Output level is not altered by the engine; the renderer lowers peaks above 0.98 with a single gain.
  */

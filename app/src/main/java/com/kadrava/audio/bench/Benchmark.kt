@@ -80,7 +80,7 @@ object Benchmark {
         val src = signal(inputSeconds)
         val cases: List<Pair<String, () -> Long>> = listOf(
             "Mouton stretch 8x" to { PaulstretchEngine(PaulstretchParams(stretch = 8.0)).run(src, CountingSink(), cancelled = cancelled) },
-            "Mose 6 bands" to {
+            "Charon 6 bands" to {
                 EqEngine(EqParams.default.withGains(listOf(3.0, -2.0, 4.0, -6.0, 2.0, 5.0))).run(src, CountingSink(), cancelled = cancelled)
             },
             "Heisenberg delay + fold" to {

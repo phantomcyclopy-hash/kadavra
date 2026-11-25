@@ -1,4 +1,33 @@
 # Changelog
+## 0.20.0 — F0 closed, F1 begins: clean playback after seeks, S/E markers, Charon
+- **F0 closed** on your report (0.19.1 built and ran on the A55 without bugs); the benchmark report (F0.3) is still to come.
+- **Playback after choosing a time (investigated and fixed).** Causes found: (1) the mixer read track files on the audio thread
+  (`RawPcmFileSource` in every block): after a seek the region was not in the system's cache, so the audio thread waited for
+  storage and missed its deadline (stutters, gaps); (2) the ~0.1 s already queued in the device kept playing the old position
+  after the jump; (3) playback started with an empty device buffer. Fixes: `session/TrackStreamer` + `StreamedPcmSource` — one
+  disk thread loads every track (and the result preview) ahead of the playhead into a fixed pool of immutable chunks (published
+  by one reference store; a buffer is reused only after the reader has started two more blocks), the audio thread reads only
+  memory; the mixer asks each block for 2 s ahead and, when looping, 1 s from the loop start (`Prefetchable`), and after a seek
+  or a start waits silently, position held, until the block is loaded (pre-roll, at most 12 blocks ≈ 0.28 s; `prerollBlocks`);
+  `MixPlayer.flush()` drops the device's queued audio on a seek while playing; the device buffer is filled (2 blocks) before
+  the track starts. No allocation added to the audio thread.
+- **Live Safo from a track** loads the track into memory first (`dsp/MemoryPcmSource`, 16-bit, up to 16 M samples ≈ 3 min stereo
+  at 44.1 kHz; progress shown, Live again cancels); its grains read anywhere at any moment, which could stutter when read from
+  storage. Longer tracks still read from storage, with a message saying so.
+- **Transport keys:** rewind and loop are the same size as the others again; their new icons are kept.
+- **Markers:** the handles carry **S** and **E** (soft top-lit tabs with a faint rim and a halo, dark letters); the playhead is
+  confined to S–E (tap, drag, Rewind; a marker moved past it takes it along); Rewind always goes to S (until 0.19 a second press
+  went to 0:00 — `TransportRules.rewindFrame` and its test changed with this decision).
+- **F1.2 Mose → Charon:** id `"charon"` everywhere (catalog, capabilities, guide, panel `charonSpec`, `startCharon`, result
+  names `*_charon.wav`, benchmark line); `PREVIEW_IN_MOSE_S` (shared by several engines) became `PREVIEW_IN_S`. Session format
+  **2**: format-1 files are migrated (`"mose"` → `"charon"` in tracks' `engineId` and `selectedEngine`), so earlier sessions open
+  with their Charon settings. Found while doing it: a track that failed validation would have come back as a default "track 1";
+  tracks are now decoded one by one and an unreadable one is left out and reported.
+- Tests added: `TrackStreamingTest` (10), `MemoryPcmSourceTest` (4), `ProjectStoreTest` +2 (format-1 migration, unreadable
+  track); one expectation changed by decision (`rewindFrame`). Total 387.
+- Verified here: 383 tests ran and passed (all but `CrashLogTest`); static check including private-companion use. Not verified:
+  the Android build of 0.20.0 and the device.
+
 ## 0.19.1 — build fix
 - **Fix:** 0.19.0 failed in `compileDebugKotlin`: `EngineSpecs.kt` used `KadavraViewModel.MAX_LIVE_BACK_S`, which lives in the
   ViewModel's private companion object. The constant moved to `AudioInput.MAX_BACK_SECONDS` (public, next to

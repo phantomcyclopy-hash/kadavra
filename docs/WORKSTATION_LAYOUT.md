@@ -37,7 +37,7 @@ the real panels and fails if a new control lacks one, or if a text is longer tha
   tier; done together with the parameter model of phase 3, so that automation and presets can use the same parameter ids).
 - **Parameter ids and a shared parameter model:** today a control is identified by its label; automation, presets, MIDI-style
   mapping and undo need stable ids, ranges and units in one place (`ParamSpec` exists but is used only by Mouton).
-- **Response views inside panels:** EQ curve (Mose), spectrum (analysis phase), grain cloud position (Safo).
+- **Response views inside panels:** EQ curve (Charon), spectrum (analysis phase), grain cloud position (Safo).
 - **Compact timeline mode** for small phones (one lane per track, no amplitude labels) and a full-height timeline toggle.
 - **Landscape layout** (the app is portrait-only today): panel and timeline side by side.
 

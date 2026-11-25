@@ -376,15 +376,13 @@ private fun DrawScope.drawIcon(icon: AeroIcon, color: Color) {
     }
 }
 
-/** Transport icon key. [compact] keys (rewind, loop) are a little smaller than the others. */
+/** Transport icon key (every key the same size; the rewind and loop icons are drawn softer, not the keys smaller). */
 @Composable
 fun AeroIconButton(
     icon: AeroIcon, label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
-    enabled: Boolean = true, active: Boolean = false, prominent: Boolean = false, compact: Boolean = false,
+    enabled: Boolean = true, active: Boolean = false, prominent: Boolean = false,
 ) {
-    val w = if (compact) 38.dp else 44.dp
-    val h = if (compact) 32.dp else 36.dp
-    AeroButton(label, onClick, modifier.size(width = w, height = h), enabled, active, prominent = prominent, minHeight = if (compact) 28.dp else 32.dp) {
+    AeroButton(label, onClick, modifier.size(width = 44.dp, height = 36.dp), enabled, active, prominent = prominent, minHeight = 32.dp) {
         Canvas(Modifier.fillMaxSize()) { drawIcon(icon, if (enabled) Aero.Text else Aero.TextDim.copy(alpha = 0.6f)) }
     }
 }

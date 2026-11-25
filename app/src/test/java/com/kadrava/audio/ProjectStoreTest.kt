@@ -157,6 +157,37 @@ class ProjectStoreTest {
         assertTrue(aside.name.startsWith("current-aside-1234"))
     }
 
+    @Test fun aSessionOfFormat1WithMoseOpensAsCharon() {
+        val store = ProjectStore(tmpDir())
+        val snap = sampleSnapshot(store)
+        val withCharon = snap.copy(
+            session = snap.session.withTrack(1) { it.copy(engineId = "charon") },
+            ui = snap.ui.copy(selectedEngine = "charon"),
+        )
+        // the same session as 0.19 wrote it: format 1, the equaliser still called "mose"
+        val v1 = store.encode(withCharon).replace("\"version\": 2", "\"version\": 1").replace("\"charon\"", "\"mose\"")
+        assertTrue(v1.contains("\"engineId\": \"mose\"") && v1.contains("\"selectedEngine\": \"mose\""))
+        store.root.mkdirs()
+        store.sessionFile.writeText(v1)
+        val r = store.load()
+        assertTrue("no repairs: ${r.problems}", r.problems.isEmpty())
+        val s = r.snapshot!!
+        assertEquals("charon", s.session.track(1)!!.engineId)
+        assertEquals("charon", s.ui.selectedEngine)
+        assertEquals("its gains survive", withCharon.session.track(1)!!.settings.eqGains, s.session.track(1)!!.settings.eqGains)
+        assertEquals(withCharon.session, s.session)
+    }
+
+    @Test fun aTrackThatCannotBeReadIsLeftOutNotDuplicated() {
+        val store = ProjectStore(tmpDir())
+        val snap = sampleSnapshot(store)
+        val text = store.encode(snap).replaceFirst("\"gain\": 0.5", "\"gain\": 99.0")     // track 1: impossible gain
+        val problems = ArrayList<String>()
+        val s = store.decode(text, problems).session
+        assertEquals(listOf(2), s.tracks.map { it.id })
+        assertTrue(problems.any { it.contains("left out") })
+    }
+
     @Test fun nothingSavedMeansNothingToRestore() {
         val r = ProjectStore(tmpDir()).load()
         assertNull(r.snapshot)

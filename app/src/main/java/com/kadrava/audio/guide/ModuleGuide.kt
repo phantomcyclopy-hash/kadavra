@@ -90,7 +90,7 @@ object ModuleGuides {
                 "BACK" to "Microphone: how far behind the newest audio the window ends, 0 to 600 s; older than 1 min needs a recording.",
             ),
         ),
-        "mose" to ModuleGuide(
+        "charon" to ModuleGuide(
             "Six-band equaliser: boosts or cuts low, mid and high frequencies of a track.",
             mapOf("BANDS" to PageGuide("The six bands: a low shelf, four peaks and a high shelf.", Tier.MAIN), slicesPage),
             mapOf(

@@ -105,7 +105,22 @@ class ProjectStore(val root: File) {
         if (version > VERSION) throw NewerVersionException(version)
         val migrated = migrate(doc, version)
         val c = ParamCodec(mapOf(TrackModel::class.java to { TrackModel(id = 1, name = "Track 1") }))
-        val session = c.decode(migrated["session"], SessionModel::class.java, SessionModel())
+        // tracks one by one: a track that cannot be read is left out (and reported) instead of turning into a default
+        // "track 1" next to the real one
+        val sessionMap = migrated["session"] as? Map<*, *>
+        val trackMaps = (sessionMap?.get("tracks") as? List<*>).orEmpty()
+        val rest = sessionMap?.let { m -> LinkedHashMap<Any?, Any?>(m).also { it.remove("tracks") } }
+        val base = c.decode(rest, SessionModel::class.java, SessionModel())
+        val tracks = ArrayList<TrackModel>()
+        for ((i, tm) in trackMaps.withIndex()) {
+            val t = c.decode(tm, TrackModel::class.java, UNREADABLE)
+            if (t === UNREADABLE || t.id !in 1..SessionModel.MAX_TRACKS || tracks.any { it.id == t.id }) {
+                problems.add("a saved track (#${i + 1}) could not be read and was left out")
+                continue
+            }
+            tracks.add(t)
+        }
+        val session = base.copy(tracks = tracks.sortedBy { it.id })
         val ui = c.decode(migrated["ui"], UiParams::class.java, UiParams())
         @Suppress("UNCHECKED_CAST")
         val recs = (migrated["recordings"] as? List<Any?>).orEmpty().map { c.decode(it, RecordingMark::class.java, RecordingMark()) }
@@ -113,8 +128,34 @@ class ProjectStore(val root: File) {
         return ProjectSnapshot(session, ui, recs)
     }
 
-    /** Older documents are brought up to [VERSION] here, one step per version (version 1 is the first). */
-    private fun migrate(doc: Map<*, *>, from: Int): Map<*, *> = doc
+    /**
+     * Older documents are brought up to [VERSION] here, one step per version:
+     * - 1 → 2 (0.20.0): the equaliser module was renamed Mose → Charon; its stored id `"mose"` becomes `"charon"` wherever an
+     *   engine id is stored (each track's `engineId`, the panel's `selectedEngine`). Its settings keep their field names.
+     */
+    private fun migrate(doc: Map<*, *>, from: Int): Map<*, *> {
+        var d = doc
+        if (from < 2) d = renameEngine(d, "mose", "charon")
+        return d
+    }
+
+    private fun renameEngine(doc: Map<*, *>, old: String, new: String): Map<*, *> {
+        fun id(v: Any?) = if (v == old) new else v
+        val out = LinkedHashMap<Any?, Any?>(doc)
+        (doc["session"] as? Map<*, *>)?.let { session ->
+            val s2 = LinkedHashMap<Any?, Any?>(session)
+            (session["tracks"] as? List<*>)?.let { tracks ->
+                s2["tracks"] = tracks.map { t ->
+                    if (t is Map<*, *>) LinkedHashMap<Any?, Any?>(t).also { it["engineId"] = id(t["engineId"]) } else t
+                }
+            }
+            out["session"] = s2
+        }
+        (doc["ui"] as? Map<*, *>)?.let { ui ->
+            out["ui"] = LinkedHashMap<Any?, Any?>(ui).also { it["selectedEngine"] = id(ui["selectedEngine"]) }
+        }
+        return out
+    }
 
     @Synchronized
     fun save(s: ProjectSnapshot) {
@@ -238,9 +279,13 @@ class ProjectStore(val root: File) {
 
     class NewerVersionException(val version: Int) : Exception("format $version")
 
+    /** Stands for "this track could not be read" while decoding (never stored). */
+    private val UNREADABLE = TrackModel(id = -1, name = "")
+
     companion object {
         const val FORMAT = "kadavra-session"
-        const val VERSION = 1
+        /** 2 since 0.20.0 (Mose → Charon). */
+        const val VERSION = 2
     }
 }
 

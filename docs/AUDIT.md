@@ -1,5 +1,7 @@
 # Audit of the repository (state at v0.10.1, before the v1.0.0 work)
 
+> Historical document. The module called Mose here was renamed **Charon** in 0.20.0.
+
 Method: read from the source, not from the README. Numbers are from the repository files.
 
 ## Architecture today

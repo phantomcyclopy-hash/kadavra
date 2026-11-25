@@ -30,7 +30,7 @@ Do each step; if the app closes, open it again and copy the crash report it show
 2. Play to the end, record 5 s with **Mic**, press Play: the recording must sound at once (the 0.14.0 fix).
 3. Press the **red circle**, change a track's gain, pan and solo while it records, stop: the new track "Out n" must contain
    those changes and no microphone; export it and play the file elsewhere.
-4. Each engine: Preview, Process, Listen, Apply, New track on a 30 s track (Mouton, Safo, Mose, Wagner, Heisenberg).
+4. Each engine: Preview, Process, Listen, Apply, New track on a 30 s track (Mouton, Safo, Charon, Wagner, Heisenberg).
 5. Safo Live on a track and with **In** (microphone, headphones): move sliders while it plays; listen for clicks; note LOAD.
 6. Guglielmo and **Velazquez** with no audio imported: generate, Listen, New track. Velazquez: one photo and one drawing, all
    four modes; check whether a portrait photo is read sideways (EXIF is ignored).

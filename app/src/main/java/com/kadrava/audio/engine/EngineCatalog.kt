@@ -7,7 +7,7 @@ object EngineCatalog {
     val all: List<EngineInfo> = listOf(
         EngineInfo("mouton", "Mouton", "extreme spectral time stretch (STFT, random phase)", true),
         EngineInfo("safo", "Safo", "advanced granular synthesis, live and offline", true),
-        EngineInfo("mose", "Mose", "6-band equalizer (biquad)", true),
+        EngineInfo("charon", "Charon", "equalisation and tonal shaping (6 bands)", true),
         EngineInfo("wagner", "Wagner", "feedback-delay-network reverb (8 lines, damping, diffusion, modulation)", true),
         EngineInfo("heisenberg", "Heisenberg", "delay with filtered, pitch-shifting feedback, plus distortion", true),
         EngineInfo("guglielmo", "Guglielmo", "noise and drone: resonant bank, micro-oscillator wall, chaos, feedback", true),

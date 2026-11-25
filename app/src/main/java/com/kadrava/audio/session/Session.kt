@@ -37,7 +37,7 @@ data class EngineCaps(
         val all: List<EngineCaps> = listOf(
             EngineCaps("mouton", true, false, true, false, false, false, false, true, true),
             EngineCaps("safo", true, false, true, true, true, true, true, true, true),
-            EngineCaps("mose", true, false, true, false, false, false, false, true, true),
+            EngineCaps("charon", true, false, true, false, false, false, false, true, true),
             EngineCaps("wagner", true, false, true, false, false, false, false, true, true),
             EngineCaps("heisenberg", true, false, true, false, false, false, false, true, true),
             EngineCaps("guglielmo", false, true, true, false, false, false, true, false, true),

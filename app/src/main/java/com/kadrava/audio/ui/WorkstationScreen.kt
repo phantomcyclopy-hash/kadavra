@@ -132,7 +132,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val engine = EngineCatalog.all.firstOrNull { it.id == ui.selectedEngine } ?: EngineCatalog.all.first()
     val spec: EngineSpec = when (engine.id) {
         "mouton" -> moutonSpec(ui, wf, vm)
-        "mose" -> moseSpec(ui, wf, vm)
+        "charon" -> charonSpec(ui, wf, vm)
         "safo" -> safoSpec(ui, wf, vm)
         "heisenberg" -> heisenbergSpec(ui, wf, vm)
         "wagner" -> wagnerSpec(ui, wf, vm)
@@ -289,11 +289,11 @@ private fun TrackBar(
 private fun TransportPanel(ui: UiState, vm: KadavraViewModel, canLoopSel: Boolean) {
     AeroPanel(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            AeroIconButton(AeroIcon.REWIND, "Back to the start marker", vm::rewind, compact = true)
+            AeroIconButton(AeroIcon.REWIND, "Back to the start marker", vm::rewind)
             if (ui.playing) AeroIconButton(AeroIcon.PAUSE, "Pause", vm::pause, active = true)
             else AeroIconButton(AeroIcon.PLAY, "Play", vm::play, prominent = true)
             AeroIconButton(AeroIcon.STOP, "Stop", vm::stop)
-            AeroIconButton(AeroIcon.LOOP, "Loop between the markers", vm::toggleLoop, active = ui.session.loop, compact = true)
+            AeroIconButton(AeroIcon.LOOP, "Loop between the markers", vm::toggleLoop, active = ui.session.loop)
             AeroRecordButton(
                 "Record the Kadavra output into a new track",
                 { if (ui.irec is InternalRecState.On) vm.stopInternalRecording() else vm.startInternalRecording() },
