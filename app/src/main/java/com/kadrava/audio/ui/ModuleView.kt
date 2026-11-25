@@ -33,8 +33,13 @@ sealed interface Cell
 class SliderCell(
     val label: String, val valueText: String, val fraction: Float,
     val onFraction: (Float) -> Unit, val onType: ((Double) -> Unit)? = null,
+    /** The parameter id when the cell is a parameter: its description comes from the parameter model ([com.kadrava.audio.param.ParamHelp]). */
+    val helpId: String? = null,
 ) : Cell
-class ButtonCell(val label: String, val valueText: String, val enabled: Boolean = true, val key: String? = null, val onClick: () -> Unit) : Cell
+class ButtonCell(
+    val label: String, val valueText: String, val enabled: Boolean = true, val key: String? = null, val helpId: String? = null,
+    val onClick: () -> Unit,
+) : Cell
 class NumberCell(
     val label: String, val valueText: String, val onType: (Double) -> Unit,
     val onMinus: () -> Unit, val onPlus: () -> Unit, val enabled: Boolean = true,
@@ -42,6 +47,7 @@ class NumberCell(
 class WideSliderCell(
     val label: String, val valueText: String, val fraction: Float,
     val onFraction: (Float) -> Unit, val onType: ((Double) -> Unit)?, val onMinus: (() -> Unit)?, val onPlus: (() -> Unit)?,
+    val helpId: String? = null,
 ) : Cell
 
 /** A module page: one or more sub-pages, each a group of cells shown in a grid. */
@@ -77,8 +83,9 @@ fun ModuleView(
     val pg = pages[pi]
     val si = sub.coerceIn(0, pg.subs.size - 1)
     val guide = ModuleGuides.of(moduleId)
-    val focused = remember(moduleId, pi, si) { mutableStateOf<String?>(null) }
-    val onFocus: (String) -> Unit = remember(focused) { { label -> focused.value = label } }
+    // the control last touched: its label and, for a parameter, its id
+    val focused = remember(moduleId, pi, si) { mutableStateOf<Pair<String, String?>?>(null) }
+    val onFocus: (String, String?) -> Unit = remember(focused) { { label, id -> focused.value = label to id } }
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -100,7 +107,7 @@ fun ModuleView(
             }
         }
         Spacer(Modifier.height(4.dp))
-        ContextLine(focused.value, guide?.let { g -> focused.value?.let { g.param(it) } }, guide?.page(pg.name)?.summary)
+        ContextLine(focused.value?.first, guide?.let { g -> focused.value?.let { (l, id) -> g.param(l, id) } }, guide?.page(pg.name)?.summary)
         Spacer(Modifier.height(4.dp))
         Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             CompositionLocalProvider(LocalParamFocus provides onFocus) {
@@ -151,7 +158,7 @@ private fun CellRows(cells: List<Cell>, columns: Int) {
             if (only is WideSliderCell) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (only.onMinus != null) AeroButton("${only.label} minus", only.onMinus, Modifier.width(34.dp), minHeight = 32.dp) { AeroText("−", weight = FontWeight.Bold, align = TextAlign.Center) }
-                    AeroSlider(only.label, only.valueText, only.fraction, only.onFraction, only.onType, Modifier.weight(1f))
+                    AeroSlider(only.label, only.valueText, only.fraction, only.onFraction, only.onType, Modifier.weight(1f), helpId = only.helpId)
                     if (only.onPlus != null) AeroButton("${only.label} plus", only.onPlus, Modifier.width(34.dp), minHeight = 32.dp) { AeroText("+", weight = FontWeight.Bold, align = TextAlign.Center) }
                 }
             } else {
@@ -167,22 +174,22 @@ private fun CellRows(cells: List<Cell>, columns: Int) {
 @Composable
 private fun CellView(cell: Cell, modifier: Modifier) {
     when (cell) {
-        is SliderCell -> AeroSlider(cell.label, cell.valueText, cell.fraction, cell.onFraction, cell.onType, modifier)
+        is SliderCell -> AeroSlider(cell.label, cell.valueText, cell.fraction, cell.onFraction, cell.onType, modifier, helpId = cell.helpId)
         is ButtonCell -> Column(modifier) {
             val focus = LocalParamFocus.current
             AeroText(cell.label, size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
-            AeroButton(cell.label + " " + cell.valueText, { focus(cell.label); cell.onClick() }, Modifier.fillMaxWidth(), enabled = cell.enabled,
+            AeroButton(cell.label + " " + cell.valueText, { focus(cell.label, cell.helpId); cell.onClick() }, Modifier.fillMaxWidth(), enabled = cell.enabled,
                 active = cell.valueText.equals("ON", ignoreCase = true), minHeight = 32.dp) {
                 AeroText(cell.valueText, size = 11.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (cell.enabled) Aero.Text else Aero.TextDim)
             }
         }
         is NumberCell -> Column(modifier) {
             val focus = LocalParamFocus.current
-            AeroText(cell.label, Modifier.clickable { focus(cell.label) }, size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
+            AeroText(cell.label, Modifier.clickable { focus(cell.label, null) }, size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
             AeroValueField(cell.valueText, if (cell.enabled) cell.onType else null, Modifier.fillMaxWidth(), align = TextAlign.Center)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                AeroButton("${cell.label} minus", { focus(cell.label); cell.onMinus() }, Modifier.weight(1f), enabled = cell.enabled, minHeight = 30.dp) { AeroText("−", weight = FontWeight.Bold, align = TextAlign.Center) }
-                AeroButton("${cell.label} plus", { focus(cell.label); cell.onPlus() }, Modifier.weight(1f), enabled = cell.enabled, minHeight = 30.dp) { AeroText("+", weight = FontWeight.Bold, align = TextAlign.Center) }
+                AeroButton("${cell.label} minus", { focus(cell.label, null); cell.onMinus() }, Modifier.weight(1f), enabled = cell.enabled, minHeight = 30.dp) { AeroText("−", weight = FontWeight.Bold, align = TextAlign.Center) }
+                AeroButton("${cell.label} plus", { focus(cell.label, null); cell.onPlus() }, Modifier.weight(1f), enabled = cell.enabled, minHeight = 30.dp) { AeroText("+", weight = FontWeight.Bold, align = TextAlign.Center) }
             }
         }
         is WideSliderCell -> {}

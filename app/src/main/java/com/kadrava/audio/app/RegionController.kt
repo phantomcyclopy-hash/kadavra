@@ -1,0 +1,132 @@
+package com.kadrava.audio.app
+
+import com.kadrava.audio.diag.CrashLog
+import com.kadrava.audio.dsp.InvalidParamException
+import com.kadrava.audio.session.Region
+import com.kadrava.audio.session.RegionEdits
+import com.kadrava.audio.session.TrackModel
+import com.kadrava.audio.ui.ExportState
+import com.kadrava.audio.ui.LoadState
+import com.kadrava.audio.ui.PreviewState
+import com.kadrava.audio.ui.ProcessState
+import com.kadrava.audio.ui.RecState
+import kotlinx.coroutines.flow.update
+
+/**
+ * Region editing on the selected track (F2.4): select (by tapping the timeline), split at the playhead, delete, duplicate,
+ * move (nudge by a grid step, or to the playhead), trim to the time selection or the markers, fades, gain and reverse.
+ * Files are never touched: every edit only changes regions, so it can be undone (see [HistoryController]).
+ */
+class RegionController(internal val h: SessionHost) {
+
+    private fun track(): TrackModel? = h.selectedTrack()?.takeIf { it.hasAudio }
+
+    /** The selected region, or the one under the playhead when none is selected. */
+    fun current(): Region? {
+        val t = track() ?: return null
+        h._ui.value.selectedRegion?.let { id -> t.region(id)?.let { return it } }
+        return RegionEdits.regionAt(t, trackFrame(t, h._pos.value))
+    }
+
+    /** Session frame → frame of track [t]. */
+    internal fun trackFrame(t: TrackModel, sessionFrame: Long): Long =
+        Math.round((sessionFrame - t.offsetFrames).toDouble() * t.sampleRate / h.sessionRate)
+
+    /** Selects the region of the selected track under session frame [f] (a tap on the timeline). */
+    fun selectAt(f: Long) {
+        val t = h.selectedTrack() ?: return
+        val r = if (t.hasAudio) RegionEdits.regionAt(t, trackFrame(t, f)) else null
+        h._ui.update { it.copy(selectedRegion = r?.id) }
+    }
+
+    private fun canEdit(): Boolean {
+        val u = h._ui.value
+        val busy = u.process is ProcessState.Running || u.export is ExportState.Running || u.load is LoadState.Loading || u.rec is RecState.On
+        if (busy) { h.setMessage("wait for the running task first"); return false }
+        if (u.preview != PreviewState.Off) h.jobs.stopListening()
+        return true
+    }
+
+    private fun edit(what: String, f: (TrackModel, Region) -> TrackModel) {
+        if (!canEdit()) return
+        val t = track() ?: run { h.setMessage("the selected track has no audio"); return }
+        val r = current() ?: run { h.setMessage("tap a region on the timeline first"); return }
+        try {
+            val nt = f(t, r)
+            CrashLog.crumb("region $what")
+            h._ui.update { u ->
+                val s = u.session.withTrack(t.id) { nt }
+                u.copy(session = s, waveVersion = u.waveVersion + 1,
+                    selectedRegion = u.selectedRegion?.takeIf { id -> s.track(t.id)?.region(id) != null })
+            }
+            h.live.stopLive()
+            h._ui.value.session.track(t.id)?.let { h.refreshWaveform(it) }
+            h.rebuildMixer()
+        } catch (e: InvalidParamException) {
+            h.setMessage("$what: ${e.message}")
+        }
+    }
+
+    /** Cuts the region under the playhead in two at the playhead. */
+    fun split() {
+        val t = track() ?: return
+        val at = trackFrame(t, h._pos.value)
+        val r = RegionEdits.regionAt(t, at) ?: run { h.setMessage("split: the playhead is not over a region of the selected track"); return }
+        if (!canEdit()) return
+        try {
+            val nt = RegionEdits.split(t, r.id, at)
+            h._ui.update { u -> u.copy(session = u.session.withTrack(t.id) { nt }, selectedRegion = nt.regions.maxOf { it.id }, waveVersion = u.waveVersion + 1) }
+            h.live.stopLive()
+            h._ui.value.session.track(t.id)?.let { h.refreshWaveform(it) }
+            h.rebuildMixer()
+        } catch (e: InvalidParamException) { h.setMessage("split: ${e.message}") }
+    }
+
+    fun delete() = edit("delete") { t, r -> RegionEdits.delete(t, r.id, h.sessionRate) }.also { h._ui.update { it.copy(selectedRegion = null) } }
+
+    fun duplicate() = edit("duplicate") { t, r -> RegionEdits.duplicate(t, r.id) }
+
+    fun toggleReverse() = edit("reverse") { t, r -> RegionEdits.toggleReverse(t, r.id) }
+
+    /** Region gain in steps of 1 dB. */
+    fun nudgeGain(db: Int) = edit("gain") { t, r ->
+        val g = (r.gain * Math.pow(10.0, db / 20.0)).toFloat().coerceIn(0f, 4f)
+        RegionEdits.setGain(t, r.id, if (Math.abs(g - 1f) < 0.01f) 1f else g)
+    }
+
+    /** Fade-in lengths offered, in milliseconds (0 = none). */
+    private val fadeSteps = listOf(0, 10, 50, 200, 1000, 3000)
+
+    private fun nextFade(cur: Long, rate: Int): Long {
+        val ms = cur * 1000.0 / rate
+        val i = fadeSteps.indexOfFirst { it > ms + 0.5 }
+        return if (i < 0) 0L else Math.round(fadeSteps[i] * rate / 1000.0)
+    }
+
+    fun cycleFadeIn() = edit("fade in") { t, r -> RegionEdits.setFades(t, r.id, minOf(nextFade(r.fadeIn, r.sampleRate), r.length - r.fadeOut), r.fadeOut) }
+    fun cycleFadeOut() = edit("fade out") { t, r -> RegionEdits.setFades(t, r.id, r.fadeIn, minOf(nextFade(r.fadeOut, r.sampleRate), r.length - r.fadeIn)) }
+
+    /** Moves the region by one grid step (a beat when the grid is on, else 100 ms) earlier ([dir] −1) or later (+1). */
+    fun nudge(dir: Int) = edit("move") { t, r ->
+        val s = h._ui.value.session
+        val stepSession = if (s.snap) s.tempo.framesPerBeat else 0.1 * h.sessionRate
+        val stepTrack = Math.round(stepSession * t.sampleRate / h.sessionRate)
+        RegionEdits.move(t, r.id, r.offset + dir * stepTrack, h.sessionRate)
+    }
+
+    /** Moves the region so it starts at the playhead (snapped to the grid when the grid is on). */
+    fun moveToPlayhead() = edit("move") { t, r ->
+        val s = h._ui.value.session
+        val pos = if (s.snap) s.tempo.snap(h._pos.value) else h._pos.value
+        RegionEdits.move(t, r.id, trackFrame(t, pos), h.sessionRate)
+    }
+
+    /** Keeps only the part inside the track's time selection, or else inside the start/end markers. */
+    fun trim() = edit("trim") { t, r ->
+        if (t.hasSelection) RegionEdits.trim(t, r.id, t.selStart, t.selEnd, h.sessionRate)
+        else {
+            val m = h.transport.markers()
+            RegionEdits.trim(t, r.id, trackFrame(t, m.start), trackFrame(t, m.end), h.sessionRate)
+        }
+    }
+}

@@ -12,11 +12,11 @@ import kotlin.math.min
  * picture is blocky (documented limit).
  */
 class PeakPyramid private constructor(
-    val channels: Int,
+    override val channels: Int,
     val frames: Long,
     private val buckets: IntArray,
     private val data: Array<FloatArray>,   // per level: [bucket][channel][min,max]
-) {
+) : com.kadrava.audio.session.PeakSource {
     val levelCount: Int get() = data.size
 
     fun bucketFrames(level: Int): Long = BASE.toLong() * Math.pow(FACTOR.toDouble(), level.toDouble()).toLong()
@@ -25,7 +25,7 @@ class PeakPyramid private constructor(
      * For [columns] equal slices of [startFrame, endFrame) writes out[2c] = min and out[2c+1] = max of [channel].
      * Slices outside the audio are 0,0.
      */
-    fun query(startFrame: Long, endFrame: Long, columns: Int, channel: Int, out: FloatArray) {
+    override fun query(startFrame: Long, endFrame: Long, columns: Int, channel: Int, out: FloatArray) {
         require(columns > 0 && out.size >= columns * 2 && channel in 0 until channels)
         val span = max(1L, endFrame - startFrame)
         val perColumn = span.toDouble() / columns

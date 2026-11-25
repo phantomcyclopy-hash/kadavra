@@ -18,7 +18,7 @@ import org.junit.Test
 
 class SessionModelTest {
     private fun full(id: Int, rate: Int = 44100, frames: Long = 44100, offset: Long = 0) =
-        TrackModel(id, "T$id", SourceKind.IMPORTED, "f.wav", "/c/$id.pcm", rate, 2, frames, offsetFrames = offset)
+        TrackModel(id, "T$id", SourceKind.IMPORTED, "f.wav", offsetFrames = offset).withAudio("/c/$id.pcm", rate, 2, frames, com.kadrava.audio.dsp.SampleFormat.PCM16)
 
     @Test fun tracksGetTheSmallestFreeIdAndTheSessionIsBoundedAtSeven() {
         var s = SessionModel()
@@ -42,10 +42,10 @@ class SessionModelTest {
         val bad = listOf<(TrackModel) -> TrackModel>(
             { it.copy(gain = 5f) }, { it.copy(gain = Float.NaN) }, { it.copy(pan = 2f) }, { it.copy(offsetFrames = -1) },
             { it.copy(engineId = "nope") }, { it.copy(id = 4) },
-            { it.copy(frames = 100, selStart = 10, selEnd = 500) }, { it.copy(frames = 100, selStart = 50, selEnd = 50) },
+            { it.withAudio("/c/x.pcm", 44100, 1, 100, com.kadrava.audio.dsp.SampleFormat.PCM16).copy(selStart = 10, selEnd = 500) }, { it.withAudio("/c/x.pcm", 44100, 1, 100, com.kadrava.audio.dsp.SampleFormat.PCM16).copy(selStart = 50, selEnd = 50) },
         )
         for (f in bad) try { s.withTrack(1, f); throw AssertionError("should reject") } catch (_: InvalidParamException) {}
-        val ok = s.withTrack(1) { it.copy(gain = 2f, pan = -1f, engineId = "guglielmo", frames = 100, selStart = 10, selEnd = 90) }
+        val ok = s.withTrack(1) { it.withAudio("/c/x.pcm", 44100, 1, 100, com.kadrava.audio.dsp.SampleFormat.PCM16).copy(gain = 2f, pan = -1f, engineId = "guglielmo", selStart = 10, selEnd = 90) }
         assertTrue(ok.track(1)!!.hasSelection)
         try { s.withTrack(6) { it }; throw AssertionError() } catch (_: InvalidParamException) {}
     }
@@ -60,7 +60,7 @@ class SessionModelTest {
     @Test fun anEmptyTrackHasNoAudioAndACachedOneHas() {
         assertFalse(SessionModel().addTrack().track(1)!!.hasAudio)
         assertTrue(full(1).hasAudio)
-        assertFalse(full(1).copy(frames = 0).hasAudio)
+        assertFalse(full(1).copy(regions = emptyList()).hasAudio)
         assertEquals(1.0, full(1).durationSeconds, 1e-9)
     }
 

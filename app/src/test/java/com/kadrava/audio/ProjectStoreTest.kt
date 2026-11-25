@@ -35,10 +35,10 @@ class ProjectStoreTest {
     private fun sampleSnapshot(store: ProjectStore): ProjectSnapshot {
         val a = audio(store, "t1-0001.pcm", 44100, 2, SampleFormat.PCM16)
         val b = audio(store, "t2-0002.f32", 22050, 1, SampleFormat.FLOAT32)
-        val t1 = TrackModel(1, "Voice", SourceKind.IMPORTED, "voice.wav", a.path, 44100, 2, 44100, offsetFrames = 100, gain = 0.5f, pan = -0.25f,
-            mute = true, selStart = 10, selEnd = 2000,
+        val t1 = TrackModel(1, "Voice", SourceKind.IMPORTED, "voice.wav", offsetFrames = 100, gain = 0.5f, pan = -0.25f, mute = true,
             settings = EngineSettings(safo = com.kadrava.audio.dsp.SafoParams(mode = SafoMode.VECTOR_FIELD), eqGains = listOf(1.0, -2.0, 3.0, 0.0, 0.0, 6.0), slicesEnabled = true))
-        val t2 = TrackModel(2, "Stretch", SourceKind.PROCESSED, "x", b.path, 22050, 1, 22050, sampleFormat = SampleFormat.FLOAT32, solo = true)
+            .withAudio(a.path, 44100, 2, 44100, SampleFormat.PCM16).copy(selStart = 10, selEnd = 2000)
+        val t2 = TrackModel(2, "Stretch", SourceKind.PROCESSED, "x", solo = true).withAudio(b.path, 22050, 1, 22050, SampleFormat.FLOAT32)
         val session = SessionModel(listOf(t1, t2), masterGain = 1.5f, loop = true, loopStart = 500, loopEnd = 30000, selectedTrack = 2)
         val ui = UiParams(selectedEngine = "heisenberg", page = 2, stretch = 33.0, seed = 9, eqGains = listOf(0.0, 1.0, 2.0, 3.0, 4.0, 5.0),
             heis = com.kadrava.audio.dsp.HeisenbergParams(shape = DistShape.entries.last()), mergeB = 1,
@@ -66,7 +66,8 @@ class ProjectStoreTest {
     @Test fun pathsAreStoredAsNamesInsideTheProject() {
         val store = ProjectStore(tmpDir())
         val text = store.encode(sampleSnapshot(store))
-        assertTrue(text.contains("\"cacheFile\": \"t1-0001.pcm\""))
+        // format 3: the file is named in the track's region (format 2 had it in the track's "cacheFile")
+        assertTrue(text.contains("\"file\": \"t1-0001.pcm\""))
         assertFalse(text.contains(store.root.path))
     }
 
@@ -164,8 +165,8 @@ class ProjectStoreTest {
             session = snap.session.withTrack(1) { it.copy(engineId = "charon") },
             ui = snap.ui.copy(selectedEngine = "charon"),
         )
-        // the same session as 0.19 wrote it: format 1, the equaliser still called "mose"
-        val v1 = store.encode(withCharon).replace("\"version\": 2", "\"version\": 1").replace("\"charon\"", "\"mose\"")
+        // the same session as 0.19 wrote it: format 1 (tracks with one file each), the equaliser still called "mose"
+        val v1 = legacy(store.encode(withCharon), 1).replace("\"charon\"", "\"mose\"")
         assertTrue(v1.contains("\"engineId\": \"mose\"") && v1.contains("\"selectedEngine\": \"mose\""))
         store.root.mkdirs()
         store.sessionFile.writeText(v1)
@@ -176,6 +177,48 @@ class ProjectStoreTest {
         assertEquals("charon", s.ui.selectedEngine)
         assertEquals("its gains survive", withCharon.session.track(1)!!.settings.eqGains, s.session.track(1)!!.settings.eqGains)
         assertEquals(withCharon.session, s.session)
+    }
+
+    /**
+     * [text] (format 3) rewritten as an older version wrote it: each track's single region back into the track's own fields
+     * (`cacheFile`, `sampleRate`, `channels`, `frames`, `sampleFormat`), as formats 1 and 2 stored them.
+     */
+    private fun legacy(text: String, version: Int): String {
+        @Suppress("UNCHECKED_CAST")
+        val doc = Json.parse(text) as MutableMap<String, Any?>
+        doc["version"] = version.toLong()
+        @Suppress("UNCHECKED_CAST")
+        val session = doc["session"] as MutableMap<String, Any?>
+        session["tracks"] = (session["tracks"] as List<*>).map { t ->
+            @Suppress("UNCHECKED_CAST")
+            val m = LinkedHashMap(t as Map<String, Any?>)
+            val regions = m.remove("regions") as List<*>
+            assertTrue("one whole-file region per track in this sample", regions.size <= 1)
+            (regions.firstOrNull() as? Map<*, *>)?.let { r ->
+                m["cacheFile"] = r["file"]; m["sampleRate"] = r["sampleRate"]; m["channels"] = r["channels"]
+                m["frames"] = r["fileFrames"]; m["sampleFormat"] = r["format"]
+            }
+            m
+        }
+        for (k in listOf("bpm", "beatsPerBar", "beatUnit", "snap", "metronome")) session.remove(k)
+        return Json.write(doc)
+    }
+
+    @Test fun aSessionOfFormat2OpensWithOneRegionPerTrack() {
+        val store = ProjectStore(tmpDir())
+        val snap = sampleSnapshot(store)
+        val v2 = legacy(store.encode(snap), 2)
+        assertTrue(v2.contains("\"cacheFile\"") && !v2.contains("\"regions\""))
+        store.root.mkdirs()
+        store.sessionFile.writeText(v2)
+        val r = store.load()
+        assertTrue("no repairs: ${r.problems}", r.problems.isEmpty())
+        assertEquals(snap.session, r.snapshot!!.session)
+        val t1 = r.snapshot!!.session.track(1)!!
+        assertEquals(1, t1.regions.size)
+        assertTrue(t1.isSingleFile)
+        assertEquals(44100L, t1.frames)
+        assertEquals(SampleFormat.FLOAT32, r.snapshot!!.session.track(2)!!.regions[0].format)
     }
 
     @Test fun aTrackThatCannotBeReadIsLeftOutNotDuplicated() {

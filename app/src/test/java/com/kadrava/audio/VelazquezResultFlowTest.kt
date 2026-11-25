@@ -76,7 +76,7 @@ class VelazquezResultFlowTest {
             val cache = File(work, "track.pcm")
             FileInputStream(wav).use { input -> input.skip(WavFormat.HEADER_SIZE.toLong()); FileOutputStream(cache).use { input.copyTo(it) } }
             val session = SessionModel().addTrack().withTrack(1) {
-                it.copy(kind = SourceKind.GENERATED, name = "velazquez", cacheFile = cache.path, sampleRate = 44100, channels = 2, frames = r.outputFrames)
+                it.copy(kind = SourceKind.GENERATED, name = "velazquez").withAudio(cache.path, 44100, 2, r.outputFrames, com.kadrava.audio.dsp.SampleFormat.PCM16)
             }
             assertTrue(session.track(1)!!.hasAudio)
             assertEquals(r.outputFrames, session.durationFrames)

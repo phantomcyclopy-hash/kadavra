@@ -86,35 +86,44 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val internalStats = vm.internalStats.collectAsState()
     val ctx = LocalContext.current
     val versionName = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (_: Exception) { null } }
-    val levelFn = remember(vm) { { vm.levelNow() } }
+    val levelFn = remember(vm) { { vm.transport.levelNow() } }
     val reduced = rememberReducedMotion()
 
-    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importAudio(uri) }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.tracks.importAudio(uri) }
     // Velazquez reads a picture: the document picker grants read access only, so the original cannot be changed
-    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importImage(uri) }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.modules.importImage(uri) }
     val velPreview by vm.velPreview.collectAsState()
     var mixerOpen by rememberSaveable { mutableStateOf(false) }
     // the module panel can take the timeline's place for more room (the transport stays)
     var panelWide by rememberSaveable { mutableStateOf(false) }
     // "Export all": the user picks a folder; one WAV per track is created in it
-    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) vm.exportAllTo(uri) }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) vm.export.exportAllTo(uri) }
     var exportKind by remember { mutableStateOf("result") }
+    var jobsOpen by rememberSaveable { mutableStateOf(false) }
+    // projects as ZIP files (F2.5): the id waits here while the user picks where to save
+    var zipProject by remember { mutableStateOf<String?>(null) }
+    val zipExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        val id = zipProject
+        zipProject = null
+        if (uri != null && id != null) vm.library.exportZip(id, uri)
+    }
+    val zipImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.library.importZip(uri) }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-wav")) { uri ->
-        if (uri != null) when (exportKind) { "track" -> vm.exportTrackTo(uri); "mix" -> vm.exportMixTo(uri); else -> vm.exportResultTo(uri) }
+        if (uri != null) when (exportKind) { "track" -> vm.export.exportTrackTo(uri); "mix" -> vm.export.exportMixTo(uri); else -> vm.export.exportResultTo(uri) }
     }
     // the microphone permission is asked for at the moment it is needed (record, monitor, live input), then the action runs
     var pendingMic by remember { mutableStateOf<String?>(null) }
     val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val what = pendingMic
         pendingMic = null
-        if (!granted) vm.micDenied()
-        else when (what) { "rec" -> vm.startRecording(); "mon" -> vm.setMonitor(true); "live" -> vm.toggleLive(); else -> Unit }
+        if (!granted) vm.recording.micDenied()
+        else when (what) { "rec" -> vm.recording.startRecording(); "mon" -> vm.recording.setMonitor(true); "live" -> vm.live.toggleLive(); else -> Unit }
     }
     fun withMic(what: String, action: () -> Unit) {
-        if (vm.micGranted()) action() else { pendingMic = what; micLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+        if (vm.recording.micGranted()) action() else { pendingMic = what; micLauncher.launch(Manifest.permission.RECORD_AUDIO) }
     }
     var crashText by remember { mutableStateOf(CrashLog.pending() ?: CrashLog.pendingHandled()) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.stopInternalRecording("the app went to the background"); vm.stopRecording(); vm.setMonitor(false); vm.pause(); vm.stopLive(); vm.saveNow() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.recording.stopInternalRecording("the app went to the background"); vm.recording.stopRecording(); vm.recording.setMonitor(false); vm.transport.pause(); vm.live.stopLive(); vm.projects.saveNow() }
     val benchText by vm.bench.collectAsState()
 
     val session = ui.session
@@ -128,22 +137,12 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val logoProgress: Float? = running?.progress ?: loading?.progress ?: exporting?.progress
     val error = ui.load is LoadState.Error || ui.process is ProcessState.Failed
 
-    val wf = vm.waveform(session.selectedTrack)
+    val wf = vm.tracks.waveform(session.selectedTrack)
     val engine = EngineCatalog.all.firstOrNull { it.id == ui.selectedEngine } ?: EngineCatalog.all.first()
-    val spec: EngineSpec = when (engine.id) {
-        "mouton" -> moutonSpec(ui, wf, vm)
-        "charon" -> charonSpec(ui, wf, vm)
-        "safo" -> safoSpec(ui, wf, vm)
-        "heisenberg" -> heisenbergSpec(ui, wf, vm)
-        "wagner" -> wagnerSpec(ui, wf, vm)
-        "guglielmo" -> guglielmoSpec(ui, vm)
-        "velazquez" -> velazquezSpec(ui, vm, velPreview) { imagePicker.launch(arrayOf("image/*")) }
-        "slicer" -> slicerSpec(ui, vm, track)
-        "merge" -> mergeSpec(ui, vm, track)
-        else -> EngineSpec(emptyList(), false, null, {}, {})
-    }
+    // the module registry finds the panel (F2.1): the screen does not know the modules one by one
+    val spec: EngineSpec = ModuleRegistry.spec(engine.id, ModuleContext(ui, vm, wf, track, velPreview) { imagePicker.launch(arrayOf("image/*")) })
     val done = ui.process as? ProcessState.Done
-    val displayTracks = vm.tracksForDisplay()
+    val displayTracks = vm.tracks.tracksForDisplay()
 
     CompositionLocalProvider(LocalReducedMotion provides reduced) {
     ProvideOptics(reduced) { optics ->
@@ -156,36 +155,41 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 hasAudioAnywhere, ui.playing || liveOn, processing, error, logoProgress, levelFn,
                 engineName = engine.name, engineIndex = EngineCatalog.all.indexOf(engine).coerceAtLeast(0), engineCount = EngineCatalog.all.size,
                 implemented = engine.implemented, busy = running != null || liveOn, reduced = reduced,
-                onPrev = { vm.moveEngine(-1) }, onNext = { vm.moveEngine(1) },
+                onPrev = { vm.modules.moveEngine(-1) }, onNext = { vm.modules.moveEngine(1) },
             )
 
             TrackBar(
                 session, ui, done != null,
-                onSelect = vm::selectTrack, onAdd = vm::addTrack,
+                onSelect = vm.tracks::selectTrack, onAdd = vm.tracks::addTrack,
                 onImport = { importer.launch(arrayOf("audio/*", "video/*", "application/ogg")) },
-                onEject = vm::eject, onRemove = { session.selectedTrack?.let(vm::removeTrack) },
+                onEject = vm.tracks::eject, onRemove = { session.selectedTrack?.let(vm.tracks::removeTrack) },
                 onExport = { kind, name -> exportKind = kind; exporter.launch(name) },
                 trackName = track?.name ?: "track", resultName = done?.suggestedName ?: "result.wav",
-                onMic = { if (ui.rec is RecState.On) vm.stopRecording() else withMic("rec") { vm.startRecording() } },
-                onMon = { if (ui.monitor) vm.setMonitor(false) else withMic("mon") { vm.setMonitor(true) } },
-                onScope = vm::toggleExportScope, onExportAll = { folderPicker.launch(null) },
-                onFormat = vm::cycleExportFormat, onNew = vm::newSession, onBench = vm::runBenchmark,
+                onMic = { if (ui.rec is RecState.On) vm.recording.stopRecording() else withMic("rec") { vm.recording.startRecording() } },
+                onMon = { if (ui.monitor) vm.recording.setMonitor(false) else withMic("mon") { vm.recording.setMonitor(true) } },
+                onScope = vm.export::toggleExportScope, onExportAll = { folderPicker.launch(null) },
+                onFormat = vm.export::cycleExportFormat, onNew = vm.projects::newSession, onBench = vm.projects::runBenchmark,
+                onProjects = vm.library::open, onJobs = { jobsOpen = true },
             )
 
             // 3. the selected module's panel, 4. the timeline (layout order of v0.17.0: the panel moved above the timeline)
             AeroPanel(Modifier.weight(if (panelWide) 1f else 1.4f).fillMaxWidth()) {
-                EnginePanel(ui, vm, spec, engine.implemented, track, done, liveOn, { if (ui.live != LiveState.Off || !ui.liveInput) vm.toggleLive() else withMic("live") { vm.toggleLive() } },
+                EnginePanel(ui, vm, spec, engine.implemented, track, done, liveOn, { if (ui.live != LiveState.Off || !ui.liveInput) vm.live.toggleLive() else withMic("live") { vm.live.toggleLive() } },
                     panelWide, { panelWide = !panelWide }, Modifier.weight(1f).fillMaxWidth())
             }
 
             if (!panelWide) AeroPanel(Modifier.weight(0.85f).fillMaxWidth()) {
+                EditBar(ui, vm)
+                Spacer(Modifier.height(4.dp))
                 TimelinePanel(
                     tracks = displayTracks, selectedId = session.selectedTrack, sessionRate = vm.sessionRate,
-                    durationFrames = vm.durationFrames(), pyramidOf = vm::pyramid, waveVersion = ui.waveVersion,
+                    durationFrames = vm.host.durationFrames(), pyramidOf = vm.tracks::pyramid, waveVersion = ui.waveVersion,
                     position = pos, playing = ui.playing, loopOn = session.loop,
-                    markers = vm.markers(),
-                    onSelectTrack = vm::selectTrack, onSeek = vm::seek,
-                    onSelectRange = vm::setSelection, onMarkers = vm::setMarkers,
+                    markers = vm.transport.markers(),
+                    selectedRegion = ui.selectedRegion, tempo = remember(session.bpm, session.beatsPerBar, session.beatUnit, session.sampleRate) { session.tempo },
+                    showGrid = session.snap || session.metronome,
+                    onSelectTrack = vm.tracks::selectTrack, onSeek = { f -> vm.transport.seek(f); vm.regions.selectAt(f) },
+                    onSelectRange = vm.tracks::setSelection, onMarkers = vm.transport::setMarkers,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
             }
@@ -198,7 +202,9 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         }
         val shownCrash = crashText
         if (shownCrash != null) CrashOverlay(shownCrash, onDismiss = { CrashLog.clear(); crashText = null })
-        else benchText?.let { t -> TextOverlay("Benchmark (also saved as benchmark.txt)", "How fast each engine runs on this phone. Copy it and send it: the next phases are sized from these numbers.", t, vm::closeBenchmark) }
+        else if (ui.projectsOpen) ProjectsOverlay(ui, vm, onExportZip = { id, name -> zipProject = id; zipExporter.launch(name) }, onImportZip = { zipImporter.launch(arrayOf("application/zip", "application/octet-stream")) })
+        else if (jobsOpen) JobsOverlay(ui, vm) { jobsOpen = false }
+        else benchText?.let { t -> TextOverlay("Benchmark (also saved as benchmark.txt)", "How fast each engine runs on this phone. Copy it and send it: the next phases are sized from these numbers.", t, vm.projects::closeBenchmark) }
     }
     }
     }
@@ -241,6 +247,7 @@ private fun TrackBar(
     onExport: (String, String) -> Unit, trackName: String, resultName: String,
     onMic: () -> Unit, onMon: () -> Unit, onScope: () -> Unit, onExportAll: () -> Unit,
     onFormat: () -> Unit, onNew: () -> Unit, onBench: () -> Unit,
+    onProjects: () -> Unit, onJobs: () -> Unit,
 ) {
     val busy = ui.process is ProcessState.Running || ui.export is ExportState.Running || ui.load is LoadState.Loading
     val sel = session.track(session.selectedTrack ?: -1)
@@ -262,6 +269,9 @@ private fun TrackBar(
         }
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            AeroButton("Projects: open, create, duplicate, export and import projects", onProjects, minHeight = 32.dp) { AeroText("Projects", size = 11.sp, weight = FontWeight.SemiBold) }
+            val waiting = ui.jobs.count { it.state == "queued" || it.state == "running" }
+            AeroButton("Jobs: queued renders and the last results", onJobs, active = waiting > 0, minHeight = 32.dp) { AeroText(if (waiting > 0) "Jobs $waiting" else "Jobs", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Import audio into the selected track", onImport, enabled = !busy, minHeight = 32.dp) { AeroText("Import", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Record the microphone into a track", onMic, enabled = ui.rec is RecState.On || (!busy && ui.irec is InternalRecState.Off), active = ui.rec is RecState.On, accent = Aero.Danger, minHeight = 32.dp) {
                 AeroText(if (ui.rec is RecState.On) "Stop mic" else "Mic", size = 11.sp, weight = FontWeight.SemiBold)
@@ -280,7 +290,7 @@ private fun TrackBar(
             AeroButton("Export the whole mix as WAV", { onExport("mix", "mix.wav") }, enabled = session.durationFrames > 0 && !busy, minHeight = 32.dp) { AeroText("Export mix", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Export the finished result as WAV", { onExport("result", resultName) }, enabled = hasResult && !busy, minHeight = 32.dp) { AeroText("Export result", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Measure how fast every engine runs on this phone", onBench, enabled = !busy, minHeight = 32.dp) { AeroText("Bench", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Start a new, empty session (press twice)", onNew, enabled = !busy, accent = Aero.Danger, minHeight = 32.dp) { AeroText("New", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Start a new, empty project (the open one stays in Projects)", onNew, enabled = !busy, minHeight = 32.dp) { AeroText("New", size = 11.sp, weight = FontWeight.SemiBold) }
         }
     }
 }
@@ -289,21 +299,21 @@ private fun TrackBar(
 private fun TransportPanel(ui: UiState, vm: KadavraViewModel, canLoopSel: Boolean) {
     AeroPanel(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            AeroIconButton(AeroIcon.REWIND, "Back to the start marker", vm::rewind)
-            if (ui.playing) AeroIconButton(AeroIcon.PAUSE, "Pause", vm::pause, active = true)
-            else AeroIconButton(AeroIcon.PLAY, "Play", vm::play, prominent = true)
-            AeroIconButton(AeroIcon.STOP, "Stop", vm::stop)
-            AeroIconButton(AeroIcon.LOOP, "Loop between the markers", vm::toggleLoop, active = ui.session.loop)
+            AeroIconButton(AeroIcon.REWIND, "Back to the start marker", vm.transport::rewind)
+            if (ui.playing) AeroIconButton(AeroIcon.PAUSE, "Pause", vm.transport::pause, active = true)
+            else AeroIconButton(AeroIcon.PLAY, "Play", vm.transport::play, prominent = true)
+            AeroIconButton(AeroIcon.STOP, "Stop", vm.transport::stop)
+            AeroIconButton(AeroIcon.LOOP, "Loop between the markers", vm.transport::toggleLoop, active = ui.session.loop)
             AeroRecordButton(
                 "Record the Kadavra output into a new track",
-                { if (ui.irec is InternalRecState.On) vm.stopInternalRecording() else vm.startInternalRecording() },
+                { if (ui.irec is InternalRecState.On) vm.recording.stopInternalRecording() else vm.recording.startInternalRecording() },
                 recording = ui.irec is InternalRecState.On, finishing = ui.irec is InternalRecState.Finishing,
                 enabled = ui.irec is InternalRecState.On || (ui.rec !is RecState.On && ui.process !is ProcessState.Running && ui.load !is LoadState.Loading && ui.export !is ExportState.Running),
             )
             Spacer(Modifier.weight(1f))
-            AeroButton("Move the start and end markers to the selected region and loop it", vm::loopToSelection, enabled = canLoopSel, minHeight = 36.dp) { AeroText("Sel → Loop", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Move the start and end markers to the selected region and loop it", vm.transport::loopToSelection, enabled = canLoopSel, minHeight = 36.dp) { AeroText("Sel → Loop", size = 11.sp, weight = FontWeight.SemiBold) }
             if (ui.preview != PreviewState.Off) {
-                AeroButton("Back to the session", vm::stopListening, active = true, minHeight = 36.dp) { AeroText("Result", size = 11.sp, weight = FontWeight.SemiBold) }
+                AeroButton("Back to the session", vm.jobs::stopListening, active = true, minHeight = 36.dp) { AeroText("Result", size = 11.sp, weight = FontWeight.SemiBold) }
             }
         }
     }
@@ -333,8 +343,8 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
                     AeroText("$id", size = 10.sp, color = if (t != null) Aero.Text else Aero.TextDim.copy(alpha = 0.4f), weight = FontWeight.Bold)
                     StripMeters(id, meters, active = t != null)
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        AeroButton("Mute track $id", { vm.toggleMute(id) }, Modifier.width(21.dp), enabled = t != null, active = t?.mute == true, accent = Aero.Warn, minHeight = 24.dp) { AeroText("M", size = 9.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
-                        AeroButton("Solo track $id", { vm.toggleSolo(id) }, Modifier.width(21.dp), enabled = t != null, active = t?.solo == true, accent = Aero.Good, minHeight = 24.dp) { AeroText("S", size = 9.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
+                        AeroButton("Mute track $id", { vm.tracks.toggleMute(id) }, Modifier.width(21.dp), enabled = t != null, active = t?.mute == true, accent = Aero.Warn, minHeight = 24.dp) { AeroText("M", size = 9.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
+                        AeroButton("Solo track $id", { vm.tracks.toggleSolo(id) }, Modifier.width(21.dp), enabled = t != null, active = t?.solo == true, accent = Aero.Good, minHeight = 24.dp) { AeroText("S", size = 9.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
                     }
                 }
             }
@@ -348,14 +358,14 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
         Spacer(Modifier.height(2.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val g = sel?.gain ?: 1f
-            AeroSlider("GAIN ${sel?.id ?: "-"}", gainText(g), g / 2f, { f -> sel?.let { vm.setGain(it.id, f * 2f) } },
-                { db -> sel?.let { vm.setGain(it.id, 10.0.pow(db / 20.0).toFloat()) } }, Modifier.weight(1f), enabled = sel != null)
+            AeroSlider("GAIN ${sel?.id ?: "-"}", gainText(g), g / 2f, { f -> sel?.let { vm.tracks.setGain(it.id, f * 2f) } },
+                { db -> sel?.let { vm.tracks.setGain(it.id, 10.0.pow(db / 20.0).toFloat()) } }, Modifier.weight(1f), enabled = sel != null)
             val p = sel?.pan ?: 0f
-            AeroSlider("PAN ${sel?.id ?: "-"}", panText(p), (p + 1f) / 2f, { f -> sel?.let { vm.setPan(it.id, f * 2f - 1f) } },
-                { v -> sel?.let { vm.setPan(it.id, (v / 100.0).toFloat()) } }, Modifier.weight(1f), enabled = sel != null)
+            AeroSlider("PAN ${sel?.id ?: "-"}", panText(p), (p + 1f) / 2f, { f -> sel?.let { vm.tracks.setPan(it.id, f * 2f - 1f) } },
+                { v -> sel?.let { vm.tracks.setPan(it.id, (v / 100.0).toFloat()) } }, Modifier.weight(1f), enabled = sel != null)
             val m = session.masterGain
-            AeroSlider("MASTER", gainText(m), m / 2f, { f -> vm.setMasterGain(f * 2f) },
-                { db -> vm.setMasterGain(10.0.pow(db / 20.0).toFloat()) }, Modifier.weight(1f))
+            AeroSlider("MASTER", gainText(m), m / 2f, { f -> vm.tracks.setMasterGain(f * 2f) },
+                { db -> vm.tracks.setMasterGain(10.0.pow(db / 20.0).toFloat()) }, Modifier.weight(1f))
         }
         }
     }
@@ -395,13 +405,18 @@ private fun EnginePanel(
         }
         Spacer(Modifier.height(4.dp))
         key(ui.selectedEngine) {
-            ModuleView(spec.pages, ui.page, ui.sub, vm::setPage, vm::setSub, Modifier.weight(1f).fillMaxWidth(), moduleId = ui.selectedEngine)
+            ModuleView(spec.pages, ui.page, ui.sub, vm.modules::setPage, vm.modules::setSub, Modifier.weight(1f).fillMaxWidth(), moduleId = ui.selectedEngine)
         }
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             when {
-                busyProc -> AeroButton("Cancel processing", vm::cancelProcessing, Modifier.weight(1f), accent = Aero.Danger, active = true, prominent = true, minHeight = 38.dp) { AeroText("Cancel", weight = FontWeight.Bold, align = TextAlign.Center) }
-                busyExp -> AeroButton("Cancel export", vm::cancelExport, Modifier.weight(1f), accent = Aero.Danger, active = true, minHeight = 38.dp) { AeroText("Cancel export", weight = FontWeight.Bold, align = TextAlign.Center) }
+                busyProc -> {
+                    AeroButton("Cancel processing", vm.jobs::cancelProcessing, Modifier.weight(1f), accent = Aero.Danger, active = true, prominent = true, minHeight = 38.dp) { AeroText("Cancel", weight = FontWeight.Bold, align = TextAlign.Center) }
+                    // while one job runs, more can wait in the queue (F2.7): they start by themselves, previews first
+                    AeroButton("Queue a render with these settings", spec.onProcess, Modifier.weight(1f), enabled = spec.canProcess, minHeight = 38.dp) { AeroText("+ Queue", weight = FontWeight.Bold, align = TextAlign.Center, color = if (spec.canProcess) Aero.Text else Aero.TextDim) }
+                    AeroButton("Queue a preview with these settings (it goes before queued renders)", spec.onPreview, Modifier.weight(1f), enabled = spec.canProcess, minHeight = 38.dp) { AeroText("+ Preview", weight = FontWeight.Bold, align = TextAlign.Center, color = if (spec.canProcess) Aero.Text else Aero.TextDim) }
+                }
+                busyExp -> AeroButton("Cancel export", vm.export::cancelExport, Modifier.weight(1f), accent = Aero.Danger, active = true, minHeight = 38.dp) { AeroText("Cancel export", weight = FontWeight.Bold, align = TextAlign.Center) }
                 else -> {
                     AeroButton("Process", spec.onProcess, Modifier.weight(1f), enabled = spec.canProcess, prominent = true, minHeight = 38.dp) { AeroText("Process", weight = FontWeight.Bold, align = TextAlign.Center, color = if (spec.canProcess) Aero.Text else Aero.TextDim) }
                     AeroButton("Preview", spec.onPreview, Modifier.weight(1f), enabled = spec.canProcess, minHeight = 38.dp) { AeroText("Preview", weight = FontWeight.Bold, align = TextAlign.Center, color = if (spec.canProcess) Aero.Text else Aero.TextDim) }
@@ -410,7 +425,7 @@ private fun EnginePanel(
                         AeroButton("Real-time playback", onLive, Modifier.weight(1f), enabled = canLive, active = liveOn, minHeight = 38.dp) {
                             AeroText(if (ui.live == LiveState.Off) "Live" else "Stop live", weight = FontWeight.Bold, align = TextAlign.Center, color = if (canLive) Aero.Text else Aero.TextDim)
                         }
-                        AeroButton("Live Safo reads the microphone instead of the track", { vm.setLiveInput(!ui.liveInput) }, Modifier.width(48.dp), active = ui.liveInput, minHeight = 38.dp) {
+                        AeroButton("Live Safo reads the microphone instead of the track", { vm.live.setLiveInput(!ui.liveInput) }, Modifier.width(48.dp), active = ui.liveInput, minHeight = 38.dp) {
                             AeroText("In", weight = FontWeight.Bold, align = TextAlign.Center)
                         }
                     }
@@ -422,13 +437,13 @@ private fun EnginePanel(
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val enabled = done != null && !busyProc && !busyExp
-            AeroButton("Listen to the result", { if (previewOn) vm.stopListening() else vm.listenResult(true) }, Modifier.weight(1f), enabled = enabled && ui.preview != PreviewState.Loading, active = previewOn, minHeight = 36.dp) {
+            AeroButton("Listen to the result", { if (previewOn) vm.jobs.stopListening() else vm.jobs.listenResult(true) }, Modifier.weight(1f), enabled = enabled && ui.preview != PreviewState.Loading, active = previewOn, minHeight = 36.dp) {
                 AeroText(if (previewOn) "Stop result" else "Listen", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled) Aero.Text else Aero.TextDim)
             }
-            AeroButton("Put the result on the selected track", { vm.applyResult(false) }, Modifier.weight(1f), enabled = enabled, minHeight = 36.dp) {
+            AeroButton("Put the result on the selected track", { vm.jobs.applyResult(false) }, Modifier.weight(1f), enabled = enabled, minHeight = 36.dp) {
                 AeroText("Apply", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled) Aero.Text else Aero.TextDim)
             }
-            AeroButton("Put the result on a new track", { vm.applyResult(true) }, Modifier.weight(1f), enabled = enabled && ui.session.tracks.size < SessionModel.MAX_TRACKS, minHeight = 36.dp) {
+            AeroButton("Put the result on a new track", { vm.jobs.applyResult(true) }, Modifier.weight(1f), enabled = enabled && ui.session.tracks.size < SessionModel.MAX_TRACKS, minHeight = 36.dp) {
                 AeroText("New track", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled && ui.session.tracks.size < SessionModel.MAX_TRACKS) Aero.Text else Aero.TextDim)
             }
         }

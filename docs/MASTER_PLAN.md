@@ -65,11 +65,14 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.23.0
+## 2. Real state of 0.24.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 449 of the 453 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 478 of the 482 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
+the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
+a device.
 
 | Item | Code | Actions | A55 |
 |---|---|---|---|
@@ -94,10 +97,18 @@ code compiles here with Kotlin 2.0.21 and 449 of the 453 unit tests run and pass
 | Every remaining panel (Safo, Guglielmo, Velazquez, Slicer, Merge, SLICES) generated from the model (0.22.0, F2.2 part 2) | yes | **yes** | **yes** |
 | Loudness (LUFS) in every result line (0.22.0) | yes | **yes** | **yes** |
 | Processor/Transform contracts; Heisenberg, Wagner, Charon processors; filters, SVF, cubic delay, smoothers, onsets, level stats, curve model (0.22.0) — not used by the app yet | yes | **yes** | — |
-| Slicer: random silences, overlaps, pitch (±24 st) and speed per slice, WSOLA + sinc (0.23.0, your request) | yes | not yet | no |
+| Slicer: random silences, overlaps, pitch (±24 st) and speed per slice, WSOLA + sinc (0.23.0, your request) | yes | not reported | not reported |
+| F2.1 ViewModel split into 13 controllers (`app/`) and a module registry; the screen's `when (engine)` gone (0.24.0) | yes | not yet | no |
+| F2.2 parameter descriptions in the model (`ParamHelp`, by id) (0.24.0) | yes | not yet | no |
+| F2.3 Safo on the Processor contract (`SafoProcessor`) (0.24.0) — not used by the app yet | yes | not yet | — |
+| F2.4 regions, session format 3 with migration, edit bar, undo/redo history (0.24.0) | yes | not yet | no |
+| F2.5 project library, templates, ZIP export/import (0.24.0) | yes | not yet | no |
+| F2.6 BPM, time signature, grid and snapping, metronome, 44.1/48 kHz session rate, event types (0.24.0) | yes | not yet | no |
+| F2.7 job queue with previews first, cancel, preview cache (0.24.0) | yes | not yet | no |
 
 "Actions yes" for 0.17–0.18 = you reported the 0.18.2 run green (`testDebugUnitTest assembleDebug`); for 0.19.1 you reported it
-built and running on the A55 without bugs (25 Nov 2026), which closes F0 except the benchmark report (F0.3), still to come. 0.20.0 reported "tudo perfeito", 0.21.0 "tudo ótimo" and 0.22.0 (built and running, no bug seen). 0.23.0 adds the Slicer options you asked for before F2.1.
+built and running on the A55 without bugs (25 Nov 2026), which closes F0 except the benchmark report (F0.3), still to come. 0.20.0 reported "tudo perfeito", 0.21.0 "tudo ótimo" and 0.22.0 (built and running, no bug seen). 0.23.0 adds the Slicer options you asked for before F2.1. 0.24.0 delivers the rest of F2 in one piece, as you asked; if the
+Actions build fails, fixes follow as 0.24.x.
 
 **Decisions delegated to me (your instruction of 25 Nov 2026):** from F1 on I decide technical questions myself and record
 them here and in the changelog; you add remarks and report bugs. Decisions so far: tracks streamed by a disk thread with
@@ -110,6 +121,28 @@ design stopband) with exact polyphase tables for rate pairs of up to 4096 phases
 the phone; onsets are placed by the time-domain energy rise inside the flux frame (0.2 ms on test signals); Processor
 parameter changes take effect at the next block and `reset()` swaps in a fresh instance (allocates, so it is called off the
 audio thread).
+In 0.24.0 (F2 complete): controllers share one `SessionHost` that owns the session, mixer, player and sources, instead of
+each holding copies; files are never changed by edits — a region points into an immutable file and undo restores session
+snapshots (cheap, and no command classes to get wrong); the history lives in memory only (200 steps, 1 GB of audio kept only
+for it) and is cleared when switching projects; the old single session folder becomes the first project of the library, so
+nothing moves on disk; **New** creates a project instead of clearing the session; the metronome is mixed after the recording
+tap so it is never recorded or exported; a session-rate change rebuilds the mixer and player (blocked while busy); one job
+runs at a time, previews go first, each job works in its own folder and the last six finished are kept; region moves by
+nudge keys (a beat with Grid on, 100 ms off) and "to playhead" before drag gestures come with TWILIGHT (F3); parameter
+descriptions are keyed by parameter id so two controls with the same label get their own text.
+
+**A55 checklist for 0.24.0** (each line: do it, and tell me only what fails):
+1. Open the app: your previous session is there, same tracks and sound (it became the first project).
+2. Edit bar: tap a track's audio, **Split**, **Fade in** a few times, **Rev**, **−dB**, **◀ ▶**, then **Undo** until it is
+   back as it was and **Redo** once; the Undo key names each step.
+3. **Grid** on, **BPM** − / + / tap a few times, change the signature: bar lines and numbers on the ruler; move a marker, it
+   snaps. **Click** on and play: the click is heard; record a short take and export a mix: the click is in neither.
+4. **kHz** to 48: play, record, export — speed and pitch correct; back to 44.1.
+5. **Projects**: New from "Seven tracks", Duplicate, Rename, Export ZIP, Import it back, open each, Delete one (two presses);
+   switch back to your first project: untouched.
+6. Start a long render, then **+ Preview** and **+ Queue**; open **Jobs**: the preview runs before the queued render;
+   Cancel one, Use one, Discard one.
+7. Module panels: touch Heisenberg's two MIX controls: each shows its own description.
 
 **Open items of the previous phase 2:** both done in code in 0.19.0 (F0.4 waveform cache, F0.5 disk feeder); to be built and
 checked on the A55.
@@ -445,13 +478,13 @@ Order changes against the suggested structure, with reasons:
 
 | Delivery | Content | Tests | Accepted when |
 |---|---|---|---|
-| F2.1 | **ViewModel split** into Transport, Tracks, Jobs (processing), Export, Recording, Project, Live controllers and one controller per module behind a **module registry** (`ModuleDescriptor`: id, name, kinds, spec, controller factory) — behaviour unchanged | all existing tests; new controller tests on the JVM (controllers free of Android where possible) | no screen calls engine code directly; the screen's `when (engine)` is gone; ViewModel under 400 lines; every feature of 0.18 works on the A55 |
-| F2.2 (0.22.0: model, presets by id, every panel generated, curve model done; guide texts still in `ModuleGuide`) | **Parameter model**: `ParamSpec`/`ParamId` for every parameter of every module; panels generated from it; `ModuleGuide` texts move into it (its tests keep checking that every control is described); **curve model** (breakpoints, shapes) used later by automation, fades and envelopes | every spec validates its range/default; codec round-trip of parameters by id; guide tests | the panels look and behave as before; every control has an id; a preset (all params of a module by id) saves and loads |
-| F2.3 (0.22.0: done in code — resampler, spectral core, loudness/true peak, contracts with three engines adapted, filters, SVF, delay, smoothers, onsets; Safo's live voice not yet on the contract) | **Processor and Transform contracts**; shared core: `Resampler` (windowed-sinc polyphase, quality levels), `SpectralCore` (float real FFT, windows, STFT/ISTFT with perfect reconstruction checks), `Filters` (biquad, TPT SVF), `DelayLine`, `Smoothers`, `Analysis` (peak, RMS, BS.1770 loudness, true peak 4x, onsets by spectral flux) — Heisenberg/Wagner/Safo streaming classes adapted to the contract | null tests (ISTFT∘STFT = identity), resampler alias rejection and passband ripple, filter responses vs analytic, loudness against EBU Tech 3341 cases, true peak cases, offline == streaming for adapted engines | mixer resampling switches to the sinc resampler; existing engines unchanged in sound except where documented |
-| F2.4 | **Regions**: tracks hold regions (source file, source in/out, position, gain, fades, reverse flag, name, colour); sources immutable; renderer through the mixer; **session format v3** (v2 tracks become one region each); **command history** (undo/redo, grouped commands, history list, limits by count and disk) | region rendering equals the old destructive result (null test); fades/crossfades exact; undo/redo of every command; migration v2→v3; orphan cleanup with history | an old session opens unchanged in sound; every edit of the session is undoable; disk use of history bounded and shown |
-| F2.5 | **Project library**: several sessions (new, open, save as, duplicate, rename, delete with confirmation), templates, disk usage per project, export/import a project folder as a ZIP | store tests for every operation; ZIP round-trip | projects survive switching and restarts; deleting one never touches another |
-| F2.6 | **Tempo/meter and events**: session BPM and time signature, grid, metronome (optional click), `NoteEvent`/gate/clock types, sample-accurate event lists in the mixer block; **session rate** choice 44.1 / 48 kHz | grid math, event splitting at sample offsets, rate change of a session (resampled playback) | BPM visible on the timeline; markers snap to the grid when asked; a 48 kHz session plays correctly |
-| F2.7 | **Job queue**: background jobs with progress, cancel, priorities (preview first), preview cache; replaces the single processing slot | queue ordering, cancellation, cleanup of partial files | two renders can be queued; cancelling never leaves partial files; previews start within a second |
+| F2.1 (done in code, 0.24.0: 13 controllers in `app/`, `ModuleRegistry`, ViewModel 61 lines) | **ViewModel split** into Transport, Tracks, Jobs (processing), Export, Recording, Project, Live controllers and one controller per module behind a **module registry** (`ModuleDescriptor`: id, name, kinds, spec, controller factory) — behaviour unchanged | all existing tests; new controller tests on the JVM (controllers free of Android where possible) | no screen calls engine code directly; the screen's `when (engine)` is gone; ViewModel under 400 lines; every feature of 0.18 works on the A55 |
+| F2.2 (done in code, 0.24.0: guide texts moved into the model as `ParamHelp`) | **Parameter model**: `ParamSpec`/`ParamId` for every parameter of every module; panels generated from it; `ModuleGuide` texts move into it (its tests keep checking that every control is described); **curve model** (breakpoints, shapes) used later by automation, fades and envelopes | every spec validates its range/default; codec round-trip of parameters by id; guide tests | the panels look and behave as before; every control has an id; a preset (all params of a module by id) saves and loads |
+| F2.3 (done in code, 0.22.0 + 0.24.0: resampler, spectral core, loudness/true peak, filters, SVF, delay, smoothers, onsets; Heisenberg, Wagner, Charon and Safo on the contract) | **Processor and Transform contracts**; shared core: `Resampler` (windowed-sinc polyphase, quality levels), `SpectralCore` (float real FFT, windows, STFT/ISTFT with perfect reconstruction checks), `Filters` (biquad, TPT SVF), `DelayLine`, `Smoothers`, `Analysis` (peak, RMS, BS.1770 loudness, true peak 4x, onsets by spectral flux) — Heisenberg/Wagner/Safo streaming classes adapted to the contract | null tests (ISTFT∘STFT = identity), resampler alias rejection and passband ripple, filter responses vs analytic, loudness against EBU Tech 3341 cases, true peak cases, offline == streaming for adapted engines | mixer resampling switches to the sinc resampler; existing engines unchanged in sound except where documented |
+| F2.4 (done in code, 0.24.0) | **Regions**: tracks hold regions (source file, source in/out, position, gain, fades, reverse flag, name, colour); sources immutable; renderer through the mixer; **session format v3** (v2 tracks become one region each); **command history** (undo/redo, grouped commands, history list, limits by count and disk) | region rendering equals the old destructive result (null test); fades/crossfades exact; undo/redo of every command; migration v2→v3; orphan cleanup with history | an old session opens unchanged in sound; every edit of the session is undoable; disk use of history bounded and shown |
+| F2.5 (done in code, 0.24.0) | **Project library**: several sessions (new, open, save as, duplicate, rename, delete with confirmation), templates, disk usage per project, export/import a project folder as a ZIP | store tests for every operation; ZIP round-trip | projects survive switching and restarts; deleting one never touches another |
+| F2.6 (done in code, 0.24.0; event types exist, sequencing comes with CINDY) | **Tempo/meter and events**: session BPM and time signature, grid, metronome (optional click), `NoteEvent`/gate/clock types, sample-accurate event lists in the mixer block; **session rate** choice 44.1 / 48 kHz | grid math, event splitting at sample offsets, rate change of a session (resampled playback) | BPM visible on the timeline; markers snap to the grid when asked; a 48 kHz session plays correctly |
+| F2.7 (done in code, 0.24.0; one job runs at a time) | **Job queue**: background jobs with progress, cancel, priorities (preview first), preview cache; replaces the single processing slot | queue ordering, cancellation, cleanup of partial files | two renders can be queued; cancelling never leaves partial files; previews start within a second |
 
 **Done** = A1–A12 resolved (A11 partly: allocation-free contract; NDK decision in F9), all existing features intact on the A55.
 

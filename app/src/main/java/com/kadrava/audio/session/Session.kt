@@ -67,18 +67,17 @@ data class EngineSettings(
 enum class SourceKind { EMPTY, IMPORTED, RECORDED, GENERATED, PROCESSED, INTERNAL }
 
 /**
- * One track. It never depends on another track. Audio lives in a file of raw interleaved little-endian samples in
- * [sampleFormat], at the track's own [sampleRate]; [offsetFrames] is in session frames, the selection in track frames.
+ * One track. It never depends on another track. Its audio is a list of [regions] (F2.4): pieces of immutable audio files
+ * (raw interleaved little-endian samples) placed on the track, all at the track's [sampleRate]. [offsetFrames] is where the
+ * track starts on the session timeline, in session frames; region offsets and the selection are in track frames from there.
+ * Files are never changed in place: an edit makes new regions (and, for processing, new files), so every edit can be undone.
  */
 data class TrackModel(
     val id: Int,
     val name: String,
     val kind: SourceKind = SourceKind.EMPTY,
     val sourceLabel: String? = null,
-    val cacheFile: String? = null,
-    val sampleRate: Int = 0,
-    val channels: Int = 0,
-    val frames: Long = 0L,
+    val regions: List<Region> = emptyList(),
     /** Where the track starts on the session timeline, in session frames. */
     val offsetFrames: Long = 0L,
     val engineId: String? = null,
@@ -88,22 +87,41 @@ data class TrackModel(
     val pan: Float = 0f,
     val mute: Boolean = false,
     val solo: Boolean = false,
-    /** Selected region in track frames; -1 = none. */
+    /** Selected range in track frames; -1 = none. */
     val selStart: Long = -1L,
     val selEnd: Long = -1L,
-    /** How the samples are stored in [cacheFile]: 16-bit for imports and recordings, float for engine results (0.18.0). */
-    val sampleFormat: SampleFormat = SampleFormat.PCM16,
 ) {
-    val hasAudio: Boolean get() = kind != SourceKind.EMPTY && cacheFile != null && frames > 0 && sampleRate > 0
+    /** The track's rate: every region has it (see [validate]). */
+    val sampleRate: Int get() = regions.firstOrNull()?.sampleRate ?: 0
+    /** The widest region's channel count (a mono region in a stereo track plays on both sides). */
+    val channels: Int get() = regions.maxOfOrNull { it.channels } ?: 0
+    /** Length in track frames: from the track start to the end of its last region. */
+    val frames: Long get() = regions.maxOfOrNull { it.end } ?: 0L
+    val hasAudio: Boolean get() = kind != SourceKind.EMPTY && regions.isNotEmpty() && frames > 0 && sampleRate > 0
     val durationSeconds: Double get() = if (sampleRate > 0) frames.toDouble() / sampleRate else 0.0
     val hasSelection: Boolean get() = selStart >= 0 && selEnd > selStart
+    /** Every audio file the track uses. */
+    val files: Set<String> get() = regions.map { it.file }.toSet()
+
+    /** One region holding the whole file, untouched: the track is exactly that file (fast paths may read it directly). */
+    val isSingleFile: Boolean get() = regions.size == 1 && regions[0].isWholeFile
+
+    fun region(id: Int): Region? = regions.firstOrNull { it.id == id }
+
+    /** The track's audio replaced by one whole-file region (imports, recordings, applied results). */
+    fun withAudio(file: String, sampleRate: Int, channels: Int, frames: Long, format: SampleFormat): TrackModel =
+        copy(regions = listOf(Region(1, file, sampleRate, channels, format, frames)), selStart = -1L, selEnd = -1L)
+
+    fun withoutAudio(): TrackModel = copy(kind = SourceKind.EMPTY, sourceLabel = null, regions = emptyList(), selStart = -1L, selEnd = -1L)
 
     fun validate() {
         if (id !in 1..SessionModel.MAX_TRACKS) throw InvalidParamException("track id must be 1..${SessionModel.MAX_TRACKS} (got $id).")
         if (!gain.isFinite() || gain < 0f || gain > 4f) throw InvalidParamException("track gain must be between 0 and 4 (got $gain).")
         if (!pan.isFinite() || pan < -1f || pan > 1f) throw InvalidParamException("track pan must be between -1 and 1 (got $pan).")
         if (offsetFrames < 0) throw InvalidParamException("track offset cannot be negative.")
-        if (frames < 0) throw InvalidParamException("track length cannot be negative.")
+        if (regions.map { it.id }.toSet().size != regions.size) throw InvalidParamException("track $id: two regions share an id.")
+        if (regions.any { it.sampleRate != sampleRate }) throw InvalidParamException("track $id: every region must have the track's sample rate.")
+        for (r in regions) r.validate()
         if (selStart != -1L || selEnd != -1L) {
             if (selStart < 0 || selEnd <= selStart || selEnd > frames) throw InvalidParamException("invalid selection $selStart..$selEnd for a track of $frames frames.")
         }
@@ -111,7 +129,11 @@ data class TrackModel(
     }
 }
 
-/** The whole session: up to [MAX_TRACKS] independent tracks, the master bus and the transport state. */
+/**
+ * The whole session: up to [MAX_TRACKS] independent tracks, the master bus, the transport state and the tempo (F2.6):
+ * [bpm] and the time signature [beatsPerBar]/[beatUnit] define the grid; [snap] makes markers land on it; [metronome] adds
+ * a click to playback. [sampleRate] is the session (mixing) rate: 44.1 or 48 kHz.
+ */
 data class SessionModel(
     val tracks: List<TrackModel> = emptyList(),
     val sampleRate: Int = DEFAULT_RATE,
@@ -120,7 +142,24 @@ data class SessionModel(
     val loopStart: Long = 0L,
     val loopEnd: Long = 0L,
     val selectedTrack: Int? = null,
+    val bpm: Double = 120.0,
+    val beatsPerBar: Int = 4,
+    val beatUnit: Int = 4,
+    val snap: Boolean = false,
+    val metronome: Boolean = false,
 ) {
+    val tempo: TempoMap get() = TempoMap(bpm, beatsPerBar, beatUnit, sampleRate)
+
+    /**
+     * The same session at another mixing rate (F2.6): every position kept in session frames (track starts, markers) is
+     * converted so it stays at the same time; tracks keep their own audio and rate (the mixer resamples them).
+     */
+    fun withRate(rate: Int): SessionModel {
+        if (rate == sampleRate) return this
+        fun conv(f: Long) = Math.round(f.toDouble() * rate / sampleRate)
+        return copy(sampleRate = rate, loopStart = conv(loopStart), loopEnd = conv(loopEnd), tracks = tracks.map { it.copy(offsetFrames = conv(it.offsetFrames)) })
+    }
+
     fun track(id: Int): TrackModel? = tracks.firstOrNull { it.id == id }
 
     /** Adds an empty track using the smallest free id (1..7). */
@@ -165,5 +204,7 @@ data class SessionModel(
     companion object {
         const val MAX_TRACKS = 7
         const val DEFAULT_RATE = 44100
+        /** Session rates offered (F2.6). */
+        val RATES = listOf(44100, 48000)
     }
 }

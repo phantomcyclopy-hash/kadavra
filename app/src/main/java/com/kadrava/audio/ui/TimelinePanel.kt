@@ -58,6 +58,8 @@ import com.kadrava.audio.util.formatPrecise
 import com.kadrava.audio.waveform.PeakPyramid
 import com.kadrava.audio.waveform.TimelineMath
 import com.kadrava.audio.waveform.Viewport
+import com.kadrava.audio.session.PeakSource
+import com.kadrava.audio.session.TempoMap
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -75,12 +77,15 @@ fun TimelinePanel(
     selectedId: Int?,
     sessionRate: Int,
     durationFrames: Long,
-    pyramidOf: (Int) -> PeakPyramid?,
+    pyramidOf: (Int) -> PeakSource?,
     waveVersion: Int,
     position: State<Long>,
     playing: Boolean,
     loopOn: Boolean,
     markers: FrameRange,
+    selectedRegion: Int? = null,
+    tempo: TempoMap? = null,
+    showGrid: Boolean = false,
     onSelectTrack: (Int) -> Unit,
     onSeek: (Long) -> Unit,
     onSelectRange: (Int, Long, Long) -> Unit,
@@ -123,7 +128,7 @@ fun TimelinePanel(
 
     Column(modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TimeReadout(position, sessionRate, durationFrames, Modifier.weight(1f))
+            TimeReadout(position, sessionRate, durationFrames, Modifier.weight(1f), if (showGrid) tempo else null)
             AeroButton("Zoom out", { viewport = TimelineMath.zoom(viewport, 0.5, viewport.start + viewport.span / 2, dur, minSpan) }, Modifier.width(36.dp), minHeight = 30.dp) { AeroText("−", weight = FontWeight.Bold, align = androidx.compose.ui.text.style.TextAlign.Center) }
             AeroButton("Zoom in", { viewport = TimelineMath.zoom(viewport, 2.0, viewport.start + viewport.span / 2, dur, minSpan) }, Modifier.width(36.dp), minHeight = 30.dp) { AeroText("+", weight = FontWeight.Bold, align = androidx.compose.ui.text.style.TextAlign.Center) }
             AeroButton("Fit whole session", { viewport = TimelineMath.whole(dur, minSpan) }, Modifier, minHeight = 30.dp) { AeroText("Fit", size = 11.sp, weight = FontWeight.SemiBold) }
@@ -225,7 +230,7 @@ fun TimelinePanel(
             Canvas(Modifier.fillMaxSize().graphicsLayer { }) {
                 drawTimeline(
                     measurer, scratch, tracks, selectedId, sessionRate, viewport, vZoom, pyramidOf, waveVersion,
-                    drag, dragTrack, gutterPx, rulerPx, minRowPx, maxRowPx,
+                    drag, dragTrack, gutterPx, rulerPx, minRowPx, maxRowPx, selectedRegion, if (showGrid) tempo else null,
                 )
             }
             // loop band and playhead: the only layer that follows the position
@@ -237,8 +242,9 @@ fun TimelinePanel(
 }
 
 @Composable
-private fun TimeReadout(position: State<Long>, rate: Int, duration: Long, modifier: Modifier = Modifier) {
-    AeroText("${formatPrecise(position.value.toDouble() / rate)} / ${formatPrecise(duration.toDouble() / rate)}", modifier, size = 12.sp, color = Aero.Text, weight = FontWeight.Medium)
+private fun TimeReadout(position: State<Long>, rate: Int, duration: Long, modifier: Modifier = Modifier, tempo: TempoMap? = null) {
+    val bars = tempo?.let { "  ·  bar ${it.barBeat(position.value)}" } ?: ""
+    AeroText("${formatPrecise(position.value.toDouble() / rate)} / ${formatPrecise(duration.toDouble() / rate)}$bars", modifier, size = 12.sp, color = Aero.Text, weight = FontWeight.Medium)
 }
 
 /** Buffers and the Path of the waveform pass, reused on every draw instead of allocated. */
@@ -269,9 +275,10 @@ private fun DrawScope.drawLabel(m: TextMeasurer, text: String, x: Float, y: Floa
 
 private fun DrawScope.drawTimeline(
     m: TextMeasurer, scratch: WaveScratch, tracks: List<TrackModel>, selectedId: Int?, rate: Int, v: Viewport, vZoom: Float,
-    pyramidOf: (Int) -> PeakPyramid?, @Suppress("UNUSED_PARAMETER") version: Int,
+    pyramidOf: (Int) -> PeakSource?, @Suppress("UNUSED_PARAMETER") version: Int,
     drag: LongArray?, dragTrack: Int,
     gutter: Float, ruler: Float, minRow: Float, maxRow: Float,
+    selectedRegion: Int?, grid: TempoMap?,
 ) {
     val w = size.width - gutter
     val h = size.height
@@ -284,12 +291,23 @@ private fun DrawScope.drawTimeline(
     // ruler; the unit of the gridline labels sits above them
     drawRect(Color(0x0DFFFFFF), Offset(gutter, 0f), Size(w, ruler))
     drawLabel(m, "dB", 2.dp.toPx(), 4.dp.toPx(), small)
-    for (t in TimelineMath.ticks(v, rate, w)) {
-        val x = gutter + TimelineMath.xOf(v, t.frame, w)
-        val len = if (t.major) 9.dp.toPx() else 4.dp.toPx()
-        drawLine(Color(0x66FFFFFF), Offset(x, ruler - len), Offset(x, ruler), px)
-        if (t.label != null) {
-            drawLabel(m, t.label, x + 3.dp.toPx(), 1.dp.toPx(), small)
+    if (grid == null) {
+        for (t in TimelineMath.ticks(v, rate, w)) {
+            val x = gutter + TimelineMath.xOf(v, t.frame, w)
+            val len = if (t.major) 9.dp.toPx() else 4.dp.toPx()
+            drawLine(Color(0x66FFFFFF), Offset(x, ruler - len), Offset(x, ruler), px)
+            if (t.label != null) {
+                drawLabel(m, t.label, x + 3.dp.toPx(), 1.dp.toPx(), small)
+            }
+        }
+    } else {
+        // the beat grid (F2.6): bars numbered on the ruler, beats as faint lines across the tracks
+        val minFrames = v.span.toDouble() / w * 6.dp.toPx()
+        var lastLabelX = -1e9f
+        for (g in grid.gridLines(v.start, v.end, minFrames)) {
+            val x = gutter + TimelineMath.xOf(v, g.frame, w)
+            drawLine(if (g.bar) Color(0x33FFFFFF) else Color(0x14FFFFFF), Offset(x, if (g.bar) 0f else ruler - 4.dp.toPx()), Offset(x, h), px)
+            if (g.bar && x - lastLabelX > 28.dp.toPx()) { drawLabel(m, "${g.barNumber}", x + 3.dp.toPx(), 1.dp.toPx(), small); lastLabelX = x }
         }
     }
 
@@ -304,6 +322,7 @@ private fun DrawScope.drawTimeline(
         val pyr = pyramidOf(t.id)
         if (pyr != null && t.hasAudio) drawWave(pyr, scratch, t, v, rate, vZoom, w, gutter, top, rowH, color)
         else drawLabel(m, "empty — import audio or generate a sound", gutter + 8.dp.toPx(), top + rowH / 2 - 6.dp.toPx(), small)
+        if (t.hasAudio) drawRegions(t, sel, if (sel) selectedRegion else null, v, rate, w, gutter, top, rowH, px)
         if (sel && rowH >= 48.dp.toPx()) {
             // dB gridlines per lane (stereo rows have two), spaced so the labels never overlap, whatever V+ does
             val lanes = if (pyr != null && pyr.channels == 2 && rowH >= 56.dp.toPx()) 2 else 1
@@ -396,8 +415,35 @@ private fun DrawScope.drawMarkerHandle(m: TextMeasurer, letter: String, color: C
     drawText(layout, topLeft = Offset(topLeft.x + (size - layout.size.width) / 2f, topLeft.y + (size - layout.size.height) / 2f))
 }
 
+/**
+ * Region edges, fades and the selected region (F2.4). A track that is one whole file shows nothing extra; otherwise each
+ * region's edges are marked, its fades drawn as slopes, and the selected region of the selected track tinted.
+ */
+private fun DrawScope.drawRegions(
+    t: TrackModel, sel: Boolean, selectedRegion: Int?, v: Viewport, rate: Int, w: Float, gutter: Float, top: Float, rowH: Float, px: Float,
+) {
+    if (t.isSingleFile && selectedRegion == null) return
+    fun xOfTrack(f: Long) = gutter + TimelineMath.xOf(v, t.offsetFrames + f * rate / max(1, t.sampleRate), w)
+    for (r in t.regions) {
+        val x0 = xOfTrack(r.offset)
+        val x1 = xOfTrack(r.end)
+        if (x1 < gutter || x0 > gutter + w) continue
+        val a = x0.coerceIn(gutter, gutter + w)
+        val b = x1.coerceIn(gutter, gutter + w)
+        if (r.id == selectedRegion) {
+            drawRect(MarkerStart.copy(alpha = 0.10f), Offset(a, top + 1f), Size(max(1f, b - a), rowH - 2f))
+            drawRect(MarkerStart.copy(alpha = 0.55f), Offset(a, top + 1f), Size(max(1f, b - a), rowH - 2f), style = Stroke(px))
+        }
+        val edge = if (sel) Color(0x8CFFFFFF) else Color(0x4DFFFFFF)
+        if (x0 in gutter..(gutter + w)) drawLine(edge, Offset(x0, top + 2f), Offset(x0, top + rowH - 2f), px)
+        if (x1 in gutter..(gutter + w)) drawLine(edge, Offset(x1, top + 2f), Offset(x1, top + rowH - 2f), px)
+        if (r.fadeIn > 0) drawLine(Aero.Warn.copy(alpha = 0.8f), Offset(x0, top + rowH - 2f), Offset(xOfTrack(r.offset + r.fadeIn), top + 2f), px)
+        if (r.fadeOut > 0) drawLine(Aero.Warn.copy(alpha = 0.8f), Offset(xOfTrack(r.end - r.fadeOut), top + 2f), Offset(x1, top + rowH - 2f), px)
+    }
+}
+
 private fun DrawScope.drawWave(
-    pyr: PeakPyramid, sc: WaveScratch, t: TrackModel, v: Viewport, rate: Int, vZoom: Float,
+    pyr: PeakSource, sc: WaveScratch, t: TrackModel, v: Viewport, rate: Int, vZoom: Float,
     w: Float, gutter: Float, top: Float, rowH: Float, color: Color,
 ) {
     val cols = w.toInt().coerceAtLeast(1)

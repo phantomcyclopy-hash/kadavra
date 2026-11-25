@@ -1,0 +1,233 @@
+package com.kadrava.audio.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.kadrava.audio.engine.EngineCatalog
+import com.kadrava.audio.engine.EngineInfo
+import com.kadrava.audio.project.ProjectInfo
+import com.kadrava.audio.session.TrackModel
+import com.kadrava.audio.audio.WaveformData
+import java.text.DateFormat
+import java.util.Date
+
+/** A small button of the edit bar: a short word, a full description for accessibility. */
+@Composable
+private fun EditKey(desc: String, word: String, onClick: () -> Unit, enabled: Boolean = true, active: Boolean = false) {
+    AeroButton(desc, onClick, enabled = enabled, active = active, minHeight = 30.dp) { AeroText(word, size = 11.sp, weight = FontWeight.SemiBold) }
+}
+
+/**
+ * The edit bar over the timeline (F2.4, F2.6): undo/redo, the region tools for the selected track, and the session's tempo,
+ * grid, click and rate. It scrolls sideways when it does not fit.
+ */
+@Composable
+fun EditBar(ui: UiState, vm: KadavraViewModel, modifier: Modifier = Modifier) {
+    val s = ui.session
+    val t = s.track(s.selectedTrack ?: -1)
+    val canRegion = t?.hasAudio == true && ui.preview == PreviewState.Off
+    val r = ui.selectedRegion?.let { t?.region(it) }
+    val hist = ui.history
+    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        EditKey("Undo" + (hist.undoLabel?.let { ": $it" } ?: ""), "Undo", vm.history::undo, enabled = hist.canUndo)
+        EditKey("Redo" + (hist.redoLabel?.let { ": $it" } ?: ""), "Redo", vm.history::redo, enabled = hist.canRedo)
+        Spacer(Modifier.width(6.dp))
+        EditKey("Split the region under the playhead at the playhead", "Split", vm.regions::split, enabled = canRegion)
+        EditKey("Delete the selected region (tap a region on the timeline to select it)", "Delete", vm.regions::delete, enabled = canRegion)
+        EditKey("Copy the selected region right after itself", "Dup", vm.regions::duplicate, enabled = canRegion)
+        EditKey("Fade-in of the selected region: none, 10 ms, 50 ms, 200 ms, 1 s, 3 s", "Fade in" + (r?.takeIf { it.fadeIn > 0 }?.let { " ${it.fadeIn * 1000 / it.sampleRate}ms" } ?: ""), vm.regions::cycleFadeIn, enabled = canRegion)
+        EditKey("Fade-out of the selected region: none, 10 ms, 50 ms, 200 ms, 1 s, 3 s", "Fade out" + (r?.takeIf { it.fadeOut > 0 }?.let { " ${it.fadeOut * 1000 / it.sampleRate}ms" } ?: ""), vm.regions::cycleFadeOut, enabled = canRegion)
+        EditKey("Play the selected region backwards", "Rev", vm.regions::toggleReverse, enabled = canRegion, active = r?.reverse == true)
+        EditKey("Region 1 dB quieter", "−dB", { vm.regions.nudgeGain(-1) }, enabled = canRegion)
+        EditKey("Region 1 dB louder", "+dB", { vm.regions.nudgeGain(1) }, enabled = canRegion)
+        EditKey("Move the region earlier (a beat with the grid on, else 100 ms)", "◀", { vm.regions.nudge(-1) }, enabled = canRegion)
+        EditKey("Move the region later (a beat with the grid on, else 100 ms)", "▶", { vm.regions.nudge(1) }, enabled = canRegion)
+        EditKey("Move the region so it starts at the playhead", "To ▏", vm.regions::moveToPlayhead, enabled = canRegion)
+        EditKey("Keep only the part of the region inside the time selection (or the markers)", "Trim", vm.regions::trim, enabled = canRegion)
+        Spacer(Modifier.width(6.dp))
+        EditKey("Slower by 1 BPM", "−", { vm.tempo.nudgeBpm(-1.0) })
+        EditKey("Tap repeatedly to set the tempo", "${formatBpm(s.bpm)} BPM", vm.tempo::tap)
+        EditKey("Faster by 1 BPM", "+", { vm.tempo.nudgeBpm(1.0) })
+        EditKey("Time signature", "${s.beatsPerBar}/${s.beatUnit}", vm.tempo::cycleSignature)
+        EditKey("Show the beat grid and snap markers and region moves to it", "Grid", vm.tempo::toggleSnap, active = s.snap)
+        EditKey("Metronome click during playback (never recorded nor exported)", "Click", vm.tempo::toggleMetronome, active = s.metronome)
+        EditKey("Session rate: 44.1 or 48 kHz (tracks keep their own)", "${s.sampleRate / 1000.0} kHz", vm.tempo::cycleSessionRate)
+    }
+}
+
+private fun formatBpm(v: Double): String = if (v == Math.floor(v)) "%.0f".format(v) else "%.1f".format(v)
+
+private fun sizeText(bytes: Long): String = when {
+    bytes >= 1L shl 30 -> "%.1f GB".format(bytes / (1L shl 30).toDouble())
+    bytes >= 1L shl 20 -> "%.0f MB".format(bytes / (1L shl 20).toDouble())
+    else -> "%.0f KB".format(bytes / 1024.0)
+}
+
+/** A full-screen sheet over the workstation, like the benchmark report. */
+@Composable
+private fun Sheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Color(0xE6000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
+        AeroPanel(Modifier.fillMaxSize(), title = title) {
+            Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) { content() }
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { AeroButton("Close", onClose, minHeight = 36.dp) { AeroText("Close", size = 12.sp, weight = FontWeight.SemiBold) } }
+        }
+    }
+}
+
+/** One line of text input in the Aero style. */
+@Composable
+private fun NameField(value: String, onChange: (String) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
+    BasicTextField(
+        value = value, onValueChange = { onChange(it.take(60)) }, singleLine = true, textStyle = auroraStyle(12.sp, Aero.Text, FontWeight.Medium),
+        cursorBrush = SolidColor(Aero.Accent), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onDone() }),
+        modifier = modifier.background(Color(0x1AFFFFFF)).padding(horizontal = 8.dp, vertical = 8.dp),
+    )
+}
+
+/**
+ * The project library (F2.5): every project with its size, open / duplicate / rename / export / delete; new projects from
+ * templates; saving the open session as a template; importing a project ZIP.
+ */
+@Composable
+fun ProjectsOverlay(ui: UiState, vm: KadavraViewModel, onExportZip: (String, String) -> Unit, onImportZip: () -> Unit) {
+    var renaming by remember { mutableStateOf<String?>(null) }
+    var name by remember { mutableStateOf("") }
+    var templateName by remember { mutableStateOf("") }
+    val fmt = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
+    Sheet("Projects", vm.library::close) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            AeroText("Each project keeps its own tracks and audio. The open one is saved before another opens.", size = 10.sp, color = Aero.TextDim, maxLines = 3)
+            AeroText("New project from a template", size = 11.sp, weight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (t in ui.templates) EditKey("New project from the template ${t.name}", "+ ${t.name}", { vm.library.create(t.id) })
+                EditKey("Add a project from a ZIP made by Kadavra", "Import ZIP", onImportZip)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                NameField(templateName, { templateName = it }, {}, Modifier.weight(1f))
+                EditKey("Save the open session (tracks, names, mixer, tempo; no audio) as a template", "Save as template",
+                    { if (templateName.isNotBlank()) { vm.library.saveAsTemplate(templateName); templateName = "" } }, enabled = templateName.isNotBlank())
+            }
+            val user = ui.templates.filter { !it.builtIn }
+            if (user.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (t in user) EditKey("Delete the template ${t.name}", "× ${t.name}", { vm.library.deleteTemplate(t.id) })
+            }
+            Spacer(Modifier.height(4.dp))
+            for (p in ui.projects) ProjectRow(p, p.id == ui.currentProject, fmt, renaming == p.id, name,
+                onName = { name = it },
+                onRename = { if (renaming == p.id) { if (name.isNotBlank()) vm.library.rename(p.id, name); renaming = null } else { renaming = p.id; name = p.name } },
+                vm = vm, onExportZip = onExportZip)
+        }
+    }
+}
+
+@Composable
+private fun ProjectRow(
+    p: ProjectInfo, open: Boolean, fmt: DateFormat, renaming: Boolean, name: String,
+    onName: (String) -> Unit, onRename: () -> Unit, vm: KadavraViewModel, onExportZip: (String, String) -> Unit,
+) {
+    AeroPanel(Modifier.fillMaxWidth()) {
+        if (renaming) NameField(name, onName, onRename, Modifier.fillMaxWidth())
+        else AeroText((if (open) "● " else "") + p.name, size = 13.sp, weight = FontWeight.SemiBold)
+        AeroText("${p.tracksWithAudio} track(s) with audio · ${sizeText(p.bytes)} · ${fmt.format(Date(p.modified))}", size = 10.sp, color = Aero.TextDim)
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            EditKey("Open this project", if (open) "Open now" else "Open", { vm.library.switchTo(p.id) }, enabled = !open)
+            EditKey("Rename this project", if (renaming) "OK" else "Rename", onRename)
+            EditKey("Copy this project (session and audio)", "Duplicate", { vm.library.duplicate(p.id) })
+            EditKey("Save this project as a ZIP file", "Export ZIP", { onExportZip(p.id, p.name.replace(Regex("[^A-Za-z0-9 _-]"), "_") + ".zip") })
+            EditKey("Delete this project and its audio (press twice)", "Delete", { vm.library.delete(p.id) }, enabled = !open)
+        }
+    }
+}
+
+/** The job queue (F2.7): what waits, what runs, the last results — cancel, use, discard. */
+@Composable
+fun JobsOverlay(ui: UiState, vm: KadavraViewModel, onClose: () -> Unit) {
+    Sheet("Jobs", onClose) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            AeroText("Renders wait their turn (previews first). Finished results stay here: use one to listen to it, apply or export it.", size = 10.sp, color = Aero.TextDim, maxLines = 3)
+            if (ui.jobs.isEmpty()) AeroText("No jobs yet.", size = 11.sp, color = Aero.TextDim)
+            for (j in ui.jobs.reversed()) AeroPanel(Modifier.fillMaxWidth()) {
+                AeroText(j.label, size = 12.sp, weight = FontWeight.SemiBold)
+                val state = if (j.state == "running") "running ${(j.progress * 100).toInt()}%" else j.state
+                AeroText(state, size = 10.sp, color = if (j.state == "failed") Aero.Danger else Aero.TextDim)
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (j.state == "queued" || j.state == "running") EditKey("Cancel this job", "Cancel", { vm.queue.cancel(j.id) })
+                    if (j.state == "done") {
+                        EditKey("Make this the current result", "Use", { vm.queue.use(j.id); onClose() })
+                        EditKey("Forget this result and its file", "Discard", { vm.queue.discard(j.id) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The module registry (F2.1): each module's panel is found here by id, so the screen no longer chooses with a `when`. A
+ * module brings its own panel builder; what it can do (offline, live, generate…) comes from [EngineCatalog].
+ */
+class ModuleDescriptor(val info: EngineInfo, val spec: @Composable (ModuleContext) -> EngineSpec)
+
+/** What a panel builder may use. */
+class ModuleContext(
+    val ui: UiState, val vm: KadavraViewModel, val waveform: WaveformData?, val track: TrackModel?,
+    val velPreview: androidx.compose.ui.graphics.ImageBitmap?, val pickImage: () -> Unit,
+)
+
+object ModuleRegistry {
+    private val builders: Map<String, @Composable (ModuleContext) -> EngineSpec> = mapOf(
+        "mouton" to @Composable { c: ModuleContext -> moutonSpec(c.ui, c.waveform, c.vm) },
+        "charon" to @Composable { c: ModuleContext -> charonSpec(c.ui, c.waveform, c.vm) },
+        "safo" to @Composable { c: ModuleContext -> safoSpec(c.ui, c.waveform, c.vm) },
+        "heisenberg" to @Composable { c: ModuleContext -> heisenbergSpec(c.ui, c.waveform, c.vm) },
+        "wagner" to @Composable { c: ModuleContext -> wagnerSpec(c.ui, c.waveform, c.vm) },
+        "guglielmo" to @Composable { c: ModuleContext -> guglielmoSpec(c.ui, c.vm) },
+        "velazquez" to @Composable { c: ModuleContext -> velazquezSpec(c.ui, c.vm, c.velPreview, c.pickImage) },
+        "slicer" to @Composable { c: ModuleContext -> slicerSpec(c.ui, c.vm, c.track) },
+        "merge" to @Composable { c: ModuleContext -> mergeSpec(c.ui, c.vm, c.track) },
+    )
+
+    val all: List<ModuleDescriptor> = EngineCatalog.all.mapNotNull { e -> builders[e.id]?.let { ModuleDescriptor(e, it) } }
+
+    fun of(id: String): ModuleDescriptor? = all.firstOrNull { it.info.id == id }
+
+    /** The panel of [id]; an unknown module shows an empty panel that cannot process. */
+    @Composable
+    fun spec(id: String, c: ModuleContext): EngineSpec {
+        val d = of(id) ?: return EngineSpec(emptyList(), false, null, {}, {})
+        return d.spec(c)
+    }
+}
+

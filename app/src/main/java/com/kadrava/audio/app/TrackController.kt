@@ -1,0 +1,325 @@
+package com.kadrava.audio.app
+
+import android.Manifest
+import android.app.Application
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.SystemClock
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import com.kadrava.audio.audio.DecodeException
+import com.kadrava.audio.audio.MixPlayer
+import com.kadrava.audio.audio.WaveformData
+import com.kadrava.audio.audio.WaveformDecoder
+import com.kadrava.audio.dsp.EqEngine
+import com.kadrava.audio.dsp.EqParams
+import com.kadrava.audio.dsp.GuglielmoEngine
+import com.kadrava.audio.dsp.GuglielmoParams
+import com.kadrava.audio.dsp.HeisenbergEngine
+import com.kadrava.audio.dsp.HeisenbergParams
+import com.kadrava.audio.dsp.InvalidParamException
+import com.kadrava.audio.dsp.LimitException
+import com.kadrava.audio.dsp.OfflinePlanner
+import com.kadrava.audio.dsp.OfflineRenderer
+import com.kadrava.audio.dsp.PaulstretchEngine
+import com.kadrava.audio.dsp.PaulstretchParams
+import com.kadrava.audio.dsp.PaulstretchPlanner
+import com.kadrava.audio.dsp.PaulstretchRenderer
+import com.kadrava.audio.dsp.PcmSource
+import com.kadrava.audio.dsp.ProcessingCancelled
+import com.kadrava.audio.dsp.RawPcmFileSource
+import com.kadrava.audio.dsp.ResampledPcmSource
+import com.kadrava.audio.dsp.SafoEngine
+import com.kadrava.audio.dsp.SafoParams
+import com.kadrava.audio.dsp.SampleSink
+import com.kadrava.audio.dsp.SliceParams
+import com.kadrava.audio.dsp.SlicedPcmSource
+import com.kadrava.audio.dsp.Slicer
+import com.kadrava.audio.dsp.TruncatedPcmSource
+import com.kadrava.audio.dsp.WagnerEngine
+import com.kadrava.audio.dsp.WagnerParams
+import com.kadrava.audio.dsp.WavFormat
+import com.kadrava.audio.dsp.SampleFormat
+import com.kadrava.audio.dsp.MemoryPcmSource
+import com.kadrava.audio.dsp.WavTranscode
+import com.kadrava.audio.project.ProjectSnapshot
+import com.kadrava.audio.project.ProjectStore
+import com.kadrava.audio.project.RecordingMark
+import com.kadrava.audio.project.TrackFiles
+import com.kadrava.audio.project.UiParams
+import com.kadrava.audio.waveform.PeakCache
+import com.kadrava.audio.diag.CrashLog
+import com.kadrava.audio.engine.EngineCatalog
+import com.kadrava.audio.session.ExportNames
+import com.kadrava.audio.session.ExportPlan
+import com.kadrava.audio.session.ExportScope
+import com.kadrava.audio.session.FrameRange
+import com.kadrava.audio.tools.ArrangementRenderer
+import com.kadrava.audio.tools.MergeParams
+import com.kadrava.audio.tools.MergeTool
+import com.kadrava.audio.tools.SliceTool
+import com.kadrava.audio.tools.SliceToolParams
+import com.kadrava.audio.velazquez.ImageGrid
+import com.kadrava.audio.velazquez.VelazquezEngine
+import com.kadrava.audio.velazquez.VelazquezParams
+import com.kadrava.audio.record.AudioInput
+import com.kadrava.audio.record.InternalRecorder
+import com.kadrava.audio.session.MonitorVoice
+import com.kadrava.audio.session.SafoVoice
+import com.kadrava.audio.session.TransportRules
+import com.kadrava.audio.session.EngineSettings
+import com.kadrava.audio.session.MixBounce
+import com.kadrava.audio.session.MixTrack
+import com.kadrava.audio.session.Mixer
+import com.kadrava.audio.session.MixerState
+import com.kadrava.audio.session.SessionModel
+import com.kadrava.audio.session.SourceKind
+import com.kadrava.audio.session.StreamedPcmSource
+import com.kadrava.audio.session.TrackModel
+import com.kadrava.audio.session.TrackStreamer
+import com.kadrava.audio.util.dbfsText
+import com.kadrava.audio.util.lufsText
+import com.kadrava.audio.util.formatClock
+import com.kadrava.audio.waveform.PeakPyramid
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.OutputStream
+import kotlin.math.abs
+import kotlin.math.log10
+import kotlin.math.max
+import com.kadrava.audio.ui.*
+
+/** Tracks: selection, add/remove, gain/pan/mute/solo, the time selection, importing audio and the waveforms. Part of the session host, see [SessionHost] (F2.1). */
+class TrackController(internal val h: SessionHost) {
+
+    // ---------------------------------------------------------------- read helpers for the UI
+
+    fun pyramid(id: Int): com.kadrava.audio.session.PeakSource? =
+        if (h._ui.value.preview == PreviewState.On && id == h._ui.value.session.selectedTrack) h.previewPyramid
+        else h._ui.value.session.track(id)?.let { h.peaksOf(it) }
+
+    fun waveform(id: Int?): WaveformData? = if (id == null) null else h.waveforms[id]
+
+    /** The tracks as the timeline shows them: while a result is being previewed it replaces the selected track's row. */
+    fun tracksForDisplay(): List<TrackModel> {
+        val u = h._ui.value
+        if (u.preview != PreviewState.On) return u.session.tracks
+        return u.session.tracks.map {
+            if (it.id == u.session.selectedTrack)
+                it.copy(kind = SourceKind.PROCESSED, offsetFrames = 0L, name = "Result")
+                    .withAudio("preview", h.previewRate, h.previewChannels, max(1L, h.previewFrames), SampleFormat.PCM16)
+            else it
+        }
+    }
+
+    // ---------------------------------------------------------------- tracks
+
+    fun selectTrack(id: Int) {
+        CrashLog.crumb("selectTrack $id")
+        val u = h._ui.value
+        if (u.session.selectedTrack == id || u.session.track(id) == null) return
+        if (u.preview != PreviewState.Off) h.jobs.stopListening()
+        h.live.stopLive()
+        h.modules.saveSelectedSettings()
+        h._ui.update { cur ->
+            val t = cur.session.track(id)!!
+            h.modules.applySettings(t.settings, cur.copy(session = cur.session.copy(selectedTrack = id), process = h.modules.idleIfFinished(cur.process), message = null, selectedRegion = null))
+        }
+    }
+
+    fun addTrack() {
+        CrashLog.crumb("addTrack")
+        try {
+            val before = h._ui.value.session.tracks.map { it.id }.toSet()
+            h.modules.saveSelectedSettings()
+            val s = h._ui.value.session.addTrack()
+            val newId = s.tracks.first { it.id !in before }.id
+            h._ui.update { it.copy(session = s) }
+            selectTrack(newId)
+        } catch (e: LimitException) {
+            h.setMessage(e.message)
+        }
+    }
+
+    fun removeTrack(id: Int) {
+        if (h.recording.recordingBusy("remove a track")) return
+        CrashLog.crumb("removeTrack $id")
+        if (h._ui.value.session.track(id) == null) return
+        h.live.stopLive()
+        if (h._ui.value.preview != PreviewState.Off) h.jobs.stopListening()
+        dropTrackAudio(id)
+        h._ui.update { u ->
+            var s = u.session.removeTrack(id)
+            if (s.tracks.isEmpty()) s = s.addTrack()
+            val sel = s.track(s.selectedTrack ?: s.tracks.first().id)!!
+            h.modules.applySettings(sel.settings, u.copy(session = s.copy(selectedTrack = sel.id), process = ProcessState.Idle, waveVersion = u.waveVersion + 1))
+        }
+        h.rebuildMixer()
+    }
+
+    /** Removes the selected track's audio (the track stays, empty). Imported files are never touched. */
+    fun eject() {
+        if (h.recording.recordingBusy("eject")) return
+        CrashLog.crumb("eject")
+        val id = h._ui.value.session.selectedTrack ?: return
+        h.loadJob?.cancel(); h.procJob?.cancel(); h.previewJob?.cancel()
+        h.live.stopLive()
+        if (h._ui.value.preview != PreviewState.Off) h.jobs.stopListening()
+        dropTrackAudio(id)
+        h._ui.update { u ->
+            u.copy(
+                session = u.session.withTrack(id) { it.withoutAudio().copy(name = "Track $id") },
+                load = LoadState.Idle, process = ProcessState.Idle, message = null, waveVersion = u.waveVersion + 1,
+            )
+        }
+        h.rebuildMixer()
+        if (h._ui.value.session.durationFrames == 0L) h.transport.pausePlayback()
+    }
+
+    internal fun dropTrackAudio(id: Int) {
+        // the files themselves go with the next save's cleanup, once nothing (not even the undo history) refers to them
+        h.waveforms.remove(id)
+        h.trackSources.remove(id)
+    }
+
+    fun setGain(id: Int, v: Float) = updateTrack(id) { it.copy(gain = v.coerceIn(0f, 4f)) }
+    fun setPan(id: Int, v: Float) = updateTrack(id) { it.copy(pan = v.coerceIn(-1f, 1f)) }
+    fun toggleMute(id: Int) = updateTrack(id) { it.copy(mute = !it.mute) }
+    fun toggleSolo(id: Int) = updateTrack(id) { it.copy(solo = !it.solo) }
+    fun setMasterGain(v: Float) { h._ui.update { it.copy(session = it.session.copy(masterGain = v.coerceIn(0f, 2f))) }; h.rebuildMixer() }
+
+    internal fun updateTrack(id: Int, f: (TrackModel) -> TrackModel) {
+        try { h._ui.update { it.copy(session = it.session.withTrack(id, f)) } } catch (_: InvalidParamException) { return }
+        h.rebuildMixer()
+    }
+
+    /** Sets (or clears, when [b] <= [a]) the selected region of a track; the range is given in session frames. */
+    fun setSelection(id: Int, a: Long, b: Long) {
+        val t = h._ui.value.session.track(id) ?: return
+        var s = -1L
+        var e = -1L
+        if (b > a && t.hasAudio) {
+            s = ((a - t.offsetFrames).coerceAtLeast(0L) * t.sampleRate / h.sessionRate).coerceIn(0L, t.frames)
+            e = ((b - t.offsetFrames).coerceAtLeast(0L) * t.sampleRate / h.sessionRate).coerceIn(0L, t.frames)
+            if (e <= s) { s = -1L; e = -1L }
+        }
+        updateTrack(id) { it.copy(selStart = s, selEnd = e) }
+    }
+
+    internal fun selectionRangeInSession(): Pair<Long, Long>? {
+        val t = h.selectedTrack() ?: return null
+        if (!t.hasSelection) return null
+        return (t.offsetFrames + t.selStart * h.sessionRate / t.sampleRate) to (t.offsetFrames + t.selEnd * h.sessionRate / t.sampleRate)
+    }
+
+    // ---------------------------------------------------------------- import
+
+    fun importAudio(uri: Uri) {
+        if (h.recording.recordingBusy("import")) return
+        CrashLog.crumb("importAudio")
+        val id = h._ui.value.session.selectedTrack ?: return
+        h.loadJob?.cancel()
+        h.live.stopLive()
+        if (h._ui.value.preview != PreviewState.Off) h.jobs.stopListening()
+        h._ui.update { it.copy(load = LoadState.Loading(null, "decoding"), message = null) }
+        h.loadJob = h.launchSafe {
+            var pending: File? = null
+            var committed = false
+            try {
+                val name = h.export.queryName(uri)
+                val file = h.trackFiles.newFile(id, SampleFormat.PCM16)
+                pending = file
+                val wf = withContext(Dispatchers.IO) {
+                    FileOutputStream(file).buffered(1 shl 16).use { sink ->
+                        WaveformDecoder.decode(h.app, uri, pcmSink = sink) { p ->
+                            h._ui.update { s -> if (s.load is LoadState.Loading) s.copy(load = LoadState.Loading(p, "decoding")) else s }
+                        }
+                    }
+                }
+                if (wf.channels !in 1..2) throw LimitException("only mono or stereo audio is supported")
+                if (wf.frames <= 0L) throw DecodeException("the file has no audio")
+                h._ui.update { it.copy(load = LoadState.Loading(null, "building waveform")) }
+                commitTrackAudio(id, SourceKind.IMPORTED, name, name.substringBeforeLast('.', name).take(28), file, wf.sampleRate, wf.channels, wf.frames, null)
+                committed = true
+                h._ui.update { it.copy(load = LoadState.Idle) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                h._ui.update { it.copy(load = LoadState.Error(e.message ?: e.javaClass.simpleName)) }
+            } finally {
+                if (!committed) pending?.let { h.trackFiles.abandon(it) }
+            }
+        }
+    }
+
+    fun cancelLoad() {
+        if (h._ui.value.load !is LoadState.Loading) return
+        h.loadJob?.cancel()
+        h._ui.update { it.copy(load = LoadState.Idle, message = "import cancelled") }
+    }
+
+    /** Puts PCM already written in [file] on track [id]: builds its waveform pyramid and refreshes the mixer. */
+    internal suspend fun commitTrackAudio(
+        id: Int, kind: SourceKind, label: String, displayName: String,
+        file: File, rate: Int, channels: Int, frames: Long, engineId: String?, stopLiveFirst: Boolean = true,
+        format: SampleFormat = SampleFormat.PCM16,
+    ) {
+        if (stopLiveFirst) h.live.stopLive()
+        val pyr = withContext(Dispatchers.Default) {
+            RawPcmFileSource(file, rate, channels, format = format).use { PeakPyramid.build(it, cancelled = { !isActive }) }
+        }
+        saveWaveform(file, pyr)
+        h.pyramids[file.path] = pyr
+        h.trackSources.remove(id)
+        h._ui.update { u ->
+            val session = try {
+                u.session.withTrack(id) {
+                    it.copy(kind = kind, sourceLabel = label, name = displayName, engineId = engineId ?: it.engineId)
+                        .withAudio(file.path, rate, channels, frames, format)
+                }
+            } catch (_: InvalidParamException) { u.session }
+            u.copy(session = session, waveVersion = u.waveVersion + 1)
+        }
+        h._ui.value.session.track(id)?.let { h.refreshWaveform(it) }
+        // only now, with the session pointing at it, does the file stop being protected as "being written"
+        h.trackFiles.settle(file)
+        h.rebuildMixer()
+    }
+
+    internal fun waveformOf(p: com.kadrava.audio.session.PeakSource, rate: Int, channels: Int, frames: Long): WaveformData {
+        val n = 2000
+        val peaks = FloatArray(n)
+        val buf = FloatArray(n * 2)
+        for (c in 0 until minOf(channels, p.channels)) {
+            p.query(0, max(1L, frames), n, c, buf)
+            for (i in 0 until n) peaks[i] = max(peaks[i], max(abs(buf[2 * i]), abs(buf[2 * i + 1])))
+        }
+        return WaveformData(peaks, frames * 1000 / rate, rate, channels, "pcm", frames)
+    }
+
+    /** Saves a track's waveform next to its audio; a failure only means it is rebuilt next time. */
+    internal suspend fun saveWaveform(audio: File, pyr: PeakPyramid) {
+        try { withContext(Dispatchers.IO) { PeakCache.save(audio, pyr) } } catch (e: Exception) { CrashLog.recordHandled("saving a waveform", e) }
+    }
+}

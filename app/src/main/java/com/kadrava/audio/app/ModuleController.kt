@@ -1,0 +1,271 @@
+package com.kadrava.audio.app
+
+import android.Manifest
+import android.app.Application
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.SystemClock
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import com.kadrava.audio.audio.DecodeException
+import com.kadrava.audio.audio.MixPlayer
+import com.kadrava.audio.audio.WaveformData
+import com.kadrava.audio.audio.WaveformDecoder
+import com.kadrava.audio.dsp.EqEngine
+import com.kadrava.audio.dsp.EqParams
+import com.kadrava.audio.dsp.GuglielmoEngine
+import com.kadrava.audio.dsp.GuglielmoParams
+import com.kadrava.audio.dsp.HeisenbergEngine
+import com.kadrava.audio.dsp.HeisenbergParams
+import com.kadrava.audio.dsp.InvalidParamException
+import com.kadrava.audio.dsp.LimitException
+import com.kadrava.audio.dsp.OfflinePlanner
+import com.kadrava.audio.dsp.OfflineRenderer
+import com.kadrava.audio.dsp.PaulstretchEngine
+import com.kadrava.audio.dsp.PaulstretchParams
+import com.kadrava.audio.dsp.PaulstretchPlanner
+import com.kadrava.audio.dsp.PaulstretchRenderer
+import com.kadrava.audio.dsp.PcmSource
+import com.kadrava.audio.dsp.ProcessingCancelled
+import com.kadrava.audio.dsp.RawPcmFileSource
+import com.kadrava.audio.dsp.ResampledPcmSource
+import com.kadrava.audio.dsp.SafoEngine
+import com.kadrava.audio.dsp.SafoParams
+import com.kadrava.audio.dsp.SampleSink
+import com.kadrava.audio.dsp.SliceParams
+import com.kadrava.audio.dsp.SlicedPcmSource
+import com.kadrava.audio.dsp.Slicer
+import com.kadrava.audio.dsp.TruncatedPcmSource
+import com.kadrava.audio.dsp.WagnerEngine
+import com.kadrava.audio.dsp.WagnerParams
+import com.kadrava.audio.dsp.WavFormat
+import com.kadrava.audio.dsp.SampleFormat
+import com.kadrava.audio.dsp.MemoryPcmSource
+import com.kadrava.audio.dsp.WavTranscode
+import com.kadrava.audio.project.ProjectSnapshot
+import com.kadrava.audio.project.ProjectStore
+import com.kadrava.audio.project.RecordingMark
+import com.kadrava.audio.project.TrackFiles
+import com.kadrava.audio.project.UiParams
+import com.kadrava.audio.waveform.PeakCache
+import com.kadrava.audio.diag.CrashLog
+import com.kadrava.audio.engine.EngineCatalog
+import com.kadrava.audio.session.ExportNames
+import com.kadrava.audio.session.ExportPlan
+import com.kadrava.audio.session.ExportScope
+import com.kadrava.audio.session.FrameRange
+import com.kadrava.audio.tools.ArrangementRenderer
+import com.kadrava.audio.tools.MergeParams
+import com.kadrava.audio.tools.MergeTool
+import com.kadrava.audio.tools.SliceTool
+import com.kadrava.audio.tools.SliceToolParams
+import com.kadrava.audio.velazquez.ImageGrid
+import com.kadrava.audio.velazquez.VelazquezEngine
+import com.kadrava.audio.velazquez.VelazquezParams
+import com.kadrava.audio.record.AudioInput
+import com.kadrava.audio.record.InternalRecorder
+import com.kadrava.audio.session.MonitorVoice
+import com.kadrava.audio.session.SafoVoice
+import com.kadrava.audio.session.TransportRules
+import com.kadrava.audio.session.EngineSettings
+import com.kadrava.audio.session.MixBounce
+import com.kadrava.audio.session.MixTrack
+import com.kadrava.audio.session.Mixer
+import com.kadrava.audio.session.MixerState
+import com.kadrava.audio.session.SessionModel
+import com.kadrava.audio.session.SourceKind
+import com.kadrava.audio.session.StreamedPcmSource
+import com.kadrava.audio.session.TrackModel
+import com.kadrava.audio.session.TrackStreamer
+import com.kadrava.audio.util.dbfsText
+import com.kadrava.audio.util.lufsText
+import com.kadrava.audio.util.formatClock
+import com.kadrava.audio.waveform.PeakPyramid
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.OutputStream
+import kotlin.math.abs
+import kotlin.math.log10
+import kotlin.math.max
+import com.kadrava.audio.ui.*
+
+/** Module parameters: the selected module and page, every module's settings, the merge partner and Velazquez's picture. Part of the session host, see [SessionHost] (F2.1). */
+class ModuleController(internal val h: SessionHost) {
+
+    // ---------------------------------------------------------------- per-track engine settings
+
+    internal fun currentSettings(): EngineSettings {
+        val u = h._ui.value
+        return EngineSettings(
+            mouton = PaulstretchParams(u.stretch, u.windowSeconds, u.seed), safo = u.safo, heisenberg = u.heis, wagner = u.wag,
+            guglielmo = u.gug, eqGains = u.eqGains,
+            slices = SliceParams(factor = u.sliceFactor, sizeVariation = u.sliceVariation, seed = u.seed), slicesEnabled = u.slicesEnabled,
+        )
+    }
+
+    internal fun applySettings(s: EngineSettings, u: UiState): UiState = u.copy(
+        stretch = s.mouton.stretch, windowSeconds = s.mouton.windowSeconds, seed = s.mouton.seed,
+        safo = s.safo, heis = s.heisenberg, wag = s.wagner, gug = s.guglielmo, eqGains = s.eqGains,
+        sliceFactor = s.slices.factor, sliceVariation = s.slices.sizeVariation, slicesEnabled = s.slicesEnabled,
+    )
+
+    internal fun saveSelectedSettings() {
+        val sel = h._ui.value.session.selectedTrack ?: return
+        val settings = currentSettings()
+        h._ui.update { u -> u.copy(session = try { u.session.withTrack(sel) { it.copy(settings = settings) } } catch (_: InvalidParamException) { u.session }) }
+    }
+
+    // ---------------------------------------------------------------- engines and modules
+
+    fun moveEngine(delta: Int) {
+        val list = EngineCatalog.all
+        val i = list.indexOfFirst { it.id == h._ui.value.selectedEngine }.coerceAtLeast(0)
+        val next = list[((i + delta) % list.size + list.size) % list.size]
+        if (next.id != "safo") h.live.stopLive()
+        h._ui.update { it.copy(selectedEngine = next.id, page = 0, sub = 0, message = null) }
+    }
+
+    fun setPage(i: Int) = h._ui.update { it.copy(page = i, sub = 0) }
+    fun setSub(i: Int) = h._ui.update { it.copy(sub = i) }
+
+    internal fun idleIfFinished(p: ProcessState): ProcessState = if (p is ProcessState.Failed) ProcessState.Idle else p
+
+    fun setStretch(v: Double) = h._ui.update { it.copy(stretch = v, process = idleIfFinished(it.process)) }
+    fun setWindow(v: Double) = h._ui.update { it.copy(windowSeconds = v, process = idleIfFinished(it.process)) }
+    fun setSeed(v: Long) = h._ui.update { it.copy(seed = v.coerceAtLeast(0L), process = idleIfFinished(it.process)) }
+    fun nextSeed() = h._ui.update { it.copy(seed = it.seed + 1, process = idleIfFinished(it.process)) }
+    fun prevSeed() = h._ui.update { it.copy(seed = maxOf(0L, it.seed - 1), process = idleIfFinished(it.process)) }
+    fun setSlices(enabled: Boolean) = h._ui.update { it.copy(slicesEnabled = enabled, process = idleIfFinished(it.process)) }
+    fun setSliceFactor(v: Int) = h._ui.update { it.copy(sliceFactor = v, process = idleIfFinished(it.process)) }
+    fun setSliceVariation(v: Double) = h._ui.update { it.copy(sliceVariation = v, process = idleIfFinished(it.process)) }
+    fun setEqGain(i: Int, db: Double) = h._ui.update {
+        it.copy(eqGains = it.eqGains.toMutableList().also { g -> g[i] = db }, process = idleIfFinished(it.process))
+    }
+    fun resetEq() = h._ui.update { it.copy(eqGains = List(6) { 0.0 }, process = idleIfFinished(it.process)) }
+
+    /** Changes Safo parameters; a running live player hears them immediately. */
+    fun safo(f: (SafoParams) -> SafoParams) {
+        h._ui.update { it.copy(safo = f(it.safo), process = idleIfFinished(it.process)) }
+        h.voice?.params = h._ui.value.safo
+    }
+
+    fun heis(f: (HeisenbergParams) -> HeisenbergParams) = h._ui.update { it.copy(heis = f(it.heis), process = idleIfFinished(it.process)) }
+    fun wag(f: (WagnerParams) -> WagnerParams) = h._ui.update { it.copy(wag = f(it.wag), process = idleIfFinished(it.process)) }
+    fun slicer(f: (SliceToolParams) -> SliceToolParams) = h._ui.update { it.copy(slicer = f(it.slicer), process = idleIfFinished(it.process)) }
+    fun merge(f: (MergeParams) -> MergeParams) = h._ui.update { it.copy(merge = f(it.merge), process = idleIfFinished(it.process)) }
+
+    /** Tracks that can be B of a merge: any other track with audio. */
+    fun mergeCandidates(): List<TrackModel> {
+        val s = h._ui.value.session
+        return s.tracks.filter { it.hasAudio && it.id != s.selectedTrack }
+    }
+
+    /** Moves B to the next candidate (the selected track is always A). */
+    fun cycleMergeB() {
+        val c = mergeCandidates()
+        if (c.isEmpty()) { h.setMessage("merge: put audio on another track to use it as B"); return }
+        val cur = h._ui.value.mergeB
+        val i = c.indexOfFirst { it.id == cur }
+        h._ui.update { it.copy(mergeB = c[(i + 1) % c.size].id, process = idleIfFinished(it.process)) }
+    }
+
+    fun vel(f: (VelazquezParams) -> VelazquezParams) = h._ui.update { it.copy(vel = f(it.vel), process = idleIfFinished(it.process)) }
+
+    fun gug(f: (GuglielmoParams) -> GuglielmoParams) = h._ui.update { it.copy(gug = f(it.gug), process = idleIfFinished(it.process)) }
+
+    // ---------------------------------------------------------------- Velazquez: image to sound
+
+    /** The picture as the engine reads it (at most 1024 px a side); the original file is only ever read. */
+    internal var velGrid: ImageGrid? = null
+    internal val _velPreview = MutableStateFlow<ImageBitmap?>(null)
+    /** A small copy of the picture for the engine panel. */
+    val velPreview: StateFlow<ImageBitmap?> = _velPreview.asStateFlow()
+
+    fun importImage(uri: Uri) {
+        if (h._ui.value.velLoading) return
+        CrashLog.crumb("importImage")
+        h._ui.update { it.copy(velLoading = true, message = null) }
+        h.launchSafe {
+            try {
+                val name = h.export.queryName(uri)
+                val d = withContext(Dispatchers.IO) { decodeImage(uri) }
+                velGrid = d.grid
+                _velPreview.value = d.preview.asImageBitmap()
+                h._ui.update {
+                    it.copy(velLoading = false, process = idleIfFinished(it.process),
+                        velImage = VelImageInfo(name, d.grid.width, d.grid.height, d.originalWidth, d.originalHeight))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                h._ui.update { it.copy(velLoading = false, message = "cannot read the image: ${e.message ?: e.javaClass.simpleName}") }
+            }
+        }
+    }
+
+    fun clearImage() {
+        velGrid = null
+        _velPreview.value = null
+        h._ui.update { it.copy(velImage = null) }
+    }
+
+    internal class DecodedImage(val grid: ImageGrid, val preview: Bitmap, val originalWidth: Int, val originalHeight: Int)
+
+    /**
+     * Reads the picture through an input stream (the file is never opened for writing) and keeps a copy of at most
+     * [ImageGrid.MAX_SIDE] pixels a side: the decoder skips pixels by powers of two, then a filtered scale finishes the job.
+     * EXIF rotation is not applied (a photo may be read sideways).
+     */
+    internal fun decodeImage(uri: Uri): DecodedImage {
+        val cr = h.app.contentResolver
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        (cr.openInputStream(uri) ?: throw IOException("cannot open the image")).use { BitmapFactory.decodeStream(it, null, bounds) }
+        val ow = bounds.outWidth
+        val oh = bounds.outHeight
+        if (ow <= 0 || oh <= 0) throw IOException("this file is not an image Android can read")
+        var sample = 1
+        while (max(ow, oh) / (sample * 2) >= ImageGrid.MAX_SIDE) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
+        var bmp = (cr.openInputStream(uri) ?: throw IOException("cannot open the image")).use { BitmapFactory.decodeStream(it, null, opts) }
+            ?: throw IOException("the image could not be decoded")
+        val scale = minOf(1.0, ImageGrid.MAX_SIDE.toDouble() / max(bmp.width, bmp.height))
+        if (scale < 1.0) {
+            val s = Bitmap.createScaledBitmap(bmp, max(1, (bmp.width * scale).toInt()), max(1, (bmp.height * scale).toInt()), true)
+            if (s !== bmp) bmp.recycle()
+            bmp = s
+        }
+        if (bmp.config != Bitmap.Config.ARGB_8888) {
+            val c = bmp.copy(Bitmap.Config.ARGB_8888, false) ?: throw IOException("unsupported image format")
+            bmp.recycle()
+            bmp = c
+        }
+        val px = IntArray(bmp.width * bmp.height)
+        bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+        val grid = ImageGrid.fromArgb(bmp.width, bmp.height, px)
+        val ps = minOf(1.0, 320.0 / max(bmp.width, bmp.height))
+        val preview = if (ps < 1.0) Bitmap.createScaledBitmap(bmp, max(1, (bmp.width * ps).toInt()), max(1, (bmp.height * ps).toInt()), true) else bmp
+        if (preview !== bmp) bmp.recycle()
+        return DecodedImage(grid, preview, ow, oh)
+    }
+}

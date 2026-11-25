@@ -1,4 +1,55 @@
 # Changelog
+## 0.24.0 — F2 complete: controllers, regions and undo, project library, tempo and metronome, job queue
+Phase F2 delivered whole, as you asked ("F2 completa"). Decisions were mine (recorded in `docs/MASTER_PLAN.md`, section 2).
+- **F2.1 — ViewModel split.** `KadavraViewModel` went from 1956 lines to 61: it creates a `SessionHost` (shared state:
+  session, mixer, player, sources, waveforms) and thirteen controllers in the new `app/` package — transport, tracks,
+  modules, jobs, live, recording, export, projects, history, regions, tempo, library, queue. The screen calls them directly
+  (`vm.transport.play()`, `vm.jobs.startSafo()`); the module panels come from a **module registry** (`ModuleRegistry` in
+  `ui/StudioPanels.kt`), so the screen's `when (engine)` is gone. Behaviour unchanged.
+- **F2.2 — guide texts in the parameter model.** The description of every parameter now lives with the parameter
+  (`param/ParamHelp.kt`, keyed by its id: 138 texts moved out of `ModuleGuide`). Two controls with the same label in one
+  module get their own text: Heisenberg's two **MIX** (echoes / distortion) and Guglielmo's two **LEVEL** (wall / output)
+  were one shared sentence before. Controls that are not parameters (seed fields, Safo's microphone window, merge sources,
+  band labels, FOCUS/TURB) keep their text in the guide.
+- **F2.3 — Safo on the Processor contract.** `SafoProcessor` runs the live Safo voice as a block processor (adds its grains or
+  replaces the input; non-finite samples written as 0). With Heisenberg, Wagner and Charon from 0.22 every streaming engine
+  is now on the contract. Not used by the app until insert chains (F4).
+- **F2.4 — regions and undo.**
+  - A track now holds **regions** (source file, in/out, position, gain, fades, reverse, name, colour) over immutable
+    files. **Session format 3**: a session from 0.23 or earlier opens with each track as one region, same sound (tested).
+  - New **edit bar** above the timeline: **Undo / Redo** (with the name of the step), **Split** at the playhead, **Delete**,
+    **Dup**licate, **Fade in / Fade out** (cycle 0 / 10 / 50 / 200 ms / 1 / 3 s), **Rev**erse, **−dB / +dB**, **◀ ▶** nudge
+    (one beat with Grid on, else 100 ms), **To ▏** (move to the playhead), **Trim** (to the selection or the markers). Tapping the
+    timeline moves the playhead and selects the region of the selected track under it; regions show their edges and fades.
+  - **History**: every change to the session is undoable (up to 200 steps; audio kept only for the history is limited to
+    1 GB); a slider drag is one step. The history is kept while the app runs; it is not saved with the project and is
+    cleared when you switch projects. Audio files still referenced by the history are not deleted by the orphan cleanup.
+- **F2.5 — project library.** **Projects** button: open, new (from a template), duplicate, rename, delete (two presses; never
+  the open project), export a project as a **ZIP** and import one. Templates: Empty, Seven tracks, Beat grid, and your own
+  ("save as template"). Your current session becomes the first project of the library; nothing is lost. **New** no longer
+  clears the session: it creates a new project.
+- **F2.6 — tempo, grid, metronome, 48 kHz.** Session **BPM** (− / tap / +), time signature (4/4, 3/4, 6/8, …), **Grid**
+  (bar lines and numbers on the ruler; markers and region nudges snap to it), **Click** (metronome while playing; added
+  after the recording tap, so it is never recorded or exported), and the **session rate 44.1 / 48 kHz** (tracks keep their
+  own rate and are resampled). The time readout shows the bar and beat. Event types for later sequencing (`NoteEvent`,
+  clock) exist as code with tests.
+- **F2.7 — job queue.** While something is processing you can queue more: **+ Queue** (a render) and **+ Preview** (goes
+  before queued renders). **Jobs** shows waiting, running and the last six finished jobs: cancel, use or discard. Each job
+  works in its own folder, so a cancelled job never leaves partial files; a preview with unchanged settings is served from
+  the cache at once.
+- Tests added: `RegionTest` (11), `HistoryTest` (4), `TempoTest` (5), `LibraryAndQueueTest` (5),
+  `ParamHelpAndSafoProcessorTest` (3), `ProjectStoreTest` +1 (v2 → v3 migration). Total 482.
+- Tests changed, with the reason (none removed, no tolerance loosened):
+  - `ProjectStoreTest`: the old-format sessions are now built by a `legacy()` helper that writes the 0.23 track layout, and
+    the expectation of a stored file name moved from the track to its region (`"file"`), because format 3 stores audio per region.
+  - `ExportPlanTest`, `SessionModelTest`, `InternalRecorderTest`, `VelazquezResultFlowTest`: tracks with audio are built
+    with regions (`withAudio`) instead of the removed single-file fields; the assertions are the same.
+- Verified here: the whole app (Android and Compose code included) now type-checks against stand-ins for the Android
+  classes, and 478 of the 482 tests ran and passed (all but `CrashLogTest`). Not verified: the Android build on Actions,
+  the device, and the rules of Compose that the stand-ins cannot check — if Actions fails, I fix it in 0.24.x.
+- Known limits: regions are moved with the nudge keys or To ▏, not by dragging yet; one job runs at a time (a preview waits
+  for a running render unless its result is cached); the history is not saved across restarts.
+
 ## 0.23.0 — Slicer: random silences, overlaps, pitch and speed per slice (your request)
 - **0.22.0 confirmed** by your report.
 - **Slicer, page SPACE:**

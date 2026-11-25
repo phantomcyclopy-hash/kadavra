@@ -143,7 +143,7 @@ class InternalRecorderTest {
 
     @Test fun theRecordingBecomesANewTrackThatPlaysAndExportsLikeAnyOther() {
         // a session with an imported track; the reserved slot is added without touching the selection
-        val base = SessionModel().addTrack().withTrack(1) { it.copy(kind = SourceKind.IMPORTED, cacheFile = "/c/1.pcm", sampleRate = 44100, channels = 2, frames = 44100, name = "song") }
+        val base = SessionModel().addTrack().withTrack(1) { it.copy(kind = SourceKind.IMPORTED, name = "song").withAudio("/c/1.pcm", 44100, 2, 44100, com.kadrava.audio.dsp.SampleFormat.PCM16) }
         val grown = base.addTrack()
         val id = grown.tracks.first { base.track(it.id) == null }.id
         assertEquals(2, id)
@@ -162,7 +162,7 @@ class InternalRecorderTest {
         assertEquals(30L * 1024, res.frames)
         assertEquals(res.frames * 4, pcm.length())
 
-        val done = grown.withTrack(id) { it.copy(name = "Out $id", kind = SourceKind.INTERNAL, cacheFile = pcm.path, sampleRate = 44100, channels = 2, frames = res.frames) }
+        val done = grown.withTrack(id) { it.copy(name = "Out $id", kind = SourceKind.INTERNAL).withAudio(pcm.path, 44100, 2, res.frames, com.kadrava.audio.dsp.SampleFormat.PCM16) }
         assertTrue(done.track(id)!!.hasAudio)
         assertEquals("song", done.track(1)!!.name)                    // the existing track is untouched
         assertEquals(44100L, done.durationFrames)

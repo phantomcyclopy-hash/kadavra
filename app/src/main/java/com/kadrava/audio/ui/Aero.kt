@@ -154,7 +154,7 @@ fun AeroText(text: String, modifier: Modifier = Modifier, size: TextUnit = 12.sp
 val LocalReducedMotion = staticCompositionLocalOf { false }
 
 /** Called with a control's label when the user touches it, so the module panel can show what that control does. */
-val LocalParamFocus = staticCompositionLocalOf<(String) -> Unit> { {} }
+val LocalParamFocus = staticCompositionLocalOf<(String, String?) -> Unit> { { _, _ -> } }
 
 /** A pane of optical glass on the black (see [opticalGlass]; panels carry every optical layer, discreetly). */
 @Composable
@@ -422,7 +422,7 @@ fun AeroValueField(valueText: String, onType: ((Double) -> Unit)?, modifier: Mod
 @Composable
 fun AeroSlider(
     label: String, valueText: String, fraction: Float, onFraction: (Float) -> Unit,
-    onType: ((Double) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true,
+    onType: ((Double) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true, helpId: String? = null,
 ) {
     var widthPx by remember { mutableIntStateOf(1) }
     var dragging by remember { mutableStateOf(false) }
@@ -454,14 +454,14 @@ fun AeroSlider(
                 .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
                 .onGloballyPositioned { origin = it.positionInRoot() }
                 .pointerInput(enabled) {
-                    if (enabled) detectTapGestures { focus(label) }
+                    if (enabled) detectTapGestures { focus(label, helpId) }
                 }
                 .pointerInput(enabled) {
                     if (!enabled) return@pointerInput
                     var acc = 0f
                     var startY = 0f
                     detectHorizontalDragGestures(
-                        onDragStart = { o -> focus(label); dragging = true; fine = false; acc = current; startY = o.y },
+                        onDragStart = { o -> focus(label, helpId); dragging = true; fine = false; acc = current; startY = o.y },
                         onDragEnd = { dragging = false; fine = false },
                         onDragCancel = { dragging = false; fine = false },
                     ) { change, dx ->

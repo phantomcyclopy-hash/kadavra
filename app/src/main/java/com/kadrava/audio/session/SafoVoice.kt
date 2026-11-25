@@ -1,6 +1,7 @@
 package com.kadrava.audio.session
 
 import com.kadrava.audio.dsp.PcmSource
+import com.kadrava.audio.dsp.Processor
 import com.kadrava.audio.dsp.SafoParams
 import com.kadrava.audio.dsp.SafoSynth
 import kotlin.math.max
@@ -61,4 +62,21 @@ class SafoVoice(
     }
 
     private companion object { const val BLOCK = 1024 }
+}
+
+/**
+ * Safo under the block [Processor] contract (F2.3), so it can sit in a chain like the effect modules. Safo makes sound rather
+ * than shaping its input: with [replace] off the grains are added to what is in the buffer (a send), with it on they replace it.
+ * Non-finite samples are written as 0, as the contract asks. [reset] has nothing to clear: the grain cloud has no delay line,
+ * and its read position follows the voice's own clock.
+ */
+class SafoProcessor(val voice: SafoVoice, private val replace: Boolean = false) : Processor {
+    override fun process(buf: FloatArray, frames: Int) {
+        require(frames >= 0 && buf.size >= frames * 2)
+        if (replace) java.util.Arrays.fill(buf, 0, frames * 2, 0f)
+        voice.render(buf, frames)
+        for (i in 0 until frames * 2) if (!buf[i].isFinite()) buf[i] = 0f
+    }
+
+    override fun reset() {}
 }

@@ -1,0 +1,312 @@
+package com.kadrava.audio.app
+
+import android.Manifest
+import android.app.Application
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.SystemClock
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import com.kadrava.audio.audio.DecodeException
+import com.kadrava.audio.audio.MixPlayer
+import com.kadrava.audio.audio.WaveformData
+import com.kadrava.audio.audio.WaveformDecoder
+import com.kadrava.audio.dsp.EqEngine
+import com.kadrava.audio.dsp.EqParams
+import com.kadrava.audio.dsp.GuglielmoEngine
+import com.kadrava.audio.dsp.GuglielmoParams
+import com.kadrava.audio.dsp.HeisenbergEngine
+import com.kadrava.audio.dsp.HeisenbergParams
+import com.kadrava.audio.dsp.InvalidParamException
+import com.kadrava.audio.dsp.LimitException
+import com.kadrava.audio.dsp.OfflinePlanner
+import com.kadrava.audio.dsp.OfflineRenderer
+import com.kadrava.audio.dsp.PaulstretchEngine
+import com.kadrava.audio.dsp.PaulstretchParams
+import com.kadrava.audio.dsp.PaulstretchPlanner
+import com.kadrava.audio.dsp.PaulstretchRenderer
+import com.kadrava.audio.dsp.PcmSource
+import com.kadrava.audio.dsp.ProcessingCancelled
+import com.kadrava.audio.dsp.RawPcmFileSource
+import com.kadrava.audio.dsp.ResampledPcmSource
+import com.kadrava.audio.dsp.SafoEngine
+import com.kadrava.audio.dsp.SafoParams
+import com.kadrava.audio.dsp.SampleSink
+import com.kadrava.audio.dsp.SliceParams
+import com.kadrava.audio.dsp.SlicedPcmSource
+import com.kadrava.audio.dsp.Slicer
+import com.kadrava.audio.dsp.TruncatedPcmSource
+import com.kadrava.audio.dsp.WagnerEngine
+import com.kadrava.audio.dsp.WagnerParams
+import com.kadrava.audio.dsp.WavFormat
+import com.kadrava.audio.dsp.SampleFormat
+import com.kadrava.audio.dsp.MemoryPcmSource
+import com.kadrava.audio.dsp.WavTranscode
+import com.kadrava.audio.project.ProjectSnapshot
+import com.kadrava.audio.project.ProjectStore
+import com.kadrava.audio.project.RecordingMark
+import com.kadrava.audio.project.TrackFiles
+import com.kadrava.audio.project.UiParams
+import com.kadrava.audio.waveform.PeakCache
+import com.kadrava.audio.diag.CrashLog
+import com.kadrava.audio.engine.EngineCatalog
+import com.kadrava.audio.session.ExportNames
+import com.kadrava.audio.session.ExportPlan
+import com.kadrava.audio.session.ExportScope
+import com.kadrava.audio.session.FrameRange
+import com.kadrava.audio.tools.ArrangementRenderer
+import com.kadrava.audio.tools.MergeParams
+import com.kadrava.audio.tools.MergeTool
+import com.kadrava.audio.tools.SliceTool
+import com.kadrava.audio.tools.SliceToolParams
+import com.kadrava.audio.velazquez.ImageGrid
+import com.kadrava.audio.velazquez.VelazquezEngine
+import com.kadrava.audio.velazquez.VelazquezParams
+import com.kadrava.audio.record.AudioInput
+import com.kadrava.audio.record.InternalRecorder
+import com.kadrava.audio.session.MonitorVoice
+import com.kadrava.audio.session.SafoVoice
+import com.kadrava.audio.session.TransportRules
+import com.kadrava.audio.session.EngineSettings
+import com.kadrava.audio.session.MixBounce
+import com.kadrava.audio.session.MixTrack
+import com.kadrava.audio.session.Mixer
+import com.kadrava.audio.session.MixerState
+import com.kadrava.audio.session.SessionModel
+import com.kadrava.audio.session.SourceKind
+import com.kadrava.audio.session.StreamedPcmSource
+import com.kadrava.audio.session.TrackModel
+import com.kadrava.audio.session.TrackStreamer
+import com.kadrava.audio.util.dbfsText
+import com.kadrava.audio.util.lufsText
+import com.kadrava.audio.util.formatClock
+import com.kadrava.audio.waveform.PeakPyramid
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.OutputStream
+import kotlin.math.abs
+import kotlin.math.log10
+import kotlin.math.max
+import com.kadrava.audio.ui.*
+
+/** Exports: the result, a track, the mix, every track; formats and ranges. Part of the session host, see [SessionHost] (F2.1). */
+class ExportController(internal val h: SessionHost) {
+
+    fun toggleExportScope() {
+        val s = h._ui.value
+        h._ui.update { it.copy(exportScope = if (it.exportScope == ExportScope.WHOLE) ExportScope.LOOP else ExportScope.WHOLE) }
+    }
+
+    // ---------------------------------------------------------------- export (WAV only: Android has no MP3 encoder)
+
+    internal fun runExport(label: String, uri: Uri, suffix: String, write: suspend (OutputStream, (Float) -> Unit) -> Unit) {
+        if (h._ui.value.export is ExportState.Running) return
+        h.exportJob?.cancel()
+        h._ui.update { it.copy(export = ExportState.Running(label, 0f), message = null) }
+        h.exportJob = h.launchSafe {
+            try {
+                withContext(Dispatchers.IO) {
+                    val os = h.app.contentResolver.openOutputStream(uri, "w") ?: throw IOException("cannot open the chosen destination")
+                    os.buffered(1 shl 16).use { dst -> write(dst) { p -> h._ui.update { s -> if (s.export is ExportState.Running) s.copy(export = ExportState.Running(label, p)) else s } } }
+                }
+                h._ui.update { it.copy(export = ExportState.Idle, message = "exported $suffix") }
+            } catch (e: CancellationException) {
+                discardPartial(uri)
+                h._ui.update { it.copy(export = ExportState.Idle, message = "export cancelled") }
+                throw e
+            } catch (e: Exception) {
+                discardPartial(uri)
+                h._ui.update { it.copy(export = ExportState.Idle, message = "export failed: ${e.message ?: e.javaClass.simpleName}") }
+            }
+        }
+    }
+
+    /** The finished render (WAV), in the chosen export format: copied as is when it already is, converted otherwise. */
+    fun exportResultTo(uri: Uri) {
+        val done = h._ui.value.process as? ProcessState.Done ?: return
+        val fmt = h._ui.value.exportFormat
+        runExport("result", uri, "result") { dst, progress ->
+            if (fmt == done.format) copyStream(FileInputStream(done.file), done.file.length(), dst, progress, 0f, 1f)
+            else {
+                val job = currentCoroutineContext()[Job]!!
+                WavTranscode.write(done.file, WavFormat.headerSize(done.format).toLong(), done.format, done.sampleRate, done.channels, done.frames,
+                    fmt, dither = true, out = dst, onProgress = progress, cancelled = { !job.isActive })
+            }
+        }
+    }
+
+    /** WAV 16 → WAV 24 → WAV 32f: the format every export writes. */
+    fun cycleExportFormat() {
+        val all = SampleFormat.entries
+        h._ui.update { it.copy(exportFormat = all[(all.indexOf(it.exportFormat) + 1) % all.size]) }
+    }
+
+    internal fun mixTrackOf(t: TrackModel, opened: MutableList<java.io.Closeable>): MixTrack {
+        val src = h.openTrackAudio(t).also { opened.add(it) }
+        return MixTrack(t.id, src, t.gain, t.pan, t.mute, t.solo, t.offsetFrames)
+    }
+
+    /** Bounces [range] of the timeline through the mixer into a temporary WAV, then copies it to [dst]. */
+    internal suspend fun bounceTo(
+        dst: OutputStream, state: MixerState, range: FrameRange, progress: (Float) -> Unit, from: Float, to: Float,
+        format: SampleFormat = h._ui.value.exportFormat,
+    ) {
+        val dir = File(h.exportDir, "bounce").also { it.deleteRecursively(); it.mkdirs() }
+        val tmp = File(dir, "bounce.wav")
+        try {
+            val job = currentCoroutineContext()[Job]!!
+            val mid = from + (to - from) * 0.7f
+            // integer formats are dithered (TPDF) from the mixer's float output
+            OfflineRenderer.render(2, h.sessionRate, tmp, dir, { p -> progress(from + (mid - from) * p) }, { !job.isActive }, format = format, dither = !format.isFloat) { sink, prog ->
+                MixBounce.render(state, h.sessionRate, range.length, sink, prog, { !job.isActive }, startFrame = range.start)
+            }
+            copyStream(FileInputStream(tmp), tmp.length(), dst, progress, mid, to)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    /**
+     * The selected track as it sounds in the mix (its gain and pan; not the other tracks, mute, solo or master), stereo at the
+     * session rate, over its whole span or the part inside the loop region (EXPORT range).
+     */
+    fun exportTrackTo(uri: Uri) {
+        val s = h._ui.value
+        val t = h.selectedTrack()?.takeIf { it.hasAudio } ?: run { h.setMessage("the selected track has no audio"); return }
+        val range = ExportPlan.trackRange(s.session, t, ExportPlan.effectiveScope(s.session, s.exportScope)) ?: run { h.setMessage("track ${t.id} has no audio between the markers"); return }
+        runExport("track ${t.id}", uri, "track ${t.id}") { dst, progress ->
+            val opened = ArrayList<java.io.Closeable>()
+            try {
+                bounceTo(dst, ExportPlan.soloState(mixTrackOf(t, opened)), range, progress, 0f, 1f)
+            } finally {
+                opened.forEach { try { it.close() } catch (_: Exception) {} }
+            }
+        }
+    }
+
+    /** The mix through the mixer (gains, pans, mutes, solos, offsets, master, limiter), whole or only the loop region. */
+    fun exportMixTo(uri: Uri) {
+        val s = h._ui.value
+        val range = ExportPlan.mixRange(s.session, ExportPlan.effectiveScope(s.session, s.exportScope)) ?: run { h.setMessage(if (s.exportScope == ExportScope.LOOP) "nothing between the markers" else "nothing to export"); return }
+        runExport("mix", uri, "mix") { dst, progress ->
+            val opened = ArrayList<java.io.Closeable>()
+            try {
+                val tracks = s.session.tracks.filter { it.hasAudio }.map { mixTrackOf(it, opened) }
+                bounceTo(dst, MixerState(tracks, s.session.masterGain, false, 0, 0), range, progress, 0f, 1f)
+            } finally {
+                opened.forEach { try { it.close() } catch (_: Exception) {} }
+            }
+        }
+    }
+
+    /**
+     * Every track with audio, each as it sounds in the mix, into a folder the user picked (one WAV per track, named
+     * "01 Name.wav"). A file that fails is reported and the others continue.
+     */
+    fun exportAllTo(treeUri: Uri) {
+        val s = h._ui.value
+        if (s.export is ExportState.Running) return
+        val scope = ExportPlan.effectiveScope(s.session, s.exportScope)
+        val jobs = s.session.tracks.filter { it.hasAudio }.mapNotNull { t -> ExportPlan.trackRange(s.session, t, scope)?.let { t to it } }
+        if (jobs.isEmpty()) { h.setMessage(if (s.exportScope == ExportScope.LOOP) "no track has audio between the markers" else "no track has audio"); return }
+        val names = ExportNames.forTracks(jobs.map { it.first })
+        CrashLog.crumb("exportAll ${jobs.size}")
+        h._ui.update { it.copy(export = ExportState.Running("all tracks", 0f), message = null) }
+        h.exportJob = h.launchSafe {
+            val cr = h.app.contentResolver
+            var ok = 0
+            val failed = ArrayList<String>()
+            try {
+                withContext(Dispatchers.IO) {
+                    val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
+                    jobs.forEachIndexed { i, (t, range) ->
+                        currentCoroutineContext().ensureActive()
+                        val from = i.toFloat() / jobs.size
+                        val to = (i + 1).toFloat() / jobs.size
+                        var doc: Uri? = null
+                        try {
+                            doc = DocumentsContract.createDocument(cr, parent, "audio/x-wav", names[i]) ?: throw IOException("cannot create ${names[i]}")
+                            val os = cr.openOutputStream(doc, "w") ?: throw IOException("cannot open ${names[i]}")
+                            val opened = ArrayList<java.io.Closeable>()
+                            try {
+                                os.buffered(1 shl 16).use { dst ->
+                                    bounceTo(dst, ExportPlan.soloState(mixTrackOf(t, opened)), range, { p ->
+                                        h._ui.update { st -> if (st.export is ExportState.Running) st.copy(export = ExportState.Running("track ${t.id} (${i + 1}/${jobs.size})", p)) else st }
+                                    }, from, to)
+                                }
+                            } finally {
+                                opened.forEach { try { it.close() } catch (_: Exception) {} }
+                            }
+                            ok++
+                        } catch (e: CancellationException) {
+                            doc?.let { discardPartial(it) }
+                            throw e
+                        } catch (e: Exception) {
+                            doc?.let { discardPartial(it) }
+                            failed.add("${names[i]}: ${e.message ?: e.javaClass.simpleName}")
+                        }
+                    }
+                }
+                val msg = "exported $ok of ${jobs.size} tracks" + if (failed.isEmpty()) "" else " — failed: ${failed.joinToString("; ")}"
+                h._ui.update { it.copy(export = ExportState.Idle, message = msg) }
+            } catch (e: CancellationException) {
+                h._ui.update { it.copy(export = ExportState.Idle, message = "export cancelled after $ok of ${jobs.size} tracks") }
+                throw e
+            }
+        }
+    }
+
+    internal suspend fun copyStream(input: FileInputStream, bytes: Long, dst: OutputStream, progress: (Float) -> Unit, from: Float, to: Float) {
+        input.use { src ->
+            val buf = ByteArray(1 shl 16)
+            var copied = 0L
+            while (copied < bytes) {
+                currentCoroutineContext().ensureActive()
+                val n = src.read(buf, 0, minOf(buf.size.toLong(), bytes - copied).toInt())
+                if (n < 0) break
+                dst.write(buf, 0, n)
+                copied += n
+                progress(from + (to - from) * copied.toFloat() / max(1L, bytes))
+            }
+        }
+    }
+
+    fun cancelExport() { h.exportJob?.cancel() }
+
+    /** Removes only the (incomplete) document this app just created at the user's chosen destination. */
+    internal fun discardPartial(uri: Uri) {
+        try { DocumentsContract.deleteDocument(h.app.contentResolver, uri) } catch (_: Exception) {}
+    }
+
+    // ---------------------------------------------------------------- internals
+
+    internal fun queryName(uri: Uri): String {
+        val q: String? = try {
+            h.app.contentResolver
+                .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        } catch (_: Exception) { null }
+        return q ?: uri.lastPathSegment ?: "audio"
+    }
+}

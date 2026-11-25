@@ -78,7 +78,7 @@ private fun logVal(f: Float, lo: Double, hi: Double) = lo * exp(f * ln(hi / lo))
 /** A slider generated from the parameter model (F2.2): range, curve, steps, "off" end and readout all come from [spec]. */
 private fun specSlider(spec: ParamSpec, v: Double, label: String = spec.label, set: (Double) -> Unit): SliderCell =
     SliderCell(label, spec.format(v), spec.toFraction(v).toFloat(),
-        { f -> set(spec.fromFraction(f.toDouble())) }, { t -> set(spec.fromTyped(t)) })
+        { f -> set(spec.fromFraction(f.toDouble())) }, { t -> set(spec.fromTyped(t)) }, helpId = spec.id)
 
 /** [specSlider] for one field of a module's parameters, changed through [update]. */
 private fun <P> boundSlider(b: ParamBinding<P>, p: P, update: ((P) -> P) -> Unit): SliderCell =
@@ -87,7 +87,7 @@ private fun <P> boundSlider(b: ParamBinding<P>, p: P, update: ((P) -> P) -> Unit
 /** A toggle or choice from the parameter model: each press moves to the next value, wrapping round. */
 private fun <P> boundButton(b: ParamBinding<P>, p: P, enabled: Boolean, key: String?, update: ((P) -> P) -> Unit): ButtonCell {
     val s = b.spec
-    return ButtonCell(s.label, s.format(b.get(p)), enabled, key) {
+    return ButtonCell(s.label, s.format(b.get(p)), enabled, key, s.id) {
         update { cur -> val c = b.get(cur); b.set(cur, if (c + 1 > s.max) s.min else c + 1) }
     }
 }
@@ -97,9 +97,9 @@ private fun busy(ui: UiState) = ui.process is ProcessState.Running || ui.export 
 private fun slicesPage(ui: UiState, vm: KadavraViewModel): ModulePage {
     val b = busy(ui)
     return ModulePage("SLICES", listOf(listOf(
-        ButtonCell("SLICES", if (ui.slicesEnabled) "on" else "off", !b, "slices") { vm.setSlices(!ui.slicesEnabled) },
-        specSlider(SlicesParamSpecs.factor.spec, ui.sliceFactor.toDouble()) { vm.setSliceFactor(it.toInt()) },
-        specSlider(SlicesParamSpecs.sizeVariation.spec, ui.sliceVariation) { vm.setSliceVariation(it) },
+        ButtonCell("SLICES", if (ui.slicesEnabled) "on" else "off", !b, "slices") { vm.modules.setSlices(!ui.slicesEnabled) },
+        specSlider(SlicesParamSpecs.factor.spec, ui.sliceFactor.toDouble()) { vm.modules.setSliceFactor(it.toInt()) },
+        specSlider(SlicesParamSpecs.sizeVariation.spec, ui.sliceVariation) { vm.modules.setSliceVariation(it) },
     )))
 }
 
@@ -114,16 +114,16 @@ fun moutonSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec
         }
     }
     val main = listOf<Cell>(
-        specSlider(MoutonParamSpecs.stretch.spec, ui.stretch) { vm.setStretch(it) },
-        specSlider(MoutonParamSpecs.windowSeconds.spec, ui.windowSeconds) { vm.setWindow(it) },
-        NumberCell("SEED", "${ui.seed}", { vm.setSeed(it.toLong()) }, vm::prevSeed, vm::nextSeed, !busy(ui)),
+        specSlider(MoutonParamSpecs.stretch.spec, ui.stretch) { vm.modules.setStretch(it) },
+        specSlider(MoutonParamSpecs.windowSeconds.spec, ui.windowSeconds) { vm.modules.setWindow(it) },
+        NumberCell("SEED", "${ui.seed}", { vm.modules.setSeed(it.toLong()) }, vm.modules::prevSeed, vm.modules::nextSeed, !busy(ui)),
     )
     return EngineSpec(
         pages = listOf(ModulePage("STRETCH", listOf(main)), slicesPage(ui, vm)),
         canProcess = estimate?.isSuccess == true,
         problem = estimate?.exceptionOrNull()?.message,
-        onProcess = { vm.startMouton() },
-        onPreview = { vm.startMouton(preview = true) },
+        onProcess = { vm.jobs.startMouton() },
+        onPreview = { vm.jobs.startMouton(preview = true) },
     )
 }
 
@@ -141,16 +141,16 @@ fun charonSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec
     eq.bands.forEachIndexed { i, b ->
         val hz = if (b.freqHz >= 1000) "%.1fk".format(b.freqHz / 1000) else "${b.freqHz.toInt()}"
         val kind = when (b.type) { BandType.LOW_SHELF -> "LO"; BandType.HIGH_SHELF -> "HI"; BandType.PEAK -> "PK" }
-        cells.add(specSlider(CharonParamSpecs.gains[i].spec, ui.eqGains[i], "$kind $hz") { vm.setEqGain(i, it) })
+        cells.add(specSlider(CharonParamSpecs.gains[i].spec, ui.eqGains[i], "$kind $hz") { vm.modules.setEqGain(i, it) })
     }
-    cells.add(ButtonCell("RESET", "flat", !eq.isFlat) { vm.resetEq() })
+    cells.add(ButtonCell("RESET", "flat", !eq.isFlat) { vm.modules.resetEq() })
     val skipped = if (wf == null) 0 else EqEngine.skipped(eq, wf.sampleRate).size
     return EngineSpec(
         pages = listOf(ModulePage("BANDS", listOf(cells)), slicesPage(ui, vm)),
         canProcess = estimate?.isSuccess == true && !eq.isFlat,
         problem = estimate?.exceptionOrNull()?.message ?: if (skipped > 0) "$skipped band(s) above 0.45 x rate will be skipped" else null,
-        onProcess = { vm.startCharon() },
-        onPreview = { vm.startCharon(preview = true) },
+        onProcess = { vm.jobs.startCharon() },
+        onPreview = { vm.jobs.startCharon(preview = true) },
     )
 }
 
@@ -174,7 +174,7 @@ fun safoSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
 
     fun slider(label: String, text: String, frac: Float, set: (Float) -> Unit, type: (Double) -> Unit) = SliderCell(label, text, frac, set, type)
     val sf = SafoParamSpecs
-    val up: ((SafoParams) -> SafoParams) -> Unit = { f -> vm.safo(f) }
+    val up: ((SafoParams) -> SafoParams) -> Unit = { f -> vm.modules.safo(f) }
     val gran1 = listOf<Cell>(
         boundSlider(sf.grainMs, sp, up),
         boundSlider(sf.densityHz, sp, up),
@@ -198,10 +198,10 @@ fun safoSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
     // loop region: precise times (m:ss.mmm), typed seconds, nudge buttons of 0.1 s
     fun timeText(frac: Double) = if (durationSec > 0) formatPrecise(frac * durationSec) else "%.1f%%".format(frac * 100)
     fun nudge(seconds: Double) = if (durationSec > 0) seconds / durationSec else 0.001
-    fun setStart(v: Double) = vm.safo { it.copy(loopStart = v.coerceIn(0.0, it.loopEnd - SafoParams.MIN_LOOP)) }
-    fun setEnd(v: Double) = vm.safo { it.copy(loopEnd = v.coerceIn(it.loopStart + SafoParams.MIN_LOOP, 1.0)) }
+    fun setStart(v: Double) = vm.modules.safo { it.copy(loopStart = v.coerceIn(0.0, it.loopEnd - SafoParams.MIN_LOOP)) }
+    fun setEnd(v: Double) = vm.modules.safo { it.copy(loopEnd = v.coerceIn(it.loopStart + SafoParams.MIN_LOOP, 1.0)) }
     val speed = sf.speed.spec
-    fun setSpeed(v: Double) = vm.safo { it.copy(speed = speed.clamp(v)) }
+    fun setSpeed(v: Double) = vm.modules.safo { it.copy(speed = speed.clamp(v)) }
     val wave1 = listOf<Cell>(
         WideSliderCell("START", timeText(sp.loopStart), sp.loopStart.toFloat(),
             { f -> setStart(f.toDouble()) },
@@ -213,7 +213,8 @@ fun safoSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
             { setEnd(sp.loopEnd - nudge(0.1)) }, { setEnd(sp.loopEnd + nudge(0.1)) }),
         WideSliderCell(speed.label, speed.format(sp.speed), speed.toFraction(sp.speed).toFloat(),
             { f -> setSpeed(speed.fromFraction(f.toDouble())) },
-            { setSpeed(it) }, { setSpeed(round((sp.speed - 0.05) * 1000) / 1000) }, { setSpeed(round((sp.speed + 0.05) * 1000) / 1000) }),
+            { setSpeed(it) }, { setSpeed(round((sp.speed - 0.05) * 1000) / 1000) }, { setSpeed(round((sp.speed + 0.05) * 1000) / 1000) },
+            helpId = speed.id),
     )
     // the shape parameter only acts in PROBABILITY (focus) and VECTOR_FIELD (turbulence); in cloud mode it does nothing, so no control
     val shapeLabel: String? = when (sp.mode) { SafoMode.STOCHASTIC -> null; SafoMode.PROBABILITY -> "FOCUS"; SafoMode.VECTOR_FIELD -> "TURB" }
@@ -222,8 +223,8 @@ fun safoSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
         boundButton(sf.mode, sp, !b, "source", up),
         boundSlider(sf.durationSeconds, sp, up),
         shapeLabel?.let { label -> specSlider(sf.shape.spec, sp.shape, label) { v -> up { p -> sf.shape.set(p, v) } } },
-        NumberCell("SEED", "${sp.seed}", { v -> vm.safo { it.copy(seed = max(0L, v.toLong())) } },
-            { vm.safo { it.copy(seed = max(0L, it.seed - 1)) } }, { vm.safo { it.copy(seed = it.seed + 1) } }, !b),
+        NumberCell("SEED", "${sp.seed}", { v -> vm.modules.safo { it.copy(seed = max(0L, v.toLong())) } },
+            { vm.modules.safo { it.copy(seed = max(0L, it.seed - 1)) } }, { vm.modules.safo { it.copy(seed = it.seed + 1) } }, !b),
     )
     val env = listOf<Cell>(
         boundButton(sf.envShape, sp, !b, "env", up),
@@ -238,18 +239,18 @@ fun safoSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
     val fx2 = listOf<Cell>(
         boundSlider(sf.reverbAmount, sp, up),
         boundSlider(sf.freezeAt, sp, up),
-        ButtonCell("FREEZE", if (ui.liveFrozen) "on" else "off", true, "freeze") { vm.setLiveFreeze(!ui.liveFrozen) },
+        ButtonCell("FREEZE", if (ui.liveFrozen) "on" else "off", true, "freeze") { vm.live.setLiveFreeze(!ui.liveFrozen) },
     )
     // live input window (F0.5): length (a new live voice) and distance behind the newest audio (changes while it plays)
     val input = listOf<Cell>(
         slider("WINDOW", "%.0f s".format(ui.liveWindowS),
             logFrac(ui.liveWindowS, 2.0, com.kadrava.audio.record.AudioInput.MAX_WINDOW_SECONDS),
-            { f -> vm.setLiveWindow(round(logVal(f, 2.0, com.kadrava.audio.record.AudioInput.MAX_WINDOW_SECONDS))) },
-            { v -> vm.setLiveWindow(v) }),
+            { f -> vm.live.setLiveWindow(round(logVal(f, 2.0, com.kadrava.audio.record.AudioInput.MAX_WINDOW_SECONDS))) },
+            { v -> vm.live.setLiveWindow(v) }),
         slider("BACK", if (ui.liveBackS <= 0.0) "0 s" else "%.0f s".format(ui.liveBackS),
             (ui.liveBackS / com.kadrava.audio.record.AudioInput.MAX_BACK_SECONDS).toFloat(),
-            { f -> vm.setLiveBack(round(f * com.kadrava.audio.record.AudioInput.MAX_BACK_SECONDS)) },
-            { v -> vm.setLiveBack(v) }),
+            { f -> vm.live.setLiveBack(round(f * com.kadrava.audio.record.AudioInput.MAX_BACK_SECONDS)) },
+            { v -> vm.live.setLiveBack(v) }),
     )
     return EngineSpec(
         pages = listOf(
@@ -261,8 +262,8 @@ fun safoSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
         ),
         canProcess = estimate?.isSuccess == true,
         problem = estimate?.exceptionOrNull()?.message,
-        onProcess = { vm.startSafo() },
-        onPreview = { vm.startSafo(preview = true) },
+        onProcess = { vm.jobs.startSafo() },
+        onPreview = { vm.jobs.startSafo(preview = true) },
         showLive = true,
     )
 }
@@ -280,7 +281,7 @@ fun heisenbergSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): Engine
         }
     }
     val h = HeisenbergParamSpecs
-    val up: ((HeisenbergParams) -> HeisenbergParams) -> Unit = { f -> vm.heis(f) }
+    val up: ((HeisenbergParams) -> HeisenbergParams) -> Unit = { f -> vm.modules.heis(f) }
     val delay1 = listOf<Cell>(
         boundSlider(h.delayMs, hp, up),
         boundSlider(h.feedback, hp, up),
@@ -303,8 +304,8 @@ fun heisenbergSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): Engine
         pages = listOf(ModulePage("DELAY", listOf(delay1, delay2)), ModulePage("DIST", listOf(dist)), slicesPage(ui, vm)),
         canProcess = estimate?.isSuccess == true && !hp.isNoOp,
         problem = estimate?.exceptionOrNull()?.message ?: if (hp.isNoOp) "mix 0 and shape off: nothing to do" else null,
-        onProcess = { vm.startHeisenberg() },
-        onPreview = { vm.startHeisenberg(preview = true) },
+        onProcess = { vm.jobs.startHeisenberg() },
+        onPreview = { vm.jobs.startHeisenberg(preview = true) },
     )
 }
 
@@ -320,7 +321,7 @@ fun wagnerSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec
         }
     }
     val w = WagnerParamSpecs
-    val up: ((WagnerParams) -> WagnerParams) -> Unit = { f -> vm.wag(f) }
+    val up: ((WagnerParams) -> WagnerParams) -> Unit = { f -> vm.modules.wag(f) }
     val space1 = listOf<Cell>(
         boundSlider(w.rt60, wp, up),
         boundSlider(w.size, wp, up),
@@ -334,8 +335,8 @@ fun wagnerSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec
         pages = listOf(ModulePage("SPACE", listOf(space1, space2)), slicesPage(ui, vm)),
         canProcess = estimate?.isSuccess == true && !wp.isNoOp,
         problem = estimate?.exceptionOrNull()?.message ?: if (wp.isNoOp) "mix 0: nothing to do" else null,
-        onProcess = { vm.startWagner() },
-        onPreview = { vm.startWagner(preview = true) },
+        onProcess = { vm.jobs.startWagner() },
+        onPreview = { vm.jobs.startWagner(preview = true) },
     )
 }
 
@@ -352,7 +353,7 @@ fun guglielmoSpec(ui: UiState, vm: KadavraViewModel): EngineSpec {
     }
     val b = busy(ui)
     val g = GuglielmoParamSpecs
-    val up: ((GuglielmoParams) -> GuglielmoParams) -> Unit = { f -> vm.gug(f) }
+    val up: ((GuglielmoParams) -> GuglielmoParams) -> Unit = { f -> vm.modules.gug(f) }
     val bank = listOf<Cell>(
         boundSlider(g.rootHz, gp, up),
         boundSlider(g.modes, gp, up),
@@ -368,15 +369,15 @@ fun guglielmoSpec(ui: UiState, vm: KadavraViewModel): EngineSpec {
         boundSlider(g.width, gp, up),
         boundSlider(g.levelDb, gp, up),
         boundSlider(g.fadeSeconds, gp, up),
-        NumberCell("SEED", "${gp.seed}", { v -> vm.gug { it.copy(seed = max(0L, v.toLong())) } },
-            { vm.gug { it.copy(seed = max(0L, it.seed - 1)) } }, { vm.gug { it.copy(seed = it.seed + 1) } }, !b),
+        NumberCell("SEED", "${gp.seed}", { v -> vm.modules.gug { it.copy(seed = max(0L, v.toLong())) } },
+            { vm.modules.gug { it.copy(seed = max(0L, it.seed - 1)) } }, { vm.modules.gug { it.copy(seed = it.seed + 1) } }, !b),
     )
     return EngineSpec(
         pages = listOf(ModulePage("BANK", listOf(bank)), ModulePage("WALL", listOf(wall)), ModulePage("CHAOS", listOf(chaos)), ModulePage("OUT", listOf(out))),
         canProcess = estimate.isSuccess,
         problem = estimate.exceptionOrNull()?.message,
-        onProcess = { vm.startGuglielmo() },
-        onPreview = { vm.startGuglielmo(preview = true) },
+        onProcess = { vm.jobs.startGuglielmo() },
+        onPreview = { vm.jobs.startGuglielmo(preview = true) },
     )
 }
 
@@ -419,9 +420,9 @@ fun velazquezSpec(ui: UiState, vm: KadavraViewModel, preview: ImageBitmap?, onPi
         }
     }
     val b = busy(ui)
-    fun upd(f: (VelazquezParams) -> VelazquezParams) = vm.vel(f)
+    fun upd(f: (VelazquezParams) -> VelazquezParams) = vm.modules.vel(f)
     val vz = VelazquezParamSpecs
-    val up: ((VelazquezParams) -> VelazquezParams) -> Unit = { f -> vm.vel(f) }
+    val up: ((VelazquezParams) -> VelazquezParams) -> Unit = { f -> vm.modules.vel(f) }
     val image = listOf<Cell>(
         boundButton(vz.mode, vp, !b, null, up),
         boundButton(vz.scan, vp, !b, null, up),
@@ -464,8 +465,8 @@ fun velazquezSpec(ui: UiState, vm: KadavraViewModel, preview: ImageBitmap?, onPi
         pages = pages,
         canProcess = hasImage && estimate.isSuccess && !ui.velLoading,
         problem = if (!hasImage) "velazquez: pick an image" else estimate.exceptionOrNull()?.message,
-        onProcess = { vm.startVelazquez() },
-        onPreview = { vm.startVelazquez(preview = true) },
+        onProcess = { vm.jobs.startVelazquez() },
+        onPreview = { vm.jobs.startVelazquez(preview = true) },
         header = { VelazquezHeader(ui, preview, onPick) },
     )
 }
@@ -477,9 +478,9 @@ fun velazquezSpec(ui: UiState, vm: KadavraViewModel, preview: ImageBitmap?, onPi
 fun slicerSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.session.TrackModel?): EngineSpec {
     val p = ui.slicer
     val b = busy(ui)
-    fun upd(f: (SliceToolParams) -> SliceToolParams) = vm.slicer(f)
+    fun upd(f: (SliceToolParams) -> SliceToolParams) = vm.modules.slicer(f)
     val sl = SlicerParamSpecs
-    val up: ((SliceToolParams) -> SliceToolParams) -> Unit = { f -> vm.slicer(f) }
+    val up: ((SliceToolParams) -> SliceToolParams) -> Unit = { f -> vm.modules.slicer(f) }
     val cut = listOf<Cell>(
         boundSlider(sl.slices, p, up),
         boundSlider(sl.sizeVariation, p, up),
@@ -517,8 +518,8 @@ fun slicerSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.sessi
             ModulePage("VARY", listOf(vary))),
         canProcess = hasAudio && valid.isSuccess,
         problem = if (!hasAudio) "slicer: the selected track needs audio" else valid.exceptionOrNull()?.message,
-        onProcess = { vm.startSlicer() },
-        onPreview = { vm.startSlicer(preview = true) },
+        onProcess = { vm.jobs.startSlicer() },
+        onPreview = { vm.jobs.startSlicer(preview = true) },
     )
 }
 
@@ -527,13 +528,13 @@ fun slicerSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.sessi
 fun mergeSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.session.TrackModel?): EngineSpec {
     val p = ui.merge
     val b = busy(ui)
-    fun upd(f: (MergeParams) -> MergeParams) = vm.merge(f)
+    fun upd(f: (MergeParams) -> MergeParams) = vm.modules.merge(f)
     val bTrack = ui.mergeB?.let { ui.session.track(it) }?.takeIf { it.hasAudio && it.id != ui.session.selectedTrack }
     val mg = MergeParamSpecs
-    val up: ((MergeParams) -> MergeParams) -> Unit = { f -> vm.merge(f) }
+    val up: ((MergeParams) -> MergeParams) -> Unit = { f -> vm.modules.merge(f) }
     val sources = listOf<Cell>(
         ButtonCell("A", track?.takeIf { it.hasAudio }?.let { "${it.id} ${it.name}" } ?: "—", false) {},
-        ButtonCell("B", bTrack?.let { "${it.id} ${it.name}" } ?: "CHOOSE", !b) { vm.cycleMergeB() },
+        ButtonCell("B", bTrack?.let { "${it.id} ${it.name}" } ?: "CHOOSE", !b) { vm.modules.cycleMergeB() },
         boundSlider(mg.ratio, p, up),
         boundSlider(mg.slicesA, p, up),
         boundSlider(mg.slicesB, p, up),
@@ -559,7 +560,7 @@ fun mergeSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.sessio
             bTrack == null -> "merge: choose B (another track with audio)"
             else -> valid.exceptionOrNull()?.message
         },
-        onProcess = { vm.startMerge() },
-        onPreview = { vm.startMerge(preview = true) },
+        onProcess = { vm.jobs.startMerge() },
+        onPreview = { vm.jobs.startMerge(preview = true) },
     )
 }

@@ -20,7 +20,7 @@ import kotlin.math.sin
 
 class ExportPlanTest {
     private fun track(id: Int, frames: Long, rate: Int = 44100, offset: Long = 0, name: String = "T$id") =
-        TrackModel(id, name, SourceKind.IMPORTED, "f", "/c/$id.pcm", rate, 2, frames, offsetFrames = offset)
+        TrackModel(id, name, SourceKind.IMPORTED, "f", offsetFrames = offset).withAudio("/c/$id.pcm", rate, 2, frames, com.kadrava.audio.dsp.SampleFormat.PCM16)
 
     private fun session(vararg t: TrackModel, loop: Pair<Long, Long>? = null) =
         SessionModel(tracks = t.toList(), loop = loop != null, loopStart = loop?.first ?: 0, loopEnd = loop?.second ?: 0)

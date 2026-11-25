@@ -6,6 +6,7 @@ import com.kadrava.audio.dsp.SafoParams
 import com.kadrava.audio.dsp.SampleFormat
 import com.kadrava.audio.dsp.WagnerParams
 import com.kadrava.audio.session.ExportScope
+import com.kadrava.audio.session.Region
 import com.kadrava.audio.session.SessionModel
 import com.kadrava.audio.session.SourceKind
 import com.kadrava.audio.session.TrackModel
@@ -87,7 +88,7 @@ class ProjectStore(val root: File) {
 
     fun encode(s: ProjectSnapshot): String {
         val c = ParamCodec()
-        val session = s.session.copy(tracks = s.session.tracks.map { t -> t.copy(cacheFile = t.cacheFile?.let { File(it).name }) })
+        val session = s.session.copy(tracks = s.session.tracks.map { t -> t.copy(regions = t.regions.map { it.copy(file = File(it.file).name) }) })
         val doc = LinkedHashMap<String, Any?>()
         doc["format"] = FORMAT
         doc["version"] = VERSION.toLong()
@@ -104,7 +105,7 @@ class ProjectStore(val root: File) {
         val version = (doc["version"] as? Number)?.toInt() ?: throw Json.ParseException("no version")
         if (version > VERSION) throw NewerVersionException(version)
         val migrated = migrate(doc, version)
-        val c = ParamCodec(mapOf(TrackModel::class.java to { TrackModel(id = 1, name = "Track 1") }))
+        val c = ParamCodec(mapOf(TrackModel::class.java to { TrackModel(id = 1, name = "Track 1") }, Region::class.java to { Region(0, "", 44100, 1, SampleFormat.PCM16, 1L) }))
         // tracks one by one: a track that cannot be read is left out (and reported) instead of turning into a default
         // "track 1" next to the real one
         val sessionMap = migrated["session"] as? Map<*, *>
@@ -132,11 +133,36 @@ class ProjectStore(val root: File) {
      * Older documents are brought up to [VERSION] here, one step per version:
      * - 1 → 2 (0.20.0): the equaliser module was renamed Mose → Charon; its stored id `"mose"` becomes `"charon"` wherever an
      *   engine id is stored (each track's `engineId`, the panel's `selectedEngine`). Its settings keep their field names.
+     * - 2 → 3 (0.24.0): tracks hold regions (F2.4). A track's single file (`cacheFile`, `sampleRate`, `channels`, `frames`,
+     *   `sampleFormat`) becomes one region covering the whole file at the track start; an empty track gets no region. The
+     *   session gains tempo fields (F2.6), which keep their defaults.
      */
     private fun migrate(doc: Map<*, *>, from: Int): Map<*, *> {
         var d = doc
         if (from < 2) d = renameEngine(d, "mose", "charon")
+        if (from < 3) d = tracksToRegions(d)
         return d
+    }
+
+    private fun tracksToRegions(doc: Map<*, *>): Map<*, *> {
+        val out = LinkedHashMap<Any?, Any?>(doc)
+        val session = doc["session"] as? Map<*, *> ?: return doc
+        val s2 = LinkedHashMap<Any?, Any?>(session)
+        s2["tracks"] = (session["tracks"] as? List<*>)?.map { t ->
+            if (t !is Map<*, *>) return@map t
+            val m = LinkedHashMap<Any?, Any?>(t)
+            val file = m.remove("cacheFile") as? String
+            val rate = m.remove("sampleRate")
+            val ch = m.remove("channels")
+            val frames = m.remove("frames")
+            val format = m.remove("sampleFormat") ?: SampleFormat.PCM16.name
+            m["regions"] = if (file == null || (frames as? Number)?.toLong()?.let { it > 0 } != true) emptyList<Any?>()
+            else listOf(linkedMapOf("id" to 1L, "file" to file, "sampleRate" to rate, "channels" to ch, "format" to format,
+                "fileFrames" to frames, "sourceIn" to 0L, "sourceOut" to frames, "offset" to 0L))
+            m
+        }
+        out["session"] = s2
+        return out
     }
 
     private fun renameEngine(doc: Map<*, *>, old: String, new: String): Map<*, *> {
@@ -201,23 +227,32 @@ class ProjectStore(val root: File) {
     private fun checkAudio(s: ProjectSnapshot, problems: MutableList<String>, adopted: MutableList<Int>): ProjectSnapshot {
         var session = s.session
         val tracks = session.tracks.map { t ->
-            val name = t.cacheFile
-            if (name == null || t.kind == SourceKind.EMPTY) return@map t.copy(cacheFile = null, kind = SourceKind.EMPTY, frames = 0, selStart = -1, selEnd = -1)
-            val f = File(audioDir, name)
-            val frameBytes = t.channels.toLong() * t.sampleFormat.bytes
-            if (!f.isFile || frameBytes <= 0) {
-                problems.add("track ${t.id}: its audio file is missing; the track is empty")
+            if (t.kind == SourceKind.EMPTY || t.regions.isEmpty()) return@map t.withoutAudio()
+            val fileFrames = HashMap<String, Long>()
+            val kept = ArrayList<Region>()
+            for (r in t.regions) {
+                if (r.file.isEmpty()) { problems.add("track ${t.id}: a region could not be read and was left out"); continue }
+                val f = File(audioDir, File(r.file).name)
+                val frameBytes = r.channels.toLong() * r.format.bytes
+                val onDisk = fileFrames.getOrPut(f.name) { if (f.isFile && frameBytes > 0) f.length() / frameBytes else 0L }
+                if (onDisk <= 0L) { problems.add("track ${t.id}: an audio file is missing; its region was removed"); continue }
+                var region = r.copy(file = f.path)
+                if (onDisk < r.fileFrames) {
+                    problems.add("track ${t.id}: an audio file was cut short; ${"%.1f".format(onDisk.toDouble() / r.sampleRate)} s of it recovered")
+                    val out = minOf(r.sourceOut, onDisk)
+                    if (out <= r.sourceIn) continue
+                    region = region.copy(fileFrames = onDisk, sourceOut = out,
+                        fadeIn = minOf(r.fadeIn, out - r.sourceIn), fadeOut = minOf(r.fadeOut, out - r.sourceIn - minOf(r.fadeIn, out - r.sourceIn)))
+                }
+                kept.add(region)
+            }
+            if (kept.isEmpty() || kept.any { it.sampleRate != kept[0].sampleRate }) {
+                if (kept.isNotEmpty()) problems.add("track ${t.id}: its regions disagree on the sample rate; the track is empty")
                 return@map empty(t)
             }
-            val onDisk = f.length() / frameBytes
-            var frames = t.frames
-            if (onDisk < frames) {
-                problems.add("track ${t.id}: the audio file was cut short; ${"%.1f".format(onDisk.toDouble() / t.sampleRate)} s recovered")
-                frames = onDisk
-            }
-            if (frames <= 0) return@map empty(t)
-            val sel = t.selStart >= 0 && t.selEnd > t.selStart && t.selEnd <= frames
-            t.copy(cacheFile = f.path, frames = frames, selStart = if (sel) t.selStart else -1, selEnd = if (sel) t.selEnd else -1)
+            val nt = t.copy(regions = kept)
+            val sel = t.selStart >= 0 && t.selEnd > t.selStart && t.selEnd <= nt.frames
+            nt.copy(selStart = if (sel) t.selStart else -1, selEnd = if (sel) t.selEnd else -1)
         }
         session = session.copy(tracks = tracks)
         // recordings that were still running: whatever reached the disk becomes the track
@@ -231,8 +266,7 @@ class ProjectStore(val root: File) {
                 session = session.copy(tracks = (session.tracks + TrackModel(r.trackId, r.name)).sortedBy { it.id })
             }
             session = session.withTrack(r.trackId) {
-                it.copy(kind = r.kind, sourceLabel = "recovered recording", name = r.name, cacheFile = f.path, sampleRate = r.sampleRate,
-                    channels = r.channels, frames = frames, sampleFormat = r.format, selStart = -1, selEnd = -1)
+                it.copy(kind = r.kind, sourceLabel = "recovered recording", name = r.name).withAudio(f.path, r.sampleRate, r.channels, frames, r.format)
             }
             adopted.add(r.trackId)
             problems.add("track ${r.trackId}: an interrupted recording was recovered (${"%.1f".format(frames.toDouble() / r.sampleRate)} s)")
@@ -242,8 +276,7 @@ class ProjectStore(val root: File) {
         return s.copy(session = session, recordings = emptyList())
     }
 
-    private fun empty(t: TrackModel) =
-        t.copy(kind = SourceKind.EMPTY, sourceLabel = null, cacheFile = null, sampleRate = 0, channels = 0, frames = 0, selStart = -1, selEnd = -1, name = "Track ${t.id}")
+    private fun empty(t: TrackModel) = t.withoutAudio().copy(name = "Track ${t.id}")
 
     /**
      * Removes audio files nothing refers to any more. [inUse] is asked about each file at the moment it would be deleted (so a
@@ -284,8 +317,8 @@ class ProjectStore(val root: File) {
 
     companion object {
         const val FORMAT = "kadavra-session"
-        /** 2 since 0.20.0 (Mose → Charon). */
-        const val VERSION = 2
+        /** 2 since 0.20.0 (Mose → Charon), 3 since 0.24.0 (regions, tempo). */
+        const val VERSION = 3
     }
 }
 

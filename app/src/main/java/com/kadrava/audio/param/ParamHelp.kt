@@ -1,0 +1,178 @@
+package com.kadrava.audio.param
+
+/**
+ * What each parameter does, with its unit and range: the text the module panel shows when the control is touched. It belongs
+ * to the parameter model (F2.2) and is keyed by the parameter's stable id, so two controls with the same label in one module
+ * ("MIX" of the echoes and "MIX" of the distortion) each get their own text, and presets, automation and modulation can show it
+ * too. Controls that are not parameters (the seed fields, Safo's microphone window, merge sources, band labels) keep their
+ * text in [com.kadrava.audio.guide.ModuleGuides]. Pure data: a test checks that every registered parameter has a text.
+ */
+object ParamHelp {
+    const val SEED = "The random seed: the same seed and settings always give the same result; change it for a new variation."
+
+    private val texts: Map<String, String> = mapOf(
+        // mouton
+        "mouton.stretch" to "Length factor, 1x to 100x. 8x turns 10 s into 80 s. Pitch stays the same; attacks dissolve into texture.",
+        "mouton.windowSeconds" to "Analysis window, 0.05 to 1 s. Short windows keep more rhythm but sound grainy; long windows give smooth, blurred drones.",
+        "mouton.seed" to SEED,
+
+        // safo
+        "safo.grainMs" to "Length of each grain, 5 ms to 1 s. Short grains buzz and blur the pitch; long grains keep the source recognisable.",
+        "safo.densityHz" to "Grains started per second, 1 to 500 Hz. Low values give separate clicks or notes, high values a continuous cloud.",
+        "safo.deviation" to "Random delay of each grain's start (0 to 1 of the time between grains): 0 = regular pulse, 1 = scattered.",
+        "safo.rndRead" to "Random offset of where each grain reads, as a share of the loop: 0 = follows the playhead, 1 = anywhere in the loop.",
+        "safo.panning" to "Random left/right position per grain: 0 = centred, 1 = fully spread.",
+        "safo.envCycles" to "How many times the envelope repeats inside one grain: more cycles = a tremolo inside the grain.",
+        "safo.envPhase" to "Where the grain envelope starts within its cycle (0 to 1).",
+        "safo.pitch" to "Transposition of every grain in semitones, by resampling.",
+        "safo.gliss" to "Pitch glide across each grain, in semitones from its start to its end.",
+        "safo.reverse" to "Probability that a grain is read backwards, 0 to 1.",
+        "safo.burstGrains" to "Rhythmic pattern: play this many grains, then skip SILENCE grains.",
+        "safo.burstSilence" to "Rhythmic pattern: grains skipped after each group of GRAINS. 0 = no gaps.",
+        "safo.hold" to "Sample & hold: random values (read offset, pan, pitch) are drawn again only every N grains (1 = every grain).",
+        "safo.pitchSpread" to "Fixed random pitch offset per grain, up to ± this many semitones (a chord-like cloud).",
+        "safo.pitchJitter" to "Fast random pitch wobble per grain, up to ± this many semitones.",
+        "safo.loopStart" to "Start of the loop region in the source (time).",
+        "safo.loopEnd" to "End of the loop region in the source (time).",
+        "safo.speed" to "Cloud mode: how fast the read position moves through the loop (1 = original speed, 0 = frozen, negative = backwards).",
+        "safo.loopMode" to "Cloud mode: what happens at the loop edges: wrap to the start, ping-pong, or ping-pong with grains read backwards on the way back.",
+        "safo.mode" to "Where grains read: CLOUD moves through the loop at SPEED; PROB favours loud parts (FOCUS); FIELD drifts, moving read and pitch (TURB).",
+        "safo.durationSeconds" to "Length of the offline result in seconds (Process and Preview).",
+        "safo.envShape" to "Inner envelope of each grain: Hann (smooth), triangle, Gauss (soft and narrow) or rectangle (hard edges, clicks).",
+        "safo.decay" to "Exponential fade across each grain: 0 = none, 1 = strong (percussive grains).",
+        "safo.ramp" to "Skews the grain envelope: negative = quick attack and long fade, positive = slow swell and quick end.",
+        "safo.smoothHz" to "Low-pass filter on the output (Hz); 'off' at 20 kHz. Softens harsh or clicky grain clouds.",
+        "safo.magic" to "An effect on the grains: chorus, tremolo, Haas widening, phased delay or vibrato.",
+        "safo.magicAmount" to "How much of the Magic effect is applied, 0 to 1.",
+        "safo.reverbAmount" to "Amount of reverb on the grain cloud, 0 to 1.",
+        "safo.freezeAt" to "Offline: freezes the reverb at this share of the result, then lets it ring ('off' = never).",
+        "safo.seed" to SEED,
+
+        // heisenberg
+        "heisenberg.delayMs" to "Time between echoes, 1 to 2000 ms.",
+        "heisenberg.feedback" to "How much of each echo returns: 0 = a single echo, 0.95 = very long trails.",
+        "heisenberg.delayMix" to "Dry/wet balance of the echoes, 0 to 1.",
+        "heisenberg.pingPong" to "Ping-pong: echoes alternate between left and right.",
+        "heisenberg.tailSeconds" to "Extra time added after the input so the echoes can ring out, 0 to 10 s.",
+        "heisenberg.shift" to "Pitch shift applied again on every repeat, -12 to +12 semitones (rising or falling spirals).",
+        "heisenberg.fbLowHz" to "Low-pass filter in the echo loop (200 Hz to 20 kHz, 'off' at 20 kHz): each repeat gets darker.",
+        "heisenberg.fbHighHz" to "High-pass filter in the echo loop (20 Hz to 2 kHz, 'off' at 20 Hz): each repeat gets thinner.",
+        "heisenberg.shape" to "Distortion curve: soft clip, hard clip, asymmetric, wave fold or bit crush. No oversampling yet: hard, fold and crush alias.",
+        "heisenberg.drive" to "How hard the signal is pushed into the curve, 0 to 1.",
+        "heisenberg.distMix" to "Dry/wet balance of the distortion, 0 to 1.",
+        "heisenberg.levelDb" to "Output level after the distortion, -24 to +12 dB.",
+        "heisenberg.bits" to "Bit crusher resolution, 1 to 16 bits (fewer = harsher).",
+        "heisenberg.rate" to "Bit crusher sample hold, 1 to 64 (higher = lower effective sample rate).",
+        "heisenberg.distAfter" to "Whether the distortion comes before (pre) or after (post) the delay.",
+
+        // wagner
+        "wagner.rt60" to "Decay time: seconds for the reverb to fall by 60 dB, 0.1 to 30 s.",
+        "wagner.size" to "Room size, 0.3 to 3: scales the delay lengths (bigger = more spacious and slower echo density).",
+        "wagner.damp" to "High-frequency absorption, 0 to 0.95: higher = darker, softer walls.",
+        "wagner.preDelayMs" to "Gap before the reverb starts, 0 to 250 ms (separates the dry sound from the room).",
+        "wagner.diffusion" to "Diffusion of the early sound, 0 to 1: low = distinct echoes, high = smooth wash.",
+        "wagner.mod" to "Slow modulation of the delay lines, 0 to 1: removes metallic ringing, adds a chorus-like shimmer.",
+        "wagner.width" to "Stereo width of the reverb, 0 (mono) to 1.",
+        "wagner.mix" to "Dry/wet balance, 0 to 1.",
+        "wagner.tailSeconds" to "Extra time added after the input so the reverb can ring out, 0 to 30 s.",
+
+        // guglielmo
+        "guglielmo.rootHz" to "Fundamental of the drone, 20 to 2000 Hz.",
+        "guglielmo.modes" to "How many partials of the root ring, 1 to 16.",
+        "guglielmo.stretch" to "Inharmonicity, 0 to 1: 0 = pure harmonics, higher = bell-like, stretched partials.",
+        "guglielmo.q" to "Resonance of the bank, 5 to 1000: higher = purer, more whistling tones.",
+        "guglielmo.noiseLevel" to "Level of the noise that excites the bank, 0 to 1.",
+        "guglielmo.noiseColor" to "Colour of that noise, 0 = white (bright) to 1 = brown (dark).",
+        "guglielmo.wallCount" to "Number of micro-oscillators in the wall, 0 to 128.",
+        "guglielmo.wallLevel" to "Level of the wall of micro-oscillators, 0 to 1.",
+        "guglielmo.wallSpread" to "Detuning of the wall's oscillators, up to this many cents (beating, thickness).",
+        "guglielmo.chaos" to "How much the Lorenz attractor bends the pitches, 0 to 1 (up to about ±3 semitones).",
+        "guglielmo.chaosRate" to "Speed of the chaotic movement, 0.01 to 10 (1 = natural speed).",
+        "guglielmo.feedback" to "A saturating cross-feedback loop, 0 to 1: adds howl and grit.",
+        "guglielmo.durationSeconds" to "Length of the result in seconds.",
+        "guglielmo.width" to "Stereo width, 0 to 1.",
+        "guglielmo.levelDb" to "Output level of the result, in dB.",
+        "guglielmo.fadeSeconds" to "Fade in and out, in seconds.",
+        "guglielmo.seed" to SEED,
+
+        // velazquez
+        "velazquez.mode" to "SPECTRAL: picture as a spectrogram. GRAIN: grain cloud. STEP: step sequencer. HARMONY: colours as a chord.",
+        "velazquez.scan" to "Reading direction of time: left to right, right to left, top to bottom or bottom to top.",
+        "velazquez.durationSeconds" to "Length of the result, 1 to 300 s; the picture is stretched over it (STEP repeats its pattern).",
+        "velazquez.invert" to "Dark becomes loud and light becomes silent.",
+        "velazquez.gamma" to "Lightness response, 0.25 to 4: above 1 only the brightest parts sound, below 1 mid-tones come up.",
+        "velazquez.seed" to SEED,
+        "velazquez.fMinHz" to "Lowest pitch (bottom row), in Hz.",
+        "velazquez.fMaxHz" to "Highest pitch (top row), in Hz.",
+        "velazquez.rows" to "How many pitch rows the picture is divided into, 4 to 128.",
+        "velazquez.logFreq" to "LOG: equal musical steps between rows. LIN: equal steps in Hz.",
+        "velazquez.rootHz" to "Root note of STEP and HARMONY, in Hz.",
+        "velazquez.octaves" to "Range of STEP and HARMONY in octaves, 1 to 6.",
+        "velazquez.width" to "How far the colours spread the sound in stereo, 0 (mono) to 1.",
+        "velazquez.timbre" to "Adds 2nd and 3rd harmonics to the pure sines, 0 to 1.",
+        "velazquez.levelDb" to "Output level in dB.",
+        "velazquez.fadeSeconds" to "Fade in and out, in seconds.",
+        "velazquez.grainMs" to "Base grain length (ms); vivid colours make shorter grains, greys longer ones.",
+        "velazquez.density" to "Grain budget per second for a well-lit column.",
+        "velazquez.edgeBoost" to "How much local contrast (edges, texture) adds grains, 0 to 4.",
+        "velazquez.jitterCents" to "Random detune of each grain, in cents.",
+        "velazquez.bpm" to "Tempo of the steps.",
+        "velazquez.steps" to "How many columns (steps) the picture is cut into, 2 to 64.",
+        "velazquez.stepsPerBeat" to "Steps per beat: 4 = sixteenth notes.",
+        "velazquez.scale" to "The notes the rows map to: chromatic, major, minor, pentatonic or whole tone.",
+        "velazquez.gate" to "Lightness a cell needs to play a note, 0 to 1.",
+        "velazquez.swing" to "Delays every second step by this share of a step.",
+        "velazquez.humanize" to "Random timing offset of each note, up to 10 ms.",
+        "velazquez.voices" to "How many notes of the chord sound at once, 1 to 12.",
+        "velazquez.window" to "Width of the window that travels across the picture, as a share of its width.",
+        "velazquez.glideSeconds" to "How smoothly the chord changes, in seconds.",
+        "velazquez.detuneCents" to "Detune between the two oscillators of each note, in cents (a chorus).",
+
+        // slicer
+        "slicer.slices" to "How many slices the track is cut into, 2 to 512.",
+        "slicer.sizeVariation" to "How much the slice lengths differ: 0% = equal, 100% = lengths vary by up to ±90%.",
+        "slicer.order" to "ORIG keeps the order, SHUFFLE mixes it (seeded), BACKWARD plays the slices from last to first.",
+        "slicer.reverseChance" to "Chance that each slice plays backwards.",
+        "slicer.seed" to SEED,
+        "slicer.crossfadeMs" to "Equal-power crossfade at each join, 0 to 200 ms (0 = hard cuts).",
+        "slicer.gapMs" to "Silence inserted between slices, 0 to 2000 ms (with a gap the crossfade becomes a fade in/out).",
+        "slicer.dropSilent" to "KEEP all slices, or DROP the slices quieter than THRESH.",
+        "slicer.silenceDb" to "Level below which a slice counts as silent, in dB RMS.",
+        "slicer.silenceChance" to "Chance of a silence after each slice (on top of GAP).",
+        "slicer.silenceMs" to "Length of those silences, 1 to 4000 ms.",
+        "slicer.silenceVariation" to "How much each silence is shortened at random: 0% = always SIL LENGTH, 100% = anywhere from 0 to it.",
+        "slicer.overlapChance" to "Chance that a slice overlaps the next: the next one starts before this one ends and both sound together.",
+        "slicer.overlapMs" to "How long the two slices sound together, 1 to 4000 ms.",
+        "slicer.overlapLimit" to "The most of the shorter slice an overlap may cover, 5% to 100%, so short slices are not swallowed.",
+        "slicer.pitchChance" to "Chance that a slice is transposed (its length is kept).",
+        "slicer.pitchLow" to "Lowest transposition, in semitones (-24 to +24).",
+        "slicer.pitchHigh" to "Highest transposition, in semitones (-24 to +24). Each chosen slice gets a whole number of semitones between LO and HI.",
+        "slicer.speedChance" to "Chance that a slice plays faster or slower (its pitch is kept).",
+        "slicer.speedAmount" to "How far the speed may go: 50% = 0.5x to 2x, 100% = 0.25x to 4x.",
+
+        // merge
+        "merge.ratio" to "Share of the pieces taken from B: 0% = only A, 100% = only B.",
+        "merge.slicesA" to "How many slices A is cut into, 2 to 256.",
+        "merge.slicesB" to "How many slices B is cut into, 2 to 256.",
+        "merge.pieces" to "How many slices the result has, 2 to 1024 (sources repeat if needed).",
+        "merge.pattern" to "ALT interleaves A and B evenly, RANDOM picks at random, A>B puts A first, B>A puts B first.",
+        "merge.shuffle" to "NONE keeps each source's order, EACH shuffles each source on its own, ALL shuffles all pieces together.",
+        "merge.reverseChance" to "Chance that each piece plays backwards.",
+        "merge.sizeVariation" to "How much the slice lengths differ within each source.",
+        "merge.crossfadeMs" to "Equal-power crossfade at each join, 0 to 200 ms.",
+        "merge.gapMs" to "Silence between pieces, 0 to 2000 ms.",
+        "merge.seed" to SEED,
+
+        // slices
+        "slices.factor" to "How many slices the input is cut into before processing (2 to 512); they are reordered at random (seeded).",
+        "slices.sizeVariation" to "How much the slice lengths differ: 0 = equal slices, 1 = lengths vary by up to ±90%.",
+    )
+
+    /** The description of a parameter, or null when it has none. */
+    fun of(id: String): String? = texts[id]
+
+    val ids: Set<String> get() = texts.keys
+}
+
+/** The description of this parameter (see [ParamHelp]). */
+val ParamSpec.help: String? get() = ParamHelp.of(id)

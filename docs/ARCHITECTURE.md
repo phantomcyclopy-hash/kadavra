@@ -120,3 +120,35 @@ classes that can later run inside the mixer.
 - `tools/Arrangement.kt`: `Piece` has `semitones`, `speed` and `outLength`; `Arrangement` takes per-join extra silence and
   overlap; the renderer opens a transformed piece's chain when it starts and drops it when it ends.
 - `tools/SliceTool.kt`: the new parameters and their seeded decisions (one random stream per kind of decision).
+
+## F2 complete (0.24.0)
+- **Controllers (`app/`, F2.1).** `KadavraViewModel` (61 lines) creates a `SessionHost` and thirteen controllers and wires
+  them together; the screen calls `vm.transport`, `vm.tracks`, `vm.modules`, `vm.jobs`, `vm.live`, `vm.recording`,
+  `vm.export`, `vm.projects`, `vm.history`, `vm.regions`, `vm.tempo`, `vm.library`, `vm.queue`. `SessionHost` owns what they
+  share: the `UiState` flow, the project store, the mixer and player (`ensureRate` rebuilds both for another session rate),
+  streamed sources per file, peak pyramids per file and waveforms per track, `openTrackAudio(track)` (a `TrackAudioSource`
+  over the track's regions) and the save collector. Module panels come from `ModuleRegistry` (`ui/StudioPanels.kt`):
+  a `ModuleDescriptor` per engine id with a composable builder; `WorkstationScreen` asks it for the spec.
+- **Regions (`session/Region.kt`, `session/TrackAudio.kt`, F2.4).** `TrackModel.regions`; a `Region` points into an immutable
+  file (source in/out, offset in track frames, gain, fades, reverse, name, colour). `RegionEdits` holds the pure edits
+  (split, delete, move, fades, gain, reverse, trim, duplicate). `TrackAudioSource` renders a track's regions as one
+  `PcmSource` (also prefetchable for the disk feeder); `RegionPeaks` draws them. A one-file track still plays through the
+  streamed source as before. Session **format 3** (`ProjectStore.VERSION`); `tracksToRegions` migrates format 2.
+- **History (`session/History.kt`, `app/HistoryController.kt`).** Undo restores session snapshots; `SessionDiff.describe`
+  names each step; edits within 1.5 s on the same thing merge; limits 200 steps and 1 GB of audio referenced only by the
+  history. The orphan cleanup keeps files the history still references. Paused while a project is loaded or switched.
+- **Tempo (`session/Tempo.kt`, F2.6).** `TempoMap` (frames per beat, snapping, bar/beat, grid lines), `NoteEvent` /
+  `ClockEvent` and `EventList` (events split at sample offsets inside a block), `Metronome` (added by `Mixer` after the master
+  tap, so recordings and bounces never contain it). `SessionModel` has bpm, signature, snap, metronome and sampleRate.
+- **Project library (`project/ProjectLibrary.kt`, F2.5).** `filesDir/projects/<id>`; the old `current` folder is the first
+  project; `library.json` keeps the open one; templates (built-in empty / seven / grid, and saved ones in
+  `projects/templates`); ZIP export and import with safe entry names.
+- **Job queue (`session/JobQueue.kt`, `app/JobQueueController.kt`, F2.7).** One job runs at a time, previews before renders;
+  each job works in `jobs/job-<id>` (removed on cancel or failure); the last six finished are kept; previews are cached by
+  engine and parameters.
+- **Parameter descriptions (`param/ParamHelp.kt`, F2.2).** Keyed by parameter id; `ModuleGuide.param(label, specId)` looks up
+  by id first, then by label among the guide's own texts and its modules' parameters. Cells built from specs carry the id.
+- **Safo on the contract (F2.3).** `SafoProcessor` wraps `SafoVoice` as a `Processor` (adds or replaces).
+- **Checks run here.** The Android-free code and tests compile and run with Kotlin 2.0.21 on the JVM; the whole app is also
+  type-checked against hand-written stand-ins for the Android, Compose, activity and lifecycle classes. Neither replaces the
+  Actions build (Compose compiler rules, resources, manifest) nor the device.

@@ -129,4 +129,24 @@ data class UiState(
     val preview: PreviewState = PreviewState.Off,
     /** Bumped whenever any track's audio/waveform changes, so views redraw. */
     val waveVersion: Int = 0,
+    /** The region selected on the selected track (F2.4), null = none. */
+    val selectedRegion: Int? = null,
+    /** What undo and redo would do (F2.4). */
+    val history: HistoryInfo = HistoryInfo(),
+    /** The projects in the library (F2.5), shown while [projectsOpen]. */
+    val projects: List<com.kadrava.audio.project.ProjectInfo> = emptyList(),
+    val projectsOpen: Boolean = false,
+    val currentProject: String = "",
+    val templates: List<com.kadrava.audio.project.TemplateInfo> = emptyList(),
+    /** Queued and finished background jobs (F2.7). */
+    val jobs: List<JobInfo> = emptyList(),
 )
+
+/** Undo/redo state for the buttons and the history list. */
+data class HistoryInfo(
+    val canUndo: Boolean = false, val canRedo: Boolean = false, val undoLabel: String? = null, val redoLabel: String? = null,
+    val steps: Int = 0, val bytes: Long = 0L, val labels: List<String> = emptyList(),
+)
+
+/** A job of the queue as the screen shows it (F2.7). */
+data class JobInfo(val id: Int, val label: String, val state: String, val progress: Float, val preview: Boolean)

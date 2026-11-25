@@ -1,0 +1,470 @@
+package com.kadrava.audio.app
+
+import android.Manifest
+import android.app.Application
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.SystemClock
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import com.kadrava.audio.audio.DecodeException
+import com.kadrava.audio.audio.MixPlayer
+import com.kadrava.audio.audio.WaveformData
+import com.kadrava.audio.audio.WaveformDecoder
+import com.kadrava.audio.dsp.EqEngine
+import com.kadrava.audio.dsp.EqParams
+import com.kadrava.audio.dsp.GuglielmoEngine
+import com.kadrava.audio.dsp.GuglielmoParams
+import com.kadrava.audio.dsp.HeisenbergEngine
+import com.kadrava.audio.dsp.HeisenbergParams
+import com.kadrava.audio.dsp.InvalidParamException
+import com.kadrava.audio.dsp.LimitException
+import com.kadrava.audio.dsp.OfflinePlanner
+import com.kadrava.audio.dsp.OfflineRenderer
+import com.kadrava.audio.dsp.PaulstretchEngine
+import com.kadrava.audio.dsp.PaulstretchParams
+import com.kadrava.audio.dsp.PaulstretchPlanner
+import com.kadrava.audio.dsp.PaulstretchRenderer
+import com.kadrava.audio.dsp.PcmSource
+import com.kadrava.audio.dsp.ProcessingCancelled
+import com.kadrava.audio.dsp.RawPcmFileSource
+import com.kadrava.audio.dsp.ResampledPcmSource
+import com.kadrava.audio.dsp.SafoEngine
+import com.kadrava.audio.dsp.SafoParams
+import com.kadrava.audio.dsp.SampleSink
+import com.kadrava.audio.dsp.SliceParams
+import com.kadrava.audio.dsp.SlicedPcmSource
+import com.kadrava.audio.dsp.Slicer
+import com.kadrava.audio.dsp.TruncatedPcmSource
+import com.kadrava.audio.dsp.WagnerEngine
+import com.kadrava.audio.dsp.WagnerParams
+import com.kadrava.audio.dsp.WavFormat
+import com.kadrava.audio.dsp.SampleFormat
+import com.kadrava.audio.dsp.MemoryPcmSource
+import com.kadrava.audio.dsp.WavTranscode
+import com.kadrava.audio.project.ProjectSnapshot
+import com.kadrava.audio.project.ProjectStore
+import com.kadrava.audio.project.RecordingMark
+import com.kadrava.audio.project.TrackFiles
+import com.kadrava.audio.project.UiParams
+import com.kadrava.audio.waveform.PeakCache
+import com.kadrava.audio.diag.CrashLog
+import com.kadrava.audio.engine.EngineCatalog
+import com.kadrava.audio.session.ExportNames
+import com.kadrava.audio.session.ExportPlan
+import com.kadrava.audio.session.ExportScope
+import com.kadrava.audio.session.FrameRange
+import com.kadrava.audio.tools.ArrangementRenderer
+import com.kadrava.audio.tools.MergeParams
+import com.kadrava.audio.tools.MergeTool
+import com.kadrava.audio.tools.SliceTool
+import com.kadrava.audio.tools.SliceToolParams
+import com.kadrava.audio.velazquez.ImageGrid
+import com.kadrava.audio.velazquez.VelazquezEngine
+import com.kadrava.audio.velazquez.VelazquezParams
+import com.kadrava.audio.record.AudioInput
+import com.kadrava.audio.record.InternalRecorder
+import com.kadrava.audio.session.MonitorVoice
+import com.kadrava.audio.session.SafoVoice
+import com.kadrava.audio.session.TransportRules
+import com.kadrava.audio.session.EngineSettings
+import com.kadrava.audio.session.MixBounce
+import com.kadrava.audio.session.MixTrack
+import com.kadrava.audio.session.Mixer
+import com.kadrava.audio.session.MixerState
+import com.kadrava.audio.session.SessionModel
+import com.kadrava.audio.session.SourceKind
+import com.kadrava.audio.session.StreamedPcmSource
+import com.kadrava.audio.session.TrackModel
+import com.kadrava.audio.session.TrackStreamer
+import com.kadrava.audio.util.dbfsText
+import com.kadrava.audio.util.lufsText
+import com.kadrava.audio.util.formatClock
+import com.kadrava.audio.waveform.PeakPyramid
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.OutputStream
+import kotlin.math.abs
+import kotlin.math.log10
+import kotlin.math.max
+import com.kadrava.audio.ui.*
+
+/** Processing jobs: running a module on the selected track (or generating), preview, listening to and applying results. Part of the session host, see [SessionHost] (F2.1). */
+class JobController(internal val h: SessionHost) {
+
+    // ---------------------------------------------------------------- result: listen, apply
+
+    fun listenResult(autoPlay: Boolean = false) {
+        CrashLog.crumb("listenResult autoPlay=$autoPlay")
+        val done = h._ui.value.process as? ProcessState.Done ?: return
+        if (h._ui.value.preview == PreviewState.Loading) return
+        h.live.stopLive()
+        h.transport.pausePlayback()
+        closePreview()
+        h._ui.update { it.copy(preview = PreviewState.Loading, message = null) }
+        h.previewJob = h.launchSafe {
+            try {
+                val header = WavFormat.headerSize(done.format).toLong()
+                val src = h.streamer.open(done.file, done.sampleRate, done.channels, done.format, header)
+                val pyr = withContext(Dispatchers.Default) {
+                    RawPcmFileSource(done.file, done.sampleRate, done.channels, header, done.format).use { PeakPyramid.build(it, cancelled = { !isActive }) }
+                }
+                h.previewSource = src; h.previewPyramid = pyr
+                h.previewFrames = src.frames; h.previewRate = done.sampleRate; h.previewChannels = done.channels
+                h._ui.update { it.copy(preview = PreviewState.On, waveVersion = it.waveVersion + 1) }
+                h.rebuildMixer()
+                h.mixer.seek(0); h._pos.value = 0
+                if (autoPlay) h.transport.play()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                closePreview()
+                h._ui.update { it.copy(preview = PreviewState.Off, message = "cannot play the result: ${e.message ?: e.javaClass.simpleName}") }
+            }
+        }
+    }
+
+    fun stopListening() {
+        CrashLog.crumb("stopListening")
+        h.previewJob?.cancel()
+        h.transport.pausePlayback()
+        closePreview()
+        h._ui.update { it.copy(preview = PreviewState.Off, waveVersion = it.waveVersion + 1) }
+        h.rebuildMixer()
+        h.mixer.seek(0); h._pos.value = 0
+    }
+
+    internal fun closePreview() {
+        h.closeLater(h.previewSource)
+        h.previewSource = null
+        h.previewPyramid = null
+    }
+
+    /**
+     * Puts the finished result on a track: the selected one (replacing its audio, so results can be processed again and
+     * again) or, with [newTrack], on a new track. The result file is only read; originals are never touched.
+     */
+    fun applyResult(newTrack: Boolean) {
+        if (h.recording.recordingBusy("apply a result")) return
+        CrashLog.crumb("applyResult newTrack=$newTrack")
+        val done = h._ui.value.process as? ProcessState.Done ?: return
+        if (newTrack && h._ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { h.setMessage("a session holds at most ${SessionModel.MAX_TRACKS} tracks"); return }
+        h.live.stopLive()
+        if (h._ui.value.preview != PreviewState.Off) stopListening()
+        if (newTrack) h.tracks.addTrack()
+        val id = h._ui.value.session.selectedTrack ?: return
+        h.launchSafe {
+            // the result keeps its format (float since 0.18.0): no re-quantisation on its way to the track
+            val out = h.trackFiles.newFile(id, done.format)
+            var committed = false
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    FileInputStream(done.file).use { input ->
+                        var skip = WavFormat.headerSize(done.format).toLong()
+                        while (skip > 0) { val k = input.skip(skip); if (k <= 0) break; skip -= k }
+                        FileOutputStream(out).buffered(1 shl 16).use { input.copyTo(it) }
+                    }
+                    out
+                }
+                val kind = if (EngineCatalogCaps.generates(done.engine)) SourceKind.GENERATED else SourceKind.PROCESSED
+                h.tracks.commitTrackAudio(id, kind, done.suggestedName, done.suggestedName.removeSuffix(".wav").take(28), file, done.sampleRate, done.channels, done.frames, done.engine, format = done.format)
+                committed = true
+                h._ui.update { it.copy(process = ProcessState.Idle, message = "applied to track $id") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                h.setMessage("could not apply the result: ${e.message ?: e.javaClass.simpleName}")
+            } finally {
+                if (!committed) h.trackFiles.abandon(out)
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- offline processing
+
+    fun startMouton(preview: Boolean = false) {
+        val s = h._ui.value
+        val params = PaulstretchParams(s.stretch, s.windowSeconds, s.seed)
+        startOffline(
+            tag = "mouton_${String.format(java.util.Locale.US, "%.1f", params.stretch)}x" + if (preview) "_preview" else "",
+            stage = "mouton",
+            check = { fr, ch, sr, free -> PaulstretchPlanner.plan(params, fr, ch, sr, free) },
+            produce = { src, sink, prog, canc -> PaulstretchEngine(params).run(src, sink, prog, canc) },
+            preview = preview, truncateInputSeconds = PREVIEW_IN_MOUTON_S, engine = "mouton",
+        )
+    }
+
+    fun startCharon(preview: Boolean = false) {
+        val eq = EqParams.default.withGains(h._ui.value.eqGains)
+        if (eq.isFlat) { h.setMessage("charon: all bands flat"); return }
+        startOffline(
+            tag = "charon" + if (preview) "_preview" else "",
+            stage = "charon",
+            check = { fr, ch, sr, free -> PaulstretchPlanner.plan(PaulstretchParams(stretch = 1.0), fr, ch, sr, free) },
+            produce = { src, sink, prog, canc -> EqEngine(eq).run(src, sink, prog, canc) },
+            note = { sr -> val sk = EqEngine.skipped(eq, sr).size; if (sk == 0) "" else " $sk band(s) above 0.45 x rate skipped" },
+            preview = preview, truncateInputSeconds = PREVIEW_IN_S, engine = "charon",
+        )
+    }
+
+    fun startHeisenberg(preview: Boolean = false) {
+        val hp = h._ui.value.heis
+        if (hp.isNoOp) { h.setMessage("heisenberg: mix 0 and shape off, nothing to do"); return }
+        startOffline(
+            tag = "heisenberg" + if (preview) "_preview" else "",
+            stage = "heisenberg",
+            check = { fr, _, sr, free -> OfflinePlanner.plan(fr, fr + hp.tailFrames(sr), 2, sr, free) },
+            produce = { src, sink, prog, canc -> HeisenbergEngine(hp).run(src, sink, prog, canc) },
+            outChannels = 2, preview = preview, truncateInputSeconds = PREVIEW_IN_S, engine = "heisenberg",
+        )
+    }
+
+    fun startWagner(preview: Boolean = false) {
+        val wp = h._ui.value.wag
+        if (wp.isNoOp) { h.setMessage("wagner: mix 0, nothing to do"); return }
+        startOffline(
+            tag = "wagner" + if (preview) "_preview" else "",
+            stage = "wagner",
+            check = { fr, _, sr, free -> OfflinePlanner.plan(fr, fr + wp.tailFrames(sr), 2, sr, free) },
+            produce = { src, sink, prog, canc -> WagnerEngine(wp).run(src, sink, prog, canc) },
+            outChannels = 2, preview = preview, truncateInputSeconds = PREVIEW_IN_S, engine = "wagner",
+        )
+    }
+
+    fun startSafo(preview: Boolean = false) {
+        val full = h._ui.value.safo
+        val sp = if (preview) full.copy(durationSeconds = minOf(full.durationSeconds, PREVIEW_OUT_S)) else full
+        startOffline(
+            tag = "safo" + if (preview) "_preview" else "",
+            stage = "safo",
+            check = { fr, _, sr, free -> OfflinePlanner.plan(fr, sp.outputFrames(sr), 2, sr, free) },
+            produce = { src, sink, prog, canc -> SafoEngine(sp).run(src, sink, prog, canc) },
+            useSlices = false, outChannels = 2, preview = preview, engine = "safo",
+        )
+    }
+
+    /** Guglielmo needs no input audio: it generates sound for the selected track (which may be empty). */
+    fun startGuglielmo(preview: Boolean = false) {
+        CrashLog.crumb("startGuglielmo preview=$preview")
+        val full = h._ui.value.gug
+        val gp = if (preview) full.copy(durationSeconds = minOf(full.durationSeconds, PREVIEW_OUT_S)) else full
+        startGenerative(
+            tag = "guglielmo" + if (preview) "_preview" else "", stage = "guglielmo", sampleRate = GuglielmoEngine.SAMPLE_RATE,
+            check = { free -> OfflinePlanner.plan(1, gp.outputFrames(), 2, GuglielmoEngine.SAMPLE_RATE, free) },
+            produce = { sink, prog, canc -> GuglielmoEngine(gp).generate(sink, prog, canc) },
+            preview = preview, engine = "guglielmo",
+        )
+    }
+
+    // ---------------------------------------------------------------- Slicer and Merge (tools)
+
+    /** Cuts the selected track into slices and rearranges them; the result is a new sound like any engine's. */
+    fun startSlicer(preview: Boolean = false) {
+        CrashLog.crumb("startSlicer preview=$preview")
+        val p = h._ui.value.slicer
+        startOffline(
+            tag = "slicer" + if (preview) "_preview" else "", stage = "slicer",
+            // the output is at most the input slowed down plus the gaps and silences (crossfades, overlaps and dropped slices only shorten it)
+            check = { fr, ch, sr, free -> p.validate(); OfflinePlanner.plan(fr, p.maxOutputFrames(fr, sr), ch, sr, free) },
+            produce = { src, sink, prog, canc ->
+                val arr = SliceTool.arrange(src, p, canc)
+                ArrangementRenderer(listOf(src), arr, src.channels).render(sink, prog, canc)
+            },
+            useSlices = false, preview = preview, truncateInputSeconds = PREVIEW_IN_S, engine = "slicer",
+        )
+    }
+
+    /**
+     * Merges the selected track (A) with track B slice by slice. B is read at A's sample rate; the result has A's rate and the
+     * larger channel count of the two. Neither track is changed; the result is applied like any other.
+     */
+    fun startMerge(preview: Boolean = false) {
+        CrashLog.crumb("startMerge preview=$preview")
+        val s = h._ui.value
+        val a = h.selectedTrack()
+        val b = s.mergeB?.let { s.session.track(it) }
+        if (a == null || !a.hasAudio) { h.setMessage("merge: track A (the selected track) needs audio"); return }
+        if (b == null || !b.hasAudio || b.id == a.id) { h.setMessage("merge: choose track B (another track with audio)"); return }
+        val p = s.merge
+        val outCh = max(a.channels, b.channels)
+        val bFramesAtA = b.frames * a.sampleRate / b.sampleRate
+        startOffline(
+            tag = "merge_${a.id}_${b.id}" + if (preview) "_preview" else "", stage = "merge",
+            check = { fr, _, sr, free -> OfflinePlanner.plan(fr, MergeTool.arrange(fr, bFramesAtA, sr, p).outputFrames, outCh, sr, free) },
+            produce = { src, sink, prog, canc ->
+                h.openTrackAudio(b).use { rawB ->
+                    val bAtRate: com.kadrava.audio.dsp.PcmSource = if (rawB.sampleRate != src.sampleRate) ResampledPcmSource(rawB, src.sampleRate) else rawB
+                    val bSrc = if (preview) TruncatedPcmSource(bAtRate, (PREVIEW_IN_S * src.sampleRate).toLong()) else bAtRate
+                    val arr = MergeTool.arrange(src.frames, bSrc.frames, src.sampleRate, p)
+                    ArrangementRenderer(listOf(src, bSrc), arr, outCh).render(sink, prog, canc)
+                }
+            },
+            useSlices = false, outChannels = outCh, preview = preview, truncateInputSeconds = PREVIEW_IN_S, engine = "merge",
+        )
+    }
+
+    /** Velazquez needs no audio: it generates from the picture; the result goes through Listen / Apply / New track like any other. */
+    fun startVelazquez(preview: Boolean = false) {
+        CrashLog.crumb("startVelazquez preview=$preview")
+        val grid = h.modules.velGrid ?: run { h.setMessage("velazquez: pick an image first"); return }
+        val full = h._ui.value.vel
+        val vp = if (preview) full.copy(durationSeconds = minOf(full.durationSeconds, PREVIEW_OUT_S)) else full
+        startGenerative(
+            tag = "velazquez_${vp.mode.label.lowercase()}" + if (preview) "_preview" else "", stage = "velazquez",
+            sampleRate = VelazquezEngine.SAMPLE_RATE,
+            check = { free -> vp.validate(); OfflinePlanner.plan(1, vp.outputFrames(), 2, VelazquezEngine.SAMPLE_RATE, free) },
+            produce = { sink, prog, canc -> VelazquezEngine(vp, grid).generate(sink, prog, canc) },
+            preview = preview, engine = "velazquez",
+        )
+    }
+
+    internal fun startOffline(
+        tag: String, stage: String,
+        check: (frames: Long, channels: Int, sampleRate: Int, freeBytes: Long) -> Unit,
+        produce: (PcmSource, SampleSink, (Float) -> Unit, () -> Boolean) -> Long,
+        note: (sampleRate: Int) -> String = { "" },
+        useSlices: Boolean = true, outChannels: Int? = null, preview: Boolean = false,
+        truncateInputSeconds: Double? = null, engine: String,
+    ) {
+        val s = h._ui.value
+        val track = h.selectedTrack()
+        CrashLog.crumb("startOffline engine=$engine preview=$preview")
+        if (track == null || !track.hasAudio) { h.setMessage("this engine needs audio on the selected track"); return }
+        if (s.export is ExportState.Running) return
+        if (s.preview != PreviewState.Off) stopListening()
+        val slices: SliceParams? = if (useSlices && s.slicesEnabled) SliceParams(factor = s.sliceFactor, sizeVariation = s.sliceVariation, seed = s.seed) else null
+        val baseName = track.name
+        // everything the job needs is fixed now: later changes to the panels do not change a queued job
+        val truncate = if (preview) truncateInputSeconds else null
+        val key = "$engine|$tag|${track.regions}|$slices|$truncate|${paramsKey(engine, s)}"
+        h.queue.submit("$engine ${if (preview) "preview" else "render"} · track ${track.id}", preview, key) { dir, report ->
+            runOffline(track, slices, baseName, tag, stage, check, produce, note, outChannels, truncate, engine, report, dir)
+        }
+    }
+
+    /** The settings of [engine] as the panels hold them (part of a preview's cache key). */
+    internal fun paramsKey(engine: String, s: com.kadrava.audio.ui.UiState): String = when (engine) {
+        "mouton" -> "${s.stretch}/${s.windowSeconds}/${s.seed}"
+        "charon" -> s.eqGains.toString()
+        "safo" -> s.safo.toString()
+        "heisenberg" -> s.heis.toString()
+        "wagner" -> s.wag.toString()
+        "guglielmo" -> s.gug.toString()
+        "velazquez" -> s.vel.toString() + "/" + s.velImage
+        "slicer" -> s.slicer.toString()
+        "merge" -> s.merge.toString() + "/" + s.mergeB + "/" + s.mergeB?.let { b -> s.session.track(b)?.regions }
+        else -> ""
+    }
+
+    internal fun failProcess(e: Throwable) {
+        when (e) {
+            is ProcessingCancelled -> h._ui.update { it.copy(process = ProcessState.Idle, message = "processing cancelled") }
+            is InvalidParamException -> h._ui.update { it.copy(process = ProcessState.Failed(e.message ?: "invalid parameters")) }
+            is LimitException -> h._ui.update { it.copy(process = ProcessState.Failed(e.message ?: "limit exceeded")) }
+            is DecodeException -> h._ui.update { it.copy(process = ProcessState.Failed(e.message ?: "decode failed")) }
+            else -> h._ui.update { it.copy(process = ProcessState.Failed("processing failed: ${e.message ?: e.javaClass.simpleName} (check free space)")) }
+        }
+    }
+
+    fun cancelProcessing() {
+        if (h._ui.value.process !is ProcessState.Running) return
+        h.procJob?.cancel()
+        h._ui.update { it.copy(process = ProcessState.Idle, message = "cancelling") }
+        h.queue.publish()
+    }
+
+    internal suspend fun runOffline(
+        track: TrackModel, slices: SliceParams?, baseName: String, tag: String, stage: String,
+        check: (Long, Int, Int, Long) -> Unit,
+        produce: (PcmSource, SampleSink, (Float) -> Unit, () -> Boolean) -> Long,
+        note: (Int) -> String, outChannels: Int?, truncateSeconds: Double?, engine: String,
+        report: (String, Float) -> Unit, work: File,
+    ): ProcessState.Done = withContext(Dispatchers.IO) {
+        val job = this.coroutineContext[Job]!!
+        val cancelled = { !job.isActive }
+        work.mkdirs()
+        val out = File(work, "output.wav")
+        var ok = false
+        try {
+            check(track.frames, track.channels, track.sampleRate, work.usableSpace)
+            val r = h.openTrackAudio(track).use { raw ->
+                val base: PcmSource = if (truncateSeconds != null) TruncatedPcmSource(raw, (truncateSeconds * raw.sampleRate).toLong()) else raw
+                slices?.validate()
+                val src: PcmSource = if (slices != null) SlicedPcmSource(base, Slicer.plan(base.frames, base.sampleRate, slices)) else base
+                OfflineRenderer.render(outChannels ?: track.channels, track.sampleRate, out, work, { p ->
+                    report(if (p < 0.85f) stage else "writing", p)
+                }, cancelled, format = SampleFormat.FLOAT32) { sink, prog -> produce(src, sink, prog, cancelled) }
+            }
+            ok = true
+            ProcessState.Done(out, summaryOf(r.outputFrames, r.sampleRate, r.channels, r.peak, r.gain, (if (truncateSeconds != null) " preview" else "") +
+                (if (slices != null) " ${minOf(slices.factor.toLong(), track.frames)} slices" else "") + note(r.sampleRate), lufs = r.loudnessLufs),
+                "${baseName}_$tag.wav", r.sampleRate, r.channels, r.outputFrames, engine, SampleFormat.FLOAT32)
+        } finally {
+            if (!ok) out.delete()
+        }
+    }
+
+    internal fun summaryOf(frames: Long, rate: Int, ch: Int, peak: Float, gain: Float, extra: String, lufs: Double = Double.NEGATIVE_INFINITY): String {
+        val secs = frames.toDouble() / rate
+        val outPeak = minOf(peak, PaulstretchRenderer.PEAK_CEILING)
+        val gainNote = if (gain < 1f) " (lowered from ${dbfsText(peak)} dB)" else ""
+        val loud = lufsText(lufs).let { if (it.isEmpty()) "" else " $it" }
+        return "${formatClock((secs * 1000).toLong())} ${rate}Hz ${ch}ch peak ${dbfsText(outPeak)}dB$loud$extra$gainNote"
+    }
+
+    internal fun startGenerative(
+        tag: String, stage: String, sampleRate: Int,
+        check: (freeBytes: Long) -> Unit,
+        produce: (SampleSink, (Float) -> Unit, () -> Boolean) -> Long,
+        preview: Boolean, engine: String,
+    ) {
+        val s = h._ui.value
+        if (s.export is ExportState.Running) return
+        if (s.preview != PreviewState.Off) stopListening()
+        val key = "$engine|$tag|$sampleRate|${paramsKey(engine, s)}"
+        h.queue.submit("$engine ${if (preview) "preview" else "render"}", preview, key) { work, report ->
+            withContext(Dispatchers.IO) {
+                val job = this.coroutineContext[Job]!!
+                val cancelled = { !job.isActive }
+                work.mkdirs()
+                val out = File(work, "output.wav")
+                var ok = false
+                try {
+                    check(work.usableSpace)
+                    val r = OfflineRenderer.render(2, sampleRate, out, work, { p -> report(if (p < 0.85f) stage else "writing", p) }, cancelled, format = SampleFormat.FLOAT32) { sink, prog -> produce(sink, prog, cancelled) }
+                    ok = true
+                    ProcessState.Done(out, summaryOf(r.outputFrames, r.sampleRate, r.channels, r.peak, r.gain, if (preview) " preview" else "", lufs = r.loudnessLufs),
+                        "$tag.wav", r.sampleRate, r.channels, r.outputFrames, engine, SampleFormat.FLOAT32)
+                } finally {
+                    if (!ok) out.delete()
+                }
+            }
+        }
+    }
+}
+
+/** Which engines generate sound by themselves (answers come from the engine capability table). */
+internal object EngineCatalogCaps {
+    fun generates(engineId: String): Boolean = com.kadrava.audio.session.EngineCaps.find(engineId)?.canGenerate == true
+}

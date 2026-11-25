@@ -36,6 +36,8 @@ class MixerState(
     val loopEnd: Long = 0L,
     /** Without looping, the transport goes silent at this frame and stays there (the end marker); -1 = play to the end. */
     val stopAt: Long = -1L,
+    /** The click (F2.6): heard while the transport plays, never recorded by the master tap nor bounced. Null = off. */
+    val metronome: com.kadrava.audio.session.Metronome? = null,
 ) {
     private val anySolo: Boolean = tracks.any { it.solo }
 
@@ -146,6 +148,7 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
     private var tmp = FloatArray(0)
     private var coef = FloatArray(0)
     private var res = FloatArray(0)
+    private var clickBuf = FloatArray(0)
 
     /** Fills [out] (interleaved stereo) with [frames] frames and advances the transport. */
     fun render(out: FloatArray, frames: Int) {
@@ -162,6 +165,11 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         lastTransportOn = on
         prefetch(st, position)
         var play = on
+        val click = st.metronome
+        if (click != null) {
+            if (clickBuf.size < frames * 2) clickBuf = FloatArray(frames * 2)
+            java.util.Arrays.fill(clickBuf, 0, frames * 2, 0f)
+        }
         if (on && needPreroll) {
             if (allReady(st, position, frames) || prerollWaited >= MAX_PREROLL_BLOCKS) { needPreroll = false; prerollWaited = 0 }
             else { prerollWaited++; prerollBlocks++; play = false }
@@ -181,6 +189,7 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
                     seg = min(seg.toLong(), st.stopAt - pos).toInt()
                 }
                 for (t in st.tracks) if (st.isAudible(t)) mixSegment(t, pos, out, done, seg, tp)
+                click?.addTo(clickBuf, done, pos, seg)
                 pos += seg
                 done += seg
                 if (st.loopActive && pos >= st.loopEnd) { pos = st.loopStart; wraps++ }
@@ -197,6 +206,7 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         if (tp0 != null) {
             try { tp0.onBlock(out, frames) } catch (e: Exception) { voiceError = "recording tap: ${e.javaClass.simpleName}: ${e.message}"; tap = null }
         }
+        if (click != null && play) for (i in 0 until frames * 2) out[i] = (out[i] + clickBuf[i]).coerceIn(-1f, 1f)
         val ms = monitors
         if (ms.isNotEmpty()) {
             for (v in ms) {
