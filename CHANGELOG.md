@@ -1,4 +1,11 @@
 # Changelog
+## 0.25.2 — build fix
+- 0.25.1 failed on Actions: `ui/TwilightScreen.kt` (the full-screen window of 0.25.0) was removed from the delivery, but
+  extracting the ZIP over the folder keeps files a delivery no longer has, so the old window was still compiled against the
+  new TWILIGHT state. The file now ships empty (a comment explains it); it can be deleted from the repository.
+- Decision: from now on a delivery that removes a file ships it empty instead, so extracting over the folder is always safe.
+- No other change. Here: whole app type-checked (including the empty file), 513 of 517 tests ran and passed.
+
 ## 0.25.1 — TWILIGHT as a module of the studio
 0.25.0 confirmed by you ("o Twilight está perfeito"). As you asked, TWILIGHT no longer opens a window of its own:
 - **A module in the carousel**: the 10th, after Merge, chosen with the arrows ‹ › like the other nine. Its tools are in the

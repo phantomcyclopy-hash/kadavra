@@ -65,7 +65,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.25.1
+## 2. Real state of 0.25.2
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
@@ -156,7 +156,10 @@ the timeline's (sample zoom only while TWILIGHT is open: elsewhere the timeline 
 chosen per page with an OPERATION key so Process and Preview keep their places; the before/after map shows mean spectra
 (cheap, and readable at 150 × 66 dp) rather than two spectrograms.
 
-**A55 checklist for 0.25.1** (each line: do it, and tell me only what fails):
+0.25.1 failed on Actions because extracting the ZIP keeps files a delivery removed (the old `TwilightScreen.kt`);
+0.25.2 ships that file empty. Rule from now on: removed files are delivered empty, never just left out.
+
+**A55 checklist for 0.25.1 (valid for 0.25.2)** (each line: do it, and tell me only what fails):
 1. Arrows ‹ › to TWILIGHT (10/10). Long press and drag on a track to select; EDIT shows START/END/LENGTH.
 2. Zoom in (+ or two fingers) until single samples show as a line with dots.
 3. **Spec**: the row of the selected track turns into a spectrogram, filling from left to right; **Freq** after ANALYSE

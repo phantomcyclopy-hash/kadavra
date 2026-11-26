@@ -1,4 +1,4 @@
-# Kadavra (v0.25.1)
+# Kadavra (v0.25.2)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
