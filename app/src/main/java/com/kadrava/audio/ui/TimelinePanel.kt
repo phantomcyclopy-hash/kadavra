@@ -104,8 +104,10 @@ fun TimelinePanel(
     samples: (suspend (Long, Long) -> TimelineSamples?)? = null,
     /** Told the visible session range, the lane width and the row height in pixels when they change. */
     onVisible: ((Long, Long, Int, Int) -> Unit)? = null,
-    /** Extra keys in the header row (TWILIGHT's view switch). */
+    /** Extra keys in the header row (TWILIGHT's view switch, CINDY's tracker, the expand key). */
     headerExtra: (@Composable () -> Unit)? = null,
+    /** Tallest a track row may grow (taller when the view is expanded). */
+    maxRowDp: Int = 150,
     /** Drawn over the timeline (TWILIGHT's spectrum and before/after map). */
     overlay: (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit)? = null,
     /** Automation lanes of the session (F4): each track's gain and pan curves are drawn in its row. */
@@ -135,7 +137,7 @@ fun TimelinePanel(
     val gutterPx = with(density) { 34.dp.toPx() }
     val rulerPx = with(density) { 22.dp.toPx() }
     val minRowPx = with(density) { 22.dp.toPx() }
-    val maxRowPx = with(density) { 150.dp.toPx() }
+    val maxRowPx = with(density) { maxRowDp.dp.toPx() }
     val handlePx = with(density) { 22.dp.toPx() }
     val slopPx = with(density) { 22.dp.toPx() }
     LaunchedEffect(durationFrames) { viewport = TimelineMath.whole(durationFrames, minSpan) }
@@ -261,7 +263,7 @@ fun TimelinePanel(
                 drawTimeline(
                     measurer, scratch, tracks, selectedId, sessionRate, viewport, vZoom, pyramidOf, waveVersion,
                     drag, dragTrack, gutterPx, rulerPx, minRowPx, maxRowPx, selectedRegion, if (showGrid) tempo else null,
-                    spectrogram, shownSamples, namedMarkers, automation,
+                    spectrogram, shownSamples, namedMarkers, automation, tempo?.framesPerBeat ?: sessionRate * 0.5,
                 )
             }
             // loop band and playhead: the only layer that follows the position
@@ -313,6 +315,7 @@ private fun DrawScope.drawTimeline(
     selectedRegion: Int?, grid: TempoMap?,
     image: TimelineImage? = null, smp: TimelineSamples? = null, named: List<com.kadrava.audio.session.Marker> = emptyList(),
     automation: List<com.kadrava.audio.session.AutomationLane> = emptyList(),
+    framesPerBeat: Double = rate * 0.5,
 ) {
     val w = size.width - gutter
     val h = size.height
@@ -364,7 +367,7 @@ private fun DrawScope.drawTimeline(
         }
         else if (sm != null) drawSamples(sm, v, vZoom, w, gutter, top, rowH, color, px)
         else if (pyr != null && t.hasAudio) drawWave(pyr, scratch, t, v, rate, vZoom, w, gutter, top, rowH, color)
-        else if (t.instrument != null) drawNotes(m, t.instrument, v, w, gutter, top, rowH, px, sel, small)
+        else if (t.instrument != null) drawNotes(m, t.instrument, v, w, gutter, top, rowH, px, sel, small, framesPerBeat)
         else drawLabel(m, "empty — import audio or generate a sound", gutter + 8.dp.toPx(), top + rowH / 2 - 6.dp.toPx(), small)
         if (t.hasAudio) drawRegions(t, sel, if (sel) selectedRegion else null, v, rate, w, gutter, top, rowH, px)
         if (sel && rowH >= 48.dp.toPx()) {
@@ -417,8 +420,9 @@ private fun DrawScope.drawTimeline(
  */
 private fun DrawScope.drawNotes(
     m: androidx.compose.ui.text.TextMeasurer, ins: com.kadrava.audio.cindy.InstrumentModel, v: Viewport, w: Float, gutter: Float, top: Float, rowH: Float,
-    px: Float, sel: Boolean, style: androidx.compose.ui.text.TextStyle,
+    px: Float, sel: Boolean, style: androidx.compose.ui.text.TextStyle, framesPerBeat: Double,
 ) {
+    ins.tracker?.let { song -> drawSong(m, song, v, w, gutter, top, rowH, px, sel, style, framesPerBeat); return }
     val ev = ins.notes
     if (ev.isEmpty()) {
         drawLabel(m, "instrument: ${ins.patch.name} — play it from KEYS or MIDI", gutter + 8f * px, top + rowH / 2 - 6f * px, style)
@@ -443,6 +447,32 @@ private fun DrawScope.drawNotes(
             else open.remove(e.note)?.let { bar(e.note, it, e.frame) }
         }
         for ((n, a) in open) bar(n, a, a + (v.end - v.start) / 50)
+    }
+}
+
+/** A tracker song in its track's row: one block per pattern played, with its number, at the song's tempo. */
+private fun DrawScope.drawSong(
+    m: androidx.compose.ui.text.TextMeasurer, song: com.kadrava.audio.cindy.TrackerSong, v: Viewport, w: Float, gutter: Float, top: Float, rowH: Float,
+    px: Float, sel: Boolean, style: androidx.compose.ui.text.TextStyle, framesPerBeat: Double,
+) {
+    val (pats, rows, _) = song.flow
+    if (pats.isEmpty()) { drawLabel(m, "tracker song — empty", gutter + 8f * px, top + rowH / 2 - 6f * px, style); return }
+    val fpr = framesPerBeat / song.lpb.coerceAtLeast(1)
+    val c = AutoGain.copy(alpha = if (sel) 0.30f else 0.16f)
+    clipRect(gutter, top + 1f, gutter + w, top + rowH - 1f) {
+        var i = 0
+        while (i < pats.size) {
+            // one block per pass through a pattern (a new block where the pattern changes or starts again)
+            var j = i + 1
+            while (j < pats.size && pats[j] == pats[i] && rows[j] == rows[j - 1] + 1) j++
+            val x0 = gutter + TimelineMath.xOf(v, (i * fpr).toLong(), w)
+            val x1 = gutter + TimelineMath.xOf(v, (j * fpr).toLong(), w)
+            if (x1 >= gutter && x0 <= gutter + w) {
+                drawRect(c, Offset(x0 + px, top + 18f * px), Size(max(px, x1 - x0 - 2 * px), rowH - 22f * px))
+                if (x1 - x0 > 26f * px) drawLabel(m, "P%02d".format(pats[i]), x0 + 4f * px, top + 20f * px, style)
+            }
+            i = j
+        }
     }
 }
 

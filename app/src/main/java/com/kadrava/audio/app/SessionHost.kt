@@ -145,6 +145,7 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
     lateinit var routing: RoutingController
     lateinit var flows: FlowController
     lateinit var cindy: CindyController
+    lateinit var tracker: TrackerController
 
     internal val _ui = MutableStateFlow(UiState())
     val ui: StateFlow<UiState> = _ui.asStateFlow()
@@ -323,26 +324,26 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
     // ---------------------------------------------------------------- instruments (CINDY, F5.6)
 
     /** The running instrument of each instrument track (main thread only). Kept across mixer rebuilds: notes and tails go on. */
-    internal val instruments = HashMap<Int, com.kadrava.audio.cindy.CindyEngine>()
-    private val instrumentHanded = HashMap<Int, Pair<com.kadrava.audio.cindy.InstrumentModel, Double>>()
+    internal val instruments = HashMap<Int, com.kadrava.audio.cindy.PlayableInstrument>()
+    private val instrumentHanded = HashMap<Int, com.kadrava.audio.cindy.InstrumentModel>()
 
-    /** The engine of instrument track [t], created or brought up to date with its patch, notes and the tempo. */
-    internal fun instrumentFor(t: TrackModel): com.kadrava.audio.cindy.CindyEngine {
+    /** SoundFonts of the open project, loaded once (memory-mapped) by file name; null when missing or unreadable. */
+    internal val soundfonts = HashMap<String, com.kadrava.audio.cindy.Sf2Bank?>()
+    internal fun soundfont(name: String): com.kadrava.audio.cindy.Sf2Bank? = soundfonts.getOrPut(name) {
+        try { com.kadrava.audio.cindy.Sf2Bank.load(File(project.soundfontDir, name)) } catch (e: Exception) { CrashLog.crumb("sf2 $name: ${e.message}"); null }
+    }
+
+    /** What instrument track [t] plays, created or brought up to date with its patch, notes or tracker song and the tempo. */
+    internal fun instrumentFor(t: TrackModel): com.kadrava.audio.cindy.PlayableInstrument {
         val model = t.instrument!!
         val fpb = _ui.value.session.tempo.framesPerBeat
-        var e = instruments[t.id]
-        if (e == null || e.rate != sessionRate) {
-            e = com.kadrava.audio.cindy.CindyEngine(sessionRate, model.patch, fpb).also { it.setEvents(model.notes) }
-            instruments[t.id] = e
-            instrumentHanded[t.id] = model to fpb
+        val e = instruments[t.id]
+        if (e != null && com.kadrava.audio.cindy.Instruments.rateOf(e) == sessionRate &&
+            com.kadrava.audio.cindy.Instruments.update(e, instrumentHanded[t.id], model, fpb)) {
+            instrumentHanded[t.id] = model
             return e
         }
-        val (last, lastFpb) = instrumentHanded[t.id] ?: (null to 0.0)
-        if (last?.patch != model.patch) e.setPatch(model.patch)
-        if (last?.notes != model.notes) e.setEvents(model.notes)
-        if (lastFpb != fpb) e.framesPerBeat = fpb
-        instrumentHanded[t.id] = model to fpb
-        return e
+        return com.kadrava.audio.cindy.Instruments.create(sessionRate, model, fpb, ::soundfont).also { instruments[t.id] = it; instrumentHanded[t.id] = model }
     }
 
     internal fun rebuildMixer() {

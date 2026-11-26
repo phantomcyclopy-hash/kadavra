@@ -37,15 +37,18 @@ object ExportPlan {
     }
 
     /** The track's span on the timeline, in session frames. */
-    fun trackSpan(t: TrackModel, sessionRate: Int): FrameRange? {
-        // an instrument track spans its recorded notes and two seconds of release after the last one
-        t.instrument?.let { i -> val last = i.notes.maxOfOrNull { it.frame } ?: return null; return FrameRange(0, last + 2L * sessionRate) }
+    fun trackSpan(t: TrackModel, sessionRate: Int, framesPerBeat: Double = sessionRate * 0.5): FrameRange? {
+        // an instrument track spans its tracker song, or its recorded notes, plus two seconds of release
+        t.instrument?.let { i ->
+            i.tracker?.let { s -> return FrameRange(0, s.lengthFrames(framesPerBeat) + 2L * sessionRate) }
+            val last = i.notes.maxOfOrNull { it.frame } ?: return null; return FrameRange(0, last + 2L * sessionRate)
+        }
         if (!t.hasAudio) return null
         return FrameRange(t.offsetFrames, t.offsetFrames + Math.ceil(t.frames.toDouble() * sessionRate / t.sampleRate).toLong())
     }
 
     fun trackRange(session: SessionModel, t: TrackModel, scope: ExportScope): FrameRange? {
-        val span = trackSpan(t, session.sampleRate) ?: return null
+        val span = trackSpan(t, session.sampleRate, session.tempo.framesPerBeat) ?: return null
         if (scope == ExportScope.WHOLE) return span
         val loop = loopRange(session) ?: return null
         val a = max(span.start, loop.start)

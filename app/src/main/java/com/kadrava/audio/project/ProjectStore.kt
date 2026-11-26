@@ -82,6 +82,8 @@ class LoadResult(val snapshot: ProjectSnapshot?, val problems: List<String>, val
  */
 class ProjectStore(val root: File) {
     val audioDir = File(root, "audio")
+    /** SoundFonts (.sf2) the tracker's instruments use (0.28.0); outside audio/, so the orphan sweep never touches them. */
+    val soundfontDir = File(root, "soundfonts")
     val sessionFile = File(root, "session.json")
     val backupFile = File(root, "session.json.bak")
     private val tmpFile = File(root, "session.json.tmp")

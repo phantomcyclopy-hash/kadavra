@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.27.0
+## 2. Real state of 0.28.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 559 of the 563 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 567 of the 571 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -125,6 +125,9 @@ a device.
 | F5.4 patcher in the module panel: rack of cards, two-tap connections with compatible inputs lit, cable list, add by group, move/duplicate/remove, undo of every edit (0.27.0) | yes | not yet | no |
 | F5.5 sequencing v1: clock, clock divider/multiplier, 16-step sequencer with ratchets, Euclidean rhythm, arpeggiator (5 orders, octaves), transport-locked timing (0.27.0) | yes | not yet | no |
 | F5.6 integration: instrument tracks (live while stopped too, through inserts/sends/buses), on-screen keyboard, MIDI in, note recording with the transport, offline render == live, exports, presets in the session, four example patches (0.27.0) | yes | not yet | no |
+| Tracker for CINDY (your request after 0.27.0): patterns, order, 7–16 channels, IT effects, editing at the cursor or on the playing row, shown in the timeline's place (0.28.0) | yes | not yet | no |
+| SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
+| Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 
 "Actions yes" for 0.17–0.18 = you reported the 0.18.2 run green (`testDebugUnitTest assembleDebug`); for 0.19.1 you reported it
 built and running on the A55 without bugs (25 Nov 2026), which closes F0 except the benchmark report (F0.3), still to come. 0.20.0 reported "tudo perfeito", 0.21.0 "tudo ótimo" and 0.22.0 (built and running, no bug seen). 0.23.0 adds the Slicer options you asked for before F2.1. 0.24.0 delivered the rest of F2 in one piece: you reported the build green and "o app está perfeito" (25 Nov 2026). 0.25.0
@@ -206,12 +209,40 @@ The CPU guard stops opening voices above 80 % of the budget; the 16-voice benchm
 A55. The triangle is the integrated band-limited square, not BLAMP. MIDI uses `android.media.midi` (all devices, all channels,
 notes and all-notes-off). Not in 0.27.0: editing recorded notes (piano roll), patch files, pitch bend/controllers, MIDI out.
 
+In 0.28.0 (your request: a tracker like OpenMPT, ≥ 7 channels, .sf2, an expandable view, a tidier interface; your answers:
+tracker in the timeline's place, an instrument per channel, cleanup of CINDY and the view): the tracker replaces the piano
+roll planned as F5.7 for editing notes. A tracker song lives on an instrument track (`InstrumentModel.tracker`); the track
+then plays the song, channel by channel, through its own inserts, sends and buses (one chain for all channels; per-channel
+inserts would need a track per channel, the other option you did not choose). Each channel is monophonic (tracker
+semantics: a new note releases the previous one, whose release still sounds); a CINDY patch in a channel runs as its own
+engine with at most 2 poly voices for that overlap. Velocity is always full; the volume column and slides act on the
+channel gain. Effects follow IT letters (what OpenMPT shows by default) for the common set (A B C D E F G H J Q SC SD X);
+their units are written in `docs/CINDY.md`. Row timing is absolute from the session start (rows × beat / rows-per-beat),
+so playback, offline render and export agree, and seeking anywhere is exact; the song plays its order once and a jump
+back ends it (no endless songs, so their length is known). SoundFonts are memory-mapped, not loaded into the heap (a GM
+bank of 100+ MB costs no memory), and the pages a preset uses are read ahead in the background when it is chosen; only the
+volume envelope, zones, tuning, loops, attenuation and pan are played (no modulators, filters or LFOs). The SoundFont files
+live in `soundfonts/` of the project, out of the orphan sweep of `audio/`, and go into project ZIPs. The expand key (⤢)
+hides the module panel and lets track rows grow to 640 dp; in the tracker it adds a keyboard under the grid.
+
 0.26.0 failed on Actions: a unit test named `java.lang.management`, absent from `android.jar` (the unit tests' compile
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
 
-**A55 checklist for 0.27.0** (each line: do it, and tell me only what fails):
+**A55 checklist for 0.28.0** (each line: do it, and tell me only what fails):
+1. CINDY on an instrument track → PATCH → **TRACKER** (turn on): the timeline area becomes the grid (8 channels).
+2. Tap a cell of channel 1, play the keys (KEYS page or ⤢ then the keyboard under the grid): notes are written and the
+   cursor moves down by Step. Play: the row lights up and the notes sound in time; Follow keeps it in view.
+3. Cursor on the effect column → **J**, value 37: an arpeggio. **G** on a later note: a glide. `===` releases.
+4. SONG → **+ .sf2**: pick a SoundFont (a GM bank if you have one); ‹ › change the preset; write notes with it (instrument 02).
+5. PATTERN → NEW, write something, add it to the order (+): both patterns play one after the other; blocks show in the row.
+6. ⤢ in the timeline (any module): the waveform/spectrogram takes the screen; ⤡ back.
+7. RACK: cards are closed; open one; tap an output: closed cards show only the inputs that can take it.
+8. Process (CINDY) on the tracker track → Listen: the same song.
+9. Bench: send me "CINDY pad 16 voices (live)".
+
+**A55 checklist for 0.27.0** (not reported; items 1–9 still valid):
 1. Arrows ‹ › to CINDY (11/11). Select an empty track → PATCH → **NEW**: the track's row says "instrument".
 2. KEYS: play with two or three fingers at once; OCTAVE −/+; nothing sticks when you slide a finger across keys.
 3. PATCH → **PAD**; VOICE → UNISON 2, SPREAD 1: wide chords. **BASS**: legato glide between held notes.

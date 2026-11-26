@@ -46,8 +46,29 @@ import java.util.Locale
  */
 fun cindySpec(ui: UiState, vm: KadavraViewModel, track: TrackModel?): EngineSpec {
     val c = vm.cindy
-    val p = track?.instrument?.patch
+    val tr = vm.tracker
+    val model = track?.instrument
+    val song = model?.tracker
+    val p = c.patch()
     val pages = ArrayList<ModulePage>()
+    if (song != null) {
+        pages.add(ModulePage("SONG", listOf(listOf(
+            CustomCell { Instruments(ui, vm, song) },
+            NumberCell("CHANNELS", "${song.channels.size}", { tr.setChannels(it.toInt()) }, { tr.setChannels(song.channels.size - 1) }, { tr.setChannels(song.channels.size + 1) }),
+            NumberCell("ROWS/BEAT", "${song.lpb}", { tr.setLpb(it.toInt()) }, { tr.setLpb(song.lpb - 1) }, { tr.setLpb(song.lpb + 1) }),
+            NumberCell("SPEED", "${song.speed}", { tr.setSpeed(it.toInt()) }, { tr.setSpeed(song.speed - 1) }, { tr.setSpeed(song.speed + 1) }),
+            ButtonCell("VIEW", if (ui.cindy.view == 1) "tracker" else "wave", onClick = tr::toggleView),
+        ))))
+        val pi = ui.cindy.pattern.coerceIn(0, song.patterns.size - 1)
+        val rows = song.patterns[pi].rows
+        pages.add(ModulePage("PATTERN", listOf(listOf(
+            NumberCell("PATTERN", "%02d / %d".format(pi, song.patterns.size), { tr.showPattern(it.toInt()) }, { tr.showPattern(pi - 1) }, { tr.showPattern(pi + 1) }),
+            NumberCell("ROWS", "$rows", { tr.setRows(it.toInt()) }, { tr.setRows(rows - 16) }, { tr.setRows(rows + 16) }),
+            ButtonCell("NEW", "pattern", onClick = tr::newPattern),
+            ButtonCell("CLONE", "pattern", onClick = tr::clonePattern),
+            CustomCell { Order(ui, vm, song) },
+        ))))
+    }
     if (p != null) {
         pages.add(ModulePage("RACK", listOf(listOf(CustomCell { Rack(ui, vm, p) }))))
         pages.add(ModulePage("CABLES", listOf(listOf(CustomCell { Cables(vm, p) }))))
@@ -63,37 +84,82 @@ fun cindySpec(ui: UiState, vm: KadavraViewModel, track: TrackModel?): EngineSpec
             ButtonCell("LEGATO GLIDE", if (v.glideLegato) "ON" else "off", onClick = c::toggleGlideLegato),
             SliderCell("VOLUME", String.format(Locale.US, "%.1f dB", v.volume), ((v.volume + 60) / 72).toFloat(), { c.setVolume(it * 72.0 - 60) }, { c.setVolume(it) }),
         ))))
-        val notes = track.instrument!!.notes.count { it.velocity > 0f }
-        pages.add(ModulePage("KEYS", listOf(listOf(
-            CustomCell { Keyboard(ui, vm) },
+    }
+    if (model != null) {
+        val notes = model.notes.count { it.velocity > 0f }
+        pages.add(ModulePage("KEYS", listOf(listOfNotNull(
+            CustomCell { CindyKeys(ui, vm, 132) },
             NumberCell("OCTAVE", "C${ui.cindy.octave}", { c.shiftOctave(it.toInt() - ui.cindy.octave) }, { c.shiftOctave(-1) }, { c.shiftOctave(1) }),
             SliderCell("VELOCITY", String.format(Locale.US, "%.2f", ui.cindy.velocity), ui.cindy.velocity, { c.setVelocity(it) }, { c.setVelocity(it.toFloat()) }),
             ButtonCell("REC", if (ui.cindy.record) "ON" else "off", onClick = c::toggleRecord),
             ButtonCell("PANIC", "all off", onClick = c::allNotesOff),
-            ButtonCell("NOTES", if (notes == 0) "none" else "$notes · clear", enabled = notes > 0, onClick = c::clearNotes),
+            if (song == null) ButtonCell("NOTES", if (notes == 0) "none" else "$notes · clear", enabled = notes > 0, onClick = c::clearNotes) else null,
             ButtonCell("MIDI", ui.cindy.midi ?: "…", enabled = false) {},
         ))))
     }
-    pages.add(ModulePage("PATCH", listOf(listOf(
-        ButtonCell("NEW", if (p == null) "instrument" else "basic voice", onClick = { if (p == null) c.newInstrument() else c.loadExample(-1) }),
-        ButtonCell("BASS", "load", onClick = { c.loadExample(0) }),
-        ButtonCell("PAD", "load", onClick = { c.loadExample(1) }),
-        ButtonCell("DRONE", "load", onClick = { c.loadExample(2) }),
-        ButtonCell("SEQUENCE", "load", onClick = { c.loadExample(3) }),
+    pages.add(ModulePage("PATCH", listOf(listOfNotNull(
+        ButtonCell("NEW", if (model == null) "instrument" else "basic voice", enabled = model == null || p != null, onClick = { if (model == null) c.newInstrument() else c.loadExample(-1) }),
+        ButtonCell("BASS", "load", enabled = model == null || p != null, onClick = { c.loadExample(0) }),
+        ButtonCell("PAD", "load", enabled = model == null || p != null, onClick = { c.loadExample(1) }),
+        ButtonCell("DRONE", "load", enabled = model == null || p != null, onClick = { c.loadExample(2) }),
+        ButtonCell("SEQUENCE", "load", enabled = model == null || p != null, onClick = { c.loadExample(3) }),
         ButtonCell("SAVE PRESET", "keep", enabled = p != null, onClick = c::savePreset),
-        ButtonCell("REMOVE", "instrument", enabled = p != null, onClick = c::removeInstrument),
-        CustomCell { Presets(ui, vm, p != null) },
+        ButtonCell("TRACKER", if (song != null) "on · turn off" else "turn on", onClick = { if (song != null) tr.disable() else tr.enable() }),
+        if (model != null) ButtonCell("REMOVE", "instrument", onClick = c::removeInstrument) else null,
+        CustomCell { Presets(ui, vm, p != null || model == null) },
     ))))
     val problem = when {
         track == null -> "select a track"
-        p == null && track.hasAudio -> "this track has audio: NEW puts an instrument on a new track"
-        p == null -> "an empty track: NEW (PATCH) makes it an instrument"
+        model == null && track.hasAudio -> "this track has audio: NEW puts an instrument on a new track"
+        model == null -> "an empty track: NEW (PATCH) makes it an instrument"
         else -> null
     }
-    return EngineSpec(pages, canProcess = p != null, problem = problem, onProcess = { c.render(false) }, onPreview = { c.render(true) })
+    return EngineSpec(pages, canProcess = model != null, problem = problem, onProcess = { c.render(false) }, onPreview = { c.render(true) })
 }
 
-private val CardBg = Color(0x16FFFFFF)
+/** The song's instruments: tap one to play and edit it; add a patch or a SoundFont; its volume; a SoundFont's preset. */
+@Composable
+private fun Instruments(ui: UiState, vm: KadavraViewModel, song: com.kadrava.audio.cindy.TrackerSong) {
+    val tr = vm.tracker
+    val sel = ui.cindy.instrument.coerceIn(0, song.instruments.size - 1)
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) tr.importSf2(uri) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            song.instruments.forEachIndexed { i, ins ->
+                Chip("Instrument ${i + 1}: ${ins.name} (${if (ins.isSf2) "SoundFont " + ins.sf2 else "CINDY patch"}). Tap to play and edit it", "%02d %s".format(i + 1, ins.name.take(12)), active = i == sel) { tr.selectInstrument(i) }
+            }
+            Chip("A new instrument: a CINDY basic voice (shape it in RACK)", "+ Patch") { tr.addPatchInstrument() }
+            Chip("A new instrument from a SoundFont file (.sf2), copied into the project", "+ .sf2") { picker.launch(arrayOf("audio/x-soundfont", "audio/sf2", "application/x-soundfont", "application/octet-stream", "*/*")) }
+        }
+        val ins = song.instruments[sel]
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            AeroSlider("VOL %02d".format(sel + 1), "${ins.volume}", ins.volume / 64f, { f -> tr.setInstrumentVolume((f * 64).toInt()) }, { x -> tr.setInstrumentVolume(x.toInt()) }, Modifier.weight(1f))
+            if (ins.isSf2) {
+                Chip("Previous preset of the SoundFont", "‹") { tr.shiftPreset(-1) }
+                AeroText("%03d:%03d".format(ins.bank, ins.preset), size = 10.sp, color = Aero.TextDim)
+                Chip("Next preset of the SoundFont", "›") { tr.shiftPreset(1) }
+            }
+            Chip("Remove this instrument (notes naming it keep their notes, without instrument)", "✕", enabled = song.instruments.size > 1) { tr.removeInstrument(sel) }
+        }
+    }
+}
+
+/** The order list: the patterns in playing order; tap one to show it; add the shown pattern at the end; remove the last. */
+@Composable
+private fun Order(ui: UiState, vm: KadavraViewModel, song: com.kadrava.audio.cindy.TrackerSong) {
+    val tr = vm.tracker
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        AeroText("ORDER (playing order of the patterns)", size = 9.sp, color = Aero.TextDim)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            song.order.forEachIndexed { i, pat -> Chip("Position ${i + 1}: pattern $pat. Tap to show it", "%02d".format(pat), active = pat == ui.cindy.pattern) { tr.showPattern(pat) } }
+            Chip("Add the shown pattern at the end of the order", "+") { tr.setOrder(song.order.size, ui.cindy.pattern) }
+            Chip("Remove the last position", "−", enabled = song.order.size > 1) { tr.setOrder(song.order.size - 1, -1) }
+        }
+    }
+}
+
+private val CardBg = Color(0x10FFFFFF)
+private val CardOpen = Color(0x1CFFFFFF)
 private val JackOk = Color(0xFF7CF0B0)
 
 @Composable
@@ -106,12 +172,11 @@ private fun Rack(ui: UiState, vm: KadavraViewModel, p: CindyPatch) {
     val poly = remember(p) { PatchRules.poly(p) }
     val pend = cs.pendingOut
     val pendType: Sig? = pend?.let { (id, out) -> p.module(id)?.let { CindyModules.of(it.kind)?.output(out)?.type } }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        AeroText(vm.cindy.summary(p), size = 10.sp, color = Aero.TextDim)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (pend != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            AeroText("${vm.cindy.label(p, pend.first)} ${pend.second.uppercase()} → tap a lit input", Modifier.weight(1f), size = 10.sp, color = JackOk, maxLines = 2)
+            AeroText("${vm.cindy.label(p, pend.first)} ${pend.second.uppercase()} → a lit input", Modifier.weight(1f), size = 10.sp, color = JackOk, maxLines = 1)
             Chip("Cancel the connection", "Cancel") { vm.cindy.cancelPending() }
-        }
+        } else AeroText(vm.cindy.summary(p), size = 9.sp, color = Aero.TextDim, maxLines = 1)
         for ((i, m) in p.modules.withIndex()) {
             val d = CindyModules.of(m.kind) ?: continue
             ModuleCard(ui, vm, p, m, d, i, m.id in poly, pend, pendType)
@@ -120,41 +185,54 @@ private fun Rack(ui: UiState, vm: KadavraViewModel, p: CindyPatch) {
     }
 }
 
+/**
+ * A module of the rack. Closed: its name and how many cables reach it (and, while a connection waits, its inputs that can
+ * take it). Open: its jacks, its controls, and the keys to move, duplicate or remove it.
+ */
 @Composable
 private fun ModuleCard(ui: UiState, vm: KadavraViewModel, p: CindyPatch, m: PatchModule, d: ModuleDef, index: Int, isPoly: Boolean, pend: Pair<Int, String>?, pendType: Sig?) {
     val c = vm.cindy
     val open = ui.cindy.expanded == m.id
-    Column(Modifier.fillMaxWidth().background(CardBg).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            AeroButton("${d.label}: ${com.kadrava.audio.cindy.CindyHelp.module(d.kind) ?: ""} Tap to show or hide its controls", { c.expand(m.id) }, Modifier.weight(1f), active = open, minHeight = 30.dp) {
-                AeroText(c.label(p, m.id) + if (isPoly) "  · ${p.voice.instances} voices" else "", size = 11.sp, weight = FontWeight.Bold)
+    val ins = p.cables.count { it.to == m.id }
+    val outs = p.cables.count { it.from == m.id }
+    Column(Modifier.fillMaxWidth().background(if (open) CardOpen else CardBg).padding(horizontal = 6.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            AeroButton("${d.label}: ${com.kadrava.audio.cindy.CindyHelp.module(d.kind) ?: ""} Tap to open or close it", { c.expand(m.id) }, Modifier.weight(1f), active = open, minHeight = 28.dp) {
+                AeroText(c.label(p, m.id), size = 11.sp, weight = FontWeight.Bold)
             }
-            Chip("Up the rack", "▲", enabled = index > 0) { c.moveModule(m.id, -1) }
-            Chip("Down the rack", "▼", enabled = index < p.modules.size - 1) { c.moveModule(m.id, 1) }
-            Chip("Duplicate (with its settings, without cables)", "⧉") { c.duplicateModule(m.id) }
-            Chip("Remove the module and its cables", "✕") { c.removeModule(m.id) }
+            AeroText((if (isPoly) "poly · " else "") + "$ins in · $outs out", size = 9.sp, color = Aero.TextDim)
         }
-        if (d.inputs.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            AeroText("IN", size = 9.sp, color = Aero.TextDim)
-            for (port in d.inputs) {
-                val fed = p.cables.firstOrNull { it.to == m.id && it.inp == port.id }
-                val ok = pendType != null && PatchRules.accepts(pendType, port)
-                Chip("Input ${port.label} (${if (port.any) "any signal" else port.type.label}): ${com.kadrava.audio.cindy.CindyHelp.jack(d.kind, port.id) ?: ""}",
-                    (if (fed != null) "● " else "○ ") + port.label, active = ok, enabled = pend == null || ok) { c.tapInput(m.id, port.id) }
-            }
-        }
-        if (d.outputs.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            AeroText("OUT", size = 9.sp, color = Aero.TextDim)
-            for (port in d.outputs) {
-                val used = p.cables.any { it.from == m.id && it.out == port.id }
-                Chip("Output ${port.label} (${port.type.label}): ${com.kadrava.audio.cindy.CindyHelp.jack(d.kind, port.id) ?: ""} Tap, then tap an input",
-                    port.label + if (used) " ●" else " ○", active = pend == m.id to port.id) { c.tapOutput(m.id, port.id) }
+        val waiting = pend != null && pendType != null
+        if (open || waiting) {
+            val inputs = if (open) d.inputs else d.inputs.filter { PatchRules.accepts(pendType!!, it) }
+            if (inputs.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                AeroText("IN", size = 9.sp, color = Aero.TextDim)
+                for (port in inputs) {
+                    val fed = p.cables.any { it.to == m.id && it.inp == port.id }
+                    val ok = pendType != null && PatchRules.accepts(pendType, port)
+                    Chip("Input ${port.label} (${if (port.any) "any signal" else port.type.label}): ${com.kadrava.audio.cindy.CindyHelp.jack(d.kind, port.id) ?: ""}",
+                        (if (fed) "● " else "") + port.label, active = ok, enabled = pend == null || ok) { c.tapInput(m.id, port.id) }
+                }
             }
         }
         if (open) {
+            if (d.outputs.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                AeroText("OUT", size = 9.sp, color = Aero.TextDim)
+                for (port in d.outputs) {
+                    val used = p.cables.any { it.from == m.id && it.out == port.id }
+                    Chip("Output ${port.label} (${port.type.label}): ${com.kadrava.audio.cindy.CindyHelp.jack(d.kind, port.id) ?: ""} Tap, then a lit input",
+                        port.label + if (used) " ●" else "", active = pend == m.id to port.id) { c.tapOutput(m.id, port.id) }
+                }
+            }
             val main = if (d.kind == "seq") d.params.take(5) else d.params
             for (s in main) ParamControl(vm, m, s)
             if (d.kind == "seq") StepEditor(vm, m, d)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
+                Chip("Up the rack", "▲", enabled = index > 0) { c.moveModule(m.id, -1) }
+                Chip("Down the rack", "▼", enabled = index < p.modules.size - 1) { c.moveModule(m.id, 1) }
+                Chip("Duplicate (with its settings, without cables)", "Duplicate") { c.duplicateModule(m.id) }
+                Chip("Remove the module and its cables", "Remove") { c.removeModule(m.id) }
+            }
         }
     }
 }
@@ -271,11 +349,12 @@ internal fun keyAt(x: Float, y: Float, w: Float, h: Float, base: Int): Int {
     return base + 12 * (i / 7) + WHITE_OFFSETS[i % 7]
 }
 
+/** The keyboard (two octaves and a C, several fingers at once), [heightDp] tall. */
 @Composable
-private fun Keyboard(ui: UiState, vm: KadavraViewModel) {
+internal fun CindyKeys(ui: UiState, vm: KadavraViewModel, heightDp: Int) {
     val base = 12 * (ui.cindy.octave + 1)
     val held = ui.cindy.held
-    Box(Modifier.fillMaxWidth().height(132.dp).pointerInput(base) {
+    Box(Modifier.fillMaxWidth().height(heightDp.dp).pointerInput(base) {
         awaitPointerEventScope {
             val down = HashMap<PointerId, Int>()
             while (true) {

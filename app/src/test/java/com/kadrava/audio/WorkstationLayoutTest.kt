@@ -35,8 +35,9 @@ class WorkstationLayoutTest {
         assumeTrue(s != null)
         fun weightBefore(marker: String): Float {
             val i = s!!.indexOf(marker)
-            // the module panel's weight with the timeline shown: "weight(if (panelWide) 1f else 1.4f)"
-            val m = Regex("""AeroPanel\(Modifier\.weight\((?:if \(panelWide\) [0-9.]+f else )?([0-9.]+)f\)""").findAll(s.substring(0, i)).last()
+            // the default weight of each panel: "weight(if (panelWide) 1f else 1.4f)" and, since 0.28.0 (the expandable
+            // view), "weight(if (viewWide) 3f else 0.85f)" for the timeline — the value after "else" is the default
+            val m = Regex("""AeroPanel\(Modifier\.weight\((?:if \((?:panelWide|viewWide)\) [0-9.]+f else )?([0-9.]+)f\)""").findAll(s.substring(0, i)).last()
             return m.groupValues[1].toFloat()
         }
         assertTrue(weightBefore("EnginePanel(") > weightBefore("TimelinePanel("))

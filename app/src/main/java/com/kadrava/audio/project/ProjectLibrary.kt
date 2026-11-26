@@ -113,6 +113,8 @@ class ProjectLibrary(val root: File) {
             for (f in listOf(File(d, META), File(d, "session.json"))) if (f.isFile) put(zip, f.name, f)
             File(d, "audio").listFiles().orEmpty().filter { it.isFile && PeakCacheNames.isAudio(it.name) }.sortedBy { it.name }
                 .forEach { put(zip, "audio/${it.name}", it) }
+            File(d, "soundfonts").listFiles().orEmpty().filter { it.isFile && SAFE_FILE.matches(it.name) }.sortedBy { it.name }
+                .forEach { put(zip, "soundfonts/${it.name}", it) }
         }
     }
 
@@ -140,6 +142,7 @@ class ProjectLibrary(val root: File) {
                         name == "session.json" -> File(d, "session.json").also { hasSession = true }
                         name == META -> File(d, META)
                         name.startsWith("audio/") && SAFE_FILE.matches(name.removePrefix("audio/")) -> File(File(d, "audio"), name.removePrefix("audio/"))
+                        name.startsWith("soundfonts/") && SAFE_FILE.matches(name.removePrefix("soundfonts/")) -> File(File(d, "soundfonts"), name.removePrefix("soundfonts/"))
                         else -> throw IOException("unexpected entry '$name' in the project file")
                     }
                     target.parentFile?.mkdirs()

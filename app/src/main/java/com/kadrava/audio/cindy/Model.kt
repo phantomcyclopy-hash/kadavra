@@ -59,7 +59,12 @@ data class CindyPatch(
 data class NoteEvent(val frame: Long = 0L, val note: Int = 60, val velocity: Float = 0f)
 
 /** What makes a track an instrument track: its patch and the notes recorded on it (played back with the transport). */
-data class InstrumentModel(val patch: CindyPatch = CindyPatch(), val notes: List<NoteEvent> = emptyList())
+data class InstrumentModel(
+    val patch: CindyPatch = CindyPatch(),
+    val notes: List<NoteEvent> = emptyList(),
+    /** A tracker song (0.28.0): when present the track plays it, channel by channel, instead of [patch] and [notes]. */
+    val tracker: TrackerSong? = null,
+)
 
 /** A patch kept in the session under a name, to be loaded on any instrument track. */
 data class CindyPreset(val name: String = "", val patch: CindyPatch = CindyPatch())

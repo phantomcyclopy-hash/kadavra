@@ -1,7 +1,6 @@
 package com.kadrava.audio.app
 
 import com.kadrava.audio.cindy.Cable
-import com.kadrava.audio.cindy.CindyEngine
 import com.kadrava.audio.cindy.CindyExamples
 import com.kadrava.audio.cindy.CindyModules
 import com.kadrava.audio.cindy.CindyPatch
@@ -29,8 +28,13 @@ class CindyController(internal val h: SessionHost) {
 
     /** The selected track when it is an instrument track. */
     fun track(): TrackModel? = h.selectedTrack()?.takeIf { it.isInstrument }
-    fun patch(): CindyPatch? = track()?.instrument?.patch
-    fun engine(): CindyEngine? = track()?.let { h.instruments[it.id] }
+    /** The patch the rack edits: the track's patch, or (tracker) the selected instrument's when it is a patch. */
+    fun patch(): CindyPatch? {
+        val i = track()?.instrument ?: return null
+        val s = i.tracker ?: return i.patch
+        return s.instruments.getOrNull(h._ui.value.cindy.instrument)?.takeIf { !it.isSf2 }?.patch
+    }
+    fun engine(): com.kadrava.audio.cindy.PlayableInstrument? = track()?.let { h.instruments[it.id] }
 
     // ------------------------------------------------------------------ instrument tracks
 
@@ -65,11 +69,18 @@ class CindyController(internal val h: SessionHost) {
     /** Applies [f] to the selected instrument's patch under [label]; refuses what the patch rules do not allow. */
     private fun update(label: String, f: (CindyPatch) -> CindyPatch): Boolean {
         val t = track() ?: run { say("select an instrument track (CINDY → PATCH → New instrument)"); return false }
-        val p = try { f(t.instrument!!.patch) } catch (e: IllegalArgumentException) { say(e.message ?: "not allowed"); return false } catch (e: InvalidParamException) { say(e.message ?: "not allowed"); return false }
+        val cur = patch() ?: run { say("the selected tracker instrument is a SoundFont: it has no rack"); return false }
+        val p = try { f(cur) } catch (e: IllegalArgumentException) { say(e.message ?: "not allowed"); return false } catch (e: InvalidParamException) { say(e.message ?: "not allowed"); return false }
         val problems = PatchRules.problems(p)
         if (problems.isNotEmpty()) { say(problems.first()); return false }
         h.history.nextLabel = label
-        h._ui.update { u -> u.copy(session = u.session.withTrack(t.id) { it.copy(instrument = it.instrument!!.copy(patch = p)) }) }
+        val sel = h._ui.value.cindy.instrument
+        h._ui.update { u -> u.copy(session = u.session.withTrack(t.id) { tr ->
+            val i = tr.instrument!!
+            val s = i.tracker
+            if (s == null) tr.copy(instrument = i.copy(patch = p))
+            else tr.copy(instrument = i.copy(tracker = s.copy(instruments = s.instruments.mapIndexed { k, x -> if (k == sel && !x.isSf2) x.copy(patch = p, name = p.name) else x })))
+        }) }
         h.rebuildMixer()
         return true
     }
@@ -174,8 +185,11 @@ class CindyController(internal val h: SessionHost) {
     fun keyDown(note: Int) {
         val t = track() ?: run { say("select an instrument track to play it"); return }
         val e = h.instruments[t.id] ?: return
+        (e as? com.kadrava.audio.cindy.TrackerEngine)?.previewInstrument = h._ui.value.cindy.instrument
         e.noteOn(note, h._ui.value.cindy.velocity)
         keyTrack[note] = t.id
+        // in the tracker the key is also written into the pattern (edit mode, or REC while playing)
+        if (t.instrument?.tracker != null) h.tracker.keyNote(note)
         h._ui.update { it.copy(cindy = it.cindy.copy(held = it.cindy.held + note)) }
     }
 
@@ -199,7 +213,9 @@ class CindyController(internal val h: SessionHost) {
     @Volatile private var midiTarget = -1
     fun midiNote(on: Boolean, note: Int, velocity: Float) {
         val e = h.instruments[midiTarget] ?: return
+        (e as? com.kadrava.audio.cindy.TrackerEngine)?.previewInstrument = h._ui.value.cindy.instrument
         if (on) e.noteOn(note, velocity) else e.noteOff(note)
+        if (on && e is com.kadrava.audio.cindy.TrackerEngine && midiTarget == track()?.id) h.launchSafe { h.tracker.keyNote(note) }
     }
     fun midiAllOff() { h.instruments[midiTarget]?.allNotesOff() }
 
@@ -289,13 +305,14 @@ class CindyController(internal val h: SessionHost) {
         val tempo = s.tempo
         val dur = h.durationFrames()
         val range = if (TransportRules.markersSet(s.loopStart, s.loopEnd, dur)) TransportRules.markers(s.loopStart, s.loopEnd, dur).let { it.start to it.end }
-            else 0L to maxOf((model.notes.maxOfOrNull { it.frame } ?: 0L) + 3L * rate, (tempo.framesPerBar * 8).toLong())
+            else model.tracker?.let { 0L to it.lengthFrames(tempo.framesPerBeat) + 2L * rate }
+            ?: (0L to maxOf((model.notes.maxOfOrNull { it.frame } ?: 0L) + 3L * rate, (tempo.framesPerBar * 8).toLong()))
         val start = range.first
         val frames = (range.second - range.first).let { if (preview) minOf(it, (PREVIEW_OUT_S * rate).toLong()) else it }
         if (frames <= 0) { say("nothing to render"); return }
         val tag = "cindy_t${t.id}_${(model.hashCode().toLong() * 31 + start * 7 + frames).toString(16)}" + if (preview) "_preview" else ""
         h.jobs.startGenerative(tag, "cindy", rate, check = {}, produce = { sink, prog, canc ->
-            val e = CindyEngine(rate, model.patch, tempo.framesPerBeat).also { it.setEvents(model.notes) }
+            val e = com.kadrava.audio.cindy.Instruments.create(rate, model, tempo.framesPerBeat, h::soundfont)
             val buf = FloatArray(4096 * 2)
             var done = 0L
             while (done < frames) {

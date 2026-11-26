@@ -1,9 +1,12 @@
-# Kadavra (v0.27.0)
+# Kadavra (v0.28.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.28.0**: CINDY gets a **tracker** (OpenMPT-style patterns, 7–16 channels, IT effects) shown in the timeline's place,
+  **SoundFont (.sf2)** instruments next to CINDY patches, an **expandable** waveform/spectrogram/tracker view (⤢), and a
+  tidier rack. Not on the phone yet.
 - **v0.27.0** (phase F5 complete): **CINDY**, modular synthesis, the 11th module (`docs/CINDY.md`): instruments built from
   26 modules connected by two taps in a rack, played live on instrument tracks (keyboard, MIDI, recorded notes,
   sequencers, arpeggiator), polyphonic with unison and portamento, through the track's inserts and buses, rendered offline

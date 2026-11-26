@@ -1,0 +1,100 @@
+package com.kadrava.audio.cindy
+
+/*
+ * The tracker (0.28.0): a song of patterns played in an order, with channels, edited like a tracker (OpenMPT-style rows
+ * of note, instrument, volume and effect). Saved with the session as plain data classes with defaults.
+ */
+
+/** What a channel can play: a CINDY patch, or a preset of a SoundFont (.sf2) kept in the project. */
+data class TrackerInstrument(
+    val name: String = "Instrument",
+    /** "patch" or "sf2". */
+    val kind: String = "patch",
+    val patch: CindyPatch = CindyExamples.basic,
+    /** The SoundFont's file name in the project's folder (kind "sf2"). */
+    val sf2: String = "",
+    val bank: Int = 0,
+    val preset: Int = 0,
+    /** Volume of the instrument (0..64, like a tracker's default volume). */
+    val volume: Int = 64,
+) {
+    val isSf2: Boolean get() = kind == "sf2"
+}
+
+/**
+ * One cell of a pattern. [note]: -1 none, 0..119 C-0..B-9, [NOTE_OFF] (===), [NOTE_CUT] (^^^). [instr]: 0 none, else
+ * 1-based index into the song's instruments. [vol]: -1 none, else 0..64. [fx]: 0 none, else the effect letter's code
+ * ('A'..'Z'), with its parameter [param] 0..255.
+ */
+data class TCell(val row: Int = 0, val ch: Int = 0, val note: Int = -1, val instr: Int = 0, val vol: Int = -1, val fx: Int = 0, val param: Int = 0) {
+    val isEmpty: Boolean get() = note == -1 && instr == 0 && vol == -1 && fx == 0
+}
+
+data class Pattern(val rows: Int = 64, val cells: List<TCell> = emptyList()) {
+    fun cell(row: Int, ch: Int): TCell? = cells.firstOrNull { it.row == row && it.ch == ch }
+    fun with(c: TCell): Pattern = copy(cells = cells.filter { !(it.row == c.row && it.ch == c.ch) } + if (c.isEmpty) emptyList() else listOf(c))
+}
+
+data class TrackerChannel(val name: String = "", val volume: Int = 64, val pan: Int = 128, val mute: Boolean = false)
+
+data class TrackerSong(
+    val instruments: List<TrackerInstrument> = listOf(TrackerInstrument("Basic voice")),
+    val patterns: List<Pattern> = listOf(Pattern()),
+    /** Pattern indices in playing order. */
+    val order: List<Int> = listOf(0),
+    val channels: List<TrackerChannel> = List(DEFAULT_CHANNELS) { TrackerChannel() },
+    /** Rows per beat (the session's beat): 4 = sixteenth notes in 4/4. */
+    val lpb: Int = 4,
+    /** Ticks per row: the resolution of slides, vibrato, delays and retriggers. */
+    val speed: Int = 6,
+) {
+    /** Rows the song plays (order list unrolled with its jumps and breaks). */
+    val lengthRows: Int get() = flow.first.size
+
+    /** The unrolled rows (pattern, row, speed per row), computed once per song value. */
+    val flow: Triple<IntArray, IntArray, IntArray> by lazy { TrackerPlan.unroll(this) }
+
+    /** Length in session frames for a beat of [framesPerBeat]. */
+    fun lengthFrames(framesPerBeat: Double): Long = Math.ceil(lengthRows * framesPerBeat / lpb.coerceIn(1, 32)).toLong()
+
+    companion object {
+        const val MIN_CHANNELS = 7
+        const val DEFAULT_CHANNELS = 8
+        const val MAX_CHANNELS = 16
+        const val MAX_ROWS = 256
+        const val MAX_PATTERNS = 128
+    }
+}
+
+const val NOTE_OFF = 254
+const val NOTE_CUT = 253
+
+/** Tracker text of a note: "C-4", "C#4", "===", "^^^", "···". */
+fun noteText(n: Int): String = when {
+    n == NOTE_OFF -> "==="
+    n == NOTE_CUT -> "^^^"
+    n < 0 -> "···"
+    else -> listOf("C-", "C#", "D-", "D#", "E-", "F-", "F#", "G-", "G#", "A-", "A#", "B-")[n % 12] + (n / 12 - 1).let { if (it < 0) "-" else "$it" }
+}
+
+/** The effects the player knows (IT letters, as OpenMPT shows them), with what they do. */
+object TrackerFx {
+    val all: List<Pair<Char, String>> = listOf(
+        'A' to "Axx: speed — xx ticks per row",
+        'B' to "Bxx: jump to order position xx",
+        'C' to "Cxx: break to row xx of the next order position",
+        'D' to "Dxy: volume slide, up x or down y per tick",
+        'E' to "Exx: pitch down, xx/16 semitone per tick",
+        'F' to "Fxx: pitch up, xx/16 semitone per tick",
+        'G' to "Gxx: glide to the note at xx/16 semitone per tick",
+        'H' to "Hxy: vibrato, speed x, depth y/8 semitone",
+        'J' to "Jxy: arpeggio, the note, +x, +y semitones in turn",
+        'Q' to "Qxy: retrigger every y ticks",
+        'S' to "SCx: cut at tick x · SDx: delay the note to tick x",
+        'X' to "Xxx: pan, 00 left · 80 centre · FF right",
+    )
+    fun help(c: Char): String? = all.firstOrNull { it.first == c }?.second
+}
+
+/** Text of an effect column: "D0F", "···". */
+fun fxText(fx: Int, param: Int): String = if (fx == 0) "···" else "${fx.toChar()}${"%02X".format(param and 0xFF)}"

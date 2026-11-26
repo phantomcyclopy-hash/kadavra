@@ -1,0 +1,70 @@
+package com.kadrava.audio.cindy
+
+import com.kadrava.audio.session.InstrumentSource
+
+/**
+ * What a tracker channel plays (0.28.0): driven note by note from the audio thread, with a pitch bend for slides, vibrato
+ * and arpeggios. Renders exactly [n] ≤ [SUB] frames per call, overwriting [out]; allocates nothing.
+ */
+interface ChannelInstrument {
+    fun noteOn(note: Int, velocity: Float)
+    fun noteOff(note: Int)
+    /** Silence at once. */
+    fun cut()
+    /** Semitones added to every voice. */
+    var bend: Float
+    fun render(out: FloatArray, n: Int, pos: Long, playing: Boolean)
+    /** The transport (re)started: back to silence and the initial state. */
+    fun restart()
+}
+
+/** An instrument that a track plays and the keys or MIDI reach (a CINDY patch, or a tracker song). */
+interface PlayableInstrument : InstrumentSource {
+    fun noteOn(note: Int, velocity: Float)
+    fun noteOff(note: Int)
+    fun allNotesOff()
+    var recording: Boolean
+    fun drainRecorded(): List<NoteEvent>
+    val load: Float
+    val sounding: Int
+}
+
+/** A CINDY patch as a tracker channel: notes go straight to its voices (audio thread), [bend] to their pitch. */
+class PatchChannel(val engine: CindyEngine) : ChannelInstrument {
+    override fun noteOn(note: Int, velocity: Float) = engine.directOn(note, velocity)
+    override fun noteOff(note: Int) = engine.directOff(note)
+    override fun cut() = engine.directCut()
+    override var bend: Float
+        get() = engine.bend
+        set(v) { engine.bend = v }
+    override fun render(out: FloatArray, n: Int, pos: Long, playing: Boolean) = engine.render(out, n, pos, playing)
+    override fun restart() = engine.directCut()
+}
+
+/** Makes what an instrument track plays: its tracker song when it has one, else its patch with its recorded notes. */
+object Instruments {
+    fun create(rate: Int, model: InstrumentModel, framesPerBeat: Double, banks: (String) -> Sf2Bank?): PlayableInstrument =
+        model.tracker?.let { TrackerEngine(rate, it, framesPerBeat, banks) }
+            ?: CindyEngine(rate, model.patch, framesPerBeat).also { it.setEvents(model.notes) }
+
+    fun rateOf(e: PlayableInstrument): Int = when (e) { is CindyEngine -> e.rate; is TrackerEngine -> e.rate; else -> 0 }
+
+    /** Brings [e] up to date from [old] to [model]; false when it must be made again (the kind changed). */
+    fun update(e: PlayableInstrument, old: InstrumentModel?, model: InstrumentModel, framesPerBeat: Double): Boolean {
+        when (e) {
+            is CindyEngine -> {
+                if (model.tracker != null) return false
+                if (old?.patch != model.patch) e.setPatch(model.patch)
+                if (old?.notes != model.notes) e.setEvents(model.notes)
+                if (e.framesPerBeat != framesPerBeat) e.framesPerBeat = framesPerBeat
+            }
+            is TrackerEngine -> {
+                val s = model.tracker ?: return false
+                if (old?.tracker != s) e.setSong(s)
+                if (e.framesPerBeat != framesPerBeat) e.framesPerBeat = framesPerBeat
+            }
+            else -> return false
+        }
+        return true
+    }
+}

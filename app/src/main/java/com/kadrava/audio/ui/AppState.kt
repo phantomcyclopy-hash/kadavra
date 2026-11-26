@@ -165,6 +165,24 @@ data class CindyUiState(
     val held: Set<Int> = emptySet(),
     val record: Boolean = false,
     val midi: String? = null,
+    /** The tracker (0.28.0): the timeline area shows the wave (0) or the tracker (1); the instrument the keys play and
+     *  the rack edits; the cursor (row, channel, column 0 note · 1 instrument · 2 volume · 3 effect) in the pattern being
+     *  edited; following the play row; writing notes from the keys (edit) and how many rows the cursor moves after one. */
+    val view: Int = 0,
+    val instrument: Int = 0,
+    val pattern: Int = 0,
+    val row: Int = 0,
+    val ch: Int = 0,
+    val col: Int = 0,
+    val follow: Boolean = true,
+    val edit: Boolean = true,
+    val step: Int = 1,
+    /** A block of rows [markA]..[markB] in channels [markCh0]..[markCh1] (−1 = none), and what was copied. */
+    val markA: Int = -1,
+    val markB: Int = -1,
+    val markCh0: Int = 0,
+    val markCh1: Int = 0,
+    val clip: List<com.kadrava.audio.cindy.TCell> = emptyList(),
 )
 
 /** Where a selection sent to a module came from: track [sourceTrack], track frames [start]..[end]; it was copied to [helperTrack]. */

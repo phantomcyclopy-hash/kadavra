@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * Threads: [setPatch], [setEvents] and [drainRecorded] from one thread (the UI); [noteOn], [noteOff], [allNotesOff] from any;
  * [render] from the audio thread. Hand-overs are lock-free; the audio thread allocates nothing.
  */
-class CindyEngine(val rate: Int, patch: CindyPatch, framesPerBeat: Double = rate * 0.5) : InstrumentSource {
+class CindyEngine(val rate: Int, patch: CindyPatch, framesPerBeat: Double = rate * 0.5) : PlayableInstrument {
     private val ctx = Ctx(rate).also { it.framesPerBeat = framesPerBeat }
     private val alloc = VoiceAllocator(ctx)
 
@@ -37,7 +37,7 @@ class CindyEngine(val rate: Int, patch: CindyPatch, framesPerBeat: Double = rate
     @Volatile private var allOffRequested = false
 
     // recording: what was applied while the transport played, stamped with the sub-block's session frame
-    @Volatile var recording: Boolean = false
+    @Volatile override var recording: Boolean = false
     private val recLog = LongArray(8192)
     private val recWrite = AtomicInteger(0)
     private var recRead = 0
@@ -58,10 +58,10 @@ class CindyEngine(val rate: Int, patch: CindyPatch, framesPerBeat: Double = rate
     private val silentFrames = IntArray(VoiceSettings.MAX_VOICES)
 
     /** Smoothed share of the real-time budget the patch uses. */
-    @Volatile var load: Float = 0f
+    @Volatile override var load: Float = 0f
         private set
     /** Voices sounding now (for the panel). */
-    @Volatile var sounding: Int = 0
+    @Volatile override var sounding: Int = 0
         private set
     /** Set when the output went non-finite and the patch was reset. */
     @Volatile var blownUp: Int = 0
@@ -87,9 +87,16 @@ class CindyEngine(val rate: Int, patch: CindyPatch, framesPerBeat: Double = rate
     /** The notes recorded on the track (played while the transport plays). */
     fun setEvents(ev: List<NoteEvent>) { events = ev.sortedBy { it.frame }.toTypedArray() }
 
-    fun noteOn(note: Int, velocity: Float) = push(1, note, (velocity * 127).toInt().coerceIn(1, 127))
-    fun noteOff(note: Int) = push(0, note, 0)
-    fun allNotesOff() { allOffRequested = true }
+    override fun noteOn(note: Int, velocity: Float) = push(1, note, (velocity * 127).toInt().coerceIn(1, 127))
+    override fun noteOff(note: Int) = push(0, note, 0)
+    override fun allNotesOff() { allOffRequested = true }
+
+    /** Semitones added to every voice's pitch (a tracker channel's slides and vibrato). Audio thread. */
+    var bend: Float = 0f
+    /** Notes straight to the voices, for a tracker channel on the audio thread (take effect at the next sub-block). */
+    internal fun directOn(note: Int, velocity: Float) = alloc.noteOn(note, velocity)
+    internal fun directOff(note: Int) = alloc.noteOff(note)
+    internal fun directCut() = alloc.silence()
 
     /** Several threads may send notes (keyboard, MIDI): they take turns here; the audio thread never waits on it. */
     @Synchronized private fun push(on: Int, note: Int, vel: Int) {
@@ -100,7 +107,7 @@ class CindyEngine(val rate: Int, patch: CindyPatch, framesPerBeat: Double = rate
     }
 
     /** Notes applied while recording since the last call (UI thread). */
-    fun drainRecorded(): List<NoteEvent> {
+    override fun drainRecorded(): List<NoteEvent> {
         val w = recWrite.get()
         val out = ArrayList<NoteEvent>()
         if (w - recRead > recLog.size) recRead = w - recLog.size
@@ -204,9 +211,9 @@ class CindyEngine(val rate: Int, patch: CindyPatch, framesPerBeat: Double = rate
             for (i in 0 until SUB) {
                 if (ctx.glideLeft[v] > 0) {
                     val t = 1f - ctx.glideLeft[v].toFloat() / ctx.glideTotal[v]
-                    buf[i] = ctx.glideFrom[v] + (ctx.pitch[v] - ctx.glideFrom[v]) * t
+                    buf[i] = ctx.glideFrom[v] + (ctx.pitch[v] - ctx.glideFrom[v]) * t + bend
                     ctx.glideLeft[v]--
-                } else buf[i] = ctx.pitch[v]
+                } else buf[i] = ctx.pitch[v] + bend
             }
             ctx.voiceLevel[v] = 0f
         }

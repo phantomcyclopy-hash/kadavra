@@ -1,4 +1,30 @@
 # Changelog
+## 0.28.0 — CINDY tracker, SoundFonts, expandable view, a cleaner rack
+Your request after 0.27.0: CINDY with notes edited like a tracker (OpenMPT), at least 7 channels, .sf2 files, a view
+that expands, and a tidier interface. Your answers: the tracker in the timeline's place, an instrument per channel, the
+cleanup for CINDY and the view. Details in `docs/CINDY.md` ("The tracker").
+- **Tracker** (PATCH → TRACKER on): patterns (up to 128, 1–256 rows), an order list, **7 to 16 channels** (8 by default),
+  rows per beat and speed. Shown in the timeline area while CINDY is open (**Tracker** / **Wave** keys): rows of
+  `note instrument volume effect`, beats and bars shaded, the playing row lit and followed, mute by tapping a channel.
+  Editing: notes from the keys or MIDI at the cursor (Edit, Step) or on the playing row (REC while playing), note off,
+  note cut, clear, insert/delete row, blocks (copy, paste, erase, transpose), and the instrument, volume and effect of the
+  cell under the cursor. Effects A B C D E F G H J Q SC SD X (IT letters). Rows follow the transport exactly; the render
+  and exports equal what was heard; the song's patterns are drawn as blocks in the track's row.
+- **Instruments per channel**: each note names an instrument, a **CINDY patch** (RACK and VOICE edit the selected one) or
+  a **SoundFont preset**. **.sf2** files are copied into the project (`soundfonts/`, included in project ZIPs) and played
+  memory-mapped: zones, tuning, loops, attenuation, pan, volume envelope; 16 voices per channel.
+- **Expandable view**: ⤢ in the timeline's header (and in the tracker) gives the waveform/spectrogram view — or the tracker,
+  with a keyboard under it — most of the screen; rows grow up to 640 dp; ⤡ gives the module panel back.
+- **Cleaner CINDY**: rack cards closed by default (name, poly, "2 in · 1 out"); open one for its jacks, controls and the
+  move/duplicate/remove keys at its foot; while a connection waits, closed cards show only the inputs that can take it.
+  New pages SONG (instruments, channels, rows per beat, speed) and PATTERN (pattern, rows, new, clone, order).
+- Tests: new `TrackerTest` (8: a SoundFont written byte by byte parses and plays in tune, order flow with jumps and
+  breaks, row timing, 8 channels, every effect tick by tick, offline == live with patches and SoundFonts, no allocation,
+  save/load). `WorkstationLayoutTest` reads panel weights from the source; it now also understands the new
+  `if (viewWide) … else 0.85f` form (the comparison of the default weights is unchanged). Nothing removed or loosened.
+  Here: the app type-checks; 567 of 571 tests ran and passed (`CrashLogTest`, 4, needs Android).
+- Not in 0.28.0: MOD/XM/IT import, per-channel inserts, song loops by jumps, SoundFont modulators/filters/LFOs.
+
 ## 0.27.0 — F5 complete: CINDY, modular synthesis
 0.26.1 confirmed by you ("ótimo"); you chose F5 next. Delivered whole; my decisions are in `docs/MASTER_PLAN.md` (section 2);
 the user guide and the reference of every module are in `docs/CINDY.md`.

@@ -1,4 +1,4 @@
-# CINDY — modular synthesis (F5, 0.27.0)
+# CINDY — modular synthesis and tracker (F5 0.27.0, tracker 0.28.0)
 
 CINDY is the 11th module of the carousel. An instrument is a **patch**: modules connected by cables. A patch lives on an
 **instrument track**, plays live through the track's fader, inserts, sends and buses (also while the transport is
@@ -22,6 +22,61 @@ audio with **Process** (a result like any module's: Listen, New track).
 Every patch edit is a step of the history (Undo/Redo), and is heard at once: a change of values is applied at the next
 sub-block; a change of structure is compiled off the audio thread and swapped in with a 10 ms crossfade, every module that
 stays taking the running state of its predecessor, so oscillators, envelopes and sequencers continue without a jump.
+
+## The tracker (0.28.0)
+
+An instrument track can hold a **tracker song** instead of a single patch: patterns of rows, played in an order, on 7 to 16
+channels, edited like OpenMPT. PATCH → **TRACKER** turns it on (the track's patch becomes instrument 01; turning it off
+returns to the patch, and Undo brings the song back).
+
+**Where it is.** While CINDY is open on a tracker track, the timeline area shows the tracker (the **Tracker** key in the
+timeline's header, **Wave** to go back). ⤢ makes the tracker (or the waveform/spectrogram view of any module) take most of
+the screen; in the tracker it then shows a keyboard under the grid.
+
+**The grid.** One row per line, OpenMPT-style; each channel shows `note instrument volume effect`, e.g. `C-4 01 48 J37`.
+Rows on a beat and on a bar are shaded; the row playing is lit green; with **Follow** the grid keeps it in view. Tap a
+cell to put the cursor on its column (note, instrument, volume, effect); drag to scroll rows and channels; tap a
+channel's number to mute it.
+
+**Writing.** With **Edit** on, every key (screen or MIDI) writes its note with the selected instrument at the cursor and
+moves down **Step** rows. With REC on while playing, keys are written on the row playing. `===` note off, `^^^` note cut,
+**Clear**, **+Row / −Row**, a block (**From**, **To**) to **Copy**, **Paste**, **Erase** or transpose (**−12 −1 +1 +12**).
+With the cursor on the instrument, volume or effect column, the bar below the keys sets it (instrument ‹ ›, a volume
+slider, the effect letters and their value).
+
+**Timing.** A row lasts 1 / ROWS/BEAT of the session's beat, counted from the start of the session; rows follow the
+transport position exactly (a row starts with the first 32-frame sub-block at or after its time, ≤ 0.7 ms late), and an
+offline render equals what was heard. Each row has SPEED ticks for the effects.
+
+**Channels and instruments.** A channel plays one note at a time (a new note releases the previous one; the release
+still sounds). Each note names its instrument (or keeps the channel's last); instruments are CINDY patches (edited in RACK
+and VOICE when selected on SONG) or **SoundFont** presets. Velocity is full; the volume column and volume slides set the
+channel's gain, times the channel's and the instrument's volume.
+
+**SoundFonts (.sf2).** SONG → **+ .sf2** copies a SoundFont into the project (folder `soundfonts/`, exported with the
+project ZIP) and adds its first preset; ‹ › go through its presets. The bank stays memory-mapped (no size limit from
+memory). Played: key and velocity zones, root key and tuning, loops (continuous, or until release), attenuation, pan,
+the volume envelope (delay, attack, hold, decay, sustain, release); 16 voices per channel, linear interpolation. Not
+played: modulators, the modulation envelope and LFOs, filters, reverb/chorus sends, 24-bit samples (16-bit used).
+
+**Effects** (IT letters, as OpenMPT shows them):
+
+| | |
+|---|---|
+| Axx | speed: xx ticks per row from this row on |
+| Bxx | jump to order position xx |
+| Cxx | break: row xx of the next order position |
+| Dxy | volume slide: up x or down y per tick |
+| Exx / Fxx | pitch down / up by xx/16 semitone per tick |
+| Gxx | glide to the row's note at xx/16 semitone per tick (no new attack) |
+| Hxy | vibrato: speed x, depth y/8 semitone |
+| Jxy | arpeggio: the note, +x, +y semitones, tick by tick |
+| Qxy | retrigger the note every y ticks |
+| SCx / SDx | cut the note at tick x / start it at tick x |
+| Xxx | pan: 00 left, 80 centre, FF right |
+
+The order list is played once: a jump back to a row already played ends the song (so its length is known and it can be
+exported). The song's pattern blocks are drawn in the track's row of the timeline.
 
 ## Signals and connections
 
@@ -222,13 +277,14 @@ stopped. When the transport starts (or jumps), every module starts from its init
 - Controls: `order` Up, down, up and down, random, or in the order played; `octaves` Octaves the pattern spans; `div` Length of a note when CLOCK is unconnected; `gate` Part of each note the gate stays high; `mode` auto: with the transport while it plays, free when stopped; transport: only while playing; free: always.
 
 
-## Limits (0.27.0)
+## Limits (0.28.0)
 
-- Note clips cannot be edited (the recorded notes are drawn on the track and can be cleared, not moved); a piano roll is
-  1.x (F5.7).
+- Recorded notes of a patch track cannot be edited (the tracker is the way to write and edit notes).
 - MIDI: notes and "all notes off" from every connected device, on all channels; no pitch bend, controllers or MIDI out.
 - The triangle is the integrated band-limited square (its corners are not BLAMP-corrected); hard sync restarts the cycle
   without band-limiting the jump.
 - Patches are kept in the session (presets included); patch files and a preset library are 1.x.
+- Tracker: no loops of the song by jumps (a jump back ends it), no per-channel inserts (the track's inserts apply to all
+  channels), no sample instruments other than SoundFonts, no MOD/XM/IT import.
 - Render gives the instrument's own sound; the track's inserts stay on the instrument track (exports of the mix include
   them).

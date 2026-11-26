@@ -96,6 +96,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     var mixerOpen by rememberSaveable { mutableStateOf(false) }
     // the module panel can take the timeline's place for more room (the transport stays)
     var panelWide by rememberSaveable { mutableStateOf(false) }
+    // the timeline (or tracker) taking most of the screen: the module panel steps aside (0.28.0)
+    var viewWide by rememberSaveable { mutableStateOf(false) }
     // "Export all": the user picks a folder; one WAV per track is created in it
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) vm.export.exportAllTo(uri) }
     var exportKind by remember { mutableStateOf("result") }
@@ -177,12 +179,17 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             )
 
             // 3. the selected module's panel, 4. the timeline (layout order of v0.17.0: the panel moved above the timeline)
-            AeroPanel(Modifier.weight(if (panelWide) 1f else 1.4f).fillMaxWidth()) {
+            if (!viewWide) AeroPanel(Modifier.weight(if (panelWide) 1f else 1.4f).fillMaxWidth()) {
                 EnginePanel(ui, vm, spec, engine.implemented, track, done, liveOn, { if (ui.live != LiveState.Off || !ui.liveInput) vm.live.toggleLive() else withMic("live") { vm.live.toggleLive() } },
                     panelWide, { panelWide = !panelWide }, Modifier.weight(1f).fillMaxWidth())
             }
 
-            if (!panelWide) AeroPanel(Modifier.weight(0.85f).fillMaxWidth()) {
+            if (!panelWide) AeroPanel(Modifier.weight(if (viewWide) 3f else 0.85f).fillMaxWidth()) {
+                val song = if (engine.id == "cindy") track?.instrument?.tracker else null
+                if (song != null && ui.cindy.view == 1) {
+                    // CINDY's tracker takes the timeline's place
+                    TrackerView(ui, vm, song, viewWide, { viewWide = !viewWide; if (viewWide) panelWide = false }, Modifier.weight(1f).fillMaxWidth())
+                } else {
                 EditBar(ui, vm)
                 Spacer(Modifier.height(4.dp))
                 TimelinePanel(
@@ -201,10 +208,18 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                     spectrogram = if (twilightOn) remember(ui.twilight.spectroVersion, ui.twilight.view, session.selectedTrack) { vm.twilight.timelineImage() } else null,
                     samples = if (twilightOn) vm.twilight::timelineSamples else null,
                     onVisible = if (twilightOn) vm.twilight::onTimelineVisible else null,
-                    headerExtra = twExtra,
+                    headerExtra = {
+                        twExtra?.invoke()
+                        if (song != null) AeroButton("Show the tracker of this instrument", vm.tracker::toggleView, minHeight = 24.dp) { AeroText("Tracker", size = 9.sp, weight = FontWeight.SemiBold) }
+                        AeroButton(if (viewWide) "Give the module panel its room back" else "Make the waveform and spectrogram view take most of the screen", { viewWide = !viewWide; if (viewWide) panelWide = false }, minHeight = 24.dp, active = viewWide) {
+                            AeroText(if (viewWide) "⤡" else "⤢", size = 10.sp, weight = FontWeight.SemiBold)
+                        }
+                    },
                     overlay = twOverlay,
                     automation = session.automation,
+                    maxRowDp = if (viewWide) 640 else 150,
                 )
+                }
             }
 
             TransportPanel(ui, vm, canLoopSel = track?.hasSelection == true)

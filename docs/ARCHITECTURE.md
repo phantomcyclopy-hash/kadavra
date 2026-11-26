@@ -227,3 +227,18 @@ classes that can later run inside the mixer.
   (`android.media.midi`), `SessionHost.instrumentFor` (one engine per instrument track, kept across mixer rebuilds);
   `ui/CindyPanel.kt` (`cindySpec`: rack, cables, voice, keys, patch; `CustomCell` in `ModuleView`); the timeline draws
   recorded notes in instrument rows.
+
+## Tracker and SoundFonts (0.28.0)
+- `cindy/TrackerModel.kt`: `TrackerSong` (instruments, patterns, order, channels, rows per beat, speed; `flow` = the
+  unrolled rows, cached per value), `TrackerInstrument` (patch or SoundFont preset), `Pattern`, `TCell`, `TrackerChannel`,
+  `TrackerFx`; `InstrumentModel.tracker`.
+- `cindy/Tracker.kt`: `TrackerPlan` (unroll with B/C, speed per row, dense cell tables, the instances per channel) and
+  `TrackerEngine` (a `PlayableInstrument`): rows from the transport frame, per-tick effects, channel gains and pans,
+  instances pooled across edits (a CINDY patch changed only in values keeps its engine), the keys on a preview instance.
+- `cindy/Channels.kt`: `ChannelInstrument` (note on/off, cut, bend, render), `PatchChannel` (a `CindyEngine` driven
+  directly on the audio thread: `directOn/Off/Cut`, `bend`), `PlayableInstrument`, `Instruments` (create/update).
+- `cindy/Sf2.kt`: `Sf2Bank` (RIFF parse of pdta into zones; samples memory-mapped), `Sf2Preset`, `Sf2Zone`,
+  `Sf2Instrument` (voices, loops, envelope, pan). `ProjectStore.soundfontDir`; `SessionHost.soundfont(name)` caches banks.
+- `app/TrackerController.kt` (song editing through the history, cursor, blocks, SoundFont import); `ui/TrackerView.kt`
+  (header, edit bar with the column's controls, the canvas grid); `WorkstationScreen` swaps it for the timeline and holds
+  `viewWide`; `TimelinePanel(maxRowDp)`.
