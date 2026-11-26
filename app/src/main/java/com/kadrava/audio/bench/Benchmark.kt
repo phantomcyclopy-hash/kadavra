@@ -98,6 +98,7 @@ object Benchmark {
             "Safo live voice" to { safoLive(src, inputSeconds, cancelled) },
             "Mixer 7 tracks 48k (live)" to { mixer7(ArrayPcmSource(48000, 2, data), inputSeconds, cancelled) },
             "Mixer 7x2 inserts+bus (live)" to { mixerRouted(src, inputSeconds, cancelled) },
+            "CINDY pad 16 voices (live)" to { cindy16(inputSeconds, cancelled) },
             "Loudness + true peak" to { meters(data) },
         )
         val out = ArrayList<BenchResult>()
@@ -130,6 +131,18 @@ object Benchmark {
             masterInserts = listOf(com.kadrava.audio.session.InsertSlot(1, com.kadrava.audio.session.InsertKind.LIMITER)))
         val m = Mixer(RATE, st)
         return blocks(seconds, cancelled) { out, n -> m.render(out, n) }
+    }
+
+    /**
+     * CINDY at its voice limit (F5.3): the pad example with 8 notes × unison 2 = 16 voices (two saws, a filter, an
+     * envelope and a VCA each). Its real-time factor sets the default voice limit on the phone.
+     */
+    private fun cindy16(seconds: Double, cancelled: () -> Boolean): Long {
+        val ex = com.kadrava.audio.cindy.CindyExamples.pad
+        val e = com.kadrava.audio.cindy.CindyEngine(RATE, ex.copy(voice = ex.voice.copy(voices = 8, unison = 2)))
+        for (n in 0 until 8) e.noteOn(48 + n * 4, 0.8f)
+        var pos = 0L
+        return blocks(seconds, cancelled) { out, n -> e.render(out, n, pos, true); pos += n }
     }
 
     /** The BS.1770 meters over the input (loudness, then true peak at 4x): what a loudness analysis of a track costs. */

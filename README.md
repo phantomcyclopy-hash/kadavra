@@ -1,9 +1,13 @@
-# Kadavra (v0.26.1)
+# Kadavra (v0.27.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.27.0** (phase F5 complete): **CINDY**, modular synthesis, the 11th module (`docs/CINDY.md`): instruments built from
+  26 modules connected by two taps in a rack, played live on instrument tracks (keyboard, MIDI, recorded notes,
+  sequencers, arpeggiator), polyphonic with unison and portamento, through the track's inserts and buses, rendered offline
+  exactly as heard; four example patches and presets in the session. Not on the phone yet.
 - **v0.26.1**: build fix of 0.26.0 (a unit test used a desktop-Java API that the Android test classpath lacks).
 - **v0.26.0** (phase F4 complete): **routing and automation** (MIXER → **Routing**): up to 4 inserts per track, bus and
   master (CHARON, HEISENBERG, WAGNER, Compressor, Gate, Limiter) with bypass, order and mix; up to 4 buses; sends pre/post;
@@ -331,7 +335,7 @@ Aim: work with several audios at once, up to 7 tracks, and treat the whole as on
 ## Roadmap
 The single plan is `docs/MASTER_PLAN.md` (it merges the eight-phase roadmap of 0.17, kept in `docs/archive/`, with the expansion
 to eleven modules: MOUTON, SAFO, CHARON — the new name of Mose —, WAGNER, HEISENBERG, GUGLIELMO, VELAZQUEZ, SLICER, MERGE, and the
-new CINDY, modular synthesis, and TWILIGHT, editing and restoration). TWILIGHT exists since 0.25 and F4 since 0.26; CINDY does not exist yet. In short:
+new CINDY, modular synthesis, and TWILIGHT, editing and restoration). TWILIGHT exists since 0.25, F4 since 0.26 and CINDY since 0.27. In short:
 - **F0** validate 0.18.x on Actions and the A55, benchmark, waveform cache, Safo on long recordings.
 - **F1** interface: device fixes, rename Mose → CHARON with session migration, workspaces, shared curve/spectrum views.
 - **F2** infrastructure: ViewModel split and module registry, parameter model, processor contract and shared DSP core, regions

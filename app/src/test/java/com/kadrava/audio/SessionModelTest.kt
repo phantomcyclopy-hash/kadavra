@@ -95,6 +95,8 @@ class SessionModelTest {
         }
         val g = EngineCaps.find("guglielmo")!!
         assertTrue(g.canGenerate && !g.requiresInput && g.asSource && !g.asEffect)
-        assertNull(EngineCaps.find("cindy"))
+        // CINDY exists since 0.27.0 (F5): a live, playable source that needs no input (until then this asserted it did not exist)
+        val c = EngineCaps.find("cindy")!!
+        assertTrue(c.canGenerate && !c.requiresInput && c.asSource && c.live && c.implemented)
     }
 }

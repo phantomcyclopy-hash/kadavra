@@ -146,6 +146,7 @@ class TrackController(internal val h: SessionHost) {
             val t = cur.session.track(id)!!
             h.modules.applySettings(t.settings, cur.copy(session = cur.session.copy(selectedTrack = id), process = h.modules.idleIfFinished(cur.process), message = null, selectedRegion = null))
         }
+        h.cindy.followSelection()
     }
 
     fun addTrack() {
@@ -295,7 +296,8 @@ class TrackController(internal val h: SessionHost) {
         h._ui.update { u ->
             val session = try {
                 u.session.withTrack(id) {
-                    it.copy(kind = kind, sourceLabel = label, name = displayName, engineId = engineId ?: it.engineId)
+                    // audio on a track replaces an instrument it had
+                    it.copy(kind = kind, sourceLabel = label, name = displayName, engineId = engineId ?: it.engineId, instrument = null)
                         .withAudio(file.path, rate, channels, frames, format)
                 }
             } catch (_: InvalidParamException) { u.session }

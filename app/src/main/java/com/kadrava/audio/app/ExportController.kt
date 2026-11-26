@@ -163,6 +163,11 @@ class ExportController(internal val h: SessionHost) {
     }
 
     internal fun mixTrackOf(t: TrackModel, opened: MutableList<java.io.Closeable>): MixTrack {
+        // an instrument track is rendered by a fresh engine: its notes and sequencers from the start of the export, as live
+        t.instrument?.let { i ->
+            val e = com.kadrava.audio.cindy.CindyEngine(h.sessionRate, i.patch, h._ui.value.session.tempo.framesPerBeat).also { it.setEvents(i.notes) }
+            return MixTrack(t.id, com.kadrava.audio.dsp.ArrayPcmSource(h.sessionRate, 2, FloatArray(0)), t.gain, t.pan, t.mute, t.solo, 0L, t.inserts, t.sends, t.output, e)
+        }
         val src = h.openTrackAudio(t).also { opened.add(it) }
         return MixTrack(t.id, src, t.gain, t.pan, t.mute, t.solo, t.offsetFrames, t.inserts, t.sends, t.output)
     }
@@ -193,7 +198,7 @@ class ExportController(internal val h: SessionHost) {
      */
     fun exportTrackTo(uri: Uri) {
         val s = h._ui.value
-        val t = h.selectedTrack()?.takeIf { it.hasAudio } ?: run { h.setMessage("the selected track has no audio"); return }
+        val t = h.selectedTrack()?.takeIf { it.hasAudio || it.isInstrument } ?: run { h.setMessage("the selected track has no audio"); return }
         val range = ExportPlan.trackRange(s.session, t, ExportPlan.effectiveScope(s.session, s.exportScope)) ?: run { h.setMessage("track ${t.id} has no audio between the markers"); return }
         runExport("track ${t.id}", uri, "track ${t.id}") { dst, progress ->
             val opened = ArrayList<java.io.Closeable>()
@@ -212,7 +217,7 @@ class ExportController(internal val h: SessionHost) {
         runExport("mix", uri, "mix") { dst, progress ->
             val opened = ArrayList<java.io.Closeable>()
             try {
-                val tracks = s.session.tracks.filter { it.hasAudio }.map { mixTrackOf(it, opened) }
+                val tracks = s.session.tracks.filter { it.hasAudio || it.isInstrument }.map { mixTrackOf(it, opened) }
                 val ss = s.session
                 bounceTo(dst, MixerState(tracks, ss.masterGain, false, 0, 0, -1L, null, ss.buses, ss.masterInserts, ss.automation), range, progress, 0f, 1f)
             } finally {
@@ -229,7 +234,7 @@ class ExportController(internal val h: SessionHost) {
         val s = h._ui.value
         if (s.export is ExportState.Running) return
         val scope = ExportPlan.effectiveScope(s.session, s.exportScope)
-        val jobs = s.session.tracks.filter { it.hasAudio }.mapNotNull { t -> ExportPlan.trackRange(s.session, t, scope)?.let { t to it } }
+        val jobs = s.session.tracks.filter { it.hasAudio || it.isInstrument }.mapNotNull { t -> ExportPlan.trackRange(s.session, t, scope)?.let { t to it } }
         if (jobs.isEmpty()) { h.setMessage(if (s.exportScope == ExportScope.LOOP) "no track has audio between the markers" else "no track has audio"); return }
         val names = ExportNames.forTracks(jobs.map { it.first })
         CrashLog.crumb("exportAll ${jobs.size}")

@@ -15,5 +15,6 @@ object EngineCatalog {
         EngineInfo("slicer", "Slicer", "cuts a track into slices and rearranges them: order, reverse, crossfade, gaps, silence", true),
         EngineInfo("merge", "Merge", "merges two tracks slice by slice: ratio, pattern, shuffle, crossfade", true),
         EngineInfo("twilight", "Twilight", "precise editing and restoration of the selected track: cuts, levels, dynamics, time and pitch, repair", true),
+        EngineInfo("cindy", "Cindy", "modular synthesis: build an instrument from modules and cables, play it live, sequence it, render it", true),
     )
 }

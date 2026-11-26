@@ -1,4 +1,47 @@
 # Changelog
+## 0.27.0 — F5 complete: CINDY, modular synthesis
+0.26.1 confirmed by you ("ótimo"); you chose F5 next. Delivered whole; my decisions are in `docs/MASTER_PLAN.md` (section 2);
+the user guide and the reference of every module are in `docs/CINDY.md`.
+- **CINDY, the 11th module** (arrows ‹ ›). PATCH → **NEW** makes the selected empty track an **instrument track** (on a
+  track with audio, a new track is added). An instrument plays live through the track's fader, inserts, sends and buses —
+  also with the transport stopped, so it can be played at any time — and plays its recorded notes with the transport.
+- **RACK** (F5.4): the patch as module cards. Connect by two taps: an output, then an input — the inputs that can take the
+  signal light up. Tap a module's name for its controls (the step sequencer gets a row per step: gate, pitch, ratchets,
+  velocity). Add modules by group; ▲▼, duplicate, remove. **CABLES** lists every connection. Every edit is an undo step.
+- **Engine** (F5.1): typed jacks (audio, control, gate, pitch) with the plan's rules; loops allowed through a
+  one-sub-block delay; compiled off the audio thread; value changes go straight to the running modules; structure changes
+  crossfade over 10 ms with each surviving module's state carried over (no restart of oscillators or sequencers); renders
+  in 32-frame sub-blocks whatever the block size; allocates nothing on the audio thread (tested); a 51-module patch
+  compiles in well under 50 ms here.
+- **Modules** (F5.2, 26): KEYS, VCO (sine, triangle, PolyBLEP saw and pulse with PWM, sub-octave, exponential and linear
+  FM, hard sync), NOISE (white, pink, brown, blue), FILTER (12 dB multimode with drive), LADDER (24 dB, self-oscillating),
+  ADSR, LFO (six shapes, free or locked to bars and beats), FOLLOWER, S&H, SLEW, RANDOM, MIXER, VCA, ATTENUVERTER, OFFSET,
+  MULTIPLE, INVERTER, QUANTIZER (14 scales), GATE TOOL, SUM, OUTPUT, CLOCK, CLOCK DIV, STEP SEQ (16 steps, ratchets),
+  EUCLID, ARP (up, down, up-down, random, as played; 1–4 octaves).
+- **Voices** (F5.3): mono, legato, poly (paraphonic by patching through SUM); unison up to 8 with detune and stereo
+  spread; portamento with a legato-only option; voice stealing (released longest ago, then held longest); a CPU guard that
+  stops opening voices above 80 % of the budget.
+- **Sequencing** (F5.5): clocks and sequencers read the transport position (never count), so they stay on the grid for any
+  length; stopped, "auto" runs them free at the session tempo.
+- **Playing and recording** (F5.6): a two-octave keyboard on KEYS (several fingers), OCTAVE, VELOCITY, PANIC; **MIDI in**
+  from USB and Bluetooth devices (`android.media.midi`, optional feature in the manifest); **REC** keeps the notes played
+  while the transport runs on the track (drawn in its row; NOTES clears them). **Process** renders the instrument (notes
+  and sequencers) between the markers or to its last note; Preview its first seconds; the result goes to a new track (an
+  instrument track keeps its instrument). The offline render equals what was heard, sample for sample (tested with
+  irregular blocks and with a recorded performance). Mix and track exports include instrument tracks.
+- **Patches**: four examples (Bass, Pad, Drone, Sequence), presets kept in the session (save, load, delete). Instruments,
+  notes and presets are saved with the session (older sessions open unchanged).
+- Benchmark: new line "CINDY pad 16 voices (live)" (the 16-voice load; it will set the default voice limit on the A55).
+- Tests: new `CindyModulesTest` (15: alias level of the saw, filter responses, ladder self-oscillation pitch, ADSR timing,
+  LFO sync, noise slopes, quantizer scales, clock after 30 minutes, divider/multiplier, sequencer, Euclidean patterns vs
+  Toussaint's, arpeggio orders…), `CindyEngineTest` (14: rules, loops, polyphony, click-free swap, offline == live,
+  recorded performance, allocation, compile time, stealing, legato and glide, voice freeing, MIDI parsing),
+  `CindySessionTest` (3: mixer live/stopped/inserts, bounce == player, save/load). `SessionModelTest` asserted that CINDY did
+  not exist yet; it now asserts what CINDY is. `BenchmarkTest` expects 12 lines. The allocation counter moved to
+  `TestSupport.kt` (shared). Nothing removed or loosened. Here: the whole app type-checks against the Android stand-ins
+  (MIDI stand-ins added, matching the Android API); 559 of 563 tests ran and passed (`CrashLogTest`, 4, needs Android).
+- Not in 0.27.0: editing recorded notes (piano roll, 1.x), patch files, pitch bend and controllers, MIDI out.
+
 ## 0.26.1 — build fix
 - 0.26.0 failed on Actions while compiling the unit tests: the allocation test of `RoutingAndAutomationTest` named
   `java.lang.management` / `com.sun.management.ThreadMXBean`, which exist on a desktop JVM (where the tests run, and

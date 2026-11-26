@@ -38,6 +38,8 @@ object ExportPlan {
 
     /** The track's span on the timeline, in session frames. */
     fun trackSpan(t: TrackModel, sessionRate: Int): FrameRange? {
+        // an instrument track spans its recorded notes and two seconds of release after the last one
+        t.instrument?.let { i -> val last = i.notes.maxOfOrNull { it.frame } ?: return null; return FrameRange(0, last + 2L * sessionRate) }
         if (!t.hasAudio) return null
         return FrameRange(t.offsetFrames, t.offsetFrames + Math.ceil(t.frames.toDouble() * sessionRate / t.sampleRate).toLong())
     }
@@ -54,7 +56,7 @@ object ExportPlan {
     /** The mixer state that plays one track alone as it sounds in the mix (gain and pan kept, mute/solo and master ignored). */
     fun soloState(track: MixTrack): MixerState =
         // a stem: the track through its own inserts and fader, straight to the output (no sends, no buses)
-        MixerState(listOf(MixTrack(track.id, track.source, track.gain, track.pan, mute = false, solo = false, offsetFrames = track.offsetFrames, inserts = track.inserts)), masterGain = 1f)
+        MixerState(listOf(MixTrack(track.id, track.source, track.gain, track.pan, mute = false, solo = false, offsetFrames = track.offsetFrames, inserts = track.inserts, instrument = track.instrument)), masterGain = 1f)
 }
 
 /** Safe, distinct file names for exports. */

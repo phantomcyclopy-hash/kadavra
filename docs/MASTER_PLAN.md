@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.26.1
+## 2. Real state of 0.27.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 527 of the 531 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 559 of the 563 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -112,13 +112,19 @@ a device.
 | F3.5 spectrogram of the view (progressive), spectrum of the selection (0.25.0) | yes | **yes** | **yes** ("o Twilight está perfeito") |
 | F3.6 channel map, balance, polarity per side, split to tracks, mono/stereo files, crossfades, start/end editing, attacks and beats to markers (0.25.0) | yes | **yes** | **yes** ("o Twilight está perfeito") |
 | TWILIGHT as the 10th module: panel pages by class, selection and views on the studio timeline (sample zoom, spectrogram, spectrum, before/after map), fades with lengths and curves (0.25.1, your request) | yes | **yes** (0.25.2) | **yes** ("lindo… tudo está bem") |
-| Edit bar: Undo/Redo fixed, the other keys slide (0.26.0, your request) | yes | not yet | no |
-| F4.1 automation: lanes per target (track gain/pan, bus gain, master gain, insert mix, compressor and gate live parameters), modes OFF/READ/WRITE/LATCH/TOUCH, points at the playhead, recording while playing with thinning, sample-accurate and block-size independent; lanes drawn on the timeline (0.26.0) | yes | not yet | no |
-| F4.2 inserts: CHARON, HEISENBERG, WAGNER, Compressor, Gate, Limiter, up to 4 per track/bus/master, bypass, order, mix; live == offline; no allocation on the audio thread (0.26.0) | yes | not yet | no |
-| F4.3 buses (up to 4, to master or another bus, loops refused) and sends pre/post (0.26.0) | yes | not yet | no |
-| F4.4 sidechain key for Compressor and Gate (another track, before its inserts) (0.26.0) | yes | not yet | no |
-| F4.5 latency compensation on every path (live and export), load per chain and latency shown, routed-mixer benchmark line (0.26.0) | yes | not yet | no |
-| F4.6 To module / Put back, `docs/FLOWS.md` with five flows, each run offline by a test (0.26.0) | yes | not yet | no |
+| Edit bar: Undo/Redo fixed, the other keys slide (0.26.0, your request) | yes | **yes** (0.26.1) | not reported |
+| F4.1 automation: lanes per target (track gain/pan, bus gain, master gain, insert mix, compressor and gate live parameters), modes OFF/READ/WRITE/LATCH/TOUCH, points at the playhead, recording while playing with thinning, sample-accurate and block-size independent; lanes drawn on the timeline (0.26.0) | yes | **yes** (0.26.1) | not reported |
+| F4.2 inserts: CHARON, HEISENBERG, WAGNER, Compressor, Gate, Limiter, up to 4 per track/bus/master, bypass, order, mix; live == offline; no allocation on the audio thread (0.26.0) | yes | **yes** (0.26.1) | not reported |
+| F4.3 buses (up to 4, to master or another bus, loops refused) and sends pre/post (0.26.0) | yes | **yes** (0.26.1) | not reported |
+| F4.4 sidechain key for Compressor and Gate (another track, before its inserts) (0.26.0) | yes | **yes** (0.26.1) | not reported |
+| F4.5 latency compensation on every path (live and export), load per chain and latency shown, routed-mixer benchmark line (0.26.0) | yes | **yes** (0.26.1) | not reported |
+| F4.6 To module / Put back, `docs/FLOWS.md` with five flows, each run offline by a test (0.26.0) | yes | **yes** (0.26.1) | not reported |
+| F5.1 CINDY graph engine: typed jacks and rules, loops through a one-sub-block delay, compiler, value changes without recompiling, structure changes crossfaded with the running state carried over, sub-blocks of 32 frames, no allocation on the audio thread (0.27.0) | yes | not yet | no |
+| F5.2 module library v1: KEYS, VCO (PolyBLEP saw/pulse, PWM, sub, exp/lin FM, hard sync), noise ×4, multimode SVF, 4-pole ladder (self-oscillating), ADSR, LFO (synced), follower, S&H, slew, random, mixer, VCA, attenuverter, offset, multiple, inverter, quantizer (14 scales), gate tool, SUM, OUTPUT; `docs/CINDY.md` (0.27.0) | yes | not yet | no |
+| F5.3 voices: allocator with stealing order, mono/legato/poly (paraphonic by patching), unison ≤ 8 with detune and spread, portamento (legato-only option), CPU guard on new voices (0.27.0) | yes | not yet | no |
+| F5.4 patcher in the module panel: rack of cards, two-tap connections with compatible inputs lit, cable list, add by group, move/duplicate/remove, undo of every edit (0.27.0) | yes | not yet | no |
+| F5.5 sequencing v1: clock, clock divider/multiplier, 16-step sequencer with ratchets, Euclidean rhythm, arpeggiator (5 orders, octaves), transport-locked timing (0.27.0) | yes | not yet | no |
+| F5.6 integration: instrument tracks (live while stopped too, through inserts/sends/buses), on-screen keyboard, MIDI in, note recording with the transport, offline render == live, exports, presets in the session, four example patches (0.27.0) | yes | not yet | no |
 
 "Actions yes" for 0.17–0.18 = you reported the 0.18.2 run green (`testDebugUnitTest assembleDebug`); for 0.19.1 you reported it
 built and running on the A55 without bugs (25 Nov 2026), which closes F0 except the benchmark report (F0.3), still to come. 0.20.0 reported "tudo perfeito", 0.21.0 "tudo ótimo" and 0.22.0 (built and running, no bug seen). 0.23.0 adds the Slicer options you asked for before F2.1. 0.24.0 delivered the rest of F2 in one piece: you reported the build green and "o app está perfeito" (25 Nov 2026). 0.25.0
@@ -182,12 +188,42 @@ into its own file on a new track (so every module reads it like any track) and o
 replaces the original selection with the result (ripple) as one undo step, refusing a result at another sample rate.
 Not in 0.26.0: dragging points on the timeline, automation of the other insert parameters, an underrun counter.
 
+In 0.27.0 (F5 complete, after you confirmed 0.26.1 with "ótimo" and chose F5): CINDY is the 11th module of the carousel and
+works in the module panel, like TWILIGHT, instead of a separate patching screen: the rack is a column of module cards in the
+panel (Expand gives it more height), connections are made by two taps (output, then a lit input), and a cable list does the
+rest; the free-form canvas, zoom/pan and scopes of section 6.4 are left for wider screens (1.x). A patch belongs to a track:
+an **instrument track** has a patch and recorded notes instead of audio; its engine plays through the track's inserts, sends
+and buses, also while the transport is stopped (the mixer runs instrument tracks and the bus/master chain then). Polyphony
+is decided by the cables (every module fed from KEYS runs per voice; SUM and OUTPUT bring voices together) instead of
+explicit poly cables; paraphonic is a way of patching (SUM before a shared filter/VCA) rather than a fourth mode. Loops are
+cut by a depth-first search in module-id order (deterministic), not Tarjan. Patch edits that only change values go to the
+running instances; structure changes compile off the audio thread and crossfade over 10 ms with every surviving module's
+state copied, so a new cable does not restart oscillators or sequencers. A transport start resets every module at that
+position, which makes the offline render equal to what was heard (tested sample for sample with irregular blocks and with a
+recorded performance). Recording keeps note events (stamped with the sub-block they were played in) on the track rather than
+audio; Process renders them (and the sequencers) offline. Unison is part of the voice allocator (groups of voices per note).
+The CPU guard stops opening voices above 80 % of the budget; the 16-voice benchmark line will set the default limit on the
+A55. The triangle is the integrated band-limited square, not BLAMP. MIDI uses `android.media.midi` (all devices, all channels,
+notes and all-notes-off). Not in 0.27.0: editing recorded notes (piano roll), patch files, pitch bend/controllers, MIDI out.
+
 0.26.0 failed on Actions: a unit test named `java.lang.management`, absent from `android.jar` (the unit tests' compile
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
 
-**A55 checklist for 0.26.0 (valid for 0.26.1)** (each line: do it, and tell me only what fails):
+**A55 checklist for 0.27.0** (each line: do it, and tell me only what fails):
+1. Arrows ‹ › to CINDY (11/11). Select an empty track → PATCH → **NEW**: the track's row says "instrument".
+2. KEYS: play with two or three fingers at once; OCTAVE −/+; nothing sticks when you slide a finger across keys.
+3. PATCH → **PAD**; VOICE → UNISON 2, SPREAD 1: wide chords. **BASS**: legato glide between held notes.
+4. RACK: tap **LFO**'s name, tap its SINE output, then the lit CUTOFF of FILTER; move RATE. ✕ a module; Undo.
+5. PATCH → **SEQUENCE**, Play: melody and hat in time with the metronome; change BPM while it plays.
+6. KEYS → **REC** on, Play, play a few notes, Stop: bars appear in the track row; Play again: they replay. **Process** →
+   Listen → New track: the same notes as audio.
+7. MIXER → Routing on the instrument track: add WAGNER; the keys sound through it while stopped.
+8. A USB/Bluetooth MIDI keyboard (if you have one): KEYS shows its name; it plays the selected instrument track.
+9. **Bench**: send me the lines "CINDY pad 16 voices (live)" and "Mixer 7x2 inserts+bus (live)".
+
+**A55 checklist for 0.26.0 (valid for 0.26.1)** (not reported yet; still valid):
 1. Edit bar: slide it sideways; Undo and Redo stay in place.
 2. MIXER → **Routing**: T1 → add **Charon**, tap it, move a band; **Byp**; ▲▼ with a second insert; ✕.
 3. **+ Bus** → add **Wagner** (MIX 100 %); T1 → **+ Send** → hear the reverb; **Pre/Post**; **Output: B1**.

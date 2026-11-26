@@ -198,7 +198,10 @@ class JobController(internal val h: SessionHost) {
         if (newTrack && h._ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { h.setMessage("a session holds at most ${SessionModel.MAX_TRACKS} tracks"); return }
         h.live.stopLive()
         if (h._ui.value.preview != PreviewState.Off) stopListening()
-        if (newTrack) h.tracks.addTrack()
+        // an instrument track keeps its instrument: its rendered sound goes to a new track
+        val onInstrument = !newTrack && h.selectedTrack()?.isInstrument == true
+        if (onInstrument && h._ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { h.setMessage("a session holds at most ${SessionModel.MAX_TRACKS} tracks"); return }
+        if (newTrack || onInstrument) h.tracks.addTrack()
         val id = h._ui.value.session.selectedTrack ?: return
         h.launchSafe {
             // the result keeps its format (float since 0.18.0): no re-quantisation on its way to the track

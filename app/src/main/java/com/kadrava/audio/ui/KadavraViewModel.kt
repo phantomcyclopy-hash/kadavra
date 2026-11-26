@@ -9,6 +9,7 @@ import com.kadrava.audio.app.JobQueueController
 import com.kadrava.audio.app.TwilightController
 import com.kadrava.audio.app.RoutingController
 import com.kadrava.audio.app.FlowController
+import com.kadrava.audio.app.CindyController
 import com.kadrava.audio.app.LibraryController
 import com.kadrava.audio.app.RegionController
 import com.kadrava.audio.app.TempoController
@@ -44,6 +45,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     val twilight = TwilightController(host)
     val routing = RoutingController(host)
     val flows = FlowController(host)
+    val cindy = CindyController(host)
 
     // what the screen observes
     val ui get() = host.ui
@@ -56,12 +58,16 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     val bench get() = projects.bench
     val sessionRate: Int get() = host.sessionRate
 
+    /** MIDI notes in, for CINDY (F5.6). */
+    private val midi = com.kadrava.audio.app.MidiInput(host)
+
     init {
         host.transport = transport; host.tracks = tracks; host.modules = modules; host.jobs = jobs
         host.live = live; host.recording = recording; host.export = export; host.projects = projects
-        host.history = history; host.regions = regions; host.tempo = tempo; host.library = library; host.queue = queue; host.twilight = twilight; host.routing = routing; host.flows = flows
+        host.history = history; host.regions = regions; host.tempo = tempo; host.library = library; host.queue = queue; host.twilight = twilight; host.routing = routing; host.flows = flows; host.cindy = cindy
         host.start()
+        midi.start(app)
     }
 
-    override fun onCleared() = host.shutdown()
+    override fun onCleared() { midi.stop(); host.shutdown() }
 }

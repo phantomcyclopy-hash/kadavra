@@ -173,6 +173,7 @@ class TransportController(internal val h: SessionHost) {
         h._ui.update { if (it.playing) it.copy(playing = false) else it }
         releasePlayerIfIdle()
         h.routing.finishRecording()
+        h.cindy.finishRecording()
     }
 
     fun stop() {
@@ -180,6 +181,7 @@ class TransportController(internal val h: SessionHost) {
         h.mixer.transportOn = false
         val home = if (markersSet()) markers().start else 0L
         h.routing.finishRecording()
+        h.cindy.finishRecording()
         h.mixer.seek(home)
         h._pos.value = home
         h._ui.update { if (it.playing) it.copy(playing = false) else it }

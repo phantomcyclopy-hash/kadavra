@@ -205,3 +205,25 @@ classes that can later run inside the mixer.
 - `app/FlowController.kt` (F4.6): `sendToModule` (selection → own float file on a new track → `ModuleController.selectEngine`
   of the last module) and `putBack` (module result → float file → `TwilightRender.apply` on the original range, ripple,
   one history step), with `UiState.flow` (`FlowOrigin`). Flows documented in `docs/FLOWS.md`, run by `ModuleFlowsTest`.
+
+## CINDY (0.27.0, F5)
+- `cindy/Model.kt`: the saved model — `CindyPatch` (modules, cables, `VoiceSettings`), `PatchModule` (id, kind, values by
+  field), `Cable`, `NoteEvent`, `InstrumentModel` (on `TrackModel.instrument`), `CindyPreset` (on `SessionModel.cindyPresets`).
+- `cindy/Defs.kt`: `Sig`, `Port`, `Role`, `ModuleDef` (jacks, `ParamSpec`s with ids `cindy.<kind>.<field>`, cost, factory);
+  `CindyModules` lists the 26 definitions, which live beside their modules in `ModSources`, `ModFilters`, `ModModulation`,
+  `ModUtilities`, `ModSequencing`. `CindyHelp` holds the texts (parameters through `ParamHelp`).
+- `cindy/Rules.kt` (`PatchRules`): type rules, one cable per input, repair of damaged patches, loop cables (DFS in id order),
+  run order (Kahn, ties by id), polyphony (propagated from KEYS; SUM/OUTPUT are the boundaries), cost.
+- `cindy/Runtime.kt`: `CModule` (buffers set by the compiler, `process`, `reset`, `set`, `copyState`), `Ctx` (timing,
+  transport, voice state, held notes, stereo out), `SUB` = 32, fast `exp2`, `Rng`.
+- `cindy/Compile.kt` (`CompiledPatch`): instances (one per voice for poly modules), buffers, delayed-cable copies, values;
+  `render` runs active voices only; `copyStateFrom` and `applyValues` run on the audio thread without allocating.
+- `cindy/Voices.kt` (`VoiceAllocator`), `cindy/Engine.kt` (`CindyEngine`, an `InstrumentSource`): note queue (lock-free
+  consumer), recorded-note log, track notes played with the transport, sub-block buffering, restart at transport starts,
+  pending compiled patch swapped with a 10 ms crossfade, CPU guard. `cindy/Midi.kt` (`MidiParser`), `cindy/Examples.kt`.
+- `session/Instrument.kt` (`InstrumentSource`); `MixTrack.instrument`; `MixGraph` runs instrument tracks always and, with
+  the transport stopped (`Mixer.render` → `mix(transport = false)`), only them plus buses and master.
+- `app/CindyController.kt` (patch edits through the history, keyboard, recording, render, presets), `app/MidiInput.kt`
+  (`android.media.midi`), `SessionHost.instrumentFor` (one engine per instrument track, kept across mixer rebuilds);
+  `ui/CindyPanel.kt` (`cindySpec`: rack, cables, voice, keys, patch; `CustomCell` in `ModuleView`); the timeline draws
+  recorded notes in instrument rows.

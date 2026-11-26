@@ -364,6 +364,7 @@ private fun DrawScope.drawTimeline(
         }
         else if (sm != null) drawSamples(sm, v, vZoom, w, gutter, top, rowH, color, px)
         else if (pyr != null && t.hasAudio) drawWave(pyr, scratch, t, v, rate, vZoom, w, gutter, top, rowH, color)
+        else if (t.instrument != null) drawNotes(m, t.instrument, v, w, gutter, top, rowH, px, sel, small)
         else drawLabel(m, "empty — import audio or generate a sound", gutter + 8.dp.toPx(), top + rowH / 2 - 6.dp.toPx(), small)
         if (t.hasAudio) drawRegions(t, sel, if (sel) selectedRegion else null, v, rate, w, gutter, top, rowH, px)
         if (sel && rowH >= 48.dp.toPx()) {
@@ -408,6 +409,41 @@ private fun DrawScope.drawTimeline(
         }
     }
     if (named.isNotEmpty()) drawNamedMarkers(m, named, v, w, gutter, ruler, px)
+}
+
+/**
+ * An instrument track's row (CINDY, F5.6): its recorded notes as bars, low notes at the bottom; without notes, what the
+ * track is.
+ */
+private fun DrawScope.drawNotes(
+    m: androidx.compose.ui.text.TextMeasurer, ins: com.kadrava.audio.cindy.InstrumentModel, v: Viewport, w: Float, gutter: Float, top: Float, rowH: Float,
+    px: Float, sel: Boolean, style: androidx.compose.ui.text.TextStyle,
+) {
+    val ev = ins.notes
+    if (ev.isEmpty()) {
+        drawLabel(m, "instrument: ${ins.patch.name} — play it from KEYS or MIDI", gutter + 8f * px, top + rowH / 2 - 6f * px, style)
+        return
+    }
+    var lo = 127; var hi = 0
+    for (e in ev) if (e.velocity > 0f) { if (e.note < lo) lo = e.note; if (e.note > hi) hi = e.note }
+    if (hi < lo) return
+    val span = (hi - lo + 1).coerceAtLeast(12)
+    val noteH = ((rowH - 22f * px) / span).coerceIn(1.5f * px, 6f * px)
+    val c = AutoGain.copy(alpha = if (sel) 0.85f else 0.45f)
+    val open = HashMap<Int, Long>()
+    clipRect(gutter, top + 1f, gutter + w, top + rowH - 1f) {
+        fun bar(note: Int, a: Long, b: Long) {
+            val x0 = gutter + TimelineMath.xOf(v, a, w); val x1 = gutter + TimelineMath.xOf(v, b, w)
+            if (x1 < gutter || x0 > gutter + w) return
+            val y = top + rowH - 4f * px - (note - lo + 1) * noteH
+            drawRect(c, Offset(x0, y), Size(max(px, x1 - x0), noteH * 0.8f))
+        }
+        for (e in ev) {
+            if (e.velocity > 0f) { open[e.note]?.let { bar(e.note, it, e.frame) }; open[e.note] = e.frame }
+            else open.remove(e.note)?.let { bar(e.note, it, e.frame) }
+        }
+        for ((n, a) in open) bar(n, a, a + (v.end - v.start) / 50)
+    }
 }
 
 private val AutoGain = Color(0xFF7CF0B0)

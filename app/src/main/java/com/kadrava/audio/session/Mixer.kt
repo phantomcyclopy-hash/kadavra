@@ -25,6 +25,8 @@ class MixTrack(
     val inserts: List<InsertSlot> = emptyList(),
     val sends: List<Send> = emptyList(),
     val output: Int = 0,
+    /** An instrument (CINDY) playing this track live instead of [source] (F5.6). */
+    val instrument: InstrumentSource? = null,
 ) {
     // Resampling kernel for the mixer's session rate, set by [Mixer.prepare] before the state is published (never built on the
     // audio thread). Null when the source already runs at the session rate.
@@ -225,6 +227,8 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
             position = pos
             wrapCount = wraps
         }
+        // stopped (or waiting for the disk): instrument tracks still play from the keyboard, through their inserts and buses
+        if (!play) st.graph?.let { g -> if (g.hasInstruments) g.mix(st, position, out, 0, frames, tp, transport = false) }
         val vs = voices
         for (i in vs.indices) {
             val v = vs[i]

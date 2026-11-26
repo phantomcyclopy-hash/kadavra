@@ -50,6 +50,9 @@ class WideSliderCell(
     val helpId: String? = null,
 ) : Cell
 
+/** Free content spanning the panel's width (CINDY's rack and keyboard). */
+class CustomCell(val content: @Composable () -> Unit) : Cell
+
 /** A module page: one or more sub-pages, each a group of cells shown in a grid. */
 class ModulePage(val name: String, val subs: List<List<Cell>>)
 
@@ -143,7 +146,7 @@ private fun CellRows(cells: List<Cell>, columns: Int) {
     val rows = ArrayList<List<Cell>>()
     var cur = ArrayList<Cell>()
     for (c in cells) {
-        if (c is WideSliderCell) {
+        if (c is WideSliderCell || c is CustomCell) {
             if (cur.isNotEmpty()) { rows.add(cur); cur = ArrayList() }
             rows.add(listOf(c))
         } else {
@@ -155,7 +158,9 @@ private fun CellRows(cells: List<Cell>, columns: Int) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for (row in rows) {
             val only = row.singleOrNull()
-            if (only is WideSliderCell) {
+            if (only is CustomCell) {
+                only.content()
+            } else if (only is WideSliderCell) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (only.onMinus != null) AeroButton("${only.label} minus", only.onMinus, Modifier.width(34.dp), minHeight = 32.dp) { AeroText("−", weight = FontWeight.Bold, align = TextAlign.Center) }
                     AeroSlider(only.label, only.valueText, only.fraction, only.onFraction, only.onType, Modifier.weight(1f), helpId = only.helpId)
@@ -193,5 +198,6 @@ private fun CellView(cell: Cell, modifier: Modifier) {
             }
         }
         is WideSliderCell -> {}
+        is CustomCell -> cell.content()
     }
 }

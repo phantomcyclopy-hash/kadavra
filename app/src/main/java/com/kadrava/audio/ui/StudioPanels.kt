@@ -222,6 +222,7 @@ object ModuleRegistry {
         "slicer" to @Composable { c: ModuleContext -> slicerSpec(c.ui, c.vm, c.track) },
         "merge" to @Composable { c: ModuleContext -> mergeSpec(c.ui, c.vm, c.track) },
         "twilight" to @Composable { c: ModuleContext -> twilightSpec(c.ui, c.vm, c.track) },
+        "cindy" to @Composable { c: ModuleContext -> cindySpec(c.ui, c.vm, c.track) },
     )
 
     val all: List<ModuleDescriptor> = EngineCatalog.all.mapNotNull { e -> builders[e.id]?.let { ModuleDescriptor(e, it) } }

@@ -175,6 +175,7 @@ object ParamHelp {
     private fun twilight(id: String): String? = when {
         id.startsWith("twilight.op.") -> com.kadrava.audio.twilight.OpHelp.op(id.removePrefix("twilight.op."))
         id.startsWith("twilight.") -> com.kadrava.audio.twilight.OpHelp.param(id)
+        id.startsWith("cindy.") -> com.kadrava.audio.cindy.CindyHelp.param(id)
         else -> null
     }
 

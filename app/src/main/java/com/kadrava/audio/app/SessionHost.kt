@@ -144,6 +144,7 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
     lateinit var twilight: TwilightController
     lateinit var routing: RoutingController
     lateinit var flows: FlowController
+    lateinit var cindy: CindyController
 
     internal val _ui = MutableStateFlow(UiState())
     val ui: StateFlow<UiState> = _ui.asStateFlow()
@@ -319,6 +320,31 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
         return rebuilt
     }
 
+    // ---------------------------------------------------------------- instruments (CINDY, F5.6)
+
+    /** The running instrument of each instrument track (main thread only). Kept across mixer rebuilds: notes and tails go on. */
+    internal val instruments = HashMap<Int, com.kadrava.audio.cindy.CindyEngine>()
+    private val instrumentHanded = HashMap<Int, Pair<com.kadrava.audio.cindy.InstrumentModel, Double>>()
+
+    /** The engine of instrument track [t], created or brought up to date with its patch, notes and the tempo. */
+    internal fun instrumentFor(t: TrackModel): com.kadrava.audio.cindy.CindyEngine {
+        val model = t.instrument!!
+        val fpb = _ui.value.session.tempo.framesPerBeat
+        var e = instruments[t.id]
+        if (e == null || e.rate != sessionRate) {
+            e = com.kadrava.audio.cindy.CindyEngine(sessionRate, model.patch, fpb).also { it.setEvents(model.notes) }
+            instruments[t.id] = e
+            instrumentHanded[t.id] = model to fpb
+            return e
+        }
+        val (last, lastFpb) = instrumentHanded[t.id] ?: (null to 0.0)
+        if (last?.patch != model.patch) e.setPatch(model.patch)
+        if (last?.notes != model.notes) e.setEvents(model.notes)
+        if (lastFpb != fpb) e.framesPerBeat = fpb
+        instrumentHanded[t.id] = model to fpb
+        return e
+    }
+
     internal fun rebuildMixer() {
         val u = _ui.value
         val s = u.session
@@ -326,8 +352,16 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
         val tracks: List<MixTrack> = if (previewOn) {
             listOf(MixTrack(s.selectedTrack ?: 1, previewSource!!))
         } else {
-            s.tracks.filter { it.hasAudio }.mapNotNull { t -> sourceFor(t)?.let { MixTrack(t.id, it, t.gain, t.pan, t.mute, t.solo, t.offsetFrames, t.inserts, t.sends, t.output) } }
+            val audio = s.tracks.filter { it.hasAudio && !it.isInstrument }.mapNotNull { t -> sourceFor(t)?.let { MixTrack(t.id, it, t.gain, t.pan, t.mute, t.solo, t.offsetFrames, t.inserts, t.sends, t.output) } }
                 .also { releaseUnusedSources(s) }
+            // instrument tracks: their engines play live, through the same inserts, sends and buses
+            val inst = s.tracks.filter { it.isInstrument }.map { t ->
+                MixTrack(t.id, com.kadrava.audio.dsp.ArrayPcmSource(sessionRate, 2, FloatArray(0)), t.gain, t.pan, t.mute, t.solo, 0L, t.inserts, t.sends, t.output, instrumentFor(t))
+            }
+            instruments.keys.retainAll(s.tracks.filter { it.isInstrument }.map { it.id }.toSet())
+            instrumentHanded.keys.retainAll(instruments.keys)
+            if (this::cindy.isInitialized) cindy.followSelection()
+            (audio + inst).sortedBy { it.id }
         }
         // without looping, playback ends at the end marker when the markers are set and the transport is before it
         val dur = durationFrames()

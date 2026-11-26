@@ -148,6 +148,23 @@ data class UiState(
     val flow: FlowOrigin? = null,
     /** The last module used other than TWILIGHT: where "To module" opens. */
     val lastModule: String = "charon",
+    /** The CINDY panel (F5.4). */
+    val cindy: CindyUiState = CindyUiState(),
+)
+
+/**
+ * The CINDY panel: the output waiting for its input (two-tap connection), the module card unfolded, the module group of
+ * the Add list, the keyboard (lowest octave, velocity, keys held), note recording, the MIDI devices connected.
+ */
+data class CindyUiState(
+    val pendingOut: Pair<Int, String>? = null,
+    val expanded: Int = -1,
+    val addGroup: Int = 1,
+    val octave: Int = 3,
+    val velocity: Float = 0.8f,
+    val held: Set<Int> = emptySet(),
+    val record: Boolean = false,
+    val midi: String? = null,
 )
 
 /** Where a selection sent to a module came from: track [sourceTrack], track frames [start]..[end]; it was copied to [helperTrack]. */

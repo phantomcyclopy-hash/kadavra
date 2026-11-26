@@ -75,25 +75,34 @@ internal class MixGraph(
     private var res = FloatArray(0)
     private var coef = FloatArray(0)
     var masterCpu = 0f
+    /** Whether a track is an instrument (it must run while the transport is stopped too). */
+    val hasInstruments: Boolean = tracks.any { it.track.instrument != null }
 
     /** Mixes session frames [pos, pos + n) into [out] from frame [outFrame]; track peaks into [tp]. */
-    fun mix(st: MixerState, pos: Long, out: FloatArray, outFrame: Int, n: Int, tp: FloatArray) {
+    fun mix(st: MixerState, pos: Long, out: FloatArray, outFrame: Int, n: Int, tp: FloatArray, transport: Boolean = true) {
         var done = 0
         while (done < n) {
             val m = min(CHUNK, n - done)
-            chunk(st, pos + done, m, out, outFrame + done, tp)
+            chunk(st, if (transport) pos + done else pos, m, out, outFrame + done, tp, transport)
             done += m
         }
     }
 
-    private fun chunk(st: MixerState, pos: Long, n: Int, out: FloatArray, outFrame: Int, tp: FloatArray) {
+    private fun chunk(st: MixerState, pos: Long, n: Int, out: FloatArray, outFrame: Int, tp: FloatArray, transport: Boolean) {
         java.util.Arrays.fill(masterBuf, 0, n * 2, 0f)
         for (b in buses) java.util.Arrays.fill(b.input, 0, n * 2, 0f)
         // 1. every track that sounds or keys a sidechain: its audio, stereo, before inserts
-        for (tn in tracks) if (st.isAudible(tn.track) || tn.isKey) readStereo(tn.track, pos, n, tn.raw)
+        // (instruments always run, so their notes and clocks keep time; stopped, only instruments sound)
+        for (tn in tracks) {
+            val ins = tn.track.instrument
+            if (ins != null) ins.render(tn.raw, n, pos, transport)
+            else if (transport && (st.isAudible(tn.track) || tn.isKey)) readStereo(tn.track, pos, n, tn.raw)
+            else if (tn.isKey) java.util.Arrays.fill(tn.raw, 0, n * 2, 0f)
+        }
         // 2. inserts, fader, sends, output
         for (tn in tracks) {
             if (!st.isAudible(tn.track)) continue
+            if (!transport && tn.track.instrument == null) continue
             val t0 = System.nanoTime()
             System.arraycopy(tn.raw, 0, tn.wet, 0, n * 2)
             runInserts(tn.inserts, tn.wet, n, pos)

@@ -1,0 +1,65 @@
+package com.kadrava.audio.cindy
+
+import com.kadrava.audio.session.PValue
+
+/*
+ * CINDY's saved model (F5): what a session stores of an instrument. Plain data classes with defaults, so the session
+ * codec saves and loads them like the rest of the session and older sessions open unchanged.
+ */
+
+/** One module of a patch: its [id] (unique in the patch, never reused while the patch lives), its [kind] (a [ModuleDef]
+ *  id) and its parameter values by field name. Missing values take the definition's defaults. */
+data class PatchModule(val id: Int = 0, val kind: String = "", val params: List<PValue> = emptyList()) {
+    fun value(field: String, default: Double): Double = params.firstOrNull { it.id == field }?.value ?: default
+    fun with(field: String, v: Double): PatchModule =
+        copy(params = if (params.any { it.id == field }) params.map { if (it.id == field) PValue(field, v) else it } else params + PValue(field, v))
+}
+
+/** A cable from output [out] of module [from] to input [inp] of module [to]. */
+data class Cable(val from: Int = 0, val out: String = "", val to: Int = 0, val inp: String = "")
+
+/**
+ * How notes become voices. MONO: one note at a time, every new note retriggers. LEGATO: one note, a note played while
+ * another is held glides without retriggering. POLY: one voice per note (with [unison] voices each). Paraphonic sounds come
+ * from the patch: voices summed by a SUM module before a shared filter and amplifier.
+ */
+enum class VoiceMode { MONO, LEGATO, POLY }
+
+data class VoiceSettings(
+    val mode: VoiceMode = VoiceMode.POLY,
+    /** Notes at once in POLY (1..16); with unison, notes × unison ≤ 16. */
+    val voices: Int = 8,
+    /** Voices per note (1..8), detuned by ±[detune] cents and spread over the stereo field by [spread]. */
+    val unison: Int = 1,
+    val detune: Double = 12.0,
+    val spread: Double = 0.5,
+    /** Portamento time (ms); 0 = off. With [glideLegato], only between overlapping notes. */
+    val glide: Double = 0.0,
+    val glideLegato: Boolean = false,
+    /** Output level of the instrument (dB). */
+    val volume: Double = -6.0,
+) {
+    /** Voice instances the engine runs. */
+    val instances: Int get() = when (mode) { VoiceMode.POLY -> (voices * unison).coerceIn(1, MAX_VOICES); else -> unison.coerceIn(1, MAX_VOICES) }
+
+    companion object { const val MAX_VOICES = 16 }
+}
+
+data class CindyPatch(
+    val name: String = "Patch",
+    val modules: List<PatchModule> = emptyList(),
+    val cables: List<Cable> = emptyList(),
+    val voice: VoiceSettings = VoiceSettings(),
+) {
+    fun module(id: Int): PatchModule? = modules.firstOrNull { it.id == id }
+    val nextId: Int get() = (modules.maxOfOrNull { it.id } ?: 0) + 1
+}
+
+/** A note event at a session frame: [velocity] 0 is a release. Recorded performances are lists of these. */
+data class NoteEvent(val frame: Long = 0L, val note: Int = 60, val velocity: Float = 0f)
+
+/** What makes a track an instrument track: its patch and the notes recorded on it (played back with the transport). */
+data class InstrumentModel(val patch: CindyPatch = CindyPatch(), val notes: List<NoteEvent> = emptyList())
+
+/** A patch kept in the session under a name, to be loaded on any instrument track. */
+data class CindyPreset(val name: String = "", val patch: CindyPatch = CindyPatch())

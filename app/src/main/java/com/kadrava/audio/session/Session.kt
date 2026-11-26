@@ -47,6 +47,8 @@ data class EngineCaps(
             EngineCaps("merge", true, false, true, false, false, false, true, false, true),
             // TWILIGHT edits and repairs the selected track: an effect on existing audio, rendered offline (F3)
             EngineCaps("twilight", true, false, true, false, false, false, false, true, true),
+            // CINDY plays an instrument track live and renders it offline (F5): a source, no input needed
+            EngineCaps("cindy", false, true, true, true, true, true, true, false, true),
         )
 
         fun find(id: String): EngineCaps? = all.firstOrNull { it.id == id }
@@ -98,7 +100,11 @@ data class TrackModel(
     val sends: List<Send> = emptyList(),
     /** Where the track goes after its fader: 0 = the master, else a bus id. */
     val output: Int = 0,
+    /** A CINDY patch playing this track live (F5.6): an instrument track has no audio of its own. */
+    val instrument: com.kadrava.audio.cindy.InstrumentModel? = null,
 ) {
+    val isInstrument: Boolean get() = instrument != null
+
     /** The track's rate: every region has it (see [validate]). */
     val sampleRate: Int get() = regions.firstOrNull()?.sampleRate ?: 0
     /** The widest region's channel count (a mono region in a stereo track plays on both sides). */
@@ -161,6 +167,8 @@ data class SessionModel(
     val buses: List<BusModel> = emptyList(),
     val masterInserts: List<InsertSlot> = emptyList(),
     val automation: List<AutomationLane> = emptyList(),
+    /** CINDY patches kept under a name in the session (F5.6). */
+    val cindyPresets: List<com.kadrava.audio.cindy.CindyPreset> = emptyList(),
 ) {
     /** Throws when the routing is inconsistent (see [Routing.validate]); the routing controller checks every change with it. */
     fun validateRouting() = Routing.validate(this)
@@ -177,7 +185,7 @@ data class SessionModel(
     fun withRate(rate: Int): SessionModel {
         if (rate == sampleRate) return this
         fun conv(f: Long) = Math.round(f.toDouble() * rate / sampleRate)
-        return copy(sampleRate = rate, loopStart = conv(loopStart), loopEnd = conv(loopEnd), tracks = tracks.map { it.copy(offsetFrames = conv(it.offsetFrames)) },
+        return copy(sampleRate = rate, loopStart = conv(loopStart), loopEnd = conv(loopEnd), tracks = tracks.map { it.copy(offsetFrames = conv(it.offsetFrames), instrument = it.instrument?.let { i -> i.copy(notes = i.notes.map { n -> n.copy(frame = conv(n.frame)) }) }) },
             markers = markers.map { it.copy(frame = conv(it.frame)) },
             automation = automation.map { l -> l.copy(points = l.points.map { it.copy(frame = conv(it.frame)) }) })
     }
@@ -221,9 +229,11 @@ data class SessionModel(
 
     /** End of the last track on the timeline, in session frames. */
     val durationFrames: Long
-        get() = tracks.filter { it.hasAudio }.maxOfOrNull {
+        get() = maxOf(tracks.filter { it.hasAudio }.maxOfOrNull {
             it.offsetFrames + Math.ceil(it.frames.toDouble() * sampleRate / it.sampleRate).toLong()
-        } ?: 0L
+        } ?: 0L,
+            // an instrument track lasts until its last recorded note, plus two seconds of release
+            tracks.mapNotNull { t -> t.instrument?.notes?.maxOfOrNull { it.frame }?.let { it + 2L * sampleRate } }.maxOrNull() ?: 0L)
 
     val durationSeconds: Double get() = durationFrames.toDouble() / sampleRate
 
