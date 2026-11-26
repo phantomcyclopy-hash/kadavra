@@ -11,10 +11,15 @@ object MixBounce {
         state: MixerState, sessionRate: Int, totalFrames: Long, sink: SampleSink,
         onProgress: (Float) -> Unit = {}, cancelled: () -> Boolean = { false }, startFrame: Long = 0L,
     ): Long {
-        val mixer = Mixer(sessionRate, MixerState(state.tracks, state.masterGain, false, 0L, 0L))
-        if (startFrame > 0L) mixer.seek(startFrame)
+        // the whole routing (inserts, buses, automation), without loop, end stop or click; offline == live
+        val mixer = Mixer(sessionRate, state.forBounce())
+        // inserts with look-ahead delay the output: start that much earlier so the result lines up with the timeline
+        val lat = mixer.latencyFrames.toLong()
+        mixer.seek(startFrame)
         val block = 4096
         val buf = FloatArray(block * 2)
+        var skip = lat
+        while (skip > 0) { val n = min(block.toLong(), skip).toInt(); mixer.render(buf, n); skip -= n }
         var done = 0L
         while (done < totalFrames) {
             if (cancelled()) throw ProcessingCancelled()

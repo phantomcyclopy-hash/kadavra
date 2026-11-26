@@ -143,7 +143,14 @@ class ModuleController(internal val h: SessionHost) {
         val i = list.indexOfFirst { it.id == h._ui.value.selectedEngine }.coerceAtLeast(0)
         val next = list[((i + delta) % list.size + list.size) % list.size]
         if (next.id != "safo") h.live.stopLive()
-        h._ui.update { it.copy(selectedEngine = next.id, page = 0, sub = 0, message = null) }
+        h._ui.update { it.copy(selectedEngine = next.id, page = 0, sub = 0, message = null, lastModule = if (next.id != "twilight") next.id else it.lastModule) }
+    }
+
+    /** Opens the module [id] (from a flow between modules, F4.6). */
+    fun selectEngine(id: String) {
+        if (EngineCatalog.all.none { it.id == id }) return
+        if (id != "safo") h.live.stopLive()
+        h._ui.update { it.copy(selectedEngine = id, page = 0, sub = 0, lastModule = if (id != "twilight") id else it.lastModule) }
     }
 
     fun setPage(i: Int) = h._ui.update { it.copy(page = i, sub = 0) }

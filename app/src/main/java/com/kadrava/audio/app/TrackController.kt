@@ -203,11 +203,11 @@ class TrackController(internal val h: SessionHost) {
         h.trackSources.remove(id)
     }
 
-    fun setGain(id: Int, v: Float) = updateTrack(id) { it.copy(gain = v.coerceIn(0f, 4f)) }
-    fun setPan(id: Int, v: Float) = updateTrack(id) { it.copy(pan = v.coerceIn(-1f, 1f)) }
+    fun setGain(id: Int, v: Float) { h.routing.record(com.kadrava.audio.session.AutoTarget.trackGain(id), v.toDouble()); updateTrack(id) { it.copy(gain = v.coerceIn(0f, 4f)) } }
+    fun setPan(id: Int, v: Float) { h.routing.record(com.kadrava.audio.session.AutoTarget.trackPan(id), v.toDouble()); updateTrack(id) { it.copy(pan = v.coerceIn(-1f, 1f)) } }
     fun toggleMute(id: Int) = updateTrack(id) { it.copy(mute = !it.mute) }
     fun toggleSolo(id: Int) = updateTrack(id) { it.copy(solo = !it.solo) }
-    fun setMasterGain(v: Float) { h._ui.update { it.copy(session = it.session.copy(masterGain = v.coerceIn(0f, 2f))) }; h.rebuildMixer() }
+    fun setMasterGain(v: Float) { h.routing.record(com.kadrava.audio.session.AutoTarget.MASTER_GAIN, v.toDouble()); h._ui.update { it.copy(session = it.session.copy(masterGain = v.coerceIn(0f, 2f))) }; h.rebuildMixer() }
 
     internal fun updateTrack(id: Int, f: (TrackModel) -> TrackModel) {
         try { h._ui.update { it.copy(session = it.session.withTrack(id, f)) } } catch (_: InvalidParamException) { return }

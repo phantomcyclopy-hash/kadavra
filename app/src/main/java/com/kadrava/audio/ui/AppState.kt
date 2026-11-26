@@ -142,7 +142,19 @@ data class UiState(
     val jobs: List<JobInfo> = emptyList(),
     /** The TWILIGHT workspace (F3). */
     val twilight: TwilightState = TwilightState(),
+    /** The routing and automation sheet (F4). */
+    val routing: RoutingState = RoutingState(),
+    /** A selection sent from TWILIGHT to a module, waiting to be put back (F4.6). */
+    val flow: FlowOrigin? = null,
+    /** The last module used other than TWILIGHT: where "To module" opens. */
+    val lastModule: String = "charon",
 )
+
+/** Where a selection sent to a module came from: track [sourceTrack], track frames [start]..[end]; it was copied to [helperTrack]. */
+data class FlowOrigin(val sourceTrack: Int, val start: Long, val end: Long, val helperTrack: Int)
+
+/** The routing sheet: open or not, whose chain it shows ("t3", "b1", "m"), the insert unfolded, the automation target. */
+data class RoutingState(val open: Boolean = false, val owner: String = "m", val expanded: Int = -1, val target: String? = null)
 
 /** Which version of a TWILIGHT preview is playing: none, the processed one, or the original. */
 enum class AbState { OFF, AFTER, BEFORE }

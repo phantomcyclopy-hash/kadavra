@@ -11,7 +11,7 @@ class BenchmarkTest {
     @Test fun everyCaseRunsAndReportsItsSpeed() {
         val progress = ArrayList<String>()
         val results = Benchmark.run(inputSeconds = 1.0, onProgress = { _, name -> progress.add(name) })
-        assertEquals(10, results.size)
+        assertEquals(11, results.size)     // 0.26.0: + the routed mixer (F4)
         for (r in results) {
             assertNull("${r.name}: ${r.error}", r.error)
             assertTrue("${r.name} produced audio", r.audioSeconds > 0.5)

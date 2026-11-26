@@ -97,6 +97,7 @@ object Benchmark {
             "Mixer 7 tracks (live)" to { mixer7(src, inputSeconds, cancelled) },
             "Safo live voice" to { safoLive(src, inputSeconds, cancelled) },
             "Mixer 7 tracks 48k (live)" to { mixer7(ArrayPcmSource(48000, 2, data), inputSeconds, cancelled) },
+            "Mixer 7x2 inserts+bus (live)" to { mixerRouted(src, inputSeconds, cancelled) },
             "Loudness + true peak" to { meters(data) },
         )
         val out = ArrayList<BenchResult>()
@@ -112,6 +113,22 @@ object Benchmark {
     private fun mixer7(src: ArrayPcmSource, seconds: Double, cancelled: () -> Boolean): Long {
         val tracks = (1..7).map { id -> MixTrack(id, src, gain = 0.5f + id * 0.05f, pan = (id - 4) / 4f) }
         val m = Mixer(RATE, MixerState(tracks))
+        return blocks(seconds, cancelled) { out, n -> m.render(out, n) }
+    }
+
+    /**
+     * The F4 graph at its intended size (F4.2): 7 tracks, each with CHARON and a compressor, a post send to a bus with
+     * WAGNER, a limiter on the master. Its real-time factor says whether the A55 holds that, or how many inserts it does.
+     */
+    private fun mixerRouted(src: ArrayPcmSource, seconds: Double, cancelled: () -> Boolean): Long {
+        val ins = listOf(
+            com.kadrava.audio.session.InsertSlot(1, com.kadrava.audio.session.InsertKind.CHARON, listOf(com.kadrava.audio.session.PValue("charon.band3Gain", 3.0))),
+            com.kadrava.audio.session.InsertSlot(2, com.kadrava.audio.session.InsertKind.COMPRESSOR),
+        )
+        val tracks = (1..7).map { id -> MixTrack(id, src, gain = 0.3f, pan = (id - 4) / 4f, inserts = ins, sends = listOf(com.kadrava.audio.session.Send(1, -12.0))) }
+        val st = MixerState(tracks, buses = listOf(com.kadrava.audio.session.BusModel(1, inserts = listOf(com.kadrava.audio.session.InsertSlot(1, com.kadrava.audio.session.InsertKind.WAGNER, listOf(com.kadrava.audio.session.PValue("wagner.mix", 1.0)))))),
+            masterInserts = listOf(com.kadrava.audio.session.InsertSlot(1, com.kadrava.audio.session.InsertKind.LIMITER)))
+        val m = Mixer(RATE, st)
         return blocks(seconds, cancelled) { out, n -> m.render(out, n) }
     }
 

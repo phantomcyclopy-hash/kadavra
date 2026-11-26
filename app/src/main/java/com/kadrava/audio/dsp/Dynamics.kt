@@ -48,6 +48,20 @@ fun timeCoef(ms: Double, sampleRate: Int): Double = if (ms <= 0) 0.0 else exp(-1
 enum class Detector { PEAK, RMS }
 
 /** Shared base: linked level of a stereo frame (peak, or RMS over ~10 ms). */
+/**
+ * A processor whose detector can listen to another signal (sidechain, F4.4): [key] (interleaved stereo, [frames] frames)
+ * drives the gain applied to [buf]. [process] is the same with the processor's own signal as key.
+ */
+interface KeyedProcessor : Processor {
+    fun processKeyed(buf: FloatArray, key: FloatArray, frames: Int)
+}
+
+/** A processor some of whose parameters can change while it runs, without allocating (automation, F4.1). */
+interface LiveParams {
+    /** Sets parameter [id] to [v]; false when this processor has no such live parameter. */
+    fun setLive(id: String, v: Double): Boolean
+}
+
 abstract class DynamicsBase(protected val sampleRate: Int, protected val detector: Detector) : Processor {
     private val rmsCoef = timeCoef(10.0, sampleRate)
     private var ms = 0.0
@@ -72,19 +86,32 @@ abstract class DynamicsBase(protected val sampleRate: Int, protected val detecto
  */
 class Compressor(
     sampleRate: Int,
-    val thresholdDb: Double = -20.0, val ratio: Double = 4.0, val kneeDb: Double = 6.0,
-    val attackMs: Double = 10.0, val releaseMs: Double = 120.0, val makeupDb: Double = 0.0,
+    thresholdDb: Double = -20.0, ratio: Double = 4.0, val kneeDb: Double = 6.0,
+    val attackMs: Double = 10.0, val releaseMs: Double = 120.0, makeupDb: Double = 0.0,
     detector: Detector = Detector.PEAK,
-) : DynamicsBase(sampleRate, detector) {
+) : DynamicsBase(sampleRate, detector), KeyedProcessor, LiveParams {
+    var thresholdDb: Double = thresholdDb; private set
+    var ratio: Double = ratio; private set
+    var makeupDb: Double = makeupDb; private set
+
+    override fun setLive(id: String, v: Double): Boolean = when (id) {
+        "twilight.compressor.threshold" -> { thresholdDb = v; true }
+        "twilight.compressor.ratio" -> { ratio = v.coerceAtLeast(1.0); true }
+        "twilight.compressor.makeup" -> { makeupDb = v; true }
+        else -> false
+    }
+
     private val a = timeCoef(attackMs, sampleRate)
     private val r = timeCoef(releaseMs, sampleRate)
     private var gr = 0.0
     var gainReductionDb = 0.0
         private set
 
-    override fun process(buf: FloatArray, frames: Int) {
+    override fun process(buf: FloatArray, frames: Int) = processKeyed(buf, buf, frames)
+
+    override fun processKeyed(buf: FloatArray, key: FloatArray, frames: Int) {
         for (f in 0 until frames) {
-            val x = levelDb(buf[2 * f], buf[2 * f + 1])
+            val x = levelDb(key[2 * f], key[2 * f + 1])
             val target = GainComputer.compressor(x, thresholdDb, ratio, kneeDb) - x      // ≤ 0
             gr = if (target < gr) a * gr + (1 - a) * target else r * gr + (1 - r) * target
             val g = GainComputer.fromDb(gr + makeupDb).toFloat()
@@ -104,9 +131,18 @@ class Compressor(
  */
 class Expander(
     sampleRate: Int,
-    val thresholdDb: Double = -50.0, val ratio: Double = 2.0, val rangeDb: Double = 40.0, val kneeDb: Double = 0.0,
+    thresholdDb: Double = -50.0, val ratio: Double = 2.0, rangeDb: Double = 40.0, val kneeDb: Double = 0.0,
     val attackMs: Double = 1.0, val holdMs: Double = 20.0, val releaseMs: Double = 100.0,
-) : DynamicsBase(sampleRate, Detector.PEAK) {
+) : DynamicsBase(sampleRate, Detector.PEAK), KeyedProcessor, LiveParams {
+    var thresholdDb: Double = thresholdDb; private set
+    var rangeDb: Double = rangeDb; private set
+
+    override fun setLive(id: String, v: Double): Boolean = when (id) {
+        "twilight.gate.threshold", "twilight.expander.threshold" -> { thresholdDb = v; true }
+        "twilight.gate.range", "twilight.expander.range" -> { rangeDb = v.coerceAtLeast(0.0); true }
+        else -> false
+    }
+
     private val a = timeCoef(attackMs, sampleRate)
     private val r = timeCoef(releaseMs, sampleRate)
     private val holdFrames = (holdMs * 0.001 * sampleRate).toInt()
@@ -116,10 +152,12 @@ class Expander(
     private val peakRel = timeCoef(5.0, sampleRate)
     private var env = 0.0
 
-    override fun process(buf: FloatArray, frames: Int) {
+    override fun process(buf: FloatArray, frames: Int) = processKeyed(buf, buf, frames)
+
+    override fun processKeyed(buf: FloatArray, key: FloatArray, frames: Int) {
         for (f in 0 until frames) {
             val l = buf[2 * f]; val rr = buf[2 * f + 1]
-            val p = max(abs(l), abs(rr)).toDouble()
+            val p = max(abs(key[2 * f]), abs(key[2 * f + 1])).toDouble()
             env = if (p > env) p else peakRel * env + (1 - peakRel) * p
             val x = GainComputer.toDb(env)
             var target = max(-rangeDb, GainComputer.expander(x, thresholdDb, ratio, kneeDb) - x)

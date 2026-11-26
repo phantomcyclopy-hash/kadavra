@@ -142,6 +142,8 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
     lateinit var library: LibraryController
     lateinit var queue: JobQueueController
     lateinit var twilight: TwilightController
+    lateinit var routing: RoutingController
+    lateinit var flows: FlowController
 
     internal val _ui = MutableStateFlow(UiState())
     val ui: StateFlow<UiState> = _ui.asStateFlow()
@@ -324,7 +326,7 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
         val tracks: List<MixTrack> = if (previewOn) {
             listOf(MixTrack(s.selectedTrack ?: 1, previewSource!!))
         } else {
-            s.tracks.filter { it.hasAudio }.mapNotNull { t -> sourceFor(t)?.let { MixTrack(t.id, it, t.gain, t.pan, t.mute, t.solo, t.offsetFrames) } }
+            s.tracks.filter { it.hasAudio }.mapNotNull { t -> sourceFor(t)?.let { MixTrack(t.id, it, t.gain, t.pan, t.mute, t.solo, t.offsetFrames, t.inserts, t.sends, t.output) } }
                 .also { releaseUnusedSources(s) }
         }
         // without looping, playback ends at the end marker when the markers are set and the transport is before it
@@ -334,7 +336,10 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
             if (mixer.currentPosition() < m.end) m.end else -1L
         } else -1L
         val click = if (s.metronome && !previewOn) try { com.kadrava.audio.session.Metronome(s.tempo) } catch (_: Exception) { null } else null
-        mixer.state = MixerState(tracks, s.masterGain, s.loop && !previewOn, s.loopStart, s.loopEnd, stopAt, click)
+        mixer.state = if (previewOn) MixerState(tracks, s.masterGain, false, s.loopStart, s.loopEnd, stopAt, click)
+            else MixerState(tracks, s.masterGain, s.loop, s.loopStart, s.loopEnd, stopAt, click, s.buses, s.masterInserts,
+                // a lane whose control is being moved (a recording pass) lets the control be heard instead of the old curve
+                if (this::routing.isInitialized) s.automation.filter { !routing.holds(it.target) } else s.automation)
     }
 
 

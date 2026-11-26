@@ -1,0 +1,202 @@
+package com.kadrava.audio.session
+
+import com.kadrava.audio.dsp.CharonProcessor
+import com.kadrava.audio.dsp.Compressor
+import com.kadrava.audio.dsp.Detector
+import com.kadrava.audio.dsp.EqParams
+import com.kadrava.audio.dsp.Expander
+import com.kadrava.audio.dsp.HeisenbergParams
+import com.kadrava.audio.dsp.HeisenbergProcessor
+import com.kadrava.audio.dsp.InvalidParamException
+import com.kadrava.audio.dsp.Limiter
+import com.kadrava.audio.dsp.Processor
+import com.kadrava.audio.dsp.WagnerParams
+import com.kadrava.audio.dsp.WagnerProcessor
+import com.kadrava.audio.param.CharonParamSpecs
+import com.kadrava.audio.param.HeisenbergParamSpecs
+import com.kadrava.audio.param.ParamSpec
+import com.kadrava.audio.param.WagnerParamSpecs
+import com.kadrava.audio.twilight.TwilightOps
+
+/*
+ * Routing of the mixer (F4.2–F4.5): inserts on tracks, buses and the master, sends, bus outputs, sidechain keys, automation
+ * lanes. Plain data in the session (saved with it); the mixer turns it into processors when the state is set.
+ */
+
+/** The processors that run live as inserts. */
+enum class InsertKind(val label: String) {
+    CHARON("Charon EQ"), HEISENBERG("Heisenberg"), WAGNER("Wagner"), COMPRESSOR("Compressor"), GATE("Gate"), LIMITER("Limiter");
+
+    /** Dynamics listen to a key (sidechain) when one is set. */
+    val keyed: Boolean get() = this == COMPRESSOR || this == GATE
+}
+
+/** One parameter value of an insert (by parameter id). */
+data class PValue(val id: String = "", val value: Double = 0.0)
+
+/**
+ * An insert: a live processor on a track, a bus or the master. [mix] blends the processed signal with the dry one (1 = only
+ * processed; automatable). [key] is the sidechain of a dynamics insert: 0 = its own signal, a track id = that track's signal
+ * before its inserts.
+ */
+data class InsertSlot(
+    val id: Int = 1,
+    val kind: InsertKind = InsertKind.COMPRESSOR,
+    val params: List<PValue> = emptyList(),
+    val bypass: Boolean = false,
+    val mix: Double = 1.0,
+    val key: Int = 0,
+) {
+    fun value(id: String): Double = params.firstOrNull { it.id == id }?.value ?: InsertSpecs.spec(kind, id)?.default ?: 0.0
+    fun with(id: String, v: Double): InsertSlot = copy(params = params.filter { it.id != id } + PValue(id, v))
+}
+
+/** A send from a track to bus [bus]: [levelDb], taken before the track's fader ([pre]) or after it. */
+data class Send(val bus: Int = 1, val levelDb: Double = -6.0, val pre: Boolean = false)
+
+/** A bus: summed sends and track outputs, its own inserts, gain and pan, out to the master or to another bus ([output]). */
+data class BusModel(
+    val id: Int = 1,
+    val name: String = "Bus 1",
+    val gain: Float = 1f,
+    val pan: Float = 0f,
+    val mute: Boolean = false,
+    val inserts: List<InsertSlot> = emptyList(),
+    val output: Int = 0,
+)
+
+enum class AutoMode { OFF, READ, WRITE, LATCH, TOUCH }
+
+/** A point of an automation lane: [value] at session frame [frame]. */
+data class AutoPoint(val frame: Long = 0L, val value: Double = 0.0)
+
+/**
+ * An automation lane: the curve of one parameter over the timeline ([target], see [AutoTarget]) and how the transport uses
+ * it ([mode]): OFF ignores it, READ plays it, WRITE replaces it while playing, LATCH from the first touch to the stop, TOUCH
+ * only while touched.
+ */
+data class AutomationLane(val target: String = "", val points: List<AutoPoint> = emptyList(), val mode: AutoMode = AutoMode.READ)
+
+/** Names of automatable parameters. */
+object AutoTarget {
+    fun trackGain(id: Int) = "track:$id:gain"
+    fun trackPan(id: Int) = "track:$id:pan"
+    fun busGain(id: Int) = "bus:$id:gain"
+    const val MASTER_GAIN = "master:gain"
+    /** An insert parameter ("mix" or a parameter id) of a track (owner "t3"), a bus ("b1") or the master ("m"). */
+    fun insert(owner: String, slot: Int, param: String) = "insert:$owner:$slot:$param"
+
+    /** Range of a target's values. */
+    fun range(target: String): ClosedFloatingPointRange<Double> = when {
+        target.endsWith(":pan") -> -1.0..1.0
+        target.endsWith(":gain") -> 0.0..4.0
+        target.endsWith(":mix") -> 0.0..1.0
+        else -> {
+            val param = target.substringAfterLast(':')
+            InsertKind.values().firstNotNullOfOrNull { k -> InsertSpecs.spec(k, param) }?.let { it.min..it.max } ?: 0.0..1.0
+        }
+    }
+}
+
+/** Parameters of each insert kind (the module's own specs) and how to build its processor. */
+object InsertSpecs {
+    const val MAX_TRACK_INSERTS = 4
+    const val MAX_BUS_INSERTS = 4
+    const val MAX_MASTER_INSERTS = 4
+    const val MAX_BUSES = 4
+
+    private fun ops(id: String) = TwilightOps.find(id)!!.specs
+
+    fun specs(kind: InsertKind): List<ParamSpec> = when (kind) {
+        InsertKind.CHARON -> CharonParamSpecs.module.specs
+        InsertKind.HEISENBERG -> HeisenbergParamSpecs.module.specs
+        InsertKind.WAGNER -> WagnerParamSpecs.module.specs.filter { it.id != "wagner.tailSeconds" }
+        InsertKind.COMPRESSOR -> ops("compressor")
+        InsertKind.GATE -> ops("gate")
+        InsertKind.LIMITER -> ops("limiter")
+    }
+
+    fun spec(kind: InsertKind, id: String): ParamSpec? = specs(kind).firstOrNull { it.id == id }
+
+    private fun v(s: InsertSlot, f: String) = s.value(f)
+
+    /** A processor for [s] at [rate] (off the audio thread: it allocates). */
+    fun create(s: InsertSlot, rate: Int): Processor = when (s.kind) {
+        InsertKind.CHARON -> CharonProcessor(rate, eq(s))
+        InsertKind.HEISENBERG -> HeisenbergProcessor(rate, heis(s))
+        InsertKind.WAGNER -> WagnerProcessor(rate, wag(s))
+        InsertKind.COMPRESSOR -> Compressor(rate, v(s, "twilight.compressor.threshold"), v(s, "twilight.compressor.ratio"), v(s, "twilight.compressor.knee"),
+            v(s, "twilight.compressor.attack"), v(s, "twilight.compressor.release"), v(s, "twilight.compressor.makeup"),
+            if (v(s, "twilight.compressor.detector") >= 0.5) Detector.RMS else Detector.PEAK)
+        InsertKind.GATE -> Expander(rate, v(s, "twilight.gate.threshold"), 30.0, v(s, "twilight.gate.range"), 0.0,
+            v(s, "twilight.gate.attack"), v(s, "twilight.gate.hold"), v(s, "twilight.gate.release"))
+        InsertKind.LIMITER -> Limiter(rate, v(s, "twilight.limiter.ceiling"), v(s, "twilight.limiter.lookahead"), v(s, "twilight.limiter.release"), v(s, "twilight.limiter.input"))
+    }
+
+    /** Updates a running processor to [s]'s parameters when it can do that without losing its state; false = rebuild it. */
+    fun update(p: Processor, s: InsertSlot): Boolean = when {
+        s.kind == InsertKind.CHARON && p is CharonProcessor -> { p.setParams(eq(s)); true }
+        s.kind == InsertKind.HEISENBERG && p is HeisenbergProcessor -> { p.setParams(heis(s)); true }
+        s.kind == InsertKind.WAGNER && p is WagnerProcessor -> { p.setParams(wag(s)); true }
+        else -> false
+    }
+
+    private fun values(s: InsertSlot): Map<String, Double> = s.params.associate { it.id to it.value }
+    private fun eq(s: InsertSlot): EqParams = EqParams.default.withGains(CharonParamSpecs.module.apply(List(CharonParamSpecs.BANDS) { 0.0 }, values(s)))
+    private fun heis(s: InsertSlot): HeisenbergParams = HeisenbergParamSpecs.module.apply(HeisenbergParams(), values(s))
+    private fun wag(s: InsertSlot): WagnerParams = WagnerParamSpecs.module.apply(WagnerParams(), values(s))
+}
+
+/** Checks and orders the routing of a session. */
+object Routing {
+    /** Throws when a bus id repeats, an output, send or key points nowhere, or buses feed each other in a loop. */
+    fun validate(s: SessionModel) {
+        val ids = s.buses.map { it.id }
+        if (ids.size > InsertSpecs.MAX_BUSES) throw InvalidParamException("at most ${InsertSpecs.MAX_BUSES} buses.")
+        if (ids.toSet().size != ids.size || ids.any { it <= 0 }) throw InvalidParamException("bus ids must be unique and positive.")
+        fun busOk(id: Int) = id == 0 || id in ids
+        for (b in s.buses) {
+            if (!busOk(b.output) || b.output == b.id) throw InvalidParamException("bus ${b.id}: its output must be the master or another bus.")
+            checkInserts(b.inserts, InsertSpecs.MAX_BUS_INSERTS, "bus ${b.id}", s)
+        }
+        for (t in s.tracks) {
+            if (!busOk(t.output)) throw InvalidParamException("track ${t.id}: output to a bus that does not exist.")
+            for (send in t.sends) if (send.bus !in ids) throw InvalidParamException("track ${t.id}: send to a bus that does not exist.")
+            checkInserts(t.inserts, InsertSpecs.MAX_TRACK_INSERTS, "track ${t.id}", s)
+        }
+        checkInserts(s.masterInserts, InsertSpecs.MAX_MASTER_INSERTS, "master", s)
+        busOrder(s.buses)   // throws on a cycle
+    }
+
+    private fun checkInserts(list: List<InsertSlot>, max: Int, owner: String, s: SessionModel) {
+        if (list.size > max) throw InvalidParamException("$owner: at most $max inserts.")
+        if (list.map { it.id }.toSet().size != list.size) throw InvalidParamException("$owner: two inserts share an id.")
+        for (i in list) {
+            if (!i.mix.isFinite() || i.mix !in 0.0..1.0) throw InvalidParamException("$owner: insert mix must be 0..1.")
+            if (i.key != 0 && (!i.kind.keyed || s.tracks.none { it.id == i.key })) throw InvalidParamException("$owner: sidechain key must be a track, on a compressor or gate.")
+        }
+    }
+
+    /**
+     * Buses in processing order: every bus after all the buses that feed it (Kahn's algorithm on bus → output edges).
+     * Throws [InvalidParamException] when the outputs form a cycle.
+     */
+    fun busOrder(buses: List<BusModel>): List<BusModel> {
+        val indeg = HashMap<Int, Int>()
+        for (b in buses) indeg[b.id] = 0
+        for (b in buses) if (b.output != 0) indeg[b.output] = (indeg[b.output] ?: 0) + 1
+        val ready = ArrayDeque(buses.filter { indeg[it.id] == 0 })
+        val out = ArrayList<BusModel>()
+        while (ready.isNotEmpty()) {
+            val b = ready.removeFirst()
+            out.add(b)
+            if (b.output != 0) {
+                val n = indeg.getValue(b.output) - 1
+                indeg[b.output] = n
+                if (n == 0) ready.add(buses.first { it.id == b.output })
+            }
+        }
+        if (out.size != buses.size) throw InvalidParamException("buses feed each other in a loop.")
+        return out
+    }
+}

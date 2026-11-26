@@ -164,7 +164,7 @@ class ExportController(internal val h: SessionHost) {
 
     internal fun mixTrackOf(t: TrackModel, opened: MutableList<java.io.Closeable>): MixTrack {
         val src = h.openTrackAudio(t).also { opened.add(it) }
-        return MixTrack(t.id, src, t.gain, t.pan, t.mute, t.solo, t.offsetFrames)
+        return MixTrack(t.id, src, t.gain, t.pan, t.mute, t.solo, t.offsetFrames, t.inserts, t.sends, t.output)
     }
 
     /** Bounces [range] of the timeline through the mixer into a temporary WAV, then copies it to [dst]. */
@@ -213,7 +213,8 @@ class ExportController(internal val h: SessionHost) {
             val opened = ArrayList<java.io.Closeable>()
             try {
                 val tracks = s.session.tracks.filter { it.hasAudio }.map { mixTrackOf(it, opened) }
-                bounceTo(dst, MixerState(tracks, s.session.masterGain, false, 0, 0), range, progress, 0f, 1f)
+                val ss = s.session
+                bounceTo(dst, MixerState(tracks, ss.masterGain, false, 0, 0, -1L, null, ss.buses, ss.masterInserts, ss.automation), range, progress, 0f, 1f)
             } finally {
                 opened.forEach { try { it.close() } catch (_: Exception) {} }
             }

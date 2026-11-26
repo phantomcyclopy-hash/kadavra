@@ -53,7 +53,8 @@ object ExportPlan {
 
     /** The mixer state that plays one track alone as it sounds in the mix (gain and pan kept, mute/solo and master ignored). */
     fun soloState(track: MixTrack): MixerState =
-        MixerState(listOf(MixTrack(track.id, track.source, track.gain, track.pan, mute = false, solo = false, offsetFrames = track.offsetFrames)), masterGain = 1f)
+        // a stem: the track through its own inserts and fader, straight to the output (no sends, no buses)
+        MixerState(listOf(MixTrack(track.id, track.source, track.gain, track.pan, mute = false, solo = false, offsetFrames = track.offsetFrames, inserts = track.inserts)), masterGain = 1f)
 }
 
 /** Safe, distinct file names for exports. */

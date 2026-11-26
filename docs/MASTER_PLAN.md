@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.25.2
+## 2. Real state of 0.26.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 513 of the 517 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 527 of the 531 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -111,7 +111,14 @@ a device.
 | F3.4 noise reduction, de-hum, de-click, de-pop/impulsive, de-clip, rumble, voice clean-up, silences (0.25.0) | yes | **yes** | **yes** ("o Twilight está perfeito") |
 | F3.5 spectrogram of the view (progressive), spectrum of the selection (0.25.0) | yes | **yes** | **yes** ("o Twilight está perfeito") |
 | F3.6 channel map, balance, polarity per side, split to tracks, mono/stereo files, crossfades, start/end editing, attacks and beats to markers (0.25.0) | yes | **yes** | **yes** ("o Twilight está perfeito") |
-| TWILIGHT as the 10th module: panel pages by class, selection and views on the studio timeline (sample zoom, spectrogram, spectrum, before/after map), fades with lengths and curves (0.25.1, your request) | yes | not yet | no |
+| TWILIGHT as the 10th module: panel pages by class, selection and views on the studio timeline (sample zoom, spectrogram, spectrum, before/after map), fades with lengths and curves (0.25.1, your request) | yes | **yes** (0.25.2) | **yes** ("lindo… tudo está bem") |
+| Edit bar: Undo/Redo fixed, the other keys slide (0.26.0, your request) | yes | not yet | no |
+| F4.1 automation: lanes per target (track gain/pan, bus gain, master gain, insert mix, compressor and gate live parameters), modes OFF/READ/WRITE/LATCH/TOUCH, points at the playhead, recording while playing with thinning, sample-accurate and block-size independent; lanes drawn on the timeline (0.26.0) | yes | not yet | no |
+| F4.2 inserts: CHARON, HEISENBERG, WAGNER, Compressor, Gate, Limiter, up to 4 per track/bus/master, bypass, order, mix; live == offline; no allocation on the audio thread (0.26.0) | yes | not yet | no |
+| F4.3 buses (up to 4, to master or another bus, loops refused) and sends pre/post (0.26.0) | yes | not yet | no |
+| F4.4 sidechain key for Compressor and Gate (another track, before its inserts) (0.26.0) | yes | not yet | no |
+| F4.5 latency compensation on every path (live and export), load per chain and latency shown, routed-mixer benchmark line (0.26.0) | yes | not yet | no |
+| F4.6 To module / Put back, `docs/FLOWS.md` with five flows, each run offline by a test (0.26.0) | yes | not yet | no |
 
 "Actions yes" for 0.17–0.18 = you reported the 0.18.2 run green (`testDebugUnitTest assembleDebug`); for 0.19.1 you reported it
 built and running on the A55 without bugs (25 Nov 2026), which closes F0 except the benchmark report (F0.3), still to come. 0.20.0 reported "tudo perfeito", 0.21.0 "tudo ótimo" and 0.22.0 (built and running, no bug seen). 0.23.0 adds the Slicer options you asked for before F2.1. 0.24.0 delivered the rest of F2 in one piece: you reported the build green and "o app está perfeito" (25 Nov 2026). 0.25.0
@@ -159,7 +166,35 @@ chosen per page with an OPERATION key so Process and Preview keep their places; 
 0.25.1 failed on Actions because extracting the ZIP keeps files a delivery removed (the old `TwilightScreen.kt`);
 0.25.2 ships that file empty. Rule from now on: removed files are delivered empty, never just left out.
 
-**A55 checklist for 0.25.1 (valid for 0.25.2)** (each line: do it, and tell me only what fails):
+In 0.26.0 (F4 complete, after you confirmed 0.25.2): the mixer became a graph built off the audio thread whenever the session
+changes (tracks → inserts → pre sends → fader → post sends → output; buses in topological order; master inserts; master
+gain), with fixed 512-frame buffers and no allocation while it runs (measured by a test). Running processors are kept in a
+pool keyed by owner and slot ("t3:1", "b1:2", "m:1"), so a change elsewhere does not cut a reverb tail. Each path is
+delayed to the longest latency of the graph, so look-ahead inserts never shift anything; the bounce pre-rolls by that latency
+so an export lines up with the timeline. A sidechain hears the key track before that track's inserts and regardless of its
+mute (a muted voice can still duck). Automation is a list of lanes keyed by a target string, stored in the session
+(session format unchanged: new fields have defaults); the mixer plays every lane that is not OFF, except a lane whose
+control is held during a recording pass (then the control is heard). TOUCH lets go 300 ms after the last move. WRITE
+records from the first move to Stop. Recorded curves are thinned (RDP) and the old curve is kept just outside the
+recorded span. Inserts take the modules' own parameters (WAGNER without its offline tail); CHARON, HEISENBERG and WAGNER
+change values while running, the dynamics restart. Limits: 4 inserts per chain, 4 buses. "To module" renders the selection
+into its own file on a new track (so every module reads it like any track) and opens the last module used; "Put back"
+replaces the original selection with the result (ripple) as one undo step, refusing a result at another sample rate.
+Not in 0.26.0: dragging points on the timeline, automation of the other insert parameters, an underrun counter.
+
+**A55 checklist for 0.26.0** (each line: do it, and tell me only what fails):
+1. Edit bar: slide it sideways; Undo and Redo stay in place.
+2. MIXER → **Routing**: T1 → add **Charon**, tap it, move a band; **Byp**; ▲▼ with a second insert; ✕.
+3. **+ Bus** → add **Wagner** (MIX 100 %); T1 → **+ Send** → hear the reverb; **Pre/Post**; **Output: B1**.
+4. Two tracks (music and voice): on the music, **Compressor**, **Key: T2**, THRESHOLD −40, RATIO 10: the music dips
+   under the voice, live and in the export.
+5. AUTOMATION on T1 **Gain**: **+ Point** at the start, move the playhead, lower the gain, **+ Point**: the green line in the
+   track's row, and the level follows it. Mode **TOUCH**, play, move GAIN in the mixer, stop: the new curve appears.
+6. MST → **Limiter**: the latency line shows a few ms; export; nothing is shifted.
+7. TWILIGHT: select a part, **To module**, process it in a module, **Put back**; Undo.
+8. **Bench**: send me the line "Mixer 7x2 inserts+bus (live)".
+
+**A55 checklist for 0.25.1 (valid for 0.25.2)** (done: "lindo… tudo está bem"):
 1. Arrows ‹ › to TWILIGHT (10/10). Long press and drag on a track to select; EDIT shows START/END/LENGTH.
 2. Zoom in (+ or two fingers) until single samples show as a line with dots.
 3. **Spec**: the row of the selected track turns into a spectrogram, filling from left to right; **Freq** after ANALYSE

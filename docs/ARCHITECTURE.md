@@ -182,3 +182,26 @@ classes that can later run inside the mixer.
   `ui/TwilightPanel.kt`); the full-screen `TwilightScreen` is gone. `TimelinePanel` gained optional TWILIGHT hooks: `minSpan`,
   `namedMarkers`, `spectrogram` (`TimelineImage`), `samples` (`TimelineSamples`, sample zoom), `onVisible`, `headerExtra`,
   `overlay`. The controller reads the selection from the selected track (`selStart`/`selEnd`).
+
+## Routing and automation (0.26.0, F4)
+- `session/Routing.kt`: `InsertKind`, `InsertSlot` (kind, parameter values by spec id, bypass, mix, sidechain `key`),
+  `Send`, `BusModel`, `AutoMode`, `AutoPoint`, `AutomationLane`, `AutoTarget` (target strings: `track:3:gain`,
+  `track:3:pan`, `bus:1:gain`, `master:gain`, `insert:<owner>:<slot>:<param>` with owner `t3`/`b1`/`m`), `InsertSpecs`
+  (the modules' own `ParamSpec`s; `create`/`update` of processors), `Routing.validate` and `busOrder` (Kahn, refuses loops).
+- `session/Automation.kt`: evaluation (`valueAt`, `Compiled.fill` per block, independent of block size), `thin` (RDP),
+  `Recorder` (WRITE/LATCH/TOUCH passes; keeps the old curve just outside the recorded span).
+- `session/MixGraph.kt`: built off the audio thread from `MixerState` (`Mixer.prepare`), with a processor pool keyed by
+  owner and slot so running state survives rebuilds; per 512-frame chunk: track read → inserts (key = the key track before
+  its inserts; mix; live parameters from lanes) → pre sends → fader with per-sample gain/pan lanes → post sends → output
+  delay → bus or master; buses in topological order; master inserts and gain lane. Latency: every edge is delayed to the
+  longest path (`DelayLine`), `MixBounce` pre-rolls by `Mixer.latencyFrames`. Load per chain: an EMA of the share of the real-time budget each
+  chunk uses. No allocation while rendering (checked by `RoutingAndAutomationTest` with ThreadMXBean).
+- `dsp/Dynamics.kt`: `KeyedProcessor` (detector fed by a key buffer) and `LiveParams` (parameters set per block without
+  allocating) on Compressor and Expander.
+- `app/RoutingController.kt`: every routing change validated and named in the history; automation points, modes, recording
+  hooked into `TrackController.setGain/setPan/setMasterGain` and bus gain, finished by `TransportController.pause/stop`;
+  a lane whose control is held is left out of the mixer state (`holds`), so the control is heard while recording.
+  `ui/RoutingSheet.kt` is the sheet; `TimelinePanel(automation = …)` draws each track's gain and pan lanes.
+- `app/FlowController.kt` (F4.6): `sendToModule` (selection → own float file on a new track → `ModuleController.selectEngine`
+  of the last module) and `putBack` (module result → float file → `TwilightRender.apply` on the original range, ripple,
+  one history step), with `UiState.flow` (`FlowOrigin`). Flows documented in `docs/FLOWS.md`, run by `ModuleFlowsTest`.

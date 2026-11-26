@@ -7,6 +7,8 @@ import com.kadrava.audio.app.ExportController
 import com.kadrava.audio.app.HistoryController
 import com.kadrava.audio.app.JobQueueController
 import com.kadrava.audio.app.TwilightController
+import com.kadrava.audio.app.RoutingController
+import com.kadrava.audio.app.FlowController
 import com.kadrava.audio.app.LibraryController
 import com.kadrava.audio.app.RegionController
 import com.kadrava.audio.app.TempoController
@@ -40,6 +42,8 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     val library = LibraryController(host)
     val queue = JobQueueController(host)
     val twilight = TwilightController(host)
+    val routing = RoutingController(host)
+    val flows = FlowController(host)
 
     // what the screen observes
     val ui get() = host.ui
@@ -55,7 +59,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     init {
         host.transport = transport; host.tracks = tracks; host.modules = modules; host.jobs = jobs
         host.live = live; host.recording = recording; host.export = export; host.projects = projects
-        host.history = history; host.regions = regions; host.tempo = tempo; host.library = library; host.queue = queue; host.twilight = twilight
+        host.history = history; host.regions = regions; host.tempo = tempo; host.library = library; host.queue = queue; host.twilight = twilight; host.routing = routing; host.flows = flows
         host.start()
     }
 

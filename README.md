@@ -1,9 +1,15 @@
-# Kadavra (v0.25.2)
+# Kadavra (v0.26.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.26.0** (phase F4 complete): **routing and automation** (MIXER → **Routing**): up to 4 inserts per track, bus and
+  master (CHARON, HEISENBERG, WAGNER, Compressor, Gate, Limiter) with bypass, order and mix; up to 4 buses; sends pre/post;
+  sidechain key for Compressor and Gate; automation lanes (gain, pan, bus and master gain, insert mix, dynamics thresholds)
+  with OFF/READ/WRITE/LATCH/TOUCH and recording while playing, drawn on the timeline; latency compensated on every path,
+  live and in exports; load per chain. **To module / Put back** between TWILIGHT and any module; five flows in
+  `docs/FLOWS.md`. Edit bar: Undo/Redo fixed, the other keys slide. Not on the phone yet.
 - **v0.25.1**: TWILIGHT is the 10th module of the carousel: its tools in the module panel by class, the selection and the
   audio on the studio's timeline (zoom to the sample, spectrogram and spectrum views, before/after map in the corner),
   fade-in and fade-out with their own lengths and curves. Here: whole app type-checked, 513 of 517 tests ran and passed.
@@ -324,7 +330,7 @@ Aim: work with several audios at once, up to 7 tracks, and treat the whole as on
 ## Roadmap
 The single plan is `docs/MASTER_PLAN.md` (it merges the eight-phase roadmap of 0.17, kept in `docs/archive/`, with the expansion
 to eleven modules: MOUTON, SAFO, CHARON — the new name of Mose —, WAGNER, HEISENBERG, GUGLIELMO, VELAZQUEZ, SLICER, MERGE, and the
-new CINDY, modular synthesis, and TWILIGHT, editing and restoration). None of the new modules exists yet. In short:
+new CINDY, modular synthesis, and TWILIGHT, editing and restoration). TWILIGHT exists since 0.25 and F4 since 0.26; CINDY does not exist yet. In short:
 - **F0** validate 0.18.x on Actions and the A55, benchmark, waveform cache, Safo on long recordings.
 - **F1** interface: device fixes, rename Mose → CHARON with session migration, workspaces, shared curve/spectrum views.
 - **F2** infrastructure: ViewModel split and module registry, parameter model, processor contract and shared DSP core, regions

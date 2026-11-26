@@ -1,6 +1,7 @@
 package com.kadrava.audio.session
 
 import com.kadrava.audio.dsp.PcmSource
+import com.kadrava.audio.dsp.Processor
 import com.kadrava.audio.dsp.SincKernel
 import kotlin.math.PI
 import kotlin.math.abs
@@ -20,6 +21,10 @@ class MixTrack(
     val solo: Boolean = false,
     /** Where the track starts on the timeline, in session frames. */
     val offsetFrames: Long = 0L,
+    /** Live processors after the audio (F4.2), sends (F4.3) and the output: 0 = master, else a bus id. */
+    val inserts: List<InsertSlot> = emptyList(),
+    val sends: List<Send> = emptyList(),
+    val output: Int = 0,
 ) {
     // Resampling kernel for the mixer's session rate, set by [Mixer.prepare] before the state is published (never built on the
     // audio thread). Null when the source already runs at the session rate.
@@ -38,7 +43,17 @@ class MixerState(
     val stopAt: Long = -1L,
     /** The click (F2.6): heard while the transport plays, never recorded by the master tap nor bounced. Null = off. */
     val metronome: com.kadrava.audio.session.Metronome? = null,
+    /** Buses, master inserts and automation (F4). */
+    val buses: List<BusModel> = emptyList(),
+    val masterInserts: List<InsertSlot> = emptyList(),
+    val automation: List<AutomationLane> = emptyList(),
 ) {
+    /** The same state without the transport settings (loop, stop, click): for offline renders. */
+    fun forBounce(): MixerState = MixerState(tracks, masterGain, false, 0L, 0L, -1L, null, buses, masterInserts, automation)
+
+    /** The processing graph built by [Mixer.prepare] (caller's thread); the audio thread only reads it. */
+    @Volatile internal var graph: MixGraph? = null
+
     private val anySolo: Boolean = tracks.any { it.solo }
 
     /** Same rule as [SessionModel.audibleIds]. */
@@ -57,18 +72,34 @@ class MixerState(
  * The output does not depend on how the caller chops time into blocks.
  */
 class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
+    // live processors by owner and slot ("t3:1"), kept across states so effects keep their tails (caller's thread only);
+    // declared first: the initial state below is prepared with it
+    private val pool = HashMap<String, Pair<InsertSlot, Processor>>()
+
     @Volatile var state: MixerState = prepare(initial)
         set(value) { field = prepare(value) }
 
-    /** Attaches the resampling kernel each track needs at [sessionRate] (caller's thread; cached per ratio). */
-    private fun prepare(st: MixerState): MixerState {
+    /**
+     * Attaches the resampling kernel each track needs at [sessionRate] and builds the processing graph (caller's thread; it
+     * allocates, the audio thread never does).
+     */
+    @Synchronized private fun prepare(st: MixerState): MixerState {
         for (t in st.tracks) {
             if (t.kernelRate == sessionRate) continue
             t.kernel = if (t.source.sampleRate == sessionRate) null else SincKernel.forRates(t.source.sampleRate, sessionRate)
             t.kernelRate = sessionRate
         }
+        st.graph = MixGraph.build(st, sessionRate, pool)
         return st
     }
+
+    /** Frames by which the output lags the timeline because of inserts with look-ahead (after compensation). */
+    val latencyFrames: Int get() = state.graph?.latency ?: 0
+
+    /** Fraction of real time track [id]'s chain used in the last blocks (smoothed); buses and master likewise. */
+    fun trackLoad(id: Int): Float = state.graph?.trackCpu(id) ?: 0f
+    fun busLoad(id: Int): Float = state.graph?.busCpu(id) ?: 0f
+    val masterLoad: Float get() = state.graph?.masterCpu ?: 0f
 
     /** When false the tracks are not mixed and the transport does not advance; live voices still sound. */
     @Volatile var transportOn: Boolean = true
@@ -145,9 +176,6 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         return max(0L, p)
     }
 
-    private var tmp = FloatArray(0)
-    private var coef = FloatArray(0)
-    private var res = FloatArray(0)
     private var clickBuf = FloatArray(0)
 
     /** Fills [out] (interleaved stereo) with [frames] frames and advances the transport. */
@@ -188,7 +216,7 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
                     if (pos >= st.stopAt) { pastStop += frames - done; break }
                     seg = min(seg.toLong(), st.stopAt - pos).toInt()
                 }
-                for (t in st.tracks) if (st.isAudible(t)) mixSegment(t, pos, out, done, seg, tp)
+                if (seg > 0) st.graph?.mix(st, pos, out, done, seg, tp)
                 click?.addTo(clickBuf, done, pos, seg)
                 pos += seg
                 done += seg
@@ -198,7 +226,8 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
             wrapCount = wraps
         }
         val vs = voices
-        for (v in vs) {
+        for (i in vs.indices) {
+            val v = vs[i]
             try { v.render(out, frames) } catch (e: Exception) { voiceError = "${e.javaClass.simpleName}: ${e.message}"; voices = voices - v }
         }
         for (i in 0 until frames * 2) out[i] = softClip(out[i] * st.masterGain)
@@ -209,7 +238,8 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         if (click != null && play) for (i in 0 until frames * 2) out[i] = (out[i] + clickBuf[i]).coerceIn(-1f, 1f)
         val ms = monitors
         if (ms.isNotEmpty()) {
-            for (v in ms) {
+            for (i in ms.indices) {
+                val v = ms[i]
                 try { v.render(out, frames) } catch (e: Exception) { voiceError = "${e.javaClass.simpleName}: ${e.message}"; monitors = monitors - v }
             }
             for (i in 0 until frames * 2) out[i] = softClip(out[i])
@@ -252,7 +282,9 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
 
     /** Tells streamed tracks what comes next: [PREFETCH_FRAMES] ahead of [pos], and the loop start when looping. */
     private fun prefetch(st: MixerState, pos: Long) {
-        for (t in st.tracks) {
+        val ts = st.tracks
+        for (i in ts.indices) {
+            val t = ts[i]
             val p = t.source as? Prefetchable ?: continue
             span(t, pos, PREFETCH_FRAMES)
             p.want(0, spanFirst - 8, spanEnd)
@@ -264,65 +296,15 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
     }
 
     private fun allReady(st: MixerState, pos: Long, frames: Int): Boolean {
-        for (t in st.tracks) {
+        val ts = st.tracks
+        for (i in ts.indices) {
+            val t = ts[i]
             if (!st.isAudible(t)) continue
             val p = t.source as? Prefetchable ?: continue
             span(t, pos, frames.toLong())
             if (!p.isReady(spanFirst, spanEnd)) return false
         }
         return true
-    }
-
-    private fun mixSegment(t: MixTrack, pos: Long, out: FloatArray, outFrame: Int, seg: Int, tp: FloatArray) {
-        if (seg <= 0) return
-        val ch = t.source.channels
-        val k = kernelOf(t)
-        val local0 = pos - t.offsetFrames
-        var gl: Float
-        var gr: Float
-        if (ch == 1) {
-            val a = (t.pan + 1f) * (PI / 4).toFloat()
-            gl = cos(a)
-            gr = sin(a)
-        } else {
-            gl = min(1f, 1f - t.pan)
-            gr = min(1f, 1f + t.pan)
-        }
-        gl *= t.gain
-        gr *= t.gain
-        var pl = 0f
-        var pr = 0f
-
-        val src: FloatArray
-        if (k == null) {
-            if (tmp.size < seg * ch) tmp = FloatArray(seg * ch)
-            t.source.read(local0, seg, tmp)
-            src = tmp
-        } else {
-            val first = k.windowStart(local0)
-            val count = (k.windowEnd(local0, seg) - first).toInt()
-            if (tmp.size < count * ch) tmp = FloatArray(count * ch)
-            if (res.size < seg * ch) res = FloatArray(seg * ch)
-            if (coef.size < k.taps) coef = FloatArray(k.taps)
-            t.source.read(first, count, tmp)
-            k.render(tmp, first, ch, local0, seg, res, coef)
-            src = res
-        }
-        for (i in 0 until seg) {
-            val l0 = src[i * ch]
-            val r0 = if (ch == 2) src[i * 2 + 1] else l0
-            val l = l0 * gl
-            val r = r0 * gr
-            out[(outFrame + i) * 2] += l
-            out[(outFrame + i) * 2 + 1] += r
-            if (abs(l) > pl) pl = abs(l)
-            if (abs(r) > pr) pr = abs(r)
-        }
-        val s = t.id * 2
-        if (s + 1 < tp.size) {
-            if (pl > tp[s]) tp[s] = pl
-            if (pr > tp[s + 1]) tp[s + 1] = pr
-        }
     }
 
     companion object {

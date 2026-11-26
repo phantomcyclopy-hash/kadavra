@@ -1,4 +1,40 @@
 # Changelog
+## 0.26.0 — F4 complete: automation, inserts, buses and sends, sidechain, latency compensation, flows between modules
+0.25.2 confirmed by you ("lindo, lindo… tudo está bem"). Phase F4 delivered whole, as you asked, with your request for the
+edit bar. Decisions were mine (recorded in `docs/MASTER_PLAN.md`, section 2).
+- **Edit bar**: **Undo** and **Redo** stay where they are; the other keys slide sideways behind them. New key **To module**.
+- **Routing sheet** (MIXER → **Routing**): choose whose chain (T1…T7, B1…B4, MST) and:
+  - **Inserts (F4.2)**: up to 4 per track, bus and master — CHARON, HEISENBERG, WAGNER, Compressor, Gate, Limiter — with
+    the modules' own parameters (tap an insert to unfold them), MIX, **Byp**, ▲▼ to reorder, ✕. Inserts play the same live
+    and in the export (tested to the sample) and the audio thread allocates nothing (tested).
+  - **Buses and sends (F4.3)**: **+ Bus** (up to 4), bus gain, mute, output to the master or another bus (loops refused);
+    on a track **+ Send** with level and **Pre/Post**, and **Output** to the master or a bus. A send to a WAGNER bus at
+    100 % wet is exactly the insert plus the dry signal (null test).
+  - **Sidechain (F4.4)**: **Key** on Compressor and Gate picks another track; the detector hears it before its inserts,
+    even when that track is muted (music ducked under a voice, live and offline).
+  - **Automation (F4.1)**: lanes for track gain and pan, bus gain, master gain, every insert's mix, and the Compressor's
+    threshold/ratio/makeup and the Gate's threshold/range. Modes OFF, READ, WRITE, LATCH, TOUCH; **+ Point** at the
+    playhead with the present value; **Clear**. With WRITE/LATCH/TOUCH, moving the control while playing records it
+    (TOUCH lets go 300 ms after the last move); Stop or Pause stores the curve as one undo step, thinned. Evaluation is
+    sample-accurate and independent of the block size. Each track's gain (green) and pan (blue) lanes are drawn in its
+    row of the timeline.
+  - **Latency and load (F4.5)**: look-ahead inserts (the limiter) delay every other path by the same amount, so nothing
+    shifts — live, through chains of buses, and in exports (the export pre-rolls by the latency). The sheet shows the
+    load of the chain and the compensated latency. The benchmark has a new line, "Mixer 7x2 inserts+bus (live)".
+- **Flows between modules (F4.6)**: **To module** copies the TWILIGHT selection (or the selected region, or the whole
+  track) to a new track and opens the last module used; after processing, the result row offers **Put back**: the result
+  replaces the original selection, and what follows moves if the length changed (ripple), as one undo step.
+  `docs/FLOWS.md` describes five flows (voice clean-up → normalise → export; GUGLIELMO drone + CHARON + ducking; TWILIGHT
+  pitch + WAGNER bus; selection → module → put back; HEISENBERG bus + bus automation + master limiter, aligned export);
+  `ModuleFlowsTest` runs each offline.
+- Routing and automation are saved with the session (new fields with defaults: older sessions open unchanged).
+- Workflow: artifacts kept 7 days (`retention-days: 7`), so old APKs no longer fill the storage quota. Copy the hidden
+  `.github` folder too, or the repository keeps the old workflow.
+- Not in 0.26.0: dragging automation points on the timeline, automation of the other insert parameters, an underrun counter.
+- Tests: none removed or loosened; new: `RoutingAndAutomationTest` (8) and `ModuleFlowsTest` (6); `BenchmarkTest` expects
+  the new benchmark line (11 cases instead of 10). Here: the whole app type-checks against the Android stand-ins;
+  527 of 531 tests ran and passed (`CrashLogTest`, 4 tests, needs Android).
+
 ## 0.25.2 — build fix
 - 0.25.1 failed on Actions: `ui/TwilightScreen.kt` (the full-screen window of 0.25.0) was removed from the delivery, but
   extracting the ZIP over the folder keeps files a delivery no longer has, so the old window was still compiled against the

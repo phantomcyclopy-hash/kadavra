@@ -57,10 +57,13 @@ fun EditBar(ui: UiState, vm: KadavraViewModel, modifier: Modifier = Modifier) {
     val canRegion = t?.hasAudio == true && ui.preview == PreviewState.Off
     val r = ui.selectedRegion?.let { t?.region(it) }
     val hist = ui.history
-    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Undo and Redo stay where they are; the other keys slide sideways behind them.
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         EditKey("Undo" + (hist.undoLabel?.let { ": $it" } ?: ""), "Undo", vm.history::undo, enabled = hist.canUndo)
         EditKey("Redo" + (hist.redoLabel?.let { ": $it" } ?: ""), "Redo", vm.history::redo, enabled = hist.canRedo)
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(2.dp))
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        EditKey("Copy the TWILIGHT selection (or the selected region) to a new track and open a module on it; the result can be put back in place", "To module", vm.flows::sendToModule, enabled = t?.hasAudio == true && ui.preview == PreviewState.Off)
         EditKey("Split the region under the playhead at the playhead", "Split", vm.regions::split, enabled = canRegion)
         EditKey("Delete the selected region (tap a region on the timeline to select it)", "Delete", vm.regions::delete, enabled = canRegion)
         EditKey("Copy the selected region right after itself", "Dup", vm.regions::duplicate, enabled = canRegion)
@@ -81,6 +84,7 @@ fun EditBar(ui: UiState, vm: KadavraViewModel, modifier: Modifier = Modifier) {
         EditKey("Show the beat grid and snap markers and region moves to it", "Grid", vm.tempo::toggleSnap, active = s.snap)
         EditKey("Metronome click during playback (never recorded nor exported)", "Click", vm.tempo::toggleMetronome, active = s.metronome)
         EditKey("Session rate: 44.1 or 48 kHz (tracks keep their own)", "${s.sampleRate / 1000.0} kHz", vm.tempo::cycleSessionRate)
+        }
     }
 }
 

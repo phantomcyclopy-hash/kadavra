@@ -108,6 +108,8 @@ fun TimelinePanel(
     headerExtra: (@Composable () -> Unit)? = null,
     /** Drawn over the timeline (TWILIGHT's spectrum and before/after map). */
     overlay: (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit)? = null,
+    /** Automation lanes of the session (F4): each track's gain and pan curves are drawn in its row. */
+    automation: List<com.kadrava.audio.session.AutomationLane> = emptyList(),
 ) {
     var viewport by remember { mutableStateOf(Viewport(0, max(durationFrames, minSpan))) }
     var vZoom by remember { mutableFloatStateOf(1f) }
@@ -259,7 +261,7 @@ fun TimelinePanel(
                 drawTimeline(
                     measurer, scratch, tracks, selectedId, sessionRate, viewport, vZoom, pyramidOf, waveVersion,
                     drag, dragTrack, gutterPx, rulerPx, minRowPx, maxRowPx, selectedRegion, if (showGrid) tempo else null,
-                    spectrogram, shownSamples, namedMarkers,
+                    spectrogram, shownSamples, namedMarkers, automation,
                 )
             }
             // loop band and playhead: the only layer that follows the position
@@ -310,6 +312,7 @@ private fun DrawScope.drawTimeline(
     gutter: Float, ruler: Float, minRow: Float, maxRow: Float,
     selectedRegion: Int?, grid: TempoMap?,
     image: TimelineImage? = null, smp: TimelineSamples? = null, named: List<com.kadrava.audio.session.Marker> = emptyList(),
+    automation: List<com.kadrava.audio.session.AutomationLane> = emptyList(),
 ) {
     val w = size.width - gutter
     val h = size.height
@@ -377,6 +380,15 @@ private fun DrawScope.drawTimeline(
                 }
             }
         }
+        if (automation.isNotEmpty()) {
+            // gain (0..2 bottom to top, unity in the middle) and pan (left at the top) as thin lines over the row
+            automation.firstOrNull { it.target == com.kadrava.audio.session.AutoTarget.trackGain(t.id) }?.let { l ->
+                drawLane(l, v, w, gutter, top, rowH, px, AutoGain, sel) { g -> (1.0 - (g / 2.0).coerceIn(0.0, 1.0)).toFloat() }
+            }
+            automation.firstOrNull { it.target == com.kadrava.audio.session.AutoTarget.trackPan(t.id) }?.let { l ->
+                drawLane(l, v, w, gutter, top, rowH, px, AutoPan, sel) { p -> ((p.coerceIn(-1.0, 1.0) + 1.0) / 2.0).toFloat() }
+            }
+        }
         drawLabel(m, "${t.id} ${t.name}", gutter + 6.dp.toPx(), top + 3.dp.toPx(), if (sel) NameStyle else NameDimStyle)
         if (t.hasSelection) {
             val a = t.offsetFrames + t.selStart * rate / max(1, t.sampleRate)
@@ -396,6 +408,33 @@ private fun DrawScope.drawTimeline(
         }
     }
     if (named.isNotEmpty()) drawNamedMarkers(m, named, v, w, gutter, ruler, px)
+}
+
+private val AutoGain = Color(0xFF7CF0B0)
+private val AutoPan = Color(0xFF8FC8FF)
+
+/** One automation lane in a track's row: [yOf] maps a value to 0 (top) .. 1 (bottom); points as small dots. */
+private fun DrawScope.drawLane(
+    l: com.kadrava.audio.session.AutomationLane, v: Viewport, w: Float, gutter: Float, top: Float, rowH: Float, px: Float, color: Color, sel: Boolean,
+    yOf: (Double) -> Float,
+) {
+    val pts = l.points
+    if (pts.isEmpty()) return
+    val off = l.mode == com.kadrava.audio.session.AutoMode.OFF
+    val c = color.copy(alpha = if (off) 0.25f else if (sel) 0.9f else 0.5f)
+    val y = { value: Double -> top + 2f + yOf(value) * (rowH - 4f) }
+    clipRect(gutter, top + 1f, gutter + w, top + rowH - 1f) {
+        var px0 = gutter
+        var py0 = y(pts.first().value)
+        for (p in pts) {
+            val x = gutter + TimelineMath.xOf(v, p.frame, w)
+            val yy = y(p.value)
+            if (x >= gutter - w && px0 <= gutter + 2 * w) drawLine(c, Offset(px0, py0), Offset(x, yy), 1.5f * px)
+            if (sel && x >= gutter && x <= gutter + w && pts.size <= 400) drawCircle(c, 2.5f * px, Offset(x, yy))
+            px0 = x; py0 = yy
+        }
+        drawLine(c, Offset(px0, py0), Offset(gutter + w, py0), 1.5f * px)
+    }
 }
 
 /** Named session markers (TWILIGHT): a thin amber line across the tracks and the name on the ruler. */

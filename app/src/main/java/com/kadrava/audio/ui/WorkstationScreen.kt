@@ -203,6 +203,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                     onVisible = if (twilightOn) vm.twilight::onTimelineVisible else null,
                     headerExtra = twExtra,
                     overlay = twOverlay,
+                    automation = session.automation,
                 )
             }
 
@@ -216,6 +217,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         if (shownCrash != null) CrashOverlay(shownCrash, onDismiss = { CrashLog.clear(); crashText = null })
         else if (ui.projectsOpen) ProjectsOverlay(ui, vm, onExportZip = { id, name -> zipProject = id; zipExporter.launch(name) }, onImportZip = { zipImporter.launch(arrayOf("application/zip", "application/octet-stream")) })
         else if (jobsOpen) JobsOverlay(ui, vm) { jobsOpen = false }
+        else if (ui.routing.open) RoutingSheet(ui, vm)
         else benchText?.let { t -> TextOverlay("Benchmark (also saved as benchmark.txt)", "How fast each engine runs on this phone. Copy it and send it: the next phases are sized from these numbers.", t, vm.projects::closeBenchmark) }
     }
     }
@@ -340,6 +342,10 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
     AeroPanel(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AeroText("MIXER", Modifier.weight(1f), size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
+            AeroButton("Inserts, sends, buses, sidechain and automation of the tracks and the master", vm.routing::open, minHeight = 24.dp) {
+                AeroText("Routing" + if (session.buses.isNotEmpty() || session.masterInserts.isNotEmpty() || session.tracks.any { it.inserts.isNotEmpty() || it.sends.isNotEmpty() }) " •" else "", size = 9.sp, weight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.width(4.dp))
             AeroButton(if (open) "Hide gain, pan and master" else "Show gain, pan and master", onToggle, minHeight = 24.dp) {
                 AeroText(if (open) "Less" else "Gain · Pan · Master", size = 9.sp, weight = FontWeight.SemiBold)
             }
@@ -459,6 +465,14 @@ private fun EnginePanel(
                 }
                 AeroButton("Render the operation over the selection and put it in place", vm.twilight::applyPreviewed, Modifier.weight(1f), enabled = enabled, minHeight = 36.dp, prominent = true) {
                     AeroText("Apply", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled) Aero.Text else Aero.TextDim)
+                }
+            } else if (vm.flows.canPutBack()) {
+                // the result of a selection sent from TWILIGHT: back in place (ripple), or kept apart on a new track
+                AeroButton("Render the result into the original selection; what follows moves if the length changed", vm.flows::putBack, Modifier.weight(1f), enabled = enabled, minHeight = 36.dp, prominent = true) {
+                    AeroText("Put back", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled) Aero.Text else Aero.TextDim)
+                }
+                AeroButton("Put the result on a new track", { vm.jobs.applyResult(true) }, Modifier.weight(1f), enabled = enabled && ui.session.tracks.size < SessionModel.MAX_TRACKS, minHeight = 36.dp) {
+                    AeroText("New track", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled && ui.session.tracks.size < SessionModel.MAX_TRACKS) Aero.Text else Aero.TextDim)
                 }
             } else {
             AeroButton("Put the result on the selected track", { vm.jobs.applyResult(false) }, Modifier.weight(1f), enabled = enabled, minHeight = 36.dp) {

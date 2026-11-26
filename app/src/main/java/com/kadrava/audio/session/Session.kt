@@ -92,6 +92,12 @@ data class TrackModel(
     /** Selected range in track frames; -1 = none. */
     val selStart: Long = -1L,
     val selEnd: Long = -1L,
+    /** Live processors after the track's audio, in order (F4.2). */
+    val inserts: List<InsertSlot> = emptyList(),
+    /** Sends to buses (F4.3). */
+    val sends: List<Send> = emptyList(),
+    /** Where the track goes after its fader: 0 = the master, else a bus id. */
+    val output: Int = 0,
 ) {
     /** The track's rate: every region has it (see [validate]). */
     val sampleRate: Int get() = regions.firstOrNull()?.sampleRate ?: 0
@@ -151,7 +157,17 @@ data class SessionModel(
     val snap: Boolean = false,
     val metronome: Boolean = false,
     val markers: List<Marker> = emptyList(),
+    /** Buses (F4.3), master inserts and automation lanes (F4.1). */
+    val buses: List<BusModel> = emptyList(),
+    val masterInserts: List<InsertSlot> = emptyList(),
+    val automation: List<AutomationLane> = emptyList(),
 ) {
+    /** Throws when the routing is inconsistent (see [Routing.validate]); the routing controller checks every change with it. */
+    fun validateRouting() = Routing.validate(this)
+
+    /** The lane of [target], or null. */
+    fun lane(target: String): AutomationLane? = automation.firstOrNull { it.target == target }
+
     val tempo: TempoMap get() = TempoMap(bpm, beatsPerBar, beatUnit, sampleRate)
 
     /**
@@ -162,7 +178,8 @@ data class SessionModel(
         if (rate == sampleRate) return this
         fun conv(f: Long) = Math.round(f.toDouble() * rate / sampleRate)
         return copy(sampleRate = rate, loopStart = conv(loopStart), loopEnd = conv(loopEnd), tracks = tracks.map { it.copy(offsetFrames = conv(it.offsetFrames)) },
-            markers = markers.map { it.copy(frame = conv(it.frame)) })
+            markers = markers.map { it.copy(frame = conv(it.frame)) },
+            automation = automation.map { l -> l.copy(points = l.points.map { it.copy(frame = conv(it.frame)) }) })
     }
 
     fun track(id: Int): TrackModel? = tracks.firstOrNull { it.id == id }
@@ -177,8 +194,12 @@ data class SessionModel(
 
     fun removeTrack(id: Int): SessionModel {
         if (track(id) == null) return this
-        val rest = tracks.filter { it.id != id }
-        return copy(tracks = rest, selectedTrack = if (selectedTrack == id) rest.firstOrNull()?.id else selectedTrack)
+        // its automation and the sidechain keys that listened to it go with it
+        val rest = tracks.filter { it.id != id }.map { t -> t.copy(inserts = t.inserts.map { if (it.key == id) it.copy(key = 0) else it }) }
+        return copy(tracks = rest, selectedTrack = if (selectedTrack == id) rest.firstOrNull()?.id else selectedTrack,
+            automation = automation.filter { !it.target.startsWith("track:$id:") && !it.target.startsWith("insert:t$id:") },
+            buses = buses.map { b -> b.copy(inserts = b.inserts.map { if (it.key == id) it.copy(key = 0) else it }) },
+            masterInserts = masterInserts.map { if (it.key == id) it.copy(key = 0) else it })
     }
 
     fun withTrack(id: Int, f: (TrackModel) -> TrackModel): SessionModel {
