@@ -50,11 +50,12 @@ class CindyController(internal val h: SessionHost) {
         h.history.nextLabel = "new instrument"
         h._ui.update { u ->
             u.copy(session = u.session.withTrack(id) { t ->
-                val name = if (t.name.startsWith("Track ")) "Cindy $id" else t.name
+                val name = if (t.name.startsWith("Track ")) "Sapphire $id" else t.name
                 t.copy(instrument = InstrumentModel(patch, t.instrument?.notes.orEmpty()), name = name)
             }, cindy = u.cindy.copy(pendingOut = null, expanded = -1))
         }
         h.rebuildMixer()
+        h.modules.followStudio()
         say("track $id plays ${patch.name}: KEYS to play, RACK to change it")
     }
 
@@ -64,11 +65,12 @@ class CindyController(internal val h: SessionHost) {
         h.history.nextLabel = "remove instrument"
         h._ui.update { u -> u.copy(session = u.session.withTrack(t.id) { it.copy(instrument = null) }) }
         h.rebuildMixer()
+        h.modules.followStudio()
     }
 
     /** Applies [f] to the selected instrument's patch under [label]; refuses what the patch rules do not allow. */
     private fun update(label: String, f: (CindyPatch) -> CindyPatch): Boolean {
-        val t = track() ?: run { say("select an instrument track (CINDY → PATCH → New instrument)"); return false }
+        val t = track() ?: run { say("select a Sapphire track (+ → Sapphire)"); return false }
         val cur = patch() ?: run { say("the selected tracker instrument is a SoundFont: it has no rack"); return false }
         val p = try { f(cur) } catch (e: IllegalArgumentException) { say(e.message ?: "not allowed"); return false } catch (e: InvalidParamException) { say(e.message ?: "not allowed"); return false }
         val problems = PatchRules.problems(p)

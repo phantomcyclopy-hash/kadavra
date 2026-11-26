@@ -49,6 +49,9 @@ fun KadavraLogo(
     level: () -> Float,
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = rememberReducedMotion(),
+    /** The 12 dot colours (0.29.0: each session has its own) and the name read by accessibility. */
+    dots: List<Color> = Iridescence.logoDots,
+    name: String = "Kadavra",
 ) {
     val hasAudioS by rememberUpdatedState(hasAudio)
     val playingS by rememberUpdatedState(playing)
@@ -90,10 +93,10 @@ fun KadavraLogo(
     val lit = if (processing && progress != null) (progress.coerceIn(0f, 1f) * 12f).toInt() else 12
     val staticIntensity = if (processing) 1f else if (hasAudio) 0.55f else 0.85f
     val description = when {
-        error -> "Kadavra: error"
-        processing -> "Kadavra: processing"
-        playing -> "Kadavra: playing"
-        else -> "Kadavra"
+        error -> "$name: error"
+        processing -> "$name: processing"
+        playing -> "$name: playing"
+        else -> name
     }
     Canvas(modifier.semantics { contentDescription = description }) {
         val ring = min(size.width, size.height) / 2f * 0.74f
@@ -107,7 +110,7 @@ fun KadavraLogo(
                     trembleAmp * sin(2 * PI * (bobPhase * 7 + i * 0.41)).toFloat()
                 val r = ring * (1f + bob)
                 val p = Offset(c.x + r * cos(ang).toFloat(), c.y + r * sin(ang).toFloat())
-                val base = Iridescence.logoDots[i]
+                val base = dots[i % dots.size]
                 var color = lerp(lerp(Palette.Bg, base, 0.35f), base, inten.coerceIn(0f, 1f))
                 var alpha = if (i < lit) 1f else 0.18f
                 if (error) { if (i == 0) color = base else { color = Color(0xFF555555); alpha = 0.7f } }

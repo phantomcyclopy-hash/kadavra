@@ -47,43 +47,50 @@ internal fun EditKey(desc: String, word: String, onClick: () -> Unit, enabled: B
 }
 
 /**
- * The edit bar over the timeline (F2.4, F2.6): undo/redo, the region tools for the selected track, and the session's tempo,
- * grid, click and rate. It scrolls sideways when it does not fit.
+ * The edit bar over the timeline (F2.4, F2.6): undo/redo, then the keys of the open session (0.29.0, see [StudioKeys]):
+ * the region tools in Kadavra and Lambda, the tempo, metre, grid and click in Sapphire. It scrolls sideways when it does not
+ * fit.
  */
 @Composable
 fun EditBar(ui: UiState, vm: KadavraViewModel, modifier: Modifier = Modifier) {
     val s = ui.session
     val t = s.track(s.selectedTrack ?: -1)
+    val studio = t?.studio ?: com.kadrava.audio.engine.Studio.KADAVRA
     val canRegion = t?.hasAudio == true && ui.preview == PreviewState.Off
     val r = ui.selectedRegion?.let { t?.region(it) }
     val hist = ui.history
+    val step = com.kadrava.audio.session.RegionMoves.label(s.nudgeMs)
     // Undo and Redo stay where they are; the other keys slide sideways behind them.
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         EditKey("Undo" + (hist.undoLabel?.let { ": $it" } ?: ""), "Undo", vm.history::undo, enabled = hist.canUndo)
         EditKey("Redo" + (hist.redoLabel?.let { ": $it" } ?: ""), "Redo", vm.history::redo, enabled = hist.canRedo)
         Spacer(Modifier.width(2.dp))
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        EditKey("Copy the TWILIGHT selection (or the selected region) to a new track and open a module on it; the result can be put back in place", "To module", vm.flows::sendToModule, enabled = t?.hasAudio == true && ui.preview == PreviewState.Off)
-        EditKey("Split the region under the playhead at the playhead", "Split", vm.regions::split, enabled = canRegion)
-        EditKey("Delete the selected region (tap a region on the timeline to select it)", "Delete", vm.regions::delete, enabled = canRegion)
-        EditKey("Copy the selected region right after itself", "Dup", vm.regions::duplicate, enabled = canRegion)
-        EditKey("Fade-in of the selected region: none, 10 ms, 50 ms, 200 ms, 1 s, 3 s", "Fade in" + (r?.takeIf { it.fadeIn > 0 }?.let { " ${it.fadeIn * 1000 / it.sampleRate}ms" } ?: ""), vm.regions::cycleFadeIn, enabled = canRegion)
-        EditKey("Fade-out of the selected region: none, 10 ms, 50 ms, 200 ms, 1 s, 3 s", "Fade out" + (r?.takeIf { it.fadeOut > 0 }?.let { " ${it.fadeOut * 1000 / it.sampleRate}ms" } ?: ""), vm.regions::cycleFadeOut, enabled = canRegion)
-        EditKey("Play the selected region backwards", "Rev", vm.regions::toggleReverse, enabled = canRegion, active = r?.reverse == true)
-        EditKey("Region 1 dB quieter", "−dB", { vm.regions.nudgeGain(-1) }, enabled = canRegion)
-        EditKey("Region 1 dB louder", "+dB", { vm.regions.nudgeGain(1) }, enabled = canRegion)
-        EditKey("Move the region earlier (a beat with the grid on, else 100 ms)", "◀", { vm.regions.nudge(-1) }, enabled = canRegion)
-        EditKey("Move the region later (a beat with the grid on, else 100 ms)", "▶", { vm.regions.nudge(1) }, enabled = canRegion)
-        EditKey("Move the region so it starts at the playhead", "To ▏", vm.regions::moveToPlayhead, enabled = canRegion)
-        EditKey("Keep only the part of the region inside the time selection (or the markers)", "Trim", vm.regions::trim, enabled = canRegion)
-        Spacer(Modifier.width(6.dp))
-        EditKey("Slower by 1 BPM", "−", { vm.tempo.nudgeBpm(-1.0) })
-        EditKey("Tap repeatedly to set the tempo", "${formatBpm(s.bpm)} BPM", vm.tempo::tap)
-        EditKey("Faster by 1 BPM", "+", { vm.tempo.nudgeBpm(1.0) })
-        EditKey("Time signature", "${s.beatsPerBar}/${s.beatUnit}", vm.tempo::cycleSignature)
-        EditKey("Show the beat grid and snap markers and region moves to it", "Grid", vm.tempo::toggleSnap, active = s.snap)
-        EditKey("Metronome click during playback (never recorded nor exported)", "Click", vm.tempo::toggleMetronome, active = s.metronome)
-        EditKey("Session rate: 44.1 or 48 kHz (tracks keep their own)", "${s.sampleRate / 1000.0} kHz", vm.tempo::cycleSessionRate)
+            for (k in StudioKeys.of(studio)) when (k) {
+                StudioKeys.TO_KADAVRA -> EditKey("Move this Lambda track, with its audio, to the Kadavra session so the processing modules can work on it", "To Kadavra", vm.tracks::toKadavra, enabled = t?.hasAudio == true)
+                StudioKeys.TO_MODULE -> EditKey("Copy the TWILIGHT selection (or the selected region) to a new Kadavra track and open a module on it; the result can be put back in place", "To module", vm.flows::sendToModule, enabled = t?.hasAudio == true && ui.preview == PreviewState.Off)
+                StudioKeys.SPLIT -> EditKey("Split the region under the playhead at the playhead", "Split", vm.regions::split, enabled = canRegion)
+                StudioKeys.DELETE -> EditKey("Delete the selected region (tap a region on the timeline to select it)", "Delete", vm.regions::delete, enabled = canRegion)
+                StudioKeys.DUP -> EditKey("Copy the selected region right after itself", "Dup", vm.regions::duplicate, enabled = canRegion)
+                StudioKeys.FADE_IN -> EditKey("Fade-in of the selected region: none, 10 ms, 50 ms, 200 ms, 1 s, 3 s", "Fade in" + (r?.takeIf { it.fadeIn > 0 }?.let { " ${it.fadeIn * 1000 / it.sampleRate}ms" } ?: ""), vm.regions::cycleFadeIn, enabled = canRegion)
+                StudioKeys.FADE_OUT -> EditKey("Fade-out of the selected region: none, 10 ms, 50 ms, 200 ms, 1 s, 3 s", "Fade out" + (r?.takeIf { it.fadeOut > 0 }?.let { " ${it.fadeOut * 1000 / it.sampleRate}ms" } ?: ""), vm.regions::cycleFadeOut, enabled = canRegion)
+                StudioKeys.REV -> EditKey("Play the selected region backwards", "Rev", vm.regions::toggleReverse, enabled = canRegion, active = r?.reverse == true)
+                StudioKeys.GAIN_DOWN -> EditKey("Region 1 dB quieter", "−dB", { vm.regions.nudgeGain(-1) }, enabled = canRegion)
+                StudioKeys.GAIN_UP -> EditKey("Region 1 dB louder", "+dB", { vm.regions.nudgeGain(1) }, enabled = canRegion)
+                StudioKeys.EARLIER -> EditKey("Move the region $step earlier" + if (s.magnet) " (it stops at the first edge on its way)" else "", "◀", { vm.regions.nudge(-1) }, enabled = canRegion)
+                StudioKeys.LATER -> EditKey("Move the region $step later" + if (s.magnet) " (it stops at the first edge on its way)" else "", "▶", { vm.regions.nudge(1) }, enabled = canRegion)
+                StudioKeys.TO_PLAYHEAD -> EditKey("Move the region so it starts at the playhead", "To ▏", vm.regions::moveToPlayhead, enabled = canRegion)
+                StudioKeys.TRIM -> EditKey("Keep only the part of the region inside the time selection (or the markers)", "Trim", vm.regions::trim, enabled = canRegion)
+                StudioKeys.STEP -> EditKey("How far ◀ and ▶ move a region: 10 ms, 100 ms or 1 s", "Step $step", vm.regions::cycleStep)
+                StudioKeys.MAGNET -> EditKey("Magnet: region moves stop at other regions' edges, the playhead and the markers instead of passing them", "Magnet", vm.regions::toggleMagnet, active = s.magnet)
+                StudioKeys.BPM_DOWN -> EditKey("Slower by 1 BPM", "−", { vm.tempo.nudgeBpm(-1.0) })
+                StudioKeys.TAP -> EditKey("Tap repeatedly to set the tempo", "${formatBpm(s.bpm)} BPM", vm.tempo::tap)
+                StudioKeys.BPM_UP -> EditKey("Faster by 1 BPM", "+", { vm.tempo.nudgeBpm(1.0) })
+                StudioKeys.SIGNATURE -> EditKey("Time signature", "${s.beatsPerBar}/${s.beatUnit}", vm.tempo::cycleSignature)
+                StudioKeys.GRID -> EditKey("Snap the markers to the beat grid", "Grid", vm.tempo::toggleSnap, active = s.snap)
+                StudioKeys.CLICK -> EditKey("Metronome click during playback (never recorded nor exported)", "Click", vm.tempo::toggleMetronome, active = s.metronome)
+                StudioKeys.RATE -> EditKey("Session rate: 44.1 or 48 kHz (tracks keep their own)", "${s.sampleRate / 1000.0} kHz", vm.tempo::cycleSessionRate)
+            }
         }
     }
 }

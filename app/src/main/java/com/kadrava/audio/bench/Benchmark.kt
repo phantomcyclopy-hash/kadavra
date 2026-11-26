@@ -98,7 +98,7 @@ object Benchmark {
             "Safo live voice" to { safoLive(src, inputSeconds, cancelled) },
             "Mixer 7 tracks 48k (live)" to { mixer7(ArrayPcmSource(48000, 2, data), inputSeconds, cancelled) },
             "Mixer 7x2 inserts+bus (live)" to { mixerRouted(src, inputSeconds, cancelled) },
-            "CINDY pad 16 voices (live)" to { cindy16(inputSeconds, cancelled) },
+            "Sapphire pad 16 voices (live)" to { cindy16(inputSeconds, cancelled) },
             "Loudness + true peak" to { meters(data) },
         )
         val out = ArrayList<BenchResult>()

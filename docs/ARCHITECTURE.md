@@ -242,3 +242,16 @@ classes that can later run inside the mixer.
 - `app/TrackerController.kt` (song editing through the history, cursor, blocks, SoundFont import); `ui/TrackerView.kt`
   (header, edit bar with the column's controls, the canvas grid); `WorkstationScreen` swaps it for the timeline and holds
   `viewWide`; `TimelinePanel(maxRowDp)`.
+
+## Three sessions (0.29.0, Sapphire plan S1 + S2)
+- `engine/Studio.kt`: `Studio { KADAVRA, LAMBDA, SAPPHIRE }`; each `EngineInfo` names its studio (each module in exactly
+  one). `Studio.align` and `Studio.step` choose the open module inside a session (remembered per session in
+  `UiState.studioModules`).
+- `TrackModel.studio` is derived: an instrument makes a Sapphire track, `lambda` a Lambda track, else Kadavra; no new field
+  is needed to read older projects. `SessionModel.addTrack(name, studio)` creates each type within the same 7 tracks.
+- `ModuleController.followStudio()` keeps `selectedEngine` in the selected track's session; it runs after a track is
+  selected, added, removed or gets audio, after an instrument is made or removed, and after a project opens.
+- Musical time: `StudioKeys` (pure) lists the edit-bar keys of each session; only Sapphire has tempo, metre, grid and click.
+  `RegionMoves` (pure) moves regions by `SessionModel.nudgeMs` with the magnet (`magnet`); both are preferences, not
+  history edits. Marker snapping reads the grid only in Sapphire; TWILIGHT no longer writes the session tempo.
+

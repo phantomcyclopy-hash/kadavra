@@ -148,6 +148,8 @@ data class UiState(
     val flow: FlowOrigin? = null,
     /** The last module used other than TWILIGHT: where "To module" opens. */
     val lastModule: String = "charon",
+    /** The module last opened in each session (by [com.kadrava.audio.engine.Studio] name), so switching tracks returns to it. */
+    val studioModules: Map<String, String> = emptyMap(),
     /** The CINDY panel (F5.4). */
     val cindy: CindyUiState = CindyUiState(),
 )

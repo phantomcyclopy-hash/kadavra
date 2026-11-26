@@ -174,7 +174,9 @@ class ProjectLibrary(val root: File) {
         when (id) {
             "empty" -> return ProjectSnapshot(SessionModel().addTrack())
             "seven" -> { var s = SessionModel(); repeat(SessionModel.MAX_TRACKS) { s = s.addTrack() }; return ProjectSnapshot(s) }
-            "grid" -> return ProjectSnapshot(SessionModel(snap = true, metronome = true).addTrack())
+            // 0.29.0: the beat grid lives in Sapphire, so the grid template became a Sapphire one ("grid" still opens it)
+            "sapphire", "grid" -> return ProjectSnapshot(SessionModel(snap = true, metronome = true).addTrack(studio = com.kadrava.audio.engine.Studio.SAPPHIRE),
+                UiParams(selectedEngine = "cindy"))
         }
         val f = File(templatesDir, "$id.json")
         val m = Json.parse(f.readText()) as Map<*, *>
@@ -212,7 +214,7 @@ class ProjectLibrary(val root: File) {
         private const val META = "project.json"
         private val ID = Regex("[A-Za-z0-9_-]{1,40}")
         private val SAFE_FILE = Regex("[A-Za-z0-9_.-]{1,80}")
-        val BUILT_IN = listOf("empty" to "Empty", "seven" to "Seven tracks", "grid" to "Beat grid (click and snap on)")
+        val BUILT_IN = listOf("empty" to "Empty", "seven" to "Seven tracks", "sapphire" to "Sapphire (one track, grid and click on)")
         fun cleanName(s: String): String = s.replace(Regex("[\\r\\n\\t]"), " ").trim().take(60).ifEmpty { "Project" }
     }
 }

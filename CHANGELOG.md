@@ -1,4 +1,36 @@
 # Changelog
+## 0.29.0 — three sessions: Kadavra, Lambda, Sapphire (S1 + S2 of the Sapphire plan)
+Your answers to the plan ("Sapphire, Lambda e Kadavra — auditoria e plano técnico"): the session follows the track's type;
+the beat grid leaves Kadavra; the modular synth becomes part of Sapphire; S1 and S2 first.
+- **Three sessions, one project.** The selected track decides the session, and with it the header, the colours and the
+  modules the arrows ‹ › go through:
+  - **Kadavra** (audio tracks, the title and dots as before): Mouton, Safo, Charon, Wagner, Heisenberg, Slicer, Merge,
+    Twilight.
+  - **Lambda** (blue: "L a m b d a", blue dots): Velazquez and Guglielmo, generating into a Lambda track.
+  - **Sapphire** (red: "S a p p h i r e", red dots): the former CINDY (tracker, modular synth, SoundFonts) on a Sapphire
+    track. The module is shown as Sapphire; its id stays `cindy`, so projects keep working.
+  Tracks and the mixer are shown in every session. Each session remembers the module last used in it.
+- **"+" asks the type**: Audio, Lambda or Sapphire (all three count towards the 7 tracks). A Sapphire track starts with the
+  basic instrument. The mark under each track number has its session's colour.
+- **Between sessions**: a Lambda track can go **To Kadavra** with its audio (edit bar); **To module** copies a selection
+  to a new Kadavra track, as before. A Lambda result put on a new track stays in Lambda; a rendered Sapphire track goes to a
+  new Kadavra track. Import and Mic are off on a Sapphire track, and the output recording no longer lands on one (before,
+  recording onto an empty instrument track replaced its instrument).
+- **Musical time belongs to Sapphire.** Kadavra's and Lambda's edit bar no longer has BPM, tap, metre, Grid or Click;
+  Sapphire's has them (plus the session rate, shown everywhere). Region moves in Kadavra and Lambda go by **time steps**
+  (**Step**: 10 ms, 100 ms, 1 s) with a **Magnet** that stops a region at the first edge on its way (other regions, the
+  playhead, the markers) instead of passing it. The timeline reads seconds in Kadavra and Lambda, bars and beats in
+  Sapphire; markers snap to beats only in Sapphire. TWILIGHT's BEATS still marks the beats and measures the tempo, but no
+  longer sets the session tempo: it fills FROM of "BPM → BPM" instead; typed times no longer accept bars there. The
+  template "Beat grid" became **Sapphire** (one Sapphire track, grid and click on).
+- Projects saved before 0.29.0 open unchanged: an audio track is a Kadavra track, an instrument track a Sapphire track.
+- Tests: new `StudioTest` (12: one session per module, the track type and its saving, the shared limit of 7, the module
+  following the session, tempo keys only in Sapphire, time steps and magnet, step and magnet not counted as edits, the
+  Sapphire template, Kadavra code no longer reading musical time). `LibraryAndQueueTest` checks the Sapphire template (and
+  that the old id still opens it). Here: 581 of 585 tests ran and passed (`CrashLogTest`, 4, needs Android).
+- Not in this version (next steps of the plan): note events with length (S3), the new tracker and the piano roll, layered
+  instruments, the mini oscilloscope per channel that will replace the waveform view in Sapphire.
+
 ## 0.28.1 — tracker crash fixed; panel and view share the height; compact controls; calmer fine control
 - **Crash fixed** (your two reports, "maxWidth(-1/-3) must be >= minWidth(0)" in `TrackerView`): the tracker grid drew a
   channel's text starting past its right edge, which Compose refuses. Every text of the grid now goes through the same

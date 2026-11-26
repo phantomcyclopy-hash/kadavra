@@ -126,9 +126,9 @@ private fun Instruments(ui: UiState, vm: KadavraViewModel, song: com.kadrava.aud
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             song.instruments.forEachIndexed { i, ins ->
-                Chip("Instrument ${i + 1}: ${ins.name} (${if (ins.isSf2) "SoundFont " + ins.sf2 else "CINDY patch"}). Tap to play and edit it", "%02d %s".format(i + 1, ins.name.take(12)), active = i == sel) { tr.selectInstrument(i) }
+                Chip("Instrument ${i + 1}: ${ins.name} (${if (ins.isSf2) "SoundFont " + ins.sf2 else "modular patch"}). Tap to play and edit it", "%02d %s".format(i + 1, ins.name.take(12)), active = i == sel) { tr.selectInstrument(i) }
             }
-            Chip("A new instrument: a CINDY basic voice (shape it in RACK)", "+ Patch") { tr.addPatchInstrument() }
+            Chip("A new instrument: the basic modular voice (shape it in RACK)", "+ Patch") { tr.addPatchInstrument() }
             Chip("A new instrument from a SoundFont file (.sf2), copied into the project", "+ .sf2") { picker.launch(arrayOf("audio/x-soundfont", "audio/sf2", "application/x-soundfont", "application/octet-stream", "*/*")) }
         }
         val ins = song.instruments[sel]

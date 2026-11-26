@@ -136,10 +136,10 @@ class TwilightController(internal val h: SessionHost) {
         setSelection(FrameRange(a, b))
     }
 
-    /** Parses typed time text (1:02.345, 62.3 s, 250 ms, 12345 smp, b3.2) into track frames. */
+    /** Parses typed time text (1:02.345, 62.3 s, 250 ms, 12345 smp) into track frames; bars are Sapphire's (0.29.0). */
     fun parse(text: String): Long? {
         val t = track() ?: return null
-        return TimeText.parse(text, rate(t), h._ui.value.session.tempo, t.offsetFrames, h.sessionRate)
+        return TimeText.parse(text, rate(t), null, t.offsetFrames, h.sessionRate)
     }
 
     fun cycleMask() = set { it.copy(mask = ChannelMask.values()[(it.mask.ordinal + 1) % ChannelMask.values().size]) }
@@ -659,7 +659,10 @@ class TwilightController(internal val h: SessionHost) {
         tryCommit("rename region", t) { t.copy(regions = t.regions.map { if (it.id == r.id) it.copy(name = name.take(40)) else it }) }
     }
 
-    /** Markers at the attacks of the selection; with [beats], the tempo is measured too and set for the session, and markers go on the beats. */
+    /**
+     * Markers at the attacks of the selection; with [beats], the tempo is measured and markers go on the beats. The measured
+     * tempo is reported and fills FROM of "BPM → BPM"; the session tempo belongs to Sapphire (0.29.0).
+     */
     fun detectAttacks(beats: Boolean) {
         val t = track() ?: return
         val r = selection() ?: FrameRange(0, t.frames)
@@ -679,8 +682,9 @@ class TwilightController(internal val h: SessionHost) {
                 val period = 60.0 * rate(t) / bpm
                 val grid = generateSequence(phase.toDouble()) { it + period }.takeWhile { it < r.length }.map { Math.round(it) + r.start }.take(Marker.MAX).toList()
                 addMarkers(t, grid, "beat")
-                h.tempo.setBpm(Math.round(bpm * 100) / 100.0)
-                set { it.copy(readout = "tempo ${"%.2f".format(bpm)} BPM (set for the session) · ${grid.size} beats marked") }
+                // it fills FROM of "BPM → BPM", so the material can be brought to another tempo right away
+                val measured = (Math.round(bpm * 100) / 100.0).coerceIn(20.0, 300.0)
+                set { it.copy(values = it.values + ("twilight.bpm.from" to measured), readout = "measured tempo ${"%.2f".format(bpm)} BPM (FROM of BPM → BPM) · ${grid.size} beats marked") }
             } catch (e: CancellationException) { throw e } catch (e: Exception) { set { it.copy(readout = "could not find attacks: ${e.message}") } }
         }
     }

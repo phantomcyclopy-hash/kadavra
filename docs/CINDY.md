@@ -1,5 +1,9 @@
 # CINDY — modular synthesis and tracker (F5 0.27.0, tracker 0.28.0)
 
+> Since 0.29.0 this is the **Sapphire** session: add a track with **+ → Sapphire** (it starts with the basic instrument)
+> instead of PATCH → NEW on an empty track; tempo, metre, grid and click are in Sapphire's edit bar. The module id stays
+> `cindy`. The rest of this document still describes how it works.
+
 CINDY is the 11th module of the carousel. An instrument is a **patch**: modules connected by cables. A patch lives on an
 **instrument track**, plays live through the track's fader, inserts, sends and buses (also while the transport is
 stopped, so it can be played from the keys), plays the notes recorded on the track with the transport, and renders to

@@ -148,7 +148,8 @@ class RecordingController(internal val h: SessionHost) {
         val selected = session.selectedTrack?.let { session.track(it) }
         var isNew = false
         val id: Int
-        if (selected != null && !selected.hasAudio) {
+        // an empty audio track takes the recording; a Sapphire track keeps its instrument and the recording goes to a new track
+        if (selected != null && !selected.hasAudio && !selected.isInstrument) {
             id = selected.id
         } else {
             if (session.tracks.size >= SessionModel.MAX_TRACKS) { h.setMessage("all ${SessionModel.MAX_TRACKS} tracks are used: eject or remove one first"); return }
@@ -279,7 +280,7 @@ class RecordingController(internal val h: SessionHost) {
         if (u.process is ProcessState.Running || u.export is ExportState.Running || u.load is LoadState.Loading) { h.setMessage("wait for the running task to finish"); return }
         CrashLog.crumb("startRecording")
         var t = h.selectedTrack()
-        if (t == null || t.hasAudio) {
+        if (t == null || t.hasAudio || t.isInstrument) {
             if (h._ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { h.setMessage("all ${SessionModel.MAX_TRACKS} tracks are used: eject or remove one first"); return }
             h.tracks.addTrack()
             t = h.selectedTrack()

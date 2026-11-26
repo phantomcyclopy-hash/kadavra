@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.28.1
+## 2. Real state of 0.29.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 569 of the 573 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 581 of the 585 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -236,6 +236,18 @@ moved to 64 dp from the slider with a second, extra-fine level at 128 dp.
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.29.0** (then the lists below):
+1. **+** → three choices. Add a **Lambda** track: the title becomes "L a m b d a" in blue, the logo's dots blue; ‹ › go
+   only through Guglielmo and Velazquez. Generate something and apply it.
+2. Add a **Sapphire** track: "S a p p h i r e" in red, red dots, no arrows; the panel is the former CINDY with the basic
+   instrument; KEYS plays it. The edit bar has BPM, tap, metre, Grid and Click; the timeline reads bars.
+3. Tap an audio track: back to "K a d a v r a" and to the module last used there; the edit bar has no BPM, Grid nor Click;
+   the timeline reads seconds.
+4. On an audio track with two regions: **Step** 100 ms, **Magnet** on, ▶ several times: the region stops when its end
+   touches the next region, then passes it on the next press. Magnet off: it moves by the step only.
+5. On the Lambda track with audio: **To Kadavra**: the track's mark turns to the Kadavra colour and the modules appear.
+6. Open a project made with 0.28: it opens as before (instrument tracks as Sapphire tracks).
 
 **A55 checklist for 0.28.1** (then the 0.28.0 list below):
 1. CINDY tracker: scroll the channels to the far right and left, with ⤢ and without: no crash.

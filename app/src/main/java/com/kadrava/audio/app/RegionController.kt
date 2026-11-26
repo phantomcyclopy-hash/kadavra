@@ -4,6 +4,7 @@ import com.kadrava.audio.diag.CrashLog
 import com.kadrava.audio.dsp.InvalidParamException
 import com.kadrava.audio.session.Region
 import com.kadrava.audio.session.RegionEdits
+import com.kadrava.audio.session.RegionMoves
 import com.kadrava.audio.session.TrackModel
 import com.kadrava.audio.ui.ExportState
 import com.kadrava.audio.ui.LoadState
@@ -14,7 +15,7 @@ import kotlinx.coroutines.flow.update
 
 /**
  * Region editing on the selected track (F2.4): select (by tapping the timeline), split at the playhead, delete, duplicate,
- * move (nudge by a grid step, or to the playhead), trim to the time selection or the markers, fades, gain and reverse.
+ * move (nudge by a time step with a magnet, or to the playhead), trim to the time selection or the markers, fades, gain and reverse.
  * Files are never touched: every edit only changes regions, so it can be undone (see [HistoryController]).
  */
 class RegionController(internal val h: SessionHost) {
@@ -106,20 +107,36 @@ class RegionController(internal val h: SessionHost) {
     fun cycleFadeIn() = edit("fade in") { t, r -> RegionEdits.setFades(t, r.id, minOf(nextFade(r.fadeIn, r.sampleRate), r.length - r.fadeOut), r.fadeOut) }
     fun cycleFadeOut() = edit("fade out") { t, r -> RegionEdits.setFades(t, r.id, r.fadeIn, minOf(nextFade(r.fadeOut, r.sampleRate), r.length - r.fadeIn)) }
 
-    /** Moves the region by one grid step (a beat when the grid is on, else 100 ms) earlier ([dir] −1) or later (+1). */
+    /**
+     * Moves the region by the step of the session ([com.kadrava.audio.session.SessionModel.nudgeMs]) earlier ([dir] −1) or
+     * later (+1). With the magnet on it stops at the first edge on its way: another region, the playhead or a marker (0.29.0:
+     * no beat grid in Kadavra and Lambda).
+     */
     fun nudge(dir: Int) = edit("move") { t, r ->
         val s = h._ui.value.session
-        val stepSession = if (s.snap) s.tempo.framesPerBeat else 0.1 * h.sessionRate
-        val stepTrack = Math.round(stepSession * t.sampleRate / h.sessionRate)
-        RegionEdits.move(t, r.id, r.offset + dir * stepTrack, h.sessionRate)
+        val step = maxOf(1L, Math.round(s.nudgeMs / 1000.0 * t.sampleRate))
+        val to = RegionMoves.nudge(r.offset, r.length, dir * step, if (s.magnet) edges(t, r) else emptyList(), s.magnet)
+        RegionEdits.move(t, r.id, to, h.sessionRate)
     }
 
-    /** Moves the region so it starts at the playhead (snapped to the grid when the grid is on). */
-    fun moveToPlayhead() = edit("move") { t, r ->
-        val s = h._ui.value.session
-        val pos = if (s.snap) s.tempo.snap(h._pos.value) else h._pos.value
-        RegionEdits.move(t, r.id, trackFrame(t, pos), h.sessionRate)
+    /** What the magnet stops at, in frames of [t]: the other regions' edges, the playhead and the markers. */
+    internal fun edges(t: TrackModel, r: Region): List<Long> {
+        val out = ArrayList<Long>()
+        for (o in t.regions) if (o.id != r.id) { out += o.offset; out += o.end }
+        out += trackFrame(t, h._pos.value)
+        val m = h.transport.markers()
+        out += trackFrame(t, m.start); out += trackFrame(t, m.end)
+        for (k in h._ui.value.session.markers) out += trackFrame(t, k.frame)
+        return out
     }
+
+    /** Moves the region so it starts at the playhead. */
+    fun moveToPlayhead() = edit("move") { t, r -> RegionEdits.move(t, r.id, trackFrame(t, h._pos.value), h.sessionRate) }
+
+    /** Region step: 10 ms → 100 ms → 1 s. */
+    fun cycleStep() = h._ui.update { it.copy(session = it.session.copy(nudgeMs = RegionMoves.nextStep(it.session.nudgeMs))) }
+
+    fun toggleMagnet() = h._ui.update { it.copy(session = it.session.copy(magnet = !it.session.magnet)) }
 
     /** Keeps only the part inside the track's time selection, or else inside the start/end markers. */
     fun trim() = edit("trim") { t, r ->

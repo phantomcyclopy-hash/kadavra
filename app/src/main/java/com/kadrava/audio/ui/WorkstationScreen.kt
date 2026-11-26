@@ -140,7 +140,10 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val error = ui.load is LoadState.Error || ui.process is ProcessState.Failed
 
     val wf = vm.tracks.waveform(session.selectedTrack)
+    // the session follows the selected track's type (0.29.0): Kadavra, Lambda or Sapphire
+    val studio = track?.studio ?: com.kadrava.audio.engine.Studio.KADAVRA
     val engine = EngineCatalog.all.firstOrNull { it.id == ui.selectedEngine } ?: EngineCatalog.all.first()
+    val studioModules = studio.modules
     // the module registry finds the panel (F2.1): the screen does not know the modules one by one
     val spec: EngineSpec = ModuleRegistry.spec(engine.id, ModuleContext(ui, vm, wf, track, velPreview) { imagePicker.launch(arrayOf("image/*")) })
     val done = ui.process as? ProcessState.Done
@@ -159,14 +162,14 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         ) {
             Header(
                 hasAudioAnywhere, ui.playing || liveOn, processing, error, logoProgress, levelFn,
-                engineName = engine.name, engineIndex = EngineCatalog.all.indexOf(engine).coerceAtLeast(0), engineCount = EngineCatalog.all.size,
-                implemented = engine.implemented, busy = running != null || liveOn, reduced = reduced,
+                engineName = engine.name, engineIndex = studioModules.indexOf(engine).coerceAtLeast(0), engineCount = studioModules.size,
+                implemented = engine.implemented, busy = running != null || liveOn, reduced = reduced, studio = studio,
                 onPrev = { vm.modules.moveEngine(-1) }, onNext = { vm.modules.moveEngine(1) },
             )
 
             TrackBar(
                 session, ui, done != null,
-                onSelect = vm.tracks::selectTrack, onAdd = vm.tracks::addTrack,
+                onSelect = vm.tracks::selectTrack, onAdd = { kind -> vm.tracks.addTrack(kind) },
                 onImport = { importer.launch(arrayOf("audio/*", "video/*", "application/ogg")) },
                 onEject = vm.tracks::eject, onRemove = { session.selectedTrack?.let(vm.tracks::removeTrack) },
                 onExport = { kind, name -> exportKind = kind; exporter.launch(name) },
@@ -201,7 +204,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                     position = pos, playing = ui.playing, loopOn = session.loop,
                     markers = vm.transport.markers(),
                     selectedRegion = ui.selectedRegion, tempo = remember(session.bpm, session.beatsPerBar, session.beatUnit, session.sampleRate) { session.tempo },
-                    showGrid = session.snap || session.metronome,
+                    // bars and beats are Sapphire's: Kadavra and Lambda read seconds (0.29.0)
+                    showGrid = studio.musicalTime,
                     onSelectTrack = vm.tracks::selectTrack, onSeek = { f -> vm.transport.seek(f); vm.regions.selectAt(f) },
                     onSelectRange = vm.tracks::setSelection, onMarkers = vm.transport::setMarkers,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -248,34 +252,40 @@ private fun Header(
     hasAudio: Boolean, playing: Boolean, processing: Boolean, error: Boolean, progress: Float?,
     level: () -> Float, engineName: String, engineIndex: Int, engineCount: Int, implemented: Boolean,
     busy: Boolean, reduced: Boolean, onPrev: () -> Unit, onNext: () -> Unit,
+    studio: com.kadrava.audio.engine.Studio = com.kadrava.audio.engine.Studio.KADAVRA,
 ) {
-    val letters = "Kadavra"
+    // each session spells its own name in its own colours (0.29.0): K a d a v r a, L a m b d a, S a p p h i r e
+    val letters = studio.title
+    val colours = Palette.letters(studio)
     val title = buildAnnotatedString {
         letters.forEachIndexed { i, c ->
             if (i > 0) append(" ")
-            withStyle(SpanStyle(color = Palette.Rainbow[i % Palette.Rainbow.size])) { append(c) }
+            withStyle(SpanStyle(color = colours[i % colours.size])) { append(c) }
         }
         withStyle(SpanStyle(color = Palette.Fg)) { append(" 𝆯") }
     }
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-        KadavraLogo(hasAudio, playing, processing, error, progress, level, Modifier.size(34.dp))
+        KadavraLogo(hasAudio, playing, processing, error, progress, level, Modifier.size(34.dp), dots = Iridescence.dots(studio), name = studio.title)
         Spacer(Modifier.width(12.dp))
         BasicText(title, style = TextStyle(fontFamily = Term.font, fontSize = 18.sp))
         Spacer(Modifier.weight(1f))
-        // navigation: the selected engine and the arrows that move through the catalogue
-        AeroButton("Previous engine", onPrev, Modifier.width(32.dp), minHeight = 34.dp) { AeroText("‹", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
-        Column(Modifier.widthIn(min = 92.dp).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            EngineName(engineName.uppercase(), Aero.Text, glowing = busy, reduced = reduced)
-            AeroText(if (implemented) "${engineIndex + 1}/$engineCount" else "${engineIndex + 1}/$engineCount · n/a", size = 9.sp, color = Aero.TextDim, align = TextAlign.Center)
+        // navigation: the selected module and the arrows that move through the open session's modules (a session with a
+        // single module, Sapphire, needs none)
+        if (engineCount > 1) {
+            AeroButton("Previous module of ${studio.title}", onPrev, Modifier.width(32.dp), minHeight = 34.dp) { AeroText("‹", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
+            Column(Modifier.widthIn(min = 92.dp).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                EngineName(engineName.uppercase(), Aero.Text, glowing = busy, reduced = reduced)
+                AeroText(if (implemented) "${engineIndex + 1}/$engineCount" else "${engineIndex + 1}/$engineCount · n/a", size = 9.sp, color = Aero.TextDim, align = TextAlign.Center)
+            }
+            AeroButton("Next module of ${studio.title}", onNext, Modifier.width(32.dp), minHeight = 34.dp) { AeroText("›", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
         }
-        AeroButton("Next engine", onNext, Modifier.width(32.dp), minHeight = 34.dp) { AeroText("›", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
     }
 }
 
 @Composable
 private fun TrackBar(
     session: SessionModel, ui: UiState, hasResult: Boolean,
-    onSelect: (Int) -> Unit, onAdd: () -> Unit, onImport: () -> Unit, onEject: () -> Unit, onRemove: () -> Unit,
+    onSelect: (Int) -> Unit, onAdd: (com.kadrava.audio.engine.Studio) -> Unit, onImport: () -> Unit, onEject: () -> Unit, onRemove: () -> Unit,
     onExport: (String, String) -> Unit, trackName: String, resultName: String,
     onMic: () -> Unit, onMon: () -> Unit, onScope: () -> Unit, onExportAll: () -> Unit,
     onFormat: () -> Unit, onNew: () -> Unit, onBench: () -> Unit,
@@ -283,29 +293,51 @@ private fun TrackBar(
 ) {
     val busy = ui.process is ProcessState.Running || ui.export is ExportState.Running || ui.load is LoadState.Loading
     val sel = session.track(session.selectedTrack ?: -1)
+    // "+" asks which type of track (0.29.0): its three choices take the place of the action row until one is picked
+    var adding by remember { mutableStateOf(false) }
+    val canAdd = session.tracks.size < SessionModel.MAX_TRACKS && !busy
     AeroPanel(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             for (t in session.tracks) {
                 val selected = t.id == session.selectedTrack
-                AeroButton("Track ${t.id} ${t.name}", { onSelect(t.id) }, Modifier.weight(1f), active = selected, minHeight = 38.dp) {
+                AeroButton("Track ${t.id} ${t.name} (${t.studio.title})", { onSelect(t.id) }, Modifier.weight(1f), active = selected, minHeight = 38.dp) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         AeroText("${t.id}", size = 13.sp, weight = FontWeight.Bold, align = TextAlign.Center)
-                        Box(Modifier.size(width = 14.dp, height = 2.dp).clip(CircleShape).background(if (t.hasAudio) Aero.Wave.copy(alpha = 0.85f) else Aero.TextDim.copy(alpha = 0.3f)))
+                        // the mark under the number: the session's colour, lit when the track has something to play
+                        val full = t.hasAudio || t.isInstrument
+                        Box(Modifier.size(width = 14.dp, height = 2.dp).clip(CircleShape).background(Palette.mark(t.studio).copy(alpha = if (full) 0.9f else 0.35f)))
                     }
                 }
             }
             repeat(SessionModel.MAX_TRACKS - session.tracks.size) { Spacer(Modifier.weight(1f)) }
-            AeroButton("Add track", onAdd, Modifier.width(40.dp), enabled = session.tracks.size < SessionModel.MAX_TRACKS && !busy, minHeight = 38.dp) {
-                AeroText("+", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center)
+            AeroButton(if (adding) "Do not add a track" else "Add a track: audio, Lambda or Sapphire", { adding = !adding }, Modifier.width(40.dp), enabled = canAdd || adding, active = adding, minHeight = 38.dp) {
+                AeroText(if (adding) "×" else "+", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center)
             }
         }
         Spacer(Modifier.height(4.dp))
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (adding && canAdd) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (kind in com.kadrava.audio.engine.Studio.values()) {
+                val what = when (kind) {
+                    com.kadrava.audio.engine.Studio.KADAVRA -> "Audio" to "An audio track for the Kadavra modules: import, record, process and edit audio"
+                    com.kadrava.audio.engine.Studio.LAMBDA -> "Lambda" to "A Lambda track: generate experimental audio (Velazquez, Guglielmo) into it"
+                    com.kadrava.audio.engine.Studio.SAPPHIRE -> "Sapphire" to "A Sapphire track: compose with notes (tracker, modular synth, SoundFonts)"
+                }
+                AeroButton(what.second, { adding = false; onAdd(kind) }, Modifier.weight(1f), minHeight = 32.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(Palette.mark(kind)))
+                        Spacer(Modifier.width(5.dp))
+                        AeroText(what.first, size = 11.sp, weight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        } else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             AeroButton("Projects: open, create, duplicate, export and import projects", onProjects, minHeight = 32.dp) { AeroText("Projects", size = 11.sp, weight = FontWeight.SemiBold) }
             val waiting = ui.jobs.count { it.state == "queued" || it.state == "running" }
             AeroButton("Jobs: queued renders and the last results", onJobs, active = waiting > 0, minHeight = 32.dp) { AeroText(if (waiting > 0) "Jobs $waiting" else "Jobs", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Import audio into the selected track", onImport, enabled = !busy, minHeight = 32.dp) { AeroText("Import", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Record the microphone into a track", onMic, enabled = ui.rec is RecState.On || (!busy && ui.irec is InternalRecState.Off), active = ui.rec is RecState.On, accent = Aero.Danger, minHeight = 32.dp) {
+            // audio goes into audio tracks: a Sapphire track keeps its instrument (0.29.0)
+            val audioTrack = sel?.studio != com.kadrava.audio.engine.Studio.SAPPHIRE
+            AeroButton("Import audio into the selected track", onImport, enabled = !busy && audioTrack, minHeight = 32.dp) { AeroText("Import", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Record the microphone into a track", onMic, enabled = ui.rec is RecState.On || (!busy && ui.irec is InternalRecState.Off && audioTrack), active = ui.rec is RecState.On, accent = Aero.Danger, minHeight = 32.dp) {
                 AeroText(if (ui.rec is RecState.On) "Stop mic" else "Mic", size = 11.sp, weight = FontWeight.SemiBold)
             }
             AeroButton("Hear the microphone through the output (use headphones)", onMon, active = ui.monitor, minHeight = 32.dp) { AeroText("Mon", size = 11.sp, weight = FontWeight.SemiBold) }

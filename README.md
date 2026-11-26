@@ -1,9 +1,12 @@
-# Kadavra (v0.28.1)
+# Kadavra (v0.29.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.29.0**: three sessions in one project, chosen by the selected track's type: **Kadavra** (audio, 8 modules),
+  **Lambda** (blue; Velazquez and Guglielmo) and **Sapphire** (red; the former CINDY: tracker, modular synth, SoundFonts).
+  "+" asks the type. Tempo, metre, grid and click live in Sapphire only; Kadavra moves regions by time steps with a magnet.
 - **v0.28.1**: tracker crash fixed; the module panel and the view share the height (Expand for more panel); compact
   one-line controls; fine control further from the slider, with an extra-fine level.
 - **v0.28.0**: CINDY gets a **tracker** (OpenMPT-style patterns, 7–16 channels, IT effects) shown in the timeline's place,

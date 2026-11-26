@@ -102,8 +102,17 @@ data class TrackModel(
     val output: Int = 0,
     /** A CINDY patch playing this track live (F5.6): an instrument track has no audio of its own. */
     val instrument: com.kadrava.audio.cindy.InstrumentModel? = null,
+    /** An audio track of the Lambda session (0.29.0): it holds generated audio like any audio track. */
+    val lambda: Boolean = false,
 ) {
     val isInstrument: Boolean get() = instrument != null
+
+    /**
+     * The session this track opens (0.29.0): a track with an instrument is a Sapphire track; an audio track is a Kadavra or
+     * a Lambda track. Derived, so projects saved before 0.29.0 open unchanged.
+     */
+    val studio: com.kadrava.audio.engine.Studio
+        get() = if (instrument != null) com.kadrava.audio.engine.Studio.SAPPHIRE else if (lambda) com.kadrava.audio.engine.Studio.LAMBDA else com.kadrava.audio.engine.Studio.KADAVRA
 
     /** The track's rate: every region has it (see [validate]). */
     val sampleRate: Int get() = regions.firstOrNull()?.sampleRate ?: 0
@@ -169,6 +178,10 @@ data class SessionModel(
     val automation: List<AutomationLane> = emptyList(),
     /** CINDY patches kept under a name in the session (F5.6). */
     val cindyPresets: List<com.kadrava.audio.cindy.CindyPreset> = emptyList(),
+    /** How far the region keys move a region in Kadavra and Lambda, in milliseconds (0.29.0: time steps, no beat grid). */
+    val nudgeMs: Int = 100,
+    /** Region moves stop at the edges of the other regions, the playhead and the markers instead of passing them. */
+    val magnet: Boolean = true,
 ) {
     /** Throws when the routing is inconsistent (see [Routing.validate]); the routing controller checks every change with it. */
     fun validateRouting() = Routing.validate(this)
@@ -192,11 +205,19 @@ data class SessionModel(
 
     fun track(id: Int): TrackModel? = tracks.firstOrNull { it.id == id }
 
-    /** Adds an empty track using the smallest free id (1..7). */
-    fun addTrack(name: String? = null): SessionModel {
+    /**
+     * Adds an empty track of [studio] using the smallest free id (1..7); every type counts towards the same limit. A Sapphire
+     * track starts with the basic instrument; a Lambda track is an audio track of the Lambda session.
+     */
+    fun addTrack(name: String? = null, studio: com.kadrava.audio.engine.Studio = com.kadrava.audio.engine.Studio.KADAVRA): SessionModel {
         if (tracks.size >= MAX_TRACKS) throw LimitException("a session holds at most $MAX_TRACKS tracks.")
         val id = (1..MAX_TRACKS).first { free -> tracks.none { it.id == free } }
-        val t = TrackModel(id = id, name = name ?: "Track $id")
+        val t = when (studio) {
+            com.kadrava.audio.engine.Studio.KADAVRA -> TrackModel(id = id, name = name ?: "Track $id")
+            com.kadrava.audio.engine.Studio.LAMBDA -> TrackModel(id = id, name = name ?: "Lambda $id", lambda = true)
+            com.kadrava.audio.engine.Studio.SAPPHIRE -> TrackModel(id = id, name = name ?: "Sapphire $id",
+                instrument = com.kadrava.audio.cindy.InstrumentModel(com.kadrava.audio.cindy.CindyExamples.basic))
+        }
         return copy(tracks = (tracks + t).sortedBy { it.id }, selectedTrack = selectedTrack ?: id)
     }
 
@@ -238,6 +259,8 @@ data class SessionModel(
     val durationSeconds: Double get() = durationFrames.toDouble() / sampleRate
 
     companion object {
+        /** Region step sizes offered in Kadavra and Lambda, in milliseconds. */
+        val NUDGE_STEPS = listOf(10, 100, 1000)
         const val MAX_TRACKS = 7
         const val DEFAULT_RATE = 44100
         /** Session rates offered (F2.6). */

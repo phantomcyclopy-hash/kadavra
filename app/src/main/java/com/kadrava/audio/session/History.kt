@@ -47,6 +47,7 @@ object SessionDiff {
             x.pan != y.pan -> "pan track $n"
             x.mute != y.mute -> "mute track $n"
             x.solo != y.solo -> "solo track $n"
+            x.lambda != y.lambda -> if (y.lambda) "track $n to Lambda" else "track $n to Kadavra"
             x.name != y.name -> "rename track $n"
             else -> "track $n"
         }
@@ -55,6 +56,8 @@ object SessionDiff {
     /** The parts that count as edits. */
     private fun editable(s: SessionModel): SessionModel = s.copy(
         selectedTrack = null,
+        // how the region keys move (step, magnet) is a preference, not an edit
+        nudgeMs = 100, magnet = true,
         tracks = s.tracks.map { it.copy(selStart = -1L, selEnd = -1L, settings = EngineSettings(), engineId = null) },
     )
 }

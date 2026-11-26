@@ -201,7 +201,8 @@ class JobController(internal val h: SessionHost) {
         // an instrument track keeps its instrument: its rendered sound goes to a new track
         val onInstrument = !newTrack && h.selectedTrack()?.isInstrument == true
         if (onInstrument && h._ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { h.setMessage("a session holds at most ${SessionModel.MAX_TRACKS} tracks"); return }
-        if (newTrack || onInstrument) h.tracks.addTrack()
+        // a Lambda result on a new track stays in Lambda; a rendered Sapphire track becomes Kadavra audio (0.29.0)
+        if (newTrack || onInstrument) h.tracks.addTrack(if (newTrack && com.kadrava.audio.engine.Studio.of(done.engine) == com.kadrava.audio.engine.Studio.LAMBDA) com.kadrava.audio.engine.Studio.LAMBDA else com.kadrava.audio.engine.Studio.KADAVRA)
         val id = h._ui.value.session.selectedTrack ?: return
         h.launchSafe {
             // the result keeps its format (float since 0.18.0): no re-quantisation on its way to the track

@@ -21,4 +21,27 @@ object Palette {
         Color(0xFFFF0000), Color(0xFFFB7600), Color(0xFFFAE300), Color(0xFF47CC00),
         Color(0xFF0080FF), Color(0xFF5000FF), Color(0xFF8000EE),
     )
+    /** The Lambda title's six letters, in blues (0.29.0). */
+    val LambdaBlues = listOf(
+        Color(0xFF7FD4FF), Color(0xFF40B4FF), Color(0xFF0080FF), Color(0xFF0050FF), Color(0xFF2A3DFF), Color(0xFF5AA8FF),
+    )
+    /** The Sapphire title's eight letters, in reds (0.29.0). */
+    val SapphireReds = listOf(
+        Color(0xFFFF6B5A), Color(0xFFFF4A4A), Color(0xFFFF1F3C), Color(0xFFFF0000),
+        Color(0xFFE00020), Color(0xFFC0002A), Color(0xFFFF2D55), Color(0xFFFF5070),
+    )
+
+    /** The title letters of each session. */
+    fun letters(studio: com.kadrava.audio.engine.Studio): List<Color> = when (studio) {
+        com.kadrava.audio.engine.Studio.KADAVRA -> Rainbow
+        com.kadrava.audio.engine.Studio.LAMBDA -> LambdaBlues
+        com.kadrava.audio.engine.Studio.SAPPHIRE -> SapphireReds
+    }
+
+    /** The colour that marks a track of [studio] (the dot under its number): the waveform colour, blue, red. */
+    fun mark(studio: com.kadrava.audio.engine.Studio): Color = when (studio) {
+        com.kadrava.audio.engine.Studio.KADAVRA -> Aero.Wave
+        com.kadrava.audio.engine.Studio.LAMBDA -> Color(0xFF2E8BFF)
+        com.kadrava.audio.engine.Studio.SAPPHIRE -> Color(0xFFFF2A3C)
+    }
 }

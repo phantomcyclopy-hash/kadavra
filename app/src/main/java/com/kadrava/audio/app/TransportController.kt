@@ -128,9 +128,11 @@ class TransportController(internal val h: SessionHost) {
     fun setMarkers(start: Long, end: Long) {
         val dur = h.durationFrames()
         if (dur <= 0L || h._ui.value.preview != PreviewState.Off) return
-        // with the grid on, markers land on beats (F2.6); the ends of the session stay reachable
+        // with the grid on, markers land on beats (F2.6) — only in Sapphire, which owns musical time (0.29.0); the ends of
+        // the session stay reachable
         val sess = h._ui.value.session
-        fun snapped(f: Long) = if (!sess.snap || f <= 0L || f >= dur) f else sess.tempo.snap(f).coerceIn(0L, dur)
+        val grid = sess.snap && h.modules.studio().musicalTime
+        fun snapped(f: Long) = if (!grid || f <= 0L || f >= dur) f else sess.tempo.snap(f).coerceIn(0L, dur)
         val a = snapped(start).coerceIn(0L, dur)
         val b = snapped(end).coerceIn(a, dur)
         if (b - a < MIN_MARKER_GAP && !(a == 0L && b == dur)) return

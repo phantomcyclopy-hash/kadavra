@@ -139,7 +139,7 @@ fun twilightSpec(ui: UiState, vm: KadavraViewModel, track: TrackModel?): EngineS
         ButtonCell("MARK ▶", "next", ui.session.markers.isNotEmpty()) { tv.jumpMarker(1) },
         ButtonCell("DEL MARK", "nearest", ui.session.markers.isNotEmpty()) { tv.removeNearestMarker() },
         ButtonCell("ATTACKS", "→ markers", t?.hasAudio == true) { tv.detectAttacks(false) },
-        ButtonCell("BEATS", "→ markers + BPM", t?.hasAudio == true) { tv.detectAttacks(true) },
+        ButtonCell("BEATS", "→ markers + tempo", t?.hasAudio == true) { tv.detectAttacks(true) },
         ButtonCell("CLEAR MARKS", "${ui.session.markers.size}", ui.session.markers.isNotEmpty()) { tv.clearMarkers() },
     ) + opCells(ui, vm, "MARKS").drop(1)
     val hist = ui.history

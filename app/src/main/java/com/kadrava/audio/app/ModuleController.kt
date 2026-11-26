@@ -54,6 +54,7 @@ import com.kadrava.audio.project.UiParams
 import com.kadrava.audio.waveform.PeakCache
 import com.kadrava.audio.diag.CrashLog
 import com.kadrava.audio.engine.EngineCatalog
+import com.kadrava.audio.engine.Studio
 import com.kadrava.audio.session.ExportNames
 import com.kadrava.audio.session.ExportPlan
 import com.kadrava.audio.session.ExportScope
@@ -138,19 +139,42 @@ class ModuleController(internal val h: SessionHost) {
 
     // ---------------------------------------------------------------- engines and modules
 
+    /** Moves through the modules of the open session (0.29.0: the session follows the selected track's type). */
     fun moveEngine(delta: Int) {
-        val list = EngineCatalog.all
-        val i = list.indexOfFirst { it.id == h._ui.value.selectedEngine }.coerceAtLeast(0)
-        val next = list[((i + delta) % list.size + list.size) % list.size]
-        if (next.id != "safo") h.live.stopLive()
-        h._ui.update { it.copy(selectedEngine = next.id, page = 0, sub = 0, message = null, lastModule = if (next.id != "twilight") next.id else it.lastModule) }
+        val studio = studio()
+        val next = Studio.step(h._ui.value.selectedEngine, studio, delta)
+        if (next != h._ui.value.selectedEngine) show(next)
     }
 
-    /** Opens the module [id] (from a flow between modules, F4.6). */
+    /** Opens the module [id] (from a flow between modules, F4.6); a module of another session is not opened. */
     fun selectEngine(id: String) {
         if (EngineCatalog.all.none { it.id == id }) return
+        if (Studio.of(id) != studio()) return
+        show(id)
+    }
+
+    private fun show(id: String) {
         if (id != "safo") h.live.stopLive()
-        h._ui.update { it.copy(selectedEngine = id, page = 0, sub = 0, lastModule = if (id != "twilight") id else it.lastModule) }
+        h._ui.update {
+            it.copy(selectedEngine = id, page = 0, sub = 0, message = null,
+                lastModule = if (id != "twilight" && Studio.of(id) == Studio.KADAVRA) id else it.lastModule,
+                studioModules = it.studioModules + (Studio.of(id).name to id))
+        }
+    }
+
+    /** The session of the selected track (Kadavra when none is selected). */
+    fun studio(): Studio = h.selectedTrack()?.studio ?: Studio.KADAVRA
+
+    /**
+     * Keeps the open module in the selected track's session: after a track is selected, added or removed, or a project
+     * opens, the panel shows the module last used in that session (or its first one).
+     */
+    fun followStudio() {
+        val u = h._ui.value
+        val id = Studio.align(u.selectedEngine, studio(), u.studioModules)
+        if (id == u.selectedEngine) return
+        if (u.selectedEngine == "safo") h.live.stopLive()
+        h._ui.update { it.copy(selectedEngine = id, page = 0, sub = 0) }
     }
 
     fun setPage(i: Int) = h._ui.update { it.copy(page = i, sub = 0) }

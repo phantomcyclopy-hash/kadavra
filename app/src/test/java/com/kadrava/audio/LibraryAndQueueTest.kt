@@ -104,6 +104,8 @@ class LibraryAndQueueTest {
         assertFalse(t.session.track(1)!!.hasAudio)
         lib.deleteTemplate(tid)
         assertTrue(lib.templates().none { it.id == tid })
+        // 0.29.0: the grid template became the Sapphire template (beats belong to Sapphire); the old id still opens it
+        assertTrue(lib.template("sapphire").session.snap)
         assertTrue(lib.template("grid").session.snap)
     }
 

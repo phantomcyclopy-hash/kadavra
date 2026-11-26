@@ -53,6 +53,7 @@ import com.kadrava.audio.project.TrackFiles
 import com.kadrava.audio.project.UiParams
 import com.kadrava.audio.waveform.PeakCache
 import com.kadrava.audio.diag.CrashLog
+import com.kadrava.audio.engine.Studio
 import com.kadrava.audio.engine.EngineCatalog
 import com.kadrava.audio.session.ExportNames
 import com.kadrava.audio.session.ExportPlan
@@ -147,20 +148,37 @@ class TrackController(internal val h: SessionHost) {
             h.modules.applySettings(t.settings, cur.copy(session = cur.session.copy(selectedTrack = id), process = h.modules.idleIfFinished(cur.process), message = null, selectedRegion = null))
         }
         h.cindy.followSelection()
+        h.modules.followStudio()
     }
 
-    fun addTrack() {
-        CrashLog.crumb("addTrack")
+    /**
+     * Adds a track of [studio] (0.29.0: "+" offers an audio track, a Lambda track and a Sapphire track) and selects it, which
+     * opens its session. A Sapphire track starts with the basic instrument and gets its engine at once.
+     */
+    fun addTrack(studio: Studio = Studio.KADAVRA) {
+        CrashLog.crumb("addTrack ${studio.name}")
         try {
             val before = h._ui.value.session.tracks.map { it.id }.toSet()
             h.modules.saveSelectedSettings()
-            val s = h._ui.value.session.addTrack()
+            val s = h._ui.value.session.addTrack(studio = studio)
             val newId = s.tracks.first { it.id !in before }.id
+            if (studio == Studio.SAPPHIRE) h.history.nextLabel = "new Sapphire track"
             h._ui.update { it.copy(session = s) }
             selectTrack(newId)
+            if (studio == Studio.SAPPHIRE) h.rebuildMixer()
         } catch (e: LimitException) {
             h.setMessage(e.message)
         }
+    }
+
+    /** A Lambda track goes to the Kadavra session with its audio, so the processing modules can work on it. */
+    fun toKadavra() {
+        val t = h.selectedTrack()?.takeIf { it.studio == Studio.LAMBDA } ?: return
+        CrashLog.crumb("toKadavra t${t.id}")
+        h.history.nextLabel = "track to Kadavra"
+        h._ui.update { u -> u.copy(session = u.session.withTrack(t.id) { it.copy(lambda = false, name = if (it.name == "Lambda ${t.id}") "Track ${t.id}" else it.name) }) }
+        h.modules.followStudio()
+        h.setMessage("track ${t.id} is now a Kadavra track")
     }
 
     fun removeTrack(id: Int) {
@@ -177,6 +195,8 @@ class TrackController(internal val h: SessionHost) {
             h.modules.applySettings(sel.settings, u.copy(session = s.copy(selectedTrack = sel.id), process = ProcessState.Idle, waveVersion = u.waveVersion + 1))
         }
         h.rebuildMixer()
+        h.cindy.followSelection()
+        h.modules.followStudio()
     }
 
     /** Removes the selected track's audio (the track stays, empty). Imported files are never touched. */
@@ -307,6 +327,8 @@ class TrackController(internal val h: SessionHost) {
         // only now, with the session pointing at it, does the file stop being protected as "being written"
         h.trackFiles.settle(file)
         h.rebuildMixer()
+        // a track that got audio is an audio track: if it was a Sapphire track its session changes (0.29.0)
+        h.modules.followStudio()
     }
 
     internal fun waveformOf(p: com.kadrava.audio.session.PeakSource, rate: Int, channels: Int, frames: Long): WaveformData {

@@ -214,6 +214,8 @@ class ProjectController(internal val h: SessionHost) {
                     else "session restored: " + r.problems.joinToString("; ")
                     h._ui.update { applyUiParams(snap.ui, it.copy(session = snap.session, waveVersion = it.waveVersion + 1)) }
                     h.rebuildMixer()
+                    // the panel opens in the selected track's session (0.29.0)
+                    h.modules.followStudio()
                 } else if (r.problems.isNotEmpty()) {
                     note = r.problems.joinToString("; ")
                 }
