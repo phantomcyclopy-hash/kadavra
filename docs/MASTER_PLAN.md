@@ -65,7 +65,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.26.0
+## 2. Real state of 0.26.1
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
@@ -182,7 +182,12 @@ into its own file on a new track (so every module reads it like any track) and o
 replaces the original selection with the result (ripple) as one undo step, refusing a result at another sample rate.
 Not in 0.26.0: dragging points on the timeline, automation of the other insert parameters, an underrun counter.
 
-**A55 checklist for 0.26.0** (each line: do it, and tell me only what fails):
+0.26.0 failed on Actions: a unit test named `java.lang.management`, absent from `android.jar` (the unit tests' compile
+classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
+`java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
+packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.26.0 (valid for 0.26.1)** (each line: do it, and tell me only what fails):
 1. Edit bar: slide it sideways; Undo and Redo stay in place.
 2. MIXER → **Routing**: T1 → add **Charon**, tap it, move a band; **Byp**; ▲▼ with a second insert; ✕.
 3. **+ Bus** → add **Wagner** (MIX 100 %); T1 → **+ Send** → hear the reverb; **Pre/Post**; **Output: B1**.

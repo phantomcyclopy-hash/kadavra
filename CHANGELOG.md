@@ -1,4 +1,15 @@
 # Changelog
+## 0.26.1 — build fix
+- 0.26.0 failed on Actions while compiling the unit tests: the allocation test of `RoutingAndAutomationTest` named
+  `java.lang.management` / `com.sun.management.ThreadMXBean`, which exist on a desktop JVM (where the tests run, and
+  where they ran here) but not in `android.jar` (which the unit tests are compiled against). It now reaches the same
+  counter by reflection; the test and its limit (under 2048 bytes for 100 blocks) are unchanged, and it was checked here
+  that it really measures (136 bytes, the reflection call itself).
+- Rule from now on: test code uses no `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names directly; before
+  packaging, the sources are searched for them (the local type-check only covers the app code).
+- The log shows Actions still running the old workflow (`gradle testDebugUnitTest assembleDebug` in one step): the hidden
+  `.github` folder was not copied. No other change. Here: app type-checked, 527 of 531 tests ran and passed.
+
 ## 0.26.0 — F4 complete: automation, inserts, buses and sends, sidechain, latency compensation, flows between modules
 0.25.2 confirmed by you ("lindo, lindo… tudo está bem"). Phase F4 delivered whole, as you asked, with your request for the
 edit bar. Decisions were mine (recorded in `docs/MASTER_PLAN.md`, section 2).

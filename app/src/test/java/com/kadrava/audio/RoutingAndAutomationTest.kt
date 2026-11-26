@@ -199,9 +199,9 @@ class RoutingAndAutomationTest {
     }
 
     @Test fun theAudioThreadAllocatesNothing() {
-        val bean = java.lang.management.ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean ?: return
-        if (!bean.isThreadAllocatedMemorySupported) return
-        bean.isThreadAllocatedMemoryEnabled = true
+        // The JVM's per-thread allocation counter. Unit tests compile against android.jar, which has no
+        // java.lang.management, so it is reached by reflection; they run on a desktop JVM, where it exists.
+        val counter = AllocationCounter.open() ?: return
         val rnd = XorShift64(1)
         val tracks = (1..7).map { id ->
             MixTrack(id, ArrayPcmSource(sr, 2, FloatArray(sr * 4) { (rnd.nextDouble() * 0.2 - 0.1).toFloat() }), gain = 0.5f, pan = (id - 4) / 4f,
@@ -215,9 +215,26 @@ class RoutingAndAutomationTest {
         repeat(300) { m.render(buf, 1024) }                  // warm up (JIT, lazily grown buffers)
         m.seek(0)
         val id = Thread.currentThread().id
-        val before = bean.getThreadAllocatedBytes(id)
+        val before = counter.bytes(id)
         repeat(100) { m.render(buf, 1024) }
-        val bytes = bean.getThreadAllocatedBytes(id) - before
+        val bytes = counter.bytes(id) - before
         assertTrue("100 blocks with 7 tracks × 2 inserts, a bus and a master limiter allocated $bytes bytes", bytes < 2048)
+    }
+}
+
+/** `com.sun.management.ThreadMXBean.getThreadAllocatedBytes`, by reflection (absent from android.jar, present on the JVM). */
+private class AllocationCounter(private val bean: Any, private val get: java.lang.reflect.Method) {
+    fun bytes(threadId: Long): Long = get.invoke(bean, threadId) as Long
+
+    companion object {
+        fun open(): AllocationCounter? = try {
+            val bean = Class.forName("java.lang.management.ManagementFactory").getMethod("getThreadMXBean").invoke(null)
+            val api = Class.forName("com.sun.management.ThreadMXBean")
+            if (!api.isInstance(bean) || api.getMethod("isThreadAllocatedMemorySupported").invoke(bean) != true) null
+            else {
+                api.getMethod("setThreadAllocatedMemoryEnabled", java.lang.Boolean.TYPE).invoke(bean, true)
+                AllocationCounter(bean, api.getMethod("getThreadAllocatedBytes", java.lang.Long.TYPE))
+            }
+        } catch (_: ReflectiveOperationException) { null } catch (_: LinkageError) { null }
     }
 }

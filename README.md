@@ -1,9 +1,10 @@
-# Kadavra (v0.26.0)
+# Kadavra (v0.26.1)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.26.1**: build fix of 0.26.0 (a unit test used a desktop-Java API that the Android test classpath lacks).
 - **v0.26.0** (phase F4 complete): **routing and automation** (MIXER → **Routing**): up to 4 inserts per track, bus and
   master (CHARON, HEISENBERG, WAGNER, Compressor, Gate, Limiter) with bypass, order and mix; up to 4 buses; sends pre/post;
   sidechain key for Compressor and Gate; automation lanes (gain, pan, bus and master gain, insert mix, dynamics thresholds)
