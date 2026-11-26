@@ -1,4 +1,23 @@
 # Changelog
+## 0.28.1 — tracker crash fixed; panel and view share the height; compact controls; calmer fine control
+- **Crash fixed** (your two reports, "maxWidth(-1/-3) must be >= minWidth(0)" in `TrackerView`): the tracker grid drew a
+  channel's text starting past its right edge, which Compose refuses. Every text of the grid now goes through the same
+  fit check the timeline uses since its own crash of that kind (`TimelineMath.labelFits`); a test makes sure the grid has
+  no other way to draw text.
+- **Heights, as you proposed**: the module panel and the waveform/spectrogram view now share the height equally;
+  **Expand** gives the panel the larger share it had until now (the timeline stays visible; **Compact** goes back); ⤢ still
+  gives the view the room. The rule lives in `panelWeights` and is tested.
+- **Compact controls, so a page fits without scrolling**: switches and choices are one line (label and value inside the
+  button); number fields are one line (− label/value +); sliders are 26 dp tall instead of 34; tighter spacing, page tabs
+  and explanation line (two lines). Roughly a third less height per row of controls; nothing moved to other screens and the
+  touch targets stay at least 34 dp tall with 8 dp between them.
+- **Fine control**: it starts with the finger 64 dp above or below the slider (was 40), so the value stays visible and a
+  small wobble no longer switches modes; twice as far it becomes **extra fine** (1/20 of the speed; fine is 1/5). The label
+  says "fine" or "extra fine" while it is on.
+- Tests: `WorkstationLayoutTest`'s two checks of the old rule (panel always larger; expanding hid the timeline) were
+  replaced by checks of the new rule you asked for (equal; expanded larger with the timeline kept; the view expanded) and
+  of the two fine levels. Here: 569 of 573 tests ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.28.0 — CINDY tracker, SoundFonts, expandable view, a cleaner rack
 Your request after 0.27.0: CINDY with notes edited like a tracker (OpenMPT), at least 7 channels, .sf2 files, a view
 that expands, and a tidier interface. Your answers: the tracker in the timeline's place, an instrument per channel, the

@@ -56,6 +56,15 @@ private val RowPlay = Color(0x337CF0B0)
 private val RowCursor = Color(0x24FFFFFF)
 private val Block = Color(0x228FC8FF)
 
+/**
+ * Text in the grid, only where it fits: Compose refuses to lay out text whose space to the right of [at] is negative
+ * (0.28.0 closed the app that way when a channel started past the right edge).
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.txt(m: androidx.compose.ui.text.TextMeasurer, text: String, at: Offset, style: TextStyle) {
+    if (at.y < 0f || !com.kadrava.audio.waveform.TimelineMath.labelFits(at.x, at.y, size.width, size.height)) return
+    drawText(m, text, at, style)
+}
+
 @Composable
 fun TrackerView(ui: UiState, vm: KadavraViewModel, song: TrackerSong, wide: Boolean, onWide: () -> Unit, modifier: Modifier = Modifier) {
     val c = ui.cindy
@@ -202,7 +211,7 @@ private fun TrackerGrid(ui: UiState, vm: KadavraViewModel, song: TrackerSong, pa
                 if (x + chW < numW || x > w) continue
                 val cs = song.channels[ch]
                 drawRect(if (cs.mute) Color(0x22FF6060) else Color(0x14FFFFFF), Offset(x + 1f, 0f), Size(chW - 2f, headH - 2f))
-                drawText(m, (if (cs.mute) "${ch + 1} muted" else "${ch + 1}") + if (cs.name.isNotBlank()) " ${cs.name}" else "", Offset(x + 4f, 1f), mono.copy(color = if (cs.mute) Color(0xFFFF8080) else InkDim))
+                txt(m, (if (cs.mute) "${ch + 1} muted" else "${ch + 1}") + if (cs.name.isNotBlank()) " ${cs.name}" else "", Offset(x + 4f, 1f), mono.copy(color = if (cs.mute) Color(0xFFFF8080) else InkDim))
             }
             var r = first
             while (true) {
@@ -218,17 +227,17 @@ private fun TrackerGrid(ui: UiState, vm: KadavraViewModel, song: TrackerSong, pa
                         else -> Color.Transparent
                     }
                     if (bg != Color.Transparent) drawRect(bg, Offset(0f, y), Size(w, rowH))
-                    drawText(m, "%02X".format(r), Offset(4f, y + 1f), mono.copy(color = if (r % song.lpb.coerceAtLeast(1) == 0) InkNote else InkDim))
+                    txt(m, "%02X".format(r), Offset(4f, y + 1f), mono.copy(color = if (r % song.lpb.coerceAtLeast(1) == 0) InkNote else InkDim))
                     for (ch in song.channels.indices) {
                         val x = numW + ch * chW - chScroll
                         if (x + chW < numW || x > w) continue
                         if (patIndex == c.pattern && c.markA >= 0 && r in c.markA..c.markB && ch in c.markCh0..c.markCh1) drawRect(Block, Offset(x, y), Size(chW, rowH))
                         val cell = pat.cell(r, ch)
                         val n = cell?.note ?: -1
-                        drawText(m, noteText(n), Offset(x + 2f, y + 1f), mono.copy(color = if (n < 0) InkDim else InkNote))
-                        drawText(m, if ((cell?.instr ?: 0) > 0) "%02d".format(cell!!.instr) else "··", Offset(x + 2f + charW * 3.5f, y + 1f), mono.copy(color = if ((cell?.instr ?: 0) > 0) InkInstr else InkDim))
-                        drawText(m, if ((cell?.vol ?: -1) >= 0) "%02d".format(cell!!.vol) else "··", Offset(x + 2f + charW * 6.5f, y + 1f), mono.copy(color = if ((cell?.vol ?: -1) >= 0) InkVol else InkDim))
-                        drawText(m, fxText(cell?.fx ?: 0, cell?.param ?: 0), Offset(x + 2f + charW * 9.5f, y + 1f), mono.copy(color = if ((cell?.fx ?: 0) != 0) InkFx else InkDim))
+                        txt(m, noteText(n), Offset(x + 2f, y + 1f), mono.copy(color = if (n < 0) InkDim else InkNote))
+                        txt(m, if ((cell?.instr ?: 0) > 0) "%02d".format(cell!!.instr) else "··", Offset(x + 2f + charW * 3.5f, y + 1f), mono.copy(color = if ((cell?.instr ?: 0) > 0) InkInstr else InkDim))
+                        txt(m, if ((cell?.vol ?: -1) >= 0) "%02d".format(cell!!.vol) else "··", Offset(x + 2f + charW * 6.5f, y + 1f), mono.copy(color = if ((cell?.vol ?: -1) >= 0) InkVol else InkDim))
+                        txt(m, fxText(cell?.fx ?: 0, cell?.param ?: 0), Offset(x + 2f + charW * 9.5f, y + 1f), mono.copy(color = if ((cell?.fx ?: 0) != 0) InkFx else InkDim))
                         if (r == c.row && ch == c.ch && patIndex == c.pattern) {
                             val (cx, cw) = when (c.col) { 0 -> 0f to 3f; 1 -> 3.5f to 2f; 2 -> 6.5f to 2f; else -> 9.5f to 3f }
                             drawRect(InkVol, Offset(x + 1f + charW * cx, y), Size(charW * cw + 2f, rowH), style = Stroke(1.5f))

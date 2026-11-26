@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.28.0
+## 2. Real state of 0.28.1
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 567 of the 571 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 569 of the 573 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -225,10 +225,23 @@ volume envelope, zones, tuning, loops, attenuation and pan are played (no modula
 live in `soundfonts/` of the project, out of the orphan sweep of `audio/`, and go into project ZIPs. The expand key (⤢)
 hides the module panel and lets track rows grow to 640 dp; in the tracker it adds a keyboard under the grid.
 
+0.28.0 closed the app on the phone (two reports): the tracker grid laid out text starting past its right edge; 0.28.1 guards
+every grid text with `TimelineMath.labelFits`. Rule kept from now on: any `drawText` goes through a fit check. In 0.28.1, at
+your proposal, the layout rule of v0.17.0 changed: panel and view share the height equally by default; Expand gives the
+panel the share it had (1.4 : 0.85) without hiding the timeline; the view's ⤢ gives the view the room (`panelWeights`). To
+fit the smaller default panel, controls became one line (buttons and number fields) and sliders 26 dp tall; fine control
+moved to 64 dp from the slider with a second, extra-fine level at 128 dp.
+
 0.26.0 failed on Actions: a unit test named `java.lang.management`, absent from `android.jar` (the unit tests' compile
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.28.1** (then the 0.28.0 list below):
+1. CINDY tracker: scroll the channels to the far right and left, with ⤢ and without: no crash.
+2. Any module: the panel and the timeline have the same height; Expand makes the panel taller and the timeline stays;
+   Compact goes back. A page of controls fits with little or no scrolling.
+3. Drag a slider, move the finger a thumb's width above it: "fine"; twice as far: "extra fine".
 
 **A55 checklist for 0.28.0** (each line: do it, and tell me only what fails):
 1. CINDY on an instrument track → PATCH → **TRACKER** (turn on): the timeline area becomes the grid (8 channels).

@@ -179,12 +179,15 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             )
 
             // 3. the selected module's panel, 4. the timeline (layout order of v0.17.0: the panel moved above the timeline)
-            if (!viewWide) AeroPanel(Modifier.weight(if (panelWide) 1f else 1.4f).fillMaxWidth()) {
+            // heights: the panel and the view share it equally; expanded, the panel takes the larger share; the view expanded,
+            // the panel steps aside (0.28.1, see panelWeights)
+            val (panelW, viewW) = panelWeights(panelWide, viewWide)
+            if (!viewWide) AeroPanel(Modifier.weight(panelW).fillMaxWidth()) {
                 EnginePanel(ui, vm, spec, engine.implemented, track, done, liveOn, { if (ui.live != LiveState.Off || !ui.liveInput) vm.live.toggleLive() else withMic("live") { vm.live.toggleLive() } },
                     panelWide, { panelWide = !panelWide }, Modifier.weight(1f).fillMaxWidth())
             }
 
-            if (!panelWide) AeroPanel(Modifier.weight(if (viewWide) 3f else 0.85f).fillMaxWidth()) {
+            AeroPanel(Modifier.weight(viewW).fillMaxWidth()) {
                 val song = if (engine.id == "cindy") track?.instrument?.tracker else null
                 if (song != null && ui.cindy.view == 1) {
                     // CINDY's tracker takes the timeline's place
@@ -430,10 +433,10 @@ private fun EnginePanel(
         if (!implemented) AeroText("This engine is not available yet.", size = 10.sp, color = Aero.TextDim)
         spec.header?.let { header -> header(); Spacer(Modifier.height(4.dp)) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            AeroText(com.kadrava.audio.guide.ModuleGuides.of(ui.selectedEngine)?.role ?: "", Modifier.weight(1f), size = 10.sp, color = Aero.TextDim, maxLines = 3)
+            AeroText(com.kadrava.audio.guide.ModuleGuides.of(ui.selectedEngine)?.role ?: "", Modifier.weight(1f), size = 9.sp, color = Aero.TextDim, maxLines = 2)
             Spacer(Modifier.width(6.dp))
-            AeroButton(if (wide) "Show the timeline again" else "Give the module panel the timeline's room", onWide, active = wide, minHeight = 26.dp) {
-                AeroText(if (wide) "Timeline" else "Expand", size = 9.sp, weight = FontWeight.SemiBold)
+            AeroButton(if (wide) "Share the height with the timeline again" else "Give the module panel the larger share of the height (the timeline stays)", onWide, active = wide, minHeight = 26.dp) {
+                AeroText(if (wide) "Compact" else "Expand", size = 9.sp, weight = FontWeight.SemiBold)
             }
         }
         Spacer(Modifier.height(4.dp))

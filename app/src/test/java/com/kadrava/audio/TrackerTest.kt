@@ -214,4 +214,14 @@ class TrackerTest {
         assertEquals(s, r.snapshot!!.session.track(1)!!.instrument!!.tracker)
         assertTrue(File(store.root, "soundfonts").path.endsWith("soundfonts"))
     }
+
+    /** 0.28.0 closed the app: a channel's text drawn past the grid's right edge (Compose: maxWidth(-3)). */
+    @Test fun everyTextOfTheGridGoesThroughTheFitCheck() {
+        val rel = "src/main/java/com/kadrava/audio/ui/TrackerView.kt"
+        val src = listOf(File(rel), File("app/$rel")).firstOrNull { it.exists() }?.readText() ?: return
+        assertEquals("one drawText, inside the guard", 1, Regex("""\bdrawText\(""").findAll(src).count())
+        val guard = src.substring(src.indexOf("fun androidx.compose.ui.graphics.drawscope.DrawScope.txt("))
+        assertTrue(guard.indexOf("labelFits") in 0 until guard.indexOf("drawText("))
+        assertTrue(!com.kadrava.audio.waveform.TimelineMath.labelFits(411f, 20f, 408f, 300f))
+    }
 }

@@ -39,6 +39,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -416,7 +417,8 @@ fun AeroValueField(valueText: String, onType: ((Double) -> Unit)?, modifier: Mod
  * - **Relative drag:** the knob moves by how far the finger moves, from wherever the finger lands, so touching never makes the
  *   value jump. Only sideways movement drives it: a vertical swipe still scrolls the panel.
  * - **Fine mode:** sliding the finger more than [FINE_DISTANCE] above or below the slider while dragging moves the value
- *   [FINE_FACTOR] times as fast; "fine" shows next to the label while it is on.
+ *   [FINE_FACTOR] times as fast, and twice as far [FINE_FACTOR_2] times ("fine" / "extra fine" shows next to the label).
+ *   The distance keeps the finger off the slider, so the value stays visible and small wobbles do not switch modes.
  * - A tap shows what the control does (context line); the value can be typed over.
  */
 @Composable
@@ -426,7 +428,7 @@ fun AeroSlider(
 ) {
     var widthPx by remember { mutableIntStateOf(1) }
     var dragging by remember { mutableStateOf(false) }
-    var fine by remember { mutableStateOf(false) }
+    var fine by remember { mutableFloatStateOf(1f) }
     val update by rememberUpdatedState(onFraction)
     val density = LocalDensity.current
     val knobPx = with(density) { 9.dp.toPx() }
@@ -444,13 +446,13 @@ fun AeroSlider(
     Column(modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AeroText(label, Modifier.weight(1f), size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
-            if (dragging && fine) AeroText("fine ", size = 9.sp, color = Aero.Text, weight = FontWeight.SemiBold)
+            if (dragging && fine < 1f) AeroText(if (fine <= FINE_FACTOR_2) "extra fine " else "fine ", size = 9.sp, color = Aero.Text, weight = FontWeight.SemiBold)
             AeroValueField(valueText, if (enabled) onType else null, Modifier.widthIn(min = 40.dp, max = 90.dp))
         }
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(34.dp)
+                .height(26.dp)
                 .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
                 .onGloballyPositioned { origin = it.positionInRoot() }
                 .pointerInput(enabled) {
@@ -461,13 +463,13 @@ fun AeroSlider(
                     var acc = 0f
                     var startY = 0f
                     detectHorizontalDragGestures(
-                        onDragStart = { o -> focus(label, helpId); dragging = true; fine = false; acc = current; startY = o.y },
-                        onDragEnd = { dragging = false; fine = false },
-                        onDragCancel = { dragging = false; fine = false },
+                        onDragStart = { o -> focus(label, helpId); dragging = true; fine = 1f; acc = current; startY = o.y },
+                        onDragEnd = { dragging = false; fine = 1f },
+                        onDragCancel = { dragging = false; fine = 1f },
                     ) { change, dx ->
                         change.consume()
-                        fine = abs(change.position.y - startY) > fineDistPx
-                        acc = sliderStep(acc, dx, widthPx, knobPx, if (fine) FINE_FACTOR else 1f)
+                        fine = fineScale(abs(change.position.y - startY), fineDistPx)
+                        acc = sliderStep(acc, dx, widthPx, knobPx, fine)
                         update(acc)
                     }
                 }
@@ -481,8 +483,8 @@ fun AeroSlider(
     }
 }
 
-/** How far above or below the slider the finger has to move for fine control (see [FINE_FACTOR]). */
-val FINE_DISTANCE = 40.dp
+/** How far above or below the slider the finger has to move for fine control (see [fineScale]); twice as far, extra fine. */
+val FINE_DISTANCE = FINE_DISTANCE_DP.dp
 
 private fun DrawScope.drawSlider(bead: BeadKit, env: OpticalEnvironment, origin: Offset, f: Float, grow: Float, enabled: Boolean) {
     val rest = bead.radius

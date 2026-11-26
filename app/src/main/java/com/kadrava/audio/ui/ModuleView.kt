@@ -94,7 +94,7 @@ fun ModuleView(
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 pages.forEachIndexed { i, p ->
                     val advanced = guide?.page(p.name)?.tier == Tier.ADVANCED
-                    AeroButton(p.name + if (advanced) " (advanced)" else "", { onPage(i) }, Modifier, active = i == pi, minHeight = 32.dp) {
+                    AeroButton(p.name + if (advanced) " (advanced)" else "", { onPage(i) }, Modifier, active = i == pi, minHeight = 28.dp) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AeroText(p.name, size = 10.sp, weight = FontWeight.SemiBold, align = TextAlign.Center,
                                 color = if (advanced && i != pi) Aero.TextDim else Aero.Text)
@@ -104,14 +104,14 @@ fun ModuleView(
                 }
             }
             if (pg.subs.size > 1) {
-                AeroButton("Previous group", { onSub((si + pg.subs.size - 1) % pg.subs.size) }, Modifier.width(34.dp), minHeight = 32.dp) { AeroText("‹", weight = FontWeight.Bold, align = TextAlign.Center) }
+                AeroButton("Previous group", { onSub((si + pg.subs.size - 1) % pg.subs.size) }, Modifier.width(34.dp), minHeight = 28.dp) { AeroText("‹", weight = FontWeight.Bold, align = TextAlign.Center) }
                 AeroText("${si + 1}/${pg.subs.size}", size = 11.sp, color = Aero.TextDim)
-                AeroButton("Next group", { onSub((si + 1) % pg.subs.size) }, Modifier.width(34.dp), minHeight = 32.dp) { AeroText("›", weight = FontWeight.Bold, align = TextAlign.Center) }
+                AeroButton("Next group", { onSub((si + 1) % pg.subs.size) }, Modifier.width(34.dp), minHeight = 28.dp) { AeroText("›", weight = FontWeight.Bold, align = TextAlign.Center) }
             }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(2.dp))
         ContextLine(focused.value?.first, guide?.let { g -> focused.value?.let { (l, id) -> g.param(l, id) } }, guide?.page(pg.name)?.summary)
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(2.dp))
         Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             CompositionLocalProvider(LocalParamFocus provides onFocus) {
                 key(pi, si) { FadeIn { CellGrid(pg.subs[si]) } }
@@ -120,18 +120,18 @@ fun ModuleView(
     }
 }
 
-/** Up to three lines that explain the panel: what the touched control does, or else what the open page is for. */
+/** Two lines that explain the panel: what the touched control does, or else what the open page is for. */
 @Composable
 private fun ContextLine(label: String?, description: String?, pageSummary: String?) {
-    Box(Modifier.fillMaxWidth().heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 26.dp), contentAlignment = Alignment.CenterStart) {
         if (label != null && description != null) {
             Row(verticalAlignment = Alignment.Top) {
-                AeroText(label, size = 10.sp, weight = FontWeight.Bold, color = Aero.Text)
+                AeroText(label, size = 9.sp, weight = FontWeight.Bold, color = Aero.Text)
                 Spacer(Modifier.width(6.dp))
-                AeroText(description, size = 10.sp, color = Aero.TextDim, maxLines = 3)
+                AeroText(description, size = 9.sp, color = Aero.TextDim, maxLines = 2)
             }
         } else if (pageSummary != null) {
-            AeroText(pageSummary, size = 10.sp, color = Aero.TextDim, maxLines = 3)
+            AeroText(pageSummary, size = 9.sp, color = Aero.TextDim, maxLines = 2)
         }
     }
 }
@@ -155,7 +155,7 @@ private fun CellRows(cells: List<Cell>, columns: Int) {
         }
     }
     if (cur.isNotEmpty()) rows.add(cur)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for (row in rows) {
             val only = row.singleOrNull()
             if (only is CustomCell) {
@@ -167,8 +167,8 @@ private fun CellRows(cells: List<Cell>, columns: Int) {
                     if (only.onPlus != null) AeroButton("${only.label} plus", only.onPlus, Modifier.width(34.dp), minHeight = 32.dp) { AeroText("+", weight = FontWeight.Bold, align = TextAlign.Center) }
                 }
             } else {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (c in row) CellView(c, Modifier.weight(1f).padding(horizontal = 4.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (c in row) CellView(c, Modifier.weight(1f).padding(horizontal = 2.dp))
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
@@ -180,22 +180,25 @@ private fun CellRows(cells: List<Cell>, columns: Int) {
 private fun CellView(cell: Cell, modifier: Modifier) {
     when (cell) {
         is SliderCell -> AeroSlider(cell.label, cell.valueText, cell.fraction, cell.onFraction, cell.onType, modifier, helpId = cell.helpId)
-        is ButtonCell -> Column(modifier) {
+        // one line each (0.28.1): the label and its value inside the button, so a page holds far more without scrolling
+        is ButtonCell -> {
             val focus = LocalParamFocus.current
-            AeroText(cell.label, size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
-            AeroButton(cell.label + " " + cell.valueText, { focus(cell.label, cell.helpId); cell.onClick() }, Modifier.fillMaxWidth(), enabled = cell.enabled,
-                active = cell.valueText.equals("ON", ignoreCase = true), minHeight = 32.dp) {
-                AeroText(cell.valueText, size = 11.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (cell.enabled) Aero.Text else Aero.TextDim)
+            AeroButton(cell.label + " " + cell.valueText, { focus(cell.label, cell.helpId); cell.onClick() }, modifier.fillMaxWidth(), enabled = cell.enabled,
+                active = cell.valueText.equals("ON", ignoreCase = true), minHeight = 34.dp) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    AeroText(cell.label, Modifier.weight(1f), size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold, maxLines = 1)
+                    AeroText(cell.valueText, size = 11.sp, weight = FontWeight.SemiBold, color = if (cell.enabled) Aero.Text else Aero.TextDim, maxLines = 1)
+                }
             }
         }
-        is NumberCell -> Column(modifier) {
+        is NumberCell -> Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             val focus = LocalParamFocus.current
-            AeroText(cell.label, Modifier.clickable { focus(cell.label, null) }, size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
-            AeroValueField(cell.valueText, if (cell.enabled) cell.onType else null, Modifier.fillMaxWidth(), align = TextAlign.Center)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                AeroButton("${cell.label} minus", { focus(cell.label, null); cell.onMinus() }, Modifier.weight(1f), enabled = cell.enabled, minHeight = 30.dp) { AeroText("−", weight = FontWeight.Bold, align = TextAlign.Center) }
-                AeroButton("${cell.label} plus", { focus(cell.label, null); cell.onPlus() }, Modifier.weight(1f), enabled = cell.enabled, minHeight = 30.dp) { AeroText("+", weight = FontWeight.Bold, align = TextAlign.Center) }
+            AeroButton("${cell.label} minus", { focus(cell.label, null); cell.onMinus() }, Modifier.width(36.dp), enabled = cell.enabled, minHeight = 34.dp) { AeroText("−", weight = FontWeight.Bold, align = TextAlign.Center) }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                AeroText(cell.label, Modifier.clickable { focus(cell.label, null) }, size = 8.sp, color = Aero.TextDim, weight = FontWeight.SemiBold, maxLines = 1)
+                AeroValueField(cell.valueText, if (cell.enabled) cell.onType else null, Modifier.fillMaxWidth(), align = TextAlign.Center)
             }
+            AeroButton("${cell.label} plus", { focus(cell.label, null); cell.onPlus() }, Modifier.width(36.dp), enabled = cell.enabled, minHeight = 34.dp) { AeroText("+", weight = FontWeight.Bold, align = TextAlign.Center) }
         }
         is WideSliderCell -> {}
         is CustomCell -> cell.content()

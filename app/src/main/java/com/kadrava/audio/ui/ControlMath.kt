@@ -4,6 +4,31 @@ package com.kadrava.audio.ui
 
 /** Fine control moves the value this many times as fast as a normal drag. */
 const val FINE_FACTOR = 0.2f
+/** How far (dp) above or below a slider the finger goes for fine control; twice as far, extra fine (0.28.1: was 40). */
+const val FINE_DISTANCE_DP = 64f
+
+/** Extra-fine control (the finger twice as far from the slider): this many times as fast. */
+const val FINE_FACTOR_2 = 0.05f
+
+/**
+ * How fast a slider follows the finger for a finger [distance] (any unit) above or below the slider, with fine control
+ * starting at [fineAt] and extra-fine at twice that: 1, then [FINE_FACTOR], then [FINE_FACTOR_2].
+ */
+fun fineScale(distance: Float, fineAt: Float): Float = when {
+    distance < fineAt -> 1f
+    distance < 2 * fineAt -> FINE_FACTOR
+    else -> FINE_FACTOR_2
+}
+
+/**
+ * Heights (layout weights) of the module panel and the timeline (0.28.1): equal normally; with the panel expanded it gets
+ * the larger share it had before; with the view expanded the timeline takes the room and the panel steps aside (0).
+ */
+fun panelWeights(panelWide: Boolean, viewWide: Boolean): Pair<Float, Float> = when {
+    viewWide -> 0f to 1f
+    panelWide -> 1.4f to 0.85f
+    else -> 1f to 1f
+}
 
 /**
  * One step of a relative slider drag: the value moves by [dx] pixels of finger movement over the groove ([widthPx] minus

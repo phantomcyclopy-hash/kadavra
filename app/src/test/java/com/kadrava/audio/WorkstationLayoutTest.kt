@@ -30,26 +30,36 @@ class WorkstationLayoutTest {
         for (k in 1 until at.size) assertTrue("${at[k - 1].first} must come before ${at[k].first}", at[k - 1].second < at[k].second)
     }
 
-    @Test fun theModulePanelGetsMoreHeightThanTheTimeline() {
-        val s = screenBody()
-        assumeTrue(s != null)
-        fun weightBefore(marker: String): Float {
-            val i = s!!.indexOf(marker)
-            // the default weight of each panel: "weight(if (panelWide) 1f else 1.4f)" and, since 0.28.0 (the expandable
-            // view), "weight(if (viewWide) 3f else 0.85f)" for the timeline — the value after "else" is the default
-            val m = Regex("""AeroPanel\(Modifier\.weight\((?:if \((?:panelWide|viewWide)\) [0-9.]+f else )?([0-9.]+)f\)""").findAll(s.substring(0, i)).last()
-            return m.groupValues[1].toFloat()
-        }
-        assertTrue(weightBefore("EnginePanel(") > weightBefore("TimelinePanel("))
+    // 0.28.1, at your request: the panel and the waveform view share the height equally; "Expand" gives the panel the
+    // larger share it had before (the timeline stays); ⤢ gives the view the room. These replace the tests of the earlier
+    // rule (the panel always larger; expanding it hid the timeline).
+    @Test fun thePanelAndTheViewShareTheHeightAndExpandingGivesThePanelMore() {
+        val (p, v) = com.kadrava.audio.ui.panelWeights(panelWide = false, viewWide = false)
+        assertTrue("equal by default", p == v)
+        val (pw, vw) = com.kadrava.audio.ui.panelWeights(panelWide = true, viewWide = false)
+        assertTrue("expanded: the panel has more, the timeline is still there", pw > vw && vw > 0f)
+        val (pv, vv) = com.kadrava.audio.ui.panelWeights(panelWide = false, viewWide = true)
+        assertTrue("the view expanded: the panel steps aside", pv == 0f && vv > 0f)
     }
 
-    @Test fun expandingTheModulePanelHidesOnlyTheTimeline() {
+    @Test fun theScreenUsesThoseWeightsAndOnlyThePanelAndViewDependOnThem() {
         val s = screenBody()
         assumeTrue(s != null)
-        val gate = s!!.indexOf("if (!panelWide) AeroPanel(")
-        assertTrue("the timeline panel is the one that gives way", gate in 0 until s.indexOf("TimelinePanel("))
+        val at = s!!.indexOf("panelWeights(panelWide, viewWide)")
+        assertTrue("the screen takes its weights from panelWeights", at in 0 until s.indexOf("EnginePanel("))
+        assertTrue(s.contains("AeroPanel(Modifier.weight(panelW)") && s.contains("AeroPanel(Modifier.weight(viewW)"))
         assertTrue("the transport stays", s.indexOf("TransportPanel(ui") > s.indexOf("TimelinePanel("))
-        assertFalse("nothing else depends on the expanded state", s.substring(s.indexOf("TransportPanel(ui")).contains("panelWide"))
+        val after = s.substring(s.indexOf("TransportPanel(ui"))
+        assertFalse("nothing else depends on the expanded states", after.contains("panelWide") || after.contains("viewWide"))
+    }
+
+    @Test fun fineControlNeedsTheFingerFurtherAwayAndHasTwoLevels() {
+        assertTrue(com.kadrava.audio.ui.FINE_DISTANCE_DP >= 60f)
+        val at = 64f
+        assertTrue(com.kadrava.audio.ui.fineScale(at - 1, at) == 1f)
+        assertTrue(com.kadrava.audio.ui.fineScale(at + 1, at) == com.kadrava.audio.ui.FINE_FACTOR)
+        assertTrue(com.kadrava.audio.ui.fineScale(2 * at + 1, at) == com.kadrava.audio.ui.FINE_FACTOR_2)
+        assertTrue(com.kadrava.audio.ui.FINE_FACTOR_2 < com.kadrava.audio.ui.FINE_FACTOR && com.kadrava.audio.ui.FINE_FACTOR < 1f)
     }
 
     @Test fun theControlsScrollOnTheirOwnWhileTabsAndExplanationsStay() {
