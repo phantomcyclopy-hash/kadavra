@@ -68,11 +68,17 @@ data class SNote(
 /** The sustain pedal of channel [ch]: while it is down, note ends wait for it to come up. */
 data class SPedal(val ch: Int = 0, val tick: Long = 0L, val down: Boolean = true)
 
-/** Automation of a channel: [param] "pan" (0 left .. 1 right) or "volume" (gain, 1 = full), in ticks of the pattern. */
+/**
+ * Automation of a channel, in ticks of the pattern. [param]: "pan" (0 left .. 1 right), "volume" (gain, 1 = full),
+ * "fx<slot>.mix" (0..1: dry to processed), or "inst<instrument>.<parameter>" — a parameter of a layered instrument the
+ * channel plays ([LayerSynth.PARAMS], e.g. "inst0.L1.cutoff" in octaves from the layer's own cutoff).
+ */
 data class SLane(val ch: Int = 0, val param: String = PAN, val curve: Curve = Curve()) {
     companion object {
         const val PAN = "pan"
         const val VOLUME = "volume"
+        fun fxMix(slot: Int) = "fx$slot.mix"
+        fun instrument(index: Int, param: String) = "inst$index.$param"
     }
 }
 
@@ -91,8 +97,18 @@ data class SPattern(
  */
 data class SClip(val pattern: Int = 0, val start: Long = 0L, val length: Long = 0L, val transpose: Int = 0)
 
-/** A channel: its gain [volume] (1 = full), its position [pan] (0 left .. 1 right), [mute]. */
-data class SChannel(val name: String = "", val volume: Float = 1f, val pan: Float = 128f / 255f, val mute: Boolean = false)
+/**
+ * A channel: its gain [volume] (1 = full), its position [pan] (0 left .. 1 right), [mute]; its arpeggiator [arp] (applied
+ * to its notes before they play) and its effects [fx] (the mixer's insert processors, in order).
+ */
+data class SChannel(
+    val name: String = "",
+    val volume: Float = 1f,
+    val pan: Float = 128f / 255f,
+    val mute: Boolean = false,
+    val arp: ArpSettings = ArpSettings(),
+    val fx: List<com.kadrava.audio.session.InsertSlot> = emptyList(),
+)
 
 /**
  * A Sapphire song: [instruments] (patches or SoundFont presets for now), [channels], [patterns] and the [clips] of the
@@ -106,6 +122,10 @@ data class SSong(
     val patterns: List<SPattern> = listOf(SPattern(length = PPQ * 16)),
     val clips: List<SClip> = listOf(SClip()),
     val seed: Long = 1L,
+    /** The scale the editors show and keep to ([Scales]). */
+    val scale: String = "chromatic",
+    val scaleRoot: Int = 0,
+    val customScales: List<CustomScale> = emptyList(),
 ) {
     /** Where the arrangement ends, in ticks. */
     val length: Long get() = clips.maxOfOrNull { c -> c.start + clipLength(c) } ?: 0L

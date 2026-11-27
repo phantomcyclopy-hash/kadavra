@@ -84,6 +84,8 @@ class ProjectStore(val root: File) {
     val audioDir = File(root, "audio")
     /** SoundFonts (.sf2) the tracker's instruments use (0.28.0); outside audio/, so the orphan sweep never touches them. */
     val soundfontDir = File(root, "soundfonts")
+    /** WAV samples the layered instruments play (0.31.0); outside audio/ for the same reason. */
+    val sampleDir = File(root, "samples")
     val sessionFile = File(root, "session.json")
     val backupFile = File(root, "session.json.bak")
     private val tmpFile = File(root, "session.json.tmp")

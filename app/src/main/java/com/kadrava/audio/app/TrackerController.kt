@@ -1,7 +1,10 @@
 package com.kadrava.audio.app
 
 import android.net.Uri
+import com.kadrava.audio.cindy.ARP_RATES
+import com.kadrava.audio.cindy.ArpMode
 import com.kadrava.audio.cindy.CindyExamples
+import com.kadrava.audio.cindy.LayerPresets
 import com.kadrava.audio.cindy.CindyPatch
 import com.kadrava.audio.cindy.NOTE_CUT
 import com.kadrava.audio.cindy.NOTE_OFF
@@ -123,7 +126,10 @@ class TrackerController(internal val h: SessionHost) {
     fun keyNote(note: Int) {
         val (pat, row, ch) = writeTarget() ?: return
         val ins = cs().instrument + 1
-        setCell("tracker note", pat, row, ch) { it.copy(note = note, instr = ins) }
+        // with the scale locked, a note off the scale is written on its nearest note (0.31.0)
+        val s = song()
+        val n = if (s != null && s.scaleLock && note in 0..119) com.kadrava.audio.cindy.Scales.snap(note, s.scale, s.scaleRoot, s.customScales).coerceIn(0, 119) else note
+        setCell("tracker note", pat, row, ch) { it.copy(note = n, instr = ins) }
         if (!(h._ui.value.playing && cs().record)) advance()
     }
 
@@ -246,6 +252,86 @@ class TrackerController(internal val h: SessionHost) {
         edit("add instrument") { it.copy(instruments = it.instruments + TrackerInstrument(p.name, patch = p)) }
         selectInstrument(song()!!.instruments.size - 1)
     }
+
+    /** Adds a layered instrument (0.31.0), the built-in [preset] ([LayerPresets]). */
+    fun addLayeredInstrument(preset: Int = 0) {
+        val s = song() ?: return
+        if (s.instruments.size >= 99) { say("at most 99 instruments"); return }
+        edit("add layered instrument") { it.copy(instruments = it.instruments + LayerPresets.instrument(preset)) }
+        selectInstrument(song()!!.instruments.size - 1)
+    }
+
+    /** Steps the selected layered instrument through the built-in layered presets (its name tells which). */
+    fun shiftLayerPreset(d: Int) {
+        val s = song() ?: return
+        val i = cs().instrument
+        val ins = s.instruments.getOrNull(i)?.takeIf { it.isLayered && it.layers.none { l -> l.source == com.kadrava.audio.cindy.LayerSource.WAV } } ?: return
+        val at = LayerPresets.all.indexOfFirst { it.first == ins.name }
+        val next = LayerPresets.instrument(Math.floorMod(at + d, LayerPresets.all.size)).copy(volume = ins.volume)
+        edit("layered preset") { x -> x.copy(instruments = x.instruments.mapIndexed { k, y -> if (k == i) next else y }) }
+    }
+
+    /** Copies a WAV into the project's samples and adds an instrument playing it at its own pitch on C-4. */
+    fun importWav(uri: Uri) {
+        if (song() == null) { say("TRACKER → ON first: samples play in the tracker"); return }
+        h.launchSafe {
+            try {
+                val name = withContext(Dispatchers.IO) {
+                    val dir = h.project.sampleDir.also { it.mkdirs() }
+                    val base = (uri.lastPathSegment ?: "sample").substringAfterLast('/').substringAfterLast(':')
+                        .replace(Regex("[^A-Za-z0-9_.-]"), "_").removeSuffix(".wav").removeSuffix(".WAV").take(60).ifBlank { "sample" }
+                    var f = File(dir, "$base.wav"); var k = 2
+                    while (f.exists()) f = File(dir, "$base-${k++}.wav")
+                    h.app.contentResolver.openInputStream(uri)!!.use { inp -> f.outputStream().use { inp.copyTo(it) } }
+                    // must read, or it is not kept
+                    try { com.kadrava.audio.cindy.SampleData.load(f) } catch (e: Exception) { f.delete(); throw e }
+                    f.name
+                }
+                h.samples.remove(name)
+                val d = h.sample(name) ?: throw IllegalArgumentException("unreadable")
+                if ((song()?.instruments?.size ?: 99) >= 99) { say("at most 99 instruments"); return@launchSafe }
+                edit("add sample") { it.copy(instruments = it.instruments + LayerPresets.sampler(name.removeSuffix(".wav").take(24), name)) }
+                selectInstrument(song()!!.instruments.size - 1)
+                CrashLog.crumb("sample imported $name (${d.frames} frames)")
+                say("${name}: ${String.format(java.util.Locale.US, "%.1f", d.frames.toDouble() / d.rate)} s, plays at its own pitch on C-4")
+            } catch (e: Exception) {
+                say("WAV not loaded: ${e.message ?: e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ channel: arpeggiator and effects (0.31.0)
+
+    private fun channel(f: (TrackerChannel) -> TrackerChannel, label: String) {
+        val ch = cs().ch
+        edit(label) { s -> s.copy(channels = s.channels.mapIndexed { i, c -> if (i == ch) f(c) else c }) }
+    }
+
+    fun cycleArpMode(d: Int = 1) = channel({ c -> val all = ArpMode.values(); c.copy(arp = c.arp.copy(mode = all[Math.floorMod(c.arp.mode.ordinal + d, all.size)])) }, "arpeggiator mode")
+    fun cycleArpRate(d: Int = 1) = channel({ c -> c.copy(arp = c.arp.copy(rate = Math.floorMod(c.arp.rate + d, ARP_RATES.size))) }, "arpeggiator rate")
+    fun setArpOctaves(n: Int) = channel({ c -> c.copy(arp = c.arp.copy(octaves = n.coerceIn(1, 4))) }, "arpeggiator octaves")
+    fun setArpGate(g: Double) = channel({ c -> c.copy(arp = c.arp.copy(gate = g.coerceIn(0.05, 1.0))) }, "arpeggiator gate")
+    fun setArpSwing(g: Double) = channel({ c -> c.copy(arp = c.arp.copy(swing = g.coerceIn(0.0, 1.0))) }, "arpeggiator swing")
+    fun toggleArpLatch() = channel({ c -> c.copy(arp = c.arp.copy(latch = !c.arp.latch)) }, "arpeggiator latch")
+
+    /** The effect in [slot] of the cursor's channel: none → Charon → Heisenberg → Wagner → Compressor → Gate → Limiter → none. */
+    fun cycleFx(slot: Int, d: Int = 1) = channel({ c ->
+        val kinds = listOf<com.kadrava.audio.session.InsertKind?>(null) + com.kadrava.audio.session.InsertKind.values().toList()
+        val cur = c.fx.getOrNull(slot)?.kind
+        val next = kinds[Math.floorMod(kinds.indexOf(cur) + d, kinds.size)]
+        val list = c.fx.toMutableList()
+        while (list.size <= slot) list.add(com.kadrava.audio.session.InsertSlot(id = list.size + 1, bypass = true))
+        list[slot] = if (next == null) list[slot].copy(bypass = true) else com.kadrava.audio.session.InsertSlot(id = slot + 1, kind = next, mix = list[slot].mix.takeIf { !list[slot].bypass } ?: 0.35)
+        c.copy(fx = list.take(TrackerChannel.MAX_FX))
+    }, "channel effect")
+
+    fun setFxMix(slot: Int, v: Double) = channel({ c -> c.copy(fx = c.fx.mapIndexed { i, x -> if (i == slot) x.copy(mix = v.coerceIn(0.0, 1.0)) else x }) }, "channel effect mix")
+
+    // ------------------------------------------------------------------ scale (0.31.0)
+
+    fun cycleScale(d: Int) = edit("scale") { s -> s.copy(scale = com.kadrava.audio.cindy.Scales.next(s.scale, d, s.customScales)) }
+    fun setScaleRoot(r: Int) = edit("scale root") { s -> s.copy(scaleRoot = Math.floorMod(r, 12)) }
+    fun toggleScaleLock() = edit("scale lock") { s -> s.copy(scaleLock = !s.scaleLock) }
 
     fun removeInstrument(i: Int) {
         val s = song() ?: return

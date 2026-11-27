@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.30.0
+## 2. Real state of 0.31.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 596 of the 600 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 614 of the 618 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -236,6 +236,15 @@ moved to 64 dp from the slider with a second, extra-fine level at 128 dp.
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.31.0** (then the lists below):
+1. SONG → "+ Layers": play it on KEYS; ‹ › goes through the six presets (Warm pad … Glass bell). Write a few notes on two
+   channels with it and play the song.
+2. SONG → "+ .wav": pick a short WAV; it plays on C-4 at its own pitch, higher and lower on other keys.
+3. CHANNEL page on a channel with notes: ARP up, RATE 1/16, OCTAVES 2, then LATCH; FX 1 Wagner with MIX 40 %; FX 2.
+4. SCALE minor, ROOT A, SCALE LOCK on: type a note off the scale; it lands on the scale.
+5. RENDER CH: a new audio track with only that channel.
+6. Bench: "Sapphire layers: strings x8 notes (live)" and "Sapphire song 8 ch, chords (live)".
 
 **A55 checklist for 0.30.0** (then the lists below):
 1. Open a project with a tracker song made in 0.28 or 0.29: it plays as before (glides, arpeggios, vibrato, cuts).

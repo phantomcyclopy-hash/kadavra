@@ -5,10 +5,13 @@ package com.kadrava.audio.cindy
  * of note, instrument, volume and effect). Saved with the session as plain data classes with defaults.
  */
 
-/** What a channel can play: a CINDY patch, or a preset of a SoundFont (.sf2) kept in the project. */
+/**
+ * What a channel can play: a CINDY patch, a preset of a SoundFont (.sf2) kept in the project, or (0.31.0) a layered
+ * instrument of up to five layers ([layers], played as [voicing]).
+ */
 data class TrackerInstrument(
     val name: String = "Instrument",
-    /** "patch" or "sf2". */
+    /** "patch", "sf2" or "layers". */
     val kind: String = "patch",
     val patch: CindyPatch = CindyExamples.basic,
     /** The SoundFont's file name in the project's folder (kind "sf2"). */
@@ -17,8 +20,16 @@ data class TrackerInstrument(
     val preset: Int = 0,
     /** Volume of the instrument (0..64, like a tracker's default volume). */
     val volume: Int = 64,
+    /** Kind "layers": up to [MAX_LAYERS] layers. */
+    val layers: List<Layer> = emptyList(),
+    val voicing: Voicing = Voicing(),
 ) {
     val isSf2: Boolean get() = kind == "sf2"
+    val isLayered: Boolean get() = kind == "layers"
+
+    companion object {
+        const val MAX_LAYERS = 5
+    }
 }
 
 /**
@@ -35,7 +46,20 @@ data class Pattern(val rows: Int = 64, val cells: List<TCell> = emptyList()) {
     fun with(c: TCell): Pattern = copy(cells = cells.filter { !(it.row == c.row && it.ch == c.ch) } + if (c.isEmpty) emptyList() else listOf(c))
 }
 
-data class TrackerChannel(val name: String = "", val volume: Int = 64, val pan: Int = 128, val mute: Boolean = false)
+/**
+ * A channel: name, volume 0..64, pan 0..255, mute; since 0.31.0 its arpeggiator ([arp]) and its effects ([fx], up to
+ * [MAX_FX], the mixer's insert processors).
+ */
+data class TrackerChannel(
+    val name: String = "",
+    val volume: Int = 64,
+    val pan: Int = 128,
+    val mute: Boolean = false,
+    val arp: ArpSettings = ArpSettings(),
+    val fx: List<com.kadrava.audio.session.InsertSlot> = emptyList(),
+) {
+    companion object { const val MAX_FX = 2 }
+}
 
 data class TrackerSong(
     val instruments: List<TrackerInstrument> = listOf(TrackerInstrument("Basic voice")),
@@ -47,6 +71,12 @@ data class TrackerSong(
     val lpb: Int = 4,
     /** Ticks per row: the resolution of slides, vibrato, delays and retriggers. */
     val speed: Int = 6,
+    /** The song's scale (0.31.0): its name ([Scales]), its root (0 = C), and whether typed notes are moved onto it. */
+    val scale: String = "chromatic",
+    val scaleRoot: Int = 0,
+    val scaleLock: Boolean = false,
+    /** Scales made for this song. */
+    val customScales: List<CustomScale> = emptyList(),
 ) {
     /** Rows the song plays (order list unrolled with its jumps and breaks). */
     val lengthRows: Int get() = flow.first.size

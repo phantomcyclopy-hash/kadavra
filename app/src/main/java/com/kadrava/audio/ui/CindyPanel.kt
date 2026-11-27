@@ -68,6 +68,29 @@ fun cindySpec(ui: UiState, vm: KadavraViewModel, track: TrackModel?): EngineSpec
             ButtonCell("CLONE", "pattern", onClick = tr::clonePattern),
             CustomCell { Order(ui, vm, song) },
         ))))
+        // 0.31.0: the cursor's channel — arpeggiator, effects, render — and the song's scale
+        val chi = ui.cindy.ch.coerceIn(0, song.channels.size - 1)
+        val chan = song.channels[chi]
+        val arp = chan.arp
+        fun fxName(k: Int) = chan.fx.getOrNull(k)?.takeIf { !it.bypass }?.kind?.label ?: "none"
+        fun fxMix(k: Int) = chan.fx.getOrNull(k)?.takeIf { !it.bypass }?.mix
+        pages.add(ModulePage("CHANNEL", listOf(listOf(
+            NumberCell("CHANNEL", "%02d".format(chi + 1), { tr.setCursor(ui.cindy.row, it.toInt() - 1, ui.cindy.col) }, { tr.move(0, -1) }, { tr.move(0, 1) }),
+            ButtonCell("ARP", arp.mode.name.lowercase().replace('_', '-'), helpId = null) { tr.cycleArpMode(1) },
+            ButtonCell("ARP RATE", com.kadrava.audio.cindy.ARP_RATES[arp.rate.coerceIn(0, com.kadrava.audio.cindy.ARP_RATES.size - 1)].first, enabled = arp.on) { tr.cycleArpRate(1) },
+            NumberCell("ARP OCTAVES", "${arp.octaves}", { tr.setArpOctaves(it.toInt()) }, { tr.setArpOctaves(arp.octaves - 1) }, { tr.setArpOctaves(arp.octaves + 1) }, enabled = arp.on),
+            SliderCell("ARP GATE", String.format(Locale.US, "%.0f %%", arp.gate * 100), arp.gate.toFloat(), { tr.setArpGate(it.toDouble()) }, { tr.setArpGate(it / 100.0) }),
+            SliderCell("ARP SWING", String.format(Locale.US, "%.0f %%", arp.swing * 100), arp.swing.toFloat(), { tr.setArpSwing(it.toDouble()) }, { tr.setArpSwing(it / 100.0) }),
+            ButtonCell("ARP LATCH", if (arp.latch) "ON" else "off", enabled = arp.on) { tr.toggleArpLatch() },
+            ButtonCell("FX 1", fxName(0)) { tr.cycleFx(0) },
+            SliderCell("FX 1 MIX", fxMix(0)?.let { String.format(Locale.US, "%.0f %%", it * 100) } ?: "—", (fxMix(0) ?: 0.0).toFloat(), { tr.setFxMix(0, it.toDouble()) }, { tr.setFxMix(0, it / 100.0) }),
+            ButtonCell("FX 2", fxName(1)) { tr.cycleFx(1) },
+            SliderCell("FX 2 MIX", fxMix(1)?.let { String.format(Locale.US, "%.0f %%", it * 100) } ?: "—", (fxMix(1) ?: 0.0).toFloat(), { tr.setFxMix(1, it.toDouble()) }, { tr.setFxMix(1, it / 100.0) }),
+            ButtonCell("SCALE", song.scale) { tr.cycleScale(1) },
+            NumberCell("ROOT", com.kadrava.audio.cindy.Scales.ROOTS[Math.floorMod(song.scaleRoot, 12)], { tr.setScaleRoot(it.toInt()) }, { tr.setScaleRoot(song.scaleRoot - 1) }, { tr.setScaleRoot(song.scaleRoot + 1) }),
+            ButtonCell("SCALE LOCK", if (song.scaleLock) "ON" else "off") { tr.toggleScaleLock() },
+            ButtonCell("RENDER CH", "channel %02d → track".format(chi + 1)) { c.render(false, chi) },
+        ))))
     }
     if (p != null) {
         pages.add(ModulePage("RACK", listOf(listOf(CustomCell { Rack(ui, vm, p) }))))
@@ -123,13 +146,17 @@ private fun Instruments(ui: UiState, vm: KadavraViewModel, song: com.kadrava.aud
     val tr = vm.tracker
     val sel = ui.cindy.instrument.coerceIn(0, song.instruments.size - 1)
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) tr.importSf2(uri) }
+    val wavPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) tr.importWav(uri) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             song.instruments.forEachIndexed { i, ins ->
-                Chip("Instrument ${i + 1}: ${ins.name} (${if (ins.isSf2) "SoundFont " + ins.sf2 else "modular patch"}). Tap to play and edit it", "%02d %s".format(i + 1, ins.name.take(12)), active = i == sel) { tr.selectInstrument(i) }
+                val what = when { ins.isSf2 -> "SoundFont " + ins.sf2; ins.isLayered -> "${ins.layers.size} layers"; else -> "modular patch" }
+                Chip("Instrument ${i + 1}: ${ins.name} ($what). Tap to play and edit it", "%02d %s".format(i + 1, ins.name.take(12)), active = i == sel) { tr.selectInstrument(i) }
             }
             Chip("A new instrument: the basic modular voice (shape it in RACK)", "+ Patch") { tr.addPatchInstrument() }
             Chip("A new instrument from a SoundFont file (.sf2), copied into the project", "+ .sf2") { picker.launch(arrayOf("audio/x-soundfont", "audio/sf2", "application/x-soundfont", "application/octet-stream", "*/*")) }
+            Chip("A new layered instrument (up to five layers of oscillators, samples, SoundFonts and patches); ‹ › change its preset", "+ Layers") { tr.addLayeredInstrument(0) }
+            Chip("A new instrument playing a WAV sample at its own pitch on C-4, copied into the project", "+ .wav") { wavPicker.launch(arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave", "*/*")) }
         }
         val ins = song.instruments[sel]
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -138,6 +165,11 @@ private fun Instruments(ui: UiState, vm: KadavraViewModel, song: com.kadrava.aud
                 Chip("Previous preset of the SoundFont", "‹") { tr.shiftPreset(-1) }
                 AeroText("%03d:%03d".format(ins.bank, ins.preset), size = 10.sp, color = Aero.TextDim)
                 Chip("Next preset of the SoundFont", "›") { tr.shiftPreset(1) }
+            }
+            if (ins.isLayered && ins.layers.none { it.source == com.kadrava.audio.cindy.LayerSource.WAV }) {
+                Chip("Previous layered preset", "‹") { tr.shiftLayerPreset(-1) }
+                AeroText("${ins.layers.size} layers", size = 10.sp, color = Aero.TextDim)
+                Chip("Next layered preset", "›") { tr.shiftLayerPreset(1) }
             }
             Chip("Remove this instrument (notes naming it keep their notes, without instrument)", "✕", enabled = song.instruments.size > 1) { tr.removeInstrument(sel) }
         }

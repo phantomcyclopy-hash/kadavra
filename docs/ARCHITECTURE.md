@@ -267,3 +267,16 @@ classes that can later run inside the mixer.
   `Instruments.create` uses it for every song; `TrackerEngine` stays as the reference the conversion is tested against.
 - The grid reads the row playing through `SongPlayback.currentRow` and `rowMap`.
 
+## Sapphire block A (0.31.0)
+- `cindy/Layers.kt`: `Layer` (SOURCE, ENVELOPE, FILTER, LFO, MODULATION, LEVEL, zones), `Voicing`, `LayerPresets`.
+  `TrackerInstrument(kind = "layers", layers, voicing)`.
+- `cindy/LayerSynth.kt`: `LayerSynth : ChannelInstrument` — per voice and layer: source into a stereo buffer, then
+  envelopes, a stereo SVF and the level; control rate 32 frames; whole layers (SF2, patch) mixed with LEVEL. Per-note
+  bend and gain (`perNote`), parameters by index (`paramIndex`/`setParam`). No allocation while playing.
+- `ChannelInstrument` gained `perNote`, `noteBend`, `noteGain`, `paramIndex`, `setParam` (defaults do nothing).
+- `cindy/Samples.kt`: `SampleData` and its WAV reader; `ProjectStore.sampleDir` ("samples/"), `SessionHost.sample`.
+- `cindy/Arp.kt` (`ArpSettings`, `Arpeggiator.apply`, a pure transformation run in `NotePlayer.build`), `cindy/Scales.kt`.
+- `NotePlayer`: arpeggiators per channel at build; per-note curves to `perNote` instruments every sub-block; lanes of
+  instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
+- `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
+

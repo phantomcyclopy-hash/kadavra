@@ -1,0 +1,150 @@
+package com.kadrava.audio.cindy
+
+/*
+ * Layered instruments (0.31.0, plan S7): up to five layers sounding together, each a source with the same sections —
+ * SOURCE, ENVELOPE, FILTER, LFO, MODULATION, LEVEL — and the instrument's VOICES. An oscillator or a WAV sample is shaped
+ * per voice by every section; a SoundFont preset or a modular patch plays as a whole and takes only LEVEL (its own
+ * envelope and filters stay its own). Saved with the song as plain data classes with defaults.
+ */
+
+enum class LayerSource { OSC, WAV, SF2, PATCH }
+
+enum class Wave { SAW, SQUARE, TRIANGLE, SINE, NOISE }
+
+enum class FilterMode { OFF, LOWPASS, HIGHPASS, BANDPASS, NOTCH }
+
+enum class LfoShape { SINE, TRIANGLE, SAW, SQUARE, RANDOM }
+
+/** Where a modulation comes from: per voice (envelopes, LFOs, velocity, key, random), per note (expression), or the wheel. */
+enum class ModSource { AMP_ENV, FILTER_ENV, LFO1, LFO2, VELOCITY, KEY, EXPRESSION, MOD_WHEEL, RANDOM }
+
+/**
+ * Where it goes, and what an amount of 1 means there: PITCH 24 semitones, CUTOFF 6 octaves, RESONANCE the whole range,
+ * LEVEL ×2, PAN all the way, PULSE_WIDTH half the range, LFO rates 4 octaves, SAMPLE_START the whole sample.
+ */
+enum class ModDest { PITCH, CUTOFF, RESONANCE, LEVEL, PAN, PULSE_WIDTH, LFO1_RATE, LFO2_RATE, SAMPLE_START }
+
+/** An envelope in milliseconds; [sustain] 0..1. */
+data class Envelope(val attackMs: Double = 3.0, val decayMs: Double = 250.0, val sustain: Double = 0.8, val releaseMs: Double = 250.0)
+
+/** An LFO: [rateHz], or locked to the tempo when [sync] > 0 (index of [LFO_SYNC]); it fades in over [delayMs]. */
+data class LayerLfo(val shape: LfoShape = LfoShape.SINE, val rateHz: Double = 5.0, val sync: Int = 0, val delayMs: Double = 0.0)
+
+/** One route of the modulation matrix: [amount] −1..1 of [source] into [dest]. */
+data class ModRoute(val source: ModSource = ModSource.LFO1, val dest: ModDest = ModDest.PITCH, val amount: Double = 0.0)
+
+data class Layer(
+    val name: String = "Layer",
+    val on: Boolean = true,
+    // SOURCE
+    val source: LayerSource = LayerSource.OSC,
+    val wave: Wave = Wave.SAW,
+    val octave: Int = 0,
+    val semitone: Int = 0,
+    /** Cents. */
+    val fine: Double = 0.0,
+    val pulseWidth: Double = 0.5,
+    /** Oscillators per voice (1..[MAX_UNISON]) spread over [detune] cents and across the stereo field. */
+    val unison: Int = 1,
+    val detune: Double = 12.0,
+    /** WAV: the file in the project's samples, the key it sounds at its own pitch, its loop (frames; end 0 = no loop). */
+    val sample: String = "",
+    val root: Int = 60,
+    val loopStart: Long = 0L,
+    val loopEnd: Long = 0L,
+    /** WAV: where the sample starts, 0..1 of its length. */
+    val start: Double = 0.0,
+    /** SF2: the file in the project's soundfonts, bank and preset. */
+    val sf2: String = "",
+    val bank: Int = 0,
+    val preset: Int = 0,
+    /** PATCH: a modular patch. */
+    val patch: CindyPatch = CindyExamples.basic,
+    // ENVELOPE
+    val amp: Envelope = Envelope(),
+    // FILTER
+    val filter: FilterMode = FilterMode.LOWPASS,
+    val cutoff: Double = 12000.0,
+    /** 0..1. */
+    val resonance: Double = 0.15,
+    val filterEnv: Envelope = Envelope(1.0, 400.0, 0.0, 300.0),
+    /** Octaves the filter envelope opens the cutoff. */
+    val envAmount: Double = 0.0,
+    /** 0..1: how much the cutoff follows the key (1 = an octave per octave, from C4). */
+    val keyTrack: Double = 0.5,
+    // LFO
+    val lfo1: LayerLfo = LayerLfo(),
+    val lfo2: LayerLfo = LayerLfo(LfoShape.TRIANGLE, 0.3),
+    // MODULATION
+    val mods: List<ModRoute> = emptyList(),
+    // LEVEL
+    /** dB. */
+    val level: Double = -6.0,
+    /** −1..1. */
+    val pan: Double = 0.0,
+    /** 0..1: how much velocity changes the level (0 = always full). */
+    val velocity: Double = 0.7,
+    /** The keys and velocities the layer answers (zones). */
+    val keyLow: Int = 0,
+    val keyHigh: Int = 127,
+    val velLow: Int = 0,
+    val velHigh: Int = 127,
+) {
+    val perVoice: Boolean get() = source == LayerSource.OSC || source == LayerSource.WAV
+
+    companion object {
+        const val MAX_UNISON = 4
+    }
+}
+
+/** VOICES: how the instrument plays notes. MONO and LEGATO use one voice; LEGATO does not restart envelopes between tied notes. */
+data class Voicing(val mode: VoiceMode = VoiceMode.POLY, val voices: Int = 8, val glideMs: Double = 0.0, val volume: Double = 0.0)
+
+/** Tempo divisions an LFO can lock to (index 0 = free), in beats per cycle. */
+val LFO_SYNC: List<Pair<String, Double>> = listOf(
+    "free" to 0.0, "4 bars" to 16.0, "2 bars" to 8.0, "1 bar" to 4.0, "1/2" to 2.0, "1/4" to 1.0, "1/8" to 0.5, "1/16" to 0.25, "1/4 T" to 2.0 / 3, "1/8 T" to 1.0 / 3,
+)
+
+/** Built-in layered instruments: starting points to play at once and to shape later. */
+object LayerPresets {
+    private fun osc(name: String, wave: Wave, vararg r: ModRoute, block: Layer.() -> Layer = { this }) = Layer(name, wave = wave, mods = r.toList()).block()
+
+    val all: List<Pair<String, Pair<List<Layer>, Voicing>>> = listOf(
+        "Warm pad" to (listOf(
+            osc("Saws", Wave.SAW, ModRoute(ModSource.LFO2, ModDest.CUTOFF, 0.12)) { copy(unison = 3, detune = 18.0, amp = Envelope(600.0, 800.0, 0.85, 1200.0), cutoff = 1800.0, resonance = 0.2, envAmount = 1.0, filterEnv = Envelope(900.0, 1500.0, 0.3, 1200.0), level = -10.0) },
+            osc("Sub", Wave.SINE) { copy(octave = -1, amp = Envelope(500.0, 500.0, 1.0, 1000.0), filter = FilterMode.OFF, level = -14.0) },
+        ) to Voicing(voices = 8)),
+        "Pluck" to (listOf(
+            osc("Pluck", Wave.SQUARE) { copy(pulseWidth = 0.35, amp = Envelope(1.0, 380.0, 0.0, 250.0), cutoff = 500.0, resonance = 0.35, envAmount = 4.5, filterEnv = Envelope(1.0, 220.0, 0.0, 200.0), level = -8.0) },
+            osc("Click", Wave.NOISE) { copy(amp = Envelope(0.5, 25.0, 0.0, 20.0), filter = FilterMode.HIGHPASS, cutoff = 3000.0, level = -22.0) },
+        ) to Voicing(voices = 8)),
+        "Electric piano" to (listOf(
+            osc("Tine", Wave.SINE, ModRoute(ModSource.LFO1, ModDest.LEVEL, 0.15)) { copy(amp = Envelope(2.0, 1800.0, 0.25, 600.0), filter = FilterMode.OFF, lfo1 = LayerLfo(LfoShape.SINE, 4.5), level = -8.0) },
+            osc("Bell", Wave.TRIANGLE) { copy(octave = 1, amp = Envelope(1.0, 400.0, 0.0, 300.0), filter = FilterMode.OFF, level = -18.0, velocity = 1.0) },
+        ) to Voicing(voices = 10)),
+        "Mono bass" to (listOf(
+            osc("Saw", Wave.SAW) { copy(amp = Envelope(2.0, 300.0, 0.7, 120.0), cutoff = 300.0, resonance = 0.3, envAmount = 3.0, filterEnv = Envelope(1.0, 250.0, 0.1, 150.0), level = -7.0, keyTrack = 0.3) },
+            osc("Sub", Wave.SQUARE) { copy(octave = -1, amp = Envelope(2.0, 300.0, 0.9, 120.0), filter = FilterMode.LOWPASS, cutoff = 400.0, level = -12.0) },
+        ) to Voicing(VoiceMode.LEGATO, 1, glideMs = 60.0)),
+        "Strings" to (listOf(
+            osc("Ensemble", Wave.SAW, ModRoute(ModSource.LFO1, ModDest.PITCH, 0.006)) { copy(unison = 4, detune = 14.0, amp = Envelope(350.0, 600.0, 0.9, 700.0), cutoff = 4200.0, lfo1 = LayerLfo(LfoShape.SINE, 5.2, delayMs = 400.0), level = -12.0) },
+            osc("Octave", Wave.SAW) { copy(octave = 1, amp = Envelope(500.0, 600.0, 0.8, 700.0), cutoff = 3000.0, level = -20.0) },
+            osc("Body", Wave.TRIANGLE) { copy(octave = -1, amp = Envelope(300.0, 600.0, 0.9, 700.0), filter = FilterMode.OFF, level = -18.0) },
+        ) to Voicing(voices = 8)),
+        "Glass bell" to (listOf(
+            osc("Fundamental", Wave.SINE) { copy(amp = Envelope(1.0, 2500.0, 0.0, 1500.0), filter = FilterMode.OFF, level = -9.0) },
+            osc("Partial", Wave.SINE) { copy(octave = 1, semitone = 7, fine = 4.0, amp = Envelope(1.0, 900.0, 0.0, 800.0), filter = FilterMode.OFF, level = -15.0, velocity = 1.0) },
+            osc("Shimmer", Wave.SINE, ModRoute(ModSource.LFO1, ModDest.LEVEL, 0.3)) { copy(octave = 2, semitone = 4, amp = Envelope(5.0, 1200.0, 0.0, 900.0), filter = FilterMode.OFF, lfo1 = LayerLfo(LfoShape.SINE, 6.0), level = -22.0) },
+        ) to Voicing(voices = 12)),
+    )
+
+    fun instrument(i: Int): TrackerInstrument {
+        val (name, v) = all[((i % all.size) + all.size) % all.size]
+        return TrackerInstrument(name, kind = "layers", layers = v.first, voicing = v.second)
+    }
+
+    /** An instrument of one WAV layer playing [sample] at its own pitch on [root]. */
+    fun sampler(name: String, sample: String, root: Int = 60): TrackerInstrument = TrackerInstrument(name, kind = "layers",
+        layers = listOf(Layer(name, source = LayerSource.WAV, sample = sample, root = root, filter = FilterMode.OFF, amp = Envelope(1.0, 100.0, 1.0, 120.0), level = 0.0, velocity = 0.5)),
+        voicing = Voicing(voices = 12))
+}

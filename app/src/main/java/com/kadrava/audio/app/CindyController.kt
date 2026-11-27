@@ -299,9 +299,14 @@ class CindyController(internal val h: SessionHost) {
     // ------------------------------------------------------------------ render
 
     /** Renders the instrument offline (its notes and sequencers with the transport) between the markers, or to its last note. */
-    fun render(preview: Boolean) {
+    /**
+     * Renders the Sapphire track (or, with [solo] ≥ 0, only that channel of its song: 0.31.0) to audio: the result goes
+     * to a new audio track that Kadavra can process.
+     */
+    fun render(preview: Boolean, solo: Int = -1) {
         val t = track() ?: run { say("select an instrument track to render"); return }
-        val model = t.instrument!!
+        val whole = t.instrument!!
+        val model = if (solo >= 0 && whole.tracker != null) whole.copy(tracker = whole.tracker.copy(channels = whole.tracker.channels.mapIndexed { i, c -> c.copy(mute = i != solo) })) else whole
         val s = h._ui.value.session
         val rate = h.sessionRate
         val tempo = s.tempo
@@ -312,9 +317,9 @@ class CindyController(internal val h: SessionHost) {
         val start = range.first
         val frames = (range.second - range.first).let { if (preview) minOf(it, (PREVIEW_OUT_S * rate).toLong()) else it }
         if (frames <= 0) { say("nothing to render"); return }
-        val tag = "cindy_t${t.id}_${(model.hashCode().toLong() * 31 + start * 7 + frames).toString(16)}" + if (preview) "_preview" else ""
+        val tag = "cindy_t${t.id}_${(model.hashCode().toLong() * 31 + start * 7 + frames).toString(16)}" + (if (solo >= 0) "_ch${solo + 1}" else "") + if (preview) "_preview" else ""
         h.jobs.startGenerative(tag, "cindy", rate, check = {}, produce = { sink, prog, canc ->
-            val e = com.kadrava.audio.cindy.Instruments.create(rate, model, tempo.framesPerBeat, h::soundfont)
+            val e = com.kadrava.audio.cindy.Instruments.create(rate, model, tempo.framesPerBeat, h::soundfont, h::sample)
             val buf = FloatArray(4096 * 2)
             var done = 0L
             while (done < frames) {

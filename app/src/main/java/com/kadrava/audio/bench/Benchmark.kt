@@ -100,6 +100,7 @@ object Benchmark {
             "Mixer 7x2 inserts+bus (live)" to { mixerRouted(src, inputSeconds, cancelled) },
             "Sapphire pad 16 voices (live)" to { cindy16(inputSeconds, cancelled) },
             "Sapphire song 8 ch, chords (live)" to { sapphireSong(inputSeconds, cancelled) },
+            "Sapphire layers: strings x8 notes (live)" to { layers8(inputSeconds, cancelled) },
             "Loudness + true peak" to { meters(data) },
         )
         val out = ArrayList<BenchResult>()
@@ -158,6 +159,15 @@ object Benchmark {
         val song = com.kadrava.audio.cindy.SSong(channels = List(8) { com.kadrava.audio.cindy.SChannel() },
             patterns = listOf(com.kadrava.audio.cindy.SPattern("bench", beats * ppq, notes)), clips = listOf(com.kadrava.audio.cindy.SClip(0, 0, beats * ppq)))
         val e = com.kadrava.audio.cindy.NotePlayer(RATE, song, com.kadrava.audio.cindy.SongRows.NONE, RATE * 0.5, com.kadrava.audio.cindy.NotePlayer.standard(RATE, RATE * 0.5) { null })
+        var pos = 0L
+        return blocks(seconds, cancelled) { out, n -> e.render(out, n, pos, true); pos += n }
+    }
+
+    /** A layered instrument (0.31.0): the "Strings" preset (3 layers, one with 4 unison oscillators) holding 8 notes. */
+    private fun layers8(seconds: Double, cancelled: () -> Boolean): Long {
+        val def = com.kadrava.audio.cindy.LayerPresets.all.indexOfFirst { it.first == "Strings" }.let { com.kadrava.audio.cindy.LayerPresets.instrument(it) }
+        val e = com.kadrava.audio.cindy.LayerSynth(RATE, def, { null }, { null })
+        for (n in 0 until 8) e.noteOn(48 + n * 3, 0.8f)
         var pos = 0L
         return blocks(seconds, cancelled) { out, n -> e.render(out, n, pos, true); pos += n }
     }

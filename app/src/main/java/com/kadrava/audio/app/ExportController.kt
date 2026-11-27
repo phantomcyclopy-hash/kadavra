@@ -165,7 +165,7 @@ class ExportController(internal val h: SessionHost) {
     internal fun mixTrackOf(t: TrackModel, opened: MutableList<java.io.Closeable>): MixTrack {
         // an instrument track is rendered by a fresh engine: its notes and sequencers from the start of the export, as live
         t.instrument?.let { i ->
-            val e = com.kadrava.audio.cindy.Instruments.create(h.sessionRate, i, h._ui.value.session.tempo.framesPerBeat, h::soundfont)
+            val e = com.kadrava.audio.cindy.Instruments.create(h.sessionRate, i, h._ui.value.session.tempo.framesPerBeat, h::soundfont, h::sample)
             return MixTrack(t.id, com.kadrava.audio.dsp.ArrayPcmSource(h.sessionRate, 2, FloatArray(0)), t.gain, t.pan, t.mute, t.solo, 0L, t.inserts, t.sends, t.output, e)
         }
         val src = h.openTrackAudio(t).also { opened.add(it) }

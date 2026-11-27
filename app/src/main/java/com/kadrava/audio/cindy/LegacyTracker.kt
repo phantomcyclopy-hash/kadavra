@@ -172,9 +172,11 @@ object LegacyTracker {
         notes.sortWith(compareBy({ it.start }, { it.ch }))
         return SSong(
             ppq = rt * lpb, lpb = lpb, instruments = song.instruments,
-            channels = (0 until chs).map { ch -> song.channels.getOrNull(ch).let { c -> SChannel(c?.name ?: "", (c?.volume ?: 64) / 64f, (c?.pan ?: 128) / 255f, c?.mute == true) } },
+            channels = (0 until chs).map { ch -> song.channels.getOrNull(ch).let { c -> SChannel(c?.name ?: "", (c?.volume ?: 64) / 64f, (c?.pan ?: 128) / 255f, c?.mute == true,
+                c?.arp ?: ArpSettings(), c?.fx.orEmpty().take(TrackerChannel.MAX_FX)) } },
             patterns = listOf(SPattern("song", end, notes, lanes = (0 until chs).filter { panPts[it].isNotEmpty() }.map { SLane(it, SLane.PAN, Curve(panPts[it].toList())) })),
             clips = listOf(SClip(0, 0L, end)),
+            scale = song.scale, scaleRoot = song.scaleRoot, customScales = song.customScales,
         )
     }
 }

@@ -1,4 +1,35 @@
 # Changelog
+## 0.31.0 — Sapphire block A: layered instruments, arpeggiator, scales, channel effects, automation engine, channel render
+The first of the three deliveries agreed for the rest of the plan (A: engine; B: note editing; C: editors and arrangement).
+- **Layered instruments (S7)**: up to five layers per instrument. A layer is an oscillator (saw, square with pulse width,
+  triangle, sine, noise; up to 4 unison oscillators spread in stereo), a WAV sample (root key, loop, start), a SoundFont
+  preset or a modular patch. Oscillator and sample layers go per voice through SOURCE (octave, semitone, fine), ENVELOPE,
+  FILTER (low/high/band-pass, notch; cutoff, resonance, its own envelope, key tracking), two LFOs (free or tempo-locked,
+  fade-in), a MODULATION matrix (envelopes, LFOs, velocity, key, expression, wheel, random → pitch, cutoff, resonance,
+  level, pan, pulse width, LFO rates) and LEVEL (dB, pan, velocity sensitivity, key and velocity zones); SoundFont and
+  patch layers play as a whole and take LEVEL and the pitch offset. VOICES: poly (up to 16), mono, legato, glide.
+  **Each note bends and swells on its own** (the 0.30 limit of chords is gone for layered instruments).
+  Six built-in presets: Warm pad, Pluck, Electric piano, Mono bass, Strings, Glass bell.
+- **WAV samples**: "+ .wav" copies a WAV (8/16/24/32-bit PCM or 32-bit float, mono or stereo, its own loop) into the
+  project ("samples/", included in project ZIPs) and makes an instrument that plays it at its own pitch on C-4.
+- **Arpeggiator per channel (S10)**: up, down, up-down, as played, random (the same every time), chord; rate 1/4 to 1/32
+  and triplets; octaves; gate; swing; latch; a pattern of steps (rest, velocity, octave, tie) in the engine. It works on
+  the song's time where the song is prepared, so live, renders and exports are the same.
+- **Scales (S10)**: the song's scale and root (14 built in, plus the song's own); SCALE LOCK writes typed notes on the
+  nearest note of the scale.
+- **Effects per channel (S10)**: two slots per channel with the mixer's processors (Charon EQ, Heisenberg, Wagner,
+  compressor, gate, limiter) and a dry/wet mix.
+- **Automation in the engine (S9)**: channel lanes for volume and pan (as before), the effects' mix, and parameters of
+  layered instruments (instrument level, wheel, and per layer pitch, cutoff, resonance, level, pan), read every 32 frames.
+  Drawing them comes with the curve editor (block C); the converted 0.28 songs already use the pan lane.
+- **Render a channel (S11)**: RENDER CH turns one channel (with its arpeggiator and effects) into a new audio track.
+- Panel: SONG gets "+ Layers" (‹ › change the preset) and "+ .wav"; a new CHANNEL page holds the arpeggiator, the two
+  effects, the scale and RENDER CH, for the channel under the tracker cursor.
+- Not yet on screen: the layer editor (sections per layer) and the curve editor are block C; the new tracker and piano
+  roll are block B. Effects use their default settings (their parameters come with block C).
+- Benchmark: new line "Sapphire layers: strings x8 notes (live)".
+- Tests: new `SapphireBlockATest` (18). Here: 614 of 618 tests ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.30.0 — Sapphire plays notes: the event model and the note player (S3 + S4 of the plan)
 - **Notes are events now** (`cindy/Notes.kt`): a note has a start and a length in ticks (960 per beat by default), and its
   own velocity, gate, fine tune, pan, probability, delay, expression curve, bend curve and instrument; channels have a

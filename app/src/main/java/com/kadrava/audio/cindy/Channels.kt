@@ -16,6 +16,17 @@ interface ChannelInstrument {
     fun render(out: FloatArray, n: Int, pos: Long, playing: Boolean)
     /** The transport (re)started: back to silence and the initial state. */
     fun restart()
+
+    /** Whether each note can have its own bend and gain (0.31.0: layered instruments); others take [bend] for all. */
+    val perNote: Boolean get() = false
+    /** Semitones for the voices of [note] only (added to [bend]). */
+    fun noteBend(note: Int, semis: Float) {}
+    /** Gain of the voices of [note] only (its expression). */
+    fun noteGain(note: Int, gain: Float) {}
+    /** The index of an automatable parameter named [id], or −1 (asked off the audio thread). */
+    fun paramIndex(id: String): Int = -1
+    /** Sets parameter [index] (from [paramIndex]) to [value] (on the audio thread, between blocks). */
+    fun setParam(index: Int, value: Float) {}
 }
 
 /** An instrument that a track plays and the keys or MIDI reach (a CINDY patch, or a tracker song). */
@@ -47,7 +58,10 @@ class PatchChannel(val engine: CindyEngine) : ChannelInstrument {
  */
 object Instruments {
     fun create(rate: Int, model: InstrumentModel, framesPerBeat: Double, banks: (String) -> Sf2Bank?): PlayableInstrument =
-        model.tracker?.let { NotePlayer(rate, LegacyTracker.convert(it), rowsOf(it), framesPerBeat, NotePlayer.standard(rate, framesPerBeat, banks)) }
+        create(rate, model, framesPerBeat, banks) { null }
+
+    fun create(rate: Int, model: InstrumentModel, framesPerBeat: Double, banks: (String) -> Sf2Bank?, samples: (String) -> SampleData?): PlayableInstrument =
+        model.tracker?.let { NotePlayer(rate, LegacyTracker.convert(it), rowsOf(it), framesPerBeat, NotePlayer.standard(rate, framesPerBeat, banks, samples)) }
             ?: CindyEngine(rate, model.patch, framesPerBeat).also { it.setEvents(model.notes) }
 
     /** The rows of a tracker song in playing order, for the grid. */

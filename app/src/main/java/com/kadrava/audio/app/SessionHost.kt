@@ -333,6 +333,12 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
         try { com.kadrava.audio.cindy.Sf2Bank.load(File(project.soundfontDir, name)) } catch (e: Exception) { CrashLog.crumb("sf2 $name: ${e.message}"); null }
     }
 
+    /** WAV samples of the open project (0.31.0), loaded once by file name; null when missing or unreadable. */
+    internal val samples = HashMap<String, com.kadrava.audio.cindy.SampleData?>()
+    internal fun sample(name: String): com.kadrava.audio.cindy.SampleData? = samples.getOrPut(name) {
+        try { com.kadrava.audio.cindy.SampleData.load(File(project.sampleDir, name)) } catch (e: Exception) { CrashLog.crumb("sample $name: ${e.message}"); null }
+    }
+
     /** What instrument track [t] plays, created or brought up to date with its patch, notes or tracker song and the tempo. */
     internal fun instrumentFor(t: TrackModel): com.kadrava.audio.cindy.PlayableInstrument {
         val model = t.instrument!!
@@ -343,7 +349,7 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
             instrumentHanded[t.id] = model
             return e
         }
-        return com.kadrava.audio.cindy.Instruments.create(sessionRate, model, fpb, ::soundfont).also { instruments[t.id] = it; instrumentHanded[t.id] = model }
+        return com.kadrava.audio.cindy.Instruments.create(sessionRate, model, fpb, ::soundfont, ::sample).also { instruments[t.id] = it; instrumentHanded[t.id] = model }
     }
 
     internal fun rebuildMixer() {

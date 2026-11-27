@@ -68,6 +68,7 @@ class LibraryController(internal val h: SessionHost) {
                 h.project = h.projectLibrary.store(id)
                 h.trackFiles = TrackFiles(h.project.audioDir)
                 h.soundfonts.clear()
+                h.samples.clear()
                 withContext(Dispatchers.IO) { h.projectLibrary.setCurrent(id) }
                 h._ui.update { UiState(waveVersion = it.waveVersion + 1, jobs = it.jobs, projects = it.projects, templates = it.templates, currentProject = id) }
                 h.rebuildMixer()
