@@ -91,6 +91,10 @@ fun EditBar(ui: UiState, vm: KadavraViewModel, modifier: Modifier = Modifier) {
                     vm.pick("Time signature", all.map { "${it.first}/${it.second}" }, all.indexOf(s.beatsPerBar to s.beatUnit)) { i -> vm.tempo.setSignature(all[i].first, all[i].second) }
                 })
                 StudioKeys.GRID -> EditKey(if (studio == com.kadrava.audio.engine.Studio.SAPPHIRE) "Grid: blocks, notes and automation points land on the grid (off: anywhere); the markers too" else "Snap the markers to the beat grid", "Grid", vm.tempo::toggleSnap, active = s.snap)
+                StudioKeys.SCRUB -> EditKey("Scrubbing: drag the playhead and hear the audio move with it — slow and low, fast and high, backwards reversed; held still, it freezes", "Scrub", vm.transport::toggleScrub, active = ui.scrub)
+                StudioKeys.FREEZE -> EditKey("What a playhead held still plays: a grain repeated (tape), the spectrum sustained (pad) or nothing", "Freeze: " + FREEZE_NAMES[ui.freeze.coerceIn(0, 2)], {
+                    vm.pick("Freeze (playhead held still)", listOf("Off: silence", "Grain: a short grain repeated, like a stopped tape", "Spectral: the instant's spectrum sustained, a smooth pad"), ui.freeze) { i -> vm.transport.setFreeze(i) }
+                }, enabled = ui.scrub)
                 StudioKeys.SOLO -> EditKey("Solo: only the block being edited, over and over (the rest of the song and the other tracks are silent)", "Solo", vm.sapphire::toggleSolo, active = ui.sapphire.solo)
                 StudioKeys.CLICK -> EditKey("Metronome click during playback (never recorded nor exported)", "Click", vm.tempo::toggleMetronome, active = s.metronome)
                 StudioKeys.RATE -> EditKey("Session rate: 44.1 or 48 kHz (tracks keep their own)", "${s.sampleRate / 1000.0} kHz", vm.tempo::cycleSessionRate)
@@ -247,4 +251,6 @@ object ModuleRegistry {
         return d.spec(c)
     }
 }
+
+private val FREEZE_NAMES = listOf("off", "grain", "spectral")
 

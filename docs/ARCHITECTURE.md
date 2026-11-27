@@ -280,6 +280,23 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Scrubbing and video (0.35.0)
+- `session/ScrubVoice.kt`: a live voice of the mixer (audio thread, transport off) reading the audible tracks' sources at a
+  speed that follows the finger's target (`LAG_FRAMES` behind, `MAX_RATE`, cubic interpolation); freezes: two Hann grains
+  half a grain apart (`FREEZE_GRAIN`) or the instant's magnitude spectrum resynthesised with random phases every quarter
+  frame (`FREEZE_SPECTRAL`, level set once by Parseval). `TransportController.scrubStart/scrubTo/scrubEnd`; the mixer is
+  seeked a second before the finger so streamed tracks load around it. `TimelinePanel.onScrubStart/onScrub/onScrubEnd`.
+- `session/VideoTime.kt` (pure): `TrackModel.video: VideoLink` (file in `video/`, size, rotation, fps, `follow`, and per audio
+  file a `VideoMap`: its frames → video µs). `TimeMap` = piecewise-linear maps (later pieces win) with `then` (composition).
+  A result's map = (output → input track frames: `uniform`, `ofSlices`, `ofPieces`) `then` (track frames → video through the
+  regions, `trackMap`). Carried by `ProcessState.Done.videoLink/videoSegs` into `commitTrackAudio(videoLink, videoSegs)`;
+  `TwilightRender.apply`, `FlowController` send / put back keep it.
+- `video/` (Android): `VideoProbe`, `VideoFrames` (MediaExtractor + MediaCodec to I420 at any size, forwards from the key
+  frame, seeking back or far ahead), `VideoPreview` (a thread publishing the playhead's frame as a bitmap), `VideoExporter`
+  (AAC first into a temporary file, then H.264 frames picked by the time map, muxed with the audio in time order), `Yuv`
+  (pure). UI: `ui/VideoViews.kt` (driver, corner picture, large panel with the live spectrum); `KadavraViewModel.pick` also
+  answers `SessionHost.ask` (the import's question).
+
 ## Sapphire in blocks (0.34.0)
 - `SClip.ch ≥ 0` makes a clip a **block** of one channel: `NotePlayer` plays its pattern's notes, pedals and lanes on that
   channel. `SongEdits.toBlocks` turns whole-song patterns into blocks (each channel's part a pattern of its own; same

@@ -112,6 +112,9 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         if (uri != null && id != null) vm.library.exportZip(id, uri)
     }
     val zipImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.library.importZip(uri) }
+    // 0.35.0: a video (MP4) with the track's sound or the mix's
+    var videoMix by remember { mutableStateOf(false) }
+    val videoExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("video/mp4")) { uri -> if (uri != null) vm.export.exportVideoTo(uri, videoMix) }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-wav")) { uri ->
         if (uri != null) when (exportKind) { "track" -> vm.export.exportTrackTo(uri); "mix" -> vm.export.exportMixTo(uri); else -> vm.export.exportResultTo(uri) }
     }
@@ -181,7 +184,10 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 onScope = vm.export::toggleExportScope, onExportAll = { folderPicker.launch(null) },
                 onFormat = vm.export::cycleExportFormat, onNew = vm.projects::newSession, onBench = vm.projects::runBenchmark,
                 onProjects = vm.library::open, onJobs = { jobsOpen = true },
+                onExportVideo = { mix -> videoMix = mix; videoExporter.launch((vm.export.videoTrack()?.name ?: "video") + if (mix) " mix.mp4" else ".mp4") },
             )
+            // the picture of the playhead, for a track with video (0.35.0)
+            VideoDriver(ui, vm, pos)
 
             // 3. the selected module's panel, 4. the timeline (layout order of v0.17.0: the panel moved above the timeline)
             // heights: the panel and the view share it equally; expanded, the panel takes the larger share; the view expanded,
@@ -194,7 +200,9 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             if (studioSong != null) {
                 AeroPanel(Modifier.weight(panelW + viewW).fillMaxWidth()) { SapphireStudio(ui, vm, studioSong, Modifier.weight(1f).fillMaxWidth()) }
             } else {
-            if (!viewWide) AeroPanel(Modifier.weight(panelW).fillMaxWidth()) {
+            if (!viewWide && ui.videoExpanded && session.tracks.any { it.video != null }) AeroPanel(Modifier.weight(panelW).fillMaxWidth()) {
+                VideoPanel(ui, vm, pos, Modifier.weight(1f).fillMaxWidth())
+            } else if (!viewWide) AeroPanel(Modifier.weight(panelW).fillMaxWidth()) {
                 EnginePanel(ui, vm, spec, engine.implemented, track, done, liveOn, { if (ui.live != LiveState.Off || !ui.liveInput) vm.live.toggleLive() else withMic("live") { vm.live.toggleLive() } },
                     panelWide, { panelWide = !panelWide }, Modifier.weight(1f).fillMaxWidth())
             }
@@ -231,8 +239,9 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                             AeroText(if (viewWide) "⤡" else "⤢", size = 10.sp, weight = FontWeight.SemiBold)
                         }
                     },
-                    overlay = twOverlay,
+                    overlay = { twOverlay?.invoke(this); VideoThumb(ui, vm, raised = twilightOn && ui.twilight.showAbMap) },
                     automation = session.automation,
+                    onScrubStart = vm.transport::scrubStart, onScrub = vm.transport::scrubTo, onScrubEnd = vm.transport::scrubEnd,
                     maxRowDp = if (viewWide) 640 else 150,
                 )
                 }
@@ -302,6 +311,8 @@ private fun TrackBar(
     onMic: () -> Unit, onMon: () -> Unit, onScope: () -> Unit, onExportAll: () -> Unit,
     onFormat: () -> Unit, onNew: () -> Unit, onBench: () -> Unit,
     onProjects: () -> Unit, onJobs: () -> Unit,
+    /** 0.35.0: a video with the track's sound (false) or the mix's (true). */
+    onExportVideo: (Boolean) -> Unit = {},
 ) {
     val busy = ui.process is ProcessState.Running || ui.export is ExportState.Running || ui.load is LoadState.Loading
     val sel = session.track(session.selectedTrack ?: -1)
@@ -365,6 +376,11 @@ private fun TrackBar(
             AeroButton("Export every track as WAV into a folder", onExportAll, enabled = session.tracks.any { it.hasAudio } && !busy, minHeight = 32.dp) { AeroText("Export all", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Export the whole mix as WAV", { onExport("mix", "mix.wav") }, enabled = session.durationFrames > 0 && !busy, minHeight = 32.dp) { AeroText("Export mix", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Export the finished result as WAV", { onExport("result", resultName) }, enabled = hasResult && !busy, minHeight = 32.dp) { AeroText("Export result", size = 11.sp, weight = FontWeight.SemiBold) }
+            val hasVideo = session.tracks.any { it.video != null && it.hasAudio }
+            if (hasVideo) {
+                AeroButton("Export the video (MP4) with the video track's own sound, as its audio now plays it", { onExportVideo(false) }, enabled = !busy, minHeight = 32.dp) { AeroText("Video + track", size = 11.sp, weight = FontWeight.SemiBold) }
+                AeroButton("Export the video (MP4) with the whole mix as its sound", { onExportVideo(true) }, enabled = !busy, minHeight = 32.dp) { AeroText("Video + mix", size = 11.sp, weight = FontWeight.SemiBold) }
+            }
             AeroButton("Measure how fast every engine runs on this phone", onBench, enabled = !busy, minHeight = 32.dp) { AeroText("Bench", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Start a new, empty project (the open one stays in Projects)", onNew, enabled = !busy, minHeight = 32.dp) { AeroText("New", size = 11.sp, weight = FontWeight.SemiBold) }
         }

@@ -163,6 +163,18 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
     /** The mixing rate of the open session (44.1 or 48 kHz, F2.6). */
     val sessionRate: Int get() = mixer.sessionRate
     internal var mixer = Mixer(SessionModel.DEFAULT_RATE)
+
+    /** 0.35.0: the picture of the playhead for tracks with video. */
+    val videoPreview = com.kadrava.audio.video.VideoPreview()
+
+    /** 0.35.0: a question with options for the user (the screen shows it as a list); without a screen the first option is taken. */
+    @Volatile var asker: ((String, List<String>, (Int) -> Unit) -> Unit)? = null
+    fun ask(title: String, options: List<String>, onPick: (Int) -> Unit) { val a = asker; if (a != null) a(title, options, onPick) else onPick(0) }
+
+    // 0.35.0: the scrubbing voice of the current mixer (made again when the mixer is, at a change of session rate)
+    private var scrubVoice: com.kadrava.audio.session.ScrubVoice? = null
+    internal val scrub: com.kadrava.audio.session.ScrubVoice
+        get() { val m = mixer; scrubVoice?.let { if (it.mixer === m) return it }; return com.kadrava.audio.session.ScrubVoice(m).also { scrubVoice = it } }
     internal var player = newPlayer(mixer)
 
     private fun newPlayer(m: Mixer) = MixPlayer(m) { msg -> launchSafe { transport.pausePlayback(); setMessage("playback error: $msg") } }

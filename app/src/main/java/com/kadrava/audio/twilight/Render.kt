@@ -79,6 +79,11 @@ object TwilightRender {
     fun apply(t: TrackModel, range: FrameRange, file: String, rate: Int, channels: Int, frames: Long, sessionRate: Int, name: String): TrackModel {
         if (t.regions.isNotEmpty() && rate != t.sampleRate) throw InvalidParamException("the result is at $rate Hz and the track at ${t.sampleRate} Hz.")
         val region = Region(1, file, rate, channels, SampleFormat.FLOAT32, frames, name = name.take(40))
-        return TrackEdits.replace(t, range, Clip(listOf(region), frames, rate, channels), sessionRate)
+        val nt = TrackEdits.replace(t, range, Clip(listOf(region), frames, rate, channels), sessionRate)
+        // 0.35.0: the video goes on following: the new file plays the range it replaced (spread over its own length)
+        val segs = com.kadrava.audio.session.VideoTime.resultSegs(t, frames,
+            com.kadrava.audio.session.TimeMap(listOf(com.kadrava.audio.session.TimeSeg(0, frames, range.start.toDouble(), range.end.toDouble()))))
+        val link = t.video ?: return nt
+        return nt.copy(video = (if (segs != null) link.withMap(file, segs) else link).prunedFor(nt))
     }
 }

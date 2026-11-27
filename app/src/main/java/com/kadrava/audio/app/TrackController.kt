@@ -258,9 +258,22 @@ class TrackController(internal val h: SessionHost) {
 
     // ---------------------------------------------------------------- import
 
+    /**
+     * Imports a sound file onto the selected track. 0.35.0: a file with video asks whether its video comes too (it then
+     * follows the audio through every edit and can be exported with it) or only its sound.
+     */
     fun importAudio(uri: Uri) {
         if (h.recording.recordingBusy("import")) return
-        CrashLog.crumb("importAudio")
+        h.launchSafe {
+            val info = withContext(Dispatchers.IO) { com.kadrava.audio.video.VideoProbe.probe(h.app, uri) }
+            if (info == null || info.durationUs <= 0L || !info.hasAudio) { importFrom(uri, null); return@launchSafe }
+            h.ask("This file has video", listOf("Audio and video (the video follows the audio)", "Audio only")) { i -> importFrom(uri, if (i == 0) info else null) }
+        }
+    }
+
+    private fun importFrom(uri: Uri, video: com.kadrava.audio.video.VideoInfo?) {
+        if (h.recording.recordingBusy("import")) return
+        CrashLog.crumb("importAudio video=${video != null}")
         val id = h._ui.value.session.selectedTrack ?: return
         h.loadJob?.cancel()
         h.live.stopLive()
@@ -282,8 +295,14 @@ class TrackController(internal val h: SessionHost) {
                 }
                 if (wf.channels !in 1..2) throw LimitException("only mono or stereo audio is supported")
                 if (wf.frames <= 0L) throw DecodeException("the file has no audio")
+                // 0.35.0: the video is kept in the project (video/), linked to this audio
+                val link = if (video == null) null else try {
+                    h._ui.update { it.copy(load = LoadState.Loading(null, "copying the video")) }
+                    val vf = withContext(Dispatchers.IO) { copyVideo(uri, name) }
+                    com.kadrava.audio.session.VideoTime.linkForImport(vf.name, video.durationUs, video.width, video.height, video.rotation, video.fps, file.path, wf.frames, wf.sampleRate)
+                } catch (e: CancellationException) { throw e } catch (e: Exception) { h.setMessage("the video could not be kept (${e.message ?: e.javaClass.simpleName}): audio only"); null }
                 h._ui.update { it.copy(load = LoadState.Loading(null, "building waveform")) }
-                commitTrackAudio(id, SourceKind.IMPORTED, name, name.substringBeforeLast('.', name).take(28), file, wf.sampleRate, wf.channels, wf.frames, null)
+                commitTrackAudio(id, SourceKind.IMPORTED, name, name.substringBeforeLast('.', name).take(28), file, wf.sampleRate, wf.channels, wf.frames, null, videoLink = link)
                 committed = true
                 h._ui.update { it.copy(load = LoadState.Idle) }
             } catch (e: CancellationException) {
@@ -295,6 +314,28 @@ class TrackController(internal val h: SessionHost) {
             }
         }
     }
+
+    /** Copies the picked video into the project's video folder (a free name); returns the copy. */
+    private fun copyVideo(uri: Uri, display: String): java.io.File {
+        val dir = h.project.videoDir.also { it.mkdirs() }
+        val ext = display.substringAfterLast('.', "mp4").lowercase().filter { it.isLetterOrDigit() }.take(5).ifBlank { "mp4" }
+        val base = display.substringBeforeLast('.', display).replace(Regex("[^A-Za-z0-9_-]"), "_").take(50).ifBlank { "video" }
+        var f = java.io.File(dir, "$base.$ext"); var k = 2
+        while (f.exists()) f = java.io.File(dir, "$base-${k++}.$ext")
+        try {
+            h.app.contentResolver.openInputStream(uri)!!.use { inp -> f.outputStream().buffered(1 shl 16).use { inp.copyTo(it, 1 shl 16) } }
+        } catch (e: Exception) { f.delete(); throw e }
+        return f
+    }
+
+    /** 0.35.0: the video of track [id] follows the audio's edits (on), or runs with the track from its start (off). */
+    fun toggleVideoFollow(id: Int) = h._ui.update { u -> u.copy(session = u.session.withTrack(id) { t -> t.video?.let { t.copy(video = it.copy(follow = !it.follow)) } ?: t }) }
+
+    /** 0.35.0: the video shown large, in the module panel's place (or small again, in the timeline's corner). */
+    fun setVideoExpanded(on: Boolean) = h._ui.update { it.copy(videoExpanded = on) }
+
+    /** 0.35.0: the track keeps its audio and lets its video go. */
+    fun dropVideo(id: Int) { h.history.nextLabel = "remove video"; h._ui.update { u -> u.copy(session = u.session.withTrack(id) { it.copy(video = null) }) } }
 
     fun cancelLoad() {
         if (h._ui.value.load !is LoadState.Loading) return
@@ -309,6 +350,9 @@ class TrackController(internal val h: SessionHost) {
         format: SampleFormat = SampleFormat.PCM16,
         /** 0.33.0: Sapphire exporting into its own track keeps the track's instrument (its song). */
         keepInstrument: Boolean = false,
+        /** 0.35.0: the video the track gets with this audio, and (when it follows) this file's frames → the video's time. */
+        videoLink: com.kadrava.audio.session.VideoLink? = null,
+        videoSegs: List<com.kadrava.audio.session.TimeSeg>? = null,
     ) {
         if (stopLiveFirst) h.live.stopLive()
         val pyr = withContext(Dispatchers.Default) {
@@ -323,6 +367,7 @@ class TrackController(internal val h: SessionHost) {
                     // audio on a track replaces an instrument it had
                     it.copy(kind = kind, sourceLabel = label, name = if (keepInstrument) it.name else displayName, engineId = engineId ?: it.engineId, instrument = if (keepInstrument) it.instrument else null)
                         .withAudio(file.path, rate, channels, frames, format)
+                        .let { nt -> nt.copy(video = videoLink?.let { l -> (if (videoSegs != null) l.withMap(file.path, videoSegs) else l).prunedFor(nt) }) }
                 }
             } catch (_: InvalidParamException) { u.session }
             u.copy(session = session, waveVersion = u.waveVersion + 1)

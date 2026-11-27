@@ -104,6 +104,8 @@ data class TrackModel(
     val instrument: com.kadrava.audio.cindy.InstrumentModel? = null,
     /** An audio track of the Lambda session (0.29.0): it holds generated audio like any audio track. */
     val lambda: Boolean = false,
+    /** 0.35.0: the video that goes with the track's audio (see [VideoLink], [VideoTime]); null = none. */
+    val video: VideoLink? = null,
 ) {
     val isInstrument: Boolean get() = instrument != null
 
@@ -135,7 +137,7 @@ data class TrackModel(
     fun withAudio(file: String, sampleRate: Int, channels: Int, frames: Long, format: SampleFormat): TrackModel =
         copy(regions = listOf(Region(1, file, sampleRate, channels, format, frames)), selStart = -1L, selEnd = -1L)
 
-    fun withoutAudio(): TrackModel = copy(kind = SourceKind.EMPTY, sourceLabel = null, regions = emptyList(), selStart = -1L, selEnd = -1L)
+    fun withoutAudio(): TrackModel = copy(kind = SourceKind.EMPTY, sourceLabel = null, regions = emptyList(), selStart = -1L, selEnd = -1L, video = null)
 
     fun validate() {
         if (id !in 1..SessionModel.MAX_TRACKS) throw InvalidParamException("track id must be 1..${SessionModel.MAX_TRACKS} (got $id).")

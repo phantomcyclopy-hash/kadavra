@@ -295,4 +295,48 @@ class TransportController(internal val h: SessionHost) {
     }
 
     internal fun dbToLevel(peak: Float): Float = if (peak <= 1e-5f) 0f else ((20f * log10(peak) + 50f) / 50f).coerceIn(0f, 1f)
+
+    // ---------------------------------------------------------------- scrubbing (0.35.0)
+
+    private var scrubWasPlaying = false
+
+    fun toggleScrub() = h._ui.update { it.copy(scrub = !it.scrub, message = if (it.scrub) "scrubbing off: the playhead only moves" else "scrubbing on: drag the playhead to hear the audio move") }
+    fun setFreeze(mode: Int) { h._ui.update { it.copy(freeze = mode) }; h.scrub.freezeMode = mode }
+
+    /**
+     * The finger took the playhead at [frame]: while it holds it the audio follows (the transport pauses meanwhile and goes on
+     * from where it is let go). Returns false when scrubbing is off (the playhead then only moves).
+     */
+    fun scrubStart(frame: Long): Boolean {
+        val u = h._ui.value
+        if (!u.scrub || u.preview != com.kadrava.audio.ui.PreviewState.Off) return false
+        scrubWasPlaying = u.playing
+        if (scrubWasPlaying) { h.mixer.transportOn = false; h._ui.update { it.copy(playing = false) } }
+        val v = h.scrub
+        v.freezeMode = u.freeze
+        v.begin(frame)
+        if (v !in h.mixer.voices) h.mixer.voices = h.mixer.voices + v
+        ensurePlayer()
+        scrubTo(frame)
+        return true
+    }
+
+    fun scrubTo(frame: Long) {
+        h.scrub.target = frame.toDouble()
+        h._pos.value = frame
+        // streamed tracks load around the finger: a second before it and two after
+        h.mixer.seek(max(0L, frame - h.sessionRate))
+    }
+
+    fun scrubEnd(frame: Long) {
+        h.scrub.release()
+        seek(frame)
+        if (scrubWasPlaying) play()
+        scrubWasPlaying = false
+        h.launchSafe {
+            kotlinx.coroutines.delay(400)
+            if (!h.scrub.holding && h.scrub.finished) { h.mixer.voices = h.mixer.voices - h.scrub; releasePlayerIfIdle() }
+        }
+    }
 }
+

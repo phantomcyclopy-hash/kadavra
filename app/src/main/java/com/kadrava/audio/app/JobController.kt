@@ -218,7 +218,8 @@ class JobController(internal val h: SessionHost) {
                     out
                 }
                 val kind = if (EngineCatalogCaps.generates(done.engine)) SourceKind.GENERATED else SourceKind.PROCESSED
-                h.tracks.commitTrackAudio(id, kind, done.suggestedName, done.suggestedName.removeSuffix(".wav").take(28), file, done.sampleRate, done.channels, done.frames, done.engine, format = done.format)
+                h.tracks.commitTrackAudio(id, kind, done.suggestedName, done.suggestedName.removeSuffix(".wav").take(28), file, done.sampleRate, done.channels, done.frames, done.engine, format = done.format,
+                    videoLink = if (onInstrument) null else done.videoLink, videoSegs = if (onInstrument) null else done.videoSegs)
                 committed = true
                 h._ui.update { it.copy(process = ProcessState.Idle, message = "applied to track $id") }
             } catch (e: CancellationException) {
@@ -313,15 +314,20 @@ class JobController(internal val h: SessionHost) {
     fun startSlicer(preview: Boolean = false) {
         CrashLog.crumb("startSlicer preview=$preview")
         val p = h._ui.value.slicer
+        val pieces = java.util.concurrent.atomic.AtomicReference<com.kadrava.audio.session.TimeMap?>(null)
         startOffline(
             tag = "slicer" + if (preview) "_preview" else "", stage = "slicer",
             // the output is at most the input slowed down plus the gaps and silences (crossfades, overlaps and dropped slices only shorten it)
             check = { fr, ch, sr, free -> p.validate(); OfflinePlanner.plan(fr, p.maxOutputFrames(fr, sr), ch, sr, free) },
             produce = { src, sink, prog, canc ->
                 val arr = SliceTool.arrange(src, p, canc)
+                // the video is cut and shuffled with the slices
+                pieces.set(com.kadrava.audio.session.VideoTime.ofPieces(arr.outStart, LongArray(arr.size) { arr.pieces[it].outLength },
+                    LongArray(arr.size) { arr.pieces[it].start }, LongArray(arr.size) { arr.pieces[it].length }, BooleanArray(arr.size) { arr.pieces[it].reverse }))
                 ArrangementRenderer(listOf(src), arr, src.channels).render(sink, prog, canc)
             },
             useSlices = false, preview = preview, truncateInputSeconds = PREVIEW_IN_S, engine = "slicer",
+            timeMap = { pieces.get() },
         )
     }
 
@@ -376,6 +382,8 @@ class JobController(internal val h: SessionHost) {
         note: (sampleRate: Int) -> String = { "" },
         useSlices: Boolean = true, outChannels: Int? = null, preview: Boolean = false,
         truncateInputSeconds: Double? = null, engine: String,
+        /** 0.35.0: which input frame each output frame came from, when the engine knows (else: spread evenly). */
+        timeMap: (() -> com.kadrava.audio.session.TimeMap?)? = null,
     ) {
         val s = h._ui.value
         val track = h.selectedTrack()
@@ -389,7 +397,7 @@ class JobController(internal val h: SessionHost) {
         val truncate = if (preview) truncateInputSeconds else null
         val key = "$engine|$tag|${track.regions}|$slices|$truncate|${paramsKey(engine, s)}"
         h.queue.submit("$engine ${if (preview) "preview" else "render"} · track ${track.id}", preview, key) { dir, report ->
-            runOffline(track, slices, baseName, tag, stage, check, produce, note, outChannels, truncate, engine, report, dir)
+            runOffline(track, slices, baseName, tag, stage, check, produce, note, outChannels, truncate, engine, report, dir, timeMap)
         }
     }
 
@@ -430,6 +438,7 @@ class JobController(internal val h: SessionHost) {
         produce: (PcmSource, SampleSink, (Float) -> Unit, () -> Boolean) -> Long,
         note: (Int) -> String, outChannels: Int?, truncateSeconds: Double?, engine: String,
         report: (String, Float) -> Unit, work: File,
+        timeMap: (() -> com.kadrava.audio.session.TimeMap?)? = null,
     ): ProcessState.Done = withContext(Dispatchers.IO) {
         val job = this.coroutineContext[Job]!!
         val cancelled = { !job.isActive }
@@ -438,18 +447,29 @@ class JobController(internal val h: SessionHost) {
         var ok = false
         try {
             check(track.frames, track.channels, track.sampleRate, work.usableSpace)
+            var srcFrames = 0L
+            var plan: com.kadrava.audio.dsp.SlicePlan? = null
             val r = h.openTrackAudio(track).use { raw ->
                 val base: PcmSource = if (truncateSeconds != null) TruncatedPcmSource(raw, (truncateSeconds * raw.sampleRate).toLong()) else raw
                 slices?.validate()
-                val src: PcmSource = if (slices != null) SlicedPcmSource(base, Slicer.plan(base.frames, base.sampleRate, slices)) else base
+                plan = slices?.let { Slicer.plan(base.frames, base.sampleRate, it) }
+                val src: PcmSource = plan?.let { SlicedPcmSource(base, it) } ?: base
+                srcFrames = src.frames
                 OfflineRenderer.render(outChannels ?: track.channels, track.sampleRate, out, work, { p ->
                     report(if (p < 0.85f) stage else "writing", p)
                 }, cancelled, format = SampleFormat.FLOAT32) { sink, prog -> produce(src, sink, prog, cancelled) }
             }
             ok = true
+            // 0.35.0: where in the track each frame of the result came from, so its video follows (stretched, cut, shuffled)
+            val videoSegs = if (track.video == null || r.sampleRate != track.sampleRate) null else {
+                var t = timeMap?.invoke() ?: com.kadrava.audio.session.TimeMap.uniform(r.outputFrames, srcFrames)
+                plan?.let { p -> t = t.then(com.kadrava.audio.session.VideoTime.ofSlices(p.srcStart, p.length, p.outStart)) }
+                com.kadrava.audio.session.VideoTime.resultSegs(track, r.outputFrames, t)
+            }
             ProcessState.Done(out, summaryOf(r.outputFrames, r.sampleRate, r.channels, r.peak, r.gain, (if (truncateSeconds != null) " preview" else "") +
                 (if (slices != null) " ${minOf(slices.factor.toLong(), track.frames)} slices" else "") + note(r.sampleRate), lufs = r.loudnessLufs),
-                "${baseName}_$tag.wav", r.sampleRate, r.channels, r.outputFrames, engine, SampleFormat.FLOAT32)
+                "${baseName}_$tag.wav", r.sampleRate, r.channels, r.outputFrames, engine, SampleFormat.FLOAT32,
+                videoLink = track.video, videoSegs = videoSegs)
         } finally {
             if (!ok) out.delete()
         }

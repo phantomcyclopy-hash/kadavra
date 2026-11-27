@@ -117,6 +117,8 @@ class ProjectLibrary(val root: File) {
                 .forEach { put(zip, "soundfonts/${it.name}", it) }
             File(d, "samples").listFiles().orEmpty().filter { it.isFile && SAFE_FILE.matches(it.name) }.sortedBy { it.name }
                 .forEach { put(zip, "samples/${it.name}", it) }
+            File(d, "video").listFiles().orEmpty().filter { it.isFile && SAFE_FILE.matches(it.name) }.sortedBy { it.name }
+                .forEach { put(zip, "video/${it.name}", it) }
         }
     }
 
@@ -146,6 +148,7 @@ class ProjectLibrary(val root: File) {
                         name.startsWith("audio/") && SAFE_FILE.matches(name.removePrefix("audio/")) -> File(File(d, "audio"), name.removePrefix("audio/"))
                         name.startsWith("soundfonts/") && SAFE_FILE.matches(name.removePrefix("soundfonts/")) -> File(File(d, "soundfonts"), name.removePrefix("soundfonts/"))
                         name.startsWith("samples/") && SAFE_FILE.matches(name.removePrefix("samples/")) -> File(File(d, "samples"), name.removePrefix("samples/"))
+                        name.startsWith("video/") && SAFE_FILE.matches(name.removePrefix("video/")) -> File(File(d, "video"), name.removePrefix("video/"))
                         else -> throw IOException("unexpected entry '$name' in the project file")
                     }
                     target.parentFile?.mkdirs()

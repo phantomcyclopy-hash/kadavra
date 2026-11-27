@@ -1,4 +1,32 @@
 # Changelog
+## 0.35.0 — Audio scrubbing on the playhead, and video that follows the audio
+Both parts at once, as asked (video cuts exact, re-encoded; scrubbing on the playhead itself, no virtual platter; both freezes).
+- **Scrubbing** (Kadavra and Lambda): take the playhead (its line or the ruler) and the audio plays as the finger moves it —
+  like tape pulled past the head or a record under the hand: slowly forwards slow and low, fast forwards fast and high,
+  backwards reversed (**varispeed**, **shuttle**, **scratch**, all from the playhead). The read head follows the finger
+  smoothly (≈ 40 ms behind, up to 6× speed, cubic interpolation), so a hand's steps become a continuous speed.
+  **Held still, the moment freezes**: *Grain* (a short grain repeated with crossfades, a stopped tape) or *Spectral* (the
+  instant's spectrum sustained with fresh phases, a smooth pad), or *Off* (silence). Let go: it fades out; if the transport
+  was playing it goes on from there. Edit bar: **Scrub** (on/off) and **Freeze: …** (a list). The tracks' gain, pan, mute and
+  solo apply; their inserts and buses do not while scrubbing. Nothing is allocated on the audio thread (tested).
+- **Video**: **Import** a video file: it asks *Audio and video* or *Audio only*. With video, the file is kept in the project
+  (`video/`, also in the project ZIP) and linked to the track's audio.
+  - **It follows the audio**: region edits (split, move, trim, reverse), the modules' results (a stretch slows the video by
+    the same factor; the **Slicer** cuts and shuffles it with the slices, reversed slices play backwards; the shared slices
+    option too), TWILIGHT replacements, *To module* / *Put back*. Any other change of length spreads the video evenly. A track
+    can turn this off (**Follow**): the video then runs with the track from its start.
+  - **A small picture** of the playhead in the timeline's lower right corner (a little taller than the before/after map),
+    also while scrubbing. Tap it: **the video takes the module panel's place, over the spectrum of the audio** at the
+    playhead (64 bands); ⤡ back. There: Follow, Audio only (drops the video).
+  - **Export**: **Video + track** (the video track's sound as it plays) or **Video + mix** — MP4, H.264 + AAC, the picture
+    following the audio frame by frame (re-encoded, exact cuts; black where the audio has no picture), the source's
+    orientation kept, over everything or between the markers. Audio-only exports are unchanged.
+- Lists over keys tapped repeatedly continue: the freeze is a list.
+- Tests: new `ScrubAndVideoTest` (9: scrubbing forwards/backwards and its speed, the three freezes and the release, no
+  allocation; video time through regions, stretch, slices, pieces, overlaps, TWILIGHT replacement; saving the link; YUV).
+  Here: 653 tests ran and passed (`CrashLogTest`, 4, needs Android). The decoding, encoding and muxing (`video/`) need a
+  device: not run here.
+
 ## 0.34.0 — Sapphire in blocks: the Tracker holds everything; channel screens of modules; automation like the piano roll; Solo
 Following your screenshot and the four answers (blocks per channel, a block doubles when notes go past its end, scopes
 Tracker · General · Import/Export, automation belongs to the block).

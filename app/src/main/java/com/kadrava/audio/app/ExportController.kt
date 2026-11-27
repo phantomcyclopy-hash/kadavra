@@ -312,4 +312,57 @@ class ExportController(internal val h: SessionHost) {
         } catch (_: Exception) { null }
         return q ?: uri.lastPathSegment ?: "audio"
     }
+
+    // ---------------------------------------------------------------- video (0.35.0)
+
+    /** The track whose video goes out: the selected one when it has video, else the first that has. */
+    fun videoTrack(): TrackModel? {
+        val s = h._ui.value.session
+        return h.selectedTrack()?.takeIf { it.video != null && it.hasAudio } ?: s.tracks.firstOrNull { it.video != null && it.hasAudio }
+    }
+
+    /**
+     * A video file (MP4): the picture of the video track as its audio now plays it (stretched, cut, shuffled with it when its
+     * video follows) and, as sound, that track alone ([mix] false) or the whole mix. Over the track's span (or the mix's), or
+     * only between the markers (EXPORT range).
+     */
+    fun exportVideoTo(uri: Uri, mix: Boolean) {
+        val s = h._ui.value
+        val t = videoTrack() ?: run { h.setMessage("no track has video: import a video file first"); return }
+        val link = t.video!!
+        val videoFile = File(h.project.videoDir, link.file)
+        if (!videoFile.isFile) { h.setMessage("the video file of track ${t.id} is missing"); return }
+        val scope = ExportPlan.effectiveScope(s.session, s.exportScope)
+        val range = (if (mix) ExportPlan.mixRange(s.session, scope) else ExportPlan.trackRange(s.session, t, scope))
+            ?: run { h.setMessage("nothing to export"); return }
+        val sessionRate = h.sessionRate
+        runExport(if (mix) "video + mix" else "video + track ${t.id}", uri, "video") { dst, progress ->
+            val dir = File(h.exportDir, "video").also { it.deleteRecursively(); it.mkdirs() }
+            val wav = File(dir, "audio.wav")
+            val mp4 = File(dir, "out.mp4")
+            val opened = ArrayList<java.io.Closeable>()
+            try {
+                val job = currentCoroutineContext()[Job]!!
+                // the sound, bounced through the mixer (float), then the picture following the track's audio
+                val state = if (mix) {
+                    val ss = s.session
+                    MixerState(ss.tracks.filter { it.hasAudio || it.isInstrument }.map { mixTrackOf(it, opened) }, ss.masterGain, false, 0, 0, -1L, null, ss.buses, ss.masterInserts, ss.automation)
+                } else ExportPlan.soloState(mixTrackOf(t, opened))
+                OfflineRenderer.render(2, sessionRate, wav, dir, { p -> progress(0.2f * p) }, { !job.isActive }, format = SampleFormat.FLOAT32) { sink, prog ->
+                    MixBounce.render(state, sessionRate, range.length, sink, prog, { !job.isActive }, startFrame = range.start)
+                }
+                val map = com.kadrava.audio.session.VideoTime.trackMap(t, link)
+                RawPcmFileSource(wav, sessionRate, 2, WavFormat.headerSize(SampleFormat.FLOAT32).toLong(), SampleFormat.FLOAT32).use { audio ->
+                    com.kadrava.audio.video.VideoExporter(videoFile, link.rotation, audio,
+                        { f -> com.kadrava.audio.session.VideoTime.usAtSession(t, range.start + f, sessionRate, map) },
+                        mp4, dir, { p -> progress(0.2f + 0.75f * p) }, { !job.isActive }).run()
+                }
+                copyStream(FileInputStream(mp4), mp4.length(), dst, progress, 0.95f, 1f)
+            } finally {
+                opened.forEach { try { it.close() } catch (_: Exception) {} }
+                dir.deleteRecursively()
+            }
+        }
+    }
 }
+

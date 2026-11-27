@@ -86,6 +86,8 @@ class ProjectStore(val root: File) {
     val soundfontDir = File(root, "soundfonts")
     /** WAV samples the layered instruments play (0.31.0); outside audio/ for the same reason. */
     val sampleDir = File(root, "samples")
+    /** Videos linked to tracks (0.35.0); outside audio/ for the same reason. */
+    val videoDir = File(root, "video")
     val sessionFile = File(root, "session.json")
     val backupFile = File(root, "session.json.bak")
     private val tmpFile = File(root, "session.json.tmp")

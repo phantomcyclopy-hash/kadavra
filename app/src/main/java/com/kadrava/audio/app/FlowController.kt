@@ -63,7 +63,11 @@ class FlowController(internal val h: SessionHost) {
                 withContext(Dispatchers.IO) {
                     h.openTrackAudio(t).use { a -> TwilightRender.writeRaw(WindowSource(a, range.start, range.length), out) }
                 }
-                h.tracks.commitTrackAudio(id, SourceKind.PROCESSED, "${t.name} ${TimeText.format(range.start, rt)}", "${t.name.take(20)} sel", out, rt, t.channels, range.length, null, format = SampleFormat.FLOAT32)
+                // 0.35.0: the sent part keeps its video (that stretch of it)
+                val segs = com.kadrava.audio.session.VideoTime.resultSegs(t, range.length,
+                    com.kadrava.audio.session.TimeMap(listOf(com.kadrava.audio.session.TimeSeg(0, range.length, range.start.toDouble(), range.end.toDouble()))))
+                h.tracks.commitTrackAudio(id, SourceKind.PROCESSED, "${t.name} ${TimeText.format(range.start, rt)}", "${t.name.take(20)} sel", out, rt, t.channels, range.length, null, format = SampleFormat.FLOAT32,
+                    videoLink = t.video, videoSegs = segs)
                 committed = true
                 h._ui.update { it.copy(flow = FlowOrigin(t.id, range.start, range.end, id)) }
                 h.modules.selectEngine(h._ui.value.lastModule)
@@ -111,7 +115,9 @@ class FlowController(internal val h: SessionHost) {
                 h.pyramids[out.path]?.let { h.tracks.saveWaveform(out, it) }
                 val cur = h._ui.value.session.track(t.id)
                 if (cur != t) throw InvalidParamException("the track changed while rendering; nothing was put back")
-                val nt = TwilightRender.apply(cur, FrameRange(f.start, f.end), out.path, done.sampleRate, done.channels, done.frames, sessionRate, "${done.engine} result")
+                val nt0 = TwilightRender.apply(cur, FrameRange(f.start, f.end), out.path, done.sampleRate, done.channels, done.frames, sessionRate, "${done.engine} result")
+                // 0.35.0: the result's own video map (it was processed with its video) when it has one
+                val nt = done.videoSegs?.let { segs -> nt0.video?.let { l -> nt0.copy(video = l.withMap(out.path, segs).prunedFor(nt0)) } } ?: nt0
                 h.twilight.commit("put back", cur, nt, FrameRange(f.start, f.start + done.frames))
                 h.trackFiles.settle(out)
                 kept = true

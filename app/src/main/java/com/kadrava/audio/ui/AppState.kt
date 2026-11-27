@@ -30,6 +30,9 @@ sealed interface ProcessState {
         val sampleRate: Int, val channels: Int, val frames: Long, val engine: String,
         /** How [file] stores its samples: engine results are float since 0.18.0. */
         val format: SampleFormat = SampleFormat.PCM16,
+        /** 0.35.0: the source track's video, and the result's frames → its time (null: it does not follow). */
+        val videoLink: com.kadrava.audio.session.VideoLink? = null,
+        val videoSegs: List<com.kadrava.audio.session.TimeSeg>? = null,
     ) : ProcessState
     data class Failed(val message: String) : ProcessState
 }
@@ -81,6 +84,11 @@ class Meters(val masterL: Float = 0f, val masterR: Float = 0f, val tracks: Float
 }
 
 data class UiState(
+    /** 0.35.0: dragging the playhead plays the audio as it moves (scrubbing); held still, [freeze] (a [ScrubVoice] mode). */
+    val scrub: Boolean = true,
+    val freeze: Int = com.kadrava.audio.session.ScrubVoice.FREEZE_GRAIN,
+    /** 0.35.0: the video of the selected track shown large, in the module panel's place (with the audio's spectrum). */
+    val videoExpanded: Boolean = false,
     val session: SessionModel = SessionModel().addTrack(),
     val load: LoadState = LoadState.Idle,
     val playing: Boolean = false,

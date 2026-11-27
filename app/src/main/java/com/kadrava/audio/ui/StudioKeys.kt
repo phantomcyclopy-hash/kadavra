@@ -33,6 +33,9 @@ object StudioKeys {
     const val RATE = "rate"
     /** 0.34.0: Sapphire's solo — only the block being edited, over and over. */
     const val SOLO = "solo"
+    /** 0.35.0: scrubbing on or off, and what a held playhead does (freeze). */
+    const val SCRUB = "scrub"
+    const val FREEZE = "freeze"
 
     private val regions = listOf(SPLIT, DELETE, DUP, FADE_IN, FADE_OUT, REV, GAIN_DOWN, GAIN_UP, EARLIER, LATER, TO_PLAYHEAD, TRIM, STEP, MAGNET)
 
@@ -40,8 +43,8 @@ object StudioKeys {
     val MUSICAL = setOf(BPM_DOWN, TAP, BPM_UP, SIGNATURE, GRID, CLICK)
 
     fun of(studio: Studio): List<String> = when (studio) {
-        Studio.KADAVRA -> listOf(TO_MODULE) + regions + RATE
-        Studio.LAMBDA -> listOf(TO_KADAVRA, TO_MODULE) + regions + RATE
+        Studio.KADAVRA -> listOf(TO_MODULE, SCRUB, FREEZE) + regions + RATE
+        Studio.LAMBDA -> listOf(TO_KADAVRA, TO_MODULE, SCRUB, FREEZE) + regions + RATE
         Studio.SAPPHIRE -> listOf(SOLO, GRID, BPM_DOWN, TAP, BPM_UP, SIGNATURE, CLICK, RATE)
     }
 }

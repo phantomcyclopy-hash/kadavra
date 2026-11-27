@@ -112,6 +112,13 @@ fun TimelinePanel(
     overlay: (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit)? = null,
     /** Automation lanes of the session (F4): each track's gain and pan curves are drawn in its row. */
     automation: List<com.kadrava.audio.session.AutomationLane> = emptyList(),
+    /**
+     * 0.35.0: audio scrubbing. When the playhead is taken, [onScrubStart] is told where (true: the drag scrubs — the audio
+     * follows the finger — and [onScrub] gets every move, [onScrubEnd] where it was let go); false: the playhead only moves.
+     */
+    onScrubStart: ((Long) -> Boolean)? = null,
+    onScrub: ((Long) -> Unit)? = null,
+    onScrubEnd: ((Long) -> Unit)? = null,
 ) {
     var viewport by remember { mutableStateOf(Viewport(0, max(durationFrames, minSpan))) }
     var vZoom by remember { mutableFloatStateOf(1f) }
@@ -127,6 +134,9 @@ fun TimelinePanel(
     val markersS by rememberUpdatedState(markers)
     val playingS by rememberUpdatedState(playing)
     val markersCb by rememberUpdatedState(onMarkers)
+    val scrubStartS by rememberUpdatedState(onScrubStart)
+    val scrubS by rememberUpdatedState(onScrub)
+    val scrubEndS by rememberUpdatedState(onScrubEnd)
     // while a marker is dragged it is drawn from here and sent once, when the finger lifts
     var markDrag by remember { mutableStateOf<FrameRange?>(null) }
     // while the playhead is dragged during playback it is drawn here and the transport jumps once, when the finger lifts
@@ -193,11 +203,23 @@ fun TimelinePanel(
                         if (grab == TimelineGrab.NONE) return@awaitEachGesture
                         down.consume()
                         fun frameAtX(px: Float) = TimelineMath.frameAt(viewport, px - gutterPx, waveWidth())
+                        // the playhead taken: it scrubs (the audio follows the finger) when scrubbing is on
+                        var scrubbing = false
+                        var lastScrub = 0L
+                        if (grab == TimelineGrab.PLAYHEAD) {
+                            val m = markersS
+                            val g = frameAtX(x).coerceIn(m.start, max(m.start, m.end))
+                            scrubbing = scrubStartS?.invoke(g) == true
+                            lastScrub = g
+                        }
                         fun moveTo(px: Float) {
                             val f = frameAtX(px)
                             when (grab) {
                                 // the playhead never leaves the markers: outside them nothing plays
-                                TimelineGrab.PLAYHEAD -> { val m = markDrag ?: markersS; val g = f.coerceIn(m.start, max(m.start, m.end)); if (playingS) scrub = g else seekS(g) }
+                                TimelineGrab.PLAYHEAD -> {
+                                    val m = markDrag ?: markersS; val g = f.coerceIn(m.start, max(m.start, m.end))
+                                    if (scrubbing) { lastScrub = g; scrubS?.invoke(g) } else if (playingS) scrub = g else seekS(g)
+                                }
                                 TimelineGrab.START -> markDrag = TransportRules.dragMarker(markDrag ?: m0, true, f, dur, MARKER_GAP)
                                 TimelineGrab.END -> markDrag = TransportRules.dragMarker(markDrag ?: m0, false, f, dur, MARKER_GAP)
                                 TimelineGrab.NONE -> Unit
@@ -211,6 +233,7 @@ fun TimelinePanel(
                             ch.consume()
                             moveTo(ch.position.x)
                         }
+                        if (scrubbing) scrubEndS?.invoke(lastScrub)
                         scrub?.let { seekS(it) }
                         scrub = null
                         markDrag?.let { markersCb(it.start, it.end) }

@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.34.0
+## 2. Real state of 0.35.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 644 of the 648 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 653 of the 657 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -129,6 +129,7 @@ a device.
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 | Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| Audio scrubbing on the playhead (varispeed, reverse, grain and spectral freeze); video linked to tracks, following edits, preview, MP4 export (0.35.0) | yes | not yet | no |
 | Sapphire in blocks: Tracker of per-channel blocks, channel and master screens of modules, automation like the piano roll, Solo, lists (0.34.0) | yes | not yet | no |
 | Sapphire's studio: /pattern /channels /general /master, piano roll as the note editor, channel rack, tempo curve, own master, export into the track (0.33.0) | yes | not yet | no |
 
@@ -239,6 +240,19 @@ moved to 64 dp from the slider with a second, extra-fine level at 128 dp.
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.35.0** (then the lists below):
+1. Import a song. Take the playhead and move it slowly forwards (slow and low), fast (high), backwards (reversed); hold it
+   still: a grain repeats. Freeze → Spectral: a smooth pad; Off: silence. Let go during playback: it goes on from there.
+   Scrub off: the playhead only moves. Listen for clicks and dropouts; note the CPU (status bar).
+2. Import a phone video (MP4): "Audio and video". The picture appears in the timeline's corner and moves with the
+   playhead and while scrubbing (also backwards). Tap it: video large over the spectrum; ⤡ back.
+3. Mouton ×2 on it, apply: the picture now runs at half speed with the audio. Slicer with shuffle and some reverse: the
+   picture jumps with the slices. Split a region and move it: the picture follows. Follow off: it runs from the start.
+4. Video + track: open the MP4 in the gallery: same length as the audio, stretched/sliced picture in sync, right way up.
+   Video + mix with another track. Between the markers.
+5. Project → Export ZIP and import it: the video is there. Import a video with "Audio only": no picture.
+6. Bench as before.
 
 **A55 checklist for 0.34.0** (then the lists below):
 1. **+ → Sapphire**: Tracker · General · Import/Export and "4/4". Tap "4/4": pick 3/4 from the list, drag the tempo, type 97.5.
