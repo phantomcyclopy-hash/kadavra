@@ -3,6 +3,9 @@
 > Since 0.29.0 this is the **Sapphire** session: add a track with **+ → Sapphire** (it starts with the basic instrument)
 > instead of PATCH → NEW on an empty track; tempo, metre, grid and click are in Sapphire's edit bar. The module id stays
 > `cindy`. The rest of this document still describes how it works.
+>
+> Since 0.30.0 songs play as **notes** (`SSong`, `NotePlayer`): the tracker cells are converted to notes on every edit
+> (`LegacyTracker`), with the same sound. The cells stay the editing format until the new tracker (S5).
 
 CINDY is the 11th module of the carousel. An instrument is a **patch**: modules connected by cables. A patch lives on an
 **instrument track**, plays live through the track's fader, inserts, sends and buses (also while the transport is

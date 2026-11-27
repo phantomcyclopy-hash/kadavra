@@ -74,7 +74,7 @@ fun TrackerView(ui: UiState, vm: KadavraViewModel, song: TrackerSong, wide: Bool
         if (!ui.playing) { playRow = -1; return@LaunchedEffect }
         while (true) { playRow = vm.tracker.engine()?.currentRow ?: -1; kotlinx.coroutines.delay(33) }
     }
-    val plan = vm.tracker.engine()?.lastPlan
+    val plan = vm.tracker.engine()?.rowMap
     val playing = playRow >= 0 && plan != null && playRow < plan.rows
     val showPat = if (c.follow && playing) plan!!.rowPat[playRow] else c.pattern.coerceIn(0, song.patterns.size - 1)
     val pat = song.patterns.getOrElse(showPat) { song.patterns[0] }

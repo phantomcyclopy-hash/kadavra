@@ -255,3 +255,15 @@ classes that can later run inside the mixer.
   `RegionMoves` (pure) moves regions by `SessionModel.nudgeMs` with the magnet (`magnet`); both are preferences, not
   history edits. Marker snapping reads the grid only in Sapphire; TWILIGHT no longer writes the session tempo.
 
+## Notes as events (0.30.0, Sapphire plan S3 + S4)
+- `cindy/Notes.kt`: `SSong` (ppq, lpb, instruments, `SChannel`s, `SPattern`s of `SNote`s, `SPedal`s and `SLane`s, `SClip`s,
+  seed); `Curve` of `CurvePoint`s (STEP, LINEAR, CURVED with tension). Plain data classes with defaults: the session codec
+  stores them.
+- `cindy/LegacyTracker.kt`: a 0.28 `TrackerSong` → `SSong` by simulating `TrackerEngine` tick by tick; one pattern, one
+  clip; ppq chosen so that no tick is rounded.
+- `cindy/NotePlayer.kt`: `NotePlan` (built off the audio thread: clips flattened, probability decided by seed, events sorted
+  end → cut → pedal → start) and `NotePlayer : SongPlayback` (sub-blocks of 32 frames, events at the first sub-block at or
+  after their tick, cur/prev instance per channel, gain and bend per instance from its latest note, no allocation).
+  `Instruments.create` uses it for every song; `TrackerEngine` stays as the reference the conversion is tested against.
+- The grid reads the row playing through `SongPlayback.currentRow` and `rowMap`.
+

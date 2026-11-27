@@ -1,9 +1,12 @@
-# Kadavra (v0.29.0)
+# Kadavra (v0.30.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.30.0**: Sapphire plays **notes as events** (length, velocity, gate, fine, pan, probability, delay, pedal, curves,
+  chords, clips). 0.28 tracker songs are converted note for note and sound the same (tested against the old engine). The
+  grid still edits the old cells until the new tracker (S5).
 - **v0.29.0**: three sessions in one project, chosen by the selected track's type: **Kadavra** (audio, 8 modules),
   **Lambda** (blue; Velazquez and Guglielmo) and **Sapphire** (red; the former CINDY: tracker, modular synth, SoundFonts).
   "+" asks the type. Tempo, metre, grid and click live in Sapphire only; Kadavra moves regions by time steps with a magnet.

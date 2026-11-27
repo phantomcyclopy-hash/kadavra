@@ -187,7 +187,7 @@ class CindyController(internal val h: SessionHost) {
     fun keyDown(note: Int) {
         val t = track() ?: run { say("select an instrument track to play it"); return }
         val e = h.instruments[t.id] ?: return
-        (e as? com.kadrava.audio.cindy.TrackerEngine)?.previewInstrument = h._ui.value.cindy.instrument
+        (e as? com.kadrava.audio.cindy.SongPlayback)?.previewInstrument = h._ui.value.cindy.instrument
         e.noteOn(note, h._ui.value.cindy.velocity)
         keyTrack[note] = t.id
         // in the tracker the key is also written into the pattern (edit mode, or REC while playing)
@@ -215,9 +215,9 @@ class CindyController(internal val h: SessionHost) {
     @Volatile private var midiTarget = -1
     fun midiNote(on: Boolean, note: Int, velocity: Float) {
         val e = h.instruments[midiTarget] ?: return
-        (e as? com.kadrava.audio.cindy.TrackerEngine)?.previewInstrument = h._ui.value.cindy.instrument
+        (e as? com.kadrava.audio.cindy.SongPlayback)?.previewInstrument = h._ui.value.cindy.instrument
         if (on) e.noteOn(note, velocity) else e.noteOff(note)
-        if (on && e is com.kadrava.audio.cindy.TrackerEngine && midiTarget == track()?.id) h.launchSafe { h.tracker.keyNote(note) }
+        if (on && e is com.kadrava.audio.cindy.SongPlayback && midiTarget == track()?.id) h.launchSafe { h.tracker.keyNote(note) }
     }
     fun midiAllOff() { h.instruments[midiTarget]?.allNotesOff() }
 

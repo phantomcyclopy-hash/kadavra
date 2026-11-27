@@ -1,0 +1,119 @@
+package com.kadrava.audio.cindy
+
+/*
+ * Sapphire's musical model (0.30.0, plan S3): notes are events with a start and a length, in ticks of [SSong.ppq] per beat,
+ * so a channel can hold chords and a note lasts as long as it says (not until the next row). The tracker grid and, later,
+ * the piano roll are views of these events. Saved with the session as plain data classes with defaults.
+ */
+
+/** How a curve goes from one point to the next: held ([STEP]), straight ([LINEAR]) or bent by the point's tension ([CURVED]). */
+enum class CurveShape { STEP, LINEAR, CURVED }
+
+/** A point of a [Curve]: at [tick], [value]; [shape] is the segment that starts here; [tension] −1..1 bends a CURVED one. */
+data class CurvePoint(val tick: Long = 0L, val value: Float = 0f, val shape: CurveShape = CurveShape.STEP, val tension: Float = 0f)
+
+/** A value over time, by points in tick order. Before the first point it is the caller's default; after the last it holds. */
+data class Curve(val points: List<CurvePoint> = emptyList()) {
+    val isEmpty: Boolean get() = points.isEmpty()
+
+    fun at(tick: Double, default: Float): Float {
+        val p = points
+        if (p.isEmpty() || tick < p[0].tick) return default
+        var lo = 0; var hi = p.size - 1
+        while (lo < hi) { val m = (lo + hi + 1) ushr 1; if (p[m].tick <= tick) lo = m else hi = m - 1 }
+        val a = p[lo]
+        if (lo == p.size - 1 || a.shape == CurveShape.STEP) return a.value
+        val b = p[lo + 1]
+        return segment(a, b, tick)
+    }
+
+    companion object {
+        /** The value between [a] and [b] at [tick] (a.tick ≤ tick ≤ b.tick), by [a]'s shape. */
+        fun segment(a: CurvePoint, b: CurvePoint, tick: Double): Float {
+            val span = (b.tick - a.tick).toDouble()
+            if (span <= 0.0) return b.value
+            var t = ((tick - a.tick) / span).coerceIn(0.0, 1.0)
+            if (a.shape == CurveShape.CURVED) t = Math.pow(t, Math.pow(2.0, a.tension.coerceIn(-1f, 1f) * 3.0))
+            return (a.value + (b.value - a.value) * t).toFloat()
+        }
+    }
+}
+
+/**
+ * One note. [start] and [length] in ticks (from the pattern's start). [velocity] 0..1 reaches the instrument; [gate] 0..1
+ * shortens the sounding part of [length]; [fine] in cents; [pan] −1..1 moves the channel's position while the note is the
+ * latest; [probability] 0..1 (decided once per song with its seed, so a render equals what was heard); [delay] in ticks
+ * after [start]; [instrument] 0-based in [SSong.instruments]. [expression] (gain, 1 = full) and [bend] (semitones) are curves
+ * in ticks from the note's start; they keep acting on the note's release until another note takes its instrument.
+ * [cutAt] ≥ 0: ticks from the start when its instrument is silenced at once, as a tracker's note cut (at the end: no
+ * release; later: the release is cut).
+ */
+data class SNote(
+    val ch: Int = 0,
+    val start: Long = 0L,
+    val length: Long = 0L,
+    val pitch: Int = 60,
+    val velocity: Float = 1f,
+    val gate: Float = 1f,
+    val fine: Float = 0f,
+    val pan: Float = 0f,
+    val probability: Float = 1f,
+    val delay: Long = 0L,
+    val instrument: Int = 0,
+    val expression: Curve = Curve(),
+    val bend: Curve = Curve(),
+    val cutAt: Long = -1L,
+)
+
+/** The sustain pedal of channel [ch]: while it is down, note ends wait for it to come up. */
+data class SPedal(val ch: Int = 0, val tick: Long = 0L, val down: Boolean = true)
+
+/** Automation of a channel: [param] "pan" (0 left .. 1 right) or "volume" (gain, 1 = full), in ticks of the pattern. */
+data class SLane(val ch: Int = 0, val param: String = PAN, val curve: Curve = Curve()) {
+    companion object {
+        const val PAN = "pan"
+        const val VOLUME = "volume"
+    }
+}
+
+/** A block of notes reused by the arrangement. */
+data class SPattern(
+    val name: String = "",
+    val length: Long = 0L,
+    val notes: List<SNote> = emptyList(),
+    val pedals: List<SPedal> = emptyList(),
+    val lanes: List<SLane> = emptyList(),
+)
+
+/**
+ * A pattern placed in the arrangement at [start] (ticks); it plays for [length] ticks (0 = the pattern's length), repeating
+ * the pattern when longer, transposed by [transpose] semitones.
+ */
+data class SClip(val pattern: Int = 0, val start: Long = 0L, val length: Long = 0L, val transpose: Int = 0)
+
+/** A channel: its gain [volume] (1 = full), its position [pan] (0 left .. 1 right), [mute]. */
+data class SChannel(val name: String = "", val volume: Float = 1f, val pan: Float = 128f / 255f, val mute: Boolean = false)
+
+/**
+ * A Sapphire song: [instruments] (patches or SoundFont presets for now), [channels], [patterns] and the [clips] of the
+ * arrangement. [ppq]: ticks per beat. [lpb]: rows per beat of the tracker grid. [seed] decides the notes' probability.
+ */
+data class SSong(
+    val ppq: Long = PPQ,
+    val lpb: Int = 4,
+    val instruments: List<TrackerInstrument> = listOf(TrackerInstrument("Basic voice")),
+    val channels: List<SChannel> = List(TrackerSong.DEFAULT_CHANNELS) { SChannel() },
+    val patterns: List<SPattern> = listOf(SPattern(length = PPQ * 16)),
+    val clips: List<SClip> = listOf(SClip()),
+    val seed: Long = 1L,
+) {
+    /** Where the arrangement ends, in ticks. */
+    val length: Long get() = clips.maxOfOrNull { c -> c.start + clipLength(c) } ?: 0L
+
+    fun clipLength(c: SClip): Long = if (c.length > 0) c.length else patterns.getOrNull(c.pattern)?.length ?: 0L
+
+    companion object {
+        const val PPQ = 960L
+        const val MAX_CHANNELS = TrackerSong.MAX_CHANNELS
+    }
+}

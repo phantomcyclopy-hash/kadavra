@@ -8,7 +8,7 @@ import com.kadrava.audio.cindy.NOTE_OFF
 import com.kadrava.audio.cindy.Pattern
 import com.kadrava.audio.cindy.TCell
 import com.kadrava.audio.cindy.TrackerChannel
-import com.kadrava.audio.cindy.TrackerEngine
+import com.kadrava.audio.cindy.SongPlayback
 import com.kadrava.audio.cindy.TrackerInstrument
 import com.kadrava.audio.cindy.TrackerSong
 import com.kadrava.audio.diag.CrashLog
@@ -27,7 +27,7 @@ class TrackerController(internal val h: SessionHost) {
     private fun cs() = h._ui.value.cindy
 
     fun song(): TrackerSong? = h.cindy.track()?.instrument?.tracker
-    fun engine(): TrackerEngine? = h.cindy.engine() as? TrackerEngine
+    fun engine(): SongPlayback? = h.cindy.engine() as? SongPlayback
 
     private fun edit(label: String, f: (TrackerSong) -> TrackerSong) {
         val t = h.cindy.track() ?: run { say("select an instrument track"); return }
@@ -113,7 +113,7 @@ class TrackerController(internal val h: SessionHost) {
         val e = engine()
         if (h._ui.value.playing && c.record && e != null) {
             val r = e.currentRow
-            val plan = e.lastPlan
+            val plan = e.rowMap
             if (r >= 0 && r < plan.rows) return Triple(plan.rowPat[r], plan.rowRow[r], c.ch)
         }
         return if (c.edit) Triple(c.pattern, c.row, c.ch) else null

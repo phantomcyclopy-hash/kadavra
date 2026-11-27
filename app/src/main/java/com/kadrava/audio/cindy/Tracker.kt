@@ -20,6 +20,7 @@ class TrackerPlan(
     val preview: Array<ChannelInstrument?>,
 ) {
     val rows: Int get() = rowPat.size
+    val rowMap: SongRows = SongRows(rowPat, rowRow)
     fun cell(r: Int, ch: Int): TCell? = cells[rowPat[r]][rowRow[r] * channels + ch]
 
     companion object {
@@ -67,16 +68,20 @@ class TrackerPlan(
  * heard. Effects run per tick (speed ticks per row). The keys and MIDI play the selected instrument (preview).
  *
  * Velocity is always full: the volume column and volume slides set the channel's gain, as in a tracker.
+ *
+ * Since 0.30.0 the app plays songs with [NotePlayer] (from [LegacyTracker]'s notes); this engine stays as the reference
+ * the conversion is tested against.
  */
-class TrackerEngine(val rate: Int, song: TrackerSong, framesPerBeat: Double, private val banks: (String) -> Sf2Bank?) : PlayableInstrument {
+class TrackerEngine(val rate: Int, song: TrackerSong, framesPerBeat: Double, private val banks: (String) -> Sf2Bank?) : SongPlayback {
     @Volatile var framesPerBeat: Double = framesPerBeat
     @Volatile private var pending: TrackerPlan? = null
     private var plan: TrackerPlan
     /** The instrument the keys play (0-based). */
-    @Volatile var previewInstrument: Int = 0
+    @Volatile override var previewInstrument: Int = 0
     /** The unrolled row playing now, or -1 (for the grid). */
-    @Volatile var currentRow: Int = -1
+    @Volatile override var currentRow: Int = -1
         private set
+    override val rowMap: SongRows get() = lastPlan.rowMap
 
     // instances kept across edits (UI thread): an instrument that did not change keeps its sound and state
     private val pool = HashMap<String, Pair<TrackerInstrument, ChannelInstrument>>()

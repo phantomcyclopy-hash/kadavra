@@ -99,6 +99,7 @@ object Benchmark {
             "Mixer 7 tracks 48k (live)" to { mixer7(ArrayPcmSource(48000, 2, data), inputSeconds, cancelled) },
             "Mixer 7x2 inserts+bus (live)" to { mixerRouted(src, inputSeconds, cancelled) },
             "Sapphire pad 16 voices (live)" to { cindy16(inputSeconds, cancelled) },
+            "Sapphire song 8 ch, chords (live)" to { sapphireSong(inputSeconds, cancelled) },
             "Loudness + true peak" to { meters(data) },
         )
         val out = ArrayList<BenchResult>()
@@ -141,6 +142,22 @@ object Benchmark {
         val ex = com.kadrava.audio.cindy.CindyExamples.pad
         val e = com.kadrava.audio.cindy.CindyEngine(RATE, ex.copy(voice = ex.voice.copy(voices = 8, unison = 2)))
         for (n in 0 until 8) e.noteOn(48 + n * 4, 0.8f)
+        var pos = 0L
+        return blocks(seconds, cancelled) { out, n -> e.render(out, n, pos, true); pos += n }
+    }
+
+    /**
+     * The note player (0.30.0) on 8 channels of the basic voice, each playing three-note chords on every beat with
+     * expression and bend curves: what a dense Sapphire song costs.
+     */
+    private fun sapphireSong(seconds: Double, cancelled: () -> Boolean): Long {
+        val ppq = com.kadrava.audio.cindy.SSong.PPQ
+        val beats = (seconds * 2).toInt().coerceAtLeast(1) + 1     // 120 BPM
+        val curve = com.kadrava.audio.cindy.Curve(listOf(com.kadrava.audio.cindy.CurvePoint(0, 1f), com.kadrava.audio.cindy.CurvePoint(ppq / 2, 0.5f, com.kadrava.audio.cindy.CurveShape.LINEAR), com.kadrava.audio.cindy.CurvePoint(ppq, 0.8f)))
+        val notes = (0 until beats).flatMap { b -> (0 until 8).flatMap { ch -> listOf(0, 4, 7).map { k -> com.kadrava.audio.cindy.SNote(ch, b * ppq, ppq * 3 / 4, 40 + ch * 3 + k, 0.8f, expression = curve, bend = curve) } } }
+        val song = com.kadrava.audio.cindy.SSong(channels = List(8) { com.kadrava.audio.cindy.SChannel() },
+            patterns = listOf(com.kadrava.audio.cindy.SPattern("bench", beats * ppq, notes)), clips = listOf(com.kadrava.audio.cindy.SClip(0, 0, beats * ppq)))
+        val e = com.kadrava.audio.cindy.NotePlayer(RATE, song, com.kadrava.audio.cindy.SongRows.NONE, RATE * 0.5, com.kadrava.audio.cindy.NotePlayer.standard(RATE, RATE * 0.5) { null })
         var pos = 0L
         return blocks(seconds, cancelled) { out, n -> e.render(out, n, pos, true); pos += n }
     }

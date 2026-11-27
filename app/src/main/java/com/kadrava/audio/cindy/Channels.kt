@@ -41,13 +41,19 @@ class PatchChannel(val engine: CindyEngine) : ChannelInstrument {
     override fun restart() = engine.directCut()
 }
 
-/** Makes what an instrument track plays: its tracker song when it has one, else its patch with its recorded notes. */
+/**
+ * Makes what a Sapphire track plays: its song when it has one — since 0.30.0 converted to notes ([LegacyTracker]) and
+ * played by the [NotePlayer] — else its patch with its recorded notes.
+ */
 object Instruments {
     fun create(rate: Int, model: InstrumentModel, framesPerBeat: Double, banks: (String) -> Sf2Bank?): PlayableInstrument =
-        model.tracker?.let { TrackerEngine(rate, it, framesPerBeat, banks) }
+        model.tracker?.let { NotePlayer(rate, LegacyTracker.convert(it), rowsOf(it), framesPerBeat, NotePlayer.standard(rate, framesPerBeat, banks)) }
             ?: CindyEngine(rate, model.patch, framesPerBeat).also { it.setEvents(model.notes) }
 
-    fun rateOf(e: PlayableInstrument): Int = when (e) { is CindyEngine -> e.rate; is TrackerEngine -> e.rate; else -> 0 }
+    /** The rows of a tracker song in playing order, for the grid. */
+    fun rowsOf(s: TrackerSong): SongRows = s.flow.let { (pats, rows, _) -> SongRows(pats, rows) }
+
+    fun rateOf(e: PlayableInstrument): Int = when (e) { is CindyEngine -> e.rate; is NotePlayer -> e.rate; is TrackerEngine -> e.rate; else -> 0 }
 
     /** Brings [e] up to date from [old] to [model]; false when it must be made again (the kind changed). */
     fun update(e: PlayableInstrument, old: InstrumentModel?, model: InstrumentModel, framesPerBeat: Double): Boolean {
@@ -56,6 +62,11 @@ object Instruments {
                 if (model.tracker != null) return false
                 if (old?.patch != model.patch) e.setPatch(model.patch)
                 if (old?.notes != model.notes) e.setEvents(model.notes)
+                if (e.framesPerBeat != framesPerBeat) e.framesPerBeat = framesPerBeat
+            }
+            is NotePlayer -> {
+                val s = model.tracker ?: return false
+                if (old?.tracker != s) e.setSong(LegacyTracker.convert(s), rowsOf(s))
                 if (e.framesPerBeat != framesPerBeat) e.framesPerBeat = framesPerBeat
             }
             is TrackerEngine -> {

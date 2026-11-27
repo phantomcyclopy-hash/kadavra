@@ -1,0 +1,479 @@
+package com.kadrava.audio.cindy
+
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.PI
+import kotlin.math.floor
+
+/** Rows of a tracker song in playing order (pattern and row of each), for the grid. */
+class SongRows(val rowPat: IntArray, val rowRow: IntArray) {
+    val rows: Int get() = rowPat.size
+
+    companion object { val NONE = SongRows(IntArray(0), IntArray(0)) }
+}
+
+/** What a Sapphire track plays when it has a song: the row playing now, the rows, and the instrument the keys play. */
+interface SongPlayback : PlayableInstrument {
+    /** The row playing now, or −1. */
+    val currentRow: Int
+    val rowMap: SongRows
+    /** The instrument the keys and MIDI play (0-based). */
+    var previewInstrument: Int
+}
+
+/**
+ * The song as it plays (built off the audio thread): every note of the arrangement placed in time (clips flattened, repeats
+ * unrolled, transposition, delay and gate applied, probability decided with the song's seed), then one list of events in
+ * time order — at the same tick, note ends, then cuts, then the pedal, then note starts — and per channel its instruments.
+ */
+class NotePlan(
+    val song: SSong,
+    val rows: SongRows,
+    val channels: Int,
+    // notes
+    val nCh: IntArray, val nInst: IntArray, val nPitch: IntArray, val nVel: FloatArray, val nStart: LongArray, val nEnd: LongArray,
+    val nFine: FloatArray, val nPan: FloatArray, val nExpr: Array<Curve>, val nBend: Array<Curve>,
+    // events
+    val evTick: LongArray, val evKind: ByteArray, val evRef: IntArray,
+    /** Per channel: its pan and volume lanes (absolute ticks; empty = the channel's own value). */
+    val panLane: Array<Curve>, val volLane: Array<Curve>,
+    /** Per channel, per instrument: what plays it, or null where that channel never uses that instrument. */
+    val instr: Array<Array<ChannelInstrument?>>,
+    val preview: Array<ChannelInstrument?>,
+    /** Where the song ends, in ticks. */
+    val end: Long,
+) {
+    /** Which notes started since the transport started (the audio thread's; made here so playing allocates nothing). */
+    internal val started = BooleanArray(nCh.size)
+
+    val notes: Int get() = nCh.size
+    val events: Int get() = evTick.size
+
+    /** The first event at or after [tick]. */
+    fun firstEventAt(tick: Long): Int {
+        var lo = 0; var hi = evTick.size
+        while (lo < hi) { val m = (lo + hi) ushr 1; if (evTick[m] < tick) lo = m + 1 else hi = m }
+        return lo
+    }
+
+    companion object {
+        const val END: Byte = 0
+        const val CUT: Byte = 1
+        const val PEDAL_UP: Byte = 2
+        const val PEDAL_DOWN: Byte = 3
+        const val START: Byte = 4
+
+        /** Whether a note of probability [p] plays: decided by the song's [seed] and the note's place, the same every time. */
+        fun plays(p: Float, seed: Long, clip: Int, rep: Int, index: Int): Boolean {
+            if (p >= 1f) return true
+            if (p <= 0f) return false
+            var x = seed * -0x61c8864680b583ebL + clip * 0x9E3779B97F4A7C15uL.toLong() + rep * 0x632BE59BD9B4E019L + index * 0x2545F4914F6CDD1DL
+            x = (x xor (x ushr 30)) * -0x40a7b892e31b1a47L
+            x = (x xor (x ushr 27)) * -0x6b2fb644ecceee15L
+            x = x xor (x ushr 31)
+            return ((x ushr 11).toDouble() / (1L shl 53).toDouble()) < p
+        }
+    }
+}
+
+/**
+ * A Sapphire song played on a track (0.30.0, plan S4): notes are events, so a channel can hold chords, and each note has
+ * its velocity, gate, fine tune, pan, probability, delay, expression and bend; the sustain pedal holds note ends. Ticks
+ * follow the transport exactly (tick = beat × ppq from the session's start), event by event at the first sub-block that
+ * starts at or after them, so an offline render equals what was heard. A channel keeps, as in a tracker, the instance its
+ * latest note uses and the one before (its release); each instance takes the gain and bend of its own latest note.
+ * Known limit until layered instruments (S7): bend and fine tune act on an instance, so in a chord they follow the latest
+ * note of the channel.
+ */
+class NotePlayer(
+    val rate: Int,
+    song: SSong,
+    rows: SongRows,
+    framesPerBeat: Double,
+    private val make: (TrackerInstrument) -> ChannelInstrument?,
+) : SongPlayback {
+
+    @Volatile var framesPerBeat: Double = framesPerBeat
+    @Volatile private var pending: NotePlan? = null
+    private var plan: NotePlan
+    @Volatile override var previewInstrument: Int = 0
+    @Volatile override var currentRow: Int = -1
+        private set
+    @Volatile var lastPlan: NotePlan
+        private set
+    override val rowMap: SongRows get() = lastPlan.rows
+
+    private val pool = HashMap<String, Pair<TrackerInstrument, ChannelInstrument>>()
+
+    init { plan = build(song, rows); lastPlan = plan }
+
+    fun setSong(s: SSong, rows: SongRows) { pending = build(s, rows) }
+
+    /** [def] as it will play (a channel's patch already has its voice count); an instance that did not change is kept. */
+    private fun instance(key: String, def: TrackerInstrument): ChannelInstrument? {
+        val old = pool[key]
+        if (old != null && old.first == def) return old.second
+        if (old != null && !def.isSf2 && !old.first.isSf2 && old.second is PatchChannel) {
+            (old.second as PatchChannel).engine.setPatch(def.patch)
+            pool[key] = def to old.second
+            return old.second
+        }
+        val made = make(def)
+        if (made != null) pool[key] = def to made
+        return made
+    }
+
+    private fun build(s: SSong, rows: SongRows): NotePlan {
+        val chs = s.channels.size.coerceIn(1, SSong.MAX_CHANNELS)
+        val nIns = s.instruments.size
+        class N(val ch: Int, val inst: Int, val pitch: Int, val vel: Float, val start: Long, val end: Long, val cut: Long, val fine: Float, val pan: Float, val expr: Curve, val bend: Curve)
+        val list = ArrayList<N>()
+        val pedals = ArrayList<Triple<Long, Int, Boolean>>()
+        val panPts = Array(chs) { ArrayList<CurvePoint>() }
+        val volPts = Array(chs) { ArrayList<CurvePoint>() }
+        for ((ci, clip) in s.clips.withIndex()) {
+            val p = s.patterns.getOrNull(clip.pattern) ?: continue
+            val len = s.clipLength(clip)
+            if (len <= 0) continue
+            val plen = if (p.length > 0) p.length else len
+            val clipEnd = clip.start + len
+            var rep = 0
+            while (rep.toLong() * plen < len) {
+                val base = clip.start + rep * plen
+                for ((ni, n) in p.notes.withIndex()) {
+                    if (n.ch !in 0 until chs || n.start < 0 || n.start >= plen) continue
+                    val at = base + n.start + maxOf(0L, n.delay)
+                    if (at >= clipEnd) continue
+                    if (!NotePlan.plays(n.probability, s.seed, ci, rep, ni)) continue
+                    val sounding = if (n.length <= 0) 0L else maxOf(1L, Math.round(n.length * n.gate.coerceIn(0f, 1f).toDouble()))
+                    val end = minOf(at + sounding, clipEnd)
+                    val cut = if (n.cutAt >= 0) at + n.cutAt else -1L
+                    list.add(N(n.ch, n.instrument, (n.pitch + clip.transpose).coerceIn(0, 127), n.velocity.coerceIn(0f, 1f), at, end, cut,
+                        n.fine, n.pan.coerceIn(-1f, 1f), n.expression, n.bend))
+                }
+                for (pd in p.pedals) if (pd.ch in 0 until chs && pd.tick in 0 until plen && base + pd.tick < clipEnd) pedals.add(Triple(base + pd.tick, pd.ch, pd.down))
+                for (l in p.lanes) if (l.ch in 0 until chs) {
+                    val into = if (l.param == SLane.VOLUME) volPts[l.ch] else if (l.param == SLane.PAN) panPts[l.ch] else continue
+                    for (pt in l.curve.points) if (pt.tick in 0 until plen && base + pt.tick < clipEnd) into.add(pt.copy(tick = base + pt.tick))
+                }
+                rep++
+            }
+        }
+        list.sortWith(compareBy({ it.start }, { it.ch }))
+        // events: (tick, kind, ref)
+        val ev = ArrayList<Triple<Long, Byte, Int>>(list.size * 2 + pedals.size)
+        for ((i, n) in list.withIndex()) {
+            ev.add(Triple(n.start, NotePlan.START, i))
+            ev.add(Triple(n.end, NotePlan.END, i))
+            if (n.cut >= 0) ev.add(Triple(n.cut, NotePlan.CUT, i))
+        }
+        for ((t, ch, down) in pedals) ev.add(Triple(t, if (down) NotePlan.PEDAL_DOWN else NotePlan.PEDAL_UP, ch))
+        ev.sortWith(compareBy({ it.first }, { it.second }, { it.third }))
+        // instruments per channel (only those its notes use), with as many voices as its chords need, and for the keys
+        val used = Array(chs) { BooleanArray(nIns) }
+        val poly = Array(chs) { IntArray(nIns) }
+        for (n in list) if (n.inst in 0 until nIns) used[n.ch][n.inst] = true
+        run {
+            val active = Array(chs) { IntArray(nIns) }
+            val byTime = ArrayList<Triple<Long, Int, Int>>()   // (tick, +1/−1, note)
+            for ((i, n) in list.withIndex()) if (n.inst in 0 until nIns) { byTime.add(Triple(n.start, 1, i)); byTime.add(Triple(maxOf(n.end, n.start + 1), -1, i)) }
+            byTime.sortWith(compareBy({ it.first }, { it.second }))
+            for ((_, d, i) in byTime) { val n = list[i]; active[n.ch][n.inst] += d; poly[n.ch][n.inst] = maxOf(poly[n.ch][n.inst], active[n.ch][n.inst]) }
+        }
+        val keep = HashSet<String>()
+        val inst = Array(chs) { ch -> Array(nIns) { i -> if (used[ch][i]) { val k = "c$ch:$i"; keep.add(k); instance(k, forChannel(s.instruments[i], poly[ch][i])) } else null } }
+        val prev = Array(nIns) { i -> val k = "p:$i"; keep.add(k); instance(k, s.instruments[i]) }
+        pool.keys.retainAll(keep)
+        return NotePlan(
+            s, rows, chs,
+            IntArray(list.size) { list[it].ch }, IntArray(list.size) { list[it].inst }, IntArray(list.size) { list[it].pitch },
+            FloatArray(list.size) { list[it].vel }, LongArray(list.size) { list[it].start }, LongArray(list.size) { list[it].end }, FloatArray(list.size) { list[it].fine },
+            FloatArray(list.size) { list[it].pan }, Array(list.size) { list[it].expr }, Array(list.size) { list[it].bend },
+            LongArray(ev.size) { ev[it].first }, ByteArray(ev.size) { ev[it].second }, IntArray(ev.size) { ev[it].third },
+            Array(chs) { Curve(panPts[it].sortedBy { p -> p.tick }) }, Array(chs) { Curve(volPts[it].sortedBy { p -> p.tick }) },
+            inst, prev, s.length,
+        ).also { lastPlan = it }
+    }
+
+    // ------------------------------------------------------------------------------------------------- playing state
+
+    private val nch = SSong.MAX_CHANNELS
+    private val maxIns = 128
+    private val cur = arrayOfNulls<ChannelInstrument>(nch)
+    private val prevInst = arrayOfNulls<ChannelInstrument>(nch)
+    private val curIdx = IntArray(nch) { -1 }
+    private val prevIdx = IntArray(nch) { -1 }
+    /** Per channel and instrument: the latest note on that instance (−1 none), and its gain and bend now. */
+    private val latest = IntArray(nch * maxIns) { -1 }
+    private val gainOf = FloatArray(nch * maxIns) { 1f }
+    private val bendOf = FloatArray(nch * maxIns)
+    /** The channel's latest note (−1 none) and the pitch sounding from it (−1 after its end). */
+    private val chLatest = IntArray(nch) { -1 }
+    private val chNote = IntArray(nch) { -1 }
+    private val pedal = BooleanArray(nch)
+    /** Per channel and pitch: the instrument (+1) whose note end waits for the pedal, 0 = none. */
+    private val held = IntArray(nch * 128)
+    /** Per channel and pitch: the instrument (+1) sounding it, 0 = none. */
+    private val on = IntArray(nch * 128)
+    private var cursor = 0
+    private var ended = false
+
+    private val queue = IntArray(512)
+    private val qWrite = AtomicInteger(0)
+    private val qRead = AtomicInteger(0)
+    @Volatile private var allOff = false
+    private var previewOn: ChannelInstrument? = null
+
+    private val subL = FloatArray(SUB); private val subR = FloatArray(SUB)
+    private val tmp = FloatArray(SUB * 2)
+    private var subIndex = SUB
+    private var subFrame = 0L
+    private var freshGrid = false
+    private var wasPlaying = false
+    private var nextFrame = -1L
+
+    @Volatile override var recording: Boolean = false
+    @Volatile override var load: Float = 0f
+        private set
+    @Volatile override var sounding: Int = 0
+        private set
+
+    @Synchronized private fun push(o: Int, nt: Int, vel: Int) {
+        val w = qWrite.get()
+        if (w - qRead.get() >= queue.size) return
+        queue[w and (queue.size - 1)] = (o shl 16) or ((nt and 127) shl 8) or vel
+        qWrite.set(w + 1)
+    }
+    override fun noteOn(note: Int, velocity: Float) = push(1, note, (velocity * 127).toInt().coerceIn(1, 127))
+    override fun noteOff(note: Int) = push(0, note, 0)
+    override fun allNotesOff() { allOff = true }
+    override fun drainRecorded(): List<NoteEvent> = emptyList()
+
+    override fun render(out: FloatArray, n: Int, pos: Long, playing: Boolean) {
+        if (playing && (!wasPlaying || pos != nextFrame)) restart(pos)
+        if (!playing && wasPlaying) stopNotes()
+        wasPlaying = playing
+        var done = 0
+        while (done < n) {
+            if (subIndex >= SUB) {
+                if (playing) { if (freshGrid) freshGrid = false else subFrame += SUB }
+                renderSub(playing)
+                subIndex = 0
+            }
+            val m = minOf(SUB - subIndex, n - done)
+            for (i in 0 until m) { out[(done + i) * 2] = subL[subIndex + i]; out[(done + i) * 2 + 1] = subR[subIndex + i] }
+            subIndex += m; done += m
+        }
+        nextFrame = if (playing) pos + n else -1L
+    }
+
+    private fun tickAt(frame: Long, p: NotePlan): Long = floor(frame * p.song.ppq.toDouble() / framesPerBeat).toLong()
+
+    private fun restart(pos: Long) {
+        val p = plan
+        for (ch in 0 until nch) {
+            cur[ch]?.restart(); prevInst[ch]?.restart(); cur[ch] = null; prevInst[ch] = null
+            curIdx[ch] = -1; prevIdx[ch] = -1; chLatest[ch] = -1; chNote[ch] = -1; pedal[ch] = false
+        }
+        java.util.Arrays.fill(latest, -1); java.util.Arrays.fill(gainOf, 1f); java.util.Arrays.fill(bendOf, 0f)
+        java.util.Arrays.fill(held, 0); java.util.Arrays.fill(on, 0)
+        java.util.Arrays.fill(p.started, false)
+        cursor = p.firstEventAt(tickAt(pos, p))
+        ended = false
+        subIndex = SUB; subFrame = pos; freshGrid = true
+    }
+
+    private fun stopNotes() {
+        for (ch in 0 until nch) for (k in 0 until 128) {
+            val i = on[ch * 128 + k] - 1
+            if (i >= 0) instOf(plan, ch, i)?.noteOff(k)
+            on[ch * 128 + k] = 0; held[ch * 128 + k] = 0
+        }
+        for (ch in 0 until nch) { chNote[ch] = -1; pedal[ch] = false }
+        currentRow = -1
+    }
+
+    private fun instOf(p: NotePlan, ch: Int, i: Int): ChannelInstrument? = if (ch < p.channels && i >= 0 && i < p.instr[ch].size) p.instr[ch][i] else null
+
+    private val claimed = BooleanArray(SSong.MAX_CHANNELS * 128)
+
+    /**
+     * A new plan while playing (an edit): a note sounding now that the new plan also has at this moment (same channel,
+     * pitch and instrument) goes on; every other sounding note ends; an instance that changed is replaced.
+     */
+    private fun swap(np: NotePlan) {
+        val t = if (wasPlaying) tickAt(subFrame, np) else -1L
+        java.util.Arrays.fill(claimed, false)
+        java.util.Arrays.fill(np.started, false)
+        java.util.Arrays.fill(latest, -1)
+        for (ch in 0 until nch) chLatest[ch] = -1
+        for (i in 0 until np.notes) {
+            if (np.nStart[i] > t) continue
+            np.started[i] = true
+            val ch = np.nCh[i]; val k = np.nPitch[i]; val ins = np.nInst[i]
+            if (np.nEnd[i] > t && ins in 0 until maxIns && on[ch * 128 + k] - 1 == ins && instOf(plan, ch, ins) === instOf(np, ch, ins)) {
+                claimed[ch * 128 + k] = true; latest[ch * maxIns + ins] = i; chLatest[ch] = i
+            }
+        }
+        for (ch in 0 until nch) for (k in 0 until 128) {
+            val i = on[ch * 128 + k] - 1
+            if (i >= 0 && !claimed[ch * 128 + k]) { instOf(plan, ch, i)?.noteOff(k); on[ch * 128 + k] = 0; held[ch * 128 + k] = 0 }
+        }
+        for (ch in 0 until nch) {
+            if (chLatest[ch] < 0) chNote[ch] = -1
+            val nc = instOf(np, ch, curIdx[ch]); val npv = instOf(np, ch, prevIdx[ch])
+            if (nc !== cur[ch]) cur[ch]?.cut()
+            if (npv !== prevInst[ch] && prevInst[ch] !== cur[ch]) prevInst[ch]?.cut()
+            cur[ch] = nc; prevInst[ch] = npv
+        }
+        cursor = np.firstEventAt(t + 1)
+        plan = np
+    }
+
+    private fun renderSub(playing: Boolean) {
+        val t0 = System.nanoTime()
+        pending?.let { pending = null; swap(it) }
+        val p = plan
+        if (allOff) { allOff = false; for (x in p.preview) x?.cut(); for (ch in 0 until nch) { cur[ch]?.cut(); prevInst[ch]?.cut() } }
+        // the keys
+        val w = qWrite.get(); var r = qRead.get()
+        val pi = previewInstrument.coerceIn(0, maxOf(0, p.preview.size - 1))
+        val pv = p.preview.getOrNull(pi)
+        while (r < w) {
+            val x = queue[r and (queue.size - 1)]; r++
+            val nt = (x shr 8) and 127; val vel = x and 127
+            if (pv != null) { if ((x shr 16) == 1) pv.noteOn(nt, vel / 127f) else pv.noteOff(nt) }
+            if (pv != null && previewOn !== pv) { previewOn?.cut(); previewOn = pv }
+        }
+        qRead.set(r)
+        var tick = -1L
+        if (playing) {
+            tick = tickAt(subFrame, p)
+            while (cursor < p.events && p.evTick[cursor] <= tick) { fire(p, p.evKind[cursor], p.evRef[cursor]); cursor++ }
+            if (tick >= p.end && !ended) { ended = true; stopNotes() }
+            val rt = maxOf(1L, p.song.ppq / p.song.lpb.coerceIn(1, 32))
+            val row = tick / rt
+            currentRow = if (!ended && row < p.rows.rows) row.toInt() else -1
+            // each instance's gain and bend, from its latest note
+            for (ch in 0 until p.channels) for (i in 0 until minOf(maxIns, p.instr[ch].size)) {
+                val ni = latest[ch * maxIns + i]
+                if (ni < 0) continue
+                val rel = (tick - p.nStart[ni]).toDouble()
+                gainOf[ch * maxIns + i] = p.nExpr[ni].at(rel, 1f)
+                bendOf[ch * maxIns + i] = p.nBend[ni].at(rel, 0f) + p.nFine[ni] / 100f
+            }
+        }
+        java.util.Arrays.fill(subL, 0f); java.util.Arrays.fill(subR, 0f)
+        var count = 0
+        for (ch in 0 until minOf(nch, p.channels)) {
+            val cs = p.song.channels.getOrNull(ch)
+            val muted = cs?.mute == true
+            val t = tick.toDouble()
+            var pos = if (tick >= 0) p.panLane[ch].at(t, cs?.pan ?: (128f / 255f)) else (cs?.pan ?: (128f / 255f))
+            val ln = chLatest[ch]
+            if (ln >= 0 && p.nPan[ln] != 0f) pos = (pos + p.nPan[ln] * 0.5f).coerceIn(0f, 1f)
+            val a = pos.coerceIn(0f, 1f) * (PI / 2).toFloat()
+            val laneVol = if (tick >= 0) p.volLane[ch].at(t, 1f) else 1f
+            val chGain = (cs?.volume ?: 1f)
+            val c = cur[ch]
+            if (c != null) {
+                val i = curIdx[ch]
+                val g = gainOf[ch * maxIns + i] * chGain * laneVol * (insVolume(p, i) / 64f)
+                c.bend = bendOf[ch * maxIns + i]
+                c.render(tmp, SUB, subFrame, playing)
+                mix(if (muted) 0f else g * kotlin.math.cos(a) * 1.4142135f, if (muted) 0f else g * kotlin.math.sin(a) * 1.4142135f)
+                count++
+            }
+            val pr = prevInst[ch]
+            if (pr != null && pr !== c) {
+                val i = prevIdx[ch]
+                val g = gainOf[ch * maxIns + i] * chGain * laneVol * (insVolume(p, i) / 64f)
+                pr.bend = bendOf[ch * maxIns + i]
+                pr.render(tmp, SUB, subFrame, playing)
+                mix(if (muted) 0f else g * kotlin.math.cos(a) * 1.4142135f, if (muted) 0f else g * kotlin.math.sin(a) * 1.4142135f)
+            }
+        }
+        pv?.let { it.render(tmp, SUB, subFrame, playing); mix(1f, 1f) }
+        sounding = count
+        load = load * 0.95f + 0.05f * ((System.nanoTime() - t0) / (SUB * 1e9f / rate))
+    }
+
+    private fun fire(p: NotePlan, kind: Byte, ref: Int) {
+        when (kind) {
+            NotePlan.START -> {
+                val ch = p.nCh[ref]; val i = p.nInst[ref]; val k = p.nPitch[ref]
+                if (ch >= p.channels || i !in 0 until minOf(maxIns, p.instr[ch].size)) return
+                p.started[ref] = true
+                val inst = instOf(p, ch, i)
+                // the same pitch again on a held pedal: its waiting end comes first
+                if (held[ch * 128 + k] != 0) { instOf(p, ch, held[ch * 128 + k] - 1)?.noteOff(k); held[ch * 128 + k] = 0; on[ch * 128 + k] = 0 }
+                if (inst !== cur[ch]) {
+                    if (curIdx[ch] != i) { prevInst[ch] = cur[ch]; prevIdx[ch] = curIdx[ch] }
+                    cur[ch] = inst; curIdx[ch] = i
+                }
+                latest[ch * maxIns + i] = ref
+                chLatest[ch] = ref; chNote[ch] = k
+                gainOf[ch * maxIns + i] = p.nExpr[ref].at(0.0, 1f)
+                bendOf[ch * maxIns + i] = p.nBend[ref].at(0.0, 0f) + p.nFine[ref] / 100f
+                if (inst != null) {
+                    inst.bend = bendOf[ch * maxIns + i]
+                    inst.noteOn(k, p.nVel[ref])
+                    on[ch * 128 + k] = i + 1
+                }
+            }
+            NotePlan.END -> {
+                if (!p.started[ref]) return
+                val ch = p.nCh[ref]; val k = p.nPitch[ref]; val i = p.nInst[ref]
+                if (chLatest[ch] == ref) chNote[ch] = -1
+                if (on[ch * 128 + k] - 1 != i) return
+                if (pedal[ch]) { held[ch * 128 + k] = i + 1; return }
+                instOf(p, ch, i)?.noteOff(k)
+                on[ch * 128 + k] = 0
+            }
+            NotePlan.CUT -> {
+                if (!p.started[ref]) return
+                val ch = p.nCh[ref]
+                instOf(p, ch, p.nInst[ref])?.cut()
+                if (chLatest[ch] == ref) chNote[ch] = -1
+                for (k in 0 until 128) if (on[ch * 128 + k] - 1 == p.nInst[ref]) { on[ch * 128 + k] = 0; held[ch * 128 + k] = 0 }
+            }
+            NotePlan.PEDAL_DOWN -> if (ref < nch) pedal[ref] = true
+            NotePlan.PEDAL_UP -> if (ref < nch) {
+                pedal[ref] = false
+                for (k in 0 until 128) {
+                    val i = held[ref * 128 + k] - 1
+                    if (i >= 0) { instOf(p, ref, i)?.noteOff(k); held[ref * 128 + k] = 0; on[ref * 128 + k] = 0 }
+                }
+            }
+        }
+    }
+
+    private fun insVolume(p: NotePlan, i: Int): Int = if (i < 0) 64 else p.song.instruments.getOrNull(i)?.volume ?: 64
+
+    private fun mix(gl: Float, gr: Float) {
+        for (i in 0 until SUB) { subL[i] += tmp[2 * i] * gl; subR[i] += tmp[2 * i + 1] * gr }
+    }
+
+    /** Channel state, for tests: the bend of the channel's instance (semitones), its gain × 64, the pitch sounding (−1). */
+    internal fun channelBend(ch: Int): Float = curIdx[ch].let { if (it < 0) 0f else bendOf[ch * maxIns + it] }
+    internal fun channelVolume(ch: Int): Float = curIdx[ch].let { if (it < 0) 64f else gainOf[ch * maxIns + it] * 64f }
+    internal fun channelNote(ch: Int): Int = chNote[ch]
+    internal val activePlan: NotePlan get() = plan
+
+    companion object {
+        /**
+         * An instrument as a channel plays it: a poly patch gets one voice more than the most notes the channel holds at
+         * once (at least two: a note and the release of the one before; at most [VoiceSettings.MAX_VOICES]).
+         */
+        internal fun forChannel(def: TrackerInstrument, chord: Int): TrackerInstrument =
+            if (def.isSf2 || def.patch.voice.mode != VoiceMode.POLY) def
+            else def.copy(patch = def.patch.copy(voice = def.patch.voice.copy(voices = (chord + 1).coerceIn(2, VoiceSettings.MAX_VOICES))))
+
+        fun standard(rate: Int, framesPerBeat: Double, banks: (String) -> Sf2Bank?): (TrackerInstrument) -> ChannelInstrument? = { def ->
+            if (def.isSf2) {
+                val bank = banks(def.sf2)
+                val pr = bank?.let { it.preset(def.bank, def.preset) ?: it.presets.firstOrNull() }
+                if (bank != null && pr != null) Sf2Instrument(bank, pr, rate) else null
+            } else PatchChannel(CindyEngine(rate, def.patch, framesPerBeat))
+        }
+    }
+}

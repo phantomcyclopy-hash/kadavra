@@ -1,4 +1,35 @@
 # Changelog
+## 0.30.0 — Sapphire plays notes: the event model and the note player (S3 + S4 of the plan)
+- **Notes are events now** (`cindy/Notes.kt`): a note has a start and a length in ticks (960 per beat by default), and its
+  own velocity, gate, fine tune, pan, probability, delay, expression curve, bend curve and instrument; channels have a
+  sustain pedal and pan/volume lanes; patterns are placed in an arrangement as clips (repeat, transpose). Curves hold,
+  slide or bend (tension). All of it is saved by the same codec as the session (tested), ready for the new editors.
+- **0.28 songs are converted, not reinterpreted** (`LegacyTracker`): the song is played through once by the tracker's own
+  rules (order list, jumps, breaks, speeds, every IT effect) and written down as notes — lengths from note offs, cuts and
+  the next note; slides, glides, vibrato and arpeggios as the note's bend; volume column and slides as its expression;
+  retriggers as new notes; pans as the channel's lane. The tick rate is chosen so every tick of every row is a whole tick:
+  nothing is rounded.
+- **The note player** (`NotePlayer`) now plays every Sapphire song, live and in renders and exports: chords on one channel
+  (a poly patch gets the voices its chords need), velocity, gate, delay, fine tune, per-note pan, probability decided by
+  the song's seed (the same in every render), the sustain pedal, curves applied every sub-block, clips. Editing while
+  playing keeps the notes that are still there sounding. It allocates nothing while playing.
+- **Same sound as 0.29**: a test renders a song with patches, a SoundFont, glides, arpeggio, vibrato, volume slides, pan,
+  retrigger, cuts and delays with the 0.28 tracker engine and with the note player: the largest difference is below
+  0.0001 (rounding of the mix order). Per-tick bend, volume and note equal the tracker's for every effect. One deliberate
+  difference: when a channel switches instrument, the release of the previous one keeps its own volume (the tracker gave
+  it the new note's).
+- The grid still edits the 0.28 cells (the new tracker is S5); each edit is converted at once. Velocity, gate, probability,
+  delay, pedal, chords and curves are in the engine and tested, but nothing on screen sets them yet: that comes with the
+  new tracker and the piano roll (S5, S6).
+- Known limit until the layered instruments (S7): bend and fine tune act on a channel's instrument, so in a chord they
+  follow the channel's latest note.
+- Benchmark: new line "Sapphire song 8 ch, chords (live)".
+- Tests: new `SapphireNotesTest` (15: curves; saving; conversion with lengths, cuts, delays, retriggers, pans and odd
+  speeds; jumps and breaks; every effect per tick against the tracker; the whole sound against the tracker; the app using
+  the note player; chords with velocity, gate and delay; the pedal; probability by seed; fine tune and curves; clips;
+  offline equals live; edits while playing; no allocation). Here: 596 of 600 tests ran and passed (`CrashLogTest`, 4,
+  needs Android).
+
 ## 0.29.0 — three sessions: Kadavra, Lambda, Sapphire (S1 + S2 of the Sapphire plan)
 Your answers to the plan ("Sapphire, Lambda e Kadavra — auditoria e plano técnico"): the session follows the track's type;
 the beat grid leaves Kadavra; the modular synth becomes part of Sapphire; S1 and S2 first.
