@@ -1,4 +1,43 @@
 # Changelog
+## 0.34.0 — Sapphire in blocks: the Tracker holds everything; channel screens of modules; automation like the piano roll; Solo
+Following your screenshot and the four answers (blocks per channel, a block doubles when notes go past its end, scopes
+Tracker · General · Import/Export, automation belongs to the block).
+- **Scopes**: **Tracker · General · Import/Export** (no slashes; the channel rack and /master are gone as scopes). Next to
+  them only the metre (**4/4**): tap it to change the metre (from a list) and the tempo (drag up/down or type).
+- **Blocks**: a channel's music is in blocks of its own. The Tracker shows the whole song, a column per channel, time
+  running down: **tap an empty place to make a block of four beats** (on the beat grid), tap a block to select it, **tap it
+  again to edit its notes**; drag it to another time or channel; drag the **dot** under a selected block to repeat or cut
+  it, the **ring** at its corner to **stretch it in time with its notes in proportion** (to the grid); hold a block for its
+  menu (edit, duplicate, copy, paste after it, delete, ±12, make it its own, solo). Hold an empty place to paste a block.
+  Keys over the Tracker: ✎ Edit, Dup, Copy, Paste, Del, −12, +12, + Channel, Follow, Keys. Songs of whole-song patterns
+  become blocks at their first edit and sound the same (tested).
+- **In the piano roll**, a block **doubles (4 → 8 → 16 beats)** when a note goes past its end; other channels' blocks
+  sounding at the same time show as shadows; **notes are heard as you place or select them, through the channel's
+  instrument, effects and the master** (the keys too). Len is a list; Write turns typing at the cursor on and off; Automate.
+- **Grid** (the edit bar, the "player" keys): blocks land on beats, notes and points on rows; **off: anywhere** — including
+  the proportional stretches. **Solo** (also in the edit bar): only the selected block, **looping**; the other tracks are
+  silent too.
+- **A channel's screen** (tap its head; ✕ back to the Tracker), in Kadavra's style after your picture: a header in the
+  channel's colour with **≡** (copy effects, copy instrument, copy everything, paste, clear, clone channel, delete), **the
+  name — tap it for the name and a colour wheel** (hue around, strength outwards, brightness) — and ✕; its scope; then its
+  **modules**, one under another, each with its ● power (effects), what it is (tap to choose from a list) and its own **≡**
+  (automate its parameters; move, copy, paste, reset, remove): Channel (volume, pan, mute, render), Instrument (the song's
+  instruments, + Saw, + Layers preset, + Sampler .wav, + SoundFont .sf2, + Modular patch, per note; then its sections),
+  Arpeggiator, the effects in order, **+ Add module**.
+- **The master** is the last column: tap its head for the same kind of screen (volume, effects, ≡ copy/paste/clear
+  effects) and its column for its automation (volume, tempo, effects) along the song.
+- **Holding a channel's head**: drag sideways to move the channel; hold still for Delete, Copy, Paste, Clone, Mute.
+- **Automation is drawn like the piano roll**: time across (pinch, scroll), the value up, the block's notes lightly behind;
+  tap to add a point, tap it again to remove it, drag it, hold it for its shape (step, straight line, two curves). Opened
+  from a module's ≡ or a channel's strip; it belongs to the block (moves and copies with it).
+- **Lists instead of keys tapped over and over**: scale, root, rows per beat, metre (also the project's signature in the
+  edit bar), arpeggiator mode and rate, wave, filter, LFO shape and sync, modulation routes, voice mode, instrument, Len.
+- General: tempo, metre, rows per beat, scale, root, lock, + channel. Import/Export: the export of 0.33 and importing a
+  .wav (sampler) or .sf2 as an instrument of the song.
+- Model: `SClip.ch` (a block), `SChannel.rgb`, `SSong.beatUnit`; `SongPlayback.previewChannel`. Older projects open as
+  before. Tests: new `SapphireBlocksTest` (8). Here: 644 tests ran and passed (`CrashLogTest`, 4, needs Android).
+- Not tested on a device yet.
+
 ## 0.33.0 — Sapphire's studio: four scopes, the piano roll as the note editor, a channel rack, its own master and tempo
 The Sapphire redesign asked for, with the four answers chosen (whole screen, one scope at a time; the track only receives
 exported audio; Sapphire's own master; tempo automation now).

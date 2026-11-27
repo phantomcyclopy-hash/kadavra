@@ -341,7 +341,8 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
 
     /** What instrument track [t] plays, created or brought up to date with its patch, notes or tracker song and the tempo. */
     internal fun instrumentFor(t: TrackModel): com.kadrava.audio.cindy.PlayableInstrument {
-        val model = t.instrument!!
+        // 0.34.0: with Sapphire's Solo on, the selected block alone, looping
+        val model = if (this::sapphire.isInitialized) sapphire.liveModel(t.instrument!!) else t.instrument!!
         val fpb = _ui.value.session.tempo.framesPerBeat
         val e = instruments[t.id]
         if (e != null && com.kadrava.audio.cindy.Instruments.rateOf(e) == sessionRate &&
@@ -361,7 +362,8 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
         } else {
             // 0.33.0: the Sapphire track being edited plays its song live; the others play the audio Sapphire exported into them
             fun live(t: com.kadrava.audio.session.TrackModel) = t.isInstrument && t.id == s.selectedTrack
-            val audio = s.tracks.filter { it.hasAudio && !live(it) }.mapNotNull { t -> sourceFor(t)?.let { MixTrack(t.id, it, t.gain, t.pan, t.mute, t.solo, t.offsetFrames, t.inserts, t.sends, t.output) } }
+            val soloing = this::sapphire.isInitialized && s.track(s.selectedTrack ?: -1)?.isInstrument == true && sapphire.soloing()
+            val audio = s.tracks.filter { it.hasAudio && !live(it) && !soloing }.mapNotNull { t -> sourceFor(t)?.let { MixTrack(t.id, it, t.gain, t.pan, t.mute, t.solo, t.offsetFrames, t.inserts, t.sends, t.output) } }
                 .also { releaseUnusedSources(s) }
             // the live instrument track: its engine plays, through the same inserts, sends and buses
             val inst = s.tracks.filter { live(it) }.map { t ->

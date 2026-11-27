@@ -215,10 +215,12 @@ data class SessionModel(
         val t = when (studio) {
             com.kadrava.audio.engine.Studio.KADAVRA -> TrackModel(id = id, name = name ?: "Track $id")
             com.kadrava.audio.engine.Studio.LAMBDA -> TrackModel(id = id, name = name ?: "Lambda $id", lambda = true)
-            // 0.32.0: a Sapphire track starts with a song (four bars, the basic voice as instrument 01)
+            // 0.32.0: a Sapphire track starts with a song (the basic voice as instrument 01); 0.34.0: made of blocks (none
+            // yet: a tap in the Tracker makes one), every channel playing instrument 01
             com.kadrava.audio.engine.Studio.SAPPHIRE -> TrackModel(id = id, name = name ?: "Sapphire $id",
                 instrument = com.kadrava.audio.cindy.InstrumentModel(com.kadrava.audio.cindy.CindyExamples.basic,
-                    song = com.kadrava.audio.cindy.SongEdits.fromPatch(com.kadrava.audio.cindy.CindyExamples.basic)))
+                    song = com.kadrava.audio.cindy.SongEdits.toBlocks(com.kadrava.audio.cindy.SongEdits.fromPatch(com.kadrava.audio.cindy.CindyExamples.basic))
+                        .let { s -> s.copy(channels = s.channels.map { it.copy(instrument = 0) }) }))
         }
         return copy(tracks = (tracks + t).sortedBy { it.id }, selectedTrack = selectedTrack ?: id)
     }

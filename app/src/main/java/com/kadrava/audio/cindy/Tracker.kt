@@ -78,6 +78,8 @@ class TrackerEngine(val rate: Int, song: TrackerSong, framesPerBeat: Double, pri
     private var plan: TrackerPlan
     /** The instrument the keys play (0-based). */
     @Volatile override var previewInstrument: Int = 0
+    /** The 0.28 engine plays the keys straight out. */
+    @Volatile override var previewChannel: Int = -1
     /** The unrolled row playing now, or -1 (for the grid). */
     @Volatile override var currentRow: Int = -1
         private set

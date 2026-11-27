@@ -48,6 +48,10 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     val cindy = CindyController(host)
     val sapphire = com.kadrava.audio.app.SapphireController(host)
 
+    /** 0.34.0: a list to choose from (or a menu of actions), shown over the screen until one is chosen or it is closed. */
+    val picker = androidx.compose.runtime.mutableStateOf<Picker?>(null)
+    fun pick(title: String, options: List<String>, current: Int = -1, onPick: (Int) -> Unit) { picker.value = Picker(title, options, current, onPick) }
+
     // what the screen observes
     val ui get() = host.ui
     val positionFrames get() = host.positionFrames
@@ -72,3 +76,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() { midi.stop(); host.shutdown() }
 }
+
+/** A list shown over the screen: [options] (the [current] one marked; −1 = a menu of actions); [onPick] gets the index chosen. */
+class Picker(val title: String, val options: List<String>, val current: Int, val onPick: (Int) -> Unit)
+

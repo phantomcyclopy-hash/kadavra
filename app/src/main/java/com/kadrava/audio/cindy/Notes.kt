@@ -93,9 +93,10 @@ data class SPattern(
 
 /**
  * A pattern placed in the arrangement at [start] (ticks); it plays for [length] ticks (0 = the pattern's length), repeating
- * the pattern when longer, transposed by [transpose] semitones.
+ * the pattern when longer, transposed by [transpose] semitones. 0.34.0: a clip of one channel ([ch] ≥ 0) is a **block** — its
+ * pattern's notes, pedals and lanes all play on channel [ch]; −1 = a pattern of every channel (songs before 0.34.0).
  */
-data class SClip(val pattern: Int = 0, val start: Long = 0L, val length: Long = 0L, val transpose: Int = 0)
+data class SClip(val pattern: Int = 0, val start: Long = 0L, val length: Long = 0L, val transpose: Int = 0, val ch: Int = -1)
 
 /**
  * A channel: its gain [volume] (1 = full), its position [pan] (0 left .. 1 right), [mute]; its arpeggiator [arp] (applied
@@ -112,6 +113,8 @@ data class SChannel(
     val color: Int = -1,
     /** 0.33.0: the instrument every note of the channel plays (as a channel of a channel rack); −1 = each note's own. */
     val instrument: Int = -1,
+    /** 0.34.0: the channel's own colour from the colour wheel (0xRRGGBB; 0 = [color]). */
+    val rgb: Int = 0,
 )
 
 /**
@@ -145,11 +148,16 @@ data class SSong(
     /** 0.33.0: the song's own tempo (0 = the project's), its beats per bar (0 = the project's) and its tempo curve (BPM over the arrangement's ticks). */
     val bpm: Double = 0.0,
     val beatsPerBar: Int = 0,
+    /** 0.34.0: the metre's note value (4 = quarter, 8 = eighth; 0 = the project's). */
+    val beatUnit: Int = 0,
     val tempo: Curve = Curve(),
     val master: SMaster = SMaster(),
 ) {
     /** Where the arrangement ends, in ticks. */
     val length: Long get() = clips.maxOfOrNull { c -> c.start + clipLength(c) } ?: 0L
+
+    /** Ticks of a bar for [bpb] beats of 1/[unit] (a beat of the clock is a quarter note: [ppq] ticks). */
+    fun barTicks(bpb: Int, unit: Int): Long = maxOf(1L, ppq * bpb.coerceIn(1, 32) * 4 / unit.coerceIn(1, 32))
 
     fun clipLength(c: SClip): Long = if (c.length > 0) c.length else patterns.getOrNull(c.pattern)?.length ?: 0L
 

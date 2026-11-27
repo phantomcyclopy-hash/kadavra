@@ -247,12 +247,20 @@ enum class SapphireView(val label: String) { GRID("Tracker"), ROLL("Piano roll")
  * and effect slot; the notes copied.
  */
 data class SapphireUiState(
-    /** 0.33.0: the scope shown (each takes the whole work area); the piano roll open (editing notes); the arrangement shown in /pattern. */
-    val tab: SapphireTab = SapphireTab.PATTERN,
+    /** 0.33.0: the scope shown (each takes the whole work area); the piano roll open (editing the selected block's notes). */
+    val tab: SapphireTab = SapphireTab.TRACKER,
     val editing: Boolean = false,
     val arrange: Boolean = false,
-    /** The channel open in /channels (−1 = the list). */
+    /** 0.34.0: the screen of a channel open over the Tracker (its instrument and effects), [MASTER_SCREEN] the master's, −1 none. */
     val openChannel: Int = -1,
+    /** 0.34.0: while editing a block, its automation lane [lane] is shown instead of its notes. */
+    val auto: Boolean = false,
+    /** 0.34.0: only the selected block plays, over and over. */
+    val solo: Boolean = false,
+    /** 0.34.0: what was copied: a block, a channel (or part of it), an effect. */
+    val blockBoard: BlockBoard? = null,
+    val channelBoard: ChannelBoard? = null,
+    val fxBoard: com.kadrava.audio.session.InsertSlot? = null,
     /** The curve being drawn: "" none, "ch" a lane of the cursor's channel, "note" the selected note's, "master", "tempo". */
     val curveOwner: String = "",
     /** Export range in bars (1-based; 0 = from the start / to the end), and its progress (−1 = not exporting). */
@@ -281,6 +289,18 @@ data class SapphireUiState(
     val clipboard: List<com.kadrava.audio.cindy.SNote> = emptyList(),
 )
 
-/** Sapphire's scopes (0.33.0): the pattern (tracker and piano roll), the channels (a channel rack), general, master. */
-enum class SapphireTab(val label: String) { PATTERN("/pattern"), CHANNELS("/channels"), GENERAL("/general"), MASTER("/master") }
+/**
+ * Sapphire's scopes (0.34.0): the Tracker (the song's blocks, the piano roll, the channels' and the master's screens),
+ * General, Import/Export.
+ */
+enum class SapphireTab(val label: String) { TRACKER("Tracker"), GENERAL("General"), IO("Import/Export") }
+
+/** [SapphireUiState.openChannel] for the master's screen. */
+const val MASTER_SCREEN = -2
+
+/** A copied block: its pattern, how long it played and its transposition. */
+data class BlockBoard(val pattern: com.kadrava.audio.cindy.SPattern, val length: Long, val transpose: Int)
+
+/** A copied channel: its settings and its instrument, and which part is pasted. */
+data class ChannelBoard(val channel: com.kadrava.audio.cindy.SChannel, val instrument: com.kadrava.audio.cindy.TrackerInstrument?, val part: com.kadrava.audio.cindy.SongEdits.ChannelPart)
 

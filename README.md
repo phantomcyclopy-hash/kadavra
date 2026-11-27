@@ -1,9 +1,13 @@
-# Kadavra (v0.33.0)
+# Kadavra (v0.34.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.34.0**: Sapphire in blocks — the Tracker shows the whole song with each channel's blocks (made, moved, repeated,
+  stretched in proportion, copied), the piano roll and the automation (drawn like it) of a block, channel and master
+  screens of modules with ≡ menus, name and colour wheel, Solo looping a block, notes heard through the channel, lists
+  instead of cycling keys.
 - **v0.33.0**: Sapphire's studio — the whole work area in four scopes (/pattern, /channels, /general, /master); notes as
   coloured blocks over their length with white L/R scopes and vertical automation strips; the piano roll as the note
   editor (pinch zoom on each axis, duration dot, marking, proportional stretch, snap to scale, legato, octave copies); a

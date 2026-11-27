@@ -280,6 +280,22 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Sapphire in blocks (0.34.0)
+- `SClip.ch ≥ 0` makes a clip a **block** of one channel: `NotePlayer` plays its pattern's notes, pedals and lanes on that
+  channel. `SongEdits.toBlocks` turns whole-song patterns into blocks (each channel's part a pattern of its own; same
+  sound); the controller and the studio always work on blocks (`song()` and `edit()` convert). Block edits: `addBlock`,
+  `moveBlock` (across channels: own pattern, notes re-channelled), `resizeBlock` (repeat/cut), `stretchBlock`
+  (proportional), `duplicateBlock`, `pasteBlock`, `removeBlock` + `prune`, `growTo`/`growToNotes` (doubling),
+  `blockTick`, `blockAt`, `soloSong`; channels: `cloneChannel`, `clearChannel`, `pasteChannel` (`ChannelPart`).
+- Solo: `SapphireController.liveModel` swaps the live instrument's song for `soloSong` (the block looping) and
+  `SessionHost.rebuildMixer` leaves the other tracks out. Grid: the project's `snap` (the edit bar's Grid) decides
+  `blockGrid` (a beat) and `noteGrid` (a row), or one tick when off.
+- `SongPlayback.previewChannel`: the keys' instrument renders inside that channel (its effects, volume, pan, the master);
+  `audition()` plays a note for 260 ms that way when notes are placed or selected.
+- `ui/SapphireStudio.kt`: `TrackerLanes` (one gesture loop: tap / drag / hold / pinch; heads, blocks, strips, master
+  column), `NoteEditor`, `AutoEditor`, `ChannelScreen`/`MasterScreen` of `ModuleCard`s, sheets for tempo/metre and
+  name/colour (`hsvToRgb`). Lists: `KadavraViewModel.pick` → `PickerOverlay` in `WorkstationScreen`.
+
 ## Sapphire's studio (0.33.0)
 - `ui/SapphireStudio.kt`: the whole work area on a Sapphire track (`WorkstationScreen` swaps the module panel and the view
   for it): `SapphireTab` PATTERN (channel lanes with colour blocks, white scopes, vertical automation strips; the piano roll

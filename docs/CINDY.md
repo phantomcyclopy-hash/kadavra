@@ -10,6 +10,10 @@
 > Since 0.32.0 the cells are no longer edited: Sapphire's editors (tracker with chords, piano roll, curves, arrangement,
 > SOUND) work on the song of notes; a 0.28 song becomes notes at its first edit.
 >
+> Since 0.34.0 the scopes are Tracker · General · Import/Export: the Tracker holds each channel's blocks, the piano roll,
+> the automation and the channel and master screens (a patch is edited in a channel's Instrument module: RACK / CABLES /
+> VOICE).
+>
 > Since 0.33.0 Sapphire fills the work area with four scopes: /pattern (channels and the piano roll), /channels (channel
 > rack: instrument, layers, arpeggiator, effects), /general (tempo, metre, export) and /master. The modular patch described
 > here is one of the instruments a channel can play (INSTRUMENT → + Patch, then RACK / CABLES / VOICE).

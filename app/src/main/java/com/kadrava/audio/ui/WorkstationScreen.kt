@@ -48,6 +48,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
@@ -186,7 +188,9 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             // the panel steps aside (0.28.1, see panelWeights)
             val (panelW, viewW) = panelWeights(panelWide, viewWide)
             // a Sapphire track: Sapphire's studio takes the module panel's and the view's place, one scope at a time (0.33.0)
-            val studioSong = if (studio == com.kadrava.audio.engine.Studio.SAPPHIRE && engine.id == "cindy") track?.instrument?.sapphire else null
+            val rawSong = if (studio == com.kadrava.audio.engine.Studio.SAPPHIRE && engine.id == "cindy") track?.instrument?.sapphire else null
+            // 0.34.0: shown as blocks (a song of whole-song patterns becomes blocks at its first edit)
+            val studioSong = remember(rawSong) { rawSong?.let { com.kadrava.audio.cindy.SongEdits.toBlocks(it) } }
             if (studioSong != null) {
                 AeroPanel(Modifier.weight(panelW + viewW).fillMaxWidth()) { SapphireStudio(ui, vm, studioSong, Modifier.weight(1f).fillMaxWidth()) }
             } else {
@@ -247,6 +251,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         else if (jobsOpen) JobsOverlay(ui, vm) { jobsOpen = false }
         else if (ui.routing.open) RoutingSheet(ui, vm)
         else benchText?.let { t -> TextOverlay("Benchmark (also saved as benchmark.txt)", "How fast each engine runs on this phone. Copy it and send it: the next phases are sized from these numbers.", t, vm.projects::closeBenchmark) }
+        // a list to choose from, over everything (0.34.0)
+        vm.picker.value?.let { p -> PickerOverlay(p) { vm.picker.value = null } }
     }
     }
     }
@@ -653,3 +659,25 @@ private fun CrashOverlay(text: String, onDismiss: () -> Unit) {
         }
     }
 }
+
+/**
+ * A list to choose from (0.34.0): instead of tapping a key over and over to go through the options, every option at once;
+ * the one in use marked. Tapping outside closes it.
+ */
+@Composable
+internal fun PickerOverlay(p: Picker, onClose: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Color(0xB3000000)).pointerInput(p) { detectTapGestures { onClose() } }.systemBarsPadding().padding(24.dp), contentAlignment = Alignment.Center) {
+        AeroPanel(Modifier.fillMaxWidth().heightIn(max = 520.dp).pointerInput(p) { detectTapGestures { } }, title = p.title) {
+            Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                p.options.forEachIndexed { i, o ->
+                    AeroButton(o, { onClose(); p.onPick(i) }, Modifier.fillMaxWidth(), active = i == p.current, minHeight = 38.dp) {
+                        AeroText(o, Modifier.fillMaxWidth().padding(horizontal = 10.dp), size = 12.sp, weight = if (i == p.current) FontWeight.SemiBold else FontWeight.Normal, maxLines = 2)
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { AeroButton("Close", onClose, minHeight = 34.dp) { AeroText("Close", size = 11.sp) } }
+        }
+    }
+}
+

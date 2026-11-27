@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.33.0
+## 2. Real state of 0.34.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 636 of the 640 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 644 of the 648 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -129,6 +129,7 @@ a device.
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 | Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| Sapphire in blocks: Tracker of per-channel blocks, channel and master screens of modules, automation like the piano roll, Solo, lists (0.34.0) | yes | not yet | no |
 | Sapphire's studio: /pattern /channels /general /master, piano roll as the note editor, channel rack, tempo curve, own master, export into the track (0.33.0) | yes | not yet | no |
 
 "Actions yes" for 0.17–0.18 = you reported the 0.18.2 run green (`testDebugUnitTest assembleDebug`); for 0.19.1 you reported it
@@ -238,6 +239,23 @@ moved to 64 dp from the slider with a second, extra-fine level at 128 dp.
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.34.0** (then the lists below):
+1. **+ → Sapphire**: Tracker · General · Import/Export and "4/4". Tap "4/4": pick 3/4 from the list, drag the tempo, type 97.5.
+2. Tap channel 1's column: a block of four beats. Tap it again: the piano roll. Draw notes (each sounds as it lands); draw
+   one past the end: the block becomes eight beats. Done.
+3. Drag the block down two bars and to channel 2; drag its dot to repeat it; its ring to stretch it ×2 (notes in
+   proportion). Turn Grid off in the edit bar and stretch again: it stops anywhere. Hold the block: Duplicate, Copy;
+   hold an empty place: Paste.
+4. Select the block, **Solo** in the edit bar, play: only it, looping; the other tracks silent. Solo off.
+5. Tap channel 1's head: its screen. Name it and pick a colour on the wheel. Instrument ▸ → + Saw; SOUND → attack and
+   release. + Add module → Heisenberg; its ≡ → Automate time: a lane over the block's notes; add three points, drag one,
+   hold one → curve; play: the delay moves. ≡ (header) → Copy effects; open channel 2 → ≡ → Paste. ✕.
+6. Hold channel 2's head and drag it left: the channels swap. Hold still: Delete / Copy / Paste / Clone.
+7. Tap the master's head: + Add module → Wagner. Tap the master's column: automate the tempo from 90 to 160; play.
+8. General: Scale from the list, Root from the list. Import/Export: Export; select another track: the mix plays it.
+9. Open a 0.33 project: it shows as blocks and sounds the same; the first edit stores the blocks (one Undo step).
+10. Bench as before.
 
 **A55 checklist for 0.33.0** (then the lists below):
 1. **+ → Sapphire**: Sapphire fills the screen with /pattern · /channels · /general · /master above it. On /pattern, Keys +

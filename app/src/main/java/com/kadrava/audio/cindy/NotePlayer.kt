@@ -18,6 +18,8 @@ interface SongPlayback : PlayableInstrument {
     val rowMap: SongRows
     /** The instrument the keys and MIDI play (0-based). */
     var previewInstrument: Int
+    /** 0.34.0: the channel the keys play through (its effects, volume and the master), or −1: straight out. */
+    var previewChannel: Int
 }
 
 /**
@@ -110,6 +112,7 @@ class NotePlayer(
     @Volatile private var pending: NotePlan? = null
     private var plan: NotePlan
     @Volatile override var previewInstrument: Int = 0
+    @Volatile override var previewChannel: Int = -1
     @Volatile override var currentRow: Int = -1
         private set
     @Volatile var lastPlan: NotePlan
@@ -156,21 +159,23 @@ class NotePlayer(
             while (rep.toLong() * plen < len) {
                 val base = clip.start + rep * plen
                 for ((ni, n) in p.notes.withIndex()) {
-                    if (n.ch !in 0 until chs || n.start < 0 || n.start >= plen) continue
+                    // a block (0.34.0) plays everything of its pattern on its own channel
+                    val nch = if (clip.ch >= 0) clip.ch else n.ch
+                    if (nch !in 0 until chs || n.start < 0 || n.start >= plen) continue
                     val at = base + n.start + maxOf(0L, n.delay)
                     if (at >= clipEnd) continue
                     if (!NotePlan.plays(n.probability, s.seed, ci, rep, ni)) continue
                     val sounding = if (n.length <= 0) 0L else maxOf(1L, Math.round(n.length * n.gate.coerceIn(0f, 1f).toDouble()))
                     val end = minOf(at + sounding, clipEnd)
                     val cut = if (n.cutAt >= 0) at + n.cutAt else -1L
-                    list.add(N(n.ch, s.instrumentOf(n), (n.pitch + clip.transpose).coerceIn(0, 127), n.velocity.coerceIn(0f, 1f), at, end, cut,
+                    list.add(N(nch, s.instrumentOf(if (nch == n.ch) n else n.copy(ch = nch)), (n.pitch + clip.transpose).coerceIn(0, 127), n.velocity.coerceIn(0f, 1f), at, end, cut,
                         n.fine, n.pan.coerceIn(-1f, 1f), n.expression, n.bend))
                 }
-                for (pd in p.pedals) if (pd.ch in 0 until chs && pd.tick in 0 until plen && base + pd.tick < clipEnd) pedals.add(Triple(base + pd.tick, pd.ch, pd.down))
-                for (l in p.lanes) if (l.ch in 0 until chs) {
-                    val into = when (l.param) { SLane.VOLUME -> volPts[l.ch]; SLane.PAN -> panPts[l.ch]; else -> otherPts.getOrPut(l.ch to l.param) { ArrayList() } }
+                for (pd in p.pedals) { val pc = if (clip.ch >= 0) clip.ch else pd.ch; if (pc in 0 until chs && pd.tick in 0 until plen && base + pd.tick < clipEnd) pedals.add(Triple(base + pd.tick, pc, pd.down)) }
+                for (l in p.lanes) { val lc = if (clip.ch >= 0) clip.ch else l.ch; if (lc in 0 until chs) {
+                    val into = when (l.param) { SLane.VOLUME -> volPts[lc]; SLane.PAN -> panPts[lc]; else -> otherPts.getOrPut(lc to l.param) { ArrayList() } }
                     for (pt in l.curve.points) if (pt.tick in 0 until plen && base + pt.tick < clipEnd) into.add(pt.copy(tick = base + pt.tick))
-                }
+                } }
                 rep++
             }
         }
@@ -457,6 +462,8 @@ class NotePlayer(
             if (pv != null && previewOn !== pv) { previewOn?.cut(); previewOn = pv }
         }
         qRead.set(r)
+        // the keys through a channel (0.34.0): what is played sounds as that channel sounds
+        val pch = previewChannel.let { if (pv != null && it in 0 until minOf(nch, p.channels)) it else -1 }
         var tick = -1L
         if (playing) {
             tick = tickAt(subFrame, p)
@@ -531,6 +538,10 @@ class NotePlayer(
                 pr.render(tmp, SUB, subFrame, playing)
                 mixInto(toL, toR, if (muted) 0f else g * kotlin.math.cos(a) * 1.4142135f, if (muted) 0f else g * kotlin.math.sin(a) * 1.4142135f)
             }
+            if (ch == pch && pv != null) {
+                pv.render(tmp, SUB, subFrame, playing)
+                mixInto(toL, toR, chGain * kotlin.math.cos(a) * 1.4142135f, chGain * kotlin.math.sin(a) * 1.4142135f)
+            }
             if (hasFx) {
                 for (j in 0 until SUB) { fxBuf[2 * j] = chL[j]; fxBuf[2 * j + 1] = chR[j] }
                 for (k in fxs.indices) {
@@ -582,7 +593,7 @@ class NotePlayer(
                 if (proc != null) com.kadrava.audio.session.InsertSpecs.update(proc, base.with(p.fpId[j], v.toDouble()))
             }
         }
-        pv?.let {
+        if (pch < 0) pv?.let {
             it.render(tmp, SUB, subFrame, playing); mix(1f, 1f)
             val w0 = scopeAt[nch]
             for (j in 0 until SUB) { val q = (w0 + j) and (SCOPE - 1); scopeL[nch * SCOPE + q] = tmp[2 * j]; scopeR[nch * SCOPE + q] = tmp[2 * j + 1] }

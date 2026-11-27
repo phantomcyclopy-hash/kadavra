@@ -198,7 +198,11 @@ class CindyController(internal val h: SessionHost) {
     fun keyDown(note: Int) {
         val t = track() ?: run { say("select an instrument track to play it"); return }
         val e = h.instruments[t.id] ?: return
-        (e as? com.kadrava.audio.cindy.SongPlayback)?.previewInstrument = h._ui.value.cindy.instrument
+        (e as? com.kadrava.audio.cindy.SongPlayback)?.let { p ->
+            p.previewInstrument = h._ui.value.cindy.instrument
+            // 0.34.0: with a song, the keys play the edited channel's instrument through that channel
+            if (t.instrument?.sapphire != null) h.sapphire.route(p) else p.previewChannel = -1
+        }
         e.noteOn(note, h._ui.value.cindy.velocity)
         keyTrack[note] = t.id
         // with a song the key is also written at the cursor (edit mode, or REC while playing)
@@ -226,7 +230,7 @@ class CindyController(internal val h: SessionHost) {
     @Volatile private var midiTarget = -1
     fun midiNote(on: Boolean, note: Int, velocity: Float) {
         val e = h.instruments[midiTarget] ?: return
-        (e as? com.kadrava.audio.cindy.SongPlayback)?.previewInstrument = h._ui.value.cindy.instrument
+        (e as? com.kadrava.audio.cindy.SongPlayback)?.let { p -> p.previewInstrument = h._ui.value.cindy.instrument; if (on && midiTarget == track()?.id && track()?.instrument?.sapphire != null) h.sapphire.route(p) }
         if (on) e.noteOn(note, velocity) else e.noteOff(note)
         if (on && e is com.kadrava.audio.cindy.SongPlayback && midiTarget == track()?.id) h.launchSafe { h.sapphire.keyNote(note) }
     }

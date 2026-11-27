@@ -65,7 +65,7 @@ fun sapphirePages(ui: UiState, vm: KadavraViewModel, song: SSong): List<ModulePa
         ButtonCell("DROP", "pattern", enabled = song.patterns.size > 1, onClick = sp::removePattern),
         NumberCell("CHANNELS", "${song.channels.size}", { sp.setChannels(it.toInt()) }, { sp.setChannels(song.channels.size - 1) }, { sp.setChannels(song.channels.size + 1) }),
         NumberCell("ROWS/BEAT", "${song.lpb}", { sp.setLpb(it.toInt()) }, { sp.setLpb(song.lpb - 1) }, { sp.setLpb(song.lpb + 1) }),
-        ButtonCell("SCALE", song.scale) { sp.cycleScale(1) },
+        ButtonCell("SCALE", song.scale) { pickScale(vm, song) },
         NumberCell("ROOT", Scales.ROOTS[Math.floorMod(song.scaleRoot, 12)], { sp.setScaleRoot(it.toInt()) }, { sp.setScaleRoot(song.scaleRoot - 1) }, { sp.setScaleRoot(song.scaleRoot + 1) }),
         ButtonCell("SCALE LOCK", if (song.scaleLock) "ON" else "off") { sp.toggleScaleLock() },
     ))))
@@ -119,8 +119,8 @@ fun sapphirePages(ui: UiState, vm: KadavraViewModel, song: SSong): List<ModulePa
         SliderCell("VOLUME", pct(chan.volume.toDouble()), chan.volume / 1.5f, { sp.setChannelVolume(it * 1.5f) }, { sp.setChannelVolume((it / 100).toFloat()) }),
         SliderCell("PAN", String.format(Locale.US, "%+.2f", chan.pan * 2 - 1), chan.pan, { sp.setChannelPan(it) }, { sp.setChannelPan(((it + 1) / 2).toFloat()) }),
         ButtonCell("MUTE", if (chan.mute) "ON" else "off") { sp.toggleMute(chi) },
-        ButtonCell("ARP", arp.mode.name.lowercase().replace('_', '-')) { sp.cycleArpMode(1) },
-        ButtonCell("ARP RATE", ARP_RATES[arp.rate.coerceIn(0, ARP_RATES.size - 1)].first, enabled = arp.on) { sp.cycleArpRate(1) },
+        ButtonCell("ARP", arp.mode.name.lowercase().replace('_', '-')) { pickArpMode(vm, arp) },
+        ButtonCell("ARP RATE", ARP_RATES[arp.rate.coerceIn(0, ARP_RATES.size - 1)].first, enabled = arp.on) { pickArpRate(vm, arp) },
         NumberCell("ARP OCTAVES", "${arp.octaves}", { sp.setArpOctaves(it.toInt()) }, { sp.setArpOctaves(arp.octaves - 1) }, { sp.setArpOctaves(arp.octaves + 1) }, enabled = arp.on),
         SliderCell("ARP GATE", pct(arp.gate), arp.gate.toFloat(), { sp.setArpGate(it.toDouble()) }, { sp.setArpGate(it / 100.0) }),
         SliderCell("ARP SWING", pct(arp.swing), arp.swing.toFloat(), { sp.setArpSwing(it.toDouble()) }, { sp.setArpSwing(it / 100.0) }),
@@ -249,7 +249,7 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
     )
     when (l.source) {
         LayerSource.OSC -> source += listOf(
-            ButtonCell("WAVE", l.wave.name.lowercase()) { upd("wave") { it.copy(wave = Wave.values()[(it.wave.ordinal + 1) % Wave.values().size]) } },
+            ButtonCell("WAVE", l.wave.name.lowercase()) { vm.pick("Wave", Wave.values().map { it.name.lowercase() }, l.wave.ordinal) { i -> upd("wave") { it.copy(wave = Wave.values()[i]) } } },
             SliderCell("PULSE WIDTH", pct(l.pulseWidth), ((l.pulseWidth - 0.05) / 0.9).toFloat(), { f -> upd("pulse width") { it.copy(pulseWidth = 0.05 + f * 0.9) } }, { x -> upd("pulse width") { it.copy(pulseWidth = (x / 100).coerceIn(0.05, 0.95)) } }),
             NumberCell("UNISON", "${l.unison}", { x -> upd("unison") { it.copy(unison = x.toInt().coerceIn(1, Layer.MAX_UNISON)) } }, { upd("unison") { it.copy(unison = (it.unison - 1).coerceAtLeast(1)) } }, { upd("unison") { it.copy(unison = (it.unison + 1).coerceAtMost(Layer.MAX_UNISON)) } }),
             SliderCell("DETUNE", f1(l.detune, "ct"), (l.detune / 50).toFloat(), { f -> upd("detune") { it.copy(detune = f * 50.0) } }, { x -> upd("detune") { it.copy(detune = x.coerceIn(0.0, 50.0)) } }),
@@ -271,7 +271,7 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
 
     // FILTER
     val filter = if (!perVoice) listOf(head(2), CustomCell { WholeNote() }) else listOf(head(2),
-        ButtonCell("MODE", l.filter.name.lowercase()) { upd("filter mode") { it.copy(filter = FilterMode.values()[(it.filter.ordinal + 1) % FilterMode.values().size]) } },
+        ButtonCell("MODE", l.filter.name.lowercase()) { vm.pick("Filter", FilterMode.values().map { it.name.lowercase() }, l.filter.ordinal) { i -> upd("filter mode") { it.copy(filter = FilterMode.values()[i]) } } },
         SliderCell("CUTOFF", String.format(Locale.US, "%.0f Hz", l.cutoff), hzFrac(l.cutoff), { f -> upd("cutoff") { it.copy(cutoff = fracHz(f)) } }, { x -> upd("cutoff") { it.copy(cutoff = x.coerceIn(20.0, 20000.0)) } }),
         SliderCell("RESONANCE", pct(l.resonance), l.resonance.toFloat(), { f -> upd("resonance") { it.copy(resonance = f.toDouble()) } }, { x -> upd("resonance") { it.copy(resonance = (x / 100).coerceIn(0.0, 1.0)) } }),
         SliderCell("ENV AMOUNT", String.format(Locale.US, "%+.1f oct", l.envAmount), ((l.envAmount + 6) / 12).toFloat(), { f -> upd("filter envelope") { it.copy(envAmount = f * 12.0 - 6) } }, { x -> upd("filter envelope") { it.copy(envAmount = x.coerceIn(-6.0, 6.0)) } }),
@@ -280,10 +280,10 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
 
     // LFO
     fun lfoCells(n: Int, o: com.kadrava.audio.cindy.LayerLfo, put: Layer.(com.kadrava.audio.cindy.LayerLfo) -> Layer): List<Cell> = listOf(
-        ButtonCell("LFO $n SHAPE", o.shape.name.lowercase()) { upd("LFO shape") { it.put(o.copy(shape = LfoShape.values()[(o.shape.ordinal + 1) % LfoShape.values().size])) } },
+        ButtonCell("LFO $n SHAPE", o.shape.name.lowercase()) { vm.pick("LFO $n shape", LfoShape.values().map { it.name.lowercase() }, o.shape.ordinal) { i -> upd("LFO shape") { it.put(o.copy(shape = LfoShape.values()[i])) } } },
         SliderCell("LFO $n RATE", if (o.sync > 0) LFO_SYNC[o.sync].first else f1(o.rateHz, "Hz"), (ln(o.rateHz / 0.01) / ln(4000.0)).toFloat().coerceIn(0f, 1f),
             { f -> upd("LFO rate") { it.put(o.copy(rateHz = 0.01 * 4000.0.pow(f.toDouble()), sync = 0)) } }, { x -> upd("LFO rate") { it.put(o.copy(rateHz = x.coerceIn(0.01, 40.0), sync = 0)) } }),
-        ButtonCell("LFO $n SYNC", LFO_SYNC[o.sync.coerceIn(0, LFO_SYNC.size - 1)].first) { upd("LFO sync") { it.put(o.copy(sync = (o.sync + 1) % LFO_SYNC.size)) } },
+        ButtonCell("LFO $n SYNC", LFO_SYNC[o.sync.coerceIn(0, LFO_SYNC.size - 1)].first) { vm.pick("LFO $n sync", LFO_SYNC.map { it.first }, o.sync) { i -> upd("LFO sync") { it.put(o.copy(sync = i)) } } },
         SliderCell("LFO $n DELAY", f1(o.delayMs, "ms"), msFrac(o.delayMs), { f -> upd("LFO delay") { it.put(o.copy(delayMs = fracMs(f))) } }, { x -> upd("LFO delay") { it.put(o.copy(delayMs = x.coerceIn(0.0, 10000.0))) } }),
     )
     val lfo = if (!perVoice) listOf(head(3), CustomCell { WholeNote() }) else listOf(head(3)) + lfoCells(1, l.lfo1) { copy(lfo1 = it) } + lfoCells(2, l.lfo2) { copy(lfo2 = it) }
@@ -299,10 +299,14 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
         }
         listOf(
             ButtonCell("ROUTE ${k + 1}", r?.let { "${it.source.name.lowercase()} → ${it.dest.name.lowercase()}" } ?: "empty") {
-                // empty → LFO 1 → … → random → empty
-                put { m -> when { m == null -> ModRoute(ModSource.LFO1, ModDest.PITCH, 0.1); m.source.ordinal == ModSource.values().size - 1 -> null; else -> m.copy(source = ModSource.values()[m.source.ordinal + 1]) } }
+                // from the list: empty, or a source
+                vm.pick("Route ${k + 1}: source", listOf("empty") + ModSource.values().map { it.name.lowercase() }, (r?.source?.ordinal ?: -1) + 1) { i ->
+                    put { m -> if (i == 0) null else (m ?: ModRoute(ModSource.LFO1, ModDest.PITCH, 0.1)).copy(source = ModSource.values()[i - 1]) }
+                }
             },
-            ButtonCell("TO ${k + 1}", r?.dest?.name?.lowercase()?.replace('_', ' ') ?: "—", enabled = r != null) { put { m -> m?.copy(dest = ModDest.values()[(m.dest.ordinal + 1) % ModDest.values().size]) } },
+            ButtonCell("TO ${k + 1}", r?.dest?.name?.lowercase()?.replace('_', ' ') ?: "—", enabled = r != null) {
+                vm.pick("Route ${k + 1}: destination", ModDest.values().map { it.name.lowercase().replace('_', ' ') }, r?.dest?.ordinal ?: -1) { i -> put { m -> m?.copy(dest = ModDest.values()[i]) } }
+            },
             SliderCell("AMOUNT ${k + 1}", r?.let { String.format(Locale.US, "%+.2f", it.amount) } ?: "—", (((r?.amount ?: 0.0) + 1) / 2).toFloat(),
                 { f -> if (r != null) put { m -> m?.copy(amount = f * 2.0 - 1) } }, { x -> if (r != null) put { m -> m?.copy(amount = x.coerceIn(-1.0, 1.0)) } }),
         )
@@ -322,7 +326,7 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
     // VOICES (the instrument's)
     val v = ins.voicing
     val voices = listOf(head(6),
-        ButtonCell("MODE", v.mode.name.lowercase()) { sp.voicing("voice mode") { it.copy(mode = VoiceMode.values()[(it.mode.ordinal + 1) % VoiceMode.values().size]) } },
+        ButtonCell("MODE", v.mode.name.lowercase()) { vm.pick("Voice mode", VoiceMode.values().map { it.name.lowercase() }, v.mode.ordinal) { i -> sp.voicing("voice mode") { it.copy(mode = VoiceMode.values()[i]) } } },
         NumberCell("VOICES", "${v.voices}", { x -> sp.voicing("voices") { it.copy(voices = x.toInt().coerceIn(1, 16)) } }, { sp.voicing("voices") { it.copy(voices = (it.voices - 1).coerceAtLeast(1)) } }, { sp.voicing("voices") { it.copy(voices = (it.voices + 1).coerceAtMost(16)) } }, enabled = v.mode == VoiceMode.POLY),
         SliderCell("GLIDE", if (v.glideMs <= 0) "off" else f1(v.glideMs, "ms"), msFrac(v.glideMs), { f -> sp.voicing("glide") { it.copy(glideMs = if (f < 0.02f) 0.0 else fracMs(f)) } }, { x -> sp.voicing("glide") { it.copy(glideMs = x.coerceIn(0.0, 5000.0)) } }),
         SliderCell("VOLUME", f1(v.volume, "dB"), ((v.volume + 24) / 36).toFloat(), { f -> sp.voicing("instrument volume") { it.copy(volume = f * 36.0 - 24) } }, { x -> sp.voicing("instrument volume") { it.copy(volume = x.coerceIn(-24.0, 12.0)) } }),
@@ -358,3 +362,22 @@ private fun Sf2Pick(vm: KadavraViewModel, l: Layer, song: SSong) {
         PChip("Choose a SoundFont file (copied into the project)", ".sf2…") { pick.launch(arrayOf("audio/x-soundfont", "audio/sf2", "application/x-soundfont", "application/octet-stream", "*/*")) }
     }
 }
+
+// ------------------------------------------------------------------ 0.34.0: lists instead of keys tapped over and over
+
+internal fun pickScale(vm: KadavraViewModel, song: SSong) {
+    val names = com.kadrava.audio.cindy.Scales.names(song.customScales)
+    vm.pick("Scale", names, names.indexOf(song.scale)) { i -> vm.sapphire.edit("scale") { s -> s.copy(scale = names[i]) } }
+}
+
+internal fun pickRoot(vm: KadavraViewModel, song: SSong) =
+    vm.pick("Root", com.kadrava.audio.cindy.Scales.ROOTS.toList(), Math.floorMod(song.scaleRoot, 12)) { i -> vm.sapphire.setScaleRoot(i) }
+
+internal fun pickArpMode(vm: KadavraViewModel, arp: com.kadrava.audio.cindy.ArpSettings) {
+    val all = com.kadrava.audio.cindy.ArpMode.values()
+    vm.pick("Arpeggiator", all.map { it.name.lowercase().replace('_', '-') }, arp.mode.ordinal) { i -> vm.sapphire.cycleArpMode(i - arp.mode.ordinal) }
+}
+
+internal fun pickArpRate(vm: KadavraViewModel, arp: com.kadrava.audio.cindy.ArpSettings) =
+    vm.pick("Arpeggiator rate", ARP_RATES.map { it.first }, arp.rate) { i -> vm.sapphire.cycleArpRate(i - arp.rate) }
+

@@ -45,6 +45,9 @@ class TempoController(internal val h: SessionHost) {
         change { it.copy(beatsPerBar = n, beatUnit = d) }
     }
 
+    /** The time signature [n]/[d] (0.34.0: chosen from the list, [TempoMap.SIGNATURES]). */
+    fun setSignature(n: Int, d: Int) = change { it.copy(beatsPerBar = n.coerceIn(1, 32), beatUnit = d.coerceIn(1, 32)) }
+
     fun toggleSnap() = change { it.copy(snap = !it.snap) }
     fun toggleMetronome() = change { it.copy(metronome = !it.metronome) }
 

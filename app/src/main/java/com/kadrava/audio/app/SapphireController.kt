@@ -46,7 +46,7 @@ class SapphireController(internal val h: SessionHost) {
     private fun set(f: (SapphireUiState) -> SapphireUiState) = h._ui.update { it.copy(sapphire = f(it.sapphire)) }
 
     /** The song shown: the track's own, or its 0.28 tracker song as notes. */
-    fun song(): SSong? = h.cindy.track()?.instrument?.sapphire
+    fun song(): SSong? = h.cindy.track()?.instrument?.sapphire?.let { SongEdits.toBlocks(it) }
     fun player(): NotePlayer? = h.cindy.engine() as? NotePlayer
     private fun instrumentIndex(): Int = h._ui.value.cindy.instrument
 
@@ -54,8 +54,11 @@ class SapphireController(internal val h: SessionHost) {
     fun edit(label: String, f: (SSong) -> SSong) {
         val t = h.cindy.track() ?: run { say("select a Sapphire track"); return }
         val i = t.instrument!!
-        val base = i.song ?: i.tracker?.let { com.kadrava.audio.cindy.LegacyTracker.convert(it) } ?: SongEdits.fromPatch(i.patch)
-        val n = f(base)
+        // 0.34.0: a song of whole-song patterns becomes blocks (one channel each) at its first edit
+        val base = SongEdits.toBlocks(i.song ?: i.tracker?.let { com.kadrava.audio.cindy.LegacyTracker.convert(it) } ?: SongEdits.fromPatch(i.patch))
+        val n0 = f(base)
+        // a block being edited doubles in length (4 → 8 → 16 beats) when its notes go past its end
+        val n = if (st().editing && !st().auto) SongEdits.growToNotes(n0, st().pattern) else n0
         if (n == i.song) return
         h.history.nextLabel = if (i.song == null) "$label (song made of notes)" else label
         h._ui.update { u -> u.copy(session = u.session.withTrack(t.id) { it.copy(instrument = it.instrument!!.copy(song = n, tracker = null)) }) }
@@ -84,7 +87,7 @@ class SapphireController(internal val h: SessionHost) {
     }
 
     /** Another track was selected: its song starts at its first pattern, nothing selected. */
-    fun reset() = set { it.copy(pattern = 0, ch = 0, cursor = 0L, selected = emptyList(), clip = -1, point = -1, layer = 0) }
+    fun reset() = set { it.copy(pattern = 0, ch = 0, cursor = 0L, selected = emptyList(), clip = -1, point = -1, layer = 0, editing = false, auto = false, openChannel = -1, solo = false) }
 
     // ------------------------------------------------------------------ view and cursor
 
@@ -128,7 +131,8 @@ class SapphireController(internal val h: SessionHost) {
     /** A key was played: in edit mode it is written at the cursor (with CHORD on, the cursor stays for the next note). */
     fun keyNote(pitch: Int) {
         val u = st()
-        if (!u.edit) return
+        // 0.34.0: written only into the block open in the piano roll, with Write on
+        if (!u.edit || !u.editing || u.auto || song()?.clips?.getOrNull(u.clip) == null) return
         val s = song() ?: return
         val rt = SongEdits.rowTicks(s)
         val k = if (s.scaleLock) Scales.snap(pitch, s.scale, s.scaleRoot, s.customScales) else pitch
@@ -150,20 +154,29 @@ class SapphireController(internal val h: SessionHost) {
         val s = song() ?: return null
         val t = player()?.currentTick ?: return null
         if (t < 0) return null
-        val (clip, local) = SongEdits.at(s, t) ?: return null
-        return if (s.clips[clip].pattern == st().pattern) local / SongEdits.rowTicks(s) * SongEdits.rowTicks(s) else null
+        val local = SongEdits.blockTick(s, st().clip, t)
+        return if (local >= 0) local / SongEdits.rowTicks(s) * SongEdits.rowTicks(s) else null
     }
 
     /** A note drawn in the piano roll; it becomes the selection. */
     fun addNote(ch: Int, start: Long, pitch: Int, length: Long) {
         var made = -1
-        edit("note") { x -> val (y, i) = SongEdits.addNote(x, st().pattern, SNote(ch, start, length, pitch, h._ui.value.cindy.velocity, instrument = instrumentIndex())); made = i; y }
+        val p = st().pattern
+        edit("note") { x -> val (y, i) = SongEdits.addNote(SongEdits.growTo(x, p, start + 1), p, SNote(ch, start, length, pitch, h._ui.value.cindy.velocity, instrument = instrumentIndex())); made = i; y }
         if (made >= 0) set { it.copy(selected = listOf(made)) }
+        audition(pitch)
     }
 
     private fun sel() = st().selected
     fun deleteSelected() { val u = st(); edit("delete notes") { SongEdits.remove(it, u.pattern, u.selected) }; set { it.copy(selected = emptyList()) } }
-    fun moveSelected(dt: Long, dp: Int) { val u = st(); edit("move notes") { SongEdits.move(it, u.pattern, u.selected, dt, dp) } }
+    fun moveSelected(dt: Long, dp: Int) {
+        val u = st()
+        edit("move notes") { x ->
+            val last = u.selected.mapNotNull { SongEdits.pattern(x, u.pattern).notes.getOrNull(it)?.start }.maxOrNull() ?: 0L
+            SongEdits.move(SongEdits.growTo(x, u.pattern, last + dt + 1), u.pattern, u.selected, dt, dp)
+        }
+        if (dp != 0) selectedNote()?.let { audition(it.pitch) }
+    }
     fun transpose(d: Int) = moveSelected(0, d)
     fun resizeSelected(len: Long) { val u = st(); edit("note length") { SongEdits.update(it, u.pattern, u.selected) { n -> n.copy(length = len) } } }
     fun lengthenSelected(dRows: Int) {
@@ -187,7 +200,8 @@ class SapphireController(internal val h: SessionHost) {
         if (notes.isEmpty()) return
         val span = notes.maxOf { it.start + it.length } - notes.minOf { it.start }
         var made = emptyList<Int>()
-        edit("duplicate notes") { x -> val (y, idx) = SongEdits.duplicate(x, u.pattern, u.selected, maxOf(SongEdits.rowTicks(s), span)); made = idx; y }
+        val dt = maxOf(SongEdits.rowTicks(s), span)
+        edit("duplicate notes") { x -> val (y, idx) = SongEdits.duplicate(SongEdits.growTo(x, u.pattern, notes.maxOf { it.start } + dt + 1), u.pattern, u.selected, dt); made = idx; y }
         set { it.copy(selected = made) }
     }
 
@@ -205,7 +219,8 @@ class SapphireController(internal val h: SessionHost) {
         val u = st()
         if (u.clipboard.isEmpty()) return
         var made = emptyList<Int>()
-        edit("paste") { x -> val (y, idx) = SongEdits.paste(x, u.pattern, u.clipboard, u.cursor, u.ch); made = idx; y }
+        val span = u.clipboard.maxOf { it.start } - u.clipboard.minOf { it.start }
+        edit("paste") { x -> val (y, idx) = SongEdits.paste(SongEdits.growTo(x, u.pattern, u.cursor + span + 1), u.pattern, u.clipboard, u.cursor, u.ch); made = idx; y }
         set { it.copy(selected = made) }
     }
 
@@ -334,7 +349,7 @@ class SapphireController(internal val h: SessionHost) {
     private fun added(label: String, ins: TrackerInstrument) {
         var made = -1
         // in /channels, the new instrument is the open channel's (0.33.0)
-        val oc = st().openChannel.takeIf { st().tab == com.kadrava.audio.ui.SapphireTab.CHANNELS } ?: -1
+        val oc = st().openChannel
         edit(label) { x -> val (y, i) = SongEdits.addInstrument(x, ins); made = i; if (i >= 0 && oc >= 0) SongEdits.updateChannel(y, oc) { it.copy(instrument = i) } else y }
         if (made < 0) say("at most 99 instruments") else selectInstrument(made)
     }
@@ -449,20 +464,22 @@ class SapphireController(internal val h: SessionHost) {
 
     // ================================================================== 0.33.0: scopes, editor, channel rack, master, export
 
-    fun setTab(t: com.kadrava.audio.ui.SapphireTab) = set { it.copy(tab = t, curveOwner = if (t == com.kadrava.audio.ui.SapphireTab.MASTER) it.curveOwner else "") }
+    fun setTab(t: com.kadrava.audio.ui.SapphireTab) = set { it.copy(tab = t) }
     /** Opens the piano roll on the cursor's channel (the selected note's, when one is selected). */
     fun openEditor() {
         val s = song() ?: return
         val n = selectedNote(s)
         set { it.copy(editing = true, arrange = false, ch = n?.ch ?: it.ch, curveOwner = "") }
     }
-    fun closeEditor() = set { it.copy(editing = false) }
+    fun closeEditor() = set { it.copy(editing = false, auto = false, curveOwner = "", point = -1) }
     fun toggleArrange() = set { it.copy(arrange = !it.arrange, editing = false) }
     fun toggleKeys() = set { it.copy(keys = !it.keys) }
     fun toggleNoteProps() = set { it.copy(noteProps = !it.noteProps) }
 
     /** Opens channel [ch] in /channels (its instrument, effects, arpeggiator). */
-    fun openChannel(ch: Int) { val s = song() ?: return; val c = ch.coerceIn(0, s.channels.size - 1); set { it.copy(tab = com.kadrava.audio.ui.SapphireTab.CHANNELS, openChannel = c, ch = c, layer = 0) }; s.channels[c].instrument.takeIf { it >= 0 }?.let { selectInstrument(it) } }
+    fun openChannel(ch: Int) { val s = song() ?: return; val c = ch.coerceIn(0, s.channels.size - 1); set { it.copy(tab = com.kadrava.audio.ui.SapphireTab.TRACKER, openChannel = c, ch = c, layer = 0, editing = false, auto = false) }; s.channels[c].instrument.takeIf { it >= 0 }?.let { selectInstrument(it) } }
+    /** The master's screen (its volume and effects). */
+    fun openMaster() = set { it.copy(tab = com.kadrava.audio.ui.SapphireTab.TRACKER, openChannel = com.kadrava.audio.ui.MASTER_SCREEN, editing = false, auto = false) }
     fun closeChannel() = set { it.copy(openChannel = -1) }
 
     /** Shows the curve editor for [lane] of [owner] ("ch", "note", "master", "tempo"). */
@@ -545,6 +562,11 @@ class SapphireController(internal val h: SessionHost) {
     fun bpm(): Double { val s = song(); return if (s != null && s.bpm > 0) s.bpm else h._ui.value.session.bpm }
     fun setBeatsPerBar(n: Int) = edit("beats per bar") { it.copy(beatsPerBar = n.coerceIn(1, 16)) }
     fun beatsPerBar(): Int = song()?.beatsPerBar?.takeIf { it > 0 } ?: h._ui.value.session.beatsPerBar
+    fun beatUnit(): Int = song()?.beatUnit?.takeIf { it > 0 } ?: h._ui.value.session.beatUnit
+    /** Ticks of a bar of the song's metre (or the project's). */
+    fun barTicks(s: SSong): Long = s.barTicks(beatsPerBar(), beatUnit())
+    /** The song's metre from the list (0, 0 = the project's). */
+    fun setMetre(n: Int, d: Int) = edit("metre") { it.copy(beatsPerBar = n.coerceIn(0, 32), beatUnit = d.coerceIn(0, 32)) }
 
     // ------------------------------------------------------------------ curves of the master and the tempo
 
@@ -557,7 +579,7 @@ class SapphireController(internal val h: SessionHost) {
     private fun range(s: SSong): Pair<Long, Long> {
         val u = st()
         val clock = com.kadrava.audio.cindy.SongClock.of(s, h.sessionRate, h._ui.value.session.tempo.framesPerBeat)
-        val bar = s.ppq * beatsPerBar()
+        val bar = barTicks(s)
         val t0 = if (u.exportFrom > 0) (u.exportFrom - 1) * bar else 0L
         val t1 = if (u.exportTo > 0) u.exportTo * bar else s.length
         val a = clock.framesAt(t0); val b = clock.framesAt(maxOf(t0 + 1, t1))
@@ -578,7 +600,7 @@ class SapphireController(internal val h: SessionHost) {
     fun exportChannels() {
         val t = h.cindy.track() ?: return
         val s = song() ?: return
-        val used = s.channels.indices.filter { ch -> s.patterns.any { p -> p.notes.any { it.ch == ch } } }
+        val used = s.channels.indices.filter { ch -> s.clips.any { c -> c.ch == ch && SongEdits.pattern(s, c.pattern).notes.isNotEmpty() } }
         if (used.isEmpty()) { say("no channel has notes"); return }
         val room = SessionModel.MAX_TRACKS - h._ui.value.session.tracks.size
         if (room <= 0) { say("no room for new tracks (at most ${SessionModel.MAX_TRACKS})"); return }
@@ -646,4 +668,168 @@ class SapphireController(internal val h: SessionHost) {
             }
         }
     }
+
+    // ================================================================== 0.34.0: blocks, the channel's screen, menus, solo
+
+    /** The grid is on (the edit bar's Grid): blocks land on beats, notes on rows, points on rows; off: anywhere. */
+    fun gridOn(): Boolean = h._ui.value.session.snap
+    fun blockGrid(s: SSong): Long = if (gridOn()) s.ppq else 1L
+    fun noteGrid(s: SSong): Long = if (gridOn()) SongEdits.rowTicks(s) else 1L
+
+    /** Block [ci] becomes the one selected: its pattern and channel are the ones edited. */
+    fun selectBlock(ci: Int) {
+        val s = song() ?: return
+        val c = s.clips.getOrNull(ci)
+        set { u -> u.copy(clip = if (c != null) ci else -1, pattern = c?.pattern ?: u.pattern, ch = if (c != null && c.ch >= 0) c.ch else u.ch,
+            selected = if (c != null && c.pattern == u.pattern) u.selected else emptyList(), cursor = 0L, point = -1) }
+        if (st().solo) h.rebuildMixer()
+    }
+
+    /** Opens block [ci] in the piano roll. */
+    fun openBlock(ci: Int) {
+        selectBlock(ci)
+        if (st().clip >= 0) set { it.copy(editing = true, auto = false, curveOwner = "", openChannel = -1) }
+    }
+
+    /** A new block of four beats on channel [ch] at [tick] (on the grid); it becomes the one selected. */
+    fun addBlockAt(ch: Int, tick: Long) {
+        val s = song() ?: return
+        val g = blockGrid(s)
+        var made = -1
+        edit("new block") { x -> val (y, i) = SongEdits.addBlock(x, ch, maxOf(0L, tick) / g * g, x.ppq * 4); made = i; y }
+        if (made >= 0) selectBlock(made)
+    }
+
+    fun moveBlock(ci: Int, start: Long, ch: Int) { edit("move block") { SongEdits.moveBlock(it, ci, start, ch) }; selectBlock(ci) }
+    fun resizeBlock(ci: Int, length: Long) = edit("block length") { SongEdits.resizeBlock(it, ci, length) }
+    fun stretchBlock(ci: Int, factor: Double) { edit("stretch block") { SongEdits.stretchBlock(it, ci, factor) }; selectBlock(ci) }
+    fun transposeBlock(ci: Int, d: Int) = edit("transpose block") { SongEdits.updateClip(it, ci) { c -> c.copy(transpose = c.transpose + d) } }
+    fun duplicateBlock(ci: Int) { var made = -1; edit("duplicate block") { x -> val (y, i) = SongEdits.duplicateBlock(x, ci); made = i; y }; if (made >= 0) selectBlock(made) }
+    fun deleteBlock(ci: Int) { edit("delete block") { SongEdits.removeBlock(it, ci) }; set { it.copy(clip = -1, selected = emptyList(), editing = false, auto = false) }; if (st().solo) h.rebuildMixer() }
+    fun uniqueBlock(ci: Int) { edit("block of its own") { SongEdits.uniqueBlock(it, ci) }; selectBlock(ci) }
+    fun copyBlock(ci: Int) {
+        val s = song() ?: return
+        val c = s.clips.getOrNull(ci) ?: return
+        set { it.copy(blockBoard = com.kadrava.audio.ui.BlockBoard(SongEdits.pattern(s, c.pattern), c.length, c.transpose)) }
+        say("block copied: hold an empty place in the Tracker to paste it")
+    }
+    fun pasteBlock(ch: Int, tick: Long) {
+        val b = st().blockBoard ?: run { say("copy a block first"); return }
+        val s = song() ?: return
+        val g = blockGrid(s)
+        var made = -1
+        edit("paste block") { x -> val (y, i) = SongEdits.pasteBlock(x, ch, maxOf(0L, tick) / g * g, b.pattern, b.length, b.transpose); made = i; y }
+        if (made >= 0) selectBlock(made)
+    }
+
+    /** The lane [lane] of the selected block's channel, drawn like the piano roll over the block's notes. */
+    fun openAutomation(ch: Int, lane: String) {
+        val s = song() ?: return
+        val u = st()
+        val ci = if (s.clips.getOrNull(u.clip)?.ch == ch) u.clip else SongEdits.blocksOf(s, ch).firstOrNull() ?: -1
+        if (ci < 0) { say("channel ${ch + 1} has no block yet: tap its column in the Tracker to make one, then automate it"); return }
+        selectBlock(ci)
+        set { it.copy(editing = true, auto = true, curveOwner = "ch", lane = lane, point = -1, openChannel = -1) }
+    }
+    /** The master's lane [lane] (its volume, the tempo, its effects), along the whole song. */
+    fun openMasterAutomation(lane: String) = set { it.copy(editing = true, auto = true, curveOwner = "master", lane = lane, point = -1, openChannel = -1) }
+    /** From the automation back to the block's notes. */
+    fun showNotes() = set { it.copy(auto = false, curveOwner = "", point = -1) }
+
+    /** Solo: only the selected block plays, over and over (the other tracks too are silent). */
+    fun toggleSolo() {
+        if (!st().solo && song()?.clips?.getOrNull(st().clip) == null) say("select a block (tap it in the Tracker) to hear it alone")
+        set { it.copy(solo = !it.solo) }
+        h.rebuildMixer()
+    }
+
+    /** What the live instrument plays: the song, or with Solo on the selected block alone, looping. */
+    internal fun liveModel(m: InstrumentModel): InstrumentModel {
+        val u = st()
+        if (!u.solo) return m
+        val s = m.sapphire?.let { SongEdits.toBlocks(it) } ?: return m
+        return SongEdits.soloSong(s, u.clip)?.let { m.copy(song = it, tracker = null) } ?: m
+    }
+    internal fun soloing(): Boolean = st().solo && song()?.clips?.getOrNull(st().clip) != null
+
+    /** A note heard at once, through the channel being edited (its instrument, effects and the master). */
+    fun audition(pitch: Int) {
+        val t = h.cindy.track() ?: return
+        val e = h.instruments[t.id] ?: return
+        val p = e as? com.kadrava.audio.cindy.SongPlayback ?: return
+        route(p)
+        e.noteOn(pitch.coerceIn(0, 127), h._ui.value.cindy.velocity)
+        h.launchSafe { kotlinx.coroutines.delay(260); e.noteOff(pitch.coerceIn(0, 127)) }
+    }
+
+    /** The keys play the edited channel's instrument through that channel. */
+    internal fun route(p: com.kadrava.audio.cindy.SongPlayback) {
+        val s = song() ?: return
+        val ch = st().ch.coerceIn(0, s.channels.size - 1)
+        p.previewInstrument = s.instrumentOf(SNote(ch = ch, instrument = instrumentIndex())).coerceIn(0, maxOf(0, s.instruments.size - 1))
+        p.previewChannel = ch
+    }
+
+    // ------------------------------------------------------------------ a channel as a whole (its ≡ menu, its head held)
+
+    fun renameChannel(ch: Int, name: String) = edit("channel name") { SongEdits.updateChannel(it, ch) { c -> c.copy(name = name.trim().take(24)) } }
+    fun setChannelRgb(ch: Int, rgb: Int) = edit("channel colour") { SongEdits.updateChannel(it, ch) { c -> c.copy(rgb = rgb and 0xFFFFFF) } }
+    fun copyChannel(ch: Int, part: SongEdits.ChannelPart) {
+        val s = song() ?: return
+        val c = s.channels.getOrNull(ch) ?: return
+        set { it.copy(channelBoard = com.kadrava.audio.ui.ChannelBoard(c, s.instruments.getOrNull(c.instrument), part)) }
+        say(when (part) { SongEdits.ChannelPart.EFFECTS -> "effects copied"; SongEdits.ChannelPart.INSTRUMENT -> "instrument copied"; else -> "channel copied" } + ": Paste on another channel")
+    }
+    fun pasteChannel(ch: Int) {
+        val b = st().channelBoard ?: run { say("copy a channel (or its effects or instrument) first"); return }
+        edit("paste on channel") { SongEdits.pasteChannel(it, ch, b.channel, b.instrument, b.part) }
+    }
+    fun cloneChannel(ch: Int) {
+        val s = song() ?: return
+        if (s.channels.size >= SSong.MAX_CHANNELS) { say("at most ${SSong.MAX_CHANNELS} channels"); return }
+        edit("clone channel") { SongEdits.cloneChannel(it, ch) }
+    }
+    fun clearChannel(ch: Int) { edit("clear channel") { SongEdits.clearChannel(it, ch) }; set { it.copy(clip = -1, selected = emptyList()) } }
+    fun clearEffects(owner: Int) = fx("clear effects", owner) { emptyList() }
+    /** Channel [ch] dragged to place [to]. */
+    fun moveChannelTo(ch: Int, to: Int) {
+        val s = song() ?: return
+        val t = to.coerceIn(0, s.channels.size - 1)
+        if (t == ch) return
+        edit("move channel") { SongEdits.moveChannel(it, ch, t - ch) }
+        set { it.copy(ch = t, clip = -1) }
+    }
+
+    // ------------------------------------------------------------------ an effect (its ≡ menu)
+
+    fun copyFx(owner: Int, k: Int) {
+        val s = song() ?: return
+        val x = (if (owner < 0) s.master.fx else s.channels.getOrNull(owner)?.fx.orEmpty()).getOrNull(k) ?: return
+        set { it.copy(fxBoard = x) }
+        say("${x.kind.label} copied")
+    }
+    fun pasteFx(owner: Int) {
+        val x = st().fxBoard ?: run { say("copy an effect first"); return }
+        fx("paste effect", owner) { l -> if (l.size >= TrackerChannel.MAX_FX) l else SongEdits.fxMove(l + x, l.size, 0).let { m -> m.mapIndexed { i, y -> y.copy(id = i + 1) } } }
+    }
+    fun resetFx(owner: Int, k: Int) = fx("reset effect", owner) { l -> SongEdits.fxUpdate(l, k) { InsertSlot(it.id, it.kind, mix = 1.0) } }
+
+    /** The shape of the segment from point [i]: a step, a straight line, or a curve bent by [tension] (−1..1). */
+    fun setPointShape(i: Int, shape: com.kadrava.audio.cindy.CurveShape, tension: Float = 0f) = editCurve("curve shape") { c ->
+        Curve(c.points.mapIndexed { k, p -> if (k == i) p.copy(shape = shape, tension = tension.coerceIn(-1f, 1f)) else p })
+    }
+
+    /** The channel's name and colour at once (the header's sheet). */
+    fun setChannelLook(ch: Int, name: String, rgb: Int) = edit("channel name and colour") { SongEdits.updateChannel(it, ch) { c -> c.copy(name = name.trim().take(24), rgb = rgb and 0xFFFFFF) } }
+
+    fun copyMasterEffects() {
+        val s = song() ?: return
+        set { it.copy(channelBoard = com.kadrava.audio.ui.ChannelBoard(SChannel(fx = s.master.fx), null, SongEdits.ChannelPart.EFFECTS)) }
+        say("the master's effects copied")
+    }
+    fun pasteMasterEffects() {
+        val b = st().channelBoard ?: run { say("copy effects first"); return }
+        fx("paste effects", -1) { b.channel.fx.take(TrackerChannel.MAX_FX) }
+    }
 }
+

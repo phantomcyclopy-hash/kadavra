@@ -86,8 +86,12 @@ fun EditBar(ui: UiState, vm: KadavraViewModel, modifier: Modifier = Modifier) {
                 StudioKeys.BPM_DOWN -> EditKey("Slower by 1 BPM", "−", { vm.tempo.nudgeBpm(-1.0) })
                 StudioKeys.TAP -> EditKey("Tap repeatedly to set the tempo", "${formatBpm(s.bpm)} BPM", vm.tempo::tap)
                 StudioKeys.BPM_UP -> EditKey("Faster by 1 BPM", "+", { vm.tempo.nudgeBpm(1.0) })
-                StudioKeys.SIGNATURE -> EditKey("Time signature", "${s.beatsPerBar}/${s.beatUnit}", vm.tempo::cycleSignature)
-                StudioKeys.GRID -> EditKey("Snap the markers to the beat grid", "Grid", vm.tempo::toggleSnap, active = s.snap)
+                StudioKeys.SIGNATURE -> EditKey("The project's time signature: choose it from the list", "${s.beatsPerBar}/${s.beatUnit}", {
+                    val all = com.kadrava.audio.session.TempoMap.SIGNATURES
+                    vm.pick("Time signature", all.map { "${it.first}/${it.second}" }, all.indexOf(s.beatsPerBar to s.beatUnit)) { i -> vm.tempo.setSignature(all[i].first, all[i].second) }
+                })
+                StudioKeys.GRID -> EditKey(if (studio == com.kadrava.audio.engine.Studio.SAPPHIRE) "Grid: blocks, notes and automation points land on the grid (off: anywhere); the markers too" else "Snap the markers to the beat grid", "Grid", vm.tempo::toggleSnap, active = s.snap)
+                StudioKeys.SOLO -> EditKey("Solo: only the block being edited, over and over (the rest of the song and the other tracks are silent)", "Solo", vm.sapphire::toggleSolo, active = ui.sapphire.solo)
                 StudioKeys.CLICK -> EditKey("Metronome click during playback (never recorded nor exported)", "Click", vm.tempo::toggleMetronome, active = s.metronome)
                 StudioKeys.RATE -> EditKey("Session rate: 44.1 or 48 kHz (tracks keep their own)", "${s.sampleRate / 1000.0} kHz", vm.tempo::cycleSessionRate)
             }

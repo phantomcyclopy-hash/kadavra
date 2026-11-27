@@ -31,6 +31,8 @@ object StudioKeys {
     const val GRID = "grid"
     const val CLICK = "click"
     const val RATE = "rate"
+    /** 0.34.0: Sapphire's solo — only the block being edited, over and over. */
+    const val SOLO = "solo"
 
     private val regions = listOf(SPLIT, DELETE, DUP, FADE_IN, FADE_OUT, REV, GAIN_DOWN, GAIN_UP, EARLIER, LATER, TO_PLAYHEAD, TRIM, STEP, MAGNET)
 
@@ -40,6 +42,6 @@ object StudioKeys {
     fun of(studio: Studio): List<String> = when (studio) {
         Studio.KADAVRA -> listOf(TO_MODULE) + regions + RATE
         Studio.LAMBDA -> listOf(TO_KADAVRA, TO_MODULE) + regions + RATE
-        Studio.SAPPHIRE -> listOf(BPM_DOWN, TAP, BPM_UP, SIGNATURE, GRID, CLICK, RATE)
+        Studio.SAPPHIRE -> listOf(SOLO, GRID, BPM_DOWN, TAP, BPM_UP, SIGNATURE, CLICK, RATE)
     }
 }
