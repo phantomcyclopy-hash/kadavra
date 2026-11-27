@@ -280,6 +280,23 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Sapphire's studio (0.33.0)
+- `ui/SapphireStudio.kt`: the whole work area on a Sapphire track (`WorkstationScreen` swaps the module panel and the view
+  for it): `SapphireTab` PATTERN (channel lanes with colour blocks, white scopes, vertical automation strips; the piano roll
+  `NoteEditor` with one gesture loop for tap / drag / hold-to-mark / pinch per axis), CHANNELS (rack and channel detail with
+  reorderable modules, `FxChain`), GENERAL (tempo, metre, export), MASTER. Gestures read a per-view holder updated on every
+  composition, so they never restart mid-gesture. Text only through `stxt`.
+- Model: `SChannel.color/instrument` (the channel's instrument plays all its notes: `SSong.instrumentOf`), `SSong.bpm`,
+  `beatsPerBar`, `tempo` (BPM curve), `master: SMaster` (volume, up to four effects, lanes). `TrackerChannel.MAX_FX = 4`.
+- `cindy/SongClock.kt`: ticks ↔ frames for the project tempo, the song's own or its curve (a table at 1/32 beat); used by
+  `NotePlayer`, `songFrames` and the export, so playing and rendering agree.
+- `NotePlayer`: the master chain after the channels (effects, mix lanes, volume lane), effect-parameter lanes for
+  Heisenberg and Wagner at a control rate (every 32 sub-blocks; the update allocates small objects then), scopes
+  `SCOPE_KEYS` and `SCOPE_MASTER`.
+- The rule for a Sapphire track: live (instrument in the mixer) only while selected; otherwise its audio, which only
+  Sapphire's export writes (`SapphireController.exportSong/exportChannels` → raw float32 via `TrackFiles` →
+  `commitTrackAudio(keepInstrument = true)`). `ExportPlan.trackSpan` and `SessionModel.durationFrames` follow it.
+
 ## Sapphire's editors (0.32.0, blocks B and C)
 - `InstrumentModel.song: SSong?` is what plays and what the editors change; `InstrumentModel.sapphire` shows a 0.28
   `tracker` as notes until the first edit stores it. `songFrames` gives the song's length.

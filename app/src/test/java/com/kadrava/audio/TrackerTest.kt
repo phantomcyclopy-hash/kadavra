@@ -224,6 +224,8 @@ class TrackerTest {
         val guard = src.substring(src.indexOf("fun DrawScope.stxt("))
         assertTrue(guard.indexOf("labelFits") in 0 until guard.indexOf("drawText("))
         assertEquals("the editors draw text only through the guard", 0, Regex("""\bdrawText\(""").findAll(read("SapphireEditors.kt") ?: "").count())
+        // 0.33.0: and so does Sapphire's studio
+        assertEquals("the studio draws text only through the guard", 0, Regex("""\bdrawText\(""").findAll(read("SapphireStudio.kt") ?: "").count())
         assertTrue(!com.kadrava.audio.waveform.TimelineMath.labelFits(411f, 20f, 408f, 300f))
     }
 }

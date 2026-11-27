@@ -252,6 +252,123 @@ object SongEdits {
         if (x.layers.size <= 1 || l !in x.layers.indices) x else x.copy(layers = x.layers.filterIndexed { k, _ -> k != l })
     }
 
+    // ------------------------------------------------------------------ 0.33.0: the piano roll's tools
+
+    /**
+     * Stretches the notes in time by [factor] from the start of the selection: starts and lengths scale together, so the
+     * intervals between the notes and their durations keep their proportions.
+     */
+    fun stretch(s: SSong, p: Int, idx: Collection<Int>, factor: Double): SSong {
+        val pat = pattern(s, p)
+        val sel = idx.mapNotNull { pat.notes.getOrNull(it) }
+        if (sel.isEmpty() || factor <= 0.0) return s
+        val s0 = sel.minOf { it.start }
+        return update(s, p, idx) { n -> n.copy(start = s0 + Math.round((n.start - s0) * factor), length = maxOf(1L, Math.round(n.length * factor))) }
+    }
+
+    /** Every selected note [dt] ticks longer (or shorter, to a tick at least). */
+    fun resizeBy(s: SSong, p: Int, idx: Collection<Int>, dt: Long): SSong = update(s, p, idx) { n -> n.copy(length = maxOf(1L, n.length + dt)) }
+
+    /** The selected notes moved onto the song's scale (nearest note, ties down). */
+    fun snapToScale(s: SSong, p: Int, idx: Collection<Int>): SSong = update(s, p, idx) { n -> n.copy(pitch = Scales.snap(n.pitch, s.scale, s.scaleRoot, s.customScales)) }
+
+    /** Legato: each selected note lasts until the next selected note of its channel starts (the last keeps its length). */
+    fun legato(s: SSong, p: Int, idx: Collection<Int>): SSong {
+        val pat = pattern(s, p)
+        val sel = idx.filter { it in pat.notes.indices }
+        val starts = sel.groupBy { pat.notes[it].ch }.mapValues { (_, l) -> l.map { pat.notes[it].start }.distinct().sorted() }
+        return update(s, p, sel) { n -> val next = starts[n.ch]?.firstOrNull { it > n.start }; if (next != null) n.copy(length = next - n.start) else n }
+    }
+
+    /** Copies of the notes [semis] semitones away (an octave up or down), stacked on them; returns the copies' indices. */
+    fun duplicateTransposed(s: SSong, p: Int, idx: Collection<Int>, semis: Int): Pair<SSong, List<Int>> {
+        val pat = pattern(s, p)
+        val copies = idx.sorted().mapNotNull { pat.notes.getOrNull(it) }.map { it.copy(pitch = it.pitch + semis) }.filter { it.pitch in 0..127 }
+        val first = pat.notes.size
+        return withPattern(s, p) { it.copy(notes = it.notes + copies) } to (first until first + copies.size).toList()
+    }
+
+    /** Notes of channel [ch] (all channels when −1) inside ticks [t0, t1) and pitches [p0, p1]. */
+    fun inRect(s: SSong, p: Int, ch: Int, t0: Long, t1: Long, p0: Int, p1: Int): List<Int> =
+        pattern(s, p).notes.withIndex().filter { (_, n) -> (ch < 0 || n.ch == ch) && n.pitch in p0..p1 && n.start < t1 && n.start + maxOf(1L, n.length) > t0 }.map { it.index }
+
+    // ------------------------------------------------------------------ 0.33.0: channels as a channel rack
+
+    fun addChannel(s: SSong, instrument: Int = -1): SSong =
+        if (s.channels.size >= SSong.MAX_CHANNELS) s else s.copy(channels = s.channels + SChannel(instrument = instrument))
+
+    /** Removes channel [ch] with its notes, pedals and lanes; the channels after it move up. A song keeps one channel. */
+    fun removeChannel(s: SSong, ch: Int): SSong {
+        if (s.channels.size <= 1 || ch !in s.channels.indices) return s
+        fun m(c: Int) = if (c > ch) c - 1 else c
+        return s.copy(channels = s.channels.filterIndexed { i, _ -> i != ch }, patterns = s.patterns.map { pat ->
+            pat.copy(notes = pat.notes.filter { it.ch != ch }.map { it.copy(ch = m(it.ch)) }, pedals = pat.pedals.filter { it.ch != ch }.map { it.copy(ch = m(it.ch)) },
+                lanes = pat.lanes.filter { it.ch != ch }.map { it.copy(ch = m(it.ch)) })
+        })
+    }
+
+    /** Moves channel [ch] [d] places (its notes, pedals and lanes go with it). */
+    fun moveChannel(s: SSong, ch: Int, d: Int): SSong {
+        val to = ch + d
+        if (ch !in s.channels.indices || to !in s.channels.indices || d == 0) return s
+        val order = s.channels.indices.toMutableList().also { it.removeAt(ch); it.add(to, ch) }      // new index → old index
+        val where = IntArray(s.channels.size).also { a -> order.forEachIndexed { new, old -> a[old] = new } }
+        return s.copy(channels = order.map { s.channels[it] }, patterns = s.patterns.map { pat ->
+            pat.copy(notes = pat.notes.map { n -> n.copy(ch = where.getOrElse(n.ch) { n.ch }) }, pedals = pat.pedals.map { x -> x.copy(ch = where.getOrElse(x.ch) { x.ch }) },
+                lanes = pat.lanes.map { l -> l.copy(ch = where.getOrElse(l.ch) { l.ch }) })
+        })
+    }
+
+    /** Gives channel [ch] its own copy of the instrument it plays (so shaping it changes no other channel); returns its index. */
+    fun uniqueInstrument(s: SSong, ch: Int): Pair<SSong, Int> {
+        val c = s.channels.getOrNull(ch) ?: return s to -1
+        val i = if (c.instrument >= 0) c.instrument else 0
+        val ins = s.instruments.getOrNull(i) ?: return s to -1
+        val sharing = s.channels.withIndex().count { (k, x) -> k != ch && x.instrument == i } > 0
+        if (!sharing && c.instrument >= 0) return s to i
+        val (t, ni) = addInstrument(s, ins.copy(name = ins.name.take(20) + " ${ch + 1}"))
+        if (ni < 0) return s to i
+        return updateChannel(t, ch) { it.copy(instrument = ni) } to ni
+    }
+
+    fun moveLayer(s: SSong, i: Int, l: Int, d: Int): SSong = updateInstrument(s, i) { x ->
+        val to = l + d
+        if (l !in x.layers.indices || to !in x.layers.indices) x else x.copy(layers = x.layers.toMutableList().also { val y = it.removeAt(l); it.add(to, y) })
+    }
+
+    // ------------------------------------------------------------------ 0.33.0: effect chains (a channel's or the master's)
+
+    /** A new effect at the end of the chain (or in its first empty slot); a chain holds [TrackerChannel.MAX_FX]. */
+    fun fxAdd(list: List<com.kadrava.audio.session.InsertSlot>, kind: com.kadrava.audio.session.InsertKind): List<com.kadrava.audio.session.InsertSlot> {
+        if (list.size < TrackerChannel.MAX_FX) return renumber(list + com.kadrava.audio.session.InsertSlot(list.size + 1, kind, mix = 1.0))
+        val free = list.indexOfFirst { it.bypass && it.params.isEmpty() }
+        if (free < 0) return list
+        return list.mapIndexed { k, x -> if (k == free) com.kadrava.audio.session.InsertSlot(k + 1, kind, mix = 1.0) else x }
+    }
+
+    fun fxRemove(list: List<com.kadrava.audio.session.InsertSlot>, k: Int): List<com.kadrava.audio.session.InsertSlot> = renumber(list.filterIndexed { i, _ -> i != k })
+
+    fun fxMove(list: List<com.kadrava.audio.session.InsertSlot>, k: Int, d: Int): List<com.kadrava.audio.session.InsertSlot> {
+        val to = k + d
+        if (k !in list.indices || to !in list.indices) return list
+        return renumber(list.toMutableList().also { val x = it.removeAt(k); it.add(to, x) })
+    }
+
+    fun fxUpdate(list: List<com.kadrava.audio.session.InsertSlot>, k: Int, f: (com.kadrava.audio.session.InsertSlot) -> com.kadrava.audio.session.InsertSlot) =
+        list.mapIndexed { i, x -> if (i == k) f(x) else x }
+
+    private fun renumber(l: List<com.kadrava.audio.session.InsertSlot>) = l.mapIndexed { i, x -> x.copy(id = i + 1) }
+
+    fun updateMaster(s: SSong, f: (SMaster) -> SMaster): SSong = s.copy(master = f(s.master))
+
+    /** A lane of the master ("volume", "fx<k>.mix", "fx<k>.<param>"), in ticks of the arrangement. */
+    fun masterLane(s: SSong, param: String): Curve = s.master.lanes.firstOrNull { it.param == param }?.curve ?: Curve()
+
+    fun setMasterLane(s: SSong, param: String, c: Curve): SSong = updateMaster(s) { m ->
+        val others = m.lanes.filter { it.param != param }
+        m.copy(lanes = if (c.isEmpty) others else others + SLane(0, param, Curve(c.points.sortedBy { it.tick })))
+    }
+
     /** Ticks of the song's end, in frames at [framesPerBeat]. */
     fun frames(s: SSong, ticks: Long, framesPerBeat: Double): Long = Math.round(ticks * framesPerBeat / s.ppq)
     fun ticks(s: SSong, frames: Long, framesPerBeat: Double): Long = (frames * s.ppq / framesPerBeat).toLong()
@@ -275,6 +392,34 @@ object LaneRanges {
         else -> Triple(0f, 1f, 0f)
     }
 
+    /** The song's tempo curve (BPM over the arrangement, 0.33.0). */
+    const val TEMPO = "tempo"
+
+    /**
+     * (min, max, default) of [param] on channel [ch] (−1 = the master): an effect's parameter ("fx<k>.<id>") moves within
+     * its own range, from the value set on the effect; the tempo within 40..240 BPM.
+     */
+    fun of(s: SSong, ch: Int, param: String): Triple<Float, Float, Float> {
+        if (param == TEMPO) return Triple(40f, 240f, (if (s.bpm > 0) s.bpm else 120.0).toFloat())
+        val fp = Regex("fx([0-9])[.](.+)").matchEntire(param)
+        if (fp != null && fp.groupValues[2] != "mix") {
+            val slot = (if (ch < 0) s.master.fx else s.channels.getOrNull(ch)?.fx.orEmpty()).getOrNull(fp.groupValues[1].toInt())
+            val spec = slot?.let { com.kadrava.audio.session.InsertSpecs.spec(it.kind, fp.groupValues[2]) }
+            if (slot != null && spec != null) return Triple(spec.min.toFloat(), spec.max.toFloat(), slot.value(spec.id).toFloat())
+        }
+        return of(param)
+    }
+
+    /** The parameters of [slots] that can change while they play (delay and reverb), as lanes. */
+    private fun fxParams(slots: List<com.kadrava.audio.session.InsertSlot>): List<String> = slots.withIndex().flatMap { (k, x) ->
+        if (x.bypass) emptyList() else listOf(SLane.fxMix(k)) +
+            if (x.kind == com.kadrava.audio.session.InsertKind.HEISENBERG || x.kind == com.kadrava.audio.session.InsertKind.WAGNER)
+                com.kadrava.audio.session.InsertSpecs.specs(x.kind).map { "fx$k.${it.id}" } else emptyList()
+    }
+
+    /** What the master's lanes can be: its volume, the tempo, its effects' mix and parameters. */
+    fun masterParams(s: SSong): List<String> = listOf(SLane.VOLUME, TEMPO) + fxParams(s.master.fx)
+
     /** The selected note's own curves, edited by the same editor. */
     const val NOTE_EXPRESSION = "note.expression"
     const val NOTE_BEND = "note.bend"
@@ -283,7 +428,7 @@ object LaneRanges {
     fun params(s: SSong, ch: Int): List<String> {
         val out = mutableListOf(SLane.VOLUME, SLane.PAN)
         val c = s.channels.getOrNull(ch)
-        for (k in 0 until TrackerChannel.MAX_FX) if (c?.fx?.getOrNull(k)?.bypass == false) out.add(SLane.fxMix(k))
+        out.addAll(fxParams(c?.fx.orEmpty().take(TrackerChannel.MAX_FX)))
         val used = s.patterns.flatMap { p -> p.notes.filter { it.ch == ch }.map { it.instrument } }.toSortedSet()
         for (i in used) {
             val ins = s.instruments.getOrNull(i) ?: continue

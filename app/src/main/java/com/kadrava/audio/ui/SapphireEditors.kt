@@ -251,15 +251,18 @@ internal fun PianoRoll(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
 internal fun CurveKeys(ui: UiState, vm: KadavraViewModel, song: SSong) {
     val u = ui.sapphire
     val sp = vm.sapphire
-    val params = remember(song, u.ch) { LaneRanges.params(song, u.ch) }
-    val hasNote = u.selected.isNotEmpty()
+    val whole = u.curveOwner == "master" || u.curveOwner == "tempo"
+    val params = remember(song, u.ch, whole) { if (whole) LaneRanges.masterParams(song) else LaneRanges.params(song, u.ch) }
+    val hasNote = u.selected.isNotEmpty() && !whole
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
         EKey("The curve's point: step, straight, bent one way, bent the other", "Shape", enabled = u.point >= 0) { sp.cyclePointShape(u.point) }
         EKey("Remove the selected point", "Del pt", enabled = u.point >= 0) { sp.removePoint(u.point) }
         EKey("Remove the whole curve", "Clear") { sp.clearCurve() }
-        EKey("The selected note's expression (its own volume over time)", "Note expr", u.lane == LaneRanges.NOTE_EXPRESSION, enabled = hasNote) { sp.setLane(LaneRanges.NOTE_EXPRESSION) }
-        EKey("The selected note's bend (semitones over time)", "Note bend", u.lane == LaneRanges.NOTE_BEND, enabled = hasNote) { sp.setLane(LaneRanges.NOTE_BEND) }
-        for (p in params) EKey("Channel ${u.ch + 1}: $p over the pattern", p.replace("inst", "i").replace(".mix", " mix"), u.lane == p) { sp.setLane(p) }
+        if (!whole) {
+            EKey("The selected note's expression (its own volume over time)", "Note expr", u.lane == LaneRanges.NOTE_EXPRESSION, enabled = hasNote) { sp.setLane(LaneRanges.NOTE_EXPRESSION) }
+            EKey("The selected note's bend (semitones over time)", "Note bend", u.lane == LaneRanges.NOTE_BEND, enabled = hasNote) { sp.setLane(LaneRanges.NOTE_BEND) }
+        }
+        for (p in params) EKey(if (whole) "The master's $p over the song" else "Channel ${u.ch + 1}: $p over the pattern", laneWord(p), u.lane == p) { sp.setLane(p) }
     }
 }
 
@@ -274,11 +277,18 @@ internal fun CurveView(ui: UiState, vm: KadavraViewModel, song: SSong, f: Pair<I
     val pi = u.pattern.coerceIn(0, song.patterns.size - 1)
     val pat = song.patterns[pi]
     val rt = SongEdits.rowTicks(song)
-    val noteCurve = u.lane == LaneRanges.NOTE_EXPRESSION || u.lane == LaneRanges.NOTE_BEND
+    // the master's and the tempo's curves run along the arrangement (0.33.0); a channel's along the pattern
+    val whole = u.curveOwner == "master" || u.curveOwner == "tempo"
+    val noteCurve = !whole && (u.lane == LaneRanges.NOTE_EXPRESSION || u.lane == LaneRanges.NOTE_BEND)
     val note = sp.selectedNote(song)
     val curve = sp.curve()
-    val (lo, hi, def) = LaneRanges.of(u.lane)
-    val span = if (noteCurve) maxOf(rt * 4, ((note?.length ?: rt * 4) * 5 / 4)) else pat.length
+    val (lo, hi, def) = LaneRanges.of(song, if (whole) -1 else u.ch, if (u.curveOwner == "tempo") LaneRanges.TEMPO else u.lane)
+    val bpb = sp.beatsPerBar()
+    val span = when {
+        whole -> maxOf(song.length, song.ppq * bpb * 4L)
+        noteCurve -> maxOf(rt * 4, ((note?.length ?: rt * 4) * 5 / 4))
+        else -> pat.length
+    }
     val m = rememberTextMeasurer(32)
     val small = remember { TextStyle(fontSize = 9.sp, fontFamily = FontFamily.Monospace) }
     val d = androidx.compose.ui.platform.LocalDensity.current
@@ -328,13 +338,14 @@ internal fun CurveView(ui: UiState, vm: KadavraViewModel, song: SSong, f: Pair<I
             fun x(t: Long) = pad + t.toFloat() / span * w
             fun y(v: Float) = pad + (1f - (v - lo) / (hi - lo)) * h
             drawRect(Color(0x0CFFFFFF), Offset(pad, pad), Size(w, h))
-            // rows, beats, bars
-            val bar = song.ppq * ui.session.beatsPerBar
+            // rows, beats, bars (beats only along the arrangement)
+            val bar = song.ppq * bpb
+            val gstep = if (whole) song.ppq.toLong() else rt
             var t = 0L
             while (t <= span) {
                 val c = when { t % bar == 0L -> Color(0x40FFFFFF); t % song.ppq == 0L -> Color(0x1CFFFFFF); else -> Color(0x0AFFFFFF) }
                 drawLine(c, Offset(x(t), pad), Offset(x(t), pad + h), 1f)
-                t += rt
+                t += gstep
             }
             // the default value, and the note's end for its curves
             drawLine(Color(0x33FFFFFF), Offset(pad, y(def)), Offset(pad + w, y(def)), 1f)
@@ -360,7 +371,9 @@ internal fun CurveView(ui: UiState, vm: KadavraViewModel, song: SSong, f: Pair<I
                 drawCircle(if (chosen) SSel else SVel, if (chosen) 7f else 5f, Offset(x(p.tick), y(p.value)))
             }
             // what plays
-            if (!noteCurve) {
+            if (whole) {
+                if (f.second in 0..span) drawLine(SInk, Offset(x(f.second), pad), Offset(x(f.second), pad + h), 1.5f)
+            } else if (!noteCurve) {
                 val at = if (f.second >= 0) SongEdits.at(song, f.second) else null
                 if (at != null && song.clips[at.first].pattern == pi) drawLine(SInk, Offset(x(at.second), pad), Offset(x(at.second), pad + h), 1.5f)
             }
@@ -503,3 +516,7 @@ internal fun ArrangeView(ui: UiState, vm: KadavraViewModel, song: SSong, f: Pair
         }
     }
 }
+
+/** A lane's short name on a key: "i2.L1.cutoff", "fx1 mix", "fx0 time". */
+internal fun laneWord(p: String): String = p.replace("inst", "i").replace(".mix", " mix").replace(Regex("^fx([0-9])[.]"), "fx$1 ")
+

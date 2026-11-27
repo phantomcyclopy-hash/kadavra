@@ -19,6 +19,9 @@ import com.kadrava.audio.cindy.SongEdits
 import com.kadrava.audio.cindy.TrackerChannel
 import com.kadrava.audio.cindy.TrackerInstrument
 import com.kadrava.audio.cindy.Voicing
+import com.kadrava.audio.cindy.InstrumentModel
+import com.kadrava.audio.session.SessionModel
+import com.kadrava.audio.session.SourceKind
 import com.kadrava.audio.diag.CrashLog
 import com.kadrava.audio.session.InsertKind
 import com.kadrava.audio.session.InsertSlot
@@ -38,6 +41,8 @@ import java.io.File
 class SapphireController(internal val h: SessionHost) {
     private fun say(m: String) = h.setMessage(m)
     private fun st(): SapphireUiState = h._ui.value.sapphire
+    /** Sapphire's view state as it is now (for gestures, which outlive a composition). */
+    fun state(): SapphireUiState = st()
     private fun set(f: (SapphireUiState) -> SapphireUiState) = h._ui.update { it.copy(sapphire = f(it.sapphire)) }
 
     /** The song shown: the track's own, or its 0.28 tracker song as notes. */
@@ -243,9 +248,11 @@ class SapphireController(internal val h: SessionHost) {
     fun curve(): Curve {
         val s = song() ?: return Curve()
         val u = st()
-        return when (u.lane) {
-            LaneRanges.NOTE_EXPRESSION -> selectedNote(s)?.expression ?: Curve()
-            LaneRanges.NOTE_BEND -> selectedNote(s)?.bend ?: Curve()
+        return when {
+            u.curveOwner == "tempo" || (u.curveOwner == "master" && u.lane == LaneRanges.TEMPO) -> s.tempo
+            u.curveOwner == "master" -> SongEdits.masterLane(s, u.lane)
+            u.lane == LaneRanges.NOTE_EXPRESSION -> selectedNote(s)?.expression ?: Curve()
+            u.lane == LaneRanges.NOTE_BEND -> selectedNote(s)?.bend ?: Curve()
             else -> SongEdits.lane(s, u.pattern, u.ch, u.lane)
         }
     }
@@ -257,6 +264,8 @@ class SapphireController(internal val h: SessionHost) {
 
     fun editCurve(label: String, f: (Curve) -> Curve) {
         val u = st()
+        if (u.curveOwner == "tempo" || (u.curveOwner == "master" && u.lane == LaneRanges.TEMPO)) { edit(label) { x -> x.copy(tempo = f(x.tempo)) }; return }
+        if (u.curveOwner == "master") { edit(label) { x -> SongEdits.setMasterLane(x, u.lane, f(SongEdits.masterLane(x, u.lane))) }; return }
         when (u.lane) {
             LaneRanges.NOTE_EXPRESSION -> setNotes(label) { n -> n.copy(expression = f(n.expression)) }
             LaneRanges.NOTE_BEND -> setNotes(label) { n -> n.copy(bend = f(n.bend)) }
@@ -324,7 +333,9 @@ class SapphireController(internal val h: SessionHost) {
 
     private fun added(label: String, ins: TrackerInstrument) {
         var made = -1
-        edit(label) { x -> val (y, i) = SongEdits.addInstrument(x, ins); made = i; y }
+        // in /channels, the new instrument is the open channel's (0.33.0)
+        val oc = st().openChannel.takeIf { st().tab == com.kadrava.audio.ui.SapphireTab.CHANNELS } ?: -1
+        edit(label) { x -> val (y, i) = SongEdits.addInstrument(x, ins); made = i; if (i >= 0 && oc >= 0) SongEdits.updateChannel(y, oc) { it.copy(instrument = i) } else y }
         if (made < 0) say("at most 99 instruments") else selectInstrument(made)
     }
 
@@ -435,4 +446,204 @@ class SapphireController(internal val h: SessionHost) {
 
     /** Renders one channel (with its arpeggiator and effects) to a new audio track. */
     fun renderChannel() = h.cindy.render(false, st().ch)
+
+    // ================================================================== 0.33.0: scopes, editor, channel rack, master, export
+
+    fun setTab(t: com.kadrava.audio.ui.SapphireTab) = set { it.copy(tab = t, curveOwner = if (t == com.kadrava.audio.ui.SapphireTab.MASTER) it.curveOwner else "") }
+    /** Opens the piano roll on the cursor's channel (the selected note's, when one is selected). */
+    fun openEditor() {
+        val s = song() ?: return
+        val n = selectedNote(s)
+        set { it.copy(editing = true, arrange = false, ch = n?.ch ?: it.ch, curveOwner = "") }
+    }
+    fun closeEditor() = set { it.copy(editing = false) }
+    fun toggleArrange() = set { it.copy(arrange = !it.arrange, editing = false) }
+    fun toggleKeys() = set { it.copy(keys = !it.keys) }
+    fun toggleNoteProps() = set { it.copy(noteProps = !it.noteProps) }
+
+    /** Opens channel [ch] in /channels (its instrument, effects, arpeggiator). */
+    fun openChannel(ch: Int) { val s = song() ?: return; val c = ch.coerceIn(0, s.channels.size - 1); set { it.copy(tab = com.kadrava.audio.ui.SapphireTab.CHANNELS, openChannel = c, ch = c, layer = 0) }; s.channels[c].instrument.takeIf { it >= 0 }?.let { selectInstrument(it) } }
+    fun closeChannel() = set { it.copy(openChannel = -1) }
+
+    /** Shows the curve editor for [lane] of [owner] ("ch", "note", "master", "tempo"). */
+    fun openCurve(owner: String, lane: String) = set { it.copy(curveOwner = owner, lane = lane, point = -1) }
+    fun closeCurve() = set { it.copy(curveOwner = "", point = -1) }
+
+    // ------------------------------------------------------------------ piano roll tools
+
+    fun stretchSelected(factor: Double) { val u = st(); edit("stretch notes") { SongEdits.stretch(it, u.pattern, u.selected, factor) } }
+    fun resizeSelectedBy(dt: Long) { val u = st(); edit("note lengths") { SongEdits.resizeBy(it, u.pattern, u.selected, dt) } }
+    fun snapSelectedToScale() { val u = st(); edit("snap to scale") { SongEdits.snapToScale(it, u.pattern, u.selected) } }
+    fun legatoSelected() { val u = st(); edit("legato") { SongEdits.legato(it, u.pattern, u.selected) } }
+    fun duplicateOctave(d: Int) {
+        val u = st()
+        var made = emptyList<Int>()
+        edit(if (d > 0) "duplicate an octave up" else "duplicate an octave down") { x -> val (y, idx) = SongEdits.duplicateTransposed(x, u.pattern, u.selected, 12 * d); made = idx; y }
+        set { it.copy(selected = made) }
+    }
+    fun selectRect(t0: Long, t1: Long, p0: Int, p1: Int, add: Boolean) {
+        val s = song() ?: return
+        val u = st()
+        val hit = SongEdits.inRect(s, u.pattern, u.ch, minOf(t0, t1), maxOf(t0, t1), minOf(p0, p1), maxOf(p0, p1))
+        select(if (add) (u.selected + hit).distinct() else hit)
+    }
+
+    // ------------------------------------------------------------------ the channel rack
+
+    fun addChannel() {
+        val s = song() ?: return
+        if (s.channels.size >= SSong.MAX_CHANNELS) { say("at most ${SSong.MAX_CHANNELS} channels"); return }
+        edit("add channel") { SongEdits.addChannel(it, instrument = 0) }
+    }
+    fun removeChannel(ch: Int) { edit("remove channel") { SongEdits.removeChannel(it, ch) }; set { it.copy(openChannel = -1) } }
+    fun moveChannel(ch: Int, d: Int) { edit("move channel") { SongEdits.moveChannel(it, ch, d) }; set { u -> u.copy(ch = (ch + d).coerceAtLeast(0), openChannel = if (u.openChannel == ch) ch + d else u.openChannel) } }
+    fun setChannelColor(ch: Int, c: Int) = edit("channel colour") { SongEdits.updateChannel(it, ch) { x -> x.copy(color = Math.floorMod(c, 12)) } }
+
+    /** Channel [ch] plays instrument [i] (every note of it). */
+    fun setChannelInstrument(ch: Int, i: Int) { edit("channel instrument") { s -> SongEdits.updateChannel(s, ch) { it.copy(instrument = i.coerceIn(0, s.instruments.size - 1)) } }; selectInstrument(i) }
+
+    /** A new instrument for channel [ch]: a saw, a layered preset, a modular patch. */
+    fun newChannelInstrument(ch: Int, ins: TrackerInstrument) {
+        var made = -1
+        edit("new instrument") { x -> val (y, i) = SongEdits.addInstrument(x, ins); made = i; if (i < 0) y else SongEdits.updateChannel(y, ch) { it.copy(instrument = i) } }
+        if (made < 0) say("at most 99 instruments") else selectInstrument(made)
+        set { it.copy(layer = 0) }
+    }
+
+    /** Channel [ch] gets its own copy of its instrument (so shaping it changes no other channel). */
+    fun uniqueInstrument(ch: Int) { var made = -1; edit("own instrument") { x -> val (y, i) = SongEdits.uniqueInstrument(x, ch); made = i; y }; if (made >= 0) selectInstrument(made) }
+
+    fun moveLayer(d: Int) { val i = instrumentIndex(); val l = st().layer; edit("move layer") { SongEdits.moveLayer(it, i, l, d) }; set { u -> u.copy(layer = (l + d).coerceAtLeast(0)) } }
+
+    // ------------------------------------------------------------------ effect chains: a channel's (owner ≥ 0) or the master's (−1)
+
+    private fun fx(label: String, owner: Int, f: (List<InsertSlot>) -> List<InsertSlot>) = edit(label) { s ->
+        if (owner < 0) SongEdits.updateMaster(s) { m -> m.copy(fx = f(m.fx)) } else SongEdits.updateChannel(s, owner) { c -> c.copy(fx = f(c.fx)) }
+    }
+    fun fxAdd(owner: Int, kind: InsertKind) = fx("add effect", owner) { SongEdits.fxAdd(it, kind) }
+    fun fxRemove(owner: Int, k: Int) = fx("remove effect", owner) { SongEdits.fxRemove(it, k) }
+    fun fxMove(owner: Int, k: Int, d: Int) = fx("move effect", owner) { SongEdits.fxMove(it, k, d) }
+    fun fxBypass(owner: Int, k: Int) = fx("bypass effect", owner) { l -> SongEdits.fxUpdate(l, k) { it.copy(bypass = !it.bypass) } }
+    fun fxMixOf(owner: Int, k: Int, v: Double) = fx("effect mix", owner) { l -> SongEdits.fxUpdate(l, k) { it.copy(mix = v.coerceIn(0.0, 1.0)) } }
+    fun fxParam(owner: Int, k: Int, id: String, v: Double) = fx("effect parameter", owner) { l -> SongEdits.fxUpdate(l, k) { x -> InsertSpecs.spec(x.kind, id)?.let { sp -> x.with(id, sp.clamp(v)) } ?: x } }
+
+    /** A plain saw (one oscillator layer) for channel [ch]. */
+    fun newSaw(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Saw", kind = "layers", voicing = Voicing(), layers = listOf(Layer("Saw", wave = com.kadrava.audio.cindy.Wave.SAW))))
+
+    /** The order of the modules of an open channel (instrument, mix, arpeggiator, effects): [k] moves by [d]. */
+    fun moveModule(k: Int, d: Int) = set { u ->
+        val l = u.modules.toMutableList(); val j = k + d
+        if (k !in l.indices || j !in l.indices) u else { val x = l.removeAt(k); l.add(j, x); u.copy(modules = l) }
+    }
+
+    fun setMasterVolume(v: Float) = edit("master volume") { s -> SongEdits.updateMaster(s) { it.copy(volume = v.coerceIn(0f, 2f)) } }
+
+    // ------------------------------------------------------------------ general: tempo and metre
+
+    /** The song's own tempo (0 = the project's). */
+    fun setBpm(v: Double) = edit("song tempo") { it.copy(bpm = if (v <= 0) 0.0 else Math.round(v.coerceIn(com.kadrava.audio.cindy.SongClock.MIN_BPM, com.kadrava.audio.cindy.SongClock.MAX_BPM) * 100) / 100.0) }
+    fun bpm(): Double { val s = song(); return if (s != null && s.bpm > 0) s.bpm else h._ui.value.session.bpm }
+    fun setBeatsPerBar(n: Int) = edit("beats per bar") { it.copy(beatsPerBar = n.coerceIn(1, 16)) }
+    fun beatsPerBar(): Int = song()?.beatsPerBar?.takeIf { it > 0 } ?: h._ui.value.session.beatsPerBar
+
+    // ------------------------------------------------------------------ curves of the master and the tempo
+
+    // ------------------------------------------------------------------ export: what goes out of Sapphire, as audio
+
+    fun setExportFrom(bar: Int) = set { it.copy(exportFrom = bar.coerceAtLeast(0)) }
+    fun setExportTo(bar: Int) = set { it.copy(exportTo = bar.coerceAtLeast(0)) }
+
+    /** The export range in frames: the bars chosen (or the whole song), plus two seconds for the releases at the end. */
+    private fun range(s: SSong): Pair<Long, Long> {
+        val u = st()
+        val clock = com.kadrava.audio.cindy.SongClock.of(s, h.sessionRate, h._ui.value.session.tempo.framesPerBeat)
+        val bar = s.ppq * beatsPerBar()
+        val t0 = if (u.exportFrom > 0) (u.exportFrom - 1) * bar else 0L
+        val t1 = if (u.exportTo > 0) u.exportTo * bar else s.length
+        val a = clock.framesAt(t0); val b = clock.framesAt(maxOf(t0 + 1, t1))
+        return a to (b - a + if (u.exportTo > 0) 0L else 2L * h.sessionRate)
+    }
+
+    /** The song (or the bars chosen) as audio into this Sapphire track: what Kadavra's modules and the mix hear of it. */
+    fun exportSong() {
+        val t = h.cindy.track() ?: return
+        val s = song() ?: return
+        val model = t.instrument!!.copy(song = s, tracker = null)
+        val (start, frames) = range(s)
+        val name = "${t.name} (Sapphire)"
+        runExport(listOf(Triple(t.id, model, name)), start, frames, keep = true)
+    }
+
+    /** Each channel with notes as its own audio track (new Kadavra tracks, as many as there is room for); before the master. */
+    fun exportChannels() {
+        val t = h.cindy.track() ?: return
+        val s = song() ?: return
+        val used = s.channels.indices.filter { ch -> s.patterns.any { p -> p.notes.any { it.ch == ch } } }
+        if (used.isEmpty()) { say("no channel has notes"); return }
+        val room = SessionModel.MAX_TRACKS - h._ui.value.session.tracks.size
+        if (room <= 0) { say("no room for new tracks (at most ${SessionModel.MAX_TRACKS})"); return }
+        val take = used.take(room)
+        var sess = h._ui.value.session
+        val jobs = ArrayList<Triple<Int, InstrumentModel, String>>()
+        for (ch in take) {
+            val before = sess.tracks.map { it.id }.toSet()
+            sess = sess.addTrack("${t.name} ch${ch + 1}")
+            val id = sess.tracks.first { it.id !in before }.id
+            val solo = s.copy(channels = s.channels.mapIndexed { i, c -> c.copy(mute = i != ch) }, master = com.kadrava.audio.cindy.SMaster())
+            jobs.add(Triple(id, InstrumentModel(song = solo), "${t.name} ch${ch + 1}"))
+        }
+        h.history.nextLabel = "export channels"
+        h._ui.update { u -> u.copy(session = sess.copy(selectedTrack = u.session.selectedTrack)) }
+        if (take.size < used.size) say("${used.size - take.size} channels left out: no room for more tracks")
+        val (start, frames) = range(s)
+        runExport(jobs, start, frames, keep = false)
+    }
+
+    private fun runExport(jobs: List<Triple<Int, InstrumentModel, String>>, start: Long, frames: Long, keep: Boolean) {
+        if (st().exporting >= 0f) return
+        if (frames <= 0) { say("nothing to export"); return }
+        val rate = h.sessionRate
+        val fpb = h._ui.value.session.tempo.framesPerBeat
+        set { it.copy(exporting = 0f) }
+        h.launchSafe {
+            try {
+                for ((k, job) in jobs.withIndex()) {
+                    val (id, model, name) = job
+                    val out = h.trackFiles.newFile(id, com.kadrava.audio.dsp.SampleFormat.FLOAT32)
+                    var committed = false
+                    try {
+                        withContext(Dispatchers.Default) {
+                            val e = com.kadrava.audio.cindy.Instruments.create(rate, model, fpb, h::soundfont, h::sample)
+                            val buf = FloatArray(4096 * 2)
+                            val bytes = java.nio.ByteBuffer.allocate(4096 * 2 * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                            java.io.BufferedOutputStream(java.io.FileOutputStream(out), 1 shl 16).use { os ->
+                                var done = 0L
+                                while (done < frames) {
+                                    val n = minOf(4096L, frames - done).toInt()
+                                    e.render(buf, n, start + done, true)
+                                    bytes.clear()
+                                    for (i in 0 until n * 2) bytes.putFloat(if (buf[i].isFinite()) buf[i] else 0f)
+                                    os.write(bytes.array(), 0, n * 8)
+                                    done += n
+                                    if (done % (4096L * 16) == 0L) { val f = (k + done.toFloat() / frames) / jobs.size; set { it.copy(exporting = f) } }
+                                }
+                            }
+                        }
+                        h.tracks.commitTrackAudio(id, SourceKind.GENERATED, "sapphire.wav", name.take(28), out, rate, 2, frames, "cindy",
+                            format = com.kadrava.audio.dsp.SampleFormat.FLOAT32, keepInstrument = keep)
+                        committed = true
+                    } finally {
+                        if (!committed) h.trackFiles.abandon(out)
+                    }
+                }
+                say(if (jobs.size == 1 && keep) "exported into this track: Kadavra's modules and the mix hear it" else "exported ${jobs.size} channels as audio tracks")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                say("export failed: ${e.message ?: e.javaClass.simpleName}")
+            } finally {
+                set { it.copy(exporting = -1f) }
+            }
+        }
+    }
 }

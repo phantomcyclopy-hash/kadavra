@@ -38,11 +38,7 @@ object ExportPlan {
 
     /** The track's span on the timeline, in session frames. */
     fun trackSpan(t: TrackModel, sessionRate: Int, framesPerBeat: Double = sessionRate * 0.5): FrameRange? {
-        // an instrument track spans its tracker song, or its recorded notes, plus two seconds of release
-        t.instrument?.let { i ->
-            if (i.song != null || i.tracker != null) return FrameRange(0, i.songFrames(framesPerBeat) + 2L * sessionRate)
-            val last = i.notes.maxOfOrNull { it.frame } ?: return null; return FrameRange(0, last + 2L * sessionRate)
-        }
+        // 0.33.0: a Sapphire track goes out as the audio Sapphire exported into it (nothing when it has none)
         if (!t.hasAudio) return null
         return FrameRange(t.offsetFrames, t.offsetFrames + Math.ceil(t.frames.toDouble() * sessionRate / t.sampleRate).toLong())
     }

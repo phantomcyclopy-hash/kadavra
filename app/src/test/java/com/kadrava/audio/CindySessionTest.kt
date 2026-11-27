@@ -74,8 +74,10 @@ class CindySessionTest {
         assertEquals(t.instrument, back.track(1)!!.instrument)
         assertEquals(s.cindyPresets, back.cindyPresets)
         assertEquals(null, back.track(2)!!.instrument)
-        // the session lasts until the last recorded note plus its release
-        assertEquals(40000L + 2 * sr, back.durationFrames)
+        // the session lasts until the last recorded note plus its release — while the instrument track is the one being
+        // edited (0.33.0 spec change: outside it, an instrument track lasts as long as its exported audio)
+        assertEquals(40000L + 2 * sr, back.copy(selectedTrack = 1).durationFrames)
+        assertEquals(0L, back.copy(selectedTrack = 2).durationFrames)
         // and at another rate the notes keep their time
         assertEquals(32653L, back.withRate(48000).track(1)!!.instrument!!.notes[2].frame)
     }

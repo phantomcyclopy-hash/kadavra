@@ -137,7 +137,7 @@ private fun ContextLine(label: String?, description: String?, pageSummary: Strin
 }
 
 @Composable
-private fun CellGrid(cells: List<Cell>) {
+internal fun CellGrid(cells: List<Cell>) {
     BoxWithConstraints(Modifier.fillMaxWidth()) { CellRows(cells, gridColumns(maxWidth.value)) }
 }
 

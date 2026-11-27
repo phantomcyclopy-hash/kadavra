@@ -58,7 +58,7 @@ data class TrackerChannel(
     val arp: ArpSettings = ArpSettings(),
     val fx: List<com.kadrava.audio.session.InsertSlot> = emptyList(),
 ) {
-    companion object { const val MAX_FX = 2 }
+    companion object { const val MAX_FX = 4 }
 }
 
 data class TrackerSong(

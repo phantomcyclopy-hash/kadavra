@@ -42,6 +42,14 @@ class NotePlan(
     val fx: Array<Array<com.kadrava.audio.dsp.Processor?>>, val fxMix: Array<FloatArray>, val fxLane: Array<Array<Curve>>,
     /** Per channel: whether an instrument it plays gives each note its own bend and gain. */
     val perNote: BooleanArray,
+    /** Lanes of effect parameters (0.33.0): channel (−1 = the master), slot, parameter, curve, the slot's own settings. */
+    val fpCh: IntArray, val fpSlot: IntArray, val fpId: Array<String>, val fpCurve: Array<Curve>, val fpBase: Array<com.kadrava.audio.session.InsertSlot>,
+    /** Sapphire's master (0.33.0): its effects, their mix and mix lanes, its volume lane. */
+    val masterFx: Array<com.kadrava.audio.dsp.Processor?>, val masterMix: FloatArray, val masterMixLane: Array<Curve>, val masterVolume: Curve,
+    /** Where the song's ticks fall in time. */
+    val clock: SongClock,
+    /** True when the song plays at the project's tempo (the clock then follows the project's tempo as it changes). */
+    val followsSession: Boolean,
     /** Per channel, per instrument: what plays it, or null where that channel never uses that instrument. */
     val instr: Array<Array<ChannelInstrument?>>,
     val preview: Array<ChannelInstrument?>,
@@ -155,7 +163,7 @@ class NotePlayer(
                     val sounding = if (n.length <= 0) 0L else maxOf(1L, Math.round(n.length * n.gate.coerceIn(0f, 1f).toDouble()))
                     val end = minOf(at + sounding, clipEnd)
                     val cut = if (n.cutAt >= 0) at + n.cutAt else -1L
-                    list.add(N(n.ch, n.instrument, (n.pitch + clip.transpose).coerceIn(0, 127), n.velocity.coerceIn(0f, 1f), at, end, cut,
+                    list.add(N(n.ch, s.instrumentOf(n), (n.pitch + clip.transpose).coerceIn(0, 127), n.velocity.coerceIn(0f, 1f), at, end, cut,
                         n.fine, n.pan.coerceIn(-1f, 1f), n.expression, n.bend))
                 }
                 for (pd in p.pedals) if (pd.ch in 0 until chs && pd.tick in 0 until plen && base + pd.tick < clipEnd) pedals.add(Triple(base + pd.tick, pd.ch, pd.down))
@@ -204,12 +212,15 @@ class NotePlayer(
         pool.keys.retainAll(keep)
         // lanes of instrument parameters ("inst<i>.<param>") and of the effects' mix ("fx<slot>.mix")
         val pc = ArrayList<Int>(); val pi = ArrayList<Int>(); val px = ArrayList<Int>(); val pcv = ArrayList<Curve>()
+        val fxParams = ArrayList<Pair<Triple<Int, Int, String>, Curve>>()
         val fxLane = Array(chs) { Array(TrackerChannel.MAX_FX) { Curve() } }
         for ((key, pts) in otherPts) {
             val (ch, param) = key
             val curve = Curve(pts.sortedBy { it.tick })
             val fm = Regex("fx([0-9])[.]mix").matchEntire(param)
             if (fm != null) { val slot = fm.groupValues[1].toInt(); if (slot in 0 until TrackerChannel.MAX_FX) fxLane[ch][slot] = curve; continue }
+            val fp = Regex("fx([0-9])[.](.+)").matchEntire(param)
+            if (fp != null) { fxParams.add(Triple(ch, fp.groupValues[1].toInt(), fp.groupValues[2]) to curve); continue }
             val im = Regex("inst([0-9]+)[.](.+)").matchEntire(param) ?: continue
             val ii = im.groupValues[1].toInt()
             val idx = inst[ch].getOrNull(ii)?.paramIndex(im.groupValues[2]) ?: -1
@@ -218,22 +229,46 @@ class NotePlayer(
         }
         // the channels' effects: kept while their settings stay (or can be updated in place), else made anew
         val keepFx = HashSet<String>()
+        fun proc(key: String, slot: com.kadrava.audio.session.InsertSlot): com.kadrava.audio.dsp.Processor {
+            keepFx.add(key)
+            val old = fxPool[key]
+            return when {
+                old != null && old.first == slot -> old.second
+                old != null && old.first.kind == slot.kind && com.kadrava.audio.session.InsertSpecs.update(old.second, slot) -> { fxPool[key] = slot to old.second; old.second }
+                else -> com.kadrava.audio.session.InsertSpecs.create(slot, rate).also { fxPool[key] = slot to it }
+            }
+        }
         val fx = Array(chs) { ch ->
             val slots = s.channels.getOrNull(ch)?.fx.orEmpty()
             arrayOfNulls<com.kadrava.audio.dsp.Processor>(TrackerChannel.MAX_FX).also { arr ->
-                for (k in arr.indices) {
-                    val slot = slots.getOrNull(k)?.takeIf { !it.bypass } ?: continue
-                    val key = "fx$ch:$k"; keepFx.add(key)
-                    val old = fxPool[key]
-                    arr[k] = when {
-                        old != null && old.first == slot -> old.second
-                        old != null && old.first.kind == slot.kind && com.kadrava.audio.session.InsertSpecs.update(old.second, slot) -> { fxPool[key] = slot to old.second; old.second }
-                        else -> com.kadrava.audio.session.InsertSpecs.create(slot, rate).also { fxPool[key] = slot to it }
-                    }
-                }
+                for (k in arr.indices) { val slot = slots.getOrNull(k)?.takeIf { !it.bypass } ?: continue; arr[k] = proc("fx$ch:$k", slot) }
             }
         }
+        // the master: its effects, mix and volume lanes, effect parameter lanes
+        val mSlots = s.master.fx
+        val masterFx = arrayOfNulls<com.kadrava.audio.dsp.Processor>(TrackerChannel.MAX_FX).also { arr ->
+            for (k in arr.indices) { val slot = mSlots.getOrNull(k)?.takeIf { !it.bypass } ?: continue; arr[k] = proc("mfx:$k", slot) }
+        }
         fxPool.keys.retainAll(keepFx)
+        val masterMix = FloatArray(TrackerChannel.MAX_FX) { k -> (mSlots.getOrNull(k)?.mix ?: 1.0).toFloat().coerceIn(0f, 1f) }
+        val masterMixLane = Array(TrackerChannel.MAX_FX) { Curve() }
+        var masterVolume = Curve()
+        for (l in s.master.lanes) {
+            val c = Curve(l.curve.points.sortedBy { it.tick })
+            if (l.param == SLane.VOLUME) { masterVolume = c; continue }
+            val fm = Regex("fx([0-9])[.]mix").matchEntire(l.param)
+            if (fm != null) { val k = fm.groupValues[1].toInt(); if (k in 0 until TrackerChannel.MAX_FX) masterMixLane[k] = c; continue }
+            val fp = Regex("fx([0-9])[.](.+)").matchEntire(l.param) ?: continue
+            fxParams.add(Triple(-1, fp.groupValues[1].toInt(), fp.groupValues[2]) to c)
+        }
+        // effect parameter lanes: only those whose effect takes new settings while it plays (delay, reverb)
+        val fpl = fxParams.mapNotNull { (k, c) ->
+            val (ch, slot, id) = k
+            val base = (if (ch < 0) mSlots else s.channels.getOrNull(ch)?.fx.orEmpty()).getOrNull(slot)?.takeIf { !it.bypass } ?: return@mapNotNull null
+            if (com.kadrava.audio.session.InsertSpecs.spec(base.kind, id) == null) return@mapNotNull null
+            if (base.kind != com.kadrava.audio.session.InsertKind.HEISENBERG && base.kind != com.kadrava.audio.session.InsertKind.WAGNER) return@mapNotNull null
+            Triple(k, c, base)
+        }
         val fxMix = Array(chs) { ch -> FloatArray(TrackerChannel.MAX_FX) { k -> (s.channels.getOrNull(ch)?.fx?.getOrNull(k)?.mix ?: 1.0).toFloat().coerceIn(0f, 1f) } }
         val perNote = BooleanArray(chs) { ch -> inst[ch].any { it?.perNote == true } }
         return NotePlan(
@@ -244,6 +279,10 @@ class NotePlayer(
             LongArray(ev.size) { ev[it].first }, ByteArray(ev.size) { ev[it].second }, IntArray(ev.size) { ev[it].third },
             Array(chs) { Curve(panPts[it].sortedBy { p -> p.tick }) }, Array(chs) { Curve(volPts[it].sortedBy { p -> p.tick }) },
             pc.toIntArray(), pi.toIntArray(), px.toIntArray(), pcv.toTypedArray(), fx, fxMix, fxLane, perNote,
+            IntArray(fpl.size) { fpl[it].first.first }, IntArray(fpl.size) { fpl[it].first.second }, Array(fpl.size) { fpl[it].first.third },
+            Array(fpl.size) { fpl[it].second }, Array(fpl.size) { fpl[it].third },
+            masterFx, masterMix, masterMixLane, masterVolume,
+            SongClock.of(s, rate, framesPerBeat), s.bpm <= 0 && s.tempo.isEmpty,
             inst, prev, s.length,
         ).also { lastPlan = it }
     }
@@ -321,7 +360,8 @@ class NotePlayer(
         nextFrame = if (playing) pos + n else -1L
     }
 
-    private fun tickAt(frame: Long, p: NotePlan): Long = floor(frame * p.song.ppq.toDouble() / framesPerBeat).toLong()
+    private fun tickAt(frame: Long, p: NotePlan): Long =
+        if (p.followsSession) floor(frame * p.song.ppq.toDouble() / framesPerBeat).toLong() else p.clock.tickAt(frame)
 
     private fun restart(pos: Long) {
         val p = plan
@@ -339,10 +379,11 @@ class NotePlayer(
 
     /**
      * What each channel played last ([SCOPE] frames, left and right), for the scopes of the editors (0.32.0); channel
-     * [SSong.MAX_CHANNELS] is the keys' instrument. Read while the audio thread writes: a picture, not a measurement.
+     * [SCOPE_KEYS] is the keys' instrument, [SCOPE_MASTER] the master (0.33.0). Read while the audio thread writes: a
+     * picture, not a measurement.
      */
     fun scope(ch: Int, outL: FloatArray, outR: FloatArray) {
-        val c = ch.coerceIn(0, nch)
+        val c = when (ch) { SCOPE_KEYS -> nch; SCOPE_MASTER -> nch + 1; else -> ch.coerceIn(0, maxOf(0, nch - 1)) }
         val at = scopeAt[c]
         for (i in 0 until minOf(SCOPE, outL.size)) { val q = (at + i) and (SCOPE - 1); outL[i] = scopeL[c * SCOPE + q]; outR[i] = scopeR[c * SCOPE + q] }
     }
@@ -396,6 +437,7 @@ class NotePlayer(
             cur[ch] = nc; prevInst[ch] = npv
         }
         cursor = np.firstEventAt(t + 1)
+        java.util.Arrays.fill(fpLast, Float.NaN)
         plan = np
     }
 
@@ -506,6 +548,40 @@ class NotePlayer(
             for (j in 0 until SUB) { val q = (w0 + j) and (SCOPE - 1); scopeL[ch * SCOPE + q] = chL[j]; scopeR[ch * SCOPE + q] = chR[j] }
             scopeAt[ch] = (w0 + SUB) and (SCOPE - 1)
         }
+        // the master: its effects, then its volume
+        var mHas = false
+        for (x in p.masterFx) if (x != null) mHas = true
+        val mVol = if (tick >= 0) p.masterVolume.at(tick.toDouble(), p.song.master.volume) else p.song.master.volume
+        if (mHas) {
+            for (j in 0 until SUB) { fxBuf[2 * j] = subL[j]; fxBuf[2 * j + 1] = subR[j] }
+            for (k in p.masterFx.indices) {
+                val proc = p.masterFx[k] ?: continue
+                val wet = if (tick >= 0) p.masterMixLane[k].at(tick.toDouble(), p.masterMix[k]).coerceIn(0f, 1f) else p.masterMix[k]
+                if (wet < 1f) System.arraycopy(fxBuf, 0, dryBuf, 0, SUB * 2)
+                proc.process(fxBuf, SUB)
+                if (wet < 1f) for (j in 0 until SUB * 2) fxBuf[j] = dryBuf[j] + (fxBuf[j] - dryBuf[j]) * wet
+            }
+            for (j in 0 until SUB) { subL[j] = fxBuf[2 * j]; subR[j] = fxBuf[2 * j + 1] }
+        }
+        if (mVol != 1f) for (j in 0 until SUB) { subL[j] *= mVol; subR[j] *= mVol }
+        run {
+            val m = nch + 1
+            val w0 = scopeAt[m]
+            for (j in 0 until SUB) { val q = (w0 + j) and (SCOPE - 1); scopeL[m * SCOPE + q] = subL[j]; scopeR[m * SCOPE + q] = subR[j] }
+            scopeAt[m] = (w0 + SUB) and (SCOPE - 1)
+        }
+        // effect parameters move at a control rate (every 1024 frames): the delay and the reverb take new settings while they play
+        if (playing && tick >= 0 && p.fpCh.isNotEmpty() && (++fxClock and 31) == 0) {
+            if (fpLast.size < p.fpCh.size) fpLast = FloatArray(p.fpCh.size) { Float.NaN }
+            for (j in p.fpCh.indices) {
+                val base = p.fpBase[j]
+                val v = p.fpCurve[j].at(tick.toDouble(), base.value(p.fpId[j]).toFloat())
+                if (v == fpLast[j]) continue
+                fpLast[j] = v
+                val proc = if (p.fpCh[j] < 0) p.masterFx.getOrNull(p.fpSlot[j]) else p.fx.getOrNull(p.fpCh[j])?.getOrNull(p.fpSlot[j])
+                if (proc != null) com.kadrava.audio.session.InsertSpecs.update(proc, base.with(p.fpId[j], v.toDouble()))
+            }
+        }
         pv?.let {
             it.render(tmp, SUB, subFrame, playing); mix(1f, 1f)
             val w0 = scopeAt[nch]
@@ -572,8 +648,11 @@ class NotePlayer(
     private fun insVolume(p: NotePlan, i: Int): Int = if (i < 0) 64 else p.song.instruments.getOrNull(i)?.volume ?: 64
 
     private val chL = FloatArray(SUB); private val chR = FloatArray(SUB)
-    private val scopeL = FloatArray((SSong.MAX_CHANNELS + 1) * SCOPE); private val scopeR = FloatArray((SSong.MAX_CHANNELS + 1) * SCOPE)
-    private val scopeAt = IntArray(SSong.MAX_CHANNELS + 1)
+    // scopes: the channels, then the keys' instrument (MAX_CHANNELS), then the master (MAX_CHANNELS + 1)
+    private val scopeL = FloatArray((SSong.MAX_CHANNELS + 2) * SCOPE); private val scopeR = FloatArray((SSong.MAX_CHANNELS + 2) * SCOPE)
+    private val scopeAt = IntArray(SSong.MAX_CHANNELS + 2)
+    private var fxClock = 0
+    private var fpLast = FloatArray(0)
     private val fxBuf = FloatArray(SUB * 2); private val dryBuf = FloatArray(SUB * 2)
 
     private fun mixInto(l: FloatArray, r: FloatArray, gl: Float, gr: Float) {
@@ -593,6 +672,9 @@ class NotePlayer(
     companion object {
         /** Frames each scope keeps (a power of two). */
         const val SCOPE = 512
+        /** Scopes of the keys' instrument and of the master ([scope]). */
+        const val SCOPE_KEYS = SSong.MAX_CHANNELS
+        const val SCOPE_MASTER = SSong.MAX_CHANNELS + 1
 
         /**
          * An instrument as a channel plays it: a poly patch gets one voice more than the most notes the channel holds at

@@ -256,7 +256,8 @@ data class SessionModel(
             it.offsetFrames + Math.ceil(it.frames.toDouble() * sampleRate / it.sampleRate).toLong()
         } ?: 0L,
             // an instrument track lasts until its last recorded note, plus two seconds of release
-            tracks.mapNotNull { t -> t.instrument?.let { i -> (if (i.song != null || i.tracker != null) i.songFrames(tempo.framesPerBeat) + 2L * sampleRate else null) ?: i.notes.maxOfOrNull { it.frame }?.let { it + 2L * sampleRate } } }.maxOrNull() ?: 0L)
+            // 0.33.0: an instrument (Sapphire) track counts while it is the track being edited; outside it is its exported audio
+            tracks.filter { it.id == selectedTrack }.mapNotNull { t -> t.instrument?.let { i -> (if (i.song != null || i.tracker != null) i.songFrames(tempo.framesPerBeat, sampleRate) + 2L * sampleRate else null) ?: i.notes.maxOfOrNull { it.frame }?.let { it + 2L * sampleRate } } }.maxOrNull() ?: 0L)
 
     val durationSeconds: Double get() = durationFrames.toDouble() / sampleRate
 

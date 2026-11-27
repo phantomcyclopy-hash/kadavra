@@ -1,4 +1,48 @@
 # Changelog
+## 0.33.0 — Sapphire's studio: four scopes, the piano roll as the note editor, a channel rack, its own master and tempo
+The Sapphire redesign asked for, with the four answers chosen (whole screen, one scope at a time; the track only receives
+exported audio; Sapphire's own master; tempo automation now).
+- **The whole work area**: on a Sapphire track, Sapphire takes the module panel's and the view's place (the transport, the
+  mixer and the status bar stay). Above it, the scopes **/pattern · /channels · /general · /master**, one at a time.
+- **/pattern**: the channels side by side, time running down. **Each note is a block of its channel's colour from its start
+  to its end** (a chord's notes side by side); thin white lines between the channels; at each channel's head a **white
+  scope at full resolution, left above the middle line and right below** (tap it to open the channel, hold it to mute);
+  **at the right of each channel its automation, drawn top to bottom** (tap the strip to edit it below), and a last strip
+  with the tempo or the master's volume. Pinch to zoom rows (up and down) or channels (sideways). Keys: pattern ‹ ›,
+  **✎ Edit**, Arrange, Keys, Write, Len, Step, arrows, Follow, Auto, Pedal, Del, Copy, Paste, None.
+- **The piano roll is where notes are edited**: tap a note, then ✎ Edit (it opens on that note's channel, in its colour;
+  other channels are shadows in theirs). **Pinch: apart sideways zooms time, up and down zooms the keys, diagonally both.**
+  Tap empty space to draw (with notes selected the first tap clears the selection); tap a note to select it; drag a note
+  to move the selection; **drag the dot after a selected note to lengthen or shorten every selected note**; **hold, then
+  drag, to mark notes** (a held note joins the selection); with two notes or more the selection's area shows **lightly
+  white** with a **ring after it: drag it to stretch the selection in time, keeping the proportions of intervals and
+  lengths**. Bars at the bottom: velocity. Keys: Done, channel ◀ ▶, Len, Del, Copy, Paste, Dup, **Snap scale**, **More**
+  (Dup ↑8va, Dup ↓8va, **Legato**, Quantize, Len ±, ×½, ×2, ±1, ±12, All, None), Props (the NOTE properties), Keys, Fit.
+- **/channels, a channel rack**: per channel its colour (tap to change), name and instrument, scope, volume, mute, ↑ ↓,
+  ✕, and **+ Channel**. A channel now **plays one instrument for all its notes** (or "per note", as before; old songs keep
+  per note). Open, a channel has **modules you can reorder and fold**: INSTRUMENT (choose one of the song's, **+ Saw**,
+  + Layers, + .wav, + .sf2, + Patch, Own copy; then SOUND with its layers — now also reorderable — and seven sections, or
+  RACK, CABLES and VOICE for a patch), MIX (volume, pan, mute, automation, render), ARPEGGIATOR, EFFECTS.
+- **Effect chains of up to four effects** (channels and master): add any of the six (Charon, Heisenberg, Wagner,
+  Compressor, Gate, Limiter), bypass, ↑ ↓, ✕, mix and every parameter. Heisenberg's and Wagner's parameters can be
+  **automated** (lanes "fx<k>.<parameter>"; they change at a control rate while they play).
+- **/general**: the **song's own tempo — drag up or down, or tap the number and type it** — or the project's; beats per
+  bar, rows per beat, scale, root, lock, patterns; and **EXPORT**.
+- **/master**: Sapphire's own master after the channels: volume, its effect chain, its scope, and the **automation of
+  its volume, the tempo and its effects along the song** (the curve editor, in arrangement time).
+- **The tempo curve** (BPM over the song, 40–240 on the editor) plays now: playing, the editors, rendering and the
+  song's length all follow it (`SongClock`). The project's own tempo is not changed by Sapphire.
+- **What Kadavra hears of a Sapphire track**: only what /general exports into it — the whole song or bars FROM … TO — as
+  audio (float), keeping the instrument; **EXPORT CHANNELS** puts each channel with notes on a new track (as many as there
+  is room for, before the master). While the Sapphire track is selected, its song plays live as before; selected another
+  track, the mix plays its exported audio; exports of the whole session include only that audio. The timeline shows
+  "Sapphire — nothing exported yet" on a track with none.
+- Fix: the keys' instrument scope read the master's when the song had fewer than 16 channels.
+- Tests: new `SapphireStudioTest` (10); `CindySessionTest` adapted to the new length rule (an instrument track counts while
+  it is the one edited; outside, its exported audio) — a spec change, no tolerance lowered; `TrackerTest`'s text guard
+  now also checks `SapphireStudio.kt`. Here: 636 tests ran and passed (`CrashLogTest`, 4, needs Android).
+- Not tested on a device yet: the whole studio is new; the A55 list in MASTER_PLAN covers it.
+
 ## 0.32.0 — Sapphire blocks B and C: the editors (tracker with chords, piano roll, curves, arrangement, synthesis editor)
 Both remaining blocks of the plan in one delivery, as asked.
 - **Songs of notes are what Sapphire edits**: a new Sapphire track starts with a song (four bars, the basic voice). A 0.28/0.29

@@ -307,6 +307,8 @@ class TrackController(internal val h: SessionHost) {
         id: Int, kind: SourceKind, label: String, displayName: String,
         file: File, rate: Int, channels: Int, frames: Long, engineId: String?, stopLiveFirst: Boolean = true,
         format: SampleFormat = SampleFormat.PCM16,
+        /** 0.33.0: Sapphire exporting into its own track keeps the track's instrument (its song). */
+        keepInstrument: Boolean = false,
     ) {
         if (stopLiveFirst) h.live.stopLive()
         val pyr = withContext(Dispatchers.Default) {
@@ -319,7 +321,7 @@ class TrackController(internal val h: SessionHost) {
             val session = try {
                 u.session.withTrack(id) {
                     // audio on a track replaces an instrument it had
-                    it.copy(kind = kind, sourceLabel = label, name = displayName, engineId = engineId ?: it.engineId, instrument = null)
+                    it.copy(kind = kind, sourceLabel = label, name = if (keepInstrument) it.name else displayName, engineId = engineId ?: it.engineId, instrument = if (keepInstrument) it.instrument else null)
                         .withAudio(file.path, rate, channels, frames, format)
                 }
             } catch (_: InvalidParamException) { u.session }

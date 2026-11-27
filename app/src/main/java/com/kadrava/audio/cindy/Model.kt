@@ -74,7 +74,8 @@ data class InstrumentModel(
     val sapphire: SSong? get() = song ?: tracker?.let { LegacyTracker.convert(it) }
 
     /** Where the song ends, in frames at [framesPerBeat] (0 when there is none). */
-    fun songFrames(framesPerBeat: Double): Long = song?.let { Math.round(it.length * framesPerBeat / it.ppq) } ?: tracker?.lengthFrames(framesPerBeat) ?: 0L
+    fun songFrames(framesPerBeat: Double, rate: Int = 44100): Long =
+        song?.let { SongClock.of(it, rate, framesPerBeat).framesAt(it.length) } ?: tracker?.lengthFrames(framesPerBeat) ?: 0L
 }
 
 /** A patch kept in the session under a name, to be loaded on any instrument track. */

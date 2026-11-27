@@ -247,6 +247,22 @@ enum class SapphireView(val label: String) { GRID("Tracker"), ROLL("Piano roll")
  * and effect slot; the notes copied.
  */
 data class SapphireUiState(
+    /** 0.33.0: the scope shown (each takes the whole work area); the piano roll open (editing notes); the arrangement shown in /pattern. */
+    val tab: SapphireTab = SapphireTab.PATTERN,
+    val editing: Boolean = false,
+    val arrange: Boolean = false,
+    /** The channel open in /channels (−1 = the list). */
+    val openChannel: Int = -1,
+    /** The curve being drawn: "" none, "ch" a lane of the cursor's channel, "note" the selected note's, "master", "tempo". */
+    val curveOwner: String = "",
+    /** Export range in bars (1-based; 0 = from the start / to the end), and its progress (−1 = not exporting). */
+    val exportFrom: Int = 0,
+    val exportTo: Int = 0,
+    val exporting: Float = -1f,
+    val keys: Boolean = false,
+    val noteProps: Boolean = false,
+    /** The order of an open channel's modules: 0 instrument, 1 mix, 2 arpeggiator, 3 effects. */
+    val modules: List<Int> = listOf(0, 1, 2, 3),
     val view: SapphireView = SapphireView.GRID,
     val pattern: Int = 0,
     val ch: Int = 0,
@@ -264,4 +280,7 @@ data class SapphireUiState(
     val fxSlot: Int = 0,
     val clipboard: List<com.kadrava.audio.cindy.SNote> = emptyList(),
 )
+
+/** Sapphire's scopes (0.33.0): the pattern (tracker and piano roll), the channels (a channel rack), general, master. */
+enum class SapphireTab(val label: String) { PATTERN("/pattern"), CHANNELS("/channels"), GENERAL("/general"), MASTER("/master") }
 

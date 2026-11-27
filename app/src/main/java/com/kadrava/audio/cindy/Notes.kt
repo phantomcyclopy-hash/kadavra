@@ -108,6 +108,20 @@ data class SChannel(
     val mute: Boolean = false,
     val arp: ArpSettings = ArpSettings(),
     val fx: List<com.kadrava.audio.session.InsertSlot> = emptyList(),
+    /** 0.33.0: the channel's colour (index of the palette; −1 = by its number). */
+    val color: Int = -1,
+    /** 0.33.0: the instrument every note of the channel plays (as a channel of a channel rack); −1 = each note's own. */
+    val instrument: Int = -1,
+)
+
+/**
+ * Sapphire's own master (0.33.0): the sum of the channels goes through its [fx] (in order), its [volume] and its [lanes]
+ * ("volume", "fx<slot>.mix", "fx<slot>.<parameter>"), in ticks of the arrangement.
+ */
+data class SMaster(
+    val volume: Float = 1f,
+    val fx: List<com.kadrava.audio.session.InsertSlot> = emptyList(),
+    val lanes: List<SLane> = emptyList(),
 )
 
 /**
@@ -128,11 +142,19 @@ data class SSong(
     val customScales: List<CustomScale> = emptyList(),
     /** Typed and drawn notes land on the scale. */
     val scaleLock: Boolean = false,
+    /** 0.33.0: the song's own tempo (0 = the project's), its beats per bar (0 = the project's) and its tempo curve (BPM over the arrangement's ticks). */
+    val bpm: Double = 0.0,
+    val beatsPerBar: Int = 0,
+    val tempo: Curve = Curve(),
+    val master: SMaster = SMaster(),
 ) {
     /** Where the arrangement ends, in ticks. */
     val length: Long get() = clips.maxOfOrNull { c -> c.start + clipLength(c) } ?: 0L
 
     fun clipLength(c: SClip): Long = if (c.length > 0) c.length else patterns.getOrNull(c.pattern)?.length ?: 0L
+
+    /** The instrument note [n] plays: its channel's when the channel has one, else its own. */
+    fun instrumentOf(n: SNote): Int = channels.getOrNull(n.ch)?.instrument?.takeIf { it >= 0 } ?: n.instrument
 
     companion object {
         const val PPQ = 960L

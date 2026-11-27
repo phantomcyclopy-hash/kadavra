@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.32.0
+## 2. Real state of 0.33.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 626 of the 630 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 636 of the 640 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -128,6 +128,8 @@ a device.
 | Tracker for CINDY (your request after 0.27.0): patterns, order, 7–16 channels, IT effects, editing at the cursor or on the playing row, shown in the timeline's place (0.28.0) | yes | not yet | no |
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
+| Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| Sapphire's studio: /pattern /channels /general /master, piano roll as the note editor, channel rack, tempo curve, own master, export into the track (0.33.0) | yes | not yet | no |
 
 "Actions yes" for 0.17–0.18 = you reported the 0.18.2 run green (`testDebugUnitTest assembleDebug`); for 0.19.1 you reported it
 built and running on the A55 without bugs (25 Nov 2026), which closes F0 except the benchmark report (F0.3), still to come. 0.20.0 reported "tudo perfeito", 0.21.0 "tudo ótimo" and 0.22.0 (built and running, no bug seen). 0.23.0 adds the Slicer options you asked for before F2.1. 0.24.0 delivered the rest of F2 in one piece: you reported the build green and "o app está perfeito" (25 Nov 2026). 0.25.0
@@ -236,6 +238,26 @@ moved to 64 dp from the slider with a second, extra-fine level at 128 dp.
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.33.0** (then the lists below):
+1. **+ → Sapphire**: Sapphire fills the screen with /pattern · /channels · /general · /master above it. On /pattern, Keys +
+   Write: type notes; they show as blocks of the channel's colour down their length. Play: the white scopes at the heads
+   move (left above the line, right below).
+2. Pinch on /pattern: fingers apart up and down → taller rows; sideways → wider channels. Hold a channel's head: mute.
+3. Tap a note, **✎ Edit**: the piano roll opens in that channel's colour. Pinch sideways (time), up and down (keys),
+   diagonally (both). Draw notes; drag the dot after one to lengthen it; hold then drag to mark three; drag the ring after
+   the white area to stretch them (×2 by eye) and back; Snap scale with a minor scale; More → Legato, Dup ↑8va. Done.
+4. **/channels**: + Channel; tap its colour; open it; INSTRUMENT → + Saw, then SOUND → ENVELOPE attack and release; move the
+   MIX module above INSTRUMENT; EFFECTS → + Heisenberg, change its time; ↑ ↓; bypass. Back: ↑ ↓ the channel in the rack.
+5. Tap a channel's automation strip on /pattern: the lane editor opens below; pick "fx0 …" (Heisenberg's time), draw a
+   ramp; play: the delay time moves.
+6. **/general**: drag the tempo up and down; tap it and type 97.5. **/master**: draw a tempo curve from 90 to 160 over
+   four bars; play: it speeds up. Master volume; + Wagner on the master.
+7. **/general → EXPORT** (whole song), then select another track: the Sapphire track's lane shows the audio and the mix
+   plays it; select it again: Sapphire plays live. FROM 2 TO 3, EXPORT: two bars. EXPORT CHANNELS: a track per channel.
+8. Export of the session (WAV) with a Sapphire track that exported nothing: it is silent there.
+9. Open a 0.32 project with a Sapphire song: it plays as before (channels "per note").
+10. Bench as before.
 
 **A55 checklist for 0.32.0** (then the lists below):
 1. **+ → Sapphire**: the Tracker view opens. Type notes on KEYS (Edit on): they land at the cursor and it moves by Step;

@@ -359,13 +359,15 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
         val tracks: List<MixTrack> = if (previewOn) {
             listOf(MixTrack(s.selectedTrack ?: 1, previewSource!!))
         } else {
-            val audio = s.tracks.filter { it.hasAudio && !it.isInstrument }.mapNotNull { t -> sourceFor(t)?.let { MixTrack(t.id, it, t.gain, t.pan, t.mute, t.solo, t.offsetFrames, t.inserts, t.sends, t.output) } }
+            // 0.33.0: the Sapphire track being edited plays its song live; the others play the audio Sapphire exported into them
+            fun live(t: com.kadrava.audio.session.TrackModel) = t.isInstrument && t.id == s.selectedTrack
+            val audio = s.tracks.filter { it.hasAudio && !live(it) }.mapNotNull { t -> sourceFor(t)?.let { MixTrack(t.id, it, t.gain, t.pan, t.mute, t.solo, t.offsetFrames, t.inserts, t.sends, t.output) } }
                 .also { releaseUnusedSources(s) }
-            // instrument tracks: their engines play live, through the same inserts, sends and buses
-            val inst = s.tracks.filter { it.isInstrument }.map { t ->
+            // the live instrument track: its engine plays, through the same inserts, sends and buses
+            val inst = s.tracks.filter { live(it) }.map { t ->
                 MixTrack(t.id, com.kadrava.audio.dsp.ArrayPcmSource(sessionRate, 2, FloatArray(0)), t.gain, t.pan, t.mute, t.solo, 0L, t.inserts, t.sends, t.output, instrumentFor(t))
             }
-            instruments.keys.retainAll(s.tracks.filter { it.isInstrument }.map { it.id }.toSet())
+            instruments.keys.retainAll(s.tracks.filter { live(it) }.map { it.id }.toSet())
             instrumentHanded.keys.retainAll(instruments.keys)
             if (this::cindy.isInitialized) cindy.followSelection()
             (audio + inst).sortedBy { it.id }

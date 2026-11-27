@@ -108,7 +108,7 @@ private fun Chip(desc: String, word: String, active: Boolean = false, enabled: B
     AeroButton(desc, onClick, enabled = enabled, active = active, minHeight = 30.dp) { AeroText(word, size = 10.sp, weight = FontWeight.SemiBold) }
 
 @Composable
-private fun Rack(ui: UiState, vm: KadavraViewModel, p: CindyPatch) {
+internal fun Rack(ui: UiState, vm: KadavraViewModel, p: CindyPatch) {
     val cs = ui.cindy
     val poly = remember(p) { PatchRules.poly(p) }
     val pend = cs.pendingOut
@@ -234,7 +234,7 @@ private fun AddRow(ui: UiState, vm: KadavraViewModel) {
 }
 
 @Composable
-private fun Cables(vm: KadavraViewModel, p: CindyPatch) {
+internal fun Cables(vm: KadavraViewModel, p: CindyPatch) {
     val poly = remember(p) { PatchRules.poly(p) }
     val late = remember(p) { PatchRules.delayed(p) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {

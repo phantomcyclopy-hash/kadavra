@@ -163,11 +163,8 @@ class ExportController(internal val h: SessionHost) {
     }
 
     internal fun mixTrackOf(t: TrackModel, opened: MutableList<java.io.Closeable>): MixTrack {
-        // an instrument track is rendered by a fresh engine: its notes and sequencers from the start of the export, as live
-        t.instrument?.let { i ->
-            val e = com.kadrava.audio.cindy.Instruments.create(h.sessionRate, i, h._ui.value.session.tempo.framesPerBeat, h::soundfont, h::sample)
-            return MixTrack(t.id, com.kadrava.audio.dsp.ArrayPcmSource(h.sessionRate, 2, FloatArray(0)), t.gain, t.pan, t.mute, t.solo, 0L, t.inserts, t.sends, t.output, e)
-        }
+        // 0.33.0: a Sapphire track goes out as the audio Sapphire exported into it (silence when it has none)
+        if (t.instrument != null && !t.hasAudio) return MixTrack(t.id, com.kadrava.audio.dsp.ArrayPcmSource(h.sessionRate, 2, FloatArray(0)), t.gain, t.pan, t.mute, t.solo, 0L, t.inserts, t.sends, t.output)
         val src = h.openTrackAudio(t).also { opened.add(it) }
         return MixTrack(t.id, src, t.gain, t.pan, t.mute, t.solo, t.offsetFrames, t.inserts, t.sends, t.output)
     }

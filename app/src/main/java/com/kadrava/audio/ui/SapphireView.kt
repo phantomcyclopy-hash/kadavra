@@ -71,8 +71,8 @@ internal fun DrawScope.stxt(m: TextMeasurer, text: String, at: Offset, style: Te
 
 /** The scopes and the play position, read from the player about 20 times a second while the view is shown. */
 internal class Live {
-    val l = Array(com.kadrava.audio.cindy.SSong.MAX_CHANNELS + 1) { FloatArray(NotePlayer.SCOPE) }
-    val r = Array(com.kadrava.audio.cindy.SSong.MAX_CHANNELS + 1) { FloatArray(NotePlayer.SCOPE) }
+    val l = Array(com.kadrava.audio.cindy.SSong.MAX_CHANNELS + 2) { FloatArray(NotePlayer.SCOPE) }
+    val r = Array(com.kadrava.audio.cindy.SSong.MAX_CHANNELS + 2) { FloatArray(NotePlayer.SCOPE) }
 }
 
 @Composable
@@ -85,7 +85,8 @@ internal fun rememberLive(vm: KadavraViewModel, channels: Int): Pair<Live, Pair<
             val p = vm.sapphire.player()
             if (p != null) {
                 for (ch in 0 until channels) p.scope(ch, live.l[ch], live.r[ch])
-                p.scope(com.kadrava.audio.cindy.SSong.MAX_CHANNELS, live.l[com.kadrava.audio.cindy.SSong.MAX_CHANNELS], live.r[com.kadrava.audio.cindy.SSong.MAX_CHANNELS])
+                p.scope(NotePlayer.SCOPE_KEYS, live.l[NotePlayer.SCOPE_KEYS], live.r[NotePlayer.SCOPE_KEYS])
+                p.scope(NotePlayer.SCOPE_MASTER, live.l[NotePlayer.SCOPE_MASTER], live.r[NotePlayer.SCOPE_MASTER])
                 tick = p.currentTick
             } else tick = -1L
             frame++

@@ -185,6 +185,11 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             // heights: the panel and the view share it equally; expanded, the panel takes the larger share; the view expanded,
             // the panel steps aside (0.28.1, see panelWeights)
             val (panelW, viewW) = panelWeights(panelWide, viewWide)
+            // a Sapphire track: Sapphire's studio takes the module panel's and the view's place, one scope at a time (0.33.0)
+            val studioSong = if (studio == com.kadrava.audio.engine.Studio.SAPPHIRE && engine.id == "cindy") track?.instrument?.sapphire else null
+            if (studioSong != null) {
+                AeroPanel(Modifier.weight(panelW + viewW).fillMaxWidth()) { SapphireStudio(ui, vm, studioSong, Modifier.weight(1f).fillMaxWidth()) }
+            } else {
             if (!viewWide) AeroPanel(Modifier.weight(panelW).fillMaxWidth()) {
                 EnginePanel(ui, vm, spec, engine.implemented, track, done, liveOn, { if (ui.live != LiveState.Off || !ui.liveInput) vm.live.toggleLive() else withMic("live") { vm.live.toggleLive() } },
                     panelWide, { panelWide = !panelWide }, Modifier.weight(1f).fillMaxWidth())
@@ -227,6 +232,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                     maxRowDp = if (viewWide) 640 else 150,
                 )
                 }
+            }
             }
 
             TransportPanel(ui, vm, canLoopSel = track?.hasSelection == true)

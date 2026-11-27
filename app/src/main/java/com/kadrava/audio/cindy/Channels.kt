@@ -61,7 +61,11 @@ object Instruments {
         create(rate, model, framesPerBeat, banks) { null }
 
     fun create(rate: Int, model: InstrumentModel, framesPerBeat: Double, banks: (String) -> Sf2Bank?, samples: (String) -> SampleData?): PlayableInstrument =
-        model.song?.let { NotePlayer(rate, it, SongRows.NONE, framesPerBeat, NotePlayer.standard(rate, framesPerBeat, banks, samples)) }
+        model.song?.let { s ->
+            // instruments lock their LFOs to the song's own tempo when it has one
+            val fpb = if (s.bpm > 0) rate * 60.0 / s.bpm.coerceIn(SongClock.MIN_BPM, SongClock.MAX_BPM) else framesPerBeat
+            NotePlayer(rate, s, SongRows.NONE, framesPerBeat, NotePlayer.standard(rate, fpb, banks, samples))
+        }
             ?: model.tracker?.let { NotePlayer(rate, LegacyTracker.convert(it), rowsOf(it), framesPerBeat, NotePlayer.standard(rate, framesPerBeat, banks, samples)) }
             ?: CindyEngine(rate, model.patch, framesPerBeat).also { it.setEvents(model.notes) }
 
