@@ -126,6 +126,8 @@ data class SSong(
     val scale: String = "chromatic",
     val scaleRoot: Int = 0,
     val customScales: List<CustomScale> = emptyList(),
+    /** Typed and drawn notes land on the scale. */
+    val scaleLock: Boolean = false,
 ) {
     /** Where the arrangement ends, in ticks. */
     val length: Long get() = clips.maxOfOrNull { c -> c.start + clipLength(c) } ?: 0L

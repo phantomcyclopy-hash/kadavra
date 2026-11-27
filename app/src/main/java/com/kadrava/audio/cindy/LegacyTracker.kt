@@ -176,7 +176,7 @@ object LegacyTracker {
                 c?.arp ?: ArpSettings(), c?.fx.orEmpty().take(TrackerChannel.MAX_FX)) } },
             patterns = listOf(SPattern("song", end, notes, lanes = (0 until chs).filter { panPts[it].isNotEmpty() }.map { SLane(it, SLane.PAN, Curve(panPts[it].toList())) })),
             clips = listOf(SClip(0, 0L, end)),
-            scale = song.scale, scaleRoot = song.scaleRoot, customScales = song.customScales,
+            scale = song.scale, scaleRoot = song.scaleRoot, customScales = song.customScales, scaleLock = song.scaleLock,
         )
     }
 }

@@ -215,8 +215,10 @@ data class SessionModel(
         val t = when (studio) {
             com.kadrava.audio.engine.Studio.KADAVRA -> TrackModel(id = id, name = name ?: "Track $id")
             com.kadrava.audio.engine.Studio.LAMBDA -> TrackModel(id = id, name = name ?: "Lambda $id", lambda = true)
+            // 0.32.0: a Sapphire track starts with a song (four bars, the basic voice as instrument 01)
             com.kadrava.audio.engine.Studio.SAPPHIRE -> TrackModel(id = id, name = name ?: "Sapphire $id",
-                instrument = com.kadrava.audio.cindy.InstrumentModel(com.kadrava.audio.cindy.CindyExamples.basic))
+                instrument = com.kadrava.audio.cindy.InstrumentModel(com.kadrava.audio.cindy.CindyExamples.basic,
+                    song = com.kadrava.audio.cindy.SongEdits.fromPatch(com.kadrava.audio.cindy.CindyExamples.basic)))
         }
         return copy(tracks = (tracks + t).sortedBy { it.id }, selectedTrack = selectedTrack ?: id)
     }
@@ -254,7 +256,7 @@ data class SessionModel(
             it.offsetFrames + Math.ceil(it.frames.toDouble() * sampleRate / it.sampleRate).toLong()
         } ?: 0L,
             // an instrument track lasts until its last recorded note, plus two seconds of release
-            tracks.mapNotNull { t -> t.instrument?.let { i -> i.tracker?.let { it.lengthFrames(tempo.framesPerBeat) + 2L * sampleRate } ?: i.notes.maxOfOrNull { it.frame }?.let { it + 2L * sampleRate } } }.maxOrNull() ?: 0L)
+            tracks.mapNotNull { t -> t.instrument?.let { i -> (if (i.song != null || i.tracker != null) i.songFrames(tempo.framesPerBeat) + 2L * sampleRate else null) ?: i.notes.maxOfOrNull { it.frame }?.let { it + 2L * sampleRate } } }.maxOrNull() ?: 0L)
 
     val durationSeconds: Double get() = durationFrames.toDouble() / sampleRate
 

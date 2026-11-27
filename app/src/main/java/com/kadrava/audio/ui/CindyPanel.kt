@@ -46,52 +46,11 @@ import java.util.Locale
  */
 fun cindySpec(ui: UiState, vm: KadavraViewModel, track: TrackModel?): EngineSpec {
     val c = vm.cindy
-    val tr = vm.tracker
     val model = track?.instrument
-    val song = model?.tracker
+    val song = model?.sapphire
     val p = c.patch()
     val pages = ArrayList<ModulePage>()
-    if (song != null) {
-        pages.add(ModulePage("SONG", listOf(listOf(
-            CustomCell { Instruments(ui, vm, song) },
-            NumberCell("CHANNELS", "${song.channels.size}", { tr.setChannels(it.toInt()) }, { tr.setChannels(song.channels.size - 1) }, { tr.setChannels(song.channels.size + 1) }),
-            NumberCell("ROWS/BEAT", "${song.lpb}", { tr.setLpb(it.toInt()) }, { tr.setLpb(song.lpb - 1) }, { tr.setLpb(song.lpb + 1) }),
-            NumberCell("SPEED", "${song.speed}", { tr.setSpeed(it.toInt()) }, { tr.setSpeed(song.speed - 1) }, { tr.setSpeed(song.speed + 1) }),
-            ButtonCell("VIEW", if (ui.cindy.view == 1) "tracker" else "wave", onClick = tr::toggleView),
-        ))))
-        val pi = ui.cindy.pattern.coerceIn(0, song.patterns.size - 1)
-        val rows = song.patterns[pi].rows
-        pages.add(ModulePage("PATTERN", listOf(listOf(
-            NumberCell("PATTERN", "%02d / %d".format(pi, song.patterns.size), { tr.showPattern(it.toInt()) }, { tr.showPattern(pi - 1) }, { tr.showPattern(pi + 1) }),
-            NumberCell("ROWS", "$rows", { tr.setRows(it.toInt()) }, { tr.setRows(rows - 16) }, { tr.setRows(rows + 16) }),
-            ButtonCell("NEW", "pattern", onClick = tr::newPattern),
-            ButtonCell("CLONE", "pattern", onClick = tr::clonePattern),
-            CustomCell { Order(ui, vm, song) },
-        ))))
-        // 0.31.0: the cursor's channel — arpeggiator, effects, render — and the song's scale
-        val chi = ui.cindy.ch.coerceIn(0, song.channels.size - 1)
-        val chan = song.channels[chi]
-        val arp = chan.arp
-        fun fxName(k: Int) = chan.fx.getOrNull(k)?.takeIf { !it.bypass }?.kind?.label ?: "none"
-        fun fxMix(k: Int) = chan.fx.getOrNull(k)?.takeIf { !it.bypass }?.mix
-        pages.add(ModulePage("CHANNEL", listOf(listOf(
-            NumberCell("CHANNEL", "%02d".format(chi + 1), { tr.setCursor(ui.cindy.row, it.toInt() - 1, ui.cindy.col) }, { tr.move(0, -1) }, { tr.move(0, 1) }),
-            ButtonCell("ARP", arp.mode.name.lowercase().replace('_', '-'), helpId = null) { tr.cycleArpMode(1) },
-            ButtonCell("ARP RATE", com.kadrava.audio.cindy.ARP_RATES[arp.rate.coerceIn(0, com.kadrava.audio.cindy.ARP_RATES.size - 1)].first, enabled = arp.on) { tr.cycleArpRate(1) },
-            NumberCell("ARP OCTAVES", "${arp.octaves}", { tr.setArpOctaves(it.toInt()) }, { tr.setArpOctaves(arp.octaves - 1) }, { tr.setArpOctaves(arp.octaves + 1) }, enabled = arp.on),
-            SliderCell("ARP GATE", String.format(Locale.US, "%.0f %%", arp.gate * 100), arp.gate.toFloat(), { tr.setArpGate(it.toDouble()) }, { tr.setArpGate(it / 100.0) }),
-            SliderCell("ARP SWING", String.format(Locale.US, "%.0f %%", arp.swing * 100), arp.swing.toFloat(), { tr.setArpSwing(it.toDouble()) }, { tr.setArpSwing(it / 100.0) }),
-            ButtonCell("ARP LATCH", if (arp.latch) "ON" else "off", enabled = arp.on) { tr.toggleArpLatch() },
-            ButtonCell("FX 1", fxName(0)) { tr.cycleFx(0) },
-            SliderCell("FX 1 MIX", fxMix(0)?.let { String.format(Locale.US, "%.0f %%", it * 100) } ?: "—", (fxMix(0) ?: 0.0).toFloat(), { tr.setFxMix(0, it.toDouble()) }, { tr.setFxMix(0, it / 100.0) }),
-            ButtonCell("FX 2", fxName(1)) { tr.cycleFx(1) },
-            SliderCell("FX 2 MIX", fxMix(1)?.let { String.format(Locale.US, "%.0f %%", it * 100) } ?: "—", (fxMix(1) ?: 0.0).toFloat(), { tr.setFxMix(1, it.toDouble()) }, { tr.setFxMix(1, it / 100.0) }),
-            ButtonCell("SCALE", song.scale) { tr.cycleScale(1) },
-            NumberCell("ROOT", com.kadrava.audio.cindy.Scales.ROOTS[Math.floorMod(song.scaleRoot, 12)], { tr.setScaleRoot(it.toInt()) }, { tr.setScaleRoot(song.scaleRoot - 1) }, { tr.setScaleRoot(song.scaleRoot + 1) }),
-            ButtonCell("SCALE LOCK", if (song.scaleLock) "ON" else "off") { tr.toggleScaleLock() },
-            ButtonCell("RENDER CH", "channel %02d → track".format(chi + 1)) { c.render(false, chi) },
-        ))))
-    }
+    if (song != null) pages.addAll(sapphirePages(ui, vm, song))
     if (p != null) {
         pages.add(ModulePage("RACK", listOf(listOf(CustomCell { Rack(ui, vm, p) }))))
         pages.add(ModulePage("CABLES", listOf(listOf(CustomCell { Cables(vm, p) }))))
@@ -127,7 +86,7 @@ fun cindySpec(ui: UiState, vm: KadavraViewModel, track: TrackModel?): EngineSpec
         ButtonCell("DRONE", "load", enabled = model == null || p != null, onClick = { c.loadExample(2) }),
         ButtonCell("SEQUENCE", "load", enabled = model == null || p != null, onClick = { c.loadExample(3) }),
         ButtonCell("SAVE PRESET", "keep", enabled = p != null, onClick = c::savePreset),
-        ButtonCell("TRACKER", if (song != null) "on · turn off" else "turn on", onClick = { if (song != null) tr.disable() else tr.enable() }),
+        ButtonCell("SONG", if (song != null) "on (tracker, piano roll…)" else "make one", enabled = model != null && song == null, onClick = { vm.sapphire.enable() }),
         if (model != null) ButtonCell("REMOVE", "instrument", onClick = c::removeInstrument) else null,
         CustomCell { Presets(ui, vm, p != null || model == null) },
     ))))
@@ -138,56 +97,6 @@ fun cindySpec(ui: UiState, vm: KadavraViewModel, track: TrackModel?): EngineSpec
         else -> null
     }
     return EngineSpec(pages, canProcess = model != null, problem = problem, onProcess = { c.render(false) }, onPreview = { c.render(true) })
-}
-
-/** The song's instruments: tap one to play and edit it; add a patch or a SoundFont; its volume; a SoundFont's preset. */
-@Composable
-private fun Instruments(ui: UiState, vm: KadavraViewModel, song: com.kadrava.audio.cindy.TrackerSong) {
-    val tr = vm.tracker
-    val sel = ui.cindy.instrument.coerceIn(0, song.instruments.size - 1)
-    val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) tr.importSf2(uri) }
-    val wavPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) tr.importWav(uri) }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            song.instruments.forEachIndexed { i, ins ->
-                val what = when { ins.isSf2 -> "SoundFont " + ins.sf2; ins.isLayered -> "${ins.layers.size} layers"; else -> "modular patch" }
-                Chip("Instrument ${i + 1}: ${ins.name} ($what). Tap to play and edit it", "%02d %s".format(i + 1, ins.name.take(12)), active = i == sel) { tr.selectInstrument(i) }
-            }
-            Chip("A new instrument: the basic modular voice (shape it in RACK)", "+ Patch") { tr.addPatchInstrument() }
-            Chip("A new instrument from a SoundFont file (.sf2), copied into the project", "+ .sf2") { picker.launch(arrayOf("audio/x-soundfont", "audio/sf2", "application/x-soundfont", "application/octet-stream", "*/*")) }
-            Chip("A new layered instrument (up to five layers of oscillators, samples, SoundFonts and patches); ‹ › change its preset", "+ Layers") { tr.addLayeredInstrument(0) }
-            Chip("A new instrument playing a WAV sample at its own pitch on C-4, copied into the project", "+ .wav") { wavPicker.launch(arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave", "*/*")) }
-        }
-        val ins = song.instruments[sel]
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            AeroSlider("VOL %02d".format(sel + 1), "${ins.volume}", ins.volume / 64f, { f -> tr.setInstrumentVolume((f * 64).toInt()) }, { x -> tr.setInstrumentVolume(x.toInt()) }, Modifier.weight(1f))
-            if (ins.isSf2) {
-                Chip("Previous preset of the SoundFont", "‹") { tr.shiftPreset(-1) }
-                AeroText("%03d:%03d".format(ins.bank, ins.preset), size = 10.sp, color = Aero.TextDim)
-                Chip("Next preset of the SoundFont", "›") { tr.shiftPreset(1) }
-            }
-            if (ins.isLayered && ins.layers.none { it.source == com.kadrava.audio.cindy.LayerSource.WAV }) {
-                Chip("Previous layered preset", "‹") { tr.shiftLayerPreset(-1) }
-                AeroText("${ins.layers.size} layers", size = 10.sp, color = Aero.TextDim)
-                Chip("Next layered preset", "›") { tr.shiftLayerPreset(1) }
-            }
-            Chip("Remove this instrument (notes naming it keep their notes, without instrument)", "✕", enabled = song.instruments.size > 1) { tr.removeInstrument(sel) }
-        }
-    }
-}
-
-/** The order list: the patterns in playing order; tap one to show it; add the shown pattern at the end; remove the last. */
-@Composable
-private fun Order(ui: UiState, vm: KadavraViewModel, song: com.kadrava.audio.cindy.TrackerSong) {
-    val tr = vm.tracker
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        AeroText("ORDER (playing order of the patterns)", size = 9.sp, color = Aero.TextDim)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            song.order.forEachIndexed { i, pat -> Chip("Position ${i + 1}: pattern $pat. Tap to show it", "%02d".format(pat), active = pat == ui.cindy.pattern) { tr.showPattern(pat) } }
-            Chip("Add the shown pattern at the end of the order", "+") { tr.setOrder(song.order.size, ui.cindy.pattern) }
-            Chip("Remove the last position", "−", enabled = song.order.size > 1) { tr.setOrder(song.order.size - 1, -1) }
-        }
-    }
 }
 
 private val CardBg = Color(0x10FFFFFF)

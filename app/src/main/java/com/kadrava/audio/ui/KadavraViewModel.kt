@@ -46,7 +46,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     val routing = RoutingController(host)
     val flows = FlowController(host)
     val cindy = CindyController(host)
-    val tracker = com.kadrava.audio.app.TrackerController(host)
+    val sapphire = com.kadrava.audio.app.SapphireController(host)
 
     // what the screen observes
     val ui get() = host.ui
@@ -65,7 +65,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     init {
         host.transport = transport; host.tracks = tracks; host.modules = modules; host.jobs = jobs
         host.live = live; host.recording = recording; host.export = export; host.projects = projects
-        host.history = history; host.regions = regions; host.tempo = tempo; host.library = library; host.queue = queue; host.twilight = twilight; host.routing = routing; host.flows = flows; host.cindy = cindy; host.tracker = tracker
+        host.history = history; host.regions = regions; host.tempo = tempo; host.library = library; host.queue = queue; host.twilight = twilight; host.routing = routing; host.flows = flows; host.cindy = cindy; host.sapphire = sapphire
         host.start()
         midi.start(app)
     }

@@ -280,3 +280,14 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Sapphire's editors (0.32.0, blocks B and C)
+- `InstrumentModel.song: SSong?` is what plays and what the editors change; `InstrumentModel.sapphire` shows a 0.28
+  `tracker` as notes until the first edit stores it. `songFrames` gives the song's length.
+- `cindy/SongEdits.kt`: every edit as a pure function (notes by index, chord lanes, pedals, print arp, patterns, clips,
+  curves, channels, instruments, layers); `LaneRanges`: ranges and the lanes a channel offers.
+- `app/SapphireController.kt`: the glue (history, selection, cursor, imports); `SapphireUiState` in `UiState`.
+- `ui/SapphireView.kt` (area, tracker grid, scopes, instrument scope), `ui/SapphireEditors.kt` (piano roll, curves,
+  arrangement), `ui/SapphirePanel.kt` (SONG, NOTE, CHANNEL, SOUND pages). Text is drawn only through `stxt` (fit guard).
+- `NotePlayer` keeps per-channel scopes (`scope`, 512 frames, channel 16 = the keys' instrument) and `currentTick`.
+- `TrackerController.kt` and `TrackerView.kt` are empty (retired); `TrackerEngine` stays as the conversion's reference.
+

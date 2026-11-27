@@ -217,11 +217,13 @@ class TrackerTest {
 
     /** 0.28.0 closed the app: a channel's text drawn past the grid's right edge (Compose: maxWidth(-3)). */
     @Test fun everyTextOfTheGridGoesThroughTheFitCheck() {
-        val rel = "src/main/java/com/kadrava/audio/ui/TrackerView.kt"
-        val src = listOf(File(rel), File("app/$rel")).firstOrNull { it.exists() }?.readText() ?: return
+        // 0.32.0: the 0.28 grid (TrackerView.kt) was replaced by Sapphire's views; the rule moved with them
+        fun read(name: String): String? { val rel = "src/main/java/com/kadrava/audio/ui/$name"; return listOf(File(rel), File("app/$rel")).firstOrNull { it.exists() }?.readText() }
+        val src = read("SapphireView.kt") ?: return
         assertEquals("one drawText, inside the guard", 1, Regex("""\bdrawText\(""").findAll(src).count())
-        val guard = src.substring(src.indexOf("fun androidx.compose.ui.graphics.drawscope.DrawScope.txt("))
+        val guard = src.substring(src.indexOf("fun DrawScope.stxt("))
         assertTrue(guard.indexOf("labelFits") in 0 until guard.indexOf("drawText("))
+        assertEquals("the editors draw text only through the guard", 0, Regex("""\bdrawText\(""").findAll(read("SapphireEditors.kt") ?: "").count())
         assertTrue(!com.kadrava.audio.waveform.TimelineMath.labelFits(411f, 20f, 408f, 300f))
     }
 }

@@ -40,7 +40,7 @@ object ExportPlan {
     fun trackSpan(t: TrackModel, sessionRate: Int, framesPerBeat: Double = sessionRate * 0.5): FrameRange? {
         // an instrument track spans its tracker song, or its recorded notes, plus two seconds of release
         t.instrument?.let { i ->
-            i.tracker?.let { s -> return FrameRange(0, s.lengthFrames(framesPerBeat) + 2L * sessionRate) }
+            if (i.song != null || i.tracker != null) return FrameRange(0, i.songFrames(framesPerBeat) + 2L * sessionRate)
             val last = i.notes.maxOfOrNull { it.frame } ?: return null; return FrameRange(0, last + 2L * sessionRate)
         }
         if (!t.hasAudio) return null

@@ -28,11 +28,16 @@ class CindyController(internal val h: SessionHost) {
 
     /** The selected track when it is an instrument track. */
     fun track(): TrackModel? = h.selectedTrack()?.takeIf { it.isInstrument }
-    /** The patch the rack edits: the track's patch, or (tracker) the selected instrument's when it is a patch. */
+    /**
+     * The patch the rack edits: the track's patch, or (song) the selected instrument's when it is a patch — or the selected
+     * layer's, when that layer is a patch (0.32.0).
+     */
     fun patch(): CindyPatch? {
         val i = track()?.instrument ?: return null
-        val s = i.tracker ?: return i.patch
-        return s.instruments.getOrNull(h._ui.value.cindy.instrument)?.takeIf { !it.isSf2 }?.patch
+        val s = i.sapphire ?: return i.patch
+        val ins = s.instruments.getOrNull(h._ui.value.cindy.instrument) ?: return null
+        if (ins.isLayered) return ins.layers.getOrNull(h._ui.value.sapphire.layer)?.takeIf { it.source == com.kadrava.audio.cindy.LayerSource.PATCH }?.patch
+        return ins.takeIf { !it.isSf2 }?.patch
     }
     fun engine(): com.kadrava.audio.cindy.PlayableInstrument? = track()?.let { h.instruments[it.id] }
 
@@ -71,19 +76,25 @@ class CindyController(internal val h: SessionHost) {
     /** Applies [f] to the selected instrument's patch under [label]; refuses what the patch rules do not allow. */
     private fun update(label: String, f: (CindyPatch) -> CindyPatch): Boolean {
         val t = track() ?: run { say("select a Sapphire track (+ → Sapphire)"); return false }
-        val cur = patch() ?: run { say("the selected tracker instrument is a SoundFont: it has no rack"); return false }
+        val cur = patch() ?: run { say("the selected instrument (or layer) is not a modular patch: it has no rack"); return false }
         val p = try { f(cur) } catch (e: IllegalArgumentException) { say(e.message ?: "not allowed"); return false } catch (e: InvalidParamException) { say(e.message ?: "not allowed"); return false }
         val problems = PatchRules.problems(p)
         if (problems.isNotEmpty()) { say(problems.first()); return false }
-        h.history.nextLabel = label
         val sel = h._ui.value.cindy.instrument
-        h._ui.update { u -> u.copy(session = u.session.withTrack(t.id) { tr ->
-            val i = tr.instrument!!
-            val s = i.tracker
-            if (s == null) tr.copy(instrument = i.copy(patch = p))
-            else tr.copy(instrument = i.copy(tracker = s.copy(instruments = s.instruments.mapIndexed { k, x -> if (k == sel && !x.isSf2) x.copy(patch = p, name = p.name) else x })))
-        }) }
-        h.rebuildMixer()
+        val i = t.instrument!!
+        if (i.sapphire == null) {
+            h.history.nextLabel = label
+            h._ui.update { u -> u.copy(session = u.session.withTrack(t.id) { tr -> tr.copy(instrument = tr.instrument!!.copy(patch = p)) }) }
+            h.rebuildMixer()
+        } else {
+            val layer = h._ui.value.sapphire.layer
+            h.sapphire.edit(label) { s ->
+                com.kadrava.audio.cindy.SongEdits.updateInstrument(s, sel) { x ->
+                    if (x.isLayered) x.copy(layers = x.layers.mapIndexed { k, l -> if (k == layer && l.source == com.kadrava.audio.cindy.LayerSource.PATCH) l.copy(patch = p) else l })
+                    else if (!x.isSf2) x.copy(patch = p, name = p.name) else x
+                }
+            }
+        }
         return true
     }
 
@@ -190,8 +201,8 @@ class CindyController(internal val h: SessionHost) {
         (e as? com.kadrava.audio.cindy.SongPlayback)?.previewInstrument = h._ui.value.cindy.instrument
         e.noteOn(note, h._ui.value.cindy.velocity)
         keyTrack[note] = t.id
-        // in the tracker the key is also written into the pattern (edit mode, or REC while playing)
-        if (t.instrument?.tracker != null) h.tracker.keyNote(note)
+        // with a song the key is also written at the cursor (edit mode, or REC while playing)
+        if (t.instrument?.sapphire != null) h.sapphire.keyNote(note)
         h._ui.update { it.copy(cindy = it.cindy.copy(held = it.cindy.held + note)) }
     }
 
@@ -217,7 +228,7 @@ class CindyController(internal val h: SessionHost) {
         val e = h.instruments[midiTarget] ?: return
         (e as? com.kadrava.audio.cindy.SongPlayback)?.previewInstrument = h._ui.value.cindy.instrument
         if (on) e.noteOn(note, velocity) else e.noteOff(note)
-        if (on && e is com.kadrava.audio.cindy.SongPlayback && midiTarget == track()?.id) h.launchSafe { h.tracker.keyNote(note) }
+        if (on && e is com.kadrava.audio.cindy.SongPlayback && midiTarget == track()?.id) h.launchSafe { h.sapphire.keyNote(note) }
     }
     fun midiAllOff() { h.instruments[midiTarget]?.allNotesOff() }
 
@@ -306,14 +317,15 @@ class CindyController(internal val h: SessionHost) {
     fun render(preview: Boolean, solo: Int = -1) {
         val t = track() ?: run { say("select an instrument track to render"); return }
         val whole = t.instrument!!
-        val model = if (solo >= 0 && whole.tracker != null) whole.copy(tracker = whole.tracker.copy(channels = whole.tracker.channels.mapIndexed { i, c -> c.copy(mute = i != solo) })) else whole
+        val song = whole.sapphire
+        val model = if (solo >= 0 && song != null) whole.copy(tracker = null, song = song.copy(channels = song.channels.mapIndexed { i, c -> c.copy(mute = i != solo) })) else whole
         val s = h._ui.value.session
         val rate = h.sessionRate
         val tempo = s.tempo
         val dur = h.durationFrames()
         val range = if (TransportRules.markersSet(s.loopStart, s.loopEnd, dur)) TransportRules.markers(s.loopStart, s.loopEnd, dur).let { it.start to it.end }
-            else model.tracker?.let { 0L to it.lengthFrames(tempo.framesPerBeat) + 2L * rate }
-            ?: (0L to maxOf((model.notes.maxOfOrNull { it.frame } ?: 0L) + 3L * rate, (tempo.framesPerBar * 8).toLong()))
+            else if (model.song != null || model.tracker != null) 0L to model.songFrames(tempo.framesPerBeat) + 2L * rate
+            else (0L to maxOf((model.notes.maxOfOrNull { it.frame } ?: 0L) + 3L * rate, (tempo.framesPerBar * 8).toLong()))
         val start = range.first
         val frames = (range.second - range.first).let { if (preview) minOf(it, (PREVIEW_OUT_S * rate).toLong()) else it }
         if (frames <= 0) { say("nothing to render"); return }

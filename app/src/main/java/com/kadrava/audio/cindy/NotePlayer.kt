@@ -337,6 +337,20 @@ class NotePlayer(
         subIndex = SUB; subFrame = pos; freshGrid = true
     }
 
+    /**
+     * What each channel played last ([SCOPE] frames, left and right), for the scopes of the editors (0.32.0); channel
+     * [SSong.MAX_CHANNELS] is the keys' instrument. Read while the audio thread writes: a picture, not a measurement.
+     */
+    fun scope(ch: Int, outL: FloatArray, outR: FloatArray) {
+        val c = ch.coerceIn(0, nch)
+        val at = scopeAt[c]
+        for (i in 0 until minOf(SCOPE, outL.size)) { val q = (at + i) and (SCOPE - 1); outL[i] = scopeL[c * SCOPE + q]; outR[i] = scopeR[c * SCOPE + q] }
+    }
+
+    /** The song's tick playing now, or −1 when stopped or past the end. */
+    @Volatile var currentTick: Long = -1L
+        private set
+
     private fun stopNotes() {
         for (ch in 0 until nch) for (k in 0 until 128) {
             val i = on[ch * 128 + k] - 1
@@ -345,6 +359,7 @@ class NotePlayer(
         }
         for (ch in 0 until nch) { chNote[ch] = -1; pedal[ch] = false }
         currentRow = -1
+        currentTick = -1
     }
 
     private fun instOf(p: NotePlan, ch: Int, i: Int): ChannelInstrument? = if (ch < p.channels && i >= 0 && i < p.instr[ch].size) p.instr[ch][i] else null
@@ -403,6 +418,7 @@ class NotePlayer(
         var tick = -1L
         if (playing) {
             tick = tickAt(subFrame, p)
+            currentTick = if (tick < p.end) tick else -1L
             while (cursor < p.events && p.evTick[cursor] <= tick) { fire(p, p.evKind[cursor], p.evRef[cursor]); cursor++ }
             if (tick >= p.end && !ended) { ended = true; stopNotes() }
             val rt = maxOf(1L, p.song.ppq / p.song.lpb.coerceIn(1, 32))
@@ -453,9 +469,9 @@ class NotePlayer(
             val fxs = p.fx[ch]
             var hasFx = false
             for (x in fxs) if (x != null) hasFx = true
-            // a channel with effects renders apart, then through them; the others straight into the mix
-            val toL = if (hasFx) chL else subL; val toR = if (hasFx) chR else subR
-            if (hasFx) { java.util.Arrays.fill(chL, 0f); java.util.Arrays.fill(chR, 0f) }
+            // each channel renders apart (for its effects and its scope), then into the mix
+            val toL = chL; val toR = chR
+            java.util.Arrays.fill(chL, 0f); java.util.Arrays.fill(chR, 0f)
             val c = cur[ch]
             if (c != null) {
                 val i = curIdx[ch]
@@ -482,10 +498,20 @@ class NotePlayer(
                     proc.process(fxBuf, SUB)
                     if (wet < 1f) for (j in 0 until SUB * 2) fxBuf[j] = dryBuf[j] + (fxBuf[j] - dryBuf[j]) * wet
                 }
-                for (j in 0 until SUB) { subL[j] += fxBuf[2 * j]; subR[j] += fxBuf[2 * j + 1] }
+                for (j in 0 until SUB) { chL[j] = fxBuf[2 * j]; chR[j] = fxBuf[2 * j + 1] }
             }
+            for (j in 0 until SUB) { subL[j] += chL[j]; subR[j] += chR[j] }
+            // the channel's scope: the last SCOPE frames it played
+            val w0 = scopeAt[ch]
+            for (j in 0 until SUB) { val q = (w0 + j) and (SCOPE - 1); scopeL[ch * SCOPE + q] = chL[j]; scopeR[ch * SCOPE + q] = chR[j] }
+            scopeAt[ch] = (w0 + SUB) and (SCOPE - 1)
         }
-        pv?.let { it.render(tmp, SUB, subFrame, playing); mix(1f, 1f) }
+        pv?.let {
+            it.render(tmp, SUB, subFrame, playing); mix(1f, 1f)
+            val w0 = scopeAt[nch]
+            for (j in 0 until SUB) { val q = (w0 + j) and (SCOPE - 1); scopeL[nch * SCOPE + q] = tmp[2 * j]; scopeR[nch * SCOPE + q] = tmp[2 * j + 1] }
+            scopeAt[nch] = (w0 + SUB) and (SCOPE - 1)
+        }
         sounding = count
         load = load * 0.95f + 0.05f * ((System.nanoTime() - t0) / (SUB * 1e9f / rate))
     }
@@ -546,6 +572,8 @@ class NotePlayer(
     private fun insVolume(p: NotePlan, i: Int): Int = if (i < 0) 64 else p.song.instruments.getOrNull(i)?.volume ?: 64
 
     private val chL = FloatArray(SUB); private val chR = FloatArray(SUB)
+    private val scopeL = FloatArray((SSong.MAX_CHANNELS + 1) * SCOPE); private val scopeR = FloatArray((SSong.MAX_CHANNELS + 1) * SCOPE)
+    private val scopeAt = IntArray(SSong.MAX_CHANNELS + 1)
     private val fxBuf = FloatArray(SUB * 2); private val dryBuf = FloatArray(SUB * 2)
 
     private fun mixInto(l: FloatArray, r: FloatArray, gl: Float, gr: Float) {
@@ -563,6 +591,9 @@ class NotePlayer(
     internal val activePlan: NotePlan get() = plan
 
     companion object {
+        /** Frames each scope keeps (a power of two). */
+        const val SCOPE = 512
+
         /**
          * An instrument as a channel plays it: a poly patch gets one voice more than the most notes the channel holds at
          * once (at least two: a note and the release of the one before; at most [VoiceSettings.MAX_VOICES]).

@@ -422,6 +422,7 @@ private fun DrawScope.drawNotes(
     m: androidx.compose.ui.text.TextMeasurer, ins: com.kadrava.audio.cindy.InstrumentModel, v: Viewport, w: Float, gutter: Float, top: Float, rowH: Float,
     px: Float, sel: Boolean, style: androidx.compose.ui.text.TextStyle, framesPerBeat: Double,
 ) {
+    ins.song?.let { song -> drawClips(m, song, v, w, gutter, top, rowH, px, sel, style, framesPerBeat); return }
     ins.tracker?.let { song -> drawSong(m, song, v, w, gutter, top, rowH, px, sel, style, framesPerBeat); return }
     val ev = ins.notes
     if (ev.isEmpty()) {
@@ -472,6 +473,45 @@ private fun DrawScope.drawSong(
                 if (x1 - x0 > 26f * px) drawLabel(m, "P%02d".format(pats[i]), x0 + 4f * px, top + 20f * px, style)
             }
             i = j
+        }
+    }
+}
+
+/** A Sapphire song (0.32.0): its clips as blocks with their pattern's name, and the notes inside as thin lines. */
+private fun DrawScope.drawClips(
+    m: androidx.compose.ui.text.TextMeasurer, song: com.kadrava.audio.cindy.SSong, v: Viewport, w: Float, gutter: Float, top: Float, rowH: Float,
+    px: Float, sel: Boolean, style: androidx.compose.ui.text.TextStyle, framesPerBeat: Double,
+) {
+    if (song.clips.isEmpty()) { drawLabel(m, "Sapphire song — no clips placed", gutter + 8f * px, top + rowH / 2 - 6f * px, style); return }
+    val c = AutoGain.copy(alpha = if (sel) 0.28f else 0.15f)
+    val ink = AutoGain.copy(alpha = if (sel) 0.8f else 0.45f)
+    val f = framesPerBeat / song.ppq
+    clipRect(gutter, top + 1f, gutter + w, top + rowH - 1f) {
+        for (clip in song.clips) {
+            val len = song.clipLength(clip)
+            val x0 = gutter + TimelineMath.xOf(v, (clip.start * f).toLong(), w)
+            val x1 = gutter + TimelineMath.xOf(v, ((clip.start + len) * f).toLong(), w)
+            if (x1 < gutter || x0 > gutter + w) continue
+            val y0 = top + 18f * px; val h = rowH - 22f * px
+            drawRect(c, Offset(x0 + px, y0), Size(max(px, x1 - x0 - 2 * px), h))
+            val pat = song.patterns.getOrNull(clip.pattern) ?: continue
+            val plen = if (pat.length > 0) pat.length else len
+            if (x1 - x0 > 2 * px && pat.notes.size <= 4000) {
+                val lo = pat.notes.minOfOrNull { it.pitch } ?: 0; val hi = pat.notes.maxOfOrNull { it.pitch } ?: 127
+                var rep = 0L
+                while (rep * plen < len) {
+                    for (n in pat.notes) {
+                        val a = clip.start + rep * plen + n.start
+                        if (a >= clip.start + len) continue
+                        val nx0 = gutter + TimelineMath.xOf(v, (a * f).toLong(), w)
+                        val nx1 = gutter + TimelineMath.xOf(v, ((a + n.length) * f).toLong(), w)
+                        val y = y0 + h - 2f * px - (n.pitch - lo).toFloat() / maxOf(1, hi - lo) * (h - 4f * px)
+                        drawLine(ink, Offset(nx0, y), Offset(max(nx0 + px, min(nx1, x1)), y), 1.5f * px)
+                    }
+                    rep++
+                }
+            }
+            if (x1 - x0 > 40f * px) drawLabel(m, pat.name, x0 + 4f * px, top + 20f * px, style)
         }
     }
 }

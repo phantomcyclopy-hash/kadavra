@@ -64,7 +64,18 @@ data class InstrumentModel(
     val notes: List<NoteEvent> = emptyList(),
     /** A tracker song (0.28.0): when present the track plays it, channel by channel, instead of [patch] and [notes]. */
     val tracker: TrackerSong? = null,
-)
+    /**
+     * A Sapphire song of notes (0.32.0): what the new tracker, piano roll, curves and arrangement edit. When present it is
+     * what plays; a 0.28 [tracker] song is converted into it at the first edit ([LegacyTracker]).
+     */
+    val song: SSong? = null,
+) {
+    /** The song this track plays and the editors show: its own, or the 0.28 one as notes (not stored until edited). */
+    val sapphire: SSong? get() = song ?: tracker?.let { LegacyTracker.convert(it) }
+
+    /** Where the song ends, in frames at [framesPerBeat] (0 when there is none). */
+    fun songFrames(framesPerBeat: Double): Long = song?.let { Math.round(it.length * framesPerBeat / it.ppq) } ?: tracker?.lengthFrames(framesPerBeat) ?: 0L
+}
 
 /** A patch kept in the session under a name, to be loaded on any instrument track. */
 data class CindyPreset(val name: String = "", val patch: CindyPatch = CindyPatch())

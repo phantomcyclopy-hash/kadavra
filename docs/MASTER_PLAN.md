@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.31.0
+## 2. Real state of 0.32.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 614 of the 618 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 626 of the 630 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -236,6 +236,21 @@ moved to 64 dp from the slider with a second, extra-fine level at 128 dp.
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.32.0** (then the lists below):
+1. **+ → Sapphire**: the Tracker view opens. Type notes on KEYS (Edit on): they land at the cursor and it moves by Step;
+   with **Chord** on, three keys make a chord (the channel widens to three lanes). The head of each channel shows its
+   scope while the song plays.
+2. **Piano roll**: draw notes, move one, lengthen one by its end, change velocity at the bottom, scroll and zoom.
+3. **NOTE** page with a note selected: velocity, gate, probability 50 % (red dot), delay, fine, pan; play and listen.
+4. **Curves**: channel volume: add three points, drag one, double-tap one, hold one; select a note → Note bend.
+5. **Arrange**: SONG → NEW pattern, write in it, then Arrange: tap empty space to place it, drag it, drag its end to
+   repeat it, Dup, transpose. Play the song.
+6. **SOUND** on a "+ Layers" instrument: move through the layers and the seven sections; change cutoff, envelope, LFO,
+   a MOD route; add a WAV layer and pick a WAV (its waveform appears); the scope moves while you play KEYS.
+7. **CHANNEL**: FX 1 Wagner, FX EDIT slot 1, change its parameters; PRINT ARP with the arpeggiator on.
+8. Open a project with a 0.28/0.29 tracker song: it shows as notes; edit one note: Undo brings the old song back.
+9. Bench as before.
 
 **A55 checklist for 0.31.0** (then the lists below):
 1. SONG → "+ Layers": play it on KEYS; ‹ › goes through the six presets (Warm pad … Glass bell). Write a few notes on two

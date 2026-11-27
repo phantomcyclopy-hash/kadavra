@@ -1,4 +1,37 @@
 # Changelog
+## 0.32.0 — Sapphire blocks B and C: the editors (tracker with chords, piano roll, curves, arrangement, synthesis editor)
+Both remaining blocks of the plan in one delivery, as asked.
+- **Songs of notes are what Sapphire edits**: a new Sapphire track starts with a song (four bars, the basic voice). A 0.28/0.29
+  tracker song is shown and played as notes and stored as notes at its first edit (one step of Undo). The 0.28 grid and its
+  controller are retired (their files are left empty with a note).
+- **View area** (in the timeline's place on a Sapphire track): Tracker · Piano roll · Curves · Arrange · Timeline.
+  - **Tracker**: rows of the pattern; each channel as wide as its chords need (one lane per note sounding at once); a note
+    shows its name and velocity where it starts (≈ when it starts off the row) and a line down its length; red dot =
+    probability below 100 %; pedal marks ▼ ▲. Tap a cell: cursor and the notes starting there; tap a channel's head: mute.
+    **Each channel's head has a small L/R scope.** Keys: Edit, Chord (the cursor stays, notes stack), Len, Step, arrows,
+    Pedal, Del, Dup, Copy, Paste, Quant, ±1, ±12, All, None.
+  - **Piano roll** of the cursor's channel: other channels as shadows, the scale's notes lighter; tap to draw (Len long),
+    tap a note to select, drag it to move (to the rows and keys), drag its end to lengthen, drag the bars at the bottom for
+    velocity, drag elsewhere to scroll; zoom keys.
+  - **Curves**: the channel's lanes (volume, pan, effects' mix, layered instruments' parameters) and the selected note's
+    expression and bend. Tap to add a point, drag to move, double-tap to remove, hold (or Shape) to cycle step / straight /
+    bent; Clear.
+  - **Arrange**: clips of patterns along the bars (overlaps on separate rows); tap empty space to place the pattern being
+    edited, tap a clip to select it (its pattern becomes the one edited), drag to move, drag its end to repeat or cut, Dup,
+    Del, transpose ±1 ±12.
+  - Drags change the song once, when the finger lifts: one Undo step per gesture.
+- **Panel pages**: SONG (instruments, patterns, channels, rows per beat, scale), NOTE (velocity, gate, length, fine, pan,
+  probability, delay, instrument, transpose, delete, duplicate, quantize, pedal, typed length, step, chord), CHANNEL
+  (volume, pan, mute, arpeggiator with PRINT ARP, two effects **with their parameters** and mix, render), **SOUND** — the
+  synthesis editor of the selected instrument: layer chips (add OSC/WAV/SF2/PATCH, remove) and seven sections SOURCE,
+  ENVELOPE, FILTER, LFO, MOD (four routes), LEVEL (with key and velocity zones), VOICES, with **the instrument's scope and
+  the WAV's waveform** at the top. A patch or SoundFont instrument becomes layer 1 when a layer is added. RACK, CABLES and
+  VOICE edit a patch instrument (or a patch layer).
+- Fix in the shared mixer code: the Charon insert allocated an iterator per sample on the audio thread; it no longer does.
+- Tests: new `SapphireEditingTest` (12); `TrackerTest`'s check that every grid text goes through the fit guard now checks
+  the new views. Here: 626 of 630 tests ran and passed (`CrashLogTest`, 4, needs Android).
+- Not tested on a device yet: every screen of this version is new; the A55 list below covers them.
+
 ## 0.31.0 — Sapphire block A: layered instruments, arpeggiator, scales, channel effects, automation engine, channel render
 The first of the three deliveries agreed for the rest of the plan (A: engine; B: note editing; C: editors and arrangement).
 - **Layered instruments (S7)**: up to five layers per instrument. A layer is an oscillator (saw, square with pulse width,

@@ -6,6 +6,9 @@
 >
 > Since 0.30.0 songs play as **notes** (`SSong`, `NotePlayer`): the tracker cells are converted to notes on every edit
 > (`LegacyTracker`), with the same sound. The cells stay the editing format until the new tracker (S5).
+>
+> Since 0.32.0 the cells are no longer edited: Sapphire's editors (tracker with chords, piano roll, curves, arrangement,
+> SOUND) work on the song of notes; a 0.28 song becomes notes at its first edit.
 
 CINDY is the 11th module of the carousel. An instrument is a **patch**: modules connected by cables. A patch lives on an
 **instrument track**, plays live through the track's fader, inserts, sends and buses (also while the transport is

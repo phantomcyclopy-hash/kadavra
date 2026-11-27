@@ -152,6 +152,7 @@ data class UiState(
     val studioModules: Map<String, String> = emptyMap(),
     /** The CINDY panel (F5.4). */
     val cindy: CindyUiState = CindyUiState(),
+    val sapphire: SapphireUiState = SapphireUiState(),
 )
 
 /**
@@ -235,3 +236,32 @@ data class HistoryInfo(
 
 /** A job of the queue as the screen shows it (F2.7). */
 data class JobInfo(val id: Int, val label: String, val state: String, val progress: Float, val preview: Boolean)
+
+/** What Sapphire's view area shows (0.32.0): the tracker grid, the piano roll, the curves, the arrangement, or the timeline. */
+enum class SapphireView(val label: String) { GRID("Tracker"), ROLL("Piano roll"), CURVES("Curves"), SONG("Arrange"), WAVE("Timeline") }
+
+/**
+ * Sapphire's editing state (0.32.0): the view; the pattern being edited; the cursor (channel, tick of a row); the selected
+ * notes (indices in the pattern); how long a typed note is (rows) and how far the cursor moves after it (rows); writing
+ * with the keys, stacking chords, following the song; the curve shown and its selected point; the selected clip, layer
+ * and effect slot; the notes copied.
+ */
+data class SapphireUiState(
+    val view: SapphireView = SapphireView.GRID,
+    val pattern: Int = 0,
+    val ch: Int = 0,
+    val cursor: Long = 0L,
+    val selected: List<Int> = emptyList(),
+    val length: Int = 1,
+    val step: Int = 1,
+    val edit: Boolean = true,
+    val chord: Boolean = false,
+    val follow: Boolean = true,
+    val lane: String = "volume",
+    val point: Int = -1,
+    val clip: Int = -1,
+    val layer: Int = 0,
+    val fxSlot: Int = 0,
+    val clipboard: List<com.kadrava.audio.cindy.SNote> = emptyList(),
+)
+

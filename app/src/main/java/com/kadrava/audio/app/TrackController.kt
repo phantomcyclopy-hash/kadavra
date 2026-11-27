@@ -149,6 +149,7 @@ class TrackController(internal val h: SessionHost) {
         }
         h.cindy.followSelection()
         h.modules.followStudio()
+        h.sapphire.reset()
     }
 
     /**
@@ -197,6 +198,7 @@ class TrackController(internal val h: SessionHost) {
         h.rebuildMixer()
         h.cindy.followSelection()
         h.modules.followStudio()
+        h.sapphire.reset()
     }
 
     /** Removes the selected track's audio (the track stays, empty). Imported files are never touched. */

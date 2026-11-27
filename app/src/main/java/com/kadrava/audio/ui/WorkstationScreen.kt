@@ -191,10 +191,10 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             }
 
             AeroPanel(Modifier.weight(viewW).fillMaxWidth()) {
-                val song = if (engine.id == "cindy") track?.instrument?.tracker else null
-                if (song != null && ui.cindy.view == 1) {
-                    // CINDY's tracker takes the timeline's place
-                    TrackerView(ui, vm, song, viewWide, { viewWide = !viewWide; if (viewWide) panelWide = false }, Modifier.weight(1f).fillMaxWidth())
+                val song = if (engine.id == "cindy") track?.instrument?.sapphire else null
+                if (song != null && ui.sapphire.view != SapphireView.WAVE) {
+                    // Sapphire's editors take the timeline's place (0.32.0)
+                    SapphireArea(ui, vm, song, viewWide, { viewWide = !viewWide; if (viewWide) panelWide = false }, Modifier.weight(1f).fillMaxWidth())
                 } else {
                 EditBar(ui, vm)
                 Spacer(Modifier.height(4.dp))
@@ -217,7 +217,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                     onVisible = if (twilightOn) vm.twilight::onTimelineVisible else null,
                     headerExtra = {
                         twExtra?.invoke()
-                        if (song != null) AeroButton("Show the tracker of this instrument", vm.tracker::toggleView, minHeight = 24.dp) { AeroText("Tracker", size = 9.sp, weight = FontWeight.SemiBold) }
+                        if (song != null) AeroButton("Back to Sapphire's tracker", { vm.sapphire.setView(SapphireView.GRID) }, minHeight = 24.dp) { AeroText("Tracker", size = 9.sp, weight = FontWeight.SemiBold) }
                         AeroButton(if (viewWide) "Give the module panel its room back" else "Make the waveform and spectrogram view take most of the screen", { viewWide = !viewWide; if (viewWide) panelWide = false }, minHeight = 24.dp, active = viewWide) {
                             AeroText(if (viewWide) "⤡" else "⤢", size = 10.sp, weight = FontWeight.SemiBold)
                         }

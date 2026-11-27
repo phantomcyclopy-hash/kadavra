@@ -61,7 +61,8 @@ object Instruments {
         create(rate, model, framesPerBeat, banks) { null }
 
     fun create(rate: Int, model: InstrumentModel, framesPerBeat: Double, banks: (String) -> Sf2Bank?, samples: (String) -> SampleData?): PlayableInstrument =
-        model.tracker?.let { NotePlayer(rate, LegacyTracker.convert(it), rowsOf(it), framesPerBeat, NotePlayer.standard(rate, framesPerBeat, banks, samples)) }
+        model.song?.let { NotePlayer(rate, it, SongRows.NONE, framesPerBeat, NotePlayer.standard(rate, framesPerBeat, banks, samples)) }
+            ?: model.tracker?.let { NotePlayer(rate, LegacyTracker.convert(it), rowsOf(it), framesPerBeat, NotePlayer.standard(rate, framesPerBeat, banks, samples)) }
             ?: CindyEngine(rate, model.patch, framesPerBeat).also { it.setEvents(model.notes) }
 
     /** The rows of a tracker song in playing order, for the grid. */
@@ -73,14 +74,17 @@ object Instruments {
     fun update(e: PlayableInstrument, old: InstrumentModel?, model: InstrumentModel, framesPerBeat: Double): Boolean {
         when (e) {
             is CindyEngine -> {
-                if (model.tracker != null) return false
+                if (model.tracker != null || model.song != null) return false
                 if (old?.patch != model.patch) e.setPatch(model.patch)
                 if (old?.notes != model.notes) e.setEvents(model.notes)
                 if (e.framesPerBeat != framesPerBeat) e.framesPerBeat = framesPerBeat
             }
             is NotePlayer -> {
-                val s = model.tracker ?: return false
-                if (old?.tracker != s) e.setSong(LegacyTracker.convert(s), rowsOf(s))
+                when {
+                    model.song != null -> if (old?.song != model.song) e.setSong(model.song, SongRows.NONE)
+                    model.tracker != null -> if (old?.tracker != model.tracker || old?.song != null) e.setSong(LegacyTracker.convert(model.tracker), rowsOf(model.tracker))
+                    else -> return false
+                }
                 if (e.framesPerBeat != framesPerBeat) e.framesPerBeat = framesPerBeat
             }
             is TrackerEngine -> {
