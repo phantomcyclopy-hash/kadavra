@@ -265,6 +265,9 @@ data class SapphireUiState(
     val auto: Boolean = false,
     /** 0.34.0: only the selected block plays, over and over. */
     val solo: Boolean = false,
+    /** 0.36.0: the grid (0 = it follows the zoom; see the studio's GRIDS) and the metronome of the song's clock. */
+    val grid: Int = 0,
+    val metronome: Boolean = false,
     /** 0.34.0: what was copied: a block, a channel (or part of it), an effect. */
     val blockBoard: BlockBoard? = null,
     val channelBoard: ChannelBoard? = null,

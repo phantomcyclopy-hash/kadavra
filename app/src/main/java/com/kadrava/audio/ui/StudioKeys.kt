@@ -45,6 +45,6 @@ object StudioKeys {
     fun of(studio: Studio): List<String> = when (studio) {
         Studio.KADAVRA -> listOf(TO_MODULE, SCRUB, FREEZE) + regions + RATE
         Studio.LAMBDA -> listOf(TO_KADAVRA, TO_MODULE, SCRUB, FREEZE) + regions + RATE
-        Studio.SAPPHIRE -> listOf(SOLO, GRID, BPM_DOWN, TAP, BPM_UP, SIGNATURE, CLICK, RATE)
+        Studio.SAPPHIRE -> listOf(BPM_DOWN, TAP, BPM_UP, SIGNATURE, CLICK, RATE)
     }
 }

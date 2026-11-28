@@ -57,8 +57,14 @@ class SapphireController(internal val h: SessionHost) {
         // 0.34.0: a song of whole-song patterns becomes blocks (one channel each) at its first edit
         val base = SongEdits.toBlocks(i.song ?: i.tracker?.let { com.kadrava.audio.cindy.LegacyTracker.convert(it) } ?: SongEdits.fromPatch(i.patch))
         val n0 = f(base)
-        // a block being edited doubles in length (4 → 8 → 16 beats) when its notes go past its end
-        val n = if (st().editing && !st().auto) SongEdits.growToNotes(n0, st().pattern) else n0
+        // 0.36.0: the block being edited fits its notes in doublings (4 → 8 → 16 beats), growing past its end and shrinking
+        // back when the notes that needed the room are gone
+        val u0 = st()
+        val n = if (u0.editing && !u0.auto && n0.clips.getOrNull(u0.clip) != null) {
+            val before = SongEdits.pattern(base, n0.clips[u0.clip].pattern).notes.maxOfOrNull { it.start + it.length } ?: 0L
+            val after = SongEdits.pattern(n0, n0.clips[u0.clip].pattern).notes.maxOfOrNull { it.start + it.length } ?: 0L
+            SongEdits.fitBlock(n0, u0.clip, followNotes = after > before)
+        } else n0
         if (n == i.song) return
         h.history.nextLabel = if (i.song == null) "$label (song made of notes)" else label
         h._ui.update { u -> u.copy(session = u.session.withTrack(t.id) { it.copy(instrument = it.instrument!!.copy(song = n, tracker = null)) }) }
@@ -205,7 +211,8 @@ class SapphireController(internal val h: SessionHost) {
         set { it.copy(selected = made) }
     }
 
-    fun quantizeSelected() { val s = song() ?: return; val u = st(); edit("quantize") { SongEdits.quantize(it, u.pattern, u.selected, SongEdits.rowTicks(s)) } }
+    /** The selected notes onto the grid [grid] (ticks; the rows when not given). */
+    fun quantizeSelected(grid: Long = 0L) { val s = song() ?: return; val u = st(); val g = if (grid > 0) grid else SongEdits.rowTicks(s); edit("quantize") { SongEdits.quantize(it, u.pattern, u.selected, g) } }
 
     fun copy() {
         val s = song() ?: return
@@ -671,10 +678,8 @@ class SapphireController(internal val h: SessionHost) {
 
     // ================================================================== 0.34.0: blocks, the channel's screen, menus, solo
 
-    /** The grid is on (the edit bar's Grid): blocks land on beats, notes on rows, points on rows; off: anywhere. */
-    fun gridOn(): Boolean = h._ui.value.session.snap
-    fun blockGrid(s: SSong): Long = if (gridOn()) s.ppq else 1L
-    fun noteGrid(s: SSong): Long = if (gridOn()) SongEdits.rowTicks(s) else 1L
+    /** 0.36.0: the grid's size: 0 = it follows the zoom, else a note value (1 bar, 1/2 … 1/32, triplets; see the studio). */
+    fun setGrid(mode: Int) = set { it.copy(grid = mode) }
 
     /** Block [ci] becomes the one selected: its pattern and channel are the ones edited. */
     fun selectBlock(ci: Int) {
@@ -691,10 +696,9 @@ class SapphireController(internal val h: SessionHost) {
         if (st().clip >= 0) set { it.copy(editing = true, auto = false, curveOwner = "", openChannel = -1) }
     }
 
-    /** A new block of four beats on channel [ch] at [tick] (on the grid); it becomes the one selected. */
-    fun addBlockAt(ch: Int, tick: Long) {
+    /** A new block of four beats on channel [ch] at [tick] (on the grid [g]); it becomes the one selected. */
+    fun addBlockAt(ch: Int, tick: Long, g: Long = 1L) {
         val s = song() ?: return
-        val g = blockGrid(s)
         var made = -1
         edit("new block") { x -> val (y, i) = SongEdits.addBlock(x, ch, maxOf(0L, tick) / g * g, x.ppq * 4); made = i; y }
         if (made >= 0) selectBlock(made)
@@ -703,7 +707,7 @@ class SapphireController(internal val h: SessionHost) {
     fun moveBlock(ci: Int, start: Long, ch: Int) { edit("move block") { SongEdits.moveBlock(it, ci, start, ch) }; selectBlock(ci) }
     fun resizeBlock(ci: Int, length: Long) = edit("block length") { SongEdits.resizeBlock(it, ci, length) }
     fun stretchBlock(ci: Int, factor: Double) { edit("stretch block") { SongEdits.stretchBlock(it, ci, factor) }; selectBlock(ci) }
-    fun transposeBlock(ci: Int, d: Int) = edit("transpose block") { SongEdits.updateClip(it, ci) { c -> c.copy(transpose = c.transpose + d) } }
+    fun transposeBlock(ci: Int, d: Int) { edit(if (d > 0) "block up" else "block down") { SongEdits.transposeBlock(it, ci, d) }; selectBlock(ci) }
     fun duplicateBlock(ci: Int) { var made = -1; edit("duplicate block") { x -> val (y, i) = SongEdits.duplicateBlock(x, ci); made = i; y }; if (made >= 0) selectBlock(made) }
     fun deleteBlock(ci: Int) { edit("delete block") { SongEdits.removeBlock(it, ci) }; set { it.copy(clip = -1, selected = emptyList(), editing = false, auto = false) }; if (st().solo) h.rebuildMixer() }
     fun uniqueBlock(ci: Int) { edit("block of its own") { SongEdits.uniqueBlock(it, ci) }; selectBlock(ci) }
@@ -713,10 +717,9 @@ class SapphireController(internal val h: SessionHost) {
         set { it.copy(blockBoard = com.kadrava.audio.ui.BlockBoard(SongEdits.pattern(s, c.pattern), c.length, c.transpose)) }
         say("block copied: hold an empty place in the Tracker to paste it")
     }
-    fun pasteBlock(ch: Int, tick: Long) {
+    fun pasteBlock(ch: Int, tick: Long, g: Long = 1L) {
         val b = st().blockBoard ?: run { say("copy a block first"); return }
         val s = song() ?: return
-        val g = blockGrid(s)
         var made = -1
         edit("paste block") { x -> val (y, i) = SongEdits.pasteBlock(x, ch, maxOf(0L, tick) / g * g, b.pattern, b.length, b.transpose); made = i; y }
         if (made >= 0) selectBlock(made)
@@ -741,6 +744,12 @@ class SapphireController(internal val h: SessionHost) {
         if (!st().solo && song()?.clips?.getOrNull(st().clip) == null) say("select a block (tap it in the Tracker) to hear it alone")
         set { it.copy(solo = !it.solo) }
         h.rebuildMixer()
+        // 0.36.0: on, from the block's start (it loops); off, where the block is in the song
+        val s = song() ?: return
+        val c = s.clips.getOrNull(st().clip) ?: return
+        if (h._ui.value.playing && st().solo) return
+        val fpb = h._ui.value.session.tempo.framesPerBeat
+        h.transport.seek(if (st().solo) 0L else com.kadrava.audio.cindy.SongClock.of(s, h.sessionRate, fpb).framesAt(c.start))
     }
 
     /** What the live instrument plays: the song, or with Solo on the selected block alone, looping. */
@@ -758,8 +767,10 @@ class SapphireController(internal val h: SessionHost) {
         val e = h.instruments[t.id] ?: return
         val p = e as? com.kadrava.audio.cindy.SongPlayback ?: return
         route(p)
+        // 0.36.0: the output runs while the note sounds (it may be asleep with the transport stopped)
+        h.transport.ensurePlayer()
         e.noteOn(pitch.coerceIn(0, 127), h._ui.value.cindy.velocity)
-        h.launchSafe { kotlinx.coroutines.delay(260); e.noteOff(pitch.coerceIn(0, 127)) }
+        h.launchSafe { kotlinx.coroutines.delay(260); e.noteOff(pitch.coerceIn(0, 127)); kotlinx.coroutines.delay(1500); h.transport.releasePlayerIfIdle() }
     }
 
     /** The keys play the edited channel's instrument through that channel. */
@@ -830,6 +841,38 @@ class SapphireController(internal val h: SessionHost) {
     fun pasteMasterEffects() {
         val b = st().channelBoard ?: run { say("copy effects first"); return }
         fx("paste effects", -1) { b.channel.fx.take(TrackerChannel.MAX_FX) }
+    }
+
+    // ================================================================== 0.36.0: needle, metronome, solo from the transport
+
+    /** The needle of the block edited (where pastes land), at [tick] of its pattern; the transport goes there too. */
+    fun setNeedle(tick: Long) {
+        val s = song() ?: return
+        val u = st()
+        val c = s.clips.getOrNull(u.clip) ?: return
+        val t = tick.coerceIn(0L, maxOf(0L, SongEdits.pattern(s, c.pattern).length - 1))
+        set { it.copy(cursor = t) }
+        if (h._ui.value.playing) return
+        val fpb = h._ui.value.session.tempo.framesPerBeat
+        val clock = com.kadrava.audio.cindy.SongClock.of(if (u.solo) SongEdits.soloSong(s, u.clip) ?: s else s, h.sessionRate, fpb)
+        h.transport.seek(clock.framesAt(if (u.solo) t else c.start + t))
+    }
+
+    fun toggleMetronome() { set { it.copy(metronome = !it.metronome) }; applyMetronome() }
+
+    /** The live player's metronome as the state says (on, the song's metre). */
+    internal fun applyMetronome() {
+        val t = h.cindy.track() ?: return
+        val p = h.instruments[t.id] as? com.kadrava.audio.cindy.SongPlayback ?: return
+        p.metronome = st().metronome
+        p.metronomeBeats = beatsPerBar(); p.metronomeUnit = beatUnit()
+    }
+
+    /** Solo on: back to the start of the block and play it, looping (the rewind key, and its double tap). */
+    fun soloFromStart() {
+        if (!st().solo) return
+        h.transport.seek(0L)
+        if (!h._ui.value.playing) h.transport.play()
     }
 }
 

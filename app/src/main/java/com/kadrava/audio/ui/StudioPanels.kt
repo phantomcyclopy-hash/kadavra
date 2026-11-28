@@ -115,7 +115,7 @@ private fun sizeText(bytes: Long): String = when {
 @Composable
 private fun Sheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color(0xE6000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
-        AeroPanel(Modifier.fillMaxSize(), title = title) {
+        FrostPanel(Modifier.fillMaxSize(), title = title) {
             Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) { content() }
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { AeroButton("Close", onClose, minHeight = 36.dp) { AeroText("Close", size = 12.sp, weight = FontWeight.SemiBold) } }

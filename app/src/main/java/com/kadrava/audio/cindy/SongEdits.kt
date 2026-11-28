@@ -415,7 +415,7 @@ object SongEdits {
     }
 
     /** Block [ci] plays [length] ticks: longer repeats its pattern, shorter cuts it. */
-    fun resizeBlock(s: SSong, ci: Int, length: Long): SSong = updateClip(s, ci) { it.copy(length = maxOf(1L, length)) }
+    fun resizeBlock(s: SSong, ci: Int, length: Long): SSong = fitBlock(updateClip(s, ci) { it.copy(length = maxOf(1L, length)) }, ci)
 
     /** A copy of block [ci] (with its own pattern) right after it; returns its index. */
     fun duplicateBlock(s: SSong, ci: Int): Pair<SSong, Int> {
@@ -447,7 +447,34 @@ object SongEdits {
                     expression = curve(n.expression), bend = curve(n.bend)) },
                 pedals = p.pedals.map { it.copy(tick = k(it.tick)) }, lanes = p.lanes.map { it.copy(curve = curve(it.curve)) })
         }
-        return updateClip(t, ci) { it.copy(length = if (it.length > 0) maxOf(1L, k(it.length)) else 0L) }
+        val len = s.clipLength(s.clips[ci])
+        // 0.36.0: the block keeps the stretched length; its pattern (the editable area) is then fitted in doublings
+        return fitBlock(updateClip(t, ci) { it.copy(length = maxOf(1L, k(len))) }, ci)
+    }
+
+    /**
+     * 0.36.0: block [ci]'s pattern — its editable area, the white part of the piano roll — is four beats doubled as often as
+     * needed (4, 8, 16 …) to hold its notes and its length, and shrinks back when they no longer need it. The block itself
+     * plays its own length (set on the grid, so it may cut inside that area), or the whole area when it has none. With
+     * [followNotes], notes that now reach past an explicit length make the block follow them again.
+     */
+    fun fitBlock(s: SSong, ci: Int, followNotes: Boolean = false): SSong {
+        val c = s.clips.getOrNull(ci) ?: return s
+        val p = pattern(s, c.pattern)
+        val notesEnd = p.notes.maxOfOrNull { it.start + it.length } ?: 0L
+        val clipLen = if (c.length > 0 && followNotes && notesEnd > c.length) 0L else c.length
+        val need = maxOf(s.ppq * 4L, notesEnd, clipLen)
+        var len = s.ppq * 4L
+        while (len < need && len < s.ppq * 1024L) len *= 2
+        if (len == p.length && clipLen == c.length) return s
+        return updateClip(withPattern(s, c.pattern) { it.copy(length = len) }, ci) { it.copy(length = clipLen) }
+    }
+
+    /** 0.36.0: block [ci]'s notes [semitones] up (its own pattern; nothing written on the block). */
+    fun transposeBlock(s: SSong, ci: Int, semitones: Int): SSong {
+        if (ci !in s.clips.indices) return s
+        val t = uniqueBlock(s, ci)
+        return withPattern(t, t.clips[ci].pattern) { p -> p.copy(notes = p.notes.map { it.copy(pitch = (it.pitch + semitones).coerceIn(0, 127)) }) }
     }
 
     /**

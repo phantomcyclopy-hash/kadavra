@@ -261,7 +261,10 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
     internal fun launchSafe(block: suspend CoroutineScope.() -> Unit): Job = scope.launch(safeHandler, block = block)
 
     fun durationFrames(): Long =
-        if (_ui.value.preview == PreviewState.On) previewFrames * sessionRate / max(1, previewRate) else _ui.value.session.durationFrames
+        if (_ui.value.preview == PreviewState.On) previewFrames * sessionRate / max(1, previewRate)
+        // 0.36.0: Sapphire's solo loops one block for as long as it plays
+        else if (this::sapphire.isInitialized && _ui.value.sapphire.solo && _ui.value.session.track(_ui.value.session.selectedTrack ?: -1)?.isInstrument == true) sessionRate * 3600L
+        else _ui.value.session.durationFrames
 
     fun selectedTrack(): TrackModel? = _ui.value.session.selectedTrack?.let { _ui.value.session.track(it) }
 
@@ -360,9 +363,14 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
         if (e != null && com.kadrava.audio.cindy.Instruments.rateOf(e) == sessionRate &&
             com.kadrava.audio.cindy.Instruments.update(e, instrumentHanded[t.id], model, fpb)) {
             instrumentHanded[t.id] = model
+            if (this::sapphire.isInitialized) sapphire.applyMetronome()
             return e
         }
-        return com.kadrava.audio.cindy.Instruments.create(sessionRate, model, fpb, ::soundfont, ::sample).also { instruments[t.id] = it; instrumentHanded[t.id] = model }
+        return com.kadrava.audio.cindy.Instruments.create(sessionRate, model, fpb, ::soundfont, ::sample).also {
+            instruments[t.id] = it; instrumentHanded[t.id] = model
+            // 0.36.0: the metronome of Sapphire's clock carries over to a new player
+            (it as? com.kadrava.audio.cindy.SongPlayback)?.let { p -> if (this::sapphire.isInitialized) { val u = _ui.value.sapphire; p.metronome = u.metronome; p.metronomeBeats = sapphire.beatsPerBar(); p.metronomeUnit = sapphire.beatUnit() } }
+        }
     }
 
     internal fun rebuildMixer() {

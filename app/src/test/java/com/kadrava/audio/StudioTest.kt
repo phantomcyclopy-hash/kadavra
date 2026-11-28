@@ -136,7 +136,9 @@ class StudioTest {
         assertTrue("a Lambda track can go to Kadavra", StudioKeys.of(Studio.LAMBDA).contains(StudioKeys.TO_KADAVRA))
         assertFalse(StudioKeys.of(Studio.KADAVRA).contains(StudioKeys.TO_KADAVRA))
         val sap = StudioKeys.of(Studio.SAPPHIRE)
-        assertTrue(sap.containsAll(StudioKeys.MUSICAL))
+        // 0.36.0: Sapphire's grid lives in its studio (Auto by the zoom, or a fixed size), not on the edit bar
+        assertTrue(sap.containsAll(StudioKeys.MUSICAL - StudioKeys.GRID))
+        assertFalse("the grid is the studio's", sap.contains(StudioKeys.GRID) || sap.contains(StudioKeys.SOLO))
         assertTrue(sap.contains(StudioKeys.RATE))
         assertFalse("no audio region keys in Sapphire", sap.contains(StudioKeys.SPLIT) || sap.contains(StudioKeys.EARLIER))
         for (s in Studio.values()) assertEquals("no key twice", StudioKeys.of(s).size, StudioKeys.of(s).toSet().size)

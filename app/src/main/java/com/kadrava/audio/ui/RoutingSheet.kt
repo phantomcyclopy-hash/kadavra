@@ -52,7 +52,7 @@ fun RoutingSheet(ui: UiState, vm: KadavraViewModel) {
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(500); tick++ } }
     Box(Modifier.fillMaxSize().background(Color(0xE6000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
-        AeroPanel(Modifier.fillMaxSize(), title = "Routing · inserts · sends · automation") {
+        FrostPanel(Modifier.fillMaxSize(), title = "Routing · inserts · sends · automation") {
             // whose chain
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 for (t in s.tracks) Chip("Track ${t.id}: ${t.name}", "T${t.id}", owner == "t${t.id}") { vm.routing.setOwner("t${t.id}") }

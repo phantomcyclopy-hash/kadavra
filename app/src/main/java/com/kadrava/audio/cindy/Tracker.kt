@@ -80,6 +80,10 @@ class TrackerEngine(val rate: Int, song: TrackerSong, framesPerBeat: Double, pri
     @Volatile override var previewInstrument: Int = 0
     /** The 0.28 engine plays the keys straight out. */
     @Volatile override var previewChannel: Int = -1
+    /** The 0.28 engine has no metronome of its own (the project's click plays). */
+    @Volatile override var metronome: Boolean = false
+    @Volatile override var metronomeBeats: Int = 4
+    @Volatile override var metronomeUnit: Int = 4
     /** The unrolled row playing now, or -1 (for the grid). */
     @Volatile override var currentRow: Int = -1
         private set

@@ -198,6 +198,20 @@ class TransportController(internal val h: SessionHost) {
         if (!u.playing && h.mixer.voices.isEmpty() && h.mixer.monitors.isEmpty() && u.irec is InternalRecState.Off) h.player.pause()
     }
 
+    private var lastRewind = 0L
+
+    /**
+     * The rewind key (0.36.0): to the start marker (or the very start); tapped twice, to the very start of everything. With
+     * Sapphire's Solo on: to the start of the soloed block, playing it in a loop.
+     */
+    fun rewindTap() {
+        val now = SystemClock.elapsedRealtime()
+        val twice = now - lastRewind < 400
+        lastRewind = now
+        if (h.sapphire.soloing()) { h.sapphire.soloFromStart(); return }
+        if (twice && !markersSet()) { if (h._ui.value.playing) h.player.flush(); h.mixer.seek(0L); h._pos.value = 0L } else rewind()
+    }
+
     /** To the start marker (with the markers unset, the very start). */
     fun rewind() {
         val f = if (markersSet()) TransportRules.rewindFrame(h.mixer.currentPosition(), markers()) else 0L

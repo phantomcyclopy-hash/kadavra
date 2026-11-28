@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.35.0
+## 2. Real state of 0.36.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 653 of the 657 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 660 of the 664 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -129,6 +129,7 @@ a device.
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 | Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| Sapphire on the grid (auto by zoom or fixed), pills by the selection, quick menu, needle, audible notes and keys, blocks doubling and shrinking, scale sheet, Solo in the transport, metronome, frosted overlays (0.36.0) | yes | not yet | no |
 | Audio scrubbing on the playhead (varispeed, reverse, grain and spectral freeze); video linked to tracks, following edits, preview, MP4 export (0.35.0) | yes | not yet | no |
 | Sapphire in blocks: Tracker of per-channel blocks, channel and master screens of modules, automation like the piano roll, Solo, lists (0.34.0) | yes | not yet | no |
 | Sapphire's studio: /pattern /channels /general /master, piano roll as the note editor, channel rack, tempo curve, own master, export into the track (0.33.0) | yes | not yet | no |
@@ -240,6 +241,24 @@ moved to 64 dp from the slider with a second, extra-fine level at 128 dp.
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.36.0** (then the lists below):
+1. Sapphire track. At the top: BPM · 4/4 · Metro. Tap the BPM: drag or type it; tap 4/4: pick 3/4; turn Metro on and play:
+   a click on each beat, higher on the first. Play, pause and with the transport stopped listen for clicks or dropouts.
+2. Tracker: tap an empty place: the quick menu (no block yet). + Block: four beats. Tap the block: its pills beside it.
+   Copy, then tap an empty place → Paste. Octave up: notes higher, no "+12" in the name. Delete.
+3. Grid · Auto: pinch to zoom in and out; drag a block, its dot (lengthen, cut) and its ring (stretch): it lands on lines
+   that get finer as you zoom in. Grid → 1/4: the same at any zoom.
+4. Edit the block: the tabs disappear (Done brings them back). Draw notes: each sounds; touch the keys at the left: they
+   sound (transport stopped). Draw past four beats: eight; delete those notes: back to four. Cut the block to 3 beats in
+   the Tracker and open it: the white area stays 4, a dashed line at 3.
+5. Select notes (tap, or hold and mark): pills by them. Move one and a group, lengthen with the dot, stretch with the ring:
+   on the grid. Snap; More… → ×2, legato, properties. Copy, tap/drag the ruler: the needle follows the finger; Paste.
+6. Scale: C Lydian, lock on: rows outside darker, notes drawn stay in it.
+7. Select a block, Solo (by Record): it loops; rewind: back to its start. Solo off, rewind twice: the very start.
+8. The channel's screen: name without a band, raised; ≡ and ✕ round. Scopes: L left, R right of a vertical line. Lists
+   and sheets: frosted and opaque, the screen behind blurred.
+9. Bench as before.
 
 **A55 checklist for 0.35.0** (then the lists below):
 1. Import a song. Take the playhead and move it slowly forwards (slow and low), fast (high), backwards (reversed); hold it

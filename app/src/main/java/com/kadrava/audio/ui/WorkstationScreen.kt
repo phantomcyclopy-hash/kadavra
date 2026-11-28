@@ -45,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -161,8 +162,10 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     CompositionLocalProvider(LocalReducedMotion provides reduced) {
     ProvideOptics(reduced) { optics ->
     Box(Modifier.fillMaxSize().background(Aero.Bg).opticalRoot(optics)) {
+        // 0.36.0: what is behind a list, a sheet or a report is blurred (Android 12 and later)
+        val covered = vm.picker.value != null || crashText != null || ui.projectsOpen || jobsOpen || ui.routing.open || benchText != null
         Column(
-            Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
+            Modifier.fillMaxSize().then(if (covered) Modifier.blur(12.dp) else Modifier).systemBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Header(
@@ -391,7 +394,7 @@ private fun TrackBar(
 private fun TransportPanel(ui: UiState, vm: KadavraViewModel, canLoopSel: Boolean) {
     AeroPanel(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            AeroIconButton(AeroIcon.REWIND, "Back to the start marker", vm.transport::rewind)
+            AeroIconButton(AeroIcon.REWIND, if (ui.sapphire.solo) "Back to the start of the soloed block, looping it" else "Back to the start marker; twice: to the very start", vm.transport::rewindTap)
             if (ui.playing) AeroIconButton(AeroIcon.PAUSE, "Pause", vm.transport::pause, active = true)
             else AeroIconButton(AeroIcon.PLAY, "Play", vm.transport::play, prominent = true)
             AeroIconButton(AeroIcon.STOP, "Stop", vm.transport::stop)
@@ -402,6 +405,12 @@ private fun TransportPanel(ui: UiState, vm: KadavraViewModel, canLoopSel: Boolea
                 recording = ui.irec is InternalRecState.On, finishing = ui.irec is InternalRecState.Finishing,
                 enabled = ui.irec is InternalRecState.On || (ui.rec !is RecState.On && ui.process !is ProcessState.Running && ui.load !is LoadState.Loading && ui.export !is ExportState.Running),
             )
+            // 0.36.0: Sapphire's solo, beside the record key: the selected block alone, looping
+            if (ui.session.track(ui.session.selectedTrack ?: -1)?.studio == com.kadrava.audio.engine.Studio.SAPPHIRE) {
+                AeroButton("Solo: only the selected block, in a loop (rewind goes back to its start)", vm.sapphire::toggleSolo, active = ui.sapphire.solo, minHeight = 36.dp) {
+                    AeroText("Solo", size = 11.sp, weight = FontWeight.SemiBold, color = if (ui.sapphire.solo) Aero.Danger else Aero.Text)
+                }
+            }
             Spacer(Modifier.weight(1f))
             AeroButton("Move the start and end markers to the selected region and loop it", vm.transport::loopToSelection, enabled = canLoopSel, minHeight = 36.dp) { AeroText("Sel → Loop", size = 11.sp, weight = FontWeight.SemiBold) }
             if (ui.preview != PreviewState.Off) {
@@ -641,7 +650,7 @@ private fun LoadReadout(ui: UiState, meters: State<Meters>, liveStats: State<Liv
 private fun TextOverlay(title: String, intro: String, text: String, onClose: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     Box(Modifier.fillMaxSize().background(Color(0xE6000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
-        AeroPanel(Modifier.fillMaxSize(), title = title) {
+        FrostPanel(Modifier.fillMaxSize(), title = title) {
             AeroText(intro, size = 10.sp, color = Aero.TextDim, maxLines = 3)
             Spacer(Modifier.height(6.dp))
             Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())) {
@@ -661,7 +670,7 @@ private fun TextOverlay(title: String, intro: String, text: String, onClose: () 
 private fun CrashOverlay(text: String, onDismiss: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     Box(Modifier.fillMaxSize().background(Color(0xE6000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
-        AeroPanel(Modifier.fillMaxSize(), title = "Kadavra closed unexpectedly last time") {
+        FrostPanel(Modifier.fillMaxSize(), title = "Kadavra closed unexpectedly last time") {
             AeroText("Copy this report and send it; it is what lets the problem be fixed. Nothing leaves the device by itself.", size = 10.sp, color = Aero.TextDim, maxLines = 3)
             Spacer(Modifier.height(6.dp))
             Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
@@ -682,8 +691,8 @@ private fun CrashOverlay(text: String, onDismiss: () -> Unit) {
  */
 @Composable
 internal fun PickerOverlay(p: Picker, onClose: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color(0xB3000000)).pointerInput(p) { detectTapGestures { onClose() } }.systemBarsPadding().padding(24.dp), contentAlignment = Alignment.Center) {
-        AeroPanel(Modifier.fillMaxWidth().heightIn(max = 520.dp).pointerInput(p) { detectTapGestures { } }, title = p.title) {
+    Box(Modifier.fillMaxSize().background(Color(0x8C000000)).pointerInput(p) { detectTapGestures { onClose() } }.systemBarsPadding().padding(24.dp), contentAlignment = Alignment.Center) {
+        FrostPanel(Modifier.fillMaxWidth().heightIn(max = 520.dp).pointerInput(p) { detectTapGestures { } }, title = p.title) {
             Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 p.options.forEachIndexed { i, o ->
                     AeroButton(o, { onClose(); p.onPick(i) }, Modifier.fillMaxWidth(), active = i == p.current, minHeight = 38.dp) {

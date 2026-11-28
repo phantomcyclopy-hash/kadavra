@@ -1,4 +1,38 @@
 # Changelog
+## 0.36.0 — Sapphire: everything on the grid, pills by the selection, needle, metronome, frosted look
+- **The grid**, under everything: blocks made, moved, lengthened and stretched; notes drawn, moved (alone or in groups),
+  lengthened and stretched; automation points; the needle. **Grid · Auto** (the default) follows the zoom: zoom in and it
+  gets finer (down to 1/32), out and it gets coarser (up to bars); or a fixed size from a list (1 bar, 1/2 … 1/32, eighth
+  and sixteenth triplets). The note under the finger lands on a grid line and the others keep their distance from it.
+  The grid left the edit bar (it is the studio's now).
+- **Tracker**: tapping an empty place no longer makes a block at once: a **quick menu** appears there (+ Block, Paste,
+  + Channel, More… with Follow and Keys). A selected block shows its **pills** beside it: Edit, Copy, Dup, Delete, More…
+  (paste after it, **octave up / down** — the notes move, the name no longer gets "+12" —, its own, solo). Above the
+  Tracker only **Grid** and **Scale**. Blocks and notes are drawn rounded.
+- **Blocks**: four beats when made; the dot lengthens or cuts them on the grid. The pattern inside — the white area of the
+  piano roll — is always a doubling (4, 8, 16 … beats): it grows when notes need it and **shrinks back** when they no
+  longer do (e.g. to 4 beats). A block cut shorter than its area shows where it is cut (dashed line, shaded after it).
+- **Piano roll**: the Tracker/General/Import/Export tabs step aside while it is open (**Done** brings them back). On top:
+  Done, Grid, Scale, Automate, Keys, Write. **Selected notes show pills by them**: Copy, Delete, Snap (onto the grid),
+  More… (paste, duplicate, duplicate ±8va, legato, onto the scale, ×½, ×2, ±1, ±12, properties, select all / none). **The
+  numbered ruler** (now a dark band) moves the **needle** — tap or drag, it follows the finger on the grid; pastes land
+  there (a Paste pill appears by it). **Notes are heard**: each note drawn or tapped, and **the keys at the left** when
+  touched (the output wakes for them even with the transport stopped; the on-screen keys too).
+- **Scale**: one sheet for the root, the scale (e.g. C Lydian) and the lock. In the piano roll the rows outside the scale
+  are darker.
+- **Transport**: **Solo** sits by Record. With Solo on, rewind goes to the start of the selected block and plays it in a
+  loop (Solo on starts there too). Otherwise **rewind twice** goes to the very start of everything.
+- **Tempo, metre, metronome**: at the studio's top, left to right: the BPM (tap: drag or type it), the metre (tap: a list)
+  and the **metronome** (on/off; a click on each beat while playing, higher on the bar's first, through the instrument
+  track).
+- **Scopes**: the stereo scope is split by a vertical line — left channel in the left half, right channel in the right.
+- **Look**: lists, sheets, reports and pills float on **frosted, nearly opaque, rounded** glass, and what is behind them
+  is blurred (Android 12 and later). The channel screen has no coloured band: its name is raised on the clear glass with a
+  touch of the channel's colour; ≡ and ✕ are round keys. The colour wheel, the BPM box, modules and swatches are rounded.
+- Tests: new `SapphireGridTest` (7: auto grid by zoom, fixed grids, snapping, blocks doubling and shrinking, a cut block's
+  area, octave without a name change, metronome clicks). `StudioTest` updated: Sapphire's edit bar no longer has Grid.
+  Here: 660 tests ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.35.0 — Audio scrubbing on the playhead, and video that follows the audio
 Both parts at once, as asked (video cuts exact, re-encoded; scrubbing on the playhead itself, no virtual platter; both freezes).
 - **Scrubbing** (Kadavra and Lambda): take the playhead (its line or the ruler) and the audio plays as the finger moves it —

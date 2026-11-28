@@ -1,9 +1,13 @@
-# Kadavra (v0.35.0)
+# Kadavra (v0.36.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.36.0**: Sapphire on a grid that follows the zoom (or a fixed size); pills by the selected notes and blocks, a quick
+  menu on empty places; the needle on the piano roll's ruler; notes and keys heard as they are touched; blocks that double
+  and shrink back; scale sheet with darker rows outside it; Solo by Record, rewind to the block or (twice) to the start;
+  BPM · metre · metronome; a split stereo scope; frosted, rounded overlays.
 - **v0.35.0**: audio scrubbing on the playhead (varispeed forwards and backwards, freeze by grain or spectrum); video
   imported with its audio, following every edit (stretch, Slicer, regions), shown small or large with the spectrum, and
   exported as MP4 with the track's or the mix's sound.

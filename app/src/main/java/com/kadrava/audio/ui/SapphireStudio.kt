@@ -2,6 +2,13 @@ package com.kadrava.audio.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -56,6 +63,7 @@ import com.kadrava.audio.cindy.SNote
 import com.kadrava.audio.cindy.SSong
 import com.kadrava.audio.cindy.Scales
 import com.kadrava.audio.cindy.SongEdits
+import com.kadrava.audio.cindy.SongGrid
 import com.kadrava.audio.cindy.TrackerChannel
 import com.kadrava.audio.cindy.TrackerInstrument
 import com.kadrava.audio.cindy.noteText
@@ -100,19 +108,26 @@ private val SLine = Color(0x8CFFFFFF)
 private fun SKey(desc: String, word: String, active: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) =
     AeroButton(desc, onClick, enabled = enabled, active = active, minHeight = 28.dp) { AeroText(word, size = 10.sp) }
 
-/** A stereo scope in white, at full resolution: left above the middle line, right below it. */
+/**
+ * A stereo scope in white, at full resolution (0.36.0): split by a vertical line in the middle, the left channel in the left
+ * half and the right channel in the right half, each across the whole height.
+ */
 internal fun DrawScope.whiteScope(l: FloatArray, r: FloatArray, x: Float, y: Float, w: Float, h: Float, dim: Boolean = false) {
-    if (w < 4f || h < 6f) return
-    val half = h / 2
+    if (w < 8f || h < 4f) return
+    val half = w / 2
     val c = if (dim) Color(0x55FFFFFF) else SWhite
-    drawLine(Color(0x66FFFFFF), Offset(x, y + half), Offset(x + w, y + half), 1f)
-    for ((k, buf) in arrayOf(l, r).withIndex()) {
-        val mid = y + half * k + half / 2
-        val amp = half / 2 - 1f
+    drawLine(Color(0x66FFFFFF), Offset(x + half, y), Offset(x + half, y + h), 1f)
+    val mid = y + h / 2
+    val amp = h / 2 - 1f
+    for (k in 0..1) {
+        val buf = if (k == 0) l else r
+        val x0 = x + half * k + (if (k == 1) 1.5f else 0f)
+        val ww = half - 1.5f
         val path = Path()
         val n = buf.size
+        if (n < 2) continue
         for (i in 0 until n) {
-            val px = x + i.toFloat() / (n - 1) * w
+            val px = x0 + i.toFloat() / (n - 1) * ww
             val py = mid - buf[i].coerceIn(-1f, 1f) * amp
             if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
         }
@@ -171,32 +186,52 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
     val u = ui.sapphire
     val sp = vm.sapphire
     val (live, f) = rememberLive(vm, song.channels.size)
-    var sheet by remember { mutableStateOf("") }            // "" none, "tempo", "name"
+    var sheet by remember { mutableStateOf("") }            // "" none, "tempo", "name", "scale"
+    // 0.36.0: in the piano roll (and the automation) the tabs step aside; Done brings them back
+    val inEditor = u.tab == SapphireTab.TRACKER && u.editing && u.openChannel == -1
     Box(modifier) {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                for (t in SapphireTab.values()) {
-                    AeroButton("Show Sapphire's ${t.label}", { sp.setTab(t) }, active = u.tab == t, minHeight = 30.dp) {
-                        AeroText(t.label, size = 11.sp, weight = FontWeight.SemiBold)
+        // what is behind a sheet is blurred (Android 12 and later; plainly covered before)
+        Column(Modifier.fillMaxSize().then(if (sheet.isNotEmpty()) Modifier.blur(12.dp) else Modifier), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    if (!inEditor) for (t in SapphireTab.values()) {
+                        AeroButton("Show Sapphire's ${t.label}", { sp.setTab(t) }, active = u.tab == t, minHeight = 30.dp) {
+                            AeroText(t.label, size = 11.sp, weight = FontWeight.SemiBold)
+                        }
                     }
+                    if (u.solo) AeroText(" SOLO", size = 10.sp, color = SRed, weight = FontWeight.SemiBold)
+                    if (u.exporting >= 0f) AeroText(String.format(Locale.US, "  exporting %.0f %%", u.exporting * 100), size = 10.sp, color = SVel, maxLines = 1)
                 }
-                Spacer(Modifier.width(6.dp))
-                AeroButton("Metre ${sp.beatsPerBar()}/${sp.beatUnit()} and tempo ${fmtBpm(sp.bpm())} BPM: tap to change them", { sheet = "tempo" }, minHeight = 30.dp) {
-                    AeroText("${sp.beatsPerBar()}/${sp.beatUnit()}", size = 12.sp, weight = FontWeight.SemiBold, color = SVel)
-                }
-                if (u.solo) AeroText(" SOLO", size = 10.sp, color = SRed, weight = FontWeight.SemiBold)
-                if (u.exporting >= 0f) AeroText(String.format(Locale.US, "  exporting %.0f %%", u.exporting * 100), size = 10.sp, color = SVel, maxLines = 1)
+                TempoCluster(vm, song, u) { sheet = "tempo" }
             }
             val body = Modifier.weight(1f).fillMaxWidth()
             when (u.tab) {
-                SapphireTab.TRACKER -> TrackerTab(ui, vm, song, live, f, body) { sheet = "name" }
+                SapphireTab.TRACKER -> TrackerTab(ui, vm, song, live, f, body, onName = { sheet = "name" }, onScale = { sheet = "scale" })
                 SapphireTab.GENERAL -> GeneralTab(ui, vm, song, body)
                 SapphireTab.IO -> IoTab(ui, vm, song, body)
             }
         }
         when (sheet) {
             "tempo" -> TempoSheet(vm, song) { sheet = "" }
+            "scale" -> ScaleSheet(vm, song) { sheet = "" }
             "name" -> if (u.openChannel in song.channels.indices) NameSheet(vm, song, u.openChannel) { sheet = "" } else sheet = ""
+        }
+    }
+}
+
+/** 0.36.0: the tempo (left), the metre (middle) and the metronome (right), each tapped on its own. */
+@Composable
+private fun TempoCluster(vm: KadavraViewModel, song: SSong, u: SapphireUiState, onTempo: () -> Unit) {
+    val sp = vm.sapphire
+    Row(Modifier.frost(PillShape, 0.9f).padding(horizontal = 3.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+        AeroButton("Tempo ${fmtBpm(sp.bpm())} BPM: tap to drag or type it", onTempo, minHeight = 28.dp) {
+            AeroText("${fmtBpm(sp.bpm())} BPM", size = 11.sp, weight = FontWeight.SemiBold, color = SInk)
+        }
+        AeroButton("Metre ${sp.beatsPerBar()}/${sp.beatUnit()}: tap to choose it from the list", { pickMetre(vm, song) }, minHeight = 28.dp) {
+            AeroText("${sp.beatsPerBar()}/${sp.beatUnit()}", size = 12.sp, weight = FontWeight.SemiBold, color = SVel)
+        }
+        AeroButton(if (u.metronome) "Metronome on: tap to turn it off" else "Metronome off: tap to hear the beats while it plays", { sp.toggleMetronome() }, active = u.metronome, minHeight = 28.dp) {
+            AeroText(if (u.metronome) "● Metro" else "○ Metro", size = 11.sp, weight = FontWeight.SemiBold, color = if (u.metronome) SVel else Aero.TextDim)
         }
     }
 }
@@ -206,7 +241,7 @@ internal fun fmtBpm(v: Double): String = if (v == Math.floor(v)) String.format(L
 // ======================================================================================================= the Tracker
 
 @Composable
-private fun TrackerTab(ui: UiState, vm: KadavraViewModel, song: SSong, live: Live, f: Pair<Int, Long>, modifier: Modifier, onName: () -> Unit) {
+private fun TrackerTab(ui: UiState, vm: KadavraViewModel, song: SSong, live: Live, f: Pair<Int, Long>, modifier: Modifier, onName: () -> Unit, onScale: () -> Unit) {
     val u = ui.sapphire
     val block = song.clips.getOrNull(u.clip)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -216,12 +251,12 @@ private fun TrackerTab(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
             u.openChannel in song.channels.indices -> ChannelScreen(ui, vm, song, u.openChannel, live, f, body, onName)
             u.editing && u.auto && (u.curveOwner == "master" || block != null) -> { AutoKeys(ui, vm, song); AutoEditor(ui, vm, song, f, body) }
             u.editing && block != null -> {
-                EditorKeys(ui, vm, song)
+                EditorKeys(ui, vm, song, onScale)
                 NoteEditor(ui, vm, song, live, f, body)
                 if (u.noteProps) NoteProps(ui, vm, song)
             }
             else -> {
-                TrackerKeys(ui, vm, song)
+                TrackerKeys(ui, vm, song, onScale)
                 TrackerLanes(ui, vm, song, live, f, body)
             }
         }
@@ -229,28 +264,40 @@ private fun TrackerTab(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
     }
 }
 
+/** The scale's word on its key: root, name, and the lock. */
+private fun scaleWord(song: SSong): String =
+    "${Scales.ROOTS[Math.floorMod(song.scaleRoot, 12)]} ${song.scale}" + if (song.scaleLock) " · lock" else ""
+
+/** 0.36.0: the only keys over the Tracker and the piano roll's work: the grid and the scale. */
 @Composable
-private fun TrackerKeys(ui: UiState, vm: KadavraViewModel, song: SSong) {
+private fun GridScaleKeys(ui: UiState, vm: KadavraViewModel, song: SSong, onScale: () -> Unit) {
     val u = ui.sapphire
     val sp = vm.sapphire
-    val ci = if (u.clip in song.clips.indices) u.clip else -1
-    val c = song.clips.getOrNull(ci)
-    val has = c != null
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-        SKey("Edit the selected block's notes in the piano roll (or tap the block again)", "✎ Edit", enabled = has) { sp.openBlock(ci) }
-        SKey("A copy of the selected block right after it", "Dup", enabled = has) { sp.duplicateBlock(ci) }
-        SKey("Copy the selected block", "Copy", enabled = has) { sp.copyBlock(ci) }
-        SKey("Paste the copied block after the selected one (or hold an empty place to paste it there)", "Paste", enabled = u.blockBoard != null) {
-            if (c != null) sp.pasteBlock(c.ch, c.start + song.clipLength(c)) else sp.pasteBlock(u.ch, 0L)
-        }
-        SKey("Delete the selected block", "Del", enabled = has) { sp.deleteBlock(ci) }
-        SKey("The selected block an octave lower", "−12", enabled = has) { sp.transposeBlock(ci, -12) }
-        SKey("The selected block an octave higher", "+12", enabled = has) { sp.transposeBlock(ci, 12) }
-        SKey("A new channel", "+ Channel", enabled = song.channels.size < SSong.MAX_CHANNELS) { sp.addChannel() }
-        SKey("Keep what plays in view", "Follow", u.follow) { sp.toggleFollow() }
-        SKey("Keys: a keyboard to play the selected channel (through its effects)", "Keys", u.keys) { sp.toggleKeys() }
-        if (c != null) AeroText(" ch ${c.ch + 1} · ${song.clipLength(c) / song.ppq} beats" + (if (c.transpose != 0) " · %+d".format(c.transpose) else ""), size = 10.sp, color = chColor(song, c.ch), maxLines = 1)
+    GridKey(ui, vm)
+    SKey("The scale: its root, which scale, and the lock (notes outside it are darker)", scaleWord(song), active = song.scaleLock, onClick = onScale)
+}
+
+@Composable
+private fun GridKey(ui: UiState, vm: KadavraViewModel) {
+    val u = ui.sapphire
+    SKey("The grid everything lands on: Auto follows the zoom, or a fixed size from the list", "Grid · ${SongGrid.label(u.grid)}") {
+        vm.pick("Grid", SongGrid.MODES.map { SongGrid.label(it) + if (it == SongGrid.AUTO) " (finer as you zoom in)" else "" }, SongGrid.MODES.indexOf(u.grid)) { i -> vm.sapphire.setGrid(SongGrid.MODES[i]) }
     }
+}
+
+@Composable
+private fun TrackerKeys(ui: UiState, vm: KadavraViewModel, song: SSong, onScale: () -> Unit) {
+    val u = ui.sapphire
+    val c = song.clips.getOrNull(u.clip)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+        GridScaleKeys(ui, vm, song, onScale)
+        if (c != null) AeroText(" ch ${c.ch + 1} · ${beatsWord(song.clipLength(c), song.ppq)}", size = 10.sp, color = chColor(song, c.ch), maxLines = 1)
+    }
+}
+
+private fun beatsWord(ticks: Long, ppq: Long): String {
+    val b = ticks.toDouble() / maxOf(1L, ppq)
+    return (if (b == Math.floor(b)) String.format(Locale.US, "%.0f", b) else String.format(Locale.US, "%.2f", b)) + " beats"
 }
 
 /** The menu of a channel held in the Tracker (or its ≡ in its own screen). */
@@ -277,18 +324,18 @@ internal fun channelMenu(vm: KadavraViewModel, song: SSong, ch: Int, full: Boole
     vm.pick(name, items.map { it.first }) { i -> items[i].second() }
 }
 
-/** The menu of a block held in the Tracker. */
-private fun blockMenu(vm: KadavraViewModel, song: SSong, ci: Int) {
+/** The menu of a block held in the Tracker ([full]), or the rest of its pills (More…). */
+private fun blockMenu(vm: KadavraViewModel, song: SSong, ci: Int, full: Boolean = true) {
     val sp = vm.sapphire
     val c = song.clips.getOrNull(ci) ?: return
     val items = listOfNotNull(
-        "Edit notes" to { sp.openBlock(ci) },
-        "Duplicate" to { sp.duplicateBlock(ci) },
-        "Copy" to { sp.copyBlock(ci) },
-        "Paste after it" to { sp.pasteBlock(c.ch, c.start + song.clipLength(c)) },
-        "Delete" to { sp.deleteBlock(ci) },
-        "Transpose +12" to { sp.transposeBlock(ci, 12) },
-        "Transpose −12" to { sp.transposeBlock(ci, -12) },
+        if (full) ("Edit notes" to { sp.openBlock(ci) }) else null,
+        if (full) ("Duplicate" to { sp.duplicateBlock(ci) }) else null,
+        if (full) ("Copy" to { sp.copyBlock(ci) }) else null,
+        if (sp.state().blockBoard != null) ("Paste after it" to { sp.pasteBlock(c.ch, c.start + song.clipLength(c)) }) else null,
+        if (full) ("Delete" to { sp.deleteBlock(ci) }) else null,
+        "Octave up" to { sp.transposeBlock(ci, 12) },
+        "Octave down" to { sp.transposeBlock(ci, -12) },
         if (SongEdits.isShared(song, ci)) ("Make it its own (others play it too)" to { sp.uniqueBlock(ci) }) else null,
         "Solo: hear it alone, looping" to { sp.selectBlock(ci); if (!sp.state().solo) sp.toggleSolo() },
     )
@@ -305,13 +352,17 @@ private class TrackGeo {
     var laneOf: (Int) -> String? = { null }
 }
 
+/** Where an empty place of the Tracker was tapped: the quick menu's place, channel and time (on the grid). */
+private class QuickAt(val x: Float, val y: Float, val ch: Int, val tick: Long)
+
 /**
- * The Tracker (0.34.0): the whole song, time running down, a column per channel. A channel's music is in **blocks** (four
- * beats when made): tap an empty place to make one, tap a block to select it and again to edit its notes; drag it (to
- * another time or channel), drag the dot under a selected block to repeat or cut it, the ring at its corner to stretch it in
- * time with its notes in proportion (on the grid unless Grid is off); hold a block for its menu. A channel's head shows its
- * white scope: tap it for the channel's screen, hold it and drag sideways to move the channel, hold it still for its menu.
- * At each channel's right its automation, top to bottom (tap it to edit); the last column is the master.
+ * The Tracker (0.34.0, 0.36.0): the whole song, time running down, a column per channel. A channel's music is in **blocks**
+ * (four beats when made). Tap an empty place for a quick menu there (a new block, paste, a channel); tap a block to select it
+ * — its pills appear beside it (edit, copy, duplicate, delete, more) — and again to edit its notes; drag it (to another time
+ * or channel), drag the dot under a selected block to lengthen or cut it, the ring at its corner to stretch it in time with
+ * its notes in proportion: everything on the grid (Auto: finer as you zoom in). Hold a block for its menu. A channel's head
+ * shows its white scope: tap it for the channel's screen, hold it and drag sideways to move the channel, hold it still for its
+ * menu. At each channel's right its automation, top to bottom (tap it to edit); the last column is the master.
  */
 @Composable
 private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: Live, f: Pair<Int, Long>, modifier: Modifier) {
@@ -325,11 +376,13 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     var scrollT by remember { mutableFloatStateOf(0f) }       // ticks at the top
     var chScroll by remember { mutableFloatStateOf(0f) }
     var viewH by remember { mutableFloatStateOf(0f) }
+    var viewW by remember { mutableFloatStateOf(0f) }
     // the gesture under way
     var mode by remember { mutableStateOf(TMode.NONE) }
     var dT by remember { mutableFloatStateOf(0f) }
     var dragX by remember { mutableFloatStateOf(0f) }
     var grabCh by remember { mutableStateOf(-1) }
+    var quick by remember { mutableStateOf<QuickAt?>(null) }
     val nch = song.channels.size
     val headH = with(d) { 46.dp.toPx() }
     val numW = with(d) { 26.dp.toPx() }
@@ -340,15 +393,18 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     val g = remember { TrackGeo() }
     g.song = song; g.sel = if (u.clip in song.clips.indices) u.clip else -1
     g.colW = colW; g.stripW = stripW; g.numW = numW; g.headH = headH; g.dot = with(d) { 7.dp.toPx() }
-    g.grid = sp.blockGrid(song); g.bar = bar
+    // 0.36.0: the grid (Auto: the finest value at least 16 dp tall at this zoom)
+    g.grid = SongGrid.ticks(u.grid, song.ppq, bar, pxT, with(d) { 16.dp.toPx() }); g.bar = bar
     fun laneOf(ch: Int): String? =
         if (u.curveOwner == "ch" && u.ch == ch && !u.lane.startsWith("note.")) u.lane
         else song.clips.asSequence().filter { it.ch == ch }.flatMap { SongEdits.pattern(song, it.pattern).lanes.asSequence() }.firstOrNull { !it.curve.isEmpty }?.param
     g.laneOf = { ch -> laneOf(ch) }
     val sel = g.sel
+    val selClip = song.clips.getOrNull(sel)
     val end = maxOf(song.length, bar * 4) + bar * 8
     g.end = end.toFloat()
-    val playTick = f.second
+    // with Solo on, the selected block plays over and over from the song's start: where in it
+    val playTick = if (u.solo && selClip != null && f.second >= 0) selClip.start + f.second % maxOf(1L, song.clipLength(selClip)) else f.second
     LaunchedEffect(playTick / song.ppq, viewH) {
         if (u.follow && playTick >= 0 && viewH > headH) {
             val visible = (viewH - headH) / pxT
@@ -363,8 +419,8 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     fun colX(ch: Int) = g.numW + ch * g.colW - chScroll
     fun chAt(x: Float) = floor((x - g.numW + chScroll) / g.colW).toInt()
     fun inStrip(x: Float): Boolean { val r = (x - g.numW + chScroll) - chAt(x) * g.colW; return r >= g.colW - g.stripW }
-    fun snap(t: Double): Long = if (g.grid > 1) Math.round(t / g.grid) * g.grid else Math.round(t)
-    fun snapLen(t: Double): Long = maxOf(g.grid, snap(t))
+    fun snap(t: Double): Long = SongGrid.snap(t, g.grid)
+    fun snapLen(t: Double): Long = SongGrid.length(t, g.grid)
     fun blockAt(o: Offset): Int {
         val ch = chAt(o.x); val t = tOf(o.y)
         val s = g.song
@@ -373,9 +429,11 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     fun resizeDot(ci: Int): Offset? { val s = g.song; val c = s.clips.getOrNull(ci) ?: return null; return Offset(colX(c.ch) + (g.colW - g.stripW) / 2, yOf((c.start + s.clipLength(c)).toDouble())) }
     fun ringDot(ci: Int): Offset? { val s = g.song; val c = s.clips.getOrNull(ci) ?: return null; return Offset(colX(c.ch) + g.colW - g.stripW - g.dot * 1.6f + 2f, yOf((c.start + s.clipLength(c)).toDouble())) }
 
-    Box(modifier.onSizeChanged { viewH = it.height.toFloat(); g.width = it.width.toFloat() }.pointerInput(Unit) {
+    Box(modifier.onSizeChanged { viewH = it.height.toFloat(); viewW = it.width.toFloat(); g.width = it.width.toFloat() }.pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
+            // a pill took it
+            if (down.isConsumed) return@awaitEachGesture
             val o = down.position
             val s = g.song
             val n = s.channels.size
@@ -401,7 +459,9 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 }
                 r
             }
-            val tick = tOf(o.y).toLong().coerceAtLeast(0L)
+            val tick = SongGrid.floor(tOf(o.y).toLong().coerceAtLeast(0L), g.grid)
+            val hadQuick = quick != null
+            quick = null
             when (res) {
                 0 -> {
                     when {
@@ -412,17 +472,15 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                         strip -> { val b = SongEdits.blockAt(s, ch, tick); if (b >= 0) sp.selectBlock(b); sp.openAutomation(ch, g.laneOf(ch) ?: SLane.VOLUME) }
                         grabResize || grabStretch -> {}
                         blk >= 0 -> if (blk == selNow) sp.openBlock(blk) else sp.selectBlock(blk)
-                        ch in 0 until n -> if (selNow >= 0) sp.selectBlock(-1) else sp.addBlockAt(ch, tick)
+                        // 0.36.0: an empty place: the selection goes, a quick menu comes (a second tap closes it)
+                        ch in 0 until n -> { if (selNow >= 0) sp.selectBlock(-1); if (!hadQuick || selNow >= 0) quick = QuickAt(o.x, o.y, ch, tick) }
                     }
                     return@awaitEachGesture
                 }
                 null -> when {
                     head && ch in 0 until n -> { mode = TMode.HEAD; grabCh = ch; dragX = o.x }
                     blk >= 0 -> { blockMenu(vm, s, blk); return@awaitEachGesture }
-                    !head && ch in 0 until n && !strip && sp.state().blockBoard != null -> {
-                        vm.pick("Here: channel ${ch + 1}", listOf("Paste the copied block", "A new block")) { i -> if (i == 0) sp.pasteBlock(ch, tick) else sp.addBlockAt(ch, tick) }
-                        return@awaitEachGesture
-                    }
+                    !head && ch in 0 until n && !strip -> { if (selNow >= 0) sp.selectBlock(-1); quick = QuickAt(o.x, o.y, ch, tick); return@awaitEachGesture }
                     else -> mode = TMode.PAN
                 }
                 2 -> mode = TMode.PINCH
@@ -486,7 +544,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                     else -> {}
                 }
             }
-            // the finger lifted: one change for the whole gesture
+            // the finger lifted: one change for the whole gesture, on the grid
             val ci = g.sel
             val cl = s.clips.getOrNull(ci)
             when (mode) {
@@ -495,7 +553,13 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                     val toCh = chAt(dragX).coerceIn(0, n - 1)
                     if (to != cl.start || toCh != cl.ch) sp.moveBlock(ci, to, toCh)
                 }
-                TMode.RESIZE -> if (cl != null) { val len = s.clipLength(cl); val nl = snapLen(len + dT.toDouble()); if (nl != len) sp.resizeBlock(ci, nl) }
+                TMode.RESIZE -> if (cl != null) {
+                    // the end lands on a grid line (at least one step after the start)
+                    val len = s.clipLength(cl)
+                    val endAt = maxOf(cl.start + g.grid, snap(cl.start + len + dT.toDouble()))
+                    val nl = endAt - cl.start
+                    if (nl != len) sp.resizeBlock(ci, nl)
+                }
                 TMode.STRETCH -> if (cl != null) { val len = s.clipLength(cl); val nl = snapLen(len + dT.toDouble()); if (nl != len && len > 0) sp.stretchBlock(ci, nl.toDouble() / len) }
                 TMode.HEAD -> channelMenu(vm, s, grabCh, full = false)
                 TMode.REORDER -> sp.moveChannelTo(grabCh, chAt(dragX).coerceIn(0, n - 1))
@@ -507,6 +571,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
         Canvas(Modifier.fillMaxSize()) {
             f.first
             val w = size.width; val h = size.height
+            val corner = CornerRadius(with(d) { 6.dp.toPx() })
             // channel columns in their colours, the automation strips
             for (ch in 0 until nch) {
                 val x = colX(ch)
@@ -514,19 +579,29 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 drawRect(chColor(song, ch).copy(alpha = if (ch == u.ch) 0.08f else 0.04f), Offset(x, headH), Size(colW, h - headH))
                 drawRect(Color(0x0EFFFFFF), Offset(x + colW - stripW, headH), Size(stripW, h - headH))
             }
-            // beats and bars
-            val beatPx = song.ppq * pxT
-            var t = (scrollT.toLong() / song.ppq) * song.ppq
-            while (yOf(t.toDouble()) < h) {
-                val y = yOf(t.toDouble())
-                if (y >= headH) {
-                    val isBar = t % bar == 0L
-                    if (isBar || beatPx >= 8f) drawLine(if (isBar) Color(0x40FFFFFF) else Color(0x14FFFFFF), Offset(numW, y), Offset(w, y), 1f)
-                    if (isBar) stxt(m, "${t / bar + 1}", Offset(2f, y + 1f), small.copy(color = SDim))
+            // the grid: its lines, the beats a little stronger, the bars strongest
+            val gs = g.grid
+            if (gs * pxT >= 5f) {
+                var t = SongGrid.floor(scrollT.toLong(), gs)
+                while (yOf(t.toDouble()) < h) {
+                    val y = yOf(t.toDouble())
+                    if (y >= headH) {
+                        val isBar = t % bar == 0L
+                        val isBeat = t % song.ppq == 0L
+                        drawLine(when { isBar -> Color(0x40FFFFFF); isBeat -> Color(0x1CFFFFFF); else -> Color(0x0CFFFFFF) }, Offset(numW, y), Offset(w, y), 1f)
+                        if (isBar) stxt(m, "${t / bar + 1}", Offset(2f, y + 1f), small.copy(color = SDim))
+                    }
+                    t += gs
                 }
-                t += song.ppq
+            } else {
+                var t = (scrollT.toLong() / bar) * bar
+                while (yOf(t.toDouble()) < h) {
+                    val y = yOf(t.toDouble())
+                    if (y >= headH) { drawLine(Color(0x40FFFFFF), Offset(numW, y), Offset(w, y), 1f); stxt(m, "${t / bar + 1}", Offset(2f, y + 1f), small.copy(color = SDim)) }
+                    t += bar
+                }
             }
-            // the blocks, with their notes inside
+            // the blocks, rounded, with their notes inside
             for ((ci, c) in song.clips.withIndex()) {
                 if (c.ch !in 0 until nch) continue
                 val len = song.clipLength(c)
@@ -537,12 +612,13 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 val chosen = ci == sel
                 val col = chColor(song, c.ch)
                 val top = maxOf(headH, y0)
-                drawRect(col.copy(alpha = if (chosen) 0.40f else 0.24f), Offset(x, top), Size(bw, maxOf(2f, y1 - top)))
+                val bh = maxOf(2f, y1 - top)
+                drawRoundRect(col.copy(alpha = if (chosen) 0.40f else 0.24f), Offset(x, top), Size(bw, bh), corner)
                 val p = SongEdits.pattern(song, c.pattern)
                 val plen = maxOf(1L, p.length)
                 // the pattern's repeats
                 var r = plen
-                while (r < len) { val yr = yOf((c.start + r).toDouble()); if (yr in headH..h) drawLine(col.copy(alpha = 0.7f), Offset(x, yr), Offset(x + bw, yr), 1f); r += plen }
+                while (r < len) { val yr = yOf((c.start + r).toDouble()); if (yr in headH..h) drawLine(col.copy(alpha = 0.7f), Offset(x + 3f, yr), Offset(x + bw - 3f, yr), 1f); r += plen }
                 if (p.notes.isNotEmpty()) {
                     val lo = p.notes.minOf { it.pitch } - 1; val hi = maxOf(lo + 12, p.notes.maxOf { it.pitch } + 1)
                     val nw = maxOf(2f, bw / (hi - lo + 1))
@@ -554,31 +630,36 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                             val ya = yOf(s0.toDouble()); val yb = yOf(minOf(s0 + maxOf(1L, n0.length), c.start + len).toDouble())
                             if (yb < headH || ya > h) continue
                             val nx = x + (n0.pitch - lo).toFloat() / (hi - lo + 1) * bw
-                            drawRect(col.copy(alpha = 0.55f + 0.45f * n0.velocity), Offset(nx, maxOf(headH, ya)), Size(nw, maxOf(2f, yb - maxOf(headH, ya) - 1f)))
+                            drawRoundRect(col.copy(alpha = 0.55f + 0.45f * n0.velocity), Offset(nx, maxOf(headH, ya)), Size(nw, maxOf(2f, yb - maxOf(headH, ya) - 1f)), CornerRadius(2f))
                         }
                         base += plen
                     }
                 }
-                drawRect(if (chosen) SWhite else col.copy(alpha = 0.9f), Offset(x, top), Size(bw, maxOf(2f, y1 - top)), style = Stroke(if (chosen) 2f else 1f))
-                if (y0 >= headH && y1 - y0 > 14f) stxt(m, p.name.take(12) + (if (c.transpose != 0) " %+d".format(c.transpose) else ""), Offset(x + 3f, y0 + 1f), small.copy(color = SWhite))
+                drawRoundRect(if (chosen) SWhite else col.copy(alpha = 0.9f), Offset(x, top), Size(bw, bh), corner, style = Stroke(if (chosen) 2f else 1f))
+                if (y0 >= headH && y1 - y0 > 14f) stxt(m, p.name.take(12), Offset(x + 4f, y0 + 1f), small.copy(color = SWhite))
                 if (chosen) {
                     // where the finger takes it
                     when (mode) {
                         TMode.MOVE -> {
-                            val to = snap(c.start + dT.toDouble()).coerceAtLeast(0L)
+                            val to = SongGrid.snap(c.start + dT.toDouble(), gs).coerceAtLeast(0L)
                             val gx = colX(chAt(dragX).coerceIn(0, nch - 1)) + 2f
-                            drawRect(SWhite, Offset(gx, yOf(to.toDouble())), Size(bw, len * pxT), style = Stroke(1.5f))
+                            drawRoundRect(SWhite, Offset(gx, yOf(to.toDouble())), Size(bw, len * pxT), corner, style = Stroke(1.5f))
                         }
-                        TMode.RESIZE, TMode.STRETCH -> {
-                            val nl = snapLen(len + dT.toDouble())
-                            drawRect(SWhite, Offset(x, y0), Size(bw, nl * pxT), style = Stroke(1.5f))
-                            if (mode == TMode.STRETCH) stxt(m, String.format(Locale.US, "×%.2f", nl.toDouble() / len), Offset(x + 3f, y0 + nl * pxT - 14f), small.copy(color = SWhite))
+                        TMode.RESIZE -> {
+                            val nl = maxOf(c.start + gs, SongGrid.snap(c.start + len + dT.toDouble(), gs)) - c.start
+                            drawRoundRect(SWhite, Offset(x, y0), Size(bw, nl * pxT), corner, style = Stroke(1.5f))
+                            stxt(m, beatsWord(nl, song.ppq), Offset(x + 3f, y0 + nl * pxT - 14f), small.copy(color = SWhite))
+                        }
+                        TMode.STRETCH -> {
+                            val nl = SongGrid.length(len + dT.toDouble(), gs)
+                            drawRoundRect(SWhite, Offset(x, y0), Size(bw, nl * pxT), corner, style = Stroke(1.5f))
+                            stxt(m, String.format(Locale.US, "×%.2f", nl.toDouble() / len), Offset(x + 3f, y0 + nl * pxT - 14f), small.copy(color = SWhite))
                         }
                         else -> {}
                     }
                     if (mode != TMode.MOVE) {
                         val yd = yOf((c.start + len).toDouble())
-                        drawCircle(SWhite, g.dot * 0.7f, Offset(x + bw / 2, yd))                                     // repeat or cut
+                        drawCircle(SWhite, g.dot * 0.7f, Offset(x + bw / 2, yd))                                     // lengthen or cut
                         drawCircle(SWhite, g.dot, Offset(x + bw - g.dot * 1.6f + 2f, yd), style = Stroke(2f))       // stretch in proportion
                         drawCircle(SWhite, g.dot * 0.35f, Offset(x + bw - g.dot * 1.6f + 2f, yd))
                     }
@@ -631,6 +712,8 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                     }
                 }
             }
+            // where the quick menu was asked for
+            quick?.let { q -> val y = yOf(q.tick.toDouble()); val x = colX(q.ch); if (y in headH..h) drawLine(SWhite.copy(alpha = 0.7f), Offset(x + 2f, y), Offset(x + colW - stripW - 2f, y), 2f) }
             // what plays
             if (playTick >= 0) { val yp = yOf(playTick.toDouble()); if (yp in headH..h) drawLine(SInk, Offset(numW, yp), Offset(w, yp), 1.5f) }
             // heads: colour, name, white scope
@@ -641,8 +724,8 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 val cs = song.channels[ch]
                 val col = chColor(song, ch)
                 if (mode == TMode.REORDER && ch == grabCh) drawRect(Color(0x33FFFFFF), Offset(x, 0f), Size(colW, headH))
-                drawRect(col.copy(alpha = if (cs.mute) 0.25f else 0.95f), Offset(x + 1f, 0f), Size(colW - 2f, 4f))
-                if (ch == u.ch) drawRect(Color(0x1CFFFFFF), Offset(x + 1f, 4f), Size(colW - 2f, headH - 4f))
+                drawRoundRect(col.copy(alpha = if (cs.mute) 0.25f else 0.95f), Offset(x + 3f, 1f), Size(colW - 6f, 3f), CornerRadius(2f))
+                if (ch == u.ch) drawRoundRect(Color(0x1CFFFFFF), Offset(x + 1f, 4f), Size(colW - 2f, headH - 5f), CornerRadius(5f))
                 stxt(m, (cs.name.ifBlank { "${ch + 1}" }).take(10) + (if (cs.mute) " M" else ""), Offset(x + 3f, 5f), small.copy(color = if (cs.mute) Color(0xFFFF8080) else col))
                 whiteScope(live.l[ch], live.r[ch], x + 3f, headH * 0.38f, colW - 6f, headH * 0.58f, dim = cs.mute)
             }
@@ -651,7 +734,37 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             // thin white lines between the channels
             for (ch in 0..nch) { val x = colX(ch); if (x in numW..w) drawLine(SLine, Offset(x, 0f), Offset(x, h), 1f) }
             drawLine(Color(0x33FFFFFF), Offset(0f, headH), Offset(w, headH), 1f)
-            if (song.clips.isEmpty() && nch > 0) stxt(m, "tap a channel's column to make a block", Offset(numW + 6f, headH + 12f), small.copy(color = SDim))
+            if (song.clips.isEmpty() && nch > 0) stxt(m, "tap a channel's column: a new block, paste…", Offset(numW + 6f, headH + 12f), small.copy(color = SDim))
+        }
+        // 0.36.0: the pills — the quick menu of an empty place, or those of the selected block beside it
+        val q = quick
+        if (q != null && mode == TMode.NONE) {
+            val items = listOfNotNull(
+                Pill("+ Block", "A new block of four beats here (on the grid)") { quick = null; sp.addBlockAt(q.ch, q.tick, g.grid) },
+                if (u.blockBoard != null) Pill("Paste", "Paste the copied block here") { quick = null; sp.pasteBlock(q.ch, q.tick, g.grid) } else null,
+                if (nch < SSong.MAX_CHANNELS) Pill("+ Channel", "A new channel") { quick = null; sp.addChannel() } else null,
+                Pill("More…", "Follow what plays, the keys") {
+                    quick = null
+                    val items2 = listOf((if (u.follow) "Follow what plays: on" else "Follow what plays: off") to { sp.toggleFollow() },
+                        (if (u.keys) "Keys: shown" else "Keys: hidden") to { sp.toggleKeys() })
+                    vm.pick("Tracker", items2.map { it.first }) { i -> items2[i].second() }
+                },
+            )
+            FloatingPills(q.x, maxOf(headH, yOf(q.tick.toDouble())), viewW, viewH, items, minTop = headH)
+        } else if (selClip != null && mode == TMode.NONE && selClip.ch in 0 until nch) {
+            val x = colX(selClip.ch) + (colW - stripW) / 2
+            val yTop = yOf(selClip.start.toDouble())
+            val yBot = yOf((selClip.start + song.clipLength(selClip)).toDouble())
+            if (yBot > headH && yTop < viewH) {
+                val items = listOf(
+                    Pill("Edit", "Edit the block's notes in the piano roll") { sp.openBlock(sel) },
+                    Pill("Copy", "Copy the block") { sp.copyBlock(sel) },
+                    Pill("Dup", "A copy of the block right after it") { sp.duplicateBlock(sel) },
+                    Pill("Delete", "Delete the block", SRed) { sp.deleteBlock(sel) },
+                    Pill("More…", "Paste after it, an octave up or down, its own, solo") { blockMenu(vm, song, sel, full = false) },
+                )
+                FloatingPills(x, maxOf(headH, yTop), viewW, viewH, items, minTop = headH, below = yBot.coerceAtMost(viewH))
+            }
         }
     }
 }
@@ -659,50 +772,21 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
 // ======================================================================================================= the piano roll
 
 @Composable
-private fun EditorKeys(ui: UiState, vm: KadavraViewModel, song: SSong) {
+private fun EditorKeys(ui: UiState, vm: KadavraViewModel, song: SSong, onScale: () -> Unit) {
     val u = ui.sapphire
     val sp = vm.sapphire
-    val has = u.selected.isNotEmpty()
-    var more by remember { mutableStateOf(false) }
     val ch = u.ch.coerceIn(0, song.channels.size - 1)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-            SKey("Done: back to the Tracker", "‹ Done") { sp.closeEditor() }
-            AeroText("ch ${ch + 1}", size = 10.sp, color = chColor(song, ch))
-            SKey("How long a drawn note lasts, in rows: choose from the list", "Len ${u.length}") {
-                val all = listOf(1, 2, 3, 4, 6, 8, 12, 16, 32)
-                vm.pick("Length of a drawn note (rows)", all.map { "$it row" + if (it > 1) "s" else "" }, all.indexOf(u.length)) { i -> sp.setLength(all[i]) }
-            }
-            SKey("The block's automation (volume, pan, effects, the instrument's parameters), drawn over its notes", "Automate") {
-                val lanes = LaneRanges.params(song, ch)
-                vm.pick("Automate (channel ${ch + 1})", lanes.map { laneWord(it) }) { i -> sp.openAutomation(ch, lanes[i]) }
-            }
-            SKey("Delete the selected notes", "Del", enabled = has) { sp.deleteSelected() }
-            SKey("Copy the selected notes", "Copy", enabled = has) { sp.copy() }
-            SKey("Paste at the cursor", "Paste", enabled = u.clipboard.isNotEmpty()) { sp.paste() }
-            SKey("Copy the selected notes after themselves", "Dup", enabled = has) { sp.duplicateSelected() }
-            SKey("Move the selected notes onto the song's scale (${song.scale})", "Snap scale", enabled = has) { sp.snapSelectedToScale() }
-            SKey("More: duplicate an octave up or down, legato, quantize, transpose, select", "More", more) { more = !more }
-            SKey("The selected notes' properties (velocity, gate, fine, pan, probability…)", "Props", u.noteProps) { sp.toggleNoteProps() }
-            SKey("Keys: a keyboard to play", "Keys", u.keys) { sp.toggleKeys() }
-            SKey("Write: the keys write notes at the cursor (moving by Step); off: they only sound", "Write", u.edit) { sp.toggleEdit() }
+    // 0.36.0: what acts on notes is in the pills by the selection; up here only the way back, the grid, the scale, the rest
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+        SKey("Done: back to the Tracker (and the tabs)", "‹ Done") { sp.closeEditor() }
+        AeroText("ch ${ch + 1}", size = 10.sp, color = chColor(song, ch))
+        GridScaleKeys(ui, vm, song, onScale)
+        SKey("The block's automation (volume, pan, effects, the instrument's parameters), drawn over its notes", "Automate") {
+            val lanes = LaneRanges.params(song, ch)
+            vm.pick("Automate (channel ${ch + 1})", lanes.map { laneWord(it) }) { i -> sp.openAutomation(ch, lanes[i]) }
         }
-        if (more) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-            SKey("Copies of the selected notes an octave up", "Dup ↑8va", enabled = has) { sp.duplicateOctave(1) }
-            SKey("Copies of the selected notes an octave down", "Dup ↓8va", enabled = has) { sp.duplicateOctave(-1) }
-            SKey("Legato: each selected note lasts until the next one starts", "Legato", enabled = has) { sp.legatoSelected() }
-            SKey("Move the selected notes onto the rows", "Quantize", enabled = has) { sp.quantizeSelected() }
-            SKey("Shorter by a row", "Len −", enabled = has) { sp.resizeSelectedBy(-SongEdits.rowTicks(song)) }
-            SKey("Longer by a row", "Len +", enabled = has) { sp.resizeSelectedBy(SongEdits.rowTicks(song)) }
-            SKey("Half as long in time (spread kept)", "×½", enabled = has) { sp.stretchSelected(0.5) }
-            SKey("Twice as long in time (spread kept)", "×2", enabled = has) { sp.stretchSelected(2.0) }
-            SKey("Down an octave", "−12", enabled = has) { sp.transpose(-12) }
-            SKey("Down a semitone", "−1", enabled = has) { sp.transpose(-1) }
-            SKey("Up a semitone", "+1", enabled = has) { sp.transpose(1) }
-            SKey("Up an octave", "+12", enabled = has) { sp.transpose(12) }
-            SKey("Select every note of this channel in the pattern", "All") { sp.selectAllInChannel() }
-            SKey("Select nothing", "None", enabled = has) { sp.select(emptyList()) }
-        }
+        SKey("Keys: a keyboard to play", "Keys", u.keys) { sp.toggleKeys() }
+        SKey("Write: the keys write notes at the needle (moving by Step); off: they only sound", "Write", u.edit) { sp.toggleEdit() }
     }
 }
 
@@ -712,7 +796,30 @@ private fun NoteProps(ui: UiState, vm: KadavraViewModel, song: SSong) {
     Column(Modifier.fillMaxWidth().heightIn(max = 190.dp).verticalScroll(rememberScrollState())) { CellGrid(page.subs.first()) }
 }
 
-private enum class Roll { NONE, PAN, MOVE, RESIZE, STRETCH, VELOCITY, MARQUEE, PINCH }
+/** The rest of the selection's pills (More…). */
+private fun notesMenu(vm: KadavraViewModel, u: SapphireUiState) {
+    val sp = vm.sapphire
+    val items = listOfNotNull(
+        if (u.clipboard.isNotEmpty()) ("Paste at the needle" to { sp.paste() }) else null,
+        "Duplicate after itself" to { sp.duplicateSelected() },
+        "Duplicate an octave up" to { sp.duplicateOctave(1) },
+        "Duplicate an octave down" to { sp.duplicateOctave(-1) },
+        "Legato (each until the next)" to { sp.legatoSelected() },
+        "Onto the scale" to { sp.snapSelectedToScale() },
+        "Half as long (×½)" to { sp.stretchSelected(0.5) },
+        "Twice as long (×2)" to { sp.stretchSelected(2.0) },
+        "Up a semitone" to { sp.transpose(1) },
+        "Down a semitone" to { sp.transpose(-1) },
+        "Up an octave" to { sp.transpose(12) },
+        "Down an octave" to { sp.transpose(-12) },
+        (if (u.noteProps) "Hide the properties" else "Properties (velocity, gate, fine, pan, probability…)") to { sp.toggleNoteProps() },
+        "Select every note of the channel" to { sp.selectAllInChannel() },
+        "Select nothing" to { sp.select(emptyList()) },
+    )
+    vm.pick("${u.selected.size} note" + (if (u.selected.size == 1) "" else "s"), items.map { it.first }) { i -> items[i].second() }
+}
+
+private enum class Roll { NONE, PAN, MOVE, RESIZE, STRETCH, VELOCITY, MARQUEE, PINCH, NEEDLE }
 
 /** What the piano roll's gestures read as it is now. */
 private class RollGeo {
@@ -723,11 +830,15 @@ private class RollGeo {
 }
 
 /**
- * The piano roll as the place notes are edited (0.33.0): time across, pitch up, the channel's notes in its colour, the other
- * channels' as shadows. Tap empty space to draw a note (with notes selected, the first tap only clears the selection); tap a
- * note to select it; drag a note to move the selection, the dot after a selected note to lengthen or shorten every selected
- * note, the ring after a selection (shown lightly white) to stretch it in time keeping its proportions; hold, then drag, to
- * mark notes; drag the bars at the bottom for velocity; drag elsewhere to scroll; pinch to zoom time, pitch or both.
+ * The piano roll as the place notes are edited (0.33.0, 0.36.0): time across, pitch up, the channel's notes in its colour,
+ * the other channels' as shadows, the notes outside the scale on darker rows. Everything lands on the grid (Auto: finer as
+ * you zoom in). Tap empty space to draw a note one grid step long (with notes selected, the first tap only clears the
+ * selection); tap a note to select it; the selection's pills (copy, delete, snap, more) float by it. Drag a note to move the
+ * selection, the dot after a selected note to lengthen or shorten every selected note, the ring after a selection to stretch
+ * it in time keeping its proportions; hold, then drag, to mark notes; drag the bars at the bottom for velocity; drag
+ * elsewhere to scroll; pinch to zoom time, pitch or both. Tap or drag the numbered ruler to move the needle (pastes land
+ * there); tap the keys at the left to hear them. The white area is the block's pattern (4, 8, 16 … beats): past it, darker;
+ * a block cut shorter than its pattern shows where it is cut.
  */
 @Composable
 private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Live, f: Pair<Int, Long>, modifier: Modifier) {
@@ -742,16 +853,18 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
     val small = remember { TextStyle(fontSize = 9.sp, fontFamily = FontFamily.Monospace) }
     val d = androidx.compose.ui.platform.LocalDensity.current
     val g = remember { RollGeo() }
-    g.song = song; g.pi = pi; g.ch = ch; g.rt = rt; g.len = u.length; g.notes = pat.notes; g.sel = u.selected.toSet(); g.grid = sp.noteGrid(song)
+    val bar = sp.barTicks(song)
     // 0.34.0: the block edited, the other channels' blocks sounding at the same time (as shadows), where the song is in it
     val clip = song.clips.getOrNull(u.clip)
     val shadows = remember(song, u.clip) { blockShadows(song, u.clip) }
-    g.gutter = with(d) { 30.dp.toPx() }; g.ruler = with(d) { 18.dp.toPx() }; g.velH = with(d) { 40.dp.toPx() }
+    g.gutter = with(d) { 30.dp.toPx() }; g.ruler = with(d) { 22.dp.toPx() }; g.velH = with(d) { 40.dp.toPx() }
     g.edge = with(d) { 12.dp.toPx() }; g.dot = with(d) { 6.dp.toPx() }
     var pxT by remember(pi) { mutableFloatStateOf(0f) }                 // px per tick; 0 = the pattern fits
     var keyH by remember { mutableFloatStateOf(with(d) { 14.dp.toPx() }) }
     var scrollT by remember(pi) { mutableFloatStateOf(0f) }
     var top by remember(pi, ch) { mutableFloatStateOf(((pat.notes.filter { it.ch == ch }.maxOfOrNull { it.pitch } ?: 72) + 8).toFloat().coerceIn(20f, 127f)) }
+    var boxW by remember { mutableFloatStateOf(0f) }
+    var boxH by remember { mutableFloatStateOf(0f) }
     // the gesture under way and where it has got to
     var mode by remember { mutableStateOf(Roll.NONE) }
     var dT by remember { mutableFloatStateOf(0f) }          // ticks (move, resize, stretch)
@@ -759,6 +872,12 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
     var vel by remember { mutableFloatStateOf(-1f) }
     var mA by remember { mutableStateOf(Offset.Zero) }
     var mB by remember { mutableStateOf(Offset.Zero) }
+    var anchor by remember { mutableStateOf(-1) }           // the note under the finger: it lands on the grid
+    var needlePill by remember { mutableStateOf(false) }
+    // the grid at this zoom
+    val pxShown = if (pxT > 0f) pxT else ((boxW - g.gutter) / maxOf(1L, pat.length)).coerceAtLeast(0.0005f)
+    g.song = song; g.pi = pi; g.ch = ch; g.rt = rt; g.len = u.length; g.notes = pat.notes; g.sel = u.selected.toSet()
+    g.grid = SongGrid.ticks(u.grid, song.ppq, bar, pxShown, with(d) { 14.dp.toPx() })
 
     fun fit() = ((g.width - g.gutter) / SongEdits.pattern(g.song, g.pi).length.coerceAtLeast(1)).coerceAtLeast(0.0005f)
     fun px() = if (pxT > 0f) pxT else fit()
@@ -784,15 +903,47 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
         (c - o).getDistance() < g.dot * 2.6f
     }
     fun pxClamp(v: Float) = v.coerceIn(fit() / 4f, 2f)
+    // 0.36.0: on the grid, not by grid steps: the note under the finger lands on a line, the others keep their distance
+    fun moveDT(): Long {
+        val n = g.notes.getOrNull(anchor) ?: return SongGrid.snap(dT.toDouble(), g.grid)
+        return SongGrid.snap(n.start + dT.toDouble(), g.grid).coerceAtLeast(0L) - n.start
+    }
+    fun resizeDT(): Long {
+        val n = g.notes.getOrNull(anchor) ?: return SongGrid.snap(dT.toDouble(), g.grid)
+        val endAt = maxOf(n.start + g.grid, SongGrid.snap(n.start + n.length + dT.toDouble(), g.grid))
+        return endAt - (n.start + n.length)
+    }
+    fun needleAt(x: Float): Long = SongGrid.snap(tOf(x).toDouble(), g.grid).coerceIn(0L, maxOf(0L, SongEdits.pattern(g.song, g.pi).length - 1))
 
     Box(modifier
-        .onSizeChanged { g.width = it.width.toFloat(); g.height = it.height.toFloat() }
+        .onSizeChanged { g.width = it.width.toFloat(); g.height = it.height.toFloat(); boxW = g.width; boxH = g.height }
         // restarted with the pattern and the channel: the zoom and scroll states are theirs
         .pointerInput(pi, ch) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
+                // a pill or a key over the roll took it
+                if (down.isConsumed) return@awaitEachGesture
                 val o = down.position
+                needlePill = false
+                // the ruler: the needle follows the finger, on the grid
+                if (o.y < g.ruler && o.x >= g.gutter) {
+                    mode = Roll.NEEDLE
+                    var last = needleAt(o.x)
+                    sp.setNeedle(last)
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val c = ev.changes.firstOrNull { it.pressed } ?: break
+                        c.consume()
+                        val t = needleAt(c.position.x)
+                        if (t != last) { last = t; sp.setNeedle(t) }
+                    }
+                    mode = Roll.NONE
+                    needlePill = sp.state().clipboard.isNotEmpty()
+                    return@awaitEachGesture
+                }
                 val inVel = o.y > size.height - g.velH
+                // the keys at the left sound as they are touched
+                if (o.x < g.gutter && !inVel) { val p = pOf(o.y); if (p in 0..127) sp.audition(p) }
                 val box = selBox()
                 val grabStretch = box != null && (ringAt(box) - o).getDistance() < g.dot * 3f
                 val grabDur = if (grabStretch || inVel) null else durDot(o)
@@ -815,16 +966,16 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                 }
                 when (res) {
                     0 -> {                                                     // a tap
-                        if (o.x < g.gutter || o.y < g.ruler || inVel) return@awaitEachGesture
+                        if (o.x < g.gutter || inVel) return@awaitEachGesture
                         val h = hit(o)
                         if (h != null) { sp.select(listOf(h)); sp.audition(g.notes[h].pitch); return@awaitEachGesture }
                         if (g.sel.isNotEmpty()) { sp.select(emptyList()); return@awaitEachGesture }
                         val p = pOf(o.y)
                         if (p !in 0..127) return@awaitEachGesture
                         val so = g.song
-                        // past the block's end it doubles (4 → 8 → 16 beats)
-                        val t = (tOf(o.x).toLong().coerceAtLeast(0L) / g.grid * g.grid).coerceIn(0L, maxOf(0L, SongEdits.pattern(so, g.pi).length * 2 - 1))
-                        sp.addNote(g.ch, t, if (so.scaleLock) Scales.snap(p, so.scale, so.scaleRoot, so.customScales) else p, g.len * g.rt)
+                        // on the grid line at or before the finger, one grid step long; past the block's end it doubles
+                        val t = SongGrid.floor(tOf(o.x).toLong().coerceAtLeast(0L), g.grid).coerceIn(0L, maxOf(0L, SongEdits.pattern(so, g.pi).length * 2 - 1))
+                        sp.addNote(g.ch, t, if (so.scaleLock) Scales.snap(p, so.scale, so.scaleRoot, so.customScales) else p, maxOf(1L, g.grid))
                         return@awaitEachGesture
                     }
                     null -> {                                                  // held: mark notes (a held note joins the selection)
@@ -834,11 +985,12 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                     }
                     2 -> mode = Roll.PINCH
                     else -> {
+                        anchor = -1
                         mode = when {
                             grabStretch -> Roll.STRETCH
-                            grabDur != null -> Roll.RESIZE
+                            grabDur != null -> { anchor = grabDur; Roll.RESIZE }
                             velNote != null -> { if (velNote !in g.sel) sp.select(listOf(velNote)); vel = g.notes[velNote].velocity; Roll.VELOCITY }
-                            grabNote != null -> { if (grabNote !in g.sel) sp.select(listOf(grabNote)); Roll.MOVE }
+                            grabNote != null -> { if (grabNote !in g.sel) { sp.select(listOf(grabNote)); g.sel = setOf(grabNote) }; anchor = grabNote; Roll.MOVE }
                             else -> Roll.PAN
                         }
                         dT = 0f; dP = 0f
@@ -895,12 +1047,11 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                         else -> {}
                     }
                 }
-                // the finger lifted: one change to the song for the whole gesture
-                // on the grid (the edit bar's Grid), or anywhere with it off
+                // the finger lifted: one change to the song for the whole gesture, on the grid
                 val gF = g.grid.toFloat()
                 when (mode) {
-                    Roll.MOVE -> { val t = Math.round(dT / gF) * g.grid; val p = Math.round(dP); if (t != 0L || p != 0) sp.moveSelected(t, p) }
-                    Roll.RESIZE -> { val t = Math.round(dT / gF) * g.grid; if (t != 0L) sp.resizeSelectedBy(t) }
+                    Roll.MOVE -> { val t = moveDT(); val p = Math.round(dP); if (t != 0L || p != 0) sp.moveSelected(t, p) }
+                    Roll.RESIZE -> { val t = resizeDT(); if (t != 0L) sp.resizeSelectedBy(t) }
                     Roll.STRETCH -> box?.let { b ->
                         val span = b[1] - b[0]
                         // the selection's new span lands on the grid; every note scales by the same factor
@@ -911,7 +1062,7 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                     Roll.MARQUEE -> sp.selectRect(tOf(mA.x).toLong(), tOf(mB.x).toLong(), pOf(mA.y), pOf(mB.y), add = true)
                     else -> {}
                 }
-                mode = Roll.NONE; dT = 0f; dP = 0f; vel = -1f
+                mode = Roll.NONE; dT = 0f; dP = 0f; vel = -1f; anchor = -1
             }
         }) {
         Canvas(Modifier.fillMaxSize()) {
@@ -919,65 +1070,82 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
             val w = size.width; val h = size.height
             val gridBottom = h - g.velH
             val gutter = g.gutter; val ruler = g.ruler
-            // key rows: the scale's notes lighter
+            val chromatic = Scales.steps(song.scale, song.customScales).size >= 12
+            // key rows: outside the scale darker (0.36.0)
             var p = floor(top).toInt()
             while (p >= 0) {
                 val y = yOf(p)
                 if (y > gridBottom) break
                 val black = (p % 12) in intArrayOf(1, 3, 6, 8, 10)
-                val inScale = Scales.contains(p, song.scale, song.scaleRoot, song.customScales)
-                drawRect(when { !inScale -> Color(0x08FFFFFF); black -> Color(0x10FFFFFF); else -> Color(0x1AFFFFFF) }, Offset(gutter, y), Size(w - gutter, keyH - 1f))
-                drawRect(if (black) Color(0xFF1A1F24) else Color(0xFF9AA3AA), Offset(0f, y), Size(gutter - 2f, keyH - 1f))
+                val inScale = chromatic || Scales.contains(p, song.scale, song.scaleRoot, song.customScales)
+                drawRect(when { !inScale -> Color(0x02FFFFFF); black -> Color(0x10FFFFFF); else -> Color(0x1AFFFFFF) }, Offset(gutter, y), Size(w - gutter, keyH - 1f))
+                if (!inScale) drawRect(Color(0x59000000), Offset(gutter, y), Size(w - gutter, keyH - 1f))
+                val keyCol = when { black && inScale -> Color(0xFF1A1F24); black -> Color(0xFF0C0F12); inScale -> Color(0xFF9AA3AA); else -> Color(0xFF4E555B) }
+                drawRoundRect(keyCol, Offset(0f, y), Size(gutter - 2f, keyH - 1f), CornerRadius(minOf(4f, keyH / 4)))
                 if (p % 12 == 0 && keyH >= 8f) stxt(m, noteText(p), Offset(2f, y), small.copy(color = Color(0xFF0E141A)))
                 p--
             }
-            // rows, beats and bars (rows only when there is room for them)
-            val bar = sp.barTicks(song)
+            // the grid's lines (beats and bars stronger)
             val off = clip?.start ?: 0L                       // bars counted along the song
-            val step = if (rt * px() >= 6f) rt else song.ppq.toLong()
-            var t = (scrollT.toLong() / step) * step
+            val gs = g.grid
+            val step = if (gs * px() >= 5f) gs else if (song.ppq * px() >= 5f) song.ppq.toLong() else bar
+            var t = SongGrid.floor(scrollT.toLong(), step)
             while (xOf(t.toDouble()) < w) {
                 val x = xOf(t.toDouble())
                 if (x >= gutter) {
                     val at = off + t
                     val c = when { at % bar == 0L -> Color(0x44FFFFFF); at % song.ppq == 0L -> Color(0x22FFFFFF); else -> Color(0x0DFFFFFF) }
                     drawLine(c, Offset(x, ruler), Offset(x, gridBottom), 1f)
-                    if (at % bar == 0L) stxt(m, "${at / bar + 1}", Offset(x + 2f, 0f), small.copy(color = SDim))
                 }
                 t += step
             }
-            val xe = xOf(pat.length.toDouble())
-            if (xe < w) drawRect(Color(0x55000000), Offset(maxOf(gutter, xe), ruler), Size(w - maxOf(gutter, xe), gridBottom - ruler))
+            // the white area is the pattern (a doubling: 4, 8, 16 … beats); past it darker; a block cut shorter shows its cut
+            val plen = maxOf(1L, pat.length)
+            val xe = xOf(plen.toDouble())
+            if (xe < w) drawRect(Color(0x66000000), Offset(maxOf(gutter, xe), ruler), Size(w - maxOf(gutter, xe), gridBottom - ruler))
+            val cut = clip?.let { song.clipLength(it) } ?: plen
+            if (cut in 1 until plen) {
+                val xc0 = xOf(cut.toDouble())
+                if (xc0 < w) {
+                    drawRect(Color(0x2E000000), Offset(maxOf(gutter, xc0), ruler), Size(maxOf(0f, minOf(w, xe) - maxOf(gutter, xc0)), gridBottom - ruler))
+                    if (xc0 >= gutter) {
+                        var yy = ruler
+                        while (yy < gridBottom) { drawLine(SWhite.copy(alpha = 0.55f), Offset(xc0, yy), Offset(xc0, minOf(gridBottom, yy + 6f)), 1.5f); yy += 11f }
+                    }
+                }
+            }
             // the other channels' notes sounding with this block, as shadows in their colours
             for (sh in shadows) {
                 val x0 = xOf(sh[0].toDouble()); val x1 = xOf((sh[0] + sh[1]).toDouble())
                 val y = yOf(sh[2].toInt())
                 if (x1 < gutter || x0 > w || y < ruler - keyH || y > gridBottom) continue
-                drawRect(chColor(song, sh[3].toInt()).copy(alpha = 0.16f), Offset(maxOf(gutter, x0), y + 1f), Size(maxOf(1f, x1 - maxOf(gutter, x0)), keyH - 3f))
+                drawRoundRect(chColor(song, sh[3].toInt()).copy(alpha = 0.16f), Offset(maxOf(gutter, x0), y + 1f), Size(maxOf(1f, x1 - maxOf(gutter, x0)), keyH - 3f), CornerRadius(minOf(5f, keyH / 3)))
             }
             // the selection's area, lightly white, and where a stretch takes it
             val box = selBox()
             if (box != null) {
                 val span = box[1] - box[0]
-                val k = if (mode == Roll.STRETCH && span > 0f) ((span + dT) / span).coerceIn(0.05f, 16f) else 1f
+                val k = if (mode == Roll.STRETCH && span > 0f) (maxOf(gs.toFloat(), Math.round((span + dT) / gs) * gs.toFloat()) / span).coerceIn(0.05f, 16f) else 1f
                 val bx0 = xOf(box[0].toDouble()); val bx1 = xOf((box[0] + span * k).toDouble())
                 val by0 = yOf(box[3].toInt()); val by1 = yOf(box[2].toInt()) + keyH
-                drawRect(Color(0x14FFFFFF), Offset(bx0, by0), Size(maxOf(1f, bx1 - bx0), by1 - by0))
-                drawRect(Color(0x55FFFFFF), Offset(bx0, by0), Size(maxOf(1f, bx1 - bx0), by1 - by0), style = Stroke(1f))
+                drawRoundRect(Color(0x14FFFFFF), Offset(bx0, by0), Size(maxOf(1f, bx1 - bx0), by1 - by0), CornerRadius(6f))
+                drawRoundRect(Color(0x55FFFFFF), Offset(bx0, by0), Size(maxOf(1f, bx1 - bx0), by1 - by0), CornerRadius(6f), style = Stroke(1f))
             }
-            // this channel's notes, the selection where the finger takes it
+            // this channel's notes, rounded; the selection where the finger takes it
             val sel = g.sel
             val s0 = box?.get(0) ?: 0f
-            val kSt = if (box != null && mode == Roll.STRETCH && box[1] - box[0] > 0f) ((box[1] - box[0] + dT) / (box[1] - box[0])).coerceIn(0.05f, 16f) else 1f
-            val mT = Math.round(dT / g.grid) * g.grid
+            val kSt = if (box != null && mode == Roll.STRETCH && box[1] - box[0] > 0f) (maxOf(gs.toFloat(), Math.round((box[1] - box[0] + dT) / gs) * gs.toFloat()) / (box[1] - box[0])).coerceIn(0.05f, 16f) else 1f
+            val mT = if (mode == Roll.MOVE) moveDT() else 0L
+            val rT = if (mode == Roll.RESIZE) resizeDT() else 0L
             val mP = Math.round(dP)
+            val nr = CornerRadius(minOf(with(d) { 4.dp.toPx() }, keyH / 3))
             for ((i, n) in pat.notes.withIndex()) {
                 if (n.ch != ch) continue
                 val chosen = i in sel
                 var st = n.start.toDouble(); var len = n.length.toDouble(); var pit = n.pitch
                 if (chosen) when (mode) {
                     Roll.MOVE -> { st += mT; pit += mP }
-                    Roll.RESIZE -> len = maxOf(1.0, len + mT)
+                    Roll.RESIZE -> len = maxOf(1.0, len + rT)
                     Roll.STRETCH -> { st = s0 + (st - s0) * kSt; len *= kSt }
                     else -> {}
                 }
@@ -985,8 +1153,8 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                 val y = yOf(pit)
                 if (x1 >= gutter && x0 <= w && y >= ruler - keyH && y <= gridBottom) {
                     val l = maxOf(gutter, x0)
-                    drawRect(col.copy(alpha = 0.35f + 0.6f * n.velocity), Offset(l, y + 1f), Size(maxOf(2f, x1 - l), keyH - 3f))
-                    drawRect(if (chosen) SWhite else col, Offset(l, y + 1f), Size(maxOf(2f, x1 - l), keyH - 3f), style = Stroke(if (chosen) 2f else 1f))
+                    drawRoundRect(col.copy(alpha = 0.35f + 0.6f * n.velocity), Offset(l, y + 1f), Size(maxOf(2f, x1 - l), keyH - 3f), nr)
+                    drawRoundRect(if (chosen) SWhite else col, Offset(l, y + 1f), Size(maxOf(2f, x1 - l), keyH - 3f), nr, style = Stroke(if (chosen) 2f else 1f))
                     if (keyH >= 12f && x1 - l > 26f) stxt(m, noteText(pit), Offset(l + 3f, y + 1f), small.copy(color = Color(0xFF0B0F12)))
                     if (n.probability < 1f) drawCircle(SRed, 2.5f, Offset(x0 + 4f, y + keyH / 2))
                     // the duration dot of a selected note
@@ -1011,16 +1179,60 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                 drawRect(Color(0x22FFFFFF), Offset(minOf(a.x, b.x), minOf(a.y, b.y)), Size(abs(a.x - b.x), abs(a.y - b.y)))
                 drawRect(SWhite, Offset(minOf(a.x, b.x), minOf(a.y, b.y)), Size(abs(a.x - b.x), abs(a.y - b.y)), style = Stroke(1f))
             }
-            // the cursor and what plays
+            // the ruler: a dark band with the bars' numbers and the beats' ticks; tap or drag it for the needle
+            drawRect(Color(0xFF0C1116), Offset(gutter, 0f), Size(w - gutter, ruler))
+            run {
+                val rs = if (song.ppq * px() >= 5f) song.ppq.toLong() else bar
+                var tr = SongGrid.floor(scrollT.toLong(), rs)
+                while (xOf(tr.toDouble()) < w) {
+                    val x = xOf(tr.toDouble())
+                    if (x >= gutter) {
+                        val at = off + tr
+                        if (at % bar == 0L) { drawLine(Color(0x88FFFFFF), Offset(x, ruler * 0.35f), Offset(x, ruler), 1f); stxt(m, "${at / bar + 1}", Offset(x + 2f, 1f), small.copy(color = SInk)) }
+                        else drawLine(Color(0x44FFFFFF), Offset(x, ruler * 0.7f), Offset(x, ruler), 1f)
+                    }
+                    tr += rs
+                }
+            }
+            drawLine(Color(0x55FFFFFF), Offset(gutter, ruler), Offset(w, ruler), 1f)
+            // the needle (where pastes land) and what plays
             val xc = xOf(u.cursor.toDouble())
-            if (xc >= gutter && xc <= w) drawLine(SVel.copy(alpha = 0.5f), Offset(xc, ruler), Offset(xc, gridBottom), 1f)
-            val inBlock = if (f.second >= 0) SongEdits.blockTick(song, u.clip, f.second) else -1L
+            if (xc >= gutter && xc <= w) {
+                drawLine(SVel.copy(alpha = if (mode == Roll.NEEDLE) 1f else 0.7f), Offset(xc, ruler), Offset(xc, gridBottom), if (mode == Roll.NEEDLE) 2f else 1.5f)
+                val head = Path(); val hw = with(d) { 6.dp.toPx() }
+                head.moveTo(xc - hw, ruler * 0.25f); head.lineTo(xc + hw, ruler * 0.25f); head.lineTo(xc, ruler); head.close()
+                drawPath(head, SVel)
+            }
+            val inBlock = when {
+                f.second < 0 -> -1L
+                u.solo && clip != null -> f.second % maxOf(1L, song.clipLength(clip))
+                else -> SongEdits.blockTick(song, u.clip, f.second)
+            }
             if (inBlock >= 0) { val xp = xOf(inBlock.toDouble()); if (xp >= gutter && xp <= w) drawLine(SInk, Offset(xp, ruler), Offset(xp, gridBottom), 1.5f) }
             // the channel's scope, top right
             whiteScope(live.l[ch], live.r[ch], w - 96f, 1f, 92f, ruler - 2f)
         }
-        Row(Modifier.align(Alignment.TopCenter), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.align(Alignment.TopEnd).padding(top = 26.dp, end = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             SKey("Fit the block and reset the zoom", "Fit") { pxT = 0f; scrollT = 0f; keyH = with(d) { 14.dp.toPx() } }
+        }
+        // 0.36.0: the selection's pills, by the notes; or Paste by the needle just moved
+        val chosen = u.selected.mapNotNull { pat.notes.getOrNull(it) }.filter { it.ch == ch }
+        if (chosen.isNotEmpty() && mode == Roll.NONE && boxW > 0f) {
+            val x0 = xOf(chosen.minOf { it.start }.toDouble()); val x1 = xOf(chosen.maxOf { it.start + it.length }.toDouble())
+            val yTop = yOf(chosen.maxOf { it.pitch }); val yBot = yOf(chosen.minOf { it.pitch }) + keyH
+            if (x1 > g.gutter && x0 < boxW && yBot > g.ruler && yTop < boxH - g.velH) {
+                val items = listOf(
+                    Pill("Copy", "Copy the selected notes") { sp.copy() },
+                    Pill("Delete", "Delete the selected notes", SRed) { sp.deleteSelected() },
+                    Pill("Snap", "The selected notes onto the grid") { sp.quantizeSelected(g.grid) },
+                    Pill("More…", "Paste, duplicate, octaves, legato, scale, stretch, transpose, properties, select") { notesMenu(vm, sp.state()) },
+                )
+                FloatingPills(((maxOf(g.gutter, x0) + minOf(boxW, x1)) / 2f), yTop, boxW, boxH - g.velH, items, minTop = g.ruler, below = yBot)
+            }
+        } else if (needlePill && mode == Roll.NONE && u.clipboard.isNotEmpty()) {
+            FloatingPills(xOf(u.cursor.toDouble()), g.ruler, boxW, boxH, listOf(
+                Pill("Paste", "Paste the copied notes at the needle") { needlePill = false; sp.paste() },
+            ), minTop = g.ruler, below = g.ruler)
         }
     }
 }
@@ -1082,6 +1294,7 @@ private fun AutoKeys(ui: UiState, vm: KadavraViewModel, song: SSong) {
                 sp.setPointShape(u.point, SHAPES[i].second, SHAPES[i].third)
             }
         }
+        GridKey(ui, vm)
         SKey("Remove the selected point", "Del point", enabled = pt != null) { sp.removePoint(u.point) }
         SKey("Remove every point of this lane", "Clear", enabled = curve.points.isNotEmpty()) { sp.clearCurve() }
         SKey("Keys: a keyboard to play", "Keys", u.keys) { sp.toggleKeys() }
@@ -1116,7 +1329,7 @@ private fun AutoEditor(ui: UiState, vm: KadavraViewModel, song: SSong, f: Pair<I
     val small = remember { TextStyle(fontSize = 9.sp, fontFamily = FontFamily.Monospace) }
     val d = androidx.compose.ui.platform.LocalDensity.current
     val g = remember { AutoGeo() }
-    g.song = song; g.points = curve.points; g.lo = lo; g.hi = hi; g.grid = sp.noteGrid(song); g.span = span; g.point = u.point
+    g.song = song; g.points = curve.points; g.lo = lo; g.hi = hi; g.span = span; g.point = u.point
     g.gutter = with(d) { 34.dp.toPx() }; g.ruler = with(d) { 16.dp.toPx() }; g.dot = with(d) { 7.dp.toPx() }
     // the music behind: (start, length, pitch, channel) in this lane's ticks
     val behind = remember(song, u.clip, master) {
@@ -1131,19 +1344,23 @@ private fun AutoEditor(ui: UiState, vm: KadavraViewModel, song: SSong, f: Pair<I
     var dragT by remember { mutableFloatStateOf(0f) }
     var dragV by remember { mutableFloatStateOf(0f) }
     var lastTap by remember { mutableStateOf(0L) }
+    var aw by remember { mutableFloatStateOf(0f) }
+    // 0.36.0: the grid of the song at this zoom (Auto: finer as you zoom in)
+    g.grid = SongGrid.ticks(u.grid, song.ppq, sp.barTicks(song), if (pxT > 0f) pxT else ((aw - g.gutter) / span.coerceAtLeast(1)).coerceAtLeast(0.00005f), with(d) { 14.dp.toPx() })
     fun fit() = ((g.width - g.gutter) / g.span.coerceAtLeast(1)).coerceAtLeast(0.00005f)
     fun px() = if (pxT > 0f) pxT else fit()
     fun xOf(t: Double) = g.gutter + ((t - scrollT) * px()).toFloat()
     fun tOf(x: Float) = (x - g.gutter) / px() + scrollT
     fun yOf(v: Float) = g.ruler + (1f - ((v - g.lo) / (g.hi - g.lo)).coerceIn(0f, 1f)) * (g.height - g.ruler - 4f)
     fun vOf(y: Float) = g.lo + (1f - ((y - g.ruler) / (g.height - g.ruler - 4f)).coerceIn(0f, 1f)) * (g.hi - g.lo)
-    fun snapT(t: Float) = (if (g.grid > 1) Math.round(t / g.grid) * g.grid else Math.round(t).toLong()).coerceIn(0L, g.span)
+    fun snapT(t: Float) = SongGrid.snap(t.toDouble(), g.grid).coerceIn(0L, g.span)
     fun hitPoint(o: Offset): Int = g.points.indices.minByOrNull { (Offset(xOf(g.points[it].tick.toDouble()), yOf(g.points[it].value)) - o).getDistance() }
         ?.takeIf { (Offset(xOf(g.points[it].tick.toDouble()), yOf(g.points[it].value)) - o).getDistance() < g.dot * 2.6f } ?: -1
 
-    Box(modifier.onSizeChanged { g.width = it.width.toFloat(); g.height = it.height.toFloat() }.pointerInput(u.clip, master) {
+    Box(modifier.onSizeChanged { g.width = it.width.toFloat(); g.height = it.height.toFloat(); aw = g.width }.pointerInput(u.clip, master) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
+            if (down.isConsumed) return@awaitEachGesture
             val o = down.position
             val hit = hitPoint(o)
             var acc = Offset.Zero
@@ -1219,8 +1436,7 @@ private fun AutoEditor(ui: UiState, vm: KadavraViewModel, song: SSong, f: Pair<I
             // rows, beats and bars (along the song)
             val bar = sp.barTicks(song)
             val off = if (master) 0L else clip?.start ?: 0L
-            val rt = SongEdits.rowTicks(song)
-            val step = if (rt * px() >= 6f) rt else if (song.ppq * px() >= 6f) song.ppq else bar
+            val step = if (g.grid * px() >= 5f) g.grid else if (song.ppq * px() >= 5f) song.ppq.toLong() else bar
             var t = (scrollT.toLong() / step) * step
             while (xOf(t.toDouble()) < w) {
                 val x = xOf(t.toDouble())
@@ -1274,7 +1490,12 @@ private fun AutoEditor(ui: UiState, vm: KadavraViewModel, song: SSong, f: Pair<I
                 if (i == u.point) drawCircle(SWhite, g.dot * 1.3f, c, style = Stroke(1.5f))
             }
             // what plays
-            val tp = if (f.second < 0) -1L else if (master) f.second else SongEdits.blockTick(song, u.clip, f.second)
+            val tp = when {
+                f.second < 0 -> -1L
+                master -> f.second
+                u.solo && clip != null -> f.second % maxOf(1L, song.clipLength(clip))
+                else -> SongEdits.blockTick(song, u.clip, f.second)
+            }
             if (tp >= 0) { val xp = xOf(tp.toDouble()); if (xp in gutter..w) drawLine(SInk, Offset(xp, ruler), Offset(xp, h), 1.5f) }
         }
         Row(Modifier.align(Alignment.TopCenter)) { SKey("Fit and reset the zoom", "Fit") { pxT = 0f; scrollT = 0f } }
@@ -1289,7 +1510,7 @@ private fun ModuleCard(
     title: String, accent: Color, detail: String = "", on: Boolean? = null, onToggle: (() -> Unit)? = null,
     onDetail: (() -> Unit)? = null, onMenu: (() -> Unit)? = null, content: @Composable () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().background(Color(0x12FFFFFF)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(Modifier.fillMaxWidth().frost(ModuleShape, 0.55f).padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (on != null && onToggle != null) AeroButton(if (on) "On: tap to bypass" else "Bypassed: tap to turn on", onToggle, active = on, minHeight = 28.dp) {
                 AeroText(if (on) "●" else "○", size = 12.sp, color = if (on) accent else Aero.TextDim)
@@ -1316,9 +1537,9 @@ private fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: In
     Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         ScreenHeader(c.name.ifBlank { "Channel ${ch + 1}" }, col,
             onMenu = { channelMenu(vm, song, ch, full = true) }, onName = onName, onClose = sp::closeChannel)
-        Canvas(Modifier.fillMaxWidth().height(44.dp).background(Color(0x12FFFFFF))) {
+        Canvas(Modifier.fillMaxWidth().height(44.dp).frost(ModuleShape, 0.5f)) {
             f.first
-            whiteScope(live.l[ch], live.r[ch], 4f, 2f, size.width - 8f, size.height - 4f, dim = c.mute)
+            whiteScope(live.l[ch], live.r[ch], 8f, 3f, size.width - 16f, size.height - 6f, dim = c.mute)
         }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ModuleCard("Channel", col, if (c.mute) "muted" else "", onMenu = { automateMenu(vm, song, ch, "mix", "Channel ${ch + 1}") }) {
@@ -1337,14 +1558,27 @@ private fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: In
     }
 }
 
+/**
+ * A channel's (or the master's) header (0.36.0): no band of colour — ≡ and ✕ as round glass keys, and between them the name
+ * on the clear glass, raised a little: a soft shadow and an edge in the channel's colour under white letters.
+ */
 @Composable
 private fun ScreenHeader(name: String, col: Color, onMenu: () -> Unit, onName: (() -> Unit)?, onClose: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(col.copy(alpha = 0.85f)).padding(horizontal = 4.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        AeroButton("Menu: copy effects, the instrument or everything, paste, clear, clone, delete", onMenu, minHeight = 34.dp) { AeroText("≡", size = 16.sp, weight = FontWeight.SemiBold) }
-        Box(Modifier.weight(1f).height(34.dp).pointerInput(onName) { detectTapGestures { onName?.invoke() } }, contentAlignment = Alignment.Center) {
-            AeroText(name, size = 15.sp, weight = FontWeight.SemiBold, color = Color(0xFF0B0F12), maxLines = 1)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.frost(PillShape, 0.8f)) {
+            AeroButton("Menu: copy effects, the instrument or everything, paste, clear, clone, delete", onMenu, minWidth = 40.dp, minHeight = 36.dp) { AeroText("≡", size = 17.sp, weight = FontWeight.SemiBold, color = col) }
         }
-        AeroButton("Close: back to the Tracker", onClose, minHeight = 34.dp) { AeroText("✕", size = 15.sp, weight = FontWeight.SemiBold) }
+        Box(Modifier.weight(1f).height(38.dp).pointerInput(onName) { detectTapGestures { onName?.invoke() } }, contentAlignment = Alignment.Center) {
+            val style = auroraStyle(18.sp, Color.White, FontWeight.Bold, androidx.compose.ui.text.style.TextAlign.Center)
+            // depth: a dark drop shadow, then an edge in the colour, then the letters
+            androidx.compose.foundation.text.BasicText(name, Modifier.offset(1.5.dp, 2.dp), style = style.copy(color = Color(0x99000000)), maxLines = 1)
+            androidx.compose.foundation.text.BasicText(name, Modifier.offset(0.5.dp, 1.dp), style = style.copy(color = col.copy(alpha = 0.85f)), maxLines = 1)
+            androidx.compose.foundation.text.BasicText(name, style = style.copy(color = Color(0xF2FFFFFF),
+                shadow = androidx.compose.ui.graphics.Shadow(col.copy(alpha = 0.75f), Offset(0f, 0f), 14f)), maxLines = 1)
+        }
+        Box(Modifier.frost(PillShape, 0.8f)) {
+            AeroButton("Close: back to the Tracker", onClose, minWidth = 40.dp, minHeight = 36.dp) { AeroText("✕", size = 15.sp, weight = FontWeight.SemiBold) }
+        }
     }
 }
 
@@ -1466,9 +1700,9 @@ private fun MasterScreen(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             val items = listOf("Copy effects" to { sp.copyMasterEffects() }, "Paste effects" to { sp.pasteMasterEffects() }, "Clear effects" to { sp.clearEffects(-1) })
             vm.pick("Master", items.map { it.first }) { i -> items[i].second() }
         }, onName = null, onClose = sp::closeChannel)
-        Canvas(Modifier.fillMaxWidth().height(44.dp).background(Color(0x12FFFFFF))) {
+        Canvas(Modifier.fillMaxWidth().height(44.dp).frost(ModuleShape, 0.5f)) {
             f.first
-            whiteScope(live.l[NotePlayer.SCOPE_MASTER], live.r[NotePlayer.SCOPE_MASTER], 4f, 2f, size.width - 8f, size.height - 4f)
+            whiteScope(live.l[NotePlayer.SCOPE_MASTER], live.r[NotePlayer.SCOPE_MASTER], 8f, 3f, size.width - 16f, size.height - 6f)
         }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ModuleCard("Master", SWhite, if (song.tempo.isEmpty) "" else "tempo curve on", onMenu = { automateMenu(vm, song, -1, "mix", "Master") }) {
@@ -1523,7 +1757,7 @@ private fun IoTab(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Modi
     val sf2 = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importSf2(uri) }
     val wav = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importWav(uri) }
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Column(Modifier.fillMaxWidth().background(Color(0x0CFFFFFF)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.fillMaxWidth().frost(ModuleShape, 0.5f).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             AeroText("EXPORT", size = 10.sp, weight = FontWeight.SemiBold, color = SVel)
             AeroText("Kadavra's modules and the mix hear this track only as the audio exported here: the whole song, some bars, or each channel as its own track.",
                 size = 9.sp, color = Aero.TextDim, maxLines = 3)
@@ -1537,7 +1771,7 @@ private fun IoTab(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Modi
             ))
             if (u.exporting >= 0f) AeroProgress(u.exporting, Modifier.fillMaxWidth())
         }
-        Column(Modifier.fillMaxWidth().background(Color(0x0CFFFFFF)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.fillMaxWidth().frost(ModuleShape, 0.5f).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             AeroText("IMPORT", size = 10.sp, weight = FontWeight.SemiBold, color = SVel)
             AeroText("Sounds become instruments of the song (kept in the project); give one to a channel from its screen (tap its head in the Tracker).",
                 size = 9.sp, color = Aero.TextDim, maxLines = 3)
@@ -1553,11 +1787,12 @@ private fun IoTab(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Modi
 
 @Composable
 private fun SheetFrame(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color(0xB3000000)).pointerInput(title) { detectTapGestures { onClose() } }, contentAlignment = Alignment.Center) {
-        Column(Modifier.fillMaxWidth().padding(10.dp).background(Color(0xFF151B22)).pointerInput(title) { detectTapGestures { } }.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // 0.36.0: frosted and rounded, over a dimmed (and, behind, blurred) studio
+    Box(Modifier.fillMaxSize().background(Color(0x8C000000)).pointerInput(title) { detectTapGestures { onClose() } }, contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxWidth().padding(12.dp).frost(FrostShape).pointerInput(title) { detectTapGestures { } }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AeroText(title, Modifier.weight(1f), size = 13.sp, weight = FontWeight.SemiBold, color = SInk)
-                SKey("Close", "Done", onClick = onClose)
+                AeroText(title, Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = SInk)
+                AeroButton("Close", onClose, minHeight = 30.dp) { AeroText("Done", size = 11.sp, weight = FontWeight.SemiBold) }
             }
             content()
         }
@@ -1578,6 +1813,37 @@ private fun TempoSheet(vm: KadavraViewModel, song: SSong, onClose: () -> Unit) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             PChip("The project's metre", "Project", active = song.beatsPerBar <= 0) { sp.setMetre(0, 0) }
             for ((n, dd) in all) PChip("Metre $n/$dd", "$n/$dd", active = song.beatsPerBar == n && (if (song.beatUnit > 0) song.beatUnit else 4) == dd) { sp.setMetre(n, dd) }
+        }
+    }
+}
+
+/**
+ * The scale (0.36.0), all in one place: its root, which scale, and the lock (notes drawn or played are kept in it). In the
+ * piano roll the rows outside it are darker.
+ */
+@Composable
+private fun ScaleSheet(vm: KadavraViewModel, song: SSong, onClose: () -> Unit) {
+    val sp = vm.sapphire
+    val names = Scales.names(song.customScales)
+    SheetFrame("Scale · ${scaleWord(song)}", onClose) {
+        AeroText("ROOT", size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Scales.ROOTS.forEachIndexed { i, r -> PChip("Root $r", r, active = Math.floorMod(song.scaleRoot, 12) == i) { sp.setScaleRoot(i) } }
+        }
+        AeroText("SCALE", size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
+        Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            for (n in names) AeroButton("Scale $n", { sp.edit("scale") { s -> s.copy(scale = n) } }, Modifier.fillMaxWidth(), active = n == song.scale, minHeight = 34.dp) {
+                AeroText(n, Modifier.fillMaxWidth().padding(horizontal = 8.dp), size = 12.sp, weight = if (n == song.scale) FontWeight.SemiBold else FontWeight.Normal)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                AeroText("LOCK", size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
+                AeroText(if (song.scaleLock) "notes drawn and played stay in the scale" else "any note can be drawn", size = 10.sp, color = Aero.TextDim, maxLines = 2)
+            }
+            AeroButton(if (song.scaleLock) "Lock on: tap to turn it off" else "Lock off: tap to keep notes in the scale", { sp.toggleScaleLock() }, active = song.scaleLock, minHeight = 34.dp, minWidth = 72.dp) {
+                AeroText(if (song.scaleLock) "On" else "Off", size = 12.sp, weight = FontWeight.SemiBold, color = if (song.scaleLock) SVel else Aero.TextDim)
+            }
         }
     }
 }
@@ -1619,15 +1885,18 @@ private fun NameSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () ->
                 if (value < 1f) drawCircle(Color.Black.copy(alpha = 1f - value), r, center)
                 val a = Math.toRadians(hue.toDouble())
                 val mk = Offset(center.x + (kotlin.math.cos(a) * sat * r).toFloat(), center.y + (kotlin.math.sin(a) * sat * r).toFloat())
-                drawCircle(Color.Black, 8f, mk, style = Stroke(3f)); drawCircle(Color.White, 8f, mk, style = Stroke(1.5f))
+                drawCircle(Color(0x55FFFFFF), r, center, style = Stroke(1.5f))
+                drawCircle(Color(0x66000000), 11f, mk.copy(y = mk.y + 1.5f)); drawCircle(Color(hsvToRgb(hue, sat, value) or 0xFF000000.toInt()), 9f, mk)
+                drawCircle(Color.White, 9f, mk, style = Stroke(2.5f))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.fillMaxWidth().height(46.dp).background(Color(rgb or 0xFF000000.toInt())))
+                Box(Modifier.fillMaxWidth().height(46.dp).frost(ModuleShape, 0.6f).padding(3.dp).background(Color(rgb or 0xFF000000.toInt()), RoundedCornerShape(13.dp)))
                 AeroSlider("BRIGHTNESS", String.format(Locale.US, "%.0f %%", value * 100), value, { value = it.coerceIn(0.15f, 1f) }, { value = (it / 100).toFloat().coerceIn(0.15f, 1f) }, Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     for (k in 0 until 6) {
                         val q = SColors[k * 2]
-                        Box(Modifier.width(22.dp).height(22.dp).background(q).pointerInput(k) { detectTapGestures { val v = rgbToHsv(SColorsRgb[k * 2]); hue = v[0]; sat = v[1]; value = v[2] } })
+                        Box(Modifier.size(24.dp).border(1.dp, Color(0x66FFFFFF), CircleShape).padding(2.dp).background(q, CircleShape)
+                            .pointerInput(k) { detectTapGestures { val v = rgbToHsv(SColorsRgb[k * 2]); hue = v[0]; sat = v[1]; value = v[2] } })
                     }
                 }
             }
@@ -1668,7 +1937,7 @@ private fun BpmBox(vm: KadavraViewModel, bpm: Double, follows: Boolean) {
     val bpmS = rememberUpdatedState(bpm)
     val stepPx = with(androidx.compose.ui.platform.LocalDensity.current) { 5.dp.toPx() }
     val shown = drag ?: bpm
-    Row(Modifier.fillMaxWidth().height(64.dp).background(Color(0x14FFFFFF))
+    Row(Modifier.fillMaxWidth().height(64.dp).frost(ModuleShape, 0.6f)
         .pointerInput(Unit) {
             var acc = 0f
             var base = 0.0
@@ -1681,7 +1950,7 @@ private fun BpmBox(vm: KadavraViewModel, bpm: Double, follows: Boolean) {
                 acc += dy
                 drag = Math.round(base - acc / stepPx).toDouble().coerceIn(com.kadrava.audio.cindy.SongClock.MIN_BPM, com.kadrava.audio.cindy.SongClock.MAX_BPM)
             }
-        }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             AeroText("TEMPO", size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
             AeroText(if (follows && drag == null) "the project's · drag ↕ or type" else "the song's own · drag ↕ or type", size = 9.sp, color = Aero.TextDim, maxLines = 1)

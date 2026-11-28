@@ -203,6 +203,8 @@ class CindyController(internal val h: SessionHost) {
             // 0.34.0: with a song, the keys play the edited channel's instrument through that channel
             if (t.instrument?.sapphire != null) h.sapphire.route(p) else p.previewChannel = -1
         }
+        // 0.36.0: the output runs while a key sounds (it may be asleep with the transport stopped)
+        h.transport.ensurePlayer()
         e.noteOn(note, h._ui.value.cindy.velocity)
         keyTrack[note] = t.id
         // with a song the key is also written at the cursor (edit mode, or REC while playing)
@@ -214,6 +216,8 @@ class CindyController(internal val h: SessionHost) {
         val id = keyTrack.remove(note)
         if (id != null) h.instruments[id]?.noteOff(note)
         h._ui.update { it.copy(cindy = it.cindy.copy(held = it.cindy.held - note)) }
+        // the release rings out, then the output may sleep again
+        h.launchSafe { kotlinx.coroutines.delay(1500); if (keyTrack.isEmpty()) h.transport.releasePlayerIfIdle() }
     }
 
     /** Silences every instrument (stuck notes). */

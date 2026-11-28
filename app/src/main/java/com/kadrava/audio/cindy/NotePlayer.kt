@@ -20,6 +20,10 @@ interface SongPlayback : PlayableInstrument {
     var previewInstrument: Int
     /** 0.34.0: the channel the keys play through (its effects, volume and the master), or −1: straight out. */
     var previewChannel: Int
+    /** 0.36.0: a click on every beat while playing ([metronomeBeats] beats of 1/[metronomeUnit] a bar, the first one higher). */
+    var metronome: Boolean
+    var metronomeBeats: Int
+    var metronomeUnit: Int
 }
 
 /**
@@ -113,6 +117,10 @@ class NotePlayer(
     private var plan: NotePlan
     @Volatile override var previewInstrument: Int = 0
     @Volatile override var previewChannel: Int = -1
+    @Volatile override var metronome: Boolean = false
+    @Volatile override var metronomeBeats: Int = 4
+    @Volatile override var metronomeUnit: Int = 4
+    private var clickLeft = 0; private var clickLen = 1; private var clickPhase = 0.0; private var clickInc = 0.0
     @Volatile override var currentRow: Int = -1
         private set
     @Volatile var lastPlan: NotePlan
@@ -598,6 +606,26 @@ class NotePlayer(
             val w0 = scopeAt[nch]
             for (j in 0 until SUB) { val q = (w0 + j) and (SCOPE - 1); scopeL[nch * SCOPE + q] = tmp[2 * j]; scopeR[nch * SCOPE + q] = tmp[2 * j + 1] }
             scopeAt[nch] = (w0 + SUB) and (SCOPE - 1)
+        }
+        // the metronome (0.36.0): a short sine on each beat the song's clock passes in this sub-block, higher on the bar
+        if (playing && metronome && tick >= 0) {
+            val beat = maxOf(1L, p.song.ppq * 4L / metronomeUnit.coerceIn(1, 32))
+            val next = tickAt(subFrame + SUB, p)
+            val bn = Math.floorDiv(next - 1, beat); val b0 = Math.floorDiv(tick - 1, beat)
+            if (bn > b0) {
+                val accent = Math.floorMod(bn, metronomeBeats.coerceIn(1, 32).toLong()) == 0L
+                clickLen = (rate * 0.035).toInt(); clickLeft = clickLen; clickPhase = 0.0
+                clickInc = 2 * Math.PI * (if (accent) 1760.0 else 1175.0) / rate
+            }
+        }
+        if (clickLeft > 0) {
+            for (j in 0 until SUB) {
+                if (clickLeft <= 0) break
+                val env = clickLeft.toFloat() / clickLen
+                val v = (kotlin.math.sin(clickPhase) * 0.45 * env * env).toFloat()
+                subL[j] += v; subR[j] += v
+                clickPhase += clickInc; clickLeft--
+            }
         }
         sounding = count
         load = load * 0.95f + 0.05f * ((System.nanoTime() - t0) / (SUB * 1e9f / rate))

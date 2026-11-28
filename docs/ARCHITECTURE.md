@@ -280,6 +280,22 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Sapphire on the grid (0.36.0)
+- `cindy/SongGrid.kt` (pure): grid modes (0 auto, −1 bar, n a note value; 12/24 triplets), `ticks(mode, ppq, bar,
+  pxPerTick, minPx)` (auto: the finest of 1/32 … 8 bars at least `minPx` wide), `snap`, `floor`, `length`. The Tracker, the
+  piano roll and the automation editor compute it from `SapphireUiState.grid` and their zoom; moves snap the grabbed note's
+  start (or end) to a line and shift the rest by the same amount.
+- `SongEdits.fitBlock(s, ci, followNotes)`: a block's pattern = 4 beats × 2^k holding its notes and its length (grows and
+  shrinks); `resizeBlock`/`stretchBlock` and `SapphireController.edit` (while a block is open) call it. `transposeBlock`
+  moves the block's own notes.
+- `NotePlayer`/`SongPlayback.metronome*`: a 35 ms sine on each beat crossed in a sub-block (1760 Hz on the bar, 1175 Hz
+  else); `SapphireController.toggleMetronome/applyMetronome`, set when the live instrument is (re)built.
+- `SapphireController.setNeedle` (cursor + transport seek), `soloFromStart`, `toggleSolo` seeks to the block's start (0 in
+  the solo song) or back to its place; `TransportController.rewindTap` (double tap within 400 ms). `audition` and
+  `CindyController.keyDown` wake the output (`ensurePlayer`) and let it sleep after the release.
+- UI: `ui/Frost.kt` (`frost` modifier, `FrostPanel`, `FloatingPills`, `Pill`); pills over the Tracker and the piano roll;
+  `ScaleSheet`; overlays blur the screen behind with `Modifier.blur` (no effect before Android 12).
+
 ## Scrubbing and video (0.35.0)
 - `session/ScrubVoice.kt`: a live voice of the mixer (audio thread, transport off) reading the audible tracks' sources at a
   speed that follows the finger's target (`LAG_FRAMES` behind, `MAX_RATE`, cubic interpolation); freezes: two Hann grains
