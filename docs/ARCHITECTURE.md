@@ -280,6 +280,20 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## WAGNER, HEISENBERG, MOUTON 1.0 parts (0.38.0, F6.2–F6.4)
+- `dsp/WagnerEngine.kt`: `WagnerRoom` (delay sets, early-reflection patterns, suggested settings), `WagnerFx` (FDN + ER
+  taps, per-line RBJ low/high shelves for band decay, freeze, ducking), `ImpulseResponse.prepare` (trim, reverse,
+  normalise to unit energy, resample), `PartitionedConvolver` (uniform partitioned overlap-add, `DoubleFft`),
+  `WagnerEngine` (algorithmic or convolution wet streams; reverse through a temporary file read backwards). The IR's name is
+  `UiState.wagIr` / `EngineSettings.wagnerIr` (a WAV in the project's samples), loaded with `SessionHost.sample`.
+- `dsp/HeisenbergEngine.kt` + `dsp/Oversampler.kt`: synced time (`HeisenbergParams.syncedMs`), taps, modulation, loop
+  saturation and soft limit, freeze; `Oversampler` (65-tap Kaiser half-band, 2 stages, integer latency 32/48) with
+  first-order ADAA for FOLD/HARD; the offline engine drops the latency. `InsertSpecs.bpm` carries the session tempo.
+- `dsp/Stretch.kt`: `PhaseVocoderSource` takes an FFT size, overlap, window, blur and a freeze (`StretchMap.withFreeze`,
+  frozen frames keep each peak's last frequency); per-phase overlap-add gain for custom windows; transient maps anchor each
+  attack at attack × stretch (`aligned`), falling back to the uniform map. `MoutonVocoder` (+ pitch by resampling).
+  `PaulstretchParams.mode` 0 Extreme / 1 Vocoder; `UiState.moutonX` holds the vocoder fields.
+
 ## CHARON, parametric equaliser (0.37.0, F6.1)
 - `dsp/Charon.kt`: `CharonParams` (8 `EqBand`s: `EqType` bell/shelves/HP/LP/BP/notch/tilt, freq, gain, Q, slope 12–48,
   on, `EqTarget`; `EqStereo` Stereo/LR/MS; output; solo), `CharonDesign` (RBJ biquads, Butterworth cascades with the Q on

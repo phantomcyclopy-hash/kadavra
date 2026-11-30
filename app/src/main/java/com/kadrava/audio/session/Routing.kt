@@ -107,10 +107,17 @@ object InsertSpecs {
 
     private fun ops(id: String) = TwilightOps.find(id)!!.specs
 
+    private val WAGNER_OFFLINE = setOf("wagner.tailSeconds", "wagner.reverse", "wagner.mode", "wagner.irStartMs", "wagner.irLengthMs", "wagner.irNormalise", "wagner.irReverse")
+
+    /** The session's tempo, which synced Heisenberg inserts follow (set by the host when it changes; the mixer is rebuilt). */
+    @Volatile var bpm: Double = 120.0
+
     fun specs(kind: InsertKind): List<ParamSpec> = when (kind) {
         InsertKind.CHARON -> CharonParamSpecs.module.specs
-        InsertKind.HEISENBERG -> HeisenbergParamSpecs.module.specs
-        InsertKind.WAGNER -> WagnerParamSpecs.module.specs.filter { it.id != "wagner.tailSeconds" }
+        // 0.38.0: what only makes sense offline (the tail, reverse, convolution and its response) and the tempo (the
+        // session's, see [bpm]) are not an insert's parameters
+        InsertKind.HEISENBERG -> HeisenbergParamSpecs.module.specs.filter { it.id != "heisenberg.bpm" }
+        InsertKind.WAGNER -> WagnerParamSpecs.module.specs.filter { it.id !in WAGNER_OFFLINE }
         InsertKind.COMPRESSOR -> ops("compressor")
         InsertKind.GATE -> ops("gate")
         InsertKind.LIMITER -> ops("limiter")
@@ -145,8 +152,9 @@ object InsertSpecs {
     /** Charon's parameters of an insert (0.37.0: all of them; inserts saved before keep their six gains, ids unchanged). */
     fun charon(s: InsertSlot): CharonParams = CharonParamSpecs.module.apply(CharonParams(), values(s))
     private fun eq(s: InsertSlot): CharonParams = charon(s)
-    private fun heis(s: InsertSlot): HeisenbergParams = HeisenbergParamSpecs.module.apply(HeisenbergParams(), values(s))
-    private fun wag(s: InsertSlot): WagnerParams = WagnerParamSpecs.module.apply(WagnerParams(), values(s))
+    private fun heis(s: InsertSlot): HeisenbergParams = HeisenbergParamSpecs.module.apply(HeisenbergParams(), values(s)).copy(bpm = bpm.coerceIn(20.0, 400.0))
+        .let { if (it.sync != 0 && it.timeMs() > HeisenbergParams.MAX_TIME_MS) it.copy(sync = 0) else it }
+    private fun wag(s: InsertSlot): WagnerParams = WagnerParamSpecs.module.apply(WagnerParams(), values(s)).copy(mode = 0, reverse = false)
 }
 
 /** Checks and orders the routing of a session. */

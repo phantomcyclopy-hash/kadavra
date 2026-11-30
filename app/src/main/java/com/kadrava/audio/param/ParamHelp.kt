@@ -169,7 +169,43 @@ object ParamHelp {
     )
 
     /** The description of a parameter, or null when it has none. */
-    fun of(id: String): String? = texts[id] ?: charon[id] ?: twilight(id)
+    fun of(id: String): String? = texts[id] ?: charon[id] ?: f6[id] ?: twilight(id)
+
+    /** WAGNER, HEISENBERG and MOUTON's controls of 0.38.0 (F6.2–F6.4). */
+    private val f6: Map<String, String> = mapOf(
+        "wagner.room" to "The room: its delays and early reflections. Choosing one also sets the decay, size, pre-delay and the rest it suggests.",
+        "wagner.balance" to "Early reflections against the late reverb: 0 = only the tail, 1 = only the first reflections (closeness, the room's walls).",
+        "wagner.lowRatio" to "How long the lows ring compared with the decay time: ×2 = twice as long below 200 Hz (warm), ×0.5 = half (tight).",
+        "wagner.highRatio" to "How long the highs ring compared with the decay time: below ×1 the tail darkens as it fades (above 3 kHz), like real rooms.",
+        "wagner.freeze" to "Holds the reverb as it is, without end; what comes in no longer enters. A pad from any moment.",
+        "wagner.duck" to "Lowers the reverb while the dry sound is loud and lets it bloom in the gaps: clearer words and attacks.",
+        "wagner.reverse" to "Reverse reverb (Process only): the tail swells up into each sound instead of following it.",
+        "wagner.mode" to "Algorithmic (the rooms) or Convolution: the sound of a real space or device from an impulse response WAV.",
+        "wagner.irStartMs" to "Skips the start of the impulse response (silence before it, or the direct sound).",
+        "wagner.irLengthMs" to "Uses only this much of the impulse response (off = all of it, up to 20 s): a shorter tail.",
+        "wagner.irNormalise" to "Brings the impulse response to a standard energy, so its loudness does not depend on how it was recorded.",
+        "wagner.irReverse" to "Plays the impulse response backwards: the space swells up instead of dying away.",
+        "heisenberg.oversample" to "Runs the distortion at 2× or 4× the rate: HARD and FOLD stop making harsh aliases. A little more CPU.",
+        "heisenberg.sync" to "The delay as a note value at the session's tempo (1/4 = one beat). Free: TIME in ms.",
+        "heisenberg.syncFeel" to "With SYNC: straight, dotted (×1.5) or triplet (×2/3).",
+        "heisenberg.bpm" to "The tempo synced delays follow (the session's, set when it runs).",
+        "heisenberg.linkFeedback" to "On: both sides repeat with FEEDBACK. Off: the right side has its own amount (FEEDBACK R).",
+        "heisenberg.feedbackR" to "The right side's feedback when LINK is off: repeats that last longer on one side.",
+        "heisenberg.taps" to "1 to 4 echoes spread evenly over the time, alternating sides, the later ones louder: rhythmic patterns.",
+        "heisenberg.modDepthMs" to "Wobbles the delay time by up to this much: chorus-like, tape-like repeats.",
+        "heisenberg.modRateHz" to "How fast MOD DEPTH wobbles the time.",
+        "heisenberg.fbDrive" to "Saturation inside the loop: each repeat a little dirtier and rounder.",
+        "heisenberg.freeze" to "Holds what is in the delay and repeats it without end; the input stops going in.",
+        "mouton.mode" to "Extreme: Paulstretch (smooth clouds, any length). Vocoder: a phase vocoder that keeps attacks, freeze, smear and pitch.",
+        "mouton.fftSize" to "Vocoder analysis size: larger = finer pitch, smoother pads; smaller = sharper timing. Auto: by the rate.",
+        "mouton.overlap" to "Vocoder overlap: 8× is smoother on long stretches, 4× is lighter.",
+        "mouton.window" to "Vocoder window: Hann (default) or Blackman-Harris (cleaner separation of close partials).",
+        "mouton.transients" to "Vocoder: attacks are kept as they are instead of being smeared by the stretch.",
+        "mouton.blur" to "Vocoder: smears the spectrum over time; higher = more washed, ghostly.",
+        "mouton.freezeAt" to "Where the spectral freeze holds: 0 = the start, 1 = the end of the material.",
+        "mouton.freezeSeconds" to "Vocoder: holds the sound at FREEZE AT for this long (0 = no freeze); the rest plays as stretched.",
+        "mouton.pitch" to "Vocoder: shifts the pitch in semitones keeping the duration.",
+    )
 
     /** Charon's (0.37.0): the same text for every band's field. */
     private val charon: Map<String, String> = buildMap {
@@ -195,7 +231,7 @@ object ParamHelp {
         else -> null
     }
 
-    val ids: Set<String> get() = texts.keys + charon.keys
+    val ids: Set<String> get() = texts.keys + charon.keys + f6.keys
 }
 
 /** The description of this parameter (see [ParamHelp]). */

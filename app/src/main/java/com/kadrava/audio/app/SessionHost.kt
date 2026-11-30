@@ -376,6 +376,8 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
     internal fun rebuildMixer() {
         val u = _ui.value
         val s = u.session
+        // synced Heisenberg inserts follow the session's tempo (0.38.0)
+        com.kadrava.audio.session.InsertSpecs.bpm = s.tempo.bpm
         val previewOn = u.preview == PreviewState.On && previewSource != null
         val tracks: List<MixTrack> = if (previewOn) {
             listOf(MixTrack(s.selectedTrack ?: 1, previewSource!!))

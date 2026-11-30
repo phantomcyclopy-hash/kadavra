@@ -1,9 +1,12 @@
-# Kadavra (v0.37.0)
+# Kadavra (v0.38.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.38.0** (F6.2–F6.4): WAGNER with rooms, early reflections, band decay, freeze, ducking, reverse and offline
+  convolution; HEISENBERG with tempo sync, taps, per-side feedback, modulation, freeze and 2×/4× oversampling; MOUTON's
+  vocoder mode (attacks kept, FFT/overlap/window, smear, freeze, pitch) beside Paulstretch.
 - **v0.37.0** (F6.1): CHARON is a parametric equaliser — eight bands of eight types with slopes up to 48 dB/oct, a curve
   with draggable points over a live analyser, Stereo / Left-Right / Mid-Side, solo, A/B, presets, as module and as insert.
 - **v0.36.0**: Sapphire on a grid that follows the zoom (or a fixed size); pills by the selected notes and blocks, a quick

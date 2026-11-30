@@ -38,6 +38,8 @@ data class UiParams(
     val safo: SafoParams = SafoParams(),
     val heis: HeisenbergParams = HeisenbergParams(),
     val wag: WagnerParams = WagnerParams(),
+    val wagIr: String = "",
+    val moutonX: com.kadrava.audio.dsp.PaulstretchParams = com.kadrava.audio.dsp.PaulstretchParams(),
     val gug: GuglielmoParams = GuglielmoParams(),
     val vel: VelazquezParams = VelazquezParams(),
     val slicer: SliceToolParams = SliceToolParams(),

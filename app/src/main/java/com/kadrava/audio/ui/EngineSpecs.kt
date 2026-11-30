@@ -41,6 +41,7 @@ import com.kadrava.audio.dsp.SafoMode
 import com.kadrava.audio.dsp.SafoParams
 import com.kadrava.audio.dsp.SliceParams
 import com.kadrava.audio.dsp.WagnerParams
+import com.kadrava.audio.dsp.WagnerRoom
 import com.kadrava.audio.util.formatPrecise
 import com.kadrava.audio.param.CharonParamSpecs
 import com.kadrava.audio.param.GuglielmoParamSpecs
@@ -104,23 +105,43 @@ private fun slicesPage(ui: UiState, vm: KadavraViewModel): ModulePage {
     )))
 }
 
-/** Mouton: Paulstretch-style spectral time stretch. */
+/**
+ * Mouton: spectral time stretch. Extreme (Paulstretch: stretch, window, seed) or, 0.38.0, Vocoder (StretchCore's phase
+ * vocoder: attacks kept, FFT size, overlap, window, smear, a spectral freeze, pitch).
+ */
 @Composable
 fun moutonSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
     val free = LocalContext.current.cacheDir.usableSpace
-    val params = PaulstretchParams(ui.stretch, ui.windowSeconds, ui.seed)
-    val estimate = remember(ui.stretch, ui.windowSeconds, wf, free) {
+    val params = ui.moutonX.copy(stretch = ui.stretch, windowSeconds = ui.windowSeconds, seed = ui.seed)
+    val pv = params.mode == 1
+    val estimate = remember(params, wf, free) {
         if (wf == null) null else runCatching {
-            PaulstretchPlanner.plan(params, wf.frames, wf.channels, wf.sampleRate, free, wf.frames * wf.channels * 2L)
+            params.validate()
+            if (pv) OfflinePlanner.plan(wf.frames, params.vocoderFrames(wf.frames, wf.sampleRate), wf.channels, wf.sampleRate, free, wf.frames * wf.channels * 2L)
+            else PaulstretchPlanner.plan(params, wf.frames, wf.channels, wf.sampleRate, free, wf.frames * wf.channels * 2L)
         }
     }
-    val main = listOf<Cell>(
-        specSlider(MoutonParamSpecs.stretch.spec, ui.stretch) { vm.modules.setStretch(it) },
-        specSlider(MoutonParamSpecs.windowSeconds.spec, ui.windowSeconds) { vm.modules.setWindow(it) },
-        NumberCell("SEED", "${ui.seed}", { vm.modules.setSeed(it.toLong()) }, vm.modules::prevSeed, vm.modules::nextSeed, !busy(ui)),
+    val m = MoutonParamSpecs
+    val up: ((PaulstretchParams) -> PaulstretchParams) -> Unit = { f -> vm.modules.moutonX(f) }
+    val b = busy(ui)
+    val main = listOfNotNull<Cell>(
+        boundButton(m.mode, params, !b, "mode", up),
+        specSlider(m.stretch.spec, ui.stretch) { vm.modules.setStretch(it) },
+        if (!pv) specSlider(m.windowSeconds.spec, ui.windowSeconds) { vm.modules.setWindow(it) } else null,
+        if (!pv) NumberCell("SEED", "${ui.seed}", { vm.modules.setSeed(it.toLong()) }, vm.modules::prevSeed, vm.modules::nextSeed, !b) else null,
+        if (pv) boundSlider(m.pitch, params, up) else null,
+        if (pv) boundButton(m.transients, params, !b, "attacks", up) else null,
+    )
+    val vocoder = listOf<Cell>(
+        boundButton(m.fftSize, params, !b, "fft", up),
+        boundButton(m.overlap, params, !b, "overlap", up),
+        boundButton(m.window, params, !b, "window", up),
+        boundSlider(m.blur, params, up),
+        boundSlider(m.freezeSeconds, params, up),
+        boundSlider(m.freezeAt, params, up),
     )
     return EngineSpec(
-        pages = listOf(ModulePage("STRETCH", listOf(main)), slicesPage(ui, vm)),
+        pages = listOfNotNull(ModulePage("STRETCH", listOf(main)), if (pv) ModulePage("VOCODER", listOf(vocoder)) else null, slicesPage(ui, vm)),
         canProcess = estimate?.isSuccess == true,
         problem = estimate?.exceptionOrNull()?.message,
         onProcess = { vm.jobs.startMouton() },
@@ -318,11 +339,15 @@ fun safoSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
     )
 }
 
-/** Heisenberg: delay (with filtered, pitch-shifting feedback and ping-pong) and distortion. */
+/**
+ * Heisenberg: delay and distortion. DELAY: the time (free, or synced to the session's tempo: note value and feel), the
+ * feedback (one for both sides, or the right on its own), mix, ping-pong, taps. LOOP: what happens to each repeat
+ * (filters, pitch, saturation, modulation), freeze, the tail. DIST: the shaper, with 2× or 4× oversampling.
+ */
 @Composable
 fun heisenbergSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
     val free = LocalContext.current.cacheDir.usableSpace
-    val hp = ui.heis
+    val hp = ui.heis.copy(bpm = ui.session.tempo.bpm.coerceIn(20.0, 400.0))
     val b = busy(ui)
     val estimate = remember(hp, wf, free) {
         if (wf == null) null else runCatching {
@@ -332,15 +357,23 @@ fun heisenbergSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): Engine
     }
     val h = HeisenbergParamSpecs
     val up: ((HeisenbergParams) -> HeisenbergParams) -> Unit = { f -> vm.modules.heis(f) }
-    val delay1 = listOf<Cell>(
-        boundSlider(h.delayMs, hp, up),
+    val synced = hp.sync != 0
+    val delay1 = listOfNotNull<Cell>(
+        ButtonCell(h.sync.spec.label, if (synced) "${HeisenbergParams.syncLabel(hp.sync, 0)} · ${String.format(java.util.Locale.US, "%.0f", hp.timeMs())} ms" else "free",
+            !b, "sync", h.sync.spec.id) {
+            vm.pick("Delay time", listOf("Free (TIME in ms)") + HeisenbergParams.SYNC_VALUES.map { "1/$it of a bar" }, hp.sync) { i -> up { it.copy(sync = i) } }
+        },
+        if (synced) boundButton(h.syncFeel, hp, !b, "feel", up) else boundSlider(h.delayMs, hp, up),
         boundSlider(h.feedback, hp, up),
+        boundButton(h.linkFeedback, hp, !b, "link", up),
+        if (!hp.linkFeedback) boundSlider(h.feedbackR, hp, up) else null,
         boundSlider(h.delayMix, hp, up),
-        boundButton(h.pingPong, hp, !b, "ping", up),
-        boundSlider(h.tailSeconds, hp, up),
-        boundSlider(h.shift, hp, up),
     )
-    val delay2 = listOf<Cell>(boundSlider(h.fbLowHz, hp, up), boundSlider(h.fbHighHz, hp, up))
+    val delay2 = listOf<Cell>(boundButton(h.pingPong, hp, !b, "ping", up), boundSlider(h.taps, hp, up))
+    val loop1 = listOf<Cell>(
+        boundSlider(h.fbLowHz, hp, up), boundSlider(h.fbHighHz, hp, up), boundSlider(h.shift, hp, up), boundSlider(h.fbDrive, hp, up),
+    )
+    val loop2 = listOf<Cell>(boundSlider(h.modDepthMs, hp, up), boundSlider(h.modRateHz, hp, up), boundButton(h.freeze, hp, !b, "freeze", up), boundSlider(h.tailSeconds, hp, up))
     val dist = listOf<Cell>(
         boundButton(h.shape, hp, !b, "shape", up),
         boundSlider(h.drive, hp, up),
@@ -349,9 +382,10 @@ fun heisenbergSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): Engine
         boundSlider(h.bits, hp, up),
         boundSlider(h.rate, hp, up),
         boundButton(h.distAfter, hp, !b, "order", up),
+        boundButton(h.oversample, hp, !b, "quality", up),
     )
     return EngineSpec(
-        pages = listOf(ModulePage("DELAY", listOf(delay1, delay2)), ModulePage("DIST", listOf(dist)), slicesPage(ui, vm)),
+        pages = listOf(ModulePage("DELAY", listOf(delay1, delay2)), ModulePage("LOOP", listOf(loop1, loop2)), ModulePage("DIST", listOf(dist)), slicesPage(ui, vm)),
         canProcess = estimate?.isSuccess == true && !hp.isNoOp,
         problem = estimate?.exceptionOrNull()?.message ?: if (hp.isNoOp) "mix 0 and shape off: nothing to do" else null,
         onProcess = { vm.jobs.startHeisenberg() },
@@ -359,32 +393,61 @@ fun heisenbergSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): Engine
     )
 }
 
-/** Wagner: FDN reverb. */
+/**
+ * Wagner: reverb. SPACE: the room and its size and decay. COLOUR: early reflections, low and high decay, damping, ducking,
+ * freeze, reverse. IR: convolution with an impulse response (import a WAV; trim, normalise, reverse it).
+ */
 @Composable
 fun wagnerSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
     val free = LocalContext.current.cacheDir.usableSpace
     val wp = ui.wag
+    val b = busy(ui)
     val estimate = remember(wp, wf, free) {
         if (wf == null) null else runCatching {
             wp.validate()
             OfflinePlanner.plan(wf.frames, wf.frames + wp.tailFrames(wf.sampleRate), 2, wf.sampleRate, free, wf.frames * wf.channels * 2L)
         }
     }
+    val irPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.modules.importIr(uri)
+    }
     val w = WagnerParamSpecs
     val up: ((WagnerParams) -> WagnerParams) -> Unit = { f -> vm.modules.wag(f) }
-    val space1 = listOf<Cell>(
-        boundSlider(w.rt60, wp, up),
-        boundSlider(w.size, wp, up),
-        boundSlider(w.damp, wp, up),
+    val conv = wp.mode == 1
+    val space1 = listOfNotNull<Cell>(
+        boundButton(w.mode, wp, !b, "mode", up),
+        if (!conv) ButtonCell(w.room.spec.label, wp.room.label, !b, "room", w.room.spec.id) {
+            vm.pick("Room (sets the decay, size and the rest it suggests)", WagnerRoom.entries.map { it.label }, wp.room.ordinal) { i -> vm.modules.wagRoom(WagnerRoom.entries[i]) }
+        } else null,
+        if (!conv) boundSlider(w.rt60, wp, up) else null,
+        if (!conv) boundSlider(w.size, wp, up) else null,
         boundSlider(w.preDelayMs, wp, up),
-        boundSlider(w.diffusion, wp, up),
-        boundSlider(w.mod, wp, up),
+        if (!conv) boundSlider(w.diffusion, wp, up) else null,
+        if (!conv) boundSlider(w.mod, wp, up) else null,
     )
     val space2 = listOf<Cell>(boundSlider(w.width, wp, up), boundSlider(w.mix, wp, up), boundSlider(w.tailSeconds, wp, up))
+    val colour = listOfNotNull<Cell>(
+        if (!conv) boundSlider(w.balance, wp, up) else null,
+        if (!conv) boundSlider(w.lowRatio, wp, up) else null,
+        if (!conv) boundSlider(w.highRatio, wp, up) else null,
+        if (!conv) boundSlider(w.damp, wp, up) else null,
+        boundSlider(w.duck, wp, up),
+        if (!conv) boundButton(w.freeze, wp, !b, "freeze", up) else null,
+        boundButton(w.reverse, wp, !b, "reverse", up),
+    )
+    val ir = listOf<Cell>(
+        ButtonCell("IMPORT", ui.wagIr.removePrefix("ir_").removeSuffix(".wav").ifBlank { "a WAV…" }.take(18), !b, "ir") { irPicker.launch(arrayOf("audio/wav", "audio/x-wav", "audio/*")) },
+        boundSlider(w.irStartMs, wp, up),
+        boundSlider(w.irLengthMs, wp, up),
+        boundButton(w.irNormalise, wp, !b, "normalise", up),
+        boundButton(w.irReverse, wp, !b, "irrev", up),
+    )
+    val problem = estimate?.exceptionOrNull()?.message
+        ?: if (wp.isNoOp) "mix 0: nothing to do" else if (conv && ui.wagIr.isBlank()) "convolution: import an impulse response (IR page)" else null
     return EngineSpec(
-        pages = listOf(ModulePage("SPACE", listOf(space1, space2)), slicesPage(ui, vm)),
-        canProcess = estimate?.isSuccess == true && !wp.isNoOp,
-        problem = estimate?.exceptionOrNull()?.message ?: if (wp.isNoOp) "mix 0: nothing to do" else null,
+        pages = listOf(ModulePage("SPACE", listOf(space1, space2)), ModulePage("COLOUR", listOf(colour)), ModulePage("IR", listOf(ir)), slicesPage(ui, vm)),
+        canProcess = estimate?.isSuccess == true && !wp.isNoOp && !(conv && ui.wagIr.isBlank()),
+        problem = problem,
         onProcess = { vm.jobs.startWagner() },
         onPreview = { vm.jobs.startWagner(preview = true) },
     )

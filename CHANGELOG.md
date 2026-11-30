@@ -1,4 +1,39 @@
 # Changelog
+## 0.38.0 — F6.2–F6.4: WAGNER, HEISENBERG and MOUTON (their 1.0 parts)
+**WAGNER (reverb)**
+- **Rooms**: Room, Hall, Plate, Chamber, Cathedral, Ambience (each its own delay set and early reflections; choosing one
+  sets the decay, size, pre-delay, diffusion, damping and the rest it suggests) and Classic (the former network, the
+  default, so older sessions sound the same).
+- **Early reflections** and EARLY (early/late balance); **LOW DECAY / HIGH DECAY**: below 200 Hz and above 3 kHz the tail
+  rings ×0.25–4 / ×0.1–2 the decay time (shelves in each line sized so every band falls 60 dB in its own time; tested
+  within 10 %). **FREEZE** (endless tail), **DUCK** (the reverb steps back while the dry is loud), **REVERSE** (offline:
+  the tail swells into each sound).
+- **Convolution** (offline): import a WAV impulse response (kept among the project's samples, so it goes in the ZIP);
+  IR START, IR LENGTH, NORMALISE, IR REVERSE; uniform partitioned FFT in double precision (the same as direct convolution,
+  error < 1e-5), aligned with the dry; pre-delay, ducking, width and mix after it.
+- As an insert: the algorithmic part (rooms, early, band decay, freeze, ducking); convolution and reverse stay offline.
+
+**HEISENBERG (delay + distortion)**
+- **SYNC** to the session's tempo: 1/1 … 1/32, straight, dotted or triplet (exact; inserts follow the tempo too).
+- **LINK / FEEDBACK R** (each side its own feedback), **TAPS** 1–4, **MOD DEPTH / MOD RATE** (modulated time), **FB DRIVE**
+  (saturation in the loop), **FREEZE** (the buffer repeats without end), a soft **loop limiter** (unchanged below ±1).
+- **QUALITY 1× / 2× / 4×**: the distortion oversampled with half-band filters, and FOLD and HARD with antiderivative
+  anti-aliasing: a 15 kHz sine through FOLD leaves its aliases at −76 dB at 4× (−9 dB at 1×). Offline the small delay is
+  made up (output aligned). New page LOOP.
+
+**MOUTON (spectral stretch)**
+- **MODE Extreme** (Paulstretch, as before) or **Vocoder**: StretchCore's phase vocoder with phase locking and attacks
+  kept (ATTACKS), **FFT** 1024–16384 or auto, **OVERLAP** 4×/8×, window Hann or Blackman-Harris, **SMEAR**, a spectral
+  **FREEZE** (holds the sound at FREEZE AT for some seconds) and **PITCH** ±24 semitones (duration kept). Up to 20× in
+  Vocoder (Extreme beyond). At stretch 1 it gives the sound back (null below −60 dB).
+- StretchCore (TWILIGHT too): with attacks kept, each attack now lands at its own stretched time (it drifted by about a
+  hop per attack before); the overlap-add gain is exact for any window and overlap.
+
+- Tests: new `F6EnginesTest` (14: decay per band, rooms and early reflections, freeze and ducking, reverse, convolution =
+  direct, convolution through Wagner aligned and exact, IR trim/reverse/normalise/resample; aliases at 4×, synced times,
+  taps/feedback per side/freeze, bounded loop and aligned oversampling; vocoder null test, onsets within one hop, freeze,
+  pitch; no allocation live). All earlier tests unchanged. Here: 684 tests ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.37.1 — Actions fix (a test tool, not the app)
 - 0.37.0 failed on Actions in `TrackerTest.theTrackerAllocatesNothingWhilePlaying` (11 KB "allocated"). The Tracker did
   not allocate: the tests' `AllocationCounter` reads the JVM's per-thread allocation by reflection, and on JDK 17 (Actions)

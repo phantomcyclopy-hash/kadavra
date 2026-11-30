@@ -61,6 +61,8 @@ data class EngineSettings(
     val safo: SafoParams = SafoParams(),
     val heisenberg: HeisenbergParams = HeisenbergParams(),
     val wagner: WagnerParams = WagnerParams(),
+    /** 0.38.0: Wagner's impulse response, a WAV of the project's samples ("" = none). */
+    val wagnerIr: String = "",
     val guglielmo: GuglielmoParams = GuglielmoParams(),
     /** The former Charon's six gains: read from sessions before 0.37.0 (then [charon]); written as zeros. */
     val eqGains: List<Double> = List(6) { 0.0 },

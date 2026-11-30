@@ -9,6 +9,7 @@ import com.kadrava.audio.dsp.DistShape
 import com.kadrava.audio.dsp.HeisenbergParams
 import com.kadrava.audio.dsp.PaulstretchParams
 import com.kadrava.audio.dsp.WagnerParams
+import com.kadrava.audio.dsp.WagnerRoom
 
 /*
  * Parameter specs of Mouton, Charon, Heisenberg and Wagner (F2.2, part 1; the other modules are in ModulesMore.kt).
@@ -28,7 +29,27 @@ object MoutonParamSpecs {
     val seed = ParamBinding<PaulstretchParams>(
         ParamSpec("mouton.seed", "SEED", 0.0, MAX_SEED, 1.0, resolution = 1.0, format = "%.0f"),
         { it.seed.toDouble() }, { p, v -> p.copy(seed = v.toLong()) })
-    val module = ModuleParams("mouton", listOf(stretch, windowSeconds, seed))
+    // 0.38.0 (F6.4): the vocoder mode
+    val mode = ParamBinding<PaulstretchParams>(ParamSpec.choice("mouton.mode", "MODE", PaulstretchParams.MODES, 0),
+        { it.mode.toDouble() }, { p, v -> p.copy(mode = v.toInt().coerceIn(0, 1)) })
+    private val FFTS = listOf(0) + PaulstretchParams.FFT_SIZES
+    val fftSize = ParamBinding<PaulstretchParams>(ParamSpec.choice("mouton.fftSize", "FFT", listOf("auto") + PaulstretchParams.FFT_SIZES.map { "$it" }, 0),
+        { FFTS.indexOf(it.fftSize).coerceAtLeast(0).toDouble() }, { p, v -> p.copy(fftSize = FFTS[v.toInt().coerceIn(0, FFTS.size - 1)]) })
+    val overlap = ParamBinding<PaulstretchParams>(ParamSpec.choice("mouton.overlap", "OVERLAP", listOf("4×", "8×"), 0),
+        { if (it.overlap == 8) 1.0 else 0.0 }, { p, v -> p.copy(overlap = if (v >= 0.5) 8 else 4) })
+    val window = ParamBinding<PaulstretchParams>(ParamSpec.choice("mouton.window", "SHAPE", listOf("Hann", "Blackman-Harris"), 0),
+        { it.window.toDouble() }, { p, v -> p.copy(window = v.toInt().coerceIn(0, 1)) })
+    val transients = ParamBinding<PaulstretchParams>(ParamSpec.toggle("mouton.transients", "ATTACKS", true),
+        { if (it.transients) 1.0 else 0.0 }, { p, v -> p.copy(transients = v >= 0.5) })
+    val blur = ParamBinding<PaulstretchParams>(ParamSpec("mouton.blur", "SMEAR", 0.0, PaulstretchParams.MAX_BLUR, 0.0, resolution = 100.0),
+        { it.blur }, { p, v -> p.copy(blur = v) })
+    val freezeAt = ParamBinding<PaulstretchParams>(ParamSpec("mouton.freezeAt", "FREEZE AT", 0.0, 1.0, 0.5, resolution = 1000.0, format = "%.3f"),
+        { it.freezeAt }, { p, v -> p.copy(freezeAt = v) })
+    val freezeSeconds = ParamBinding<PaulstretchParams>(ParamSpec("mouton.freezeSeconds", "FREEZE", 0.0, PaulstretchParams.MAX_FREEZE_S, 0.0, resolution = 10.0, format = "%.1f s"),
+        { it.freezeSeconds }, { p, v -> p.copy(freezeSeconds = v) })
+    val pitch = ParamBinding<PaulstretchParams>(ParamSpec("mouton.pitch", "PITCH", -24.0, 24.0, 0.0, resolution = 10.0, format = "%+.1f st"),
+        { it.pitch }, { p, v -> p.copy(pitch = v) })
+    val module = ModuleParams("mouton", listOf(stretch, windowSeconds, seed, mode, fftSize, overlap, window, transients, blur, freezeAt, freezeSeconds, pitch))
 }
 
 /**
@@ -127,9 +148,33 @@ object HeisenbergParamSpecs {
         ParamSpec.choice("heisenberg.distAfter", "ORDER", listOf("pre", "post"), 0),
         { if (it.distAfter) 1.0 else 0.0 }, { p, v -> p.copy(distAfter = v >= 0.5) })
 
+    // 0.38.0 (F6.3)
+    val oversample = ParamBinding<HeisenbergParams>(ParamSpec.choice("heisenberg.oversample", "QUALITY", listOf("1×", "2×", "4×"), 0),
+        { when (it.oversample) { 2 -> 1.0; 4 -> 2.0; else -> 0.0 } }, { p, v -> p.copy(oversample = when (v.toInt()) { 1 -> 2; 2 -> 4; else -> 1 }) })
+    val sync = ParamBinding<HeisenbergParams>(ParamSpec.choice("heisenberg.sync", "SYNC", listOf("free") + HeisenbergParams.SYNC_VALUES.map { "1/$it" }, 0),
+        { it.sync.toDouble() }, { p, v -> p.copy(sync = v.toInt().coerceIn(0, HeisenbergParams.SYNC_VALUES.size)) })
+    val syncFeel = ParamBinding<HeisenbergParams>(ParamSpec.choice("heisenberg.syncFeel", "FEEL", HeisenbergParams.FEELS, 0),
+        { it.syncFeel.toDouble() }, { p, v -> p.copy(syncFeel = v.toInt().coerceIn(0, 2)) })
+    val bpm = ParamBinding<HeisenbergParams>(ParamSpec("heisenberg.bpm", "BPM", 20.0, 400.0, 120.0, resolution = 100.0, format = "%.2f"),
+        { it.bpm }, { p, v -> p.copy(bpm = v) })
+    val linkFeedback = ParamBinding<HeisenbergParams>(ParamSpec.toggle("heisenberg.linkFeedback", "LINK", true),
+        { if (it.linkFeedback) 1.0 else 0.0 }, { p, v -> p.copy(linkFeedback = v >= 0.5) })
+    val feedbackR = ParamBinding<HeisenbergParams>(ParamSpec("heisenberg.feedbackR", "FEEDBACK R", 0.0, 0.95, 0.4, resolution = 100.0),
+        { it.feedbackR }, { p, v -> p.copy(feedbackR = v) })
+    val taps = ParamBinding<HeisenbergParams>(ParamSpec("heisenberg.taps", "TAPS", 1.0, HeisenbergParams.MAX_TAPS.toDouble(), 1.0, resolution = 1.0, format = "%.0f"),
+        { it.taps.toDouble() }, { p, v -> p.copy(taps = v.toInt()) })
+    val modDepthMs = ParamBinding<HeisenbergParams>(ParamSpec("heisenberg.modDepthMs", "MOD DEPTH", 0.0, 10.0, 0.0, resolution = 10.0, format = "%.1f ms"),
+        { it.modDepthMs }, { p, v -> p.copy(modDepthMs = v) })
+    val modRateHz = ParamBinding<HeisenbergParams>(ParamSpec("heisenberg.modRateHz", "MOD RATE", 0.05, 10.0, 0.5, Scale.LOG, 100.0, "%.2f Hz"),
+        { it.modRateHz }, { p, v -> p.copy(modRateHz = v) })
+    val fbDrive = unit("fbDrive", "FB DRIVE", 0.0, { it.fbDrive }) { p, v -> p.copy(fbDrive = v) }
+    val freeze = ParamBinding<HeisenbergParams>(ParamSpec.toggle("heisenberg.freeze", "FREEZE", false),
+        { if (it.freeze) 1.0 else 0.0 }, { p, v -> p.copy(freeze = v >= 0.5) })
+
     val module = ModuleParams("heisenberg", listOf(
         delayMs, feedback, delayMix, pingPong, tailSeconds, shift, fbLowHz, fbHighHz,
         shape, drive, distMix, levelDb, bits, rate, distAfter,
+        oversample, sync, syncFeel, bpm, linkFeedback, feedbackR, taps, modDepthMs, modRateHz, fbDrive, freeze,
     ))
 }
 
@@ -156,7 +201,33 @@ object WagnerParamSpecs {
         ParamSpec("wagner.tailSeconds", "TAIL", 0.0, 30.0, 3.0, resolution = 10.0, format = "%.1f s"),
         { it.tailSeconds }, { p, v -> p.copy(tailSeconds = v) })
 
-    val module = ModuleParams("wagner", listOf(rt60, size, damp, preDelayMs, diffusion, mod, width, mix, tailSeconds))
+    // 0.38.0 (F6.2)
+    val room = ParamBinding<WagnerParams>(ParamSpec.choice("wagner.room", "ROOM", WagnerRoom.entries.map { it.label }, 0),
+        { it.room.ordinal.toDouble() }, { p, v -> p.copy(room = WagnerRoom.entries[v.toInt().coerceIn(0, WagnerRoom.entries.size - 1)]) })
+    val balance = unit("balance", "EARLY", 0.0, get = { it.balance }) { p, v -> p.copy(balance = v) }
+    val lowRatio = ParamBinding<WagnerParams>(ParamSpec("wagner.lowRatio", "LOW DECAY", 0.25, 4.0, 1.0, Scale.LOG, 100.0, "×%.2f"),
+        { it.lowRatio }, { p, v -> p.copy(lowRatio = v) })
+    val highRatio = ParamBinding<WagnerParams>(ParamSpec("wagner.highRatio", "HIGH DECAY", 0.1, 2.0, 1.0, Scale.LOG, 100.0, "×%.2f"),
+        { it.highRatio }, { p, v -> p.copy(highRatio = v) })
+    val freeze = ParamBinding<WagnerParams>(ParamSpec.toggle("wagner.freeze", "FREEZE", false),
+        { if (it.freeze) 1.0 else 0.0 }, { p, v -> p.copy(freeze = v >= 0.5) })
+    val duck = unit("duck", "DUCK", 0.0, get = { it.duck }) { p, v -> p.copy(duck = v) }
+    val reverse = ParamBinding<WagnerParams>(ParamSpec.toggle("wagner.reverse", "REVERSE", false),
+        { if (it.reverse) 1.0 else 0.0 }, { p, v -> p.copy(reverse = v >= 0.5) })
+    val mode = ParamBinding<WagnerParams>(ParamSpec.choice("wagner.mode", "MODE", WagnerParams.MODES, 0),
+        { it.mode.toDouble() }, { p, v -> p.copy(mode = v.toInt().coerceIn(0, 1)) })
+    val irStartMs = ParamBinding<WagnerParams>(ParamSpec("wagner.irStartMs", "IR START", 0.0, 60000.0, 0.0, resolution = 1.0, format = "%.0f ms"),
+        { it.irStartMs }, { p, v -> p.copy(irStartMs = v) })
+    val irLengthMs = ParamBinding<WagnerParams>(ParamSpec("wagner.irLengthMs", "IR LENGTH", 0.0, 60000.0, 0.0, resolution = 1.0, format = "%.0f ms",
+        offValue = 0.0, offTolerance = 0.5),
+        { it.irLengthMs }, { p, v -> p.copy(irLengthMs = v) })
+    val irNormalise = ParamBinding<WagnerParams>(ParamSpec.toggle("wagner.irNormalise", "NORMALISE", true),
+        { if (it.irNormalise) 1.0 else 0.0 }, { p, v -> p.copy(irNormalise = v >= 0.5) })
+    val irReverse = ParamBinding<WagnerParams>(ParamSpec.toggle("wagner.irReverse", "IR REVERSE", false),
+        { if (it.irReverse) 1.0 else 0.0 }, { p, v -> p.copy(irReverse = v >= 0.5) })
+
+    val module = ModuleParams("wagner", listOf(rt60, size, damp, preDelayMs, diffusion, mod, width, mix, tailSeconds,
+        room, balance, lowRatio, highRatio, freeze, duck, reverse, mode, irStartMs, irLengthMs, irNormalise, irReverse))
 }
 
 /** Largest seed a spec carries exactly (doubles hold whole numbers up to 2^53). */

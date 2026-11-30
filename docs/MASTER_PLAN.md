@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.37.0
+## 2. Real state of 0.38.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 670 of the 674 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 684 of the 688 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -129,6 +129,7 @@ a device.
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 | Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| F6.2–F6.4 WAGNER, HEISENBERG, MOUTON 1.0 parts: rooms + early reflections + band decay + freeze/reverse/ducking + offline convolution; sync, multitap, per-side feedback, modulation, saturation, freeze, 2×/4× oversampling; vocoder mode with FFT/overlap/window, smear, freeze, pitch (0.38.0) | yes | not yet | no |
 | F6.1 CHARON 1.0: parametric EQ (8 bands, 8 types, slopes 12–48 dB), curve with draggable points and numeric fields, analyser before/after, Stereo/LR/MS, solo, A/B, presets, live insert (0.37.0) | yes | not yet | no |
 | Sapphire on the grid (auto by zoom or fixed), pills by the selection, quick menu, needle, audible notes and keys, blocks doubling and shrinking, scale sheet, Solo in the transport, metronome, frosted overlays (0.36.0) | yes | not yet | no |
 | Audio scrubbing on the playhead (varispeed, reverse, grain and spectral freeze); video linked to tracks, following edits, preview, MP4 export (0.35.0) | yes | not yet | no |
@@ -245,6 +246,17 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.38.0** (then the lists below):
+1. WAGNER: SPACE → ROOM Hall, Room, Cathedral (each sets its settings); Preview. COLOUR: EARLY up (closer), HIGH DECAY
+   ×0.4 (darker tail), LOW DECAY ×2, DUCK on a voice, FREEZE (Preview holds), REVERSE (Process: the swell before each
+   hit). IR: IMPORT a WAV (an impulse response), mode Convolution, Preview/Process; IR START/LENGTH, NORMALISE, IR REVERSE.
+2. HEISENBERG: SYNC 1/8, FEEL dotted (follows the session BPM); LINK off + FEEDBACK R 0; TAPS 3; LOOP: MOD DEPTH 3 ms,
+   FB DRIVE, FREEZE; DIST: FOLD with drive up, QUALITY 1×/2×/4× (4× much cleaner on high notes). The same as inserts live:
+   no clicks, CPU fine. Bench as before.
+3. MOUTON: MODE Vocoder, STRETCH 2 on drums (attacks crisp), PITCH +7, VOCODER page: FFT 8192, OVERLAP 8×, SMEAR 0.8,
+   FREEZE 3 s at 0.5. MODE Extreme: as before.
+4. Open a 0.37 session that used these modules: same sound (Classic room, free time, Extreme).
 
 **A55 checklist for 0.37.0** (then the lists below):
 1. Select a track with music, open **Charon**. The curve shows eight numbered points; play: the analyser moves behind it
@@ -957,13 +969,13 @@ share a row when everything about them is the same. Statuses were checked in the
 | Feature | St | Rel | Ph |
 |---|---|---|---|
 | FDN reverb (8 lines, Householder), diffusion, decay (RT60), pre-delay, damping, modulation, width, size, wet/dry | 1 | done | — |
-| Density | 2 (diffusers) | 1.0 | F6.2 |
-| High-frequency decay | 2 (one damping control) | 1.0 | F6.2 |
-| Low-frequency decay; shape; ER/LR balance; early and late reflections | 4 | 1.0 | F6.2 |
-| Room, hall, plate, chamber, cathedral, ambiences (types) | 4 | 1.0 | F6.2 |
+| Density | ✔ 0.38.0 (code) (diffusers, rooms) | 1.0 | F6.2 |
+| High-frequency decay | ✔ 0.38.0 (code) (HIGH DECAY ratio, damping) | 1.0 | F6.2 |
+| Low-frequency decay; shape; ER/LR balance; early and late reflections | ✔ 0.38.0 (code) | 1.0 | F6.2 |
+| Room, hall, plate, chamber, cathedral, ambiences (types) | ✔ 0.38.0 (code) | 1.0 | F6.2 |
 | Spring | 4 | 1.x | F6.2 |
-| Freeze, infinite sustain, reverse reverb, ducking | 4 | 1.0 | F6.2 |
-| Convolution offline: IR import (WAV, mono/stereo), trim, normalise, reverse, preview | 4·6 (F2.3) | 1.0 | F6.2 |
+| Freeze, infinite sustain, reverse reverb, ducking | ✔ 0.38.0 (code) (reverse offline) | 1.0 | F6.2 |
+| Convolution offline: IR import (WAV, mono/stereo), trim, normalise, reverse, preview | ✔ 0.38.0 (code) | 1.0 | F6.2 |
 | Live convolution with partitioning; latency control | 4·6 (F4.2, F4.5) | 1.x | F6.2 |
 | IR libraries (rooms, studios, churches, cathedrals, halls, outdoor, captured equipment) | 4 | 1.x (small own set), 2.0+ (larger) | F6.2 |
 | Crossfade between IRs | 4 | 2.0+ | F6.2 |
@@ -974,11 +986,11 @@ share a row when everything about them is the same. Statuses were checked in the
 |---|---|---|---|
 | Delay with feedback, feedback filtering (LP/HP), ping-pong, digital delay, pitch shift in the feedback, pitch-shifted echoes | 1 | done | — |
 | Slapback, cross-feedback | 2 (possible by settings / ping-pong only) | 1.0 (presets) | F6.3 |
-| Stability control | 2 (feedback ≤ 0.95) | 1.0 (loop limiter) | F6.3 |
+| Stability control | ✔ 0.38.0 (code) (soft loop limiter) | 1.0 (loop limiter) | F6.3 |
 | Feedback pitch shifting quality | 3 (two-tap shifter) | 1.x (StretchCore shifter) | F6.3 |
-| Stereo delay with independent feedback per channel; multitap; modulated delay; feedback saturation in the loop; freeze/hold of the buffer | 4 | 1.0 | F6.3 |
-| Tempo sync with dotted and triplet divisions | 4·6 (F2.6) | 1.0 | F6.3 |
-| Oversampling and anti-aliasing of the distortion | 4·6 (F2.3) | 1.0 | F6.3 |
+| Stereo delay with independent feedback per channel; multitap; modulated delay; feedback saturation in the loop; freeze/hold of the buffer | ✔ 0.38.0 (code) | 1.0 | F6.3 |
+| Tempo sync with dotted and triplet divisions | ✔ 0.38.0 (code) | 1.0 | F6.3 |
+| Oversampling and anti-aliasing of the distortion | ✔ 0.38.0 (code) (2×/4× half-band + ADAA) | 1.0 | F6.3 |
 | Reverse delay, tape-style, BBD-style, rhythmic delay and patterns, diffused delay, multi-stage feedback, feedback matrix, randomised, glitch, stutter, buffer looping, time modulation | 4 | 1.x | F6.3 |
 | Continuous delay-time variation from automation | 4·6 (F4.1) | 2.0+ | F6.3 |
 
@@ -986,11 +998,11 @@ share a row when everything about them is the same. Statuses were checked in the
 | Feature | St | Rel | Ph |
 |---|---|---|---|
 | Extreme time stretching (Paulstretch) | 1 | done | — |
-| FFT size configurable | 2 (window length sets it) | 1.0 | F6.4 |
-| Window functions | 3 (Hann only) | 1.0 | F6.4 |
-| Overlap configurable | 4 | 1.0 | F6.4 |
-| High-quality stretching, phase vocoder, phase locking, transient detection and preservation, spectral pitch shifting | 4·6 (StretchCore F3.3) | 1.0 | F6.4 |
-| Spectral freeze, smear, blur | 4 | 1.0 | F6.4 |
+| FFT size configurable | ✔ 0.38.0 (code) (vocoder) | 1.0 | F6.4 |
+| Window functions | ✔ 0.38.0 (code) (Hann, Blackman-Harris) | 1.0 | F6.4 |
+| Overlap configurable | ✔ 0.38.0 (code) (4×, 8×) | 1.0 | F6.4 |
+| High-quality stretching, phase vocoder, phase locking, transient detection and preservation, spectral pitch shifting | ✔ 0.38.0 (code) | 1.0 | F6.4 |
+| Spectral freeze, smear, blur | ✔ 0.38.0 (code) | 1.0 | F6.4 |
 | Formant preservation and shifting; spectral envelope manipulation | 4 | 1.x | F6.4 |
 | Spectral diffusion, stretching, compression, expansion, gating, filtering, interpolation; frequency-bin manipulation; reorganisation of spectral regions | 4 | 1.x | F6.4 |
 | Spectral morphing, cross-synthesis, resynthesis, partial tracking, harmonic/percussive separation | 4 | 2.0+ | F6.4 |

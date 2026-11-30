@@ -8,11 +8,11 @@ data class EngineInfo(val id: String, val name: String, val description: String,
 
 object EngineCatalog {
     val all: List<EngineInfo> = listOf(
-        EngineInfo("mouton", "Mouton", "extreme spectral time stretch (STFT, random phase)", true),
+        EngineInfo("mouton", "Mouton", "spectral time stretch: extreme (Paulstretch) or vocoder (attacks, freeze, smear, pitch)", true),
         EngineInfo("safo", "Safo", "advanced granular synthesis, live and offline", true),
         EngineInfo("charon", "Charon", "parametric equaliser (8 bands, curve, analyser, M/S)", true),
-        EngineInfo("wagner", "Wagner", "feedback-delay-network reverb (8 lines, damping, diffusion, modulation)", true),
-        EngineInfo("heisenberg", "Heisenberg", "delay with filtered, pitch-shifting feedback, plus distortion", true),
+        EngineInfo("wagner", "Wagner", "reverb: rooms with early reflections and band decay, freeze, reverse, ducking, convolution", true),
+        EngineInfo("heisenberg", "Heisenberg", "delay (synced, multitap, modulated, freeze) and distortion with 4x oversampling", true),
         EngineInfo("guglielmo", "Guglielmo", "noise and drone: resonant bank, micro-oscillator wall, chaos, feedback", true, Studio.LAMBDA),
         EngineInfo("velazquez", "Velazquez", "image to sound: spectrogram, grain cloud, step sequencer, colour harmony", true, Studio.LAMBDA),
         EngineInfo("slicer", "Slicer", "cuts a track into slices and rearranges them: order, reverse, crossfade, gaps, silence", true),

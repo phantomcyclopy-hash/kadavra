@@ -235,7 +235,20 @@ class JobController(internal val h: SessionHost) {
 
     fun startMouton(preview: Boolean = false) {
         val s = h._ui.value
-        val params = PaulstretchParams(s.stretch, s.windowSeconds, s.seed)
+        val params = s.moutonX.copy(stretch = s.stretch, windowSeconds = s.windowSeconds, seed = s.seed)
+        // 0.38.0: the vocoder mode
+        if (params.mode == 1) {
+            val err = runCatching { params.validate() }.exceptionOrNull()
+            if (err != null) { h.setMessage("mouton: ${err.message}"); return }
+            startOffline(
+                tag = "mouton_pv_${String.format(java.util.Locale.US, "%.1f", params.stretch)}x" + if (preview) "_preview" else "",
+                stage = "mouton",
+                check = { fr, ch, sr, free -> OfflinePlanner.plan(fr, params.vocoderFrames(fr, sr), ch, sr, free) },
+                produce = { src, sink, prog, canc -> com.kadrava.audio.dsp.MoutonVocoder(params).run(src, sink, prog, canc) },
+                preview = preview, truncateInputSeconds = PREVIEW_IN_MOUTON_S, engine = "mouton",
+            )
+            return
+        }
         startOffline(
             tag = "mouton_${String.format(java.util.Locale.US, "%.1f", params.stretch)}x" + if (preview) "_preview" else "",
             stage = "mouton",
@@ -259,7 +272,9 @@ class JobController(internal val h: SessionHost) {
     }
 
     fun startHeisenberg(preview: Boolean = false) {
-        val hp = h._ui.value.heis
+        // 0.38.0: a synced time follows the session's tempo
+        val hp = h._ui.value.let { u -> u.heis.copy(bpm = u.session.tempo.bpm.coerceIn(20.0, 400.0)) }
+        runCatching { hp.validate() }.exceptionOrNull()?.let { h.setMessage("heisenberg: ${it.message}"); return }
         if (hp.isNoOp) { h.setMessage("heisenberg: mix 0 and shape off, nothing to do"); return }
         startOffline(
             tag = "heisenberg" + if (preview) "_preview" else "",
@@ -272,12 +287,21 @@ class JobController(internal val h: SessionHost) {
 
     fun startWagner(preview: Boolean = false) {
         val wp = h._ui.value.wag
+        val irName = h._ui.value.wagIr
         if (wp.isNoOp) { h.setMessage("wagner: mix 0, nothing to do"); return }
+        // 0.38.0: convolution needs its impulse response
+        val irData = if (wp.mode == 1) {
+            if (irName.isBlank()) { h.setMessage("wagner: import an impulse response (a WAV) for convolution"); return }
+            h.sample(irName) ?: run { h.setMessage("wagner: the impulse response $irName could not be read"); return }
+        } else null
         startOffline(
-            tag = "wagner" + if (preview) "_preview" else "",
+            tag = "wagner" + (if (wp.mode == 1) "_ir" else "") + (if (wp.reverse) "_rev" else "") + if (preview) "_preview" else "",
             stage = "wagner",
             check = { fr, _, sr, free -> OfflinePlanner.plan(fr, fr + wp.tailFrames(sr), 2, sr, free) },
-            produce = { src, sink, prog, canc -> WagnerEngine(wp).run(src, sink, prog, canc) },
+            produce = { src, sink, prog, canc ->
+                val ir = irData?.let { com.kadrava.audio.dsp.ImpulseResponse.prepare(it.rate, it.channels, it.data, wp, src.sampleRate) }
+                WagnerEngine(wp, ir).run(src, sink, prog, canc)
+            },
             outChannels = 2, preview = preview, truncateInputSeconds = PREVIEW_IN_S, engine = "wagner",
         )
     }
@@ -402,11 +426,11 @@ class JobController(internal val h: SessionHost) {
 
     /** The settings of [engine] as the panels hold them (part of a preview's cache key). */
     internal fun paramsKey(engine: String, s: com.kadrava.audio.ui.UiState): String = when (engine) {
-        "mouton" -> "${s.stretch}/${s.windowSeconds}/${s.seed}"
+        "mouton" -> "${s.stretch}/${s.windowSeconds}/${s.seed}/${s.moutonX}"
         "charon" -> s.charon.toString()
         "safo" -> s.safo.toString()
-        "heisenberg" -> s.heis.toString()
-        "wagner" -> s.wag.toString()
+        "heisenberg" -> s.heis.toString() + s.session.tempo.bpm
+        "wagner" -> s.wag.toString() + s.wagIr
         "guglielmo" -> s.gug.toString()
         "velazquez" -> s.vel.toString() + "/" + s.velImage
         "slicer" -> s.slicer.toString()

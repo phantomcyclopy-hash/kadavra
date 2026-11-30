@@ -54,8 +54,12 @@ object ModuleGuides {
 
     val all: Map<String, ModuleGuide> = mapOf(
         "mouton" to ModuleGuide(
-            "Extreme spectral time stretch: slows the sound down up to 100x while keeping its pitch, turning it into a smooth texture.",
-            mapOf("STRETCH" to PageGuide("How much longer the sound becomes and how its spectrum is analysed.", Tier.MAIN), slicesPage),
+            "Spectral time stretch: Extreme (smooth clouds, up to 100x) or Vocoder (attacks kept, freeze, smear, pitch).",
+            mapOf(
+                "STRETCH" to PageGuide("The mode, how much longer the sound becomes, and (Extreme) its window and seed or (Vocoder) pitch.", Tier.MAIN),
+                "VOCODER" to PageGuide("The vocoder's analysis (FFT size, overlap, window), smear and the spectral freeze.", Tier.MAIN),
+                slicesPage,
+            ),
             slicesParams,
             listOf("mouton", "slices"),
         ),
@@ -107,17 +111,23 @@ object ModuleGuides {
         "heisenberg" to ModuleGuide(
             "Delay and distortion in one: echoes that can be filtered and pitch-shifted on every repeat, plus saturation, wave folding and bit crushing.",
             mapOf(
-                "DELAY" to PageGuide("The echoes: time, how long they repeat, their mix, and what happens to each repeat.", Tier.MAIN),
-                "DIST" to PageGuide("Distortion: its shape, drive, mix and level, and the bit crusher.", Tier.MAIN),
+                "DELAY" to PageGuide("The echoes: time (free or synced to the tempo), feedback per side, mix, ping-pong, taps.", Tier.MAIN),
+                "LOOP" to PageGuide("What happens to each repeat: filters, pitch, saturation, wobble; freeze; the tail.", Tier.MAIN),
+                "DIST" to PageGuide("Distortion: shape, drive, mix, level, the bit crusher, and 2x/4x oversampling.", Tier.MAIN),
                 slicesPage,
             ),
             slicesParams,
             listOf("heisenberg", "slices"),
         ),
         "wagner" to ModuleGuide(
-            "Algorithmic reverb (an 8-line feedback delay network): from small rooms to endless halls.",
-            mapOf("SPACE" to PageGuide("The room: decay time, size, damping, diffusion, modulation, width and mix.", Tier.MAIN), slicesPage),
-            slicesParams,
+            "Reverb: rooms (room, hall, plate, chamber, cathedral, ambience) or convolution with an impulse response WAV.",
+            mapOf(
+                "SPACE" to PageGuide("The mode, the room, its decay, size, pre-delay, diffusion, modulation, width and mix.", Tier.MAIN),
+                "COLOUR" to PageGuide("Early reflections, low and high decay, damping, ducking, freeze and reverse.", Tier.MAIN),
+                "IR" to PageGuide("Convolution: import an impulse response WAV, trim, normalise or reverse it.", Tier.MAIN),
+                slicesPage,
+            ),
+            mapOf("IMPORT" to "Chooses a WAV as the impulse response (copied into the project); the mode turns to Convolution.") + slicesParams,
             listOf("wagner", "slices"),
         ),
         "guglielmo" to ModuleGuide(

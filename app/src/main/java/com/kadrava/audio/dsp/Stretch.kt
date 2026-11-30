@@ -4,6 +4,7 @@ import com.kadrava.audio.tools.LengthSource
 import com.kadrava.audio.tools.RatioResampledSource
 import com.kadrava.audio.tools.WsolaSource
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
@@ -46,19 +47,31 @@ class PhaseVocoderSource(
     val stretch: Double,
     mode: StretchMode = StretchMode.STANDARD,
     private val transientReset: Boolean = true,
+    /** 0.38.0 (MOUTON's vocoder): the FFT size (0: the mode's), the overlap (0: the mode's), the window (null: Hann). */
+    fftSize: Int = 0,
+    overlap: Int = 0,
+    window: FloatArray? = null,
+    /** 0..0.99: each bin's magnitude smoothed over time (smear). */
+    private val blur: Double = 0.0,
+    /** Spectral freeze: at input frame [freezeAt] the sound holds for [freezeFrames] output frames (−1: none). */
+    private val freezeAt: Long = -1L,
+    private val freezeFrames: Long = 0L,
 ) : PcmSource {
     init { require(stretch > 0 && stretch.isFinite() && stretch in 0.05..20.0) { "stretch must be within 0.05..20" } }
 
     override val channels: Int = base.channels
     override val sampleRate: Int = base.sampleRate
-    override val frames: Long = Math.round(base.frames * stretch)
+    override val frames: Long = Math.round(base.frames * stretch) + (if (freezeAt >= 0) freezeFrames else 0L)
 
-    private val n = mode.fftSize(sampleRate)
-    private val hs = n / mode.overlap
+    private val n = if (fftSize > 0) fftSize else mode.fftSize(sampleRate)
+    private val hs = n / (if (overlap > 0) overlap else mode.overlap)
     private val bins = n / 2 + 1
     private val fft = RealFft(n)
-    private val win = Windows.hann(n)
+    private val win = window?.takeIf { it.size == n } ?: Windows.hann(n)
+    private val custom = window != null || overlap > 0
     private val norm: Float
+    /** With a window or overlap of one's own: the overlap-add gain at each output phase (exact for any window). */
+    private val normAt: FloatArray
     private val ch = channels
 
     // per channel state
@@ -72,7 +85,11 @@ class PhaseVocoderSource(
     private val inBuf = FloatArray(n * ch)
     private val peakOf = IntArray(bins)
     private val peaks = IntArray(bins)
-    private val map: StretchMap = StretchMap.build(base, stretch, n, hs, transientReset)
+    private val map: StretchMap =
+        if (freezeAt >= 0 && freezeFrames > 0) StretchMap.withFreeze(base.frames, stretch, freezeAt, freezeFrames)
+        else StretchMap.build(base, stretch, n, hs, transientReset)
+    private val magS = Array(ch) { FloatArray(bins) }
+    private val lastFreq = Array(ch) { DoubleArray(bins) }
 
     private val acc = FloatArray(RING * ch)
     private var m = 0L                  // next synthesis frame
@@ -88,12 +105,13 @@ class PhaseVocoderSource(
         var best = 0.0
         for (o in 0 until hs) { var s2 = 0.0; var j = o; while (j < n) { s2 += (win[j] * win[j]).toDouble(); j += hs }; best = maxOf(best, s2) }
         norm = (1.0 / best).toFloat()
+        normAt = FloatArray(hs) { o -> var s2 = 0.0; var j = o; while (j < n) { s2 += (win[j] * win[j]).toDouble(); j += hs }; if (s2 > 1e-12) (1.0 / s2).toFloat() else 0f }
         restart()
     }
 
     private fun restart() {
         m = 0L; finalized = 0L; cleared = -n.toLong(); prevInStart = 0L
-        for (c in 0 until ch) { prevAnaPhase[c].fill(0f); synPhase[c].fill(0f) }
+        for (c in 0 until ch) { prevAnaPhase[c].fill(0f); synPhase[c].fill(0f); magS[c].fill(0f); lastFreq[c].fill(0.0) }
         java.util.Arrays.fill(acc, 0f)
     }
 
@@ -118,7 +136,13 @@ class PhaseVocoderSource(
             for (i in 0 until n) frame[i] = inBuf[i * ch + c] * win[i]
             fft.forward(frame, re, im)
             for (k in 0 until bins) { mag[k] = hypot(re[k], im[k]); ana[k] = atan2(im[k], re[k]) }
+            if (blur > 0.0 && m > 0L) {
+                // smear: each bin's magnitude follows its past (the peaks are found on the smoothed spectrum too)
+                val ms = magS[c]; val b = blur.toFloat()
+                for (k in 0 until bins) { ms[k] = b * ms[k] + (1f - b) * mag[k]; mag[k] = ms[k] }
+            } else if (blur > 0.0) System.arraycopy(mag, 0, magS[c], 0, bins)
             val prevA = prevAnaPhase[c]
+            val lf = lastFreq[c]
             val syn = synPhase[c]
             if (reset) {
                 for (k in 0 until bins) syn[k] = ana[k]
@@ -139,8 +163,10 @@ class PhaseVocoderSource(
                 for (j in 0 until np) {
                     val p = peaks[j]
                     val omega = 2 * PI * p / n
-                    val dphi = wrap(ana[p] - prevA[p] - omega * anaHop)
-                    val freq = omega + dphi / anaHop
+                    // frozen (the input does not move): each peak keeps the frequency it last had
+                    val freq = if (anaHop <= 0L) (if (lf[p] != 0.0) lf[p] else omega)
+                        else omega + wrap(ana[p] - prevA[p] - omega * anaHop) / anaHop
+                    lf[p] = freq
                     syn[p] = wrap(syn[p] + freq * hs).toFloat()
                 }
                 for (k in 0 until bins) {
@@ -155,7 +181,7 @@ class PhaseVocoderSource(
                 val t = outStart + i
                 if (t < 0) continue
                 val p = ((t and (RING - 1).toLong()).toInt()) * ch + c
-                acc[p] += frame[i] * win[i] * norm
+                acc[p] += frame[i] * win[i] * (if (custom) normAt[(Math.floorMod(t, hs.toLong())).toInt()] else norm)
             }
         }
         prevInStart = inStart
@@ -225,6 +251,12 @@ class StretchMap private constructor(
     companion object {
         fun plain(stretch: Double) = StretchMap(doubleArrayOf(0.0, stretch), doubleArrayOf(0.0, 1.0), LongArray(0), LongArray(0))
 
+        /** Plain stretch with a hold: input [at] stays for [holdOut] output frames (MOUTON's spectral freeze). */
+        fun withFreeze(len: Long, stretch: Double, at: Long, holdOut: Long): StretchMap {
+            val a = at.coerceIn(0L, len).toDouble()
+            return StretchMap(doubleArrayOf(0.0, a * stretch, a * stretch + holdOut, len * stretch + holdOut), doubleArrayOf(0.0, a, a, len.toDouble()), LongArray(0), LongArray(0))
+        }
+
         fun build(src: PcmSource, stretch: Double, n: Int, hs: Int, protect: Boolean): StretchMap {
             val len = src.frames
             if (!protect || len < 4L * n) return plain(stretch)
@@ -237,6 +269,9 @@ class StretchMap private constructor(
                 val b = (t + n / 2 + hs).coerceAtMost(len)
                 if (spans.isNotEmpty() && a <= spans.last()[1]) spans.last()[1] = maxOf(spans.last()[1], b) else spans.add(longArrayOf(a, b))
             }
+            // 0.38.0: each attack lands where the stretch puts it (attack × stretch), its span copied at speed 1 around it;
+            // the material between two spans takes whatever slope joins them (the total length stays exact)
+            aligned(spans, attacks, len, stretch, n)?.let { return it }
             val p = spans.sumOf { it[1] - it[0] }
             val total = len * stretch
             val s = (total - p) / (len - p).toDouble()
@@ -249,6 +284,32 @@ class StretchMap private constructor(
                 y += (sp[1] - sp[0]).toDouble(); x = sp[1]; outs.add(y); ins.add(x.toDouble())
             }
             if (x < len) { y += (len - x) * s; x = len; outs.add(y); ins.add(x.toDouble()) }
+            return StretchMap(outs.toDoubleArray(), ins.toDoubleArray(), LongArray(spans.size) { spans[it][0] }, LongArray(spans.size) { spans[it][1] })
+        }
+
+        private fun aligned(spans: List<LongArray>, attacks: List<Long>, len: Long, stretch: Double, n: Int): StretchMap? {
+            val outs = ArrayList<Double>(); val ins = ArrayList<Double>()
+            outs.add(0.0); ins.add(0.0)
+            var ai = 0
+            for (sp in spans) {
+                // the span's first attack is its anchor
+                while (ai < attacks.size && attacks[ai] < sp[0]) ai++
+                val t = if (ai < attacks.size && attacks[ai] < sp[1]) attacks[ai] else (sp[0] + sp[1]) / 2
+                val oa = t * stretch - (t - sp[0])
+                val lastOut = outs.last(); val lastIn = ins.last()
+                if (sp[0] > lastIn) {
+                    val slope = (oa - lastOut) / (sp[0] - lastIn)
+                    if (oa <= lastOut || slope < stretch * 0.5 || slope > stretch * 2 + 1) return null
+                    outs.add(oa); ins.add(sp[0].toDouble())
+                } else if (abs(oa - lastOut) > n) return null
+                outs.add(outs.last() + (sp[1] - sp[0])); ins.add(sp[1].toDouble())
+            }
+            val end = len * stretch
+            if (ins.last() < len) {
+                val slope = (end - outs.last()) / (len - ins.last())
+                if (end <= outs.last() || slope < stretch * 0.5 || slope > stretch * 2 + 1) return null
+                outs.add(end); ins.add(len.toDouble())
+            } else if (abs(outs.last() - end) > 0.5) return null
             return StretchMap(outs.toDoubleArray(), ins.toDoubleArray(), LongArray(spans.size) { spans[it][0] }, LongArray(spans.size) { spans[it][1] })
         }
 
@@ -330,4 +391,42 @@ object StretchCore {
         if (speed == 1.0) src else LengthSource(RatioResampledSource(src, speed), stretchedLength(src.frames, 1.0 / speed))
 
     fun stretchedLength(frames: Long, factor: Double): Long = maxOf(1L, (frames * factor).roundToLong())
+}
+
+/**
+ * MOUTON's vocoder mode (F6.4): the material through [PhaseVocoderSource] with MOUTON's own FFT size, overlap, window,
+ * smear and freeze, then its pitch shift (stretch by stretch × ratio, read ratio times faster), to exactly
+ * [PaulstretchParams.vocoderFrames]. Same channels; bounded memory; progress, cancellation.
+ */
+class MoutonVocoder(private val p: PaulstretchParams) {
+    fun source(src: PcmSource): PcmSource {
+        val ratio = 2.0.pow(p.pitch / 12.0)
+        val n = if (p.fftSize > 0) p.fftSize else StretchMode.HIGH.fftSize(src.sampleRate)
+        val win = if (p.window == 1) Windows.blackmanHarris(n) else null
+        val at = if (p.freezeSeconds > 0) Math.round(p.freezeAt * src.frames) else -1L
+        val hold = Math.round(p.freezeSeconds * src.sampleRate * ratio)
+        val pv = PhaseVocoderSource(src, p.stretch * ratio, StretchMode.HIGH, p.transients, n, p.overlap, win, p.blur, at, hold)
+        val out = p.vocoderFrames(src.frames, src.sampleRate)
+        return if (ratio == 1.0) LengthSource(pv, out) else LengthSource(RatioResampledSource(pv, ratio), out)
+    }
+
+    fun run(source: PcmSource, sink: SampleSink, onProgress: (Float) -> Unit = {}, cancelled: () -> Boolean = { false }): Long {
+        p.validate()
+        if (source.channels !in 1..2) throw LimitException("Only mono or stereo audio is supported.")
+        if (source.frames <= 0L) throw InvalidParamException("The audio is empty.")
+        val s = source(source)
+        val block = 8192
+        val buf = FloatArray(block * s.channels)
+        var pos = 0L
+        while (pos < s.frames) {
+            if (cancelled()) throw ProcessingCancelled()
+            val m = minOf(block.toLong(), s.frames - pos).toInt()
+            s.read(pos, m, buf)
+            for (i in 0 until m * s.channels) if (!buf[i].isFinite()) buf[i] = 0f
+            sink.write(buf, m)
+            pos += m
+            onProgress((pos.toDouble() / s.frames).toFloat())
+        }
+        return s.frames
+    }
 }

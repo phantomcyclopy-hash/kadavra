@@ -122,7 +122,7 @@ class ModuleController(internal val h: SessionHost) {
     internal fun currentSettings(): EngineSettings {
         val u = h._ui.value
         return EngineSettings(
-            mouton = PaulstretchParams(u.stretch, u.windowSeconds, u.seed), safo = u.safo, heisenberg = u.heis, wagner = u.wag,
+            mouton = u.moutonX.copy(stretch = u.stretch, windowSeconds = u.windowSeconds, seed = u.seed), safo = u.safo, heisenberg = u.heis, wagner = u.wag, wagnerIr = u.wagIr,
             guglielmo = u.gug, charon = if (u.charonB) u.charonAlt else u.charon, charonAlt = if (u.charonB) u.charon else u.charonAlt,
             slices = SliceParams(factor = u.sliceFactor, sizeVariation = u.sliceVariation, seed = u.seed), slicesEnabled = u.slicesEnabled,
         )
@@ -130,7 +130,7 @@ class ModuleController(internal val h: SessionHost) {
 
     internal fun applySettings(s: EngineSettings, u: UiState): UiState = u.copy(
         stretch = s.mouton.stretch, windowSeconds = s.mouton.windowSeconds, seed = s.mouton.seed,
-        safo = s.safo, heis = s.heisenberg, wag = s.wagner, gug = s.guglielmo,
+        safo = s.safo, heis = s.heisenberg, wag = s.wagner, wagIr = s.wagnerIr, gug = s.guglielmo, moutonX = s.mouton,
         charon = charonOf(s.eqGains, s.charon), charonAlt = s.charonAlt, charonB = false,
         sliceFactor = s.slices.factor, sliceVariation = s.slices.sizeVariation, slicesEnabled = s.slicesEnabled,
     )
@@ -238,6 +238,37 @@ class ModuleController(internal val h: SessionHost) {
 
     fun heis(f: (HeisenbergParams) -> HeisenbergParams) = h._ui.update { it.copy(heis = f(it.heis), process = idleIfFinished(it.process)) }
     fun wag(f: (WagnerParams) -> WagnerParams) = h._ui.update { it.copy(wag = f(it.wag), process = idleIfFinished(it.process)) }
+    /** MOUTON's vocoder settings (0.38.0). */
+    fun moutonX(f: (PaulstretchParams) -> PaulstretchParams) = h._ui.update { it.copy(moutonX = f(it.moutonX), process = idleIfFinished(it.process)) }
+    /** A Wagner room with the settings it suggests. */
+    fun wagRoom(r: com.kadrava.audio.dsp.WagnerRoom) = wag { it.withRoom(r) }
+
+    /**
+     * An impulse response for Wagner's convolution (0.38.0): the WAV is copied among the project's samples (it travels with
+     * the project and its ZIP), checked, and becomes the response; the mode turns to Convolution.
+     */
+    fun importIr(uri: Uri) {
+        h.launchSafe {
+            try {
+                val (name, secs) = withContext(Dispatchers.IO) {
+                    val dir = h.project.sampleDir
+                    dir.mkdirs()
+                    val base = (uri.lastPathSegment ?: "ir").substringAfterLast('/').substringAfterLast(':')
+                        .replace(Regex("[^A-Za-z0-9_.-]"), "_").removeSuffix(".wav").removeSuffix(".WAV").take(56).ifBlank { "ir" }
+                    var f = java.io.File(dir, "ir_$base.wav"); var k = 2
+                    while (f.exists()) f = java.io.File(dir, "ir_$base-${k++}.wav")
+                    h.app.contentResolver.openInputStream(uri)!!.use { inp -> f.outputStream().use { inp.copyTo(it) } }
+                    val d = try { com.kadrava.audio.cindy.SampleData.load(f) } catch (e: Exception) { f.delete(); throw e }
+                    f.name to d.frames.toDouble() / d.rate
+                }
+                h.samples.remove(name)
+                h._ui.update { it.copy(wagIr = name, wag = it.wag.copy(mode = 1), process = idleIfFinished(it.process)) }
+                h.setMessage("impulse response $name: ${String.format(java.util.Locale.US, "%.2f", secs)} s" +
+                    if (secs > com.kadrava.audio.dsp.ImpulseResponse.MAX_SECONDS) " (the first ${com.kadrava.audio.dsp.ImpulseResponse.MAX_SECONDS.toInt()} s are used)" else "")
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) { h.setMessage("not loaded: ${e.message ?: e.javaClass.simpleName} (a WAV is needed)") }
+        }
+    }
     fun slicer(f: (SliceToolParams) -> SliceToolParams) = h._ui.update { it.copy(slicer = f(it.slicer), process = idleIfFinished(it.process)) }
     fun merge(f: (MergeParams) -> MergeParams) = h._ui.update { it.copy(merge = f(it.merge), process = idleIfFinished(it.process)) }
 

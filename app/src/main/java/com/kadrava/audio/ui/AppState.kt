@@ -115,6 +115,10 @@ data class UiState(
     val safo: SafoParams = SafoParams(),
     val heis: HeisenbergParams = HeisenbergParams(),
     val wag: WagnerParams = WagnerParams(),
+    /** 0.38.0: Wagner's impulse response (a WAV among the project's samples; "" = none). */
+    val wagIr: String = "",
+    /** 0.38.0: MOUTON's vocoder settings (its stretch, window and seed are [stretch], [windowSeconds], [seed]). */
+    val moutonX: com.kadrava.audio.dsp.PaulstretchParams = com.kadrava.audio.dsp.PaulstretchParams(),
     val gug: GuglielmoParams = GuglielmoParams(),
     val vel: VelazquezParams = VelazquezParams(),
     /** The picture loaded into Velazquez (null = none); [velLoading] while it is decoded. */
