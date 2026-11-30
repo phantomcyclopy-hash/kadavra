@@ -238,6 +238,9 @@ panel the share it had (1.4 : 0.85) without hiding the timeline; the view's ⤢ 
 fit the smaller default panel, controls became one line (buttons and number fields) and sliders 26 dp tall; fine control
 moved to 64 dp from the slider with a second, extra-fine level at 128 dp.
 
+0.37.0 failed on Actions (`TrackerTest` allocation check): JDK 17's reflection inflation inside the tests' allocation
+counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests measure only after the counter is warm.
+
 0.26.0 failed on Actions: a unit test named `java.lang.management`, absent from `android.jar` (the unit tests' compile
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before

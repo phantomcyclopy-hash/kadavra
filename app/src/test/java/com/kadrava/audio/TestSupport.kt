@@ -5,13 +5,21 @@ internal class AllocationCounter(private val bean: Any, private val get: java.la
     fun bytes(threadId: Long): Long = get.invoke(bean, threadId) as Long
 
     companion object {
+        /** More than the JDK's reflection inflation threshold (15). */
+        private const val WARM_CALLS = 40
+
         fun open(): AllocationCounter? = try {
             val bean = Class.forName("java.lang.management.ManagementFactory").getMethod("getThreadMXBean").invoke(null)
             val api = Class.forName("com.sun.management.ThreadMXBean")
             if (!api.isInstance(bean) || api.getMethod("isThreadAllocatedMemorySupported").invoke(bean) != true) null
             else {
                 api.getMethod("setThreadAllocatedMemoryEnabled", java.lang.Boolean.TYPE).invoke(bean, true)
-                AllocationCounter(bean, api.getMethod("getThreadAllocatedBytes", java.lang.Long.TYPE))
+                AllocationCounter(bean, api.getMethod("getThreadAllocatedBytes", java.lang.Long.TYPE)).also { c ->
+                    // 0.37.1: on JDK 17 (Actions) reflection "inflates" after 15 calls: the 16th generates an accessor class on the
+                    // calling thread, kilobytes that a test measuring between two calls would count as its own. Warm it past that.
+                    val id = Thread.currentThread().id
+                    repeat(WARM_CALLS) { c.bytes(id) }
+                }
             }
         } catch (_: ReflectiveOperationException) { null } catch (_: LinkageError) { null }
     }

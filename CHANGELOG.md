@@ -1,4 +1,13 @@
 # Changelog
+## 0.37.1 — Actions fix (a test tool, not the app)
+- 0.37.0 failed on Actions in `TrackerTest.theTrackerAllocatesNothingWhilePlaying` (11 KB "allocated"). The Tracker did
+  not allocate: the tests' `AllocationCounter` reads the JVM's per-thread allocation by reflection, and on JDK 17 (Actions)
+  reflection generates an accessor class on the 16th call — that call happened to land inside that test's measured
+  window (the new allocation test in `CharonTest` moved the count). JDK 21, used here, does not do this, so it passed here.
+- `TestSupport.AllocationCounter.open()` now calls the counter 40 times first, past the threshold. Reproduced here with
+  JDK 17's reflection (`-Djdk.reflect.useDirectMethodHandle=false`): failing before, all 670 passing after, in both class
+  orders. No test, tolerance or app code changed.
+
 ## 0.37.0 — F6.1: CHARON becomes a parametric equaliser
 First delivery of F6 (one engine per version, in the plan's order).
 - **Eight bands**, each on or off, of eight types: **bell, low shelf, high shelf, high-pass, low-pass** (12, 24, 36 or
