@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.38.0
+## 2. Real state of 0.39.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 684 of the 688 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 695 of the 699 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -129,6 +129,7 @@ a device.
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 | Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| F6.5–F6.7 SAFO, GUGLIELMO, VELAZQUEZ 1.0 parts: per-grain filter/level, quantise, probability, LFO/envelope modulation, 2 layers, presets, PERFORM pad; noise colours, Rössler/Hénon/logistic, random walks, Karplus–Strong and modal strikes; EXIF orientation, mapping table, resolution, feature maps, histograms and regions (0.39.0) | yes | not yet | no |
 | F6.2–F6.4 WAGNER, HEISENBERG, MOUTON 1.0 parts: rooms + early reflections + band decay + freeze/reverse/ducking + offline convolution; sync, multitap, per-side feedback, modulation, saturation, freeze, 2×/4× oversampling; vocoder mode with FFT/overlap/window, smear, freeze, pitch (0.38.0) | yes | not yet | no |
 | F6.1 CHARON 1.0: parametric EQ (8 bands, 8 types, slopes 12–48 dB), curve with draggable points and numeric fields, analyser before/after, Stereo/LR/MS, solo, A/B, presets, live insert (0.37.0) | yes | not yet | no |
 | Sapphire on the grid (auto by zoom or fixed), pills by the selection, quick menu, needle, audible notes and keys, blocks doubling and shrinking, scale sheet, Solo in the transport, metronome, frosted overlays (0.36.0) | yes | not yet | no |
@@ -246,6 +247,16 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.39.0** (then the lists below):
+1. SAFO: LAYER → PRESET (Rain, Stutter, Frozen pad…), SAVE/DELETE; SHAPE: FILTER low-pass + CUT SPREAD, CHANCE 50 %,
+   QUANTISE 8; MOD: LFO TO Pitch, LFO DEPTH (no clicks), ENV TO Density rise; LAYER: another track, LAYER MIX; PERFORM: drag
+   the pad while Live plays, FREEZE.
+2. GUGLIELMO: BANK → COLOUR Pink/Brown/Violet with RAW NOISE; CHAOS → SYSTEM Rössler/Hénon, WALK; STRIKE → Bell, Metal,
+   String with each EXCITER, HITS, RING, BRIGHT.
+3. VELAZQUEZ: a portrait photo taken with the phone (it must read upright); tap the picture: feature maps; histograms and
+   the 4×4 regions beside it; MAP: LEVEL FROM Edges, PAN FROM Red−blue, RESOLUTION 64, in each mode.
+4. Older sessions with these modules: the same sound.
 
 **A55 checklist for 0.38.0** (then the lists below):
 1. WAGNER: SPACE → ROOM Hall, Room, Cathedral (each sets its settings); Preview. COLOUR: EARLY up (closer), HIGH DECAY
@@ -1013,19 +1024,19 @@ share a row when everything about them is the same. Statuses were checked in the
 | Grain size, density/rate, position, position jitter (spray), pitch per grain, pitch randomisation, pan randomisation, envelope, reverse grains, freeze, buffer scanning (speed), scatter (timing deviation), distribution (cloud/prob/field), stereo spread, clouds, textures | 1 | done | — |
 | Overlap (implicit from size × density); probability (bursts/hold) | 2 | 1.0 (explicit controls) | F6.5 |
 | Duration randomisation | 4 | 1.0 | F6.5 |
-| Grain quantisation (position), grain probability per grain | 4 | 1.0 | F6.5 |
+| Grain quantisation (position), grain probability per grain | ✔ 0.39.0 (code) | 1.0 | F6.5 |
 | Multiple playback heads; grain synchronisation to tempo | 4·6 (F2.6) | 1.x | F6.5 |
 | Sources: audio file/track, microphone, live buffer, loops | 1 | done | — |
 | Growing buffer during recording | 2 (one-minute ring; disk feeder in F0.5) | 1.0 | F0.5 |
 | Selected regions as source | 2 (loop start/end fractions) | 1.0 (region/marker link) | F6.5 |
-| Multiple sources (2 layers), source alternation | 4 | 1.0 (2 layers), 1.x (alternation) | F6.5 |
+| Multiple sources (2 layers), source alternation | ✔ 0.39.0 (code) (2 layers, offline) | 1.0 (2 layers), 1.x (alternation) | F6.5 |
 | Granular cross-synthesis | 4 | 1.x | F6.5 |
 | Per-grain pitch, pan | 1 | done | — |
-| Per-grain amplitude and envelope | 2 | 1.0 | F6.5 |
-| Per-grain filter | 4 | 1.0 | F6.5 |
+| Per-grain amplitude and envelope | ✔ 0.39.0 (code) (level spread) | 1.0 | F6.5 |
+| Per-grain filter | ✔ 0.39.0 (code) | 1.0 | F6.5 |
 | Per-grain saturation, spatialisation | 4 | 1.x | F6.5 |
-| Modulation (LFO/envelope) of grain parameters | 4·6 (F2.2) | 1.0 | F6.5 |
-| Presets; live performance mode | 4·6 / 2 (live exists) | 1.0 | F6.5 |
+| Modulation (LFO/envelope) of grain parameters | ✔ 0.39.0 (code) | 1.0 | F6.5 |
+| Presets; live performance mode | ✔ 0.39.0 (code) (presets, PERFORM pad) | 1.0 | F6.5 |
 | Multivoice granular; granular sequencing; grain capture; granular time-stretch mode; randomised generative patterns | 4 / 2 (seeded randomness exists) | 1.x | F6.5 |
 | Granular resynthesis; grain feedback | 4 | 2.0+ | F6.5 |
 
@@ -1033,10 +1044,10 @@ share a row when everything about them is the same. Statuses were checked in the
 | Feature | St | Rel | Ph |
 |---|---|---|---|
 | Autonomous oscillators, micro-oscillator banks, detuned clouds, harmonic drones, resonator banks, controlled instability (chaos), procedural drones, evolving textures, Lorenz, seeded and reproducible generation, export | 1 | done | — |
-| White/pink/brown/blue/violet noise, noise shaping, coloured noise | 2 (one continuous colour control) | 1.0 | F6.6 |
-| Modal synthesis, metallic and bell-like generators, excitation models | 2 (resonant bank with stiffness, noise excitation) | 1.0 | F6.6 |
-| String-like resonators (Karplus–Strong) | 4 | 1.0 | F6.6 |
-| Rössler, logistic map, Hénon map, random walks, Brownian modulation | 4 / 2 | 1.0 | F6.6 |
+| White/pink/brown/blue/violet noise, noise shaping, coloured noise | ✔ 0.39.0 (code) | 1.0 | F6.6 |
+| Modal synthesis, metallic and bell-like generators, excitation models | ✔ 0.39.0 (code) | 1.0 | F6.6 |
+| String-like resonators (Karplus–Strong) | ✔ 0.39.0 (code) | 1.0 | F6.6 |
+| Rössler, logistic map, Hénon map, random walks, Brownian modulation | ✔ 0.39.0 (code) | 1.0 | F6.6 |
 | Additive partial generators, inharmonic spectra, dissonant drones, random frequency banks | 2 | 1.x | F6.6 |
 | Membrane-like resonators, interconnected chaotic generators, feedback networks beyond cross-feedback, stochastic systems | 4 / 2 | 1.x | F6.6 |
 | Autonomous soundscapes, randomised harmonic structures, dynamic resonances, generative sequences, evolution over time | 2 / 4 | 1.x | F6.6 |
@@ -1047,10 +1058,10 @@ share a row when everything about them is the same. Statuses were checked in the
 | Feature | St | Rel | Ph |
 |---|---|---|---|
 | Colour (hue), luminance, saturation, contrast/edges (Sobel), brightness → amplitude, seed determinism, audio export, four synthesis modes | 1 | done | — |
-| Block analysis; texture → granularity; colours → timbres; edges → events; detail density | 2 | 1.0 (configurable) | F6.7 |
-| EXIF orientation (and relevant EXIF data) | 3 (ignored) | 1.0 | F6.7 |
-| High-resolution sonification | 3 (fixed grids) | 1.0 (resolution control), 1.x (tiling) | F6.7 |
-| Histograms, region analysis, feature maps, configurable image→sound mapping, visualisation of extracted parameters | 4 | 1.0 | F6.7 |
+| Block analysis; texture → granularity; colours → timbres; edges → events; detail density | ✔ 0.39.0 (code) (block analysis, mapping) | 1.0 (configurable) | F6.7 |
+| EXIF orientation (and relevant EXIF data) | ✔ 0.39.0 (code) (orientation) | 1.0 | F6.7 |
+| High-resolution sonification | ✔ 0.39.0 (code) (resolution control) | 1.0 (resolution control), 1.x (tiling) | F6.7 |
+| Histograms, region analysis, feature maps, configurable image→sound mapping, visualisation of extracted parameters | ✔ 0.39.0 (code) | 1.0 | F6.7 |
 | Texture, geometry, spatial frequencies, orientation, pixel distribution; geometry → rhythm; image comparison | 4 | 1.x | F6.7 |
 | Parameter animation; image sequences; multiple synthesis engines (CINDY voices) | 4·6 | 2.0+ | F6.7 |
 

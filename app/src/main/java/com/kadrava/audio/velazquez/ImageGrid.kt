@@ -50,6 +50,21 @@ class ImageGrid(val width: Int, val height: Int, private val rgb: IntArray) {
     }
 
     /** Area-averaged copy at [w] x [h] (a box filter; larger sizes repeat pixels). */
+    /**
+     * Upright from an EXIF orientation (0.39.0): 1 as stored, 2 mirrored, 3 turned 180°, 4 flipped, 5 transposed, 6 to be
+     * turned 90° clockwise (a phone held upright), 7 transverse, 8 to be turned 90° anticlockwise.
+     */
+    fun upright(orientation: Int): ImageGrid = when (orientation) {
+        2 -> remap(width, height) { x, y -> rgbAt(width - 1 - x, y) }
+        3 -> remap(width, height) { x, y -> rgbAt(width - 1 - x, height - 1 - y) }
+        4 -> remap(width, height) { x, y -> rgbAt(x, height - 1 - y) }
+        5 -> remap(height, width) { x, y -> rgbAt(y, x) }
+        6 -> remap(height, width) { x, y -> rgbAt(y, height - 1 - x) }
+        7 -> remap(height, width) { x, y -> rgbAt(width - 1 - y, height - 1 - x) }
+        8 -> remap(height, width) { x, y -> rgbAt(width - 1 - y, x) }
+        else -> this
+    }
+
     fun resampled(w: Int, h: Int): ImageGrid {
         require(w in 1..MAX_SIDE && h in 1..MAX_SIDE)
         val out = IntArray(w * h)
@@ -106,5 +121,73 @@ class ImageGrid(val width: Int, val height: Int, private val rgb: IntArray) {
             out[1] = if (mx == 0f) 0f else d / mx
             out[2] = mx
         }
+    }
+}
+
+/**
+ * What the picture holds (0.39.0, F6.7): a lightness histogram ([LUM_BINS] bins), a hue histogram weighted by saturation
+ * (12 bins of 30°), and for a grid of [blocks] × [blocks] regions their mean lightness, saturation, edges and dominant hue.
+ */
+class ImageStats(val lumHist: IntArray, val hueHist: DoubleArray, val blocks: Int,
+                 val blockLum: FloatArray, val blockSat: FloatArray, val blockEdge: FloatArray, val blockHue: FloatArray) {
+    companion object {
+        const val LUM_BINS = 32
+
+        fun analyse(g: ImageGrid, blocks: Int = 4): ImageStats {
+            val lh = IntArray(LUM_BINS); val hh = DoubleArray(12)
+            val n = blocks * blocks
+            val bl = DoubleArray(n); val bs = DoubleArray(n); val be = DoubleArray(n); val cnt = IntArray(n)
+            val bh = Array(n) { DoubleArray(12) }
+            val hsv = FloatArray(3)
+            fun luma(x: Int, y: Int) = g.luma(x.coerceIn(0, g.width - 1), y.coerceIn(0, g.height - 1))
+            for (y in 0 until g.height) for (x in 0 until g.width) {
+                val l = g.luma(x, y)
+                lh[(l * LUM_BINS).toInt().coerceIn(0, LUM_BINS - 1)]++
+                g.hsv(x, y, hsv)
+                val hb = (hsv[0] / 30f).toInt().coerceIn(0, 11)
+                hh[hb] += hsv[1].toDouble()
+                val gx = luma(x + 1, y) - luma(x - 1, y); val gy = luma(x, y + 1) - luma(x, y - 1)
+                val b = (y * blocks / g.height) * blocks + (x * blocks / g.width)
+                bl[b] += l; bs[b] += hsv[1]; be[b] += kotlin.math.sqrt(gx * gx + gy * gy).coerceAtMost(1f); cnt[b]++
+                bh[b][hb] += hsv[1].toDouble()
+            }
+            return ImageStats(lh, hh, blocks,
+                FloatArray(n) { if (cnt[it] > 0) (bl[it] / cnt[it]).toFloat() else 0f },
+                FloatArray(n) { if (cnt[it] > 0) (bs[it] / cnt[it]).toFloat() else 0f },
+                FloatArray(n) { if (cnt[it] > 0) (be[it] / cnt[it]).toFloat() else 0f },
+                FloatArray(n) { b -> val h = bh[b]; val k = h.indices.maxByOrNull { h[it] } ?: 0; if (h[k] <= 0.0) -1f else k * 30f + 15f })
+        }
+    }
+}
+
+/**
+ * The feature maps the panel shows over the picture (0.39.0): a feature of [VelFeature] (or the pan, as 0..1) at
+ * [cols] × [rows], row 0 at the top, read as the engine would (no scan turn: the picture as it looks).
+ */
+object FeatureMaps {
+    fun of(g: ImageGrid, feature: Int, cols: Int, rows: Int): FloatArray {
+        val r = g.resampled(cols.coerceIn(1, g.width), rows.coerceIn(1, g.height))
+        val out = FloatArray(r.width * r.height)
+        val hsv = FloatArray(3)
+        fun lum(x: Int, y: Int) = r.luma(x.coerceIn(0, r.width - 1), y.coerceIn(0, r.height - 1))
+        for (y in 0 until r.height) for (x in 0 until r.width) {
+            r.hsv(x, y, hsv)
+            val rgb = r.rgbAt(x, y)
+            out[y * r.width + x] = when (VelFeature.entries.getOrNull(feature) ?: VelFeature.LIGHTNESS) {
+                VelFeature.LIGHTNESS -> r.luma(x, y)
+                VelFeature.SATURATION -> hsv[1]
+                VelFeature.HUE -> hsv[0] / 360f
+                VelFeature.EDGES -> {
+                    val gx = (lum(x + 1, y - 1) + 2 * lum(x + 1, y) + lum(x + 1, y + 1)) - (lum(x - 1, y - 1) + 2 * lum(x - 1, y) + lum(x - 1, y + 1))
+                    val gy = (lum(x - 1, y + 1) + 2 * lum(x, y + 1) + lum(x + 1, y + 1)) - (lum(x - 1, y - 1) + 2 * lum(x, y - 1) + lum(x + 1, y - 1))
+                    (kotlin.math.sqrt(gx * gx + gy * gy) / 4f).coerceIn(0f, 1f)
+                }
+                VelFeature.RED -> ((rgb shr 16) and 0xFF) / 255f
+                VelFeature.GREEN -> ((rgb shr 8) and 0xFF) / 255f
+                VelFeature.BLUE -> (rgb and 0xFF) / 255f
+                VelFeature.CONSTANT -> 1f
+            }
+        }
+        return out
     }
 }

@@ -280,6 +280,19 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## SAFO, GUGLIELMO, VELAZQUEZ 1.0 parts (0.39.0, F6.5–F6.7)
+- `dsp/SafoSynth.kt`: `mod(p, target, base)` (LFO and length envelope, sampled at each grain's start), the scheduling gap
+  modulated for density, per-grain RBJ filter in local state, level spread, quantised positions, probability — all new
+  draws from `rng2` so a seed's former grains are untouched. `SafoEngine(p, layer)` mixes a second `SafoSynth` (seed + 1).
+  `SafoPresets`; `UiState.safoPresets/safoLayer`. `EngineSpecs.SafoPad` (PERFORM).
+- `dsp/Generators.kt`: `ChaosSystem` (Lorenz, `RosslerAttractor`, `HenonMap`, `LogisticMap` gliding between iterates),
+  `ColouredNoise` (Kellet pink; brown leaky integrator; blue/violet differentiated), `StrikePool` (8 voices: Karplus–Strong
+  with half-sample compensation, or modal banks of 2-pole resonators with bell / free-bar ratios), `RandomWalks`. Wired
+  into `GuglielmoEngine` with their own generators.
+- `velazquez/`: `ImageGrid.upright(orientation)` (EXIF, read in `ModuleController.decodeImage` with
+  `android.media.ExifInterface`), `Field.mapped(p)` (the mapping table; identity at the defaults), `cols(...)` (resolution),
+  `ImageStats.analyse` (histograms, block analysis), `FeatureMaps.of` (the header's maps).
+
 ## WAGNER, HEISENBERG, MOUTON 1.0 parts (0.38.0, F6.2–F6.4)
 - `dsp/WagnerEngine.kt`: `WagnerRoom` (delay sets, early-reflection patterns, suggested settings), `WagnerFx` (FDN + ER
   taps, per-line RBJ low/high shelves for band decay, freeze, ducking), `ImpulseResponse.prepare` (trim, reverse,

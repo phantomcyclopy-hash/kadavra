@@ -18,6 +18,11 @@ import kotlin.math.tanh
  * - CHAOS: a Lorenz attractor (speed [chaosRate], 1.0 = natural speed) bends the bank frequencies by up to +-3 semitones
  *   x [chaos] (typically about +-2) and swells the wall; the seed decides where on the attractor it starts.
  * - FEEDBACK: a cross-fed saturating delay loop (no-input-mixing style) blended in by [feedback].
+ * 0.39.0 (F6.6): [noiseType] picks a noise colour (white, pink, brown, blue, violet; Blend = the former white→brown mix by
+ * [noiseColor]) and [noiseRaw] lets it through unfiltered; [attractor] Lorenz, Rössler, Hénon or logistic; [walk] makes the
+ * partials drift in bounded random walks (Brownian); STRIKE: Karplus–Strong strings or modal bells / metal bars ([strike])
+ * struck about [strikeRate] times a second by a pluck, a noise burst or a mallet ([exciter]), ringing [strikeDecay]
+ * seconds, [strikeBright] brightness, at [strikeLevel]; the first strike is at the root, the next on random harmonics.
  * Deterministic for a [seed]; always 44.1 kHz stereo; the output is bounded by a tanh limiter.
  */
 data class GuglielmoParams(
@@ -38,11 +43,32 @@ data class GuglielmoParams(
     val levelDb: Double = 0.0,
     val fadeSeconds: Double = 2.0,
     val seed: Long = 1L,
+    // 0.39.0 (F6.6)
+    val noiseType: Int = 0,
+    val noiseRaw: Double = 0.0,
+    val attractor: Int = 0,
+    val walk: Double = 0.0,
+    val strike: Int = 0,
+    val exciter: Int = 0,
+    val strikeRate: Double = 0.5,
+    val strikeDecay: Double = 3.0,
+    val strikeBright: Double = 0.5,
+    val strikeLevel: Double = 0.5,
 ) {
     fun validate() {
         fun r(name: String, v: Double, lo: Double, hi: Double) {
             if (!v.isFinite() || v < lo || v > hi) throw InvalidParamException("$name must be between $lo and $hi (got $v).")
         }
+        if (noiseType !in 0..5) throw InvalidParamException("noise colour must be one of ${ColouredNoise.NAMES} (got $noiseType).")
+        r("raw noise", noiseRaw, 0.0, 1.0)
+        if (attractor !in 0..3) throw InvalidParamException("attractor must be one of ${ChaosSystem.NAMES} (got $attractor).")
+        r("walk", walk, 0.0, 1.0)
+        if (strike !in 0..3) throw InvalidParamException("strike must be off, string, bell or metal (got $strike).")
+        if (exciter !in 0..2) throw InvalidParamException("exciter must be pluck, noise or mallet (got $exciter).")
+        r("strike rate (/s)", strikeRate, 0.05, 20.0)
+        r("strike decay (s)", strikeDecay, 0.05, 30.0)
+        r("strike brightness", strikeBright, 0.0, 1.0)
+        r("strike level", strikeLevel, 0.0, 1.0)
         r("length (s)", durationSeconds, 1.0, 600.0)
         r("root (Hz)", rootHz, 20.0, 2000.0)
         if (modes < 1 || modes > 16) throw InvalidParamException("modes must be between 1 and 16 (got $modes).")
@@ -121,7 +147,18 @@ class GuglielmoEngine(private val p: GuglielmoParams) {
         val wallScale = if (wc > 0) WALL_SCALE * p.wallLevel / sqrt(wc.toDouble()) else 0.0
 
         // ---- chaos: Lorenz attractor (RK4, on the attractor from the start, seed-dependent), stepped at control rate
-        val lorenz = LorenzAttractor(p.seed)
+        val lorenz = ChaosSystem.of(p.attractor, p.seed)
+        // 0.39.0: coloured noise, raw noise (its own right-hand source), random walks, strikes — each its own generator,
+        // so the former sound of a seed is untouched when they are off
+        val colour = if (p.noiseType != 0) ColouredNoise(p.noiseType) else null
+        val colourR = if (p.noiseRaw > 0.0) ColouredNoise(if (p.noiseType == 0) ColouredNoise.WHITE else p.noiseType) else null
+        val rawRng = XorShift64(p.seed * 61L + 37L)
+        val rawL = if (p.noiseRaw > 0.0) ColouredNoise(if (p.noiseType == 0) ColouredNoise.WHITE else p.noiseType) else null
+        val walks = if (p.walk > 0.0) RandomWalks(nm, p.seed) else null
+        val strikes = if (p.strike != 0) StrikePool(sr, p.strike, p.exciter, p.strikeDecay, p.strikeBright, p.seed) else null
+        val strikeRng = XorShift64(p.seed * 67L + 41L)
+        var nextStrike = 0L
+        var strikeCount = 0
         val chaosDt = p.chaosRate * CONTROL / sr
 
         // ---- noise colour and feedback loop
@@ -156,9 +193,11 @@ class GuglielmoEngine(private val p: GuglielmoParams) {
                         modNy = lorenz.ny
                         wallSwell = max(0.0, 1.0 + p.chaos * 0.8 * lorenz.nz)
                     }
+                    walks?.step(0.02 * p.chaosRate.coerceAtMost(2.0))
                     for (k in 0 until nm) {
                         if (!active[k]) continue
-                        val mod = 2.0.pow(p.chaos * 3.0 / 12.0 * (if (k % 2 == 0) modNx else modNy))
+                        var mod = 2.0.pow(p.chaos * 3.0 / 12.0 * (if (k % 2 == 0) modNx else modNy))
+                        if (walks != null) mod *= 2.0.pow(p.walk * 2.0 / 12.0 * walks.pos[k])
                         val fr = min(baseF[k] * mod, 0.45 * sr)
                         val w = 2 * PI * fr / sr
                         val al = sin(w) / (2 * p.q)
@@ -177,10 +216,26 @@ class GuglielmoEngine(private val p: GuglielmoParams) {
                 }
                 var l = 0f
                 var r = 0f
+                if (strikes != null) {
+                    if (t >= nextStrike) {
+                        // the first at the root, then random harmonics (1–4) an octave up or down, around the rate
+                        val h = if (strikeCount == 0) 1.0 else (1 + (strikeRng.nextDouble() * 4).toInt()) * (if (strikeRng.nextDouble() < 0.3) 0.5 else 1.0)
+                        val pan = if (strikeCount == 0) 0.0 else (strikeRng.nextDouble() * 2 - 1) * p.width
+                        strikes.strike(p.rootHz * h, p.strikeLevel * (if (strikeCount == 0) 1.0 else 0.6 + 0.4 * strikeRng.nextDouble()), pan)
+                        strikeCount++
+                        nextStrike = t + ((0.5 + strikeRng.nextDouble()) * sr / p.strikeRate).toLong().coerceAtLeast(1L)
+                    }
+                    strikes.process()
+                    l += strikes.outL * STRIKE_SCALE; r += strikes.outR * STRIKE_SCALE
+                }
+                if (rawL != null) {
+                    l += (rawL.next((rawRng.nextDouble() * 2 - 1) * 1.7320508) * p.noiseRaw * RAW_SCALE).toFloat()
+                    r += (colourR!!.next((rawRng.nextDouble() * 2 - 1) * 1.7320508) * p.noiseRaw * RAW_SCALE).toFloat()
+                }
                 if (noiseOn) {
                     val white = (rng.nextDouble() * 2 - 1) * 1.7320508
                     brown = brown * 0.995 + 0.08 * white
-                    val v = (1 - color) * white + color * (brown / 0.801)
+                    val v = colour?.next(white) ?: ((1 - color) * white + color * (brown / 0.801))
                     for (k in 0 until nm) {
                         if (!active[k]) continue
                         val o = b0[k] * v + z1[k]
@@ -238,5 +293,7 @@ class GuglielmoEngine(private val p: GuglielmoParams) {
         private const val CONTROL = 32
         private const val BANK_SCALE = 0.25
         private const val WALL_SCALE = 0.5
+        private const val RAW_SCALE = 0.3
+        private const val STRIKE_SCALE = 0.35f
     }
 }

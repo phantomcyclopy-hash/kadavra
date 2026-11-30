@@ -107,6 +107,26 @@ object SafoParamSpecs : SpecTable<SafoParams>("safo") {
     val freezeAt = bind(ParamSpec(id("freezeAt"), "FREEZE AT", 0.0, 1.0, 1.0, resolution = 100.0, format = "%.0f %%", display = 100.0,
         offValue = 1.0), { it.freezeAt }, { p, v -> p.copy(freezeAt = v) })
     val seed = seed({ it.seed }) { p, v -> p.copy(seed = v) }
+    // 0.39.0 (F6.5)
+    private fun pick(field: String, label: String, names: List<String>, default: Int, get: (SafoParams) -> Int, set: (SafoParams, Int) -> SafoParams) =
+        bind(ParamSpec.choice(id(field), label, names, default), { get(it).toDouble() }, { p, v -> set(p, v.toInt().coerceIn(0, names.size - 1)) })
+    val grainFilter = pick("grainFilter", "FILTER", SafoParams.FILTERS, 0, { it.grainFilter }) { p, v -> p.copy(grainFilter = v) }
+    val filterHz = bind(ParamSpec(id("filterHz"), "CUTOFF", 40.0, 18000.0, 2000.0, Scale.LOG, 1.0, "%.0f Hz"), { it.filterHz }, { p, v -> p.copy(filterHz = v) })
+    val filterSpread = bind(ParamSpec(id("filterSpread"), "CUT SPREAD", 0.0, 4.0, 0.0, resolution = 100.0, format = "±%.2f oct"), { it.filterSpread }, { p, v -> p.copy(filterSpread = v) })
+    val filterQ = bind(ParamSpec(id("filterQ"), "RESO", 0.3, 12.0, 0.7, Scale.LOG, 100.0, "%.2f"), { it.filterQ }, { p, v -> p.copy(filterQ = v) })
+    val ampSpread = unit("ampSpread", "LVL SPREAD", 0.0, { it.ampSpread }) { p, v -> p.copy(ampSpread = v) }
+    val quantize = int("quantize", "QUANTISE", 0, 64, 0, { it.quantize }, { p, v -> p.copy(quantize = v) })
+    val probability = bind(ParamSpec(id("probability"), "CHANCE", 0.0, 1.0, 1.0, resolution = 100.0, format = "%.0f %%", display = 100.0),
+        { it.probability }, { p, v -> p.copy(probability = v) })
+    val lfoTarget = pick("lfoTarget", "LFO TO", SafoParams.TARGETS, 0, { it.lfoTarget }) { p, v -> p.copy(lfoTarget = v) }
+    val lfoShape = pick("lfoShape", "LFO WAVE", SafoParams.LFO_SHAPES, 0, { it.lfoShape }) { p, v -> p.copy(lfoShape = v) }
+    val lfoRate = bind(ParamSpec(id("lfoRate"), "LFO RATE", 0.01, 20.0, 0.5, Scale.LOG, 100.0, "%.2f Hz"), { it.lfoRate }, { p, v -> p.copy(lfoRate = v) })
+    val lfoDepth = unit("lfoDepth", "LFO DEPTH", 0.0, { it.lfoDepth }) { p, v -> p.copy(lfoDepth = v) }
+    val envTarget = pick("envTarget", "ENV TO", SafoParams.TARGETS, 1, { it.envTarget }) { p, v -> p.copy(envTarget = v) }
+    val envMod = pick("envMod", "ENV SHAPE", SafoParams.ENV_SHAPES, 0, { it.envMod }) { p, v -> p.copy(envMod = v) }
+    val envDepth = bind(ParamSpec(id("envDepth"), "ENV DEPTH", -1.0, 1.0, 0.0, resolution = 100.0, format = "%+.2f"), { it.envDepth }, { p, v -> p.copy(envDepth = v) })
+    val layerMix = unit("layerMix", "LAYER MIX", 0.0, { it.layerMix }) { p, v -> p.copy(layerMix = v) }
+    val layerPitch = bind(ParamSpec(id("layerPitch"), "LAYER PITCH", -24.0, 24.0, 0.0, resolution = 10.0, format = "%+.1f st"), { it.layerPitch }, { p, v -> p.copy(layerPitch = v) })
     val module = module()
 }
 
@@ -133,6 +153,21 @@ object GuglielmoParamSpecs : SpecTable<GuglielmoParams>("guglielmo") {
     val fadeSeconds = bind(ParamSpec(id("fadeSeconds"), "FADE", 0.0, 10.0, 2.0, resolution = 10.0, format = "%.1f s"),
         { it.fadeSeconds }, { p, v -> p.copy(fadeSeconds = v) })
     val seed = seed({ it.seed }) { p, v -> p.copy(seed = v) }
+    // 0.39.0 (F6.6)
+    val noiseType = bind(ParamSpec.choice(id("noiseType"), "COLOUR", com.kadrava.audio.dsp.ColouredNoise.NAMES, 0),
+        { it.noiseType.toDouble() }, { p, v -> p.copy(noiseType = v.toInt().coerceIn(0, 5)) })
+    val noiseRaw = unit("noiseRaw", "RAW NOISE", 0.0, { it.noiseRaw }) { p, v -> p.copy(noiseRaw = v) }
+    val attractor = bind(ParamSpec.choice(id("attractor"), "SYSTEM", com.kadrava.audio.dsp.ChaosSystem.NAMES, 0),
+        { it.attractor.toDouble() }, { p, v -> p.copy(attractor = v.toInt().coerceIn(0, 3)) })
+    val walk = unit("walk", "WALK", 0.0, { it.walk }) { p, v -> p.copy(walk = v) }
+    val strike = bind(ParamSpec.choice(id("strike"), "STRIKE", com.kadrava.audio.dsp.StrikePool.NAMES, 0),
+        { it.strike.toDouble() }, { p, v -> p.copy(strike = v.toInt().coerceIn(0, 3)) })
+    val exciter = bind(ParamSpec.choice(id("exciter"), "EXCITER", com.kadrava.audio.dsp.StrikePool.EXCITERS, 0),
+        { it.exciter.toDouble() }, { p, v -> p.copy(exciter = v.toInt().coerceIn(0, 2)) })
+    val strikeRate = bind(ParamSpec(id("strikeRate"), "HITS", 0.05, 20.0, 0.5, Scale.LOG, 100.0, "%.2f /s"), { it.strikeRate }, { p, v -> p.copy(strikeRate = v) })
+    val strikeDecay = bind(ParamSpec(id("strikeDecay"), "RING", 0.05, 30.0, 3.0, Scale.LOG, 100.0, "%.2f s"), { it.strikeDecay }, { p, v -> p.copy(strikeDecay = v) })
+    val strikeBright = unit("strikeBright", "BRIGHT", 0.5, { it.strikeBright }) { p, v -> p.copy(strikeBright = v) }
+    val strikeLevel = unit("strikeLevel", "STRIKE LVL", 0.5, { it.strikeLevel }) { p, v -> p.copy(strikeLevel = v) }
     val module = module()
 }
 
@@ -177,6 +212,16 @@ object VelazquezParamSpecs : SpecTable<VelazquezParams>("velazquez") {
         { it.glideSeconds }, { p, v -> p.copy(glideSeconds = v) })
     val detuneCents = bind(ParamSpec(id("detuneCents"), "DETUNE", 0.0, 50.0, 8.0, resolution = 1.0, format = "%.0f ct"),
         { it.detuneCents }, { p, v -> p.copy(detuneCents = v) })
+    // 0.39.0 (F6.7): the mapping table and the resolution
+    private val FEAT = com.kadrava.audio.velazquez.VelFeature.entries.map { it.label }
+    private val PANS = com.kadrava.audio.velazquez.VelPan.entries.map { it.label }
+    private val RES = listOf(0) + VelazquezParams.RESOLUTIONS
+    val mapLevel = bind(ParamSpec.choice(id("mapLevel"), "LEVEL FROM", FEAT, 0), { it.mapLevel.toDouble() }, { p, v -> p.copy(mapLevel = v.toInt().coerceIn(0, FEAT.size - 1)) })
+    val mapPan = bind(ParamSpec.choice(id("mapPan"), "PAN FROM", PANS, 0), { it.mapPan.toDouble() }, { p, v -> p.copy(mapPan = v.toInt().coerceIn(0, PANS.size - 1)) })
+    val mapEvents = bind(ParamSpec.choice(id("mapEvents"), "EVENTS FROM", FEAT, 3), { it.mapEvents.toDouble() }, { p, v -> p.copy(mapEvents = v.toInt().coerceIn(0, FEAT.size - 1)) })
+    val mapColour = bind(ParamSpec.choice(id("mapColour"), "COLOUR FROM", FEAT, 1), { it.mapColour.toDouble() }, { p, v -> p.copy(mapColour = v.toInt().coerceIn(0, FEAT.size - 1)) })
+    val resolution = bind(ParamSpec.choice(id("resolution"), "RESOLUTION", listOf("auto") + VelazquezParams.RESOLUTIONS.map { "$it" }, 0),
+        { RES.indexOf(it.resolution).coerceAtLeast(0).toDouble() }, { p, v -> p.copy(resolution = RES[v.toInt().coerceIn(0, RES.size - 1)]) })
     val module = module()
 }
 

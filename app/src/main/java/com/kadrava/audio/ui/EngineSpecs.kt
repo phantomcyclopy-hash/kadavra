@@ -2,6 +2,18 @@ package com.kadrava.audio.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -323,12 +335,49 @@ fun safoSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
             { f -> vm.live.setLiveBack(round(f * com.kadrava.audio.record.AudioInput.MAX_BACK_SECONDS)) },
             { v -> vm.live.setLiveBack(v) }),
     )
+    // 0.39.0 (F6.5): per-grain shaping, modulation, a second source and presets, and a performance pad
+    val shape = listOf<Cell>(
+        boundButton(sf.grainFilter, sp, !b, "gfilter", up), boundSlider(sf.filterHz, sp, up), boundSlider(sf.filterSpread, sp, up),
+        boundSlider(sf.filterQ, sp, up), boundSlider(sf.ampSpread, sp, up), boundSlider(sf.quantize, sp, up), boundSlider(sf.probability, sp, up),
+    )
+    val modLfo = listOf<Cell>(boundButton(sf.lfoTarget, sp, !b, "lfoto", up), boundButton(sf.lfoShape, sp, !b, "lfowave", up), boundSlider(sf.lfoRate, sp, up), boundSlider(sf.lfoDepth, sp, up))
+    val modEnv = listOf<Cell>(boundButton(sf.envTarget, sp, !b, "envto", up), boundButton(sf.envMod, sp, !b, "envshape", up), boundSlider(sf.envDepth, sp, up))
+    val others = ui.session.tracks.filter { it.hasAudio && it.id != ui.session.selectedTrack }
+    val layerName = ui.session.track(ui.safoLayer)?.takeIf { it.hasAudio }?.name ?: "none"
+    val user = ui.safoPresets
+    val layer = listOf<Cell>(
+        ButtonCell("LAYER", layerName.take(14), !b && others.isNotEmpty(), "layer") {
+            vm.pick("Second source (another track)", listOf("None") + others.map { it.name }) { i -> vm.modules.safoLayer(if (i == 0) 0 else others[i - 1].id) }
+        },
+        boundSlider(sf.layerMix, sp, up), boundSlider(sf.layerPitch, sp, up),
+        ButtonCell("PRESET", "choose", !b, "spreset") {
+            val all = com.kadrava.audio.dsp.SafoPresets.all + user
+            vm.pick("Safo presets (the loop and length stay)", com.kadrava.audio.dsp.SafoPresets.all.map { it.name } + user.map { "${it.name} (yours)" }) { i -> vm.modules.safoPreset(all[i]) }
+        },
+        ButtonCell("SAVE", "as preset", !b, "ssave") {
+            vm.pick("Save as", listOf("A new preset (Preset ${user.size + 1})") + user.map { "Replace ${it.name}" }) { i -> vm.modules.saveSafoPreset(if (i == 0) "Preset ${user.size + 1}" else user[i - 1].name) }
+        },
+        ButtonCell("DELETE", "a preset", !b && user.isNotEmpty(), "sdelete") { vm.pick("Delete which preset", user.map { it.name }) { i -> vm.modules.deleteSafoPreset(user[i].name) } },
+    )
+    val perform = listOf<Cell>(
+        CustomCell { SafoPad(sp, ui.liveFrozen, onMove = { x, y ->
+            vm.modules.safo { p ->
+                val w = p.loopEnd - p.loopStart
+                val st = (x - w / 2).coerceIn(0.0, 1.0 - w)
+                p.copy(loopStart = st, loopEnd = (st + w).coerceAtMost(1.0), pitch = Math.round((y * 48 - 24) * 2) / 2.0)
+            }
+        }, onFreeze = { vm.live.setLiveFreeze(!ui.liveFrozen) }) },
+    )
     return EngineSpec(
         pages = listOf(
             ModulePage("GRANULATION", listOf(gran1, gran2)),
             ModulePage("WAVEFORM", listOf(wave1, wave2)),
+            ModulePage("SHAPE", listOf(shape)),
+            ModulePage("MOD", listOf(modLfo, modEnv)),
             ModulePage("ENV", listOf(env)),
             ModulePage("FX", listOf(fx1, fx2)),
+            ModulePage("LAYER", listOf(layer)),
+            ModulePage("PERFORM", listOf(perform)),
             ModulePage("INPUT", listOf(input)),
         ),
         canProcess = estimate?.isSuccess == true,
@@ -467,16 +516,27 @@ fun guglielmoSpec(ui: UiState, vm: KadavraViewModel): EngineSpec {
     val b = busy(ui)
     val g = GuglielmoParamSpecs
     val up: ((GuglielmoParams) -> GuglielmoParams) -> Unit = { f -> vm.modules.gug(f) }
-    val bank = listOf<Cell>(
+    val bank = listOfNotNull<Cell>(
         boundSlider(g.rootHz, gp, up),
         boundSlider(g.modes, gp, up),
         boundSlider(g.stretch, gp, up),
         boundSlider(g.q, gp, up),
         boundSlider(g.noiseLevel, gp, up),
-        boundSlider(g.noiseColor, gp, up),
+        boundButton(g.noiseType, gp, !b, "ncolour", up),
+        if (gp.noiseType == 0) boundSlider(g.noiseColor, gp, up) else boundSlider(g.noiseRaw, gp, up),
     )
     val wall = listOf<Cell>(boundSlider(g.wallCount, gp, up), boundSlider(g.wallLevel, gp, up), boundSlider(g.wallSpread, gp, up))
-    val chaos = listOf<Cell>(boundSlider(g.chaos, gp, up), boundSlider(g.chaosRate, gp, up), boundSlider(g.feedback, gp, up))
+    val chaos = listOf<Cell>(boundButton(g.attractor, gp, !b, "system", up), boundSlider(g.chaos, gp, up), boundSlider(g.chaosRate, gp, up),
+        boundSlider(g.walk, gp, up), boundSlider(g.feedback, gp, up))
+    // 0.39.0: struck strings, bells and metal over the drone
+    val strike = listOfNotNull<Cell>(
+        boundButton(g.strike, gp, !b, "strike", up),
+        if (gp.strike != 0) boundButton(g.exciter, gp, !b, "exciter", up) else null,
+        if (gp.strike != 0) boundSlider(g.strikeRate, gp, up) else null,
+        if (gp.strike != 0) boundSlider(g.strikeDecay, gp, up) else null,
+        if (gp.strike != 0) boundSlider(g.strikeBright, gp, up) else null,
+        if (gp.strike != 0) boundSlider(g.strikeLevel, gp, up) else null,
+    )
     val out = listOf<Cell>(
         boundSlider(g.durationSeconds, gp, up),
         boundSlider(g.width, gp, up),
@@ -486,7 +546,7 @@ fun guglielmoSpec(ui: UiState, vm: KadavraViewModel): EngineSpec {
             { vm.modules.gug { it.copy(seed = max(0L, it.seed - 1)) } }, { vm.modules.gug { it.copy(seed = it.seed + 1) } }, !b),
     )
     return EngineSpec(
-        pages = listOf(ModulePage("BANK", listOf(bank)), ModulePage("WALL", listOf(wall)), ModulePage("CHAOS", listOf(chaos)), ModulePage("OUT", listOf(out))),
+        pages = listOf(ModulePage("BANK", listOf(bank)), ModulePage("WALL", listOf(wall)), ModulePage("CHAOS", listOf(chaos)), ModulePage("STRIKE", listOf(strike)), ModulePage("OUT", listOf(out))),
         canProcess = estimate.isSuccess,
         problem = estimate.exceptionOrNull()?.message,
         onProcess = { vm.jobs.startGuglielmo() },
@@ -498,21 +558,60 @@ fun guglielmoSpec(ui: UiState, vm: KadavraViewModel): EngineSpec {
 
 /** The picture Velazquez reads, with its size and the reading direction, and the key that picks another one. */
 @Composable
-private fun VelazquezHeader(ui: UiState, preview: ImageBitmap?, onPick: () -> Unit) {
+private fun VelazquezHeader(ui: UiState, vm: KadavraViewModel, preview: ImageBitmap?, onPick: () -> Unit) {
     val info = ui.velImage
+    val grid = vm.modules.velGrid
+    val show = ui.velShow
+    // 0.39.0: what the engine reads — a feature map instead of the picture, the histograms and the regions
+    val map = remember(info, show, grid) { if (grid != null && show > 0) com.kadrava.audio.velazquez.FeatureMaps.of(grid, show - 1, 48, 32) else null }
+    val stats = remember(info, grid) { grid?.let { com.kadrava.audio.velazquez.ImageStats.analyse(it.resampled(minOf(it.width, 160), minOf(it.height, 160)), 4) } }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
-            Modifier.size(width = 96.dp, height = 64.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x14FFFFFF)),
+            Modifier.size(width = 96.dp, height = 64.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x14FFFFFF))
+                .pointerInput(info) { detectTapGestures { if (info != null) vm.modules.velShow((ui.velShow + 1) % (com.kadrava.audio.velazquez.VelFeature.entries.size)) } },
             contentAlignment = Alignment.Center,
         ) {
-            if (preview != null) Image(preview, "The picture Velazquez reads", Modifier.size(width = 96.dp, height = 64.dp), contentScale = ContentScale.Fit)
+            if (map != null) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val cw = size.width / 48f; val ch = size.height / 32f
+                    for (y in 0 until 32) for (x in 0 until 48) {
+                        val v = map[y * 48 + x].coerceIn(0f, 1f)
+                        drawRect(Color(v * 0.55f + 0.1f, v * 0.85f + 0.1f, v * 0.95f + 0.05f), Offset(x * cw, y * ch), Size(cw + 0.5f, ch + 0.5f))
+                    }
+                }
+            } else if (preview != null) Image(preview, "The picture Velazquez reads", Modifier.size(width = 96.dp, height = 64.dp), contentScale = ContentScale.Fit)
             else AeroText(if (ui.velLoading) "reading…" else "no image", size = 10.sp, color = Aero.TextDim)
+            if (info != null) AeroText(if (show == 0) "picture" else com.kadrava.audio.velazquez.VelFeature.entries[show - 1].label.lowercase(), Modifier.align(Alignment.BottomStart).padding(3.dp), size = 8.sp, color = Color.White)
+        }
+        if (stats != null) {
+            // lightness histogram above, the hues (weighted by saturation) below, the regions' lightness at the right
+            Canvas(Modifier.size(width = 64.dp, height = 64.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x14FFFFFF))) {
+                val w = size.width; val h = size.height
+                val maxL = (stats.lumHist.maxOrNull() ?: 1).coerceAtLeast(1)
+                val bw = w / stats.lumHist.size
+                for ((i, c) in stats.lumHist.withIndex()) { val bh = c.toFloat() / maxL * h * 0.55f; drawRect(Color(0xCCDDE6EE), Offset(i * bw, h * 0.6f - bh), Size(bw * 0.9f, bh)) }
+                val maxH = stats.hueHist.maxOrNull()?.takeIf { it > 0 } ?: 1.0
+                val hw = w / 12
+                for (k in 0 until 12) {
+                    val hh = (stats.hueHist[k] / maxH).toFloat() * h * 0.3f
+                    drawRect(Color(hsvToRgb(k * 30f + 15f, 0.8f, 0.95f) or 0xFF000000.toInt()), Offset(k * hw, h - hh), Size(hw * 0.9f, hh))
+                }
+            }
+            Canvas(Modifier.size(width = 40.dp, height = 40.dp).clip(RoundedCornerShape(6.dp))) {
+                val n = stats.blocks; val cw = size.width / n; val ch = size.height / n
+                for (y in 0 until n) for (x in 0 until n) {
+                    val i = y * n + x
+                    val hue = stats.blockHue[i]
+                    val base = if (hue < 0f) Color(stats.blockLum[i], stats.blockLum[i], stats.blockLum[i]) else Color(hsvToRgb(hue, stats.blockSat[i].coerceIn(0f, 1f), stats.blockLum[i].coerceIn(0f, 1f)) or 0xFF000000.toInt())
+                    drawRect(base, Offset(x * cw, y * ch), Size(cw - 1f, ch - 1f))
+                }
+            }
         }
         Column(Modifier.weight(1f)) {
-            AeroText(info?.name ?: "Pick a picture to turn into sound", size = 11.sp, weight = FontWeight.SemiBold)
+            AeroText(info?.name ?: "Pick a picture to turn into sound", size = 11.sp, weight = FontWeight.SemiBold, maxLines = 1)
             if (info != null) {
-                AeroText("${info.originalWidth}×${info.originalHeight} · read at ${info.width}×${info.height}", size = 10.sp, color = Aero.TextDim)
-                AeroText("${ui.vel.mode.label} · scan ${ui.vel.scan.label}", size = 10.sp, color = Aero.TextDim)
+                AeroText("${info.originalWidth}×${info.originalHeight} · read at ${info.width}×${info.height}", size = 10.sp, color = Aero.TextDim, maxLines = 1)
+                AeroText("${ui.vel.mode.label} · scan ${ui.vel.scan.label} · tap the picture: feature maps", size = 10.sp, color = Aero.TextDim, maxLines = 2)
             }
         }
         AeroButton("Pick an image", onPick, enabled = !ui.velLoading, minHeight = 34.dp) {
@@ -572,7 +671,13 @@ fun velazquezSpec(ui: UiState, vm: KadavraViewModel, preview: ImageBitmap?, onPi
             boundSlider(vz.voices, vp, up), boundSlider(vz.window, vp, up), boundSlider(vz.glideSeconds, vp, up), boundSlider(vz.detuneCents, vp, up),
         )))
     }
-    val pages = listOfNotNull(ModulePage("IMAGE", listOf(image)), modePage, ModulePage("PITCH", listOf(pitch)), ModulePage("SOUND", listOf(sound)))
+    // 0.39.0: which feature drives what, and how finely the picture is read
+    val map = listOf<Cell>(
+        boundButton(vz.mapLevel, vp, !b, null, up), boundButton(vz.mapPan, vp, !b, null, up),
+        boundButton(vz.mapEvents, vp, !b, null, up), boundButton(vz.mapColour, vp, !b, null, up),
+        boundButton(vz.resolution, vp, !b, null, up),
+    )
+    val pages = listOfNotNull(ModulePage("IMAGE", listOf(image)), modePage, ModulePage("MAP", listOf(map)), ModulePage("PITCH", listOf(pitch)), ModulePage("SOUND", listOf(sound)))
     val hasImage = ui.velImage != null
     return EngineSpec(
         pages = pages,
@@ -580,7 +685,7 @@ fun velazquezSpec(ui: UiState, vm: KadavraViewModel, preview: ImageBitmap?, onPi
         problem = if (!hasImage) "velazquez: pick an image" else estimate.exceptionOrNull()?.message,
         onProcess = { vm.jobs.startVelazquez() },
         onPreview = { vm.jobs.startVelazquez(preview = true) },
-        header = { VelazquezHeader(ui, preview, onPick) },
+        header = { VelazquezHeader(ui, vm, preview, onPick) },
     )
 }
 
@@ -676,4 +781,42 @@ fun mergeSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.sessio
         onProcess = { vm.jobs.startMerge() },
         onPreview = { vm.jobs.startMerge(preview = true) },
     )
+}
+
+
+/**
+ * SAFO's performance pad (0.39.0): big, for playing it live — across, where in the material the grains read (the loop
+ * window moves, its width kept); up, the pitch (−24 … +24 semitones); a big FREEZE beside it. Changes reach a live voice
+ * at its next block.
+ */
+@Composable
+private fun SafoPad(p: SafoParams, frozen: Boolean, onMove: (Double, Double) -> Unit, onFreeze: () -> Unit) {
+    val move by androidx.compose.runtime.rememberUpdatedState(onMove)
+    Row(Modifier.fillMaxWidth().height(150.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Canvas(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp)).background(Color(0x22FFFFFF))
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val d = awaitFirstDown()
+                    fun send(o: Offset) = move((o.x / size.width).toDouble().coerceIn(0.0, 1.0), (1.0 - o.y / size.height).coerceIn(0.0, 1.0))
+                    send(d.position)
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val c = ev.changes.firstOrNull { it.pressed } ?: break
+                        c.consume(); send(c.position)
+                    }
+                }
+            }) {
+            val w = size.width; val h = size.height
+            // the loop window, the pitch line, the point
+            val cx = ((p.loopStart + p.loopEnd) / 2).toFloat() * w
+            drawRect(Color(0x3384C8FF), Offset(p.loopStart.toFloat() * w, 0f), Size(((p.loopEnd - p.loopStart).toFloat() * w).coerceAtLeast(2f), h))
+            drawLine(Color(0x55FFFFFF), Offset(0f, h / 2), Offset(w, h / 2), 1f)
+            val cy = (1f - ((p.pitch + 24) / 48).toFloat()) * h
+            drawCircle(Color(0xFFDDF4FF), 18f, Offset(cx, cy))
+            drawCircle(Color(0x6684C8FF), 34f, Offset(cx, cy))
+        }
+        AeroButton("Freeze the live sound", onFreeze, Modifier.width(96.dp).fillMaxHeight(), active = frozen) {
+            AeroText(if (frozen) "FROZEN" else "FREEZE", size = 13.sp, weight = FontWeight.Bold)
+        }
+    }
 }

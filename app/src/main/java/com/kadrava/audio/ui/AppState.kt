@@ -117,6 +117,11 @@ data class UiState(
     val wag: WagnerParams = WagnerParams(),
     /** 0.38.0: Wagner's impulse response (a WAV among the project's samples; "" = none). */
     val wagIr: String = "",
+    /** Velazquez's header: 0 the picture, k a feature map (0.39.0). */
+    val velShow: Int = 0,
+    /** Safo (0.39.0): the presets saved in the session, the second source's track (0 = none), the performance pad's place. */
+    val safoPresets: List<com.kadrava.audio.dsp.SafoPreset> = emptyList(),
+    val safoLayer: Int = 0,
     /** 0.38.0: MOUTON's vocoder settings (its stretch, window and seed are [stretch], [windowSeconds], [seed]). */
     val moutonX: com.kadrava.audio.dsp.PaulstretchParams = com.kadrava.audio.dsp.PaulstretchParams(),
     val gug: GuglielmoParams = GuglielmoParams(),

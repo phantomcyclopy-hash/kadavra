@@ -62,6 +62,17 @@ data class VelazquezParams(
     val window: Double = 0.2,
     val glideSeconds: Double = 0.5,
     val detuneCents: Double = 8.0,
+    // 0.39.0 (F6.7): the mapping of the picture's features, and the resolution
+    /** What makes the loudness (every mode): a [VelFeature] index; Lightness as before. */
+    val mapLevel: Int = 0,
+    /** What places each sound left–right: a [VelPan] index; the mode's default (colour; STEP: the pitch) as before. */
+    val mapPan: Int = 0,
+    /** What makes events (GRAIN's density beside the level): a [VelFeature] index; Edges as before. */
+    val mapEvents: Int = 3,
+    /** What GRAIN's grain length and HARMONY's weight follow: a [VelFeature] index; Saturation as before. */
+    val mapColour: Int = 1,
+    /** Time columns read from the picture (0: by the mode, 512 or 256). */
+    val resolution: Int = 0,
 ) {
     fun validate() {
         fun r(name: String, v: Double, lo: Double, hi: Double) {
@@ -96,7 +107,29 @@ data class VelazquezParams(
         r("window", window, 0.02, 1.0)
         r("glide (s)", glideSeconds, 0.01, 10.0)
         r("detune (cents)", detuneCents, 0.0, 50.0)
+        validateMapping()
+    }
+
+    companion object {
+        val RESOLUTIONS = listOf(32, 64, 128, 256, 512)
+    }
+
+    fun validateMapping() {
+        if (mapLevel !in VelFeature.entries.indices || mapEvents !in VelFeature.entries.indices || mapColour !in VelFeature.entries.indices)
+            throw InvalidParamException("a mapping must be one of ${VelFeature.entries.map { it.label }}.")
+        if (mapPan !in VelPan.entries.indices) throw InvalidParamException("the pan mapping must be one of ${VelPan.entries.map { it.label }}.")
+        if (resolution != 0 && resolution !in RESOLUTIONS) throw InvalidParamException("resolution must be auto or one of $RESOLUTIONS (got $resolution).")
     }
 
     fun outputFrames(): Long = Math.round(durationSeconds * VelazquezEngine.SAMPLE_RATE)
+}
+
+/** A feature of the picture, 0..1 per cell (after the scan and resampling). */
+enum class VelFeature(val label: String) {
+    LIGHTNESS("Lightness"), SATURATION("Saturation"), HUE("Hue"), EDGES("Edges"), RED("Red"), GREEN("Green"), BLUE("Blue"), CONSTANT("Constant")
+}
+
+/** What places a sound in the stereo field (−1..1). */
+enum class VelPan(val label: String) {
+    COLOUR("Mode default"), LIGHTNESS("Lightness"), SATURATION("Saturation"), EDGES("Edges"), WARMTH("Red−blue"), PITCH("Pitch"), CENTRE("Centre")
 }

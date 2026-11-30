@@ -1,9 +1,12 @@
-# Kadavra (v0.38.0)
+# Kadavra (v0.39.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.39.0** (F6.5–F6.7): SAFO with per-grain filters, quantise, probability, LFO/envelope modulation, two layers,
+  presets and a performance pad; GUGLIELMO with noise colours, four chaotic systems, random walks, struck strings, bells
+  and metal; VELAZQUEZ reading photos upright, with a mapping table, resolution, feature maps, histograms and regions.
 - **v0.38.0** (F6.2–F6.4): WAGNER with rooms, early reflections, band decay, freeze, ducking, reverse and offline
   convolution; HEISENBERG with tempo sync, taps, per-side feedback, modulation, freeze and 2×/4× oversampling; MOUTON's
   vocoder mode (attacks kept, FFT/overlap/window, smear, freeze, pitch) beside Paulstretch.

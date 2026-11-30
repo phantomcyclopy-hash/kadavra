@@ -309,11 +309,16 @@ class JobController(internal val h: SessionHost) {
     fun startSafo(preview: Boolean = false) {
         val full = h._ui.value.safo
         val sp = if (preview) full.copy(durationSeconds = minOf(full.durationSeconds, PREVIEW_OUT_S)) else full
+        // 0.39.0: a second source (another track with audio) when its mix is up
+        val layer = h._ui.value.let { u -> u.session.track(u.safoLayer)?.takeIf { sp.layerMix > 0.0 && it.hasAudio && it.id != u.session.selectedTrack } }
         startOffline(
-            tag = "safo" + if (preview) "_preview" else "",
+            tag = "safo" + (if (layer != null) "_l${layer.id}" else "") + if (preview) "_preview" else "",
             stage = "safo",
             check = { fr, _, sr, free -> OfflinePlanner.plan(fr, sp.outputFrames(sr), 2, sr, free) },
-            produce = { src, sink, prog, canc -> SafoEngine(sp).run(src, sink, prog, canc) },
+            produce = { src, sink, prog, canc ->
+                if (layer == null) SafoEngine(sp).run(src, sink, prog, canc)
+                else h.openTrackAudio(layer).use { b -> SafoEngine(sp, b).run(src, sink, prog, canc) }
+            },
             useSlices = false, outChannels = 2, preview = preview, engine = "safo",
         )
     }
@@ -428,7 +433,7 @@ class JobController(internal val h: SessionHost) {
     internal fun paramsKey(engine: String, s: com.kadrava.audio.ui.UiState): String = when (engine) {
         "mouton" -> "${s.stretch}/${s.windowSeconds}/${s.seed}/${s.moutonX}"
         "charon" -> s.charon.toString()
-        "safo" -> s.safo.toString()
+        "safo" -> s.safo.toString() + s.safoLayer
         "heisenberg" -> s.heis.toString() + s.session.tempo.bpm
         "wagner" -> s.wag.toString() + s.wagIr
         "guglielmo" -> s.gug.toString()

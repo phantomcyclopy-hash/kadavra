@@ -240,6 +240,17 @@ class ModuleController(internal val h: SessionHost) {
     fun wag(f: (WagnerParams) -> WagnerParams) = h._ui.update { it.copy(wag = f(it.wag), process = idleIfFinished(it.process)) }
     /** MOUTON's vocoder settings (0.38.0). */
     fun moutonX(f: (PaulstretchParams) -> PaulstretchParams) = h._ui.update { it.copy(moutonX = f(it.moutonX), process = idleIfFinished(it.process)) }
+    /** A Safo preset: its settings, the loop region and the length kept (they belong to the material). */
+    fun safoPreset(pr: com.kadrava.audio.dsp.SafoPreset) = safo { cur -> pr.params.copy(loopStart = cur.loopStart, loopEnd = cur.loopEnd, durationSeconds = cur.durationSeconds) }
+    /** Saves Safo's settings as a preset of the session (replacing one of the same name). */
+    fun saveSafoPreset(name: String) = h._ui.update { u ->
+        val n = name.trim().ifEmpty { "Preset ${u.safoPresets.size + 1}" }.take(40)
+        u.copy(safoPresets = u.safoPresets.filter { it.name != n } + com.kadrava.audio.dsp.SafoPreset(n, u.safo))
+    }
+    fun deleteSafoPreset(name: String) = h._ui.update { u -> u.copy(safoPresets = u.safoPresets.filter { it.name != name }) }
+    /** The track Safo's second layer reads (0 = none). */
+    fun safoLayer(trackId: Int) = h._ui.update { it.copy(safoLayer = trackId, process = idleIfFinished(it.process)) }
+
     /** A Wagner room with the settings it suggests. */
     fun wagRoom(r: com.kadrava.audio.dsp.WagnerRoom) = wag { it.withRoom(r) }
 
@@ -295,6 +306,8 @@ class ModuleController(internal val h: SessionHost) {
 
     /** The picture as the engine reads it (at most 1024 px a side); the original file is only ever read. */
     internal var velGrid: ImageGrid? = null
+    /** Which view of the picture the header shows: 0 the picture, k the feature map of VelFeature k − 1 (0.39.0). */
+    fun velShow(k: Int) = h._ui.update { it.copy(velShow = k) }
     internal val _velPreview = MutableStateFlow<ImageBitmap?>(null)
     /** A small copy of the picture for the engine panel. */
     val velPreview: StateFlow<ImageBitmap?> = _velPreview.asStateFlow()
@@ -359,10 +372,20 @@ class ModuleController(internal val h: SessionHost) {
         }
         val px = IntArray(bmp.width * bmp.height)
         bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
-        val grid = ImageGrid.fromArgb(bmp.width, bmp.height, px)
-        val ps = minOf(1.0, 320.0 / max(bmp.width, bmp.height))
-        val preview = if (ps < 1.0) Bitmap.createScaledBitmap(bmp, max(1, (bmp.width * ps).toInt()), max(1, (bmp.height * ps).toInt()), true) else bmp
-        if (preview !== bmp) bmp.recycle()
-        return DecodedImage(grid, preview, ow, oh)
+        // 0.39.0: photos read upright (their EXIF orientation: a phone held upright stores them turned)
+        val orientation = try {
+            (cr.openInputStream(uri) ?: throw IOException("cannot open the image")).use {
+                android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL)
+            }
+        } catch (e: Exception) { 1 }
+        val grid = ImageGrid.fromArgb(bmp.width, bmp.height, px).upright(orientation)
+        val turned = orientation in 5..8
+        bmp.recycle()
+        // the preview from the upright grid itself (so both always agree)
+        val ps = minOf(1.0, 320.0 / max(grid.width, grid.height))
+        val pg = if (ps < 1.0) grid.resampled(max(1, (grid.width * ps).toInt()), max(1, (grid.height * ps).toInt())) else grid
+        val ppx = IntArray(pg.width * pg.height) { 0xFF000000.toInt() or pg.rgbAt(it % pg.width, it / pg.width) }
+        val preview = Bitmap.createBitmap(ppx, pg.width, pg.height, Bitmap.Config.ARGB_8888)
+        return DecodedImage(grid, preview, if (turned) oh else ow, if (turned) ow else oh)
     }
 }

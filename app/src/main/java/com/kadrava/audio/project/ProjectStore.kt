@@ -39,6 +39,8 @@ data class UiParams(
     val heis: HeisenbergParams = HeisenbergParams(),
     val wag: WagnerParams = WagnerParams(),
     val wagIr: String = "",
+    val safoPresets: List<com.kadrava.audio.dsp.SafoPreset> = emptyList(),
+    val safoLayer: Int = 0,
     val moutonX: com.kadrava.audio.dsp.PaulstretchParams = com.kadrava.audio.dsp.PaulstretchParams(),
     val gug: GuglielmoParams = GuglielmoParams(),
     val vel: VelazquezParams = VelazquezParams(),

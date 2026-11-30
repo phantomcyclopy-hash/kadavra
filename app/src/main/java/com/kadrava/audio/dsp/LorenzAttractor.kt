@@ -12,7 +12,7 @@ import kotlin.math.tanh
  * the caller chops time. The normalised outputs [nx], [ny], [nz] are tanh-compressed to (-1, 1): x and y have
  * a standard deviation of about 7.9 and 9, z is centred near 23.5.
  */
-class LorenzAttractor(seed: Long) {
+class LorenzAttractor(seed: Long) : ChaosSystem {
     var x = 0.0
         private set
     var y = 0.0
@@ -28,12 +28,12 @@ class LorenzAttractor(seed: Long) {
         advance(WARMUP)
     }
 
-    val nx: Double get() = tanh(x / 9.0)
-    val ny: Double get() = tanh(y / 11.0)
-    val nz: Double get() = tanh((z - 23.5) / 10.0)
+    override val nx: Double get() = tanh(x / 9.0)
+    override val ny: Double get() = tanh(y / 11.0)
+    override val nz: Double get() = tanh((z - 23.5) / 10.0)
 
     /** Advances the system by [timeUnits] (one unit is about one lobe switch of x). */
-    fun advance(timeUnits: Double) {
+    override fun advance(timeUnits: Double) {
         if (timeUnits <= 0.0) return
         val n = ceil(timeUnits / MAX_STEP).toInt().coerceAtLeast(1)
         val h = timeUnits / n

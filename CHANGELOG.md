@@ -1,4 +1,39 @@
 # Changelog
+## 0.39.0 — F6.5–F6.7: SAFO, GUGLIELMO and VELAZQUEZ (their 1.0 parts)
+**SAFO (granular)**
+- Per grain: a **filter** (low-, high-, band-pass) with CUTOFF, CUT SPREAD (random octaves per grain) and RESO; a random
+  level (**LVL SPREAD**); read positions snapped to **QUANTISE** places of the loop; a **CHANCE** each grain plays.
+- **Modulation**: an LFO (sine, triangle, random; rate, depth) and an envelope over the length (rise, fall, rise-fall;
+  ±depth), each to position, pitch, grain size, density, pan or the filter. Applied as each grain starts: never a click
+  (tested on every target).
+- **Two layers**: a second track as source (offline), its LAYER MIX (equal power) and LAYER PITCH.
+- **Presets**: 10 starting points (cloud, shimmer, rain, stutter, broken tape, frozen pad, wobble, rising swarm, scrub) and
+  your own, saved in the session; the loop region and length stay when one is chosen.
+- **PERFORM**: a big pad (across: where the grains read, the loop window moving; up: pitch) and a big FREEZE for Live.
+- Growing buffers: done since F0.5 (Live reads a recording in progress); unchanged.
+- New pages SHAPE, MOD, LAYER, PERFORM. Everything new at its default leaves the former sound (tested).
+
+**GUGLIELMO (generator)**
+- **Noise colours**: white, pink (−3 dB/oct), brown (−6), blue (+3), violet (+6) (each within 0.5 dB/oct, tested), or
+  Blend (the former mix); **RAW NOISE** sends it straight out as well as into the bank.
+- **SYSTEM**: Lorenz, Rössler, Hénon or the logistic map (bounded, seeded); **WALK**: each partial drifts in a bounded
+  random walk.
+- **STRIKE**: Karplus–Strong **strings**, modal **bells** (hum, prime, tierce, quint, nominal …) and **metal bars**
+  (free-bar partials), struck by a pluck, a noise burst or a mallet; HITS, RING, BRIGHT, level. The first strike at ROOT,
+  then random harmonics. Modal frequencies tested within 0.5 %.
+
+**VELAZQUEZ (image to sound)**
+- Photos read **upright** (EXIF orientation, all 8 cases).
+- **MAP** page: which feature drives the loudness, the pan, the events and the colour weight (lightness, saturation, hue,
+  edges, red, green, blue, constant; pan also warmth, pitch, centre), in all four modes; **RESOLUTION** (time columns).
+- The header shows, on a tap of the picture, its **feature maps**; beside it the **histograms** (lightness, hues) and a
+  4×4 **region** analysis (mean lightness, saturation and dominant hue).
+
+- Tests: new `F6GeneratorsTest` (11: noise slopes, attractors bounded and seeded, modal and string frequencies, Guglielmo
+  compatible and seeded; Safo modulation without clicks, defaults unchanged and layers, probability/filter/level, presets
+  round-trip and saved; photos upright, mapping deterministic and round-trip, histograms and regions). Earlier tests
+  unchanged. Here: 695 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.38.0 — F6.2–F6.4: WAGNER, HEISENBERG and MOUTON (their 1.0 parts)
 **WAGNER (reverb)**
 - **Rooms**: Room, Hall, Plate, Chamber, Cathedral, Ambience (each its own delay set and early reflections; choosing one

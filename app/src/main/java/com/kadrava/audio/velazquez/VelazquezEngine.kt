@@ -72,10 +72,10 @@ internal fun createRenderer(p: VelazquezParams, image: ImageGrid, total: Long): 
     val horizontal = p.scan == Scan.LEFT_TO_RIGHT || p.scan == Scan.RIGHT_TO_LEFT
     val timeSide = if (horizontal) image.width else image.height
     return when (p.mode) {
-        VelazquezMode.SPECTRAL -> SpectralRenderer(p, Field.build(image, p.scan, min(512, timeSide), p.rows, p.invert, p.gamma), total)
-        VelazquezMode.GRAIN -> GrainRenderer(p, Field.build(image, p.scan, min(256, timeSide), p.rows, p.invert, p.gamma), total)
+        VelazquezMode.SPECTRAL -> SpectralRenderer(p, Field.build(image, p.scan, cols(p, timeSide, 512), p.rows, p.invert, p.gamma).mapped(p), total)
+        VelazquezMode.GRAIN -> GrainRenderer(p, Field.build(image, p.scan, cols(p, timeSide, 256), p.rows, p.invert, p.gamma).mapped(p), total)
         VelazquezMode.STEP -> StepRenderer(p, image, total)
-        VelazquezMode.HARMONY -> HarmonyRenderer(p, Field.build(image, p.scan, min(256, timeSide), 24, p.invert, p.gamma), total)
+        VelazquezMode.HARMONY -> HarmonyRenderer(p, Field.build(image, p.scan, cols(p, timeSide, 256), 24, p.invert, p.gamma).mapped(p), total)
     }
 }
 
@@ -85,8 +85,52 @@ internal fun createRenderer(p: VelazquezParams, image: ImageGrid, total: Long): 
  * (red to the right, cyan to the left, greys centred) and [edge] 0..1 (Sobel gradient of the raw lightness: local contrast).
  * Cell (c, r) is at index c * rows + r.
  */
+/** Time columns: the resolution asked for (or the mode's), at most the picture's own. */
+internal fun cols(p: VelazquezParams, timeSide: Int, auto: Int): Int = min(if (p.resolution > 0) p.resolution else auto, timeSide)
+
 internal class Field(val cols: Int, val rows: Int) {
     val lum = FloatArray(cols * rows)
+    /** The plain features (0.39.0): lightness before inversion and gamma, and the colour channels. */
+    val light = FloatArray(cols * rows)
+    val red = FloatArray(cols * rows)
+    val green = FloatArray(cols * rows)
+    val blue = FloatArray(cols * rows)
+
+    /** Feature [f] of cell [i], 0..1. */
+    fun feature(f: VelFeature, i: Int): Float = when (f) {
+        VelFeature.LIGHTNESS -> light[i]; VelFeature.SATURATION -> sat[i]; VelFeature.HUE -> hue[i] / 360f; VelFeature.EDGES -> edge[i]
+        VelFeature.RED -> red[i]; VelFeature.GREEN -> green[i]; VelFeature.BLUE -> blue[i]; VelFeature.CONSTANT -> 1f
+    }
+
+    /**
+     * The mapping of 0.39.0: the loudness ([lum], with inversion and gamma), the pan, the events ([edge]) and the colour
+     * weight ([sat]) taken from the features chosen; with the defaults nothing changes.
+     */
+    fun mapped(p: VelazquezParams): Field {
+        val lv = VelFeature.entries[p.mapLevel]; val ev = VelFeature.entries[p.mapEvents]; val co = VelFeature.entries[p.mapColour]
+        val pn = VelPan.entries[p.mapPan]
+        if (lv == VelFeature.LIGHTNESS && ev == VelFeature.EDGES && co == VelFeature.SATURATION && pn == VelPan.COLOUR) return this
+        val out = Field(cols, rows)
+        val gm = p.gamma.toFloat()
+        for (i in lum.indices) {
+            out.hue[i] = hue[i]; out.light[i] = light[i]; out.red[i] = red[i]; out.green[i] = green[i]; out.blue[i] = blue[i]
+            val v = feature(lv, i).let { if (p.invert) 1f - it else it }
+            out.lum[i] = if (lv == VelFeature.LIGHTNESS) lum[i] else v.coerceIn(0f, 1f).pow(gm)
+            out.edge[i] = feature(ev, i)
+            out.sat[i] = feature(co, i)
+            out.pan[i] = when (pn) {
+                VelPan.COLOUR -> pan[i]
+                VelPan.LIGHTNESS -> 2 * light[i] - 1
+                VelPan.SATURATION -> 2 * sat[i] - 1
+                VelPan.EDGES -> 2 * edge[i] - 1
+                VelPan.WARMTH -> red[i] - blue[i]
+                VelPan.PITCH -> 1f - 2f * (i % rows) / maxOf(1, rows - 1)
+                VelPan.CENTRE -> 0f
+            }
+        }
+        return out
+    }
+
     val hue = FloatArray(cols * rows)
     val sat = FloatArray(cols * rows)
     val pan = FloatArray(cols * rows)
@@ -104,6 +148,9 @@ internal class Field(val cols: Int, val rows: Int) {
                 val i = c * rows + r
                 val v = if (invert) 1f - raw[i] else raw[i]
                 f.lum[i] = v.coerceIn(0f, 1f).pow(gm)
+                f.light[i] = raw[i]
+                val rgb = g.rgbAt(c, r)
+                f.red[i] = ((rgb shr 16) and 0xFF) / 255f; f.green[i] = ((rgb shr 8) and 0xFF) / 255f; f.blue[i] = (rgb and 0xFF) / 255f
                 g.hsv(c, r, hsv)
                 f.hue[i] = hsv[0]
                 f.sat[i] = hsv[1]
@@ -333,7 +380,7 @@ internal class StepRenderer(private val p: VelazquezParams, image: ImageGrid, pr
     init {
         val scale = p.scale.semitones
         val nPitch = scale.size * p.octaves
-        val field = Field.build(image, p.scan, p.steps, nPitch, p.invert, p.gamma)
+        val field = Field.build(image, p.scan, p.steps, nPitch, p.invert, p.gamma).mapped(p)
         val sr = VelazquezEngine.SAMPLE_RATE
         val stepSamples = sr * 60.0 / (p.bpm * p.stepsPerBeat)
         val patternSamples = p.steps * stepSamples
@@ -358,7 +405,7 @@ internal class StepRenderer(private val p: VelazquezParams, image: ImageGrid, pr
                 val panRow = (if (nPitch == 1) 0f else (row.toFloat() / (nPitch - 1)) * 2f - 1f) * -1f   // low rows left, high rows right
                 val tim = (p.timbre * (0.25 + 0.75 * field.hue[i] / 360.0)).toFloat()
                 val tau = min(4.0, stepSamples / sr * (0.4 + 3.0 * (1.0 - field.sat[i]))) * sr
-                list.add(NoteEvent(start, freq, 0.3f * v, panRow * width, tim, tau))
+                list.add(NoteEvent(start, freq, 0.3f * v, (if (p.mapPan == 0) panRow else field.pan[i]) * width, tim, tau))
             }
         }
         list.sortBy { it.start }
