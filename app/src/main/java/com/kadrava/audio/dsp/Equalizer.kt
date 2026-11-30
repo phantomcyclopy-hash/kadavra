@@ -71,6 +71,9 @@ class Biquad(private val b0: Double, private val b1: Double, private val b2: Dou
 
     fun reset() { z1 = 0.0; z2 = 0.0 }
 
+    /** 0.37.0: carries [o]'s state over (new coefficients, same signal in flight: no restart from rest). */
+    fun takeState(o: Biquad) { z1 = o.z1; z2 = o.z2 }
+
     /** |H(e^jw)| in dB at [freqHz]. */
     fun magnitudeDb(freqHz: Double, sampleRate: Int): Double {
         val w = 2.0 * PI * freqHz / sampleRate

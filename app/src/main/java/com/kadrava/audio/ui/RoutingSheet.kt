@@ -120,7 +120,9 @@ private fun InsertsSection(ui: UiState, vm: KadavraViewModel) {
 private fun InsertParams(slot: InsertSlot, vm: KadavraViewModel) {
     Column(Modifier.fillMaxWidth().padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         AeroSlider("MIX", "%.0f %%".format(slot.mix * 100), slot.mix.toFloat(), { f -> vm.routing.setMix(slot.id, f.toDouble()) }, { v -> vm.routing.setMix(slot.id, v / 100.0) }, Modifier.fillMaxWidth())
-        for (spec in InsertSpecs.specs(slot.kind)) {
+        // 0.37.0: Charon is edited on its curve (its eight bands' controls would be 58 sliders)
+        if (slot.kind == com.kadrava.audio.session.InsertKind.CHARON) CharonInsertEditor(vm, { id -> slot.value(id) }, vm.sessionRate) { id, v -> vm.routing.setParam(slot.id, id, v) }
+        else for (spec in InsertSpecs.specs(slot.kind)) {
             val v = slot.value(spec.id)
             AeroSlider(spec.label.uppercase(), spec.format(v), spec.toFraction(v).toFloat(), { f -> vm.routing.setParam(slot.id, spec.id, spec.quantize(spec.fromFraction(f.toDouble()))) },
                 { t -> vm.routing.setParam(slot.id, spec.id, spec.fromTyped(t)) }, Modifier.fillMaxWidth(), helpId = spec.id)

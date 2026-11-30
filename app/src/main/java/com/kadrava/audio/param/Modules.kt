@@ -1,6 +1,10 @@
 package com.kadrava.audio.param
 
-import com.kadrava.audio.dsp.BandParam
+import com.kadrava.audio.dsp.CharonParams
+import com.kadrava.audio.dsp.EqBand
+import com.kadrava.audio.dsp.EqStereo
+import com.kadrava.audio.dsp.EqTarget
+import com.kadrava.audio.dsp.EqType
 import com.kadrava.audio.dsp.DistShape
 import com.kadrava.audio.dsp.HeisenbergParams
 import com.kadrava.audio.dsp.PaulstretchParams
@@ -27,16 +31,54 @@ object MoutonParamSpecs {
     val module = ModuleParams("mouton", listOf(stretch, windowSeconds, seed))
 }
 
-/** Charon's six band gains; the band's type and frequency name the control on the panel ("LO 100"). */
+/**
+ * Charon (0.37.0): eight bands × (type, frequency, gain, Q, slope, on, side), then the stereo mode, the output and the solo.
+ * Bands 1–6 keep the ids and defaults of the former six gains (`charon.band1Gain` …), so older sessions and inserts keep
+ * their sound; their labels are short ("FREQ", "BOOST") because the panel shows one band at a time.
+ */
 object CharonParamSpecs {
-    const val BANDS = 6
-    val gains: List<ParamBinding<List<Double>>> = List(BANDS) { i ->
-        ParamBinding<List<Double>>(
-            ParamSpec("charon.band${i + 1}Gain", "BAND ${i + 1}", -BandParam.MAX_GAIN_DB, BandParam.MAX_GAIN_DB, 0.0,
-                resolution = 2.0, format = "%+.1f dB"),
-            { it[i] }, { p, v -> p.toMutableList().also { m -> m[i] = v } })
+    const val BANDS = CharonParams.BANDS
+    val TYPES: List<String> = EqType.values().map { it.label }
+    val SLOPES: List<String> = EqBand.SLOPES.map { "$it dB/oct" }
+    val SIDES: List<String> = listOf("Both", "L / Mid", "R / Side")
+
+    private fun id(i: Int, f: String) = "charon.band${i + 1}$f"
+
+    private fun bandBindings(i: Int): List<ParamBinding<CharonParams>> {
+        val d = CharonParams.DEFAULT_BANDS[i]
+        return listOf(
+            ParamBinding(ParamSpec.choice(id(i, "Type"), "TYPE", TYPES, d.type.ordinal),
+                { it.bands[i].type.ordinal.toDouble() }, { p, v -> p.band(i) { b -> b.copy(type = EqType.values()[v.toInt().coerceIn(0, EqType.values().size - 1)]) } }),
+            ParamBinding(ParamSpec(id(i, "Freq"), "FREQ", EqBand.MIN_HZ, EqBand.MAX_HZ, d.freqHz, Scale.LOG, 1.0, "%.0f Hz"),
+                { it.bands[i].freqHz }, { p, v -> p.band(i) { b -> b.copy(freqHz = v) } }),
+            ParamBinding(ParamSpec(id(i, "Gain"), "BOOST", -EqBand.MAX_GAIN_DB, EqBand.MAX_GAIN_DB, 0.0, resolution = 10.0, format = "%+.1f dB"),
+                { it.bands[i].gainDb }, { p, v -> p.band(i) { b -> b.copy(gainDb = v) } }),
+            ParamBinding(ParamSpec(id(i, "Q"), "Q", EqBand.MIN_Q, EqBand.MAX_Q, d.q, Scale.LOG, 100.0, "%.2f"),
+                { it.bands[i].q }, { p, v -> p.band(i) { b -> b.copy(q = v) } }),
+            ParamBinding(ParamSpec.choice(id(i, "Slope"), "SLOPE", SLOPES, EqBand.SLOPES.indexOf(d.slope)),
+                { EqBand.SLOPES.indexOf(it.bands[i].slope).coerceAtLeast(0).toDouble() }, { p, v -> p.band(i) { b -> b.copy(slope = EqBand.SLOPES[v.toInt().coerceIn(0, 3)]) } }),
+            ParamBinding(ParamSpec.toggle(id(i, "On"), "ON", d.on),
+                { if (it.bands[i].on) 1.0 else 0.0 }, { p, v -> p.band(i) { b -> b.copy(on = v >= 0.5) } }),
+            ParamBinding(ParamSpec.choice(id(i, "Side"), "SIDE", SIDES, d.target.ordinal),
+                { it.bands[i].target.ordinal.toDouble() }, { p, v -> p.band(i) { b -> b.copy(target = EqTarget.values()[v.toInt().coerceIn(0, 2)]) } }),
+        )
     }
-    val module = ModuleParams("charon", gains)
+
+    /** Every band's parameters, band by band. */
+    val bands: List<List<ParamBinding<CharonParams>>> = List(BANDS) { bandBindings(it) }
+    /** The gains of the bands (the former Charon's controls). */
+    val gains: List<ParamBinding<CharonParams>> = bands.map { it[2] }
+    val stereo = ParamBinding<CharonParams>(ParamSpec.choice("charon.stereo", "MODE", EqStereo.values().map { it.label }, 0),
+        { it.stereo.ordinal.toDouble() }, { p, v -> p.copy(stereo = EqStereo.values()[v.toInt().coerceIn(0, 2)]) })
+    val output = ParamBinding<CharonParams>(ParamSpec("charon.output", "OUTPUT", -CharonParams.MAX_OUT_DB, CharonParams.MAX_OUT_DB, 0.0, resolution = 10.0, format = "%+.1f dB"),
+        { it.outputDb }, { p, v -> p.copy(outputDb = v) })
+    val solo = ParamBinding<CharonParams>(ParamSpec.choice("charon.solo", "SOLO", listOf("off") + List(BANDS) { "band ${it + 1}" }, 0),
+        { (it.solo + 1).coerceIn(0, BANDS).toDouble() }, { p, v -> p.copy(solo = v.toInt() - 1) })
+
+    val module = ModuleParams("charon", bands.flatten() + listOf(stereo, output, solo))
+
+    /** The id of band [i]'s field [f] ("Gain", "Freq", "Q", "Type", "Slope", "On", "Side"). */
+    fun bandId(i: Int, f: String): String = id(i, f)
 }
 
 object HeisenbergParamSpecs {

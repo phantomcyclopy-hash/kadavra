@@ -108,30 +108,4 @@ class WagnerProcessor(sampleRate: Int, params: WagnerParams) : Processor {
     override fun reset() { fx = WagnerFx(sr, current) }
 }
 
-/** Charon's band cascade as a [Processor] (same bands, same double-precision biquads as the offline [EqEngine]). */
-class CharonProcessor(private val sampleRate: Int, params: EqParams) : Processor {
-    // arrays, not lists: iterating a list per sample allocates an iterator on the audio thread (0.32.0)
-    @Volatile private var chains: Array<Array<Biquad>> = design(params)
-
-    private fun design(p: EqParams): Array<Array<Biquad>> {
-        p.validate()
-        val active = p.bands.filter { it.gainDb != 0.0 && it.freqHz < EqEngine.MAX_BAND_FRACTION * sampleRate }
-        return Array(2) { active.map { BiquadDesign.design(it, sampleRate) }.toTypedArray() }
-    }
-
-    /** New gains take effect at the next block; the filters start from rest (allocates: off the audio thread). */
-    fun setParams(p: EqParams) { chains = design(p) }
-
-    override fun process(buf: FloatArray, frames: Int) {
-        val ch = chains
-        for (i in 0 until frames) for (c in 0..1) {
-            var v = buf[2 * i + c].toDouble()
-            val chain = ch[c]
-            for (k in chain.indices) v = chain[k].process(v)
-            val o = v.toFloat()
-            buf[2 * i + c] = if (o.isFinite()) o else 0f
-        }
-    }
-
-    override fun reset() { for (c in chains) for (bq in c) bq.reset() }
-}
+// Charon's processor: see Charon.kt (0.37.0)

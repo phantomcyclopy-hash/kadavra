@@ -110,6 +110,9 @@ import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.max
 import com.kadrava.audio.ui.*
+import com.kadrava.audio.dsp.CharonParams
+import com.kadrava.audio.dsp.CharonPreset
+import com.kadrava.audio.param.CharonParamSpecs
 
 /** Module parameters: the selected module and page, every module's settings, the merge partner and Velazquez's picture. Part of the session host, see [SessionHost] (F2.1). */
 class ModuleController(internal val h: SessionHost) {
@@ -120,14 +123,15 @@ class ModuleController(internal val h: SessionHost) {
         val u = h._ui.value
         return EngineSettings(
             mouton = PaulstretchParams(u.stretch, u.windowSeconds, u.seed), safo = u.safo, heisenberg = u.heis, wagner = u.wag,
-            guglielmo = u.gug, eqGains = u.eqGains,
+            guglielmo = u.gug, charon = if (u.charonB) u.charonAlt else u.charon, charonAlt = if (u.charonB) u.charon else u.charonAlt,
             slices = SliceParams(factor = u.sliceFactor, sizeVariation = u.sliceVariation, seed = u.seed), slicesEnabled = u.slicesEnabled,
         )
     }
 
     internal fun applySettings(s: EngineSettings, u: UiState): UiState = u.copy(
         stretch = s.mouton.stretch, windowSeconds = s.mouton.windowSeconds, seed = s.mouton.seed,
-        safo = s.safo, heis = s.heisenberg, wag = s.wagner, gug = s.guglielmo, eqGains = s.eqGains,
+        safo = s.safo, heis = s.heisenberg, wag = s.wagner, gug = s.guglielmo,
+        charon = charonOf(s.eqGains, s.charon), charonAlt = s.charonAlt, charonB = false,
         sliceFactor = s.slices.factor, sliceVariation = s.slices.sizeVariation, slicesEnabled = s.slicesEnabled,
     )
 
@@ -190,10 +194,41 @@ class ModuleController(internal val h: SessionHost) {
     fun setSlices(enabled: Boolean) = h._ui.update { it.copy(slicesEnabled = enabled, process = idleIfFinished(it.process)) }
     fun setSliceFactor(v: Int) = h._ui.update { it.copy(sliceFactor = v, process = idleIfFinished(it.process)) }
     fun setSliceVariation(v: Double) = h._ui.update { it.copy(sliceVariation = v, process = idleIfFinished(it.process)) }
-    fun setEqGain(i: Int, db: Double) = h._ui.update {
-        it.copy(eqGains = it.eqGains.toMutableList().also { g -> g[i] = db }, process = idleIfFinished(it.process))
+    // ---------------------------------------------------------------- Charon (0.37.0)
+
+    /** Charon's parameters: [f] applied to those being heard (A or B). */
+    fun charon(f: (CharonParams) -> CharonParams) = h._ui.update { u ->
+        val n = runCatching { f(u.charon).also { it.validate() } }.getOrNull() ?: return@update u
+        u.copy(charon = n, process = idleIfFinished(u.process))
     }
-    fun resetEq() = h._ui.update { it.copy(eqGains = List(6) { 0.0 }, process = idleIfFinished(it.process)) }
+
+    /** One parameter by id (a value from a control, clamped to its range). */
+    fun charonParam(id: String, v: Double) {
+        val spec = CharonParamSpecs.module[id] ?: return
+        charon { CharonParamSpecs.module.apply(it, mapOf(id to spec.clamp(v))) }
+    }
+
+    /** Opens band [i] (0-based) on the panel. */
+    fun charonBand(i: Int) = h._ui.update { it.copy(charonBand = i.coerceIn(0, CharonParams.BANDS - 1)) }
+    fun charonAnalyser(mode: Int) = h._ui.update { it.copy(charonAnalyser = mode.coerceIn(0, 3)) }
+    /** A/B: the other setting is heard; the one left is kept. */
+    fun charonSwap() = h._ui.update { it.copy(charon = it.charonAlt, charonAlt = it.charon, charonB = !it.charonB, process = idleIfFinished(it.process)) }
+    /** The setting heard is copied to the other one (A → B or B → A). */
+    fun charonCopyToOther() = h._ui.update { it.copy(charonAlt = it.charon) }
+    fun resetCharon() = charon { CharonParams() }
+    /** A preset: its bands, mode and output (the solo is cleared). */
+    fun charonPreset(p: CharonPreset) = charon { p.params.copy(solo = -1) }
+    /** Saves the setting heard as a preset of the session (named, replacing one of the same name). */
+    fun saveCharonPreset(name: String) = h._ui.update { u ->
+        val n = name.trim().ifEmpty { "Preset ${u.charonPresets.size + 1}" }.take(40)
+        u.copy(charonPresets = u.charonPresets.filter { it.name != n } + CharonPreset(n, u.charon.copy(solo = -1)))
+    }
+    fun deleteCharonPreset(name: String) = h._ui.update { u -> u.copy(charonPresets = u.charonPresets.filter { it.name != name }) }
+
+    companion object {
+        /** A track's or the panel's Charon: the six gains of a session before 0.37.0 when that is all it has. */
+        fun charonOf(gains: List<Double>, c: CharonParams): CharonParams = CharonParams.migrate(gains, c)
+    }
 
     /** Changes Safo parameters; a running live player hears them immediately. */
     fun safo(f: (SafoParams) -> SafoParams) {

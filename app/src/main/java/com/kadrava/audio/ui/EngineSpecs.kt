@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -22,12 +23,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.kadrava.audio.audio.WaveformData
-import com.kadrava.audio.dsp.BandParam
-import com.kadrava.audio.dsp.BandType
+import com.kadrava.audio.dsp.CharonParams
+import com.kadrava.audio.dsp.CharonPresets
+import com.kadrava.audio.dsp.EqStereo
+import com.kadrava.audio.dsp.EqTarget
 import com.kadrava.audio.dsp.EnvShape
-import com.kadrava.audio.dsp.EqEngine
 import com.kadrava.audio.dsp.DistShape
-import com.kadrava.audio.dsp.EqParams
 import com.kadrava.audio.dsp.GuglielmoEngine
 import com.kadrava.audio.dsp.GuglielmoParams
 import com.kadrava.audio.dsp.HeisenbergParams
@@ -127,30 +128,79 @@ fun moutonSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec
     )
 }
 
-/** Charon (formerly Mose): six fixed bands (low shelf, four peaks, high shelf); gain is the control (+-18 dB). */
+/**
+ * Charon (0.37.0): a parametric equaliser. Above the pages, the curve (drag the points, pinch for Q, the analyser behind) and
+ * the band chips; BAND: the open band (on, type, frequency, gain, Q, slope, side, solo); EQ: the stereo mode, the output,
+ * A/B, presets, the analyser, reset.
+ */
 @Composable
 fun charonSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
     val free = LocalContext.current.cacheDir.usableSpace
-    val eq = EqParams.default.withGains(ui.eqGains)
+    val p = ui.charon
     val estimate = remember(wf, free) {
         if (wf == null) null else runCatching {
             PaulstretchPlanner.plan(PaulstretchParams(stretch = 1.0), wf.frames, wf.channels, wf.sampleRate, free, wf.frames * wf.channels * 2L)
         }
     }
-    val cells = ArrayList<Cell>()
-    eq.bands.forEachIndexed { i, b ->
-        val hz = if (b.freqHz >= 1000) "%.1fk".format(b.freqHz / 1000) else "${b.freqHz.toInt()}"
-        val kind = when (b.type) { BandType.LOW_SHELF -> "LO"; BandType.HIGH_SHELF -> "HI"; BandType.PEAK -> "PK" }
-        cells.add(specSlider(CharonParamSpecs.gains[i].spec, ui.eqGains[i], "$kind $hz") { vm.modules.setEqGain(i, it) })
+    val sel = ui.charonBand.coerceIn(0, p.bands.size - 1)
+    val band = p.bands[sel]
+    val f = CharonParamSpecs.bands[sel]
+    val set: (String, Double) -> Unit = { id, v -> vm.modules.charonParam(id, v) }
+    fun choose(b: com.kadrava.audio.param.ParamBinding<CharonParams>, title: String) {
+        val sp = b.spec
+        vm.pick(title, sp.choices.orEmpty(), b.get(p).toInt()) { i -> set(sp.id, i.toDouble()) }
     }
-    cells.add(ButtonCell("RESET", "flat", !eq.isFlat) { vm.modules.resetEq() })
-    val skipped = if (wf == null) 0 else EqEngine.skipped(eq, wf.sampleRate).size
+    val bandCells = listOfNotNull<Cell>(
+        ButtonCell(f[5].spec.label, if (band.on) "on" else "off", key = "charon.on", helpId = f[5].spec.id) { set(f[5].spec.id, if (band.on) 0.0 else 1.0) },
+        ButtonCell(f[0].spec.label, band.type.label, key = "charon.type", helpId = f[0].spec.id) { choose(f[0], "Band ${sel + 1} type") },
+        specSlider(f[1].spec, band.freqHz) { set(f[1].spec.id, it) },
+        if (band.type.hasGain) specSlider(f[2].spec, band.gainDb) { set(f[2].spec.id, it) } else null,
+        if (band.type.hasQ) specSlider(f[3].spec, band.q) { set(f[3].spec.id, it) } else null,
+        if (band.type.hasSlope) ButtonCell(f[4].spec.label, "${band.slope} dB/oct", key = "charon.slope", helpId = f[4].spec.id) { choose(f[4], "Slope") } else null,
+        if (p.stereo != EqStereo.STEREO) ButtonCell(f[6].spec.label, when (band.target) { EqTarget.BOTH -> "both"; EqTarget.A -> p.stereo.a; EqTarget.B -> p.stereo.b },
+            key = "charon.side", helpId = f[6].spec.id) { vm.pick("Band ${sel + 1} works on", listOf("Both", p.stereo.a, p.stereo.b), band.target.ordinal) { i -> set(f[6].spec.id, i.toDouble()) } } else null,
+        ButtonCell(CharonParamSpecs.solo.spec.label, if (p.solo == sel) "on" else "off", key = "charon.solo", helpId = CharonParamSpecs.solo.spec.id) {
+            set(CharonParamSpecs.solo.spec.id, if (p.solo == sel) 0.0 else sel + 1.0)
+        },
+    )
+    val user = ui.charonPresets
+    val eqCells = listOf<Cell>(
+        ButtonCell(CharonParamSpecs.stereo.spec.label, p.stereo.label, key = "charon.mode", helpId = CharonParamSpecs.stereo.spec.id) { choose(CharonParamSpecs.stereo, "Stereo mode") },
+        specSlider(CharonParamSpecs.output.spec, p.outputDb) { set(CharonParamSpecs.output.spec.id, it) },
+        ButtonCell("A/B", if (ui.charonB) "B" else "A", key = "charon.ab") { vm.modules.charonSwap() },
+        ButtonCell("COPY", if (ui.charonB) "B to A" else "A to B", key = "charon.copy") { vm.modules.charonCopyToOther() },
+        ButtonCell("PRESET", "choose", key = "charon.preset") {
+            val all = CharonPresets.all + user
+            vm.pick("Charon presets", CharonPresets.all.map { it.name } + user.map { "${it.name} (yours)" }) { i -> vm.modules.charonPreset(all[i]) }
+        },
+        ButtonCell("SAVE", "as preset", key = "charon.save") {
+            vm.pick("Save as", listOf("A new preset (Preset ${user.size + 1})") + user.map { "Replace ${it.name}" }) { i ->
+                vm.modules.saveCharonPreset(if (i == 0) "Preset ${user.size + 1}" else user[i - 1].name)
+            }
+        },
+        ButtonCell("DELETE", "a preset", user.isNotEmpty(), key = "charon.delete") { vm.pick("Delete which preset", user.map { it.name }) { i -> vm.modules.deleteCharonPreset(user[i].name) } },
+        ButtonCell("ANALYSER", listOf("off", "before", "after", "both")[ui.charonAnalyser.coerceIn(0, 3)], key = "charon.analyser") {
+            vm.pick("Analyser behind the curve", listOf("Off", "Before (the track at the playhead)", "After (through the curve)", "Both"), ui.charonAnalyser) { i -> vm.modules.charonAnalyser(i) }
+        },
+        ButtonCell("RESET", "flat", !p.isFlat || p != CharonParams(), key = "charon.reset") { vm.modules.resetCharon() },
+    )
+    val track = ui.session.selectedTrack?.let { ui.session.track(it) }
+    val pre = rememberTrackSpectrum(vm, track, ui.charonAnalyser != 0)
+    // the curve takes about a sixth of the screen's height (the controls keep their room in the compact panel)
+    val curveH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.17f).coerceIn(110f, 200f).dp
     return EngineSpec(
-        pages = listOf(ModulePage("BANDS", listOf(cells)), slicesPage(ui, vm)),
-        canProcess = estimate?.isSuccess == true && !eq.isFlat,
-        problem = estimate?.exceptionOrNull()?.message ?: if (skipped > 0) "$skipped band(s) above 0.45 x rate will be skipped" else null,
+        pages = listOf(ModulePage("BAND", listOf(bandCells)), ModulePage("EQ", listOf(eqCells)), slicesPage(ui, vm)),
+        canProcess = estimate?.isSuccess == true && !p.copy(solo = -1).isFlat,
+        problem = estimate?.exceptionOrNull()?.message ?: if (p.solo >= 0) "solo on: Preview plays the band alone; Process ignores the solo" else null,
         onProcess = { vm.jobs.startCharon() },
         onPreview = { vm.jobs.startCharon(preview = true) },
+        header = {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                CharonCurve(p, wf?.sampleRate ?: vm.sessionRate, sel, { vm.modules.charonBand(it) }, { n -> vm.modules.charon { n } },
+                    pre, ui.charonAnalyser, Modifier.fillMaxWidth().height(curveH))
+                CharonBandChips(p, sel) { vm.modules.charonBand(it) }
+            }
+        },
     )
 }
 

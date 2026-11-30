@@ -62,7 +62,10 @@ data class EngineSettings(
     val heisenberg: HeisenbergParams = HeisenbergParams(),
     val wagner: WagnerParams = WagnerParams(),
     val guglielmo: GuglielmoParams = GuglielmoParams(),
+    /** The former Charon's six gains: read from sessions before 0.37.0 (then [charon]); written as zeros. */
     val eqGains: List<Double> = List(6) { 0.0 },
+    val charon: com.kadrava.audio.dsp.CharonParams = com.kadrava.audio.dsp.CharonParams(),
+    val charonAlt: com.kadrava.audio.dsp.CharonParams = com.kadrava.audio.dsp.CharonParams(),
     val slices: SliceParams = SliceParams(),
     val slicesEnabled: Boolean = false,
 )

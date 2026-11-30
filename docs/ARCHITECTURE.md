@@ -280,6 +280,20 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## CHARON, parametric equaliser (0.37.0, F6.1)
+- `dsp/Charon.kt`: `CharonParams` (8 `EqBand`s: `EqType` bell/shelves/HP/LP/BP/notch/tilt, freq, gain, Q, slope 12–48,
+  on, `EqTarget`; `EqStereo` Stereo/LR/MS; output; solo), `CharonDesign` (RBJ biquads, Butterworth cascades with the Q on
+  the resonant section, tilt = opposite half-gain shelves; `responseDb` from the same coefficients), `CharonProcessor`
+  (live insert and offline; M/S encode/decode, state carried over when the layout is unchanged), `CharonEngine` (the
+  module's Transform; mono kept mono), `CharonPresets`. `CharonParams.migrate`: a session's former six gains → bands 1–6.
+- `param/Modules.kt` `CharonParamSpecs`: 8 × 7 band parameters (`charon.band{n}{Type,Freq,Gain,Q,Slope,On,Side}`, the
+  gains' ids unchanged) + `charon.stereo/output/solo`; `ParamHelp` texts for each. `InsertSpecs.charon(slot)`.
+- State: `UiState.charon/charonAlt/charonB/charonBand/charonAnalyser/charonPresets`, saved in `UiParams` and per track in
+  `EngineSettings` (with the legacy `eqGains` read for migration). `ModuleController.charon…` actions.
+- UI: `ui/CharonViews.kt` — `CharonCurve` (drawing, drag/pinch/tap gestures), `rememberTrackSpectrum` (4096-point FFT of
+  the selected track at the playhead, 1/6-octave), `CharonBandChips`, `CharonInsertEditor` (Routing sheet and Sapphire
+  FX cards); `charonSpec` puts the curve in the panel's header.
+
 ## Sapphire on the grid (0.36.0)
 - `cindy/SongGrid.kt` (pure): grid modes (0 auto, −1 bar, n a note value; 12/24 triplets), `ticks(mode, ppq, bar,
   pxPerTick, minPx)` (auto: the finest of 1/32 … 8 bars at least `minPx` wide), `snap`, `floor`, `length`. The Tracker, the

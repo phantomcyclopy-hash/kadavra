@@ -1670,7 +1670,11 @@ private fun FxCard(vm: KadavraViewModel, song: SSong, owner: Int, k: Int, x: Ins
             "Remove" to { sp.fxRemove(owner, k) },
         ))
     }) {
-        if (!x.bypass) CellGrid(listOf<Cell>(
+        if (!x.bypass && x.kind == InsertKind.CHARON) {
+            // 0.37.0: Charon on its curve
+            CellGrid(listOf<Cell>(SliderCell("MIX", String.format(Locale.US, "%.0f %%", x.mix * 100), x.mix.toFloat(), { v -> sp.fxMixOf(owner, k, v.toDouble()) }, { v -> sp.fxMixOf(owner, k, v / 100.0) })))
+            CharonInsertEditor(vm, { id -> x.value(id) }, vm.sessionRate) { id, v -> sp.fxParam(owner, k, id, v) }
+        } else if (!x.bypass) CellGrid(listOf<Cell>(
             SliderCell("MIX", String.format(Locale.US, "%.0f %%", x.mix * 100), x.mix.toFloat(), { v -> sp.fxMixOf(owner, k, v.toDouble()) }, { v -> sp.fxMixOf(owner, k, v / 100.0) }),
         ) + InsertSpecs.specs(x.kind).map { s ->
             val v = x.value(s.id)

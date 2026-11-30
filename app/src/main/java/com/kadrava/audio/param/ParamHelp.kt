@@ -169,7 +169,23 @@ object ParamHelp {
     )
 
     /** The description of a parameter, or null when it has none. */
-    fun of(id: String): String? = texts[id] ?: twilight(id)
+    fun of(id: String): String? = texts[id] ?: charon[id] ?: twilight(id)
+
+    /** Charon's (0.37.0): the same text for every band's field. */
+    private val charon: Map<String, String> = buildMap {
+        for (i in 1..com.kadrava.audio.dsp.CharonParams.BANDS) {
+            put("charon.band${i}Type", "Band $i's shape: bell, low or high shelf, high- or low-pass, band-pass, notch, or tilt (tilts the whole spectrum about its frequency).")
+            put("charon.band${i}Freq", "Band $i's frequency, 20 Hz to 20 kHz: the centre of a bell, notch or band-pass; the corner of a shelf or pass filter.")
+            put("charon.band${i}Gain", "Band $i's boost (+) or cut (−), ±24 dB: bells, shelves and tilt. The pass filters and the notch have none.")
+            put("charon.band${i}Q", "Band $i's width, 0.1 to 18: low = broad and gentle, high = narrow (bells, notch); for pass filters above 0.71 a resonant peak.")
+            put("charon.band${i}Slope", "Band $i's steepness as a high- or low-pass: 12, 24, 36 or 48 dB per octave.")
+            put("charon.band${i}On", "Band $i on or off; off, it does nothing (its settings are kept).")
+            put("charon.band${i}Side", "In Left/Right or Mid/Side mode: band $i works on both sides, only on left (or mid), or only on right (or side).")
+        }
+        put("charon.stereo", "Stereo: every band on both channels. Left/Right: bands per channel. Mid/Side: bands on the centre (L+R) or the sides (L−R).")
+        put("charon.output", "Level after the bands, ±24 dB: to match the loudness before and after (A/B by ear, not by volume).")
+        put("charon.solo", "Hear one band alone (its region as a band-pass, or the pass filter itself), to find what to cut. Process ignores it.")
+    }
 
     /** TWILIGHT's operations keep their texts beside them ([com.kadrava.audio.twilight.OpHelp]). */
     private fun twilight(id: String): String? = when {
@@ -179,7 +195,7 @@ object ParamHelp {
         else -> null
     }
 
-    val ids: Set<String> get() = texts.keys
+    val ids: Set<String> get() = texts.keys + charon.keys
 }
 
 /** The description of this parameter (see [ParamHelp]). */

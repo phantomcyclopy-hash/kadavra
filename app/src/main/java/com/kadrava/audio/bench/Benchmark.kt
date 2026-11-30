@@ -84,6 +84,11 @@ object Benchmark {
             "Charon 6 bands" to {
                 EqEngine(EqParams.default.withGains(listOf(3.0, -2.0, 4.0, -6.0, 2.0, 5.0))).run(src, CountingSink(), cancelled = cancelled)
             },
+            // 0.37.0: the new Charon at its heaviest: eight bands, two of them 48 dB/oct, in Mid/Side
+            "Charon 8 bands M/S" to {
+                val b = com.kadrava.audio.dsp.CharonParams.DEFAULT_BANDS.mapIndexed { i, x -> x.copy(gainDb = if (x.type.hasGain) 3.0 - i else 0.0, on = true, slope = 48) }
+                com.kadrava.audio.dsp.CharonEngine(com.kadrava.audio.dsp.CharonParams(b, com.kadrava.audio.dsp.EqStereo.MS)).run(src, CountingSink(), cancelled = cancelled)
+            },
             "Heisenberg delay + fold" to {
                 HeisenbergEngine(HeisenbergParams(feedback = 0.6, shift = 3.0, shape = DistShape.FOLD, drive = 0.6)).run(src, CountingSink(), cancelled = cancelled)
             },

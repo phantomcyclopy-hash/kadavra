@@ -57,7 +57,8 @@ class ParamModelTest {
         checkAgainstEngine(HeisenbergParamSpecs.module, HeisenbergParams(), { it.validate() })
         checkAgainstEngine(WagnerParamSpecs.module, WagnerParams(), { it.validate() })
         checkAgainstEngine(MoutonParamSpecs.module, PaulstretchParams(), { it.validate() })
-        checkAgainstEngine(CharonParamSpecs.module, List(6) { 0.0 }, { EqParams.default.withGains(it).validate() })
+        // 0.37.0: Charon's eight bands (type, frequency, gain, Q, slope, on, side), mode, output, solo
+        checkAgainstEngine(CharonParamSpecs.module, com.kadrava.audio.dsp.CharonParams(), { it.validate() })
         checkAgainstEngine(SafoParamSpecs.module, SafoParams(), { it.validate() }, linked = setOf("safo.loopStart", "safo.loopEnd"))
         checkAgainstEngine(GuglielmoParamSpecs.module, GuglielmoParams(), { it.validate() })
         checkAgainstEngine(VelazquezParamSpecs.module, VelazquezParams(), { it.validate() })
@@ -162,8 +163,8 @@ class ParamModelTest {
         assertEquals("5000 Hz", low.format(5000.0))
         assertEquals(20.0, HeisenbergParamSpecs.fbHighHz.spec.fromFraction(0.0), 0.0)
         val gain = CharonParamSpecs.gains[2].spec
-        assertEquals(-18.0, gain.fromFraction(0.0), 0.0)
-        assertEquals(0.5, gain.fromFraction(0.5 + 0.3 / 36), 0.0)         // half-dB steps
+        assertEquals(-24.0, gain.fromFraction(0.0), 0.0)                  // 0.37.0: ±24 dB
+        assertEquals(0.5, gain.fromFraction(0.5 + 0.5 / 48), 0.0)         // tenth-of-a-dB steps
         assertEquals("+3.5 dB", gain.format(3.5))
         assertEquals("350 ms", time.format(350.0))
         assertEquals("post", HeisenbergParamSpecs.distAfter.spec.format(1.0))
@@ -185,8 +186,8 @@ class ParamModelTest {
         val w = WagnerParamSpecs.module.apply(WagnerParams(mix = 0.9), mapOf("wagner.rt60" to 99.0, "wagner.unknown" to 1.0, "heisenberg.delayMs" to 5.0))
         assertEquals(30.0, w.rt60, 0.0)
         assertEquals(0.9, w.mix, 0.0)
-        val g = CharonParamSpecs.module.apply(List(6) { 0.0 }, mapOf("charon.band2Gain" to 4.0, "charon.band6Gain" to -40.0))
-        assertEquals(listOf(0.0, 4.0, 0.0, 0.0, 0.0, -18.0), g)
+        val g = CharonParamSpecs.module.apply(com.kadrava.audio.dsp.CharonParams(), mapOf("charon.band2Gain" to 4.0, "charon.band6Gain" to -40.0))
+        assertEquals(listOf(0.0, 4.0, 0.0, 0.0, 0.0, -24.0, 0.0, 0.0), g.bands.map { it.gainDb })
     }
 
     @Test fun badSpecsAreRefused() {

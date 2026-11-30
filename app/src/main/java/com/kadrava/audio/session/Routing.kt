@@ -1,9 +1,9 @@
 package com.kadrava.audio.session
 
+import com.kadrava.audio.dsp.CharonParams
 import com.kadrava.audio.dsp.CharonProcessor
 import com.kadrava.audio.dsp.Compressor
 import com.kadrava.audio.dsp.Detector
-import com.kadrava.audio.dsp.EqParams
 import com.kadrava.audio.dsp.Expander
 import com.kadrava.audio.dsp.HeisenbergParams
 import com.kadrava.audio.dsp.HeisenbergProcessor
@@ -142,7 +142,9 @@ object InsertSpecs {
     }
 
     private fun values(s: InsertSlot): Map<String, Double> = s.params.associate { it.id to it.value }
-    private fun eq(s: InsertSlot): EqParams = EqParams.default.withGains(CharonParamSpecs.module.apply(List(CharonParamSpecs.BANDS) { 0.0 }, values(s)))
+    /** Charon's parameters of an insert (0.37.0: all of them; inserts saved before keep their six gains, ids unchanged). */
+    fun charon(s: InsertSlot): CharonParams = CharonParamSpecs.module.apply(CharonParams(), values(s))
+    private fun eq(s: InsertSlot): CharonParams = charon(s)
     private fun heis(s: InsertSlot): HeisenbergParams = HeisenbergParamSpecs.module.apply(HeisenbergParams(), values(s))
     private fun wag(s: InsertSlot): WagnerParams = WagnerParamSpecs.module.apply(WagnerParams(), values(s))
 }

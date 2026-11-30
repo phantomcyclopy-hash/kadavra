@@ -103,7 +103,15 @@ data class UiState(
     val slicesEnabled: Boolean = false,
     val sliceFactor: Int = 8,
     val sliceVariation: Double = 0.3,
-    val eqGains: List<Double> = List(6) { 0.0 },
+    /** Charon (0.37.0): the parameters being heard and edited (A or B), the other of the A/B pair, which band is open. */
+    val charon: com.kadrava.audio.dsp.CharonParams = com.kadrava.audio.dsp.CharonParams(),
+    val charonAlt: com.kadrava.audio.dsp.CharonParams = com.kadrava.audio.dsp.CharonParams(),
+    val charonB: Boolean = false,
+    val charonBand: Int = 1,
+    /** The analyser behind the curve: 0 off, 1 before (the track at the playhead), 2 after, 3 both. */
+    val charonAnalyser: Int = 3,
+    /** Presets the user saved (in the session). */
+    val charonPresets: List<com.kadrava.audio.dsp.CharonPreset> = emptyList(),
     val safo: SafoParams = SafoParams(),
     val heis: HeisenbergParams = HeisenbergParams(),
     val wag: WagnerParams = WagnerParams(),

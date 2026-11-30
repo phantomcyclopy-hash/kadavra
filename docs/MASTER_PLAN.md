@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.36.0
+## 2. Real state of 0.37.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 660 of the 664 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 670 of the 674 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -129,6 +129,7 @@ a device.
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 | Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| F6.1 CHARON 1.0: parametric EQ (8 bands, 8 types, slopes 12–48 dB), curve with draggable points and numeric fields, analyser before/after, Stereo/LR/MS, solo, A/B, presets, live insert (0.37.0) | yes | not yet | no |
 | Sapphire on the grid (auto by zoom or fixed), pills by the selection, quick menu, needle, audible notes and keys, blocks doubling and shrinking, scale sheet, Solo in the transport, metronome, frosted overlays (0.36.0) | yes | not yet | no |
 | Audio scrubbing on the playhead (varispeed, reverse, grain and spectral freeze); video linked to tracks, following edits, preview, MP4 export (0.35.0) | yes | not yet | no |
 | Sapphire in blocks: Tracker of per-channel blocks, channel and master screens of modules, automation like the piano roll, Solo, lists (0.34.0) | yes | not yet | no |
@@ -241,6 +242,19 @@ moved to 64 dp from the slider with a second, extra-fine level at 128 dp.
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.37.0** (then the lists below):
+1. Select a track with music, open **Charon**. The curve shows eight numbered points; play: the analyser moves behind it
+   (EQ → ANALYSER: before, after, both, off).
+2. Drag point 2 up and down, left and right: the curve follows, BAND shows the numbers. Pinch with two fingers on it: wider
+   and narrower. Tap point 7 twice: the high-pass turns on; SLOPE → 48 dB/oct. Tap an empty place: a band comes there.
+3. BAND → TYPE: try notch, tilt, band-pass. SOLO on a bell, Preview: only that region is heard. Process: the solo is not
+   in the result.
+4. EQ → MODE Mid/Side; a band with SIDE "R / Side": two curves. Preset *Mono bass (M/S)*, *Telephone*, *Air*.
+5. A/B: change B, switch back and forth while previewing; COPY. SAVE as preset, reload it from PRESET, DELETE it.
+6. Open a session saved with 0.36 that used Charon: its six gains are there and it sounds the same.
+7. Routing → a Charon insert on a track while playing: drag its points; no clicks or dropouts. The same in a Sapphire
+   channel. Bench: the line *Charon 8 bands M/S*.
 
 **A55 checklist for 0.36.0** (then the lists below):
 1. Sapphire track. At the top: BPM · 4/4 · Metro. Tap the BPM: drag or type it; tap 4/4: pick 3/4; turn Metro on and play:
@@ -915,11 +929,11 @@ share a row when everything about them is the same. Statuses were checked in the
 ### 9.3 CHARON (from Mose)
 | Feature | St | Rel | Ph |
 |---|---|---|---|
-| Low shelf, high shelf, bell (peak); gain per band | 3 (6 fixed bands, frequency/Q fixed) | 1.0 | F6.1 |
-| Parametric bands (frequency, gain, Q), configurable number of bands, HP, LP, BP, notch, tilt, slopes 12–48 dB, band bypass and solo, A/B, presets | 4·6 | 1.0 | F6.1 |
-| Response curve with draggable points, numeric editing, log scales, labelled frequency/gain/Q | 4·6 (F1.4) | 1.0 | F6.1 |
-| Real-time analyser, pre/post | 4·6 (F2.3, F4.2) | 1.0 | F6.1 |
-| Mid/Side EQ, independent L/R EQ, side/mid filtering | 4 | 1.0 | F6.1 |
+| Low shelf, high shelf, bell (peak); gain per band | ✔ 0.37.0 (code) | 1.0 | F6.1 |
+| Parametric bands (frequency, gain, Q), configurable number of bands, HP, LP, BP, notch, tilt, slopes 12–48 dB, band bypass and solo, A/B, presets | ✔ 0.37.0 (code; eight bands, each on/off) | 1.0 | F6.1 |
+| Response curve with draggable points, numeric editing, log scales, labelled frequency/gain/Q | ✔ 0.37.0 (code) | 1.0 | F6.1 |
+| Real-time analyser, pre/post | ✔ 0.37.0 (code; the track at the playhead) | 1.0 | F6.1 |
+| Mid/Side EQ, independent L/R EQ, side/mid filtering | ✔ 0.37.0 (code) | 1.0 | F6.1 |
 | Graphic EQ; resonant EQ; Baxandall-style EQ | 4 | 1.x | F6.1 |
 | Minimum phase | 1 (biquads are minimum phase) | done | — |
 | Linear phase and other phase modes | 4·6 (latency compensation F4.5) | 2.0+ | F6.1 |

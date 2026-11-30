@@ -15,8 +15,7 @@ import com.kadrava.audio.audio.DecodeException
 import com.kadrava.audio.audio.MixPlayer
 import com.kadrava.audio.audio.WaveformData
 import com.kadrava.audio.audio.WaveformDecoder
-import com.kadrava.audio.dsp.EqEngine
-import com.kadrava.audio.dsp.EqParams
+import com.kadrava.audio.dsp.CharonEngine
 import com.kadrava.audio.dsp.GuglielmoEngine
 import com.kadrava.audio.dsp.GuglielmoParams
 import com.kadrava.audio.dsp.HeisenbergEngine
@@ -246,15 +245,15 @@ class JobController(internal val h: SessionHost) {
         )
     }
 
+    /** Charon over the track (0.37.0): Process ignores the solo; Preview keeps it (to hear one band). */
     fun startCharon(preview: Boolean = false) {
-        val eq = EqParams.default.withGains(h._ui.value.eqGains)
-        if (eq.isFlat) { h.setMessage("charon: all bands flat"); return }
+        val cp = h._ui.value.charon.let { if (preview) it else it.copy(solo = -1) }
+        if (cp.isFlat) { h.setMessage("charon: nothing to change (every band flat or off)"); return }
         startOffline(
             tag = "charon" + if (preview) "_preview" else "",
             stage = "charon",
             check = { fr, ch, sr, free -> PaulstretchPlanner.plan(PaulstretchParams(stretch = 1.0), fr, ch, sr, free) },
-            produce = { src, sink, prog, canc -> EqEngine(eq).run(src, sink, prog, canc) },
-            note = { sr -> val sk = EqEngine.skipped(eq, sr).size; if (sk == 0) "" else " $sk band(s) above 0.45 x rate skipped" },
+            produce = { src, sink, prog, canc -> CharonEngine(cp).run(src, sink, prog, canc) },
             preview = preview, truncateInputSeconds = PREVIEW_IN_S, engine = "charon",
         )
     }
@@ -404,7 +403,7 @@ class JobController(internal val h: SessionHost) {
     /** The settings of [engine] as the panels hold them (part of a preview's cache key). */
     internal fun paramsKey(engine: String, s: com.kadrava.audio.ui.UiState): String = when (engine) {
         "mouton" -> "${s.stretch}/${s.windowSeconds}/${s.seed}"
-        "charon" -> s.eqGains.toString()
+        "charon" -> s.charon.toString()
         "safo" -> s.safo.toString()
         "heisenberg" -> s.heis.toString()
         "wagner" -> s.wag.toString()

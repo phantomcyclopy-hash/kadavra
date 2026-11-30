@@ -29,7 +29,12 @@ data class UiParams(
     val slicesEnabled: Boolean = false,
     val sliceFactor: Int = 8,
     val sliceVariation: Double = 0.3,
+    /** The former Charon's six gains (sessions before 0.37.0; then [charon]). */
     val eqGains: List<Double> = List(6) { 0.0 },
+    val charon: com.kadrava.audio.dsp.CharonParams = com.kadrava.audio.dsp.CharonParams(),
+    val charonAlt: com.kadrava.audio.dsp.CharonParams = com.kadrava.audio.dsp.CharonParams(),
+    val charonB: Boolean = false,
+    val charonPresets: List<com.kadrava.audio.dsp.CharonPreset> = emptyList(),
     val safo: SafoParams = SafoParams(),
     val heis: HeisenbergParams = HeisenbergParams(),
     val wag: WagnerParams = WagnerParams(),

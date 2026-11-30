@@ -1,4 +1,34 @@
 # Changelog
+## 0.37.0 — F6.1: CHARON becomes a parametric equaliser
+First delivery of F6 (one engine per version, in the plan's order).
+- **Eight bands**, each on or off, of eight types: **bell, low shelf, high shelf, high-pass, low-pass** (12, 24, 36 or
+  48 dB/oct; Butterworth, the Q above 0.71 makes it resonant), **band-pass, notch, tilt**; frequency 20 Hz – 20 kHz,
+  gain ±24 dB, Q 0.1 – 18; output ±24 dB. Minimum phase, no latency, double-precision filters.
+- **The curve**: frequency across (log), gain up, computed from the very filters that process. Each band is a numbered
+  point: **drag it** (frequency, and gain where it has one), **pinch** for its width (Q), **tap** to open it, **tap twice**
+  to switch it on or off; tapping an empty place puts a band that is off there. In L/R and M/S two curves (L or M white,
+  R or S amber). The open band's own shape is drawn lightly.
+- **Analyser behind the curve**: the selected track's spectrum at the playhead (before), and through the curve (after),
+  following the playhead while it plays or is dragged; off, before, after or both.
+- **Stereo modes**: Stereo, **Left/Right** and **Mid/Side**, each band on both sides or on one.
+- **Solo** a band: heard alone (its region as a band-pass, or the pass filter itself). Preview plays the solo; Process
+  ignores it.
+- **A/B**: two settings, switch to compare, copy one to the other. **Presets**: 14 starting points (low cut, vocal
+  presence, warm bass, de-mud, air, smile, telephone, hum notches 50/60 Hz, tilts, M/S wide sides and mono bass) and your
+  own, saved in the session.
+- Panel: the curve and the band chips above the pages **BAND** (the open band's numeric fields) and **EQ** (mode,
+  output, A/B, presets, analyser, reset), and SLICES as before.
+- **Live insert** (tracks, buses, master, Sapphire channels and master): the same Charon, edited on its own curve instead
+  of a list of sliders. Changes while playing keep the filters running (no restart from rest).
+- **Older sessions and inserts keep their sound**: the six former bands are bands 1–6 with the same ids and defaults; a
+  session's six gains become them (tested: the same samples as the former engine). A band set above 0.45 × the rate is now
+  designed there instead of being skipped.
+- Benchmark: + *Charon 8 bands M/S* (all bands on, the pass filters at 48 dB/oct).
+- Tests: new `CharonTest` (10: what is heard = the curve within 0.1 dB; analytic values of bells, pass filters at every
+  slope, shelves, tilt, notch, band-pass; M/S and L/R sides; solo; live == offline; old sessions and inserts; parameters by
+  id and presets; saved with the session; changes without restarting; no allocation). `ParamModelTest` follows the new parameters (±24 dB, eight
+  bands); `BenchmarkTest` counts the new line. Here: 670 tests ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.36.0 — Sapphire: everything on the grid, pills by the selection, needle, metronome, frosted look
 - **The grid**, under everything: blocks made, moved, lengthened and stretched; notes drawn, moved (alone or in groups),
   lengthened and stretched; automation points; the needle. **Grid · Auto** (the default) follows the zoom: zoom in and it
