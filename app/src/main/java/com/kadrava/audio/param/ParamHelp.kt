@@ -236,6 +236,23 @@ object ParamHelp {
         "safo.layerMix" to "A second source (LAYER: another track) mixed in, with its own seed (Process/Preview).",
         "safo.layerPitch" to "The second source's pitch, added to PITCH.",
         "velazquez.resolution" to "How many time columns are read from the picture: fewer = smoother and coarser; auto = by the mode.",
+        "slicer.mode" to "Where the cuts fall: equal slices, at the attacks, around silences, on the tempo grid, or by hand (long press the wave).",
+        "slicer.sensitivity" to "ONSETS: how small an attack still cuts. Low = only strong hits, high = every small change.",
+        "slicer.grid" to "GRID: one slice per step at the session's tempo, from the start of the audio (bars or parts of a beat).",
+        "slicer.silenceMinMs" to "SILENCE: the shortest quiet stretch that separates two sounds; shorter pauses stay inside a slice.",
+        "slicer.divide" to "Each slice cut again into this many equal parts (1 = as found): rolls and stutters from hits.",
+        "slicer.microfadeMs" to "A short fade at every slice edge, also on exported slices: no clicks at hard cuts (0 = the exact samples).",
+        "slicer.shape" to "The crossfade curve: equal power (default), linear or S-curve (both keep the level of material that continues).",
+        "merge.gainADb" to "A's level in the result (its pieces only).",
+        "merge.panA" to "Where A's pieces sit left–right (a stereo result).",
+        "merge.chanceA" to "The chance each of A's pieces sounds; the others keep their place silent (seeded): broken, sparse patterns.",
+        "merge.gainBDb" to "B's level in the result (its pieces only).",
+        "merge.panB" to "Where B's pieces sit left–right (a stereo result).",
+        "merge.chanceB" to "The chance each of B's pieces sounds; the others keep their place silent (seeded).",
+        "merge.shape" to "The crossfade curve between pieces: equal power (default), linear or S-curve.",
+        "merge.envelope" to "Each piece's level over its length: flat, swelling, decaying or arched. Shapes every transition.",
+        "merge.envelopeDepth" to "How deep ENVELOPE dips: 100 % from silence, 50 % only to half.",
+        "merge.sync" to "FREE: PIECES pieces. A, LONGEST, SHORTEST: as long as that source; pieces are added until it is reached.",
     )
 
     /** Charon's (0.37.0): the same text for every band's field. */

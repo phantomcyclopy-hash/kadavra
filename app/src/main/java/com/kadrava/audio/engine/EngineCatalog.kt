@@ -15,8 +15,8 @@ object EngineCatalog {
         EngineInfo("heisenberg", "Heisenberg", "delay (synced, multitap, modulated, freeze) and distortion with 4x oversampling", true),
         EngineInfo("guglielmo", "Guglielmo", "noise and drone: resonant bank, micro-oscillator wall, chaos, feedback", true, Studio.LAMBDA),
         EngineInfo("velazquez", "Velazquez", "image to sound: spectrogram, grain cloud, step sequencer, colour harmony", true, Studio.LAMBDA),
-        EngineInfo("slicer", "Slicer", "cuts a track into slices and rearranges them: order, reverse, crossfade, gaps, silence", true),
-        EngineInfo("merge", "Merge", "merges two tracks slice by slice: ratio, pattern, shuffle, crossfade", true),
+        EngineInfo("slicer", "Slicer", "cuts a track at attacks, silences, the beat grid or by hand; edits, rearranges and exports the slices", true),
+        EngineInfo("merge", "Merge", "merges up to seven tracks slice by slice: shares, levels, chances, patterns, transitions", true),
         EngineInfo("twilight", "Twilight", "precise editing and restoration of the selected track: cuts, levels, dynamics, time and pitch, repair", true),
         // the id stays "cindy" so saved projects keep working; the session shows it as Sapphire (0.29.0)
         EngineInfo("cindy", "Sapphire", "composition: tracker, modular synthesis, SoundFonts; play it live, sequence it, render it", true, Studio.SAPPHIRE),

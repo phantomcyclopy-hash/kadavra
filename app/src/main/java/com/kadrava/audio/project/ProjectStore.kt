@@ -47,6 +47,8 @@ data class UiParams(
     val slicer: SliceToolParams = SliceToolParams(),
     val merge: MergeParams = MergeParams(),
     val mergeB: Int? = null,
+    val slicerEdits: com.kadrava.audio.tools.SliceEdits = com.kadrava.audio.tools.SliceEdits(),
+    val mergeMore: List<com.kadrava.audio.tools.MergeSource> = emptyList(),
     val exportScope: ExportScope = ExportScope.WHOLE,
     val exportFormat: SampleFormat = SampleFormat.PCM16,
     val liveWindowS: Double = 6.0,

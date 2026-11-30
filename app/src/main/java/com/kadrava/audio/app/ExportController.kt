@@ -280,6 +280,73 @@ class ExportController(internal val h: SessionHost) {
         }
     }
 
+    /**
+     * SLICER (0.40.0): each slice of the selected track's cut as its own WAV in a folder the user picked, in source order, with
+     * its level and flip but without the reordering or the random changes; deleted, muted and dropped-silent slices are left out.
+     * At the track's own rate and channels; a slice left untouched (no microfade, level 0 dB) is the exact source frames,
+     * written without dither.
+     */
+    fun exportSlicesTo(treeUri: Uri) {
+        val s = h._ui.value
+        if (s.export is ExportState.Running) return
+        val t = h.selectedTrack()?.takeIf { it.hasAudio } ?: run { h.setMessage("slicer: the selected track needs audio"); return }
+        val p = s.slicer
+        val ctx = com.kadrava.audio.tools.SliceContext(s.session.bpm, s.session.beatsPerBar, s.slicerEdits)
+        val fmt = s.exportFormat
+        CrashLog.crumb("exportSlices")
+        h._ui.update { it.copy(export = ExportState.Running("slices", 0f), message = null) }
+        h.exportJob = h.launchSafe {
+            val cr = h.app.contentResolver
+            var ok = 0
+            var total = 0
+            val failed = ArrayList<String>()
+            try {
+                withContext(Dispatchers.IO) {
+                    val job = currentCoroutineContext()[Job]!!
+                    val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
+                    h.openTrackAudio(t).use { src ->
+                        val list = com.kadrava.audio.tools.SliceTool.exportPieces(src, p, ctx) { !job.isActive }
+                        total = list.size
+                        val names = ExportNames.forSlices(t.name, list.map { it.first + 1 })
+                        run {
+                            list.forEachIndexed { i, (_, piece) ->
+                                currentCoroutineContext().ensureActive()
+                                val from = i.toFloat() / list.size
+                                val to = (i + 1).toFloat() / list.size
+                                var doc: Uri? = null
+                                try {
+                                    val arr = com.kadrava.audio.tools.SliceTool.exportArrangement(piece, p, src.sampleRate)
+                                    val exact = piece.gain == 1.0 && p.microfadeMs == 0.0
+                                    doc = DocumentsContract.createDocument(cr, parent, "audio/x-wav", names[i]) ?: throw IOException("cannot create ${names[i]}")
+                                    val os = cr.openOutputStream(doc, "w") ?: throw IOException("cannot open ${names[i]}")
+                                    os.buffered(1 shl 16).use { dst ->
+                                        com.kadrava.audio.tools.SliceWav.write(src, arr, fmt, !exact, dst, { f ->
+                                            h._ui.update { st -> if (st.export is ExportState.Running) st.copy(export = ExportState.Running("slice ${i + 1}/${list.size}", from + (to - from) * f)) else st }
+                                        }) { !job.isActive }
+                                    }
+                                    ok++
+                                } catch (e: CancellationException) {
+                                    doc?.let { discardPartial(it) }
+                                    throw e
+                                } catch (e: Exception) {
+                                    doc?.let { discardPartial(it) }
+                                    failed.add("${names[i]}: ${e.message ?: e.javaClass.simpleName}")
+                                }
+                            }
+                        }
+                    }
+                }
+                val msg = "exported $ok of $total slices" + if (failed.isEmpty()) "" else " — failed: ${failed.take(3).joinToString("; ")}"
+                h._ui.update { it.copy(export = ExportState.Idle, message = msg) }
+            } catch (e: CancellationException) {
+                h._ui.update { it.copy(export = ExportState.Idle, message = "export cancelled after $ok slices") }
+                throw e
+            } catch (e: Exception) {
+                h._ui.update { it.copy(export = ExportState.Idle, message = "slices not exported: ${e.message ?: e.javaClass.simpleName}") }
+            }
+        }
+    }
+
     internal suspend fun copyStream(input: FileInputStream, bytes: Long, dst: OutputStream, progress: (Float) -> Unit, from: Float, to: Float) {
         input.use { src ->
             val buf = ByteArray(1 shl 16)

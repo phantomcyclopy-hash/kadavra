@@ -51,7 +51,7 @@ fun RoutingSheet(ui: UiState, vm: KadavraViewModel) {
     // the load readout refreshes twice a second while the sheet is open
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(500); tick++ } }
-    Box(Modifier.fillMaxSize().background(Color(0xE6000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
+    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
         FrostPanel(Modifier.fillMaxSize(), title = "Routing · inserts · sends · automation") {
             // whose chain
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {

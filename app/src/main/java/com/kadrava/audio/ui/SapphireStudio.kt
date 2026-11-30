@@ -1,5 +1,7 @@
 package com.kadrava.audio.ui
 
+import com.kadrava.audio.ui.optics.backdropSource
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -189,9 +191,11 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
     var sheet by remember { mutableStateOf("") }            // "" none, "tempo", "name", "scale"
     // 0.36.0: in the piano roll (and the automation) the tabs step aside; Done brings them back
     val inEditor = u.tab == SapphireTab.TRACKER && u.editing && u.openChannel == -1
+    // 0.41.0: the studio is the backdrop its sheets' liquid glass refracts
+    val backdrop = com.kadrava.audio.ui.optics.rememberBackdrop()
     Box(modifier) {
         // what is behind a sheet is blurred (Android 12 and later; plainly covered before)
-        Column(Modifier.fillMaxSize().then(if (sheet.isNotEmpty()) Modifier.blur(12.dp) else Modifier), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.fillMaxSize().then(if (sheet.isNotEmpty()) Modifier.backdropSource(backdrop).blur(12.dp) else Modifier), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     if (!inEditor) for (t in SapphireTab.values()) {
@@ -211,10 +215,12 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
                 SapphireTab.IO -> IoTab(ui, vm, song, body)
             }
         }
-        when (sheet) {
-            "tempo" -> TempoSheet(vm, song) { sheet = "" }
-            "scale" -> ScaleSheet(vm, song) { sheet = "" }
-            "name" -> if (u.openChannel in song.channels.indices) NameSheet(vm, song, u.openChannel) { sheet = "" } else sheet = ""
+        androidx.compose.runtime.CompositionLocalProvider(com.kadrava.audio.ui.optics.LocalBackdrop provides backdrop) {
+            when (sheet) {
+                "tempo" -> TempoSheet(vm, song) { sheet = "" }
+                "scale" -> ScaleSheet(vm, song) { sheet = "" }
+                "name" -> if (u.openChannel in song.channels.indices) NameSheet(vm, song, u.openChannel) { sheet = "" } else sheet = ""
+            }
         }
     }
 }
@@ -429,6 +435,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     fun resizeDot(ci: Int): Offset? { val s = g.song; val c = s.clips.getOrNull(ci) ?: return null; return Offset(colX(c.ch) + (g.colW - g.stripW) / 2, yOf((c.start + s.clipLength(c)).toDouble())) }
     fun ringDot(ci: Int): Offset? { val s = g.song; val c = s.clips.getOrNull(ci) ?: return null; return Offset(colX(c.ch) + g.colW - g.stripW - g.dot * 1.6f + 2f, yOf((c.start + s.clipLength(c)).toDouble())) }
 
+    val glassBd = com.kadrava.audio.ui.optics.rememberBackdrop()   // 0.41.0: the pills refract the grid
     Box(modifier.onSizeChanged { viewH = it.height.toFloat(); viewW = it.width.toFloat(); g.width = it.width.toFloat() }.pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
@@ -568,7 +575,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             mode = TMode.NONE; dT = 0f; grabCh = -1
         }
     }) {
-        Canvas(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize().backdropSource(glassBd)) {
             f.first
             val w = size.width; val h = size.height
             val corner = CornerRadius(with(d) { 6.dp.toPx() })
@@ -750,7 +757,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                     vm.pick("Tracker", items2.map { it.first }) { i -> items2[i].second() }
                 },
             )
-            FloatingPills(q.x, maxOf(headH, yOf(q.tick.toDouble())), viewW, viewH, items, minTop = headH)
+            FloatingPills(q.x, maxOf(headH, yOf(q.tick.toDouble())), viewW, viewH, items, minTop = headH, backdrop = glassBd)
         } else if (selClip != null && mode == TMode.NONE && selClip.ch in 0 until nch) {
             val x = colX(selClip.ch) + (colW - stripW) / 2
             val yTop = yOf(selClip.start.toDouble())
@@ -763,7 +770,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                     Pill("Delete", "Delete the block", SRed) { sp.deleteBlock(sel) },
                     Pill("More…", "Paste after it, an octave up or down, its own, solo") { blockMenu(vm, song, sel, full = false) },
                 )
-                FloatingPills(x, maxOf(headH, yTop), viewW, viewH, items, minTop = headH, below = yBot.coerceAtMost(viewH))
+                FloatingPills(x, maxOf(headH, yTop), viewW, viewH, items, minTop = headH, below = yBot.coerceAtMost(viewH), backdrop = glassBd)
             }
         }
     }
@@ -915,6 +922,7 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
     }
     fun needleAt(x: Float): Long = SongGrid.snap(tOf(x).toDouble(), g.grid).coerceIn(0L, maxOf(0L, SongEdits.pattern(g.song, g.pi).length - 1))
 
+    val glassBd = com.kadrava.audio.ui.optics.rememberBackdrop()   // 0.41.0: the pills refract the roll
     Box(modifier
         .onSizeChanged { g.width = it.width.toFloat(); g.height = it.height.toFloat(); boxW = g.width; boxH = g.height }
         // restarted with the pattern and the channel: the zoom and scroll states are theirs
@@ -975,7 +983,9 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                         val so = g.song
                         // on the grid line at or before the finger, one grid step long; past the block's end it doubles
                         val t = SongGrid.floor(tOf(o.x).toLong().coerceAtLeast(0L), g.grid).coerceIn(0L, maxOf(0L, SongEdits.pattern(so, g.pi).length * 2 - 1))
-                        sp.addNote(g.ch, t, if (so.scaleLock) Scales.snap(p, so.scale, so.scaleRoot, so.customScales) else p, maxOf(1L, g.grid))
+                        // 0.41.0: as long as the last note placed, resized or tapped (one grid step before any)
+                        val len = sp.state().drawLength.takeIf { it > 0 } ?: maxOf(1L, g.grid)
+                        sp.addNote(g.ch, t, if (so.scaleLock) Scales.snap(p, so.scale, so.scaleRoot, so.customScales) else p, len)
                         return@awaitEachGesture
                     }
                     null -> {                                                  // held: mark notes (a held note joins the selection)
@@ -1004,6 +1014,7 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                     }
                 }
                 var spanX = -1f; var spanY = -1f
+                var heardStep = 0
                 while (true) {
                     val ev = awaitPointerEvent()
                     val pr = ev.changes.filter { it.pressed }
@@ -1040,7 +1051,12 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                     c.consume()
                     when (mode) {
                         Roll.PAN, Roll.PINCH -> { scrollT = (scrollT - dl.x / px()).coerceAtLeast(0f); top = (top + dl.y / keyH).coerceIn(10f, 127f) }
-                        Roll.MOVE -> { dT += dl.x / px(); dP -= dl.y / keyH }
+                        Roll.MOVE -> {
+                            dT += dl.x / px(); dP -= dl.y / keyH
+                            // 0.41.0: each new pitch is heard as the note passes it (up or down; sideways it is the same note)
+                            val step = Math.round(dP)
+                            if (step != heardStep && anchor in g.notes.indices) { heardStep = step; sp.auditionMove(g.notes[anchor].pitch, step) }
+                        }
                         Roll.RESIZE, Roll.STRETCH -> dT += dl.x / px()
                         Roll.VELOCITY -> vel = (vel - dl.y / g.velH).coerceIn(0.01f, 1f)
                         Roll.MARQUEE -> mB = c.position
@@ -1065,7 +1081,7 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                 mode = Roll.NONE; dT = 0f; dP = 0f; vel = -1f; anchor = -1
             }
         }) {
-        Canvas(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize().backdropSource(glassBd)) {
             f.first
             val w = size.width; val h = size.height
             val gridBottom = h - g.velH
@@ -1227,12 +1243,12 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                     Pill("Snap", "The selected notes onto the grid") { sp.quantizeSelected(g.grid) },
                     Pill("More…", "Paste, duplicate, octaves, legato, scale, stretch, transpose, properties, select") { notesMenu(vm, sp.state()) },
                 )
-                FloatingPills(((maxOf(g.gutter, x0) + minOf(boxW, x1)) / 2f), yTop, boxW, boxH - g.velH, items, minTop = g.ruler, below = yBot)
+                FloatingPills(((maxOf(g.gutter, x0) + minOf(boxW, x1)) / 2f), yTop, boxW, boxH - g.velH, items, minTop = g.ruler, below = yBot, backdrop = glassBd)
             }
         } else if (needlePill && mode == Roll.NONE && u.clipboard.isNotEmpty()) {
             FloatingPills(xOf(u.cursor.toDouble()), g.ruler, boxW, boxH, listOf(
                 Pill("Paste", "Paste the copied notes at the needle") { needlePill = false; sp.paste() },
-            ), minTop = g.ruler, below = g.ruler)
+            ), minTop = g.ruler, below = g.ruler, backdrop = glassBd)
         }
     }
 }

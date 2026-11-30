@@ -1,5 +1,7 @@
 package com.kadrava.audio.ui
 
+import com.kadrava.audio.ui.optics.backdropSource
+
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -82,7 +84,8 @@ import kotlin.math.pow
 @Composable
 fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val ui by vm.ui.collectAsState()
-    val pos = vm.positionFrames.collectAsState()
+    // 0.41.0: the needle moves on every frame while playing (the app's position is only polled 30 times a second)
+    val pos = rememberFramePosition(vm, ui.playing, vm.positionFrames.collectAsState())
     val meters = vm.meters.collectAsState()
     val liveStats = vm.liveStats.collectAsState()
     val inputStats = vm.inputStats.collectAsState()
@@ -162,10 +165,12 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     CompositionLocalProvider(LocalReducedMotion provides reduced) {
     ProvideOptics(reduced) { optics ->
     Box(Modifier.fillMaxSize().background(Aero.Bg).opticalRoot(optics)) {
-        // 0.36.0: what is behind a list, a sheet or a report is blurred (Android 12 and later)
+        // 0.36.0: what is behind a list, a sheet or a report is blurred (Android 12 and later); 0.41.0: and the liquid glass
+        // of what floats over it refracts it (while covered, the screen records itself as the glass's backdrop)
         val covered = vm.picker.value != null || crashText != null || ui.projectsOpen || jobsOpen || ui.routing.open || benchText != null
+        val backdrop = com.kadrava.audio.ui.optics.rememberBackdrop()
         Column(
-            Modifier.fillMaxSize().then(if (covered) Modifier.blur(12.dp) else Modifier).systemBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
+            Modifier.fillMaxSize().then(if (covered) Modifier.backdropSource(backdrop).blur(12.dp) else Modifier).systemBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Header(
@@ -257,6 +262,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
 
             StatusBar(ui, spec, track, meters, liveStats, inputStats, internalStats, designVersion(versionName))
         }
+        CompositionLocalProvider(com.kadrava.audio.ui.optics.LocalBackdrop provides backdrop) {
         val shownCrash = crashText
         if (shownCrash != null) CrashOverlay(shownCrash, onDismiss = { CrashLog.clear(); crashText = null })
         else if (ui.projectsOpen) ProjectsOverlay(ui, vm, onExportZip = { id, name -> zipProject = id; zipExporter.launch(name) }, onImportZip = { zipImporter.launch(arrayOf("application/zip", "application/octet-stream")) })
@@ -265,6 +271,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         else benchText?.let { t -> TextOverlay("Benchmark (also saved as benchmark.txt)", "How fast each engine runs on this phone. Copy it and send it: the next phases are sized from these numbers.", t, vm.projects::closeBenchmark) }
         // a list to choose from, over everything (0.34.0)
         vm.picker.value?.let { p -> PickerOverlay(p) { vm.picker.value = null } }
+        }
     }
     }
     }
@@ -649,7 +656,7 @@ private fun LoadReadout(ui: UiState, meters: State<Meters>, liveStats: State<Liv
 @Composable
 private fun TextOverlay(title: String, intro: String, text: String, onClose: () -> Unit) {
     val clipboard = LocalClipboardManager.current
-    Box(Modifier.fillMaxSize().background(Color(0xE6000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
+    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
         FrostPanel(Modifier.fillMaxSize(), title = title) {
             AeroText(intro, size = 10.sp, color = Aero.TextDim, maxLines = 3)
             Spacer(Modifier.height(6.dp))
@@ -669,7 +676,7 @@ private fun TextOverlay(title: String, intro: String, text: String, onClose: () 
 @Composable
 private fun CrashOverlay(text: String, onDismiss: () -> Unit) {
     val clipboard = LocalClipboardManager.current
-    Box(Modifier.fillMaxSize().background(Color(0xE6000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
+    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
         FrostPanel(Modifier.fillMaxSize(), title = "Kadavra closed unexpectedly last time") {
             AeroText("Copy this report and send it; it is what lets the problem be fixed. Nothing leaves the device by itself.", size = 10.sp, color = Aero.TextDim, maxLines = 3)
             Spacer(Modifier.height(6.dp))
@@ -706,3 +713,23 @@ internal fun PickerOverlay(p: Picker, onClose: () -> Unit) {
     }
 }
 
+
+
+/**
+ * The playhead position for drawing (0.41.0): while the transport plays, read from the output on every display frame (60,
+ * 90 or 120 Hz, whatever the screen runs at), so the needle glides instead of stepping at the 30 Hz poll; otherwise the app's
+ * position as it is set (seek, scrubbing: every move of the finger). Only the drawing reads it, so nothing recomposes.
+ */
+@Composable
+internal fun rememberFramePosition(vm: KadavraViewModel, playing: Boolean, base: State<Long>): State<Long> {
+    val out = remember { androidx.compose.runtime.mutableLongStateOf(base.value) }
+    LaunchedEffect(playing) {
+        if (!playing) androidx.compose.runtime.snapshotFlow { base.value }.collect { out.longValue = it }
+        else while (true) {
+            androidx.compose.runtime.withFrameNanos { }
+            val pl = vm.host.player
+            out.longValue = if (pl.isPlaying) pl.soundingPosition() else base.value
+        }
+    }
+    return out
+}

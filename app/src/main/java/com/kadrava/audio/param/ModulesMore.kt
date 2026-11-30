@@ -12,6 +12,13 @@ import com.kadrava.audio.tools.MergePattern
 import com.kadrava.audio.tools.MergeShuffle
 import com.kadrava.audio.tools.SliceOrder
 import com.kadrava.audio.tools.SliceToolParams
+import com.kadrava.audio.tools.SliceMode
+import com.kadrava.audio.tools.SliceGrid
+import com.kadrava.audio.tools.SliceEdit
+import com.kadrava.audio.tools.FadeShape
+import com.kadrava.audio.tools.PieceEnvelope
+import com.kadrava.audio.tools.MergeSync
+import com.kadrava.audio.tools.MergeSource
 import com.kadrava.audio.velazquez.Scan
 import com.kadrava.audio.velazquez.StepScale
 import com.kadrava.audio.velazquez.VelazquezMode
@@ -255,6 +262,16 @@ object SlicerParamSpecs : SpecTable<SliceToolParams>("slicer") {
         { it.pitchHigh }, { p, v -> p.copy(pitchHigh = v) })
     val speedChance = share("speedChance", "SPEED", 0.0, { it.speedChance }) { p, v -> p.copy(speedChance = v) }
     val speedAmount = share("speedAmount", "SPEED AMT", 0.5, { it.speedAmount }) { p, v -> p.copy(speedAmount = v) }
+    // 0.40.0 (F6.8): where the cuts fall, divisions, fade shape and microfades
+    val mode = choice("mode", "MODE", SliceMode.entries, { it.label }, SliceMode.EQUAL, { it.mode }) { p, v -> p.copy(mode = v) }
+    val sensitivity = share("sensitivity", "SENS", 0.5, { it.sensitivity }) { p, v -> p.copy(sensitivity = v) }
+    val grid = choice("grid", "GRID", SliceGrid.entries, { it.label }, SliceGrid.BEAT, { it.grid }) { p, v -> p.copy(grid = v) }
+    val silenceMinMs = bind(ParamSpec(id("silenceMinMs"), "MIN SIL", 10.0, 2000.0, 150.0, Scale.LOG, 1.0, "%.0f ms"),
+        { it.silenceMinMs }, { p, v -> p.copy(silenceMinMs = v) })
+    val divide = int("divide", "DIVIDE", 1, 16, 1, { it.divide }, { p, v -> p.copy(divide = v) })
+    val microfadeMs = bind(ParamSpec(id("microfadeMs"), "MICROFADE", 0.0, 50.0, 0.0, resolution = 10.0, format = "%.1f ms"),
+        { it.microfadeMs }, { p, v -> p.copy(microfadeMs = v) })
+    val shape = choice("shape", "SHAPE", FadeShape.entries, { it.label }, FadeShape.POWER, { it.shape }) { p, v -> p.copy(shape = v) }
     val module = module()
 }
 
@@ -271,7 +288,40 @@ object MergeParamSpecs : SpecTable<MergeParams>("merge") {
         { it.crossfadeMs }, { p, v -> p.copy(crossfadeMs = v) })
     val gapMs = bind(ParamSpec(id("gapMs"), "GAP", 0.0, 2000.0, 0.0, resolution = 1.0, format = "%.0f ms"), { it.gapMs }, { p, v -> p.copy(gapMs = v) })
     val seed = seed({ it.seed }) { p, v -> p.copy(seed = v) }
+    // 0.40.0 (F6.9): A's and B's level, place and chance; transitions; duration sync
+    val gainADb = bind(ParamSpec(id("gainADb"), "LEVEL A", MergeSource.MIN_GAIN_DB, MergeSource.MAX_GAIN_DB, 0.0, resolution = 10.0, format = "%+.1f dB"),
+        { it.gainADb }, { p, v -> p.copy(gainADb = v) })
+    val panA = bind(ParamSpec(id("panA"), "PAN A", -1.0, 1.0, 0.0, resolution = 100.0, format = "%+.0f", display = 100.0),
+        { it.panA }, { p, v -> p.copy(panA = v) })
+    val chanceA = share("chanceA", "CHANCE A", 1.0, { it.chanceA }) { p, v -> p.copy(chanceA = v) }
+    val gainBDb = bind(ParamSpec(id("gainBDb"), "LEVEL B", MergeSource.MIN_GAIN_DB, MergeSource.MAX_GAIN_DB, 0.0, resolution = 10.0, format = "%+.1f dB"),
+        { it.gainBDb }, { p, v -> p.copy(gainBDb = v) })
+    val panB = bind(ParamSpec(id("panB"), "PAN B", -1.0, 1.0, 0.0, resolution = 100.0, format = "%+.0f", display = 100.0),
+        { it.panB }, { p, v -> p.copy(panB = v) })
+    val chanceB = share("chanceB", "CHANCE B", 1.0, { it.chanceB }) { p, v -> p.copy(chanceB = v) }
+    val shape = choice("shape", "SHAPE", FadeShape.entries, { it.label }, FadeShape.POWER, { it.shape }) { p, v -> p.copy(shape = v) }
+    val envelope = choice("envelope", "ENVELOPE", PieceEnvelope.entries, { it.label }, PieceEnvelope.FLAT, { it.envelope }) { p, v -> p.copy(envelope = v) }
+    val envelopeDepth = share("envelopeDepth", "ENV DEPTH", 1.0, { it.envelopeDepth }) { p, v -> p.copy(envelopeDepth = v) }
+    val sync = choice("sync", "SYNC", MergeSync.entries, { it.label }, MergeSync.FREE, { it.sync }) { p, v -> p.copy(sync = v) }
     val module = module()
+}
+
+/**
+ * The controls of MERGE's further sources C…G (0.40.0): not a registered module (a source is one of several in a list), only
+ * the specs that give the panel's sliders their range, steps and readout.
+ */
+object MergeSourceSpecs {
+    val weight = ParamSpec("mergeSource.weight", "WEIGHT", 0.0, 1.0, 0.5, resolution = 100.0, format = "%.0f%%", display = 100.0)
+    val slices = ParamSpec("mergeSource.slices", "SLICES", 2.0, 256.0, 8.0, Scale.LOG, 1.0, "%.0f")
+    val gainDb = ParamSpec("mergeSource.gainDb", "LEVEL", MergeSource.MIN_GAIN_DB, MergeSource.MAX_GAIN_DB, 0.0, resolution = 10.0, format = "%+.1f dB")
+    val pan = ParamSpec("mergeSource.pan", "PAN", -1.0, 1.0, 0.0, resolution = 100.0, format = "%+.0f", display = 100.0)
+    val chance = ParamSpec("mergeSource.chance", "CHANCE", 0.0, 1.0, 1.0, resolution = 100.0, format = "%.0f%%", display = 100.0)
+}
+
+/** The per-slice controls of SLICER (0.40.0), likewise only for the panel's sliders. */
+object SliceEditSpecs {
+    val gainDb = ParamSpec("sliceEdit.gainDb", "LEVEL", SliceEdit.MIN_GAIN_DB, SliceEdit.MAX_GAIN_DB, 0.0, resolution = 10.0, format = "%+.1f dB")
+    val repeats = ParamSpec("sliceEdit.repeats", "REPEAT", 0.0, SliceEdit.MAX_REPEATS.toDouble(), 0.0, resolution = 1.0, format = "%.0f")
 }
 
 /** The SLICES page shared by the offline modules (cut, reorder, declick before processing). */

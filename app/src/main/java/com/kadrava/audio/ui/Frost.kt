@@ -1,7 +1,6 @@
 package com.kadrava.audio.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +18,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
+import com.kadrava.audio.ui.optics.Backdrop
+import com.kadrava.audio.ui.optics.GlassStyle
+import com.kadrava.audio.ui.optics.LocalBackdrop
+import com.kadrava.audio.ui.optics.liquidGlass
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
@@ -30,21 +32,30 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /*
- * Frosted surfaces (0.36.0): what floats over the work — lists to choose from, sheets, the pills beside a selection — sits
- * on a near-opaque, rounded pane of frosted glass (a soft gradient, a light edge, a shadow), so what is under it no longer
- * shows through; where the platform can, what is behind is blurred too (see [PickerOverlay] and the studio's sheets).
+ * Floating surfaces (0.36.0, liquid glass since 0.41.0): what floats over the work — lists to choose from, sheets, the pills
+ * beside a selection, the studio's keys and cards — is a pane of clear liquid glass (see [liquidGlass]): what is behind shows
+ * through, softened and bent at the rim, with no colour of its own (the former slate-blue plate is gone). Behind a list or a
+ * sheet the screen is still blurred, so nothing mixes with the background.
  */
 
 internal val FrostShape = RoundedCornerShape(22.dp)
 internal val PillShape = RoundedCornerShape(50)
 internal val ModuleShape = RoundedCornerShape(16.dp)
 
-/** A pane of frosted glass in [shape]: nearly opaque, rounded, lit along its top edge. */
-internal fun Modifier.frost(shape: Shape = FrostShape, alpha: Float = 0.95f): Modifier =
-    this.shadow(16.dp, shape, clip = false)
-        .background(Brush.verticalGradient(listOf(Color(0xFF2A323B).copy(alpha = alpha), Color(0xFF161B21).copy(alpha = alpha))), shape)
-        .border(1.dp, Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x14FFFFFF))), shape)
-        .clip(shape)
+/**
+ * A pane of liquid glass in [shape] (one of the three above; another rounded shape is treated like [ModuleShape]). [alpha]
+ * was the old plate's opacity; it now only chooses how much the glass is a pane (≥ 0.9), a pill or a card.
+ */
+@Composable
+internal fun Modifier.frost(shape: Shape = FrostShape, alpha: Float = 0.95f): Modifier {
+    val corner = when (shape) { PillShape -> null; FrostShape -> 22.dp; else -> 16.dp }
+    val style = when {
+        shape == PillShape -> GlassStyle.Pill
+        alpha >= 0.9f -> GlassStyle.Pane
+        else -> GlassStyle.Card
+    }
+    return this.shadow(10.dp, shape, clip = false).clip(shape).liquidGlass(corner, style)
+}
 
 /** One pill: what it says, what it does (read aloud), its colour. */
 internal class Pill(val word: String, val desc: String, val color: Color = Aero.Text, val onClick: () -> Unit)
@@ -54,8 +65,17 @@ internal class Pill(val word: String, val desc: String, val color: Color = Aero.
  * there is room under [minTop], else just below [below] (what it belongs to stays visible between).
  */
 @Composable
-internal fun BoxScope.FloatingPills(x: Float, y: Float, boxW: Float, boxH: Float, items: List<Pill>, minTop: Float = 0f, below: Float = y) {
+internal fun BoxScope.FloatingPills(
+    x: Float, y: Float, boxW: Float, boxH: Float, items: List<Pill>, minTop: Float = 0f, below: Float = y,
+    /** 0.41.0: what the pills' glass refracts (the editor under them), when it is a [Backdrop]. */
+    backdrop: Backdrop? = null,
+) {
     if (items.isEmpty()) return
+    androidx.compose.runtime.CompositionLocalProvider(LocalBackdrop provides (backdrop ?: LocalBackdrop.current)) { PillRow(x, y, boxW, boxH, items, minTop, below) }
+}
+
+@Composable
+private fun BoxScope.PillRow(x: Float, y: Float, boxW: Float, boxH: Float, items: List<Pill>, minTop: Float, below: Float) {
     var w by remember { mutableFloatStateOf(0f) }
     var h by remember { mutableFloatStateOf(0f) }
     val gap = 6f
@@ -78,14 +98,14 @@ internal fun BoxScope.FloatingPills(x: Float, y: Float, boxW: Float, boxH: Float
     }
 }
 
-/** A rounded key on frosted glass for the studio's top bar and sheets. */
+/** A rounded key on liquid glass for the studio's top bar and sheets. */
 @Composable
 internal fun FrostKey(desc: String, word: String, active: Boolean = false, color: Color = Aero.Text, onClick: () -> Unit) =
     Box(Modifier.frost(PillShape, if (active) 0.98f else 0.85f)) {
         AeroButton(desc, onClick, active = active, minHeight = 30.dp) { AeroText(word, size = 11.sp, weight = FontWeight.SemiBold, color = color) }
     }
 
-/** A frosted panel for what floats over the screen (lists, sheets, reports): like [AeroPanel], but nearly opaque. */
+/** A liquid-glass panel for what floats over the screen (lists, sheets, reports). */
 @Composable
 internal fun FrostPanel(modifier: Modifier = Modifier, title: String? = null, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     androidx.compose.foundation.layout.Column(modifier.frost(FrostShape).padding(horizontal = 14.dp, vertical = 12.dp)) {

@@ -133,6 +133,12 @@ data class UiState(
     val merge: MergeParams = MergeParams(),
     /** Track B of the merge (A is the selected track). */
     val mergeB: Int? = null,
+    /** 0.40.0: SLICER's manual cuts and per-slice edits, and the slice the SLICE page edits. */
+    val slicerEdits: com.kadrava.audio.tools.SliceEdits = com.kadrava.audio.tools.SliceEdits(),
+    val slicerSel: Int = 0,
+    /** 0.40.0: MERGE's further sources (C…G) and the source the MIX page shows (0 = A, 1 = B, 2… = C…). */
+    val mergeMore: List<com.kadrava.audio.tools.MergeSource> = emptyList(),
+    val mergeSel: Int = 0,
     /** Whether exports cover everything or only what lies between the start and end markers. */
     val exportScope: ExportScope = ExportScope.WHOLE,
     /** The format every export writes (WAV 16, WAV 24 or WAV 32f). */
@@ -304,6 +310,8 @@ data class SapphireUiState(
     val ch: Int = 0,
     val cursor: Long = 0L,
     val selected: List<Int> = emptyList(),
+    /** 0.41.0: the length (ticks) a note drawn in the piano roll gets: the last note placed, resized or tapped; 0 = one grid step. */
+    val drawLength: Long = 0L,
     val length: Int = 1,
     val step: Int = 1,
     val edit: Boolean = true,

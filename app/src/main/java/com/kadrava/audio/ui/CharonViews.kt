@@ -62,7 +62,11 @@ import kotlin.math.sqrt
 
 /** The curve's frequencies: [CURVE_POINTS] steps, log-spaced, 20 Hz to 20 kHz. */
 internal const val CURVE_POINTS = 160
+/** How often a drag tells the app (and the sound) about the curve: the curve itself follows the finger every frame. */
+internal const val PUSH_MS = 30L
 internal fun curveHz(i: Int): Double = 20.0 * 1000.0.pow(i.toDouble() / (CURVE_POINTS - 1))
+/** The curve's frequencies, once. */
+internal val CURVE_HZ = DoubleArray(CURVE_POINTS) { curveHz(it) }
 
 private val BandColors = listOf(
     Color(0xFFFF8A65), Color(0xFFFFD54F), Color(0xFFAED581), Color(0xFF4DD0E1),
@@ -82,6 +86,7 @@ internal fun bandWord(b: EqBand): String {
 private class CurveGeo {
     var p = CharonParams(); var sel = 0; var w = 1f; var h = 1f; var rate = 48000; var dot = 1f
     var lastTapBand = -1; var lastTapAt = 0L
+    var pushedAt = 0L
 }
 
 /**
@@ -97,15 +102,25 @@ internal fun CharonCurve(
     val small = remember { TextStyle(fontSize = 9.sp, fontFamily = FontFamily.Monospace) }
     val d = androidx.compose.ui.platform.LocalDensity.current
     val g = remember { CurveGeo() }
-    g.p = p; g.sel = selected; g.rate = rate; g.dot = with(d) { 9.dp.toPx() }
+    // 0.41.0: while a finger drags, the curve draws the dragged settings at once (every frame) and the rest of the app hears
+    // about them at most every [PUSH_MS] (and when the finger lifts): the point stays under the finger instead of trailing it
+    var live by remember { mutableStateOf<CharonParams?>(null) }
+    val shown = live ?: p
+    g.p = shown; g.sel = selected; g.rate = rate; g.dot = with(d) { 9.dp.toPx() }
     val change by rememberUpdatedState(onChange)
     val select by rememberUpdatedState(onSelect)
-    // the response on each side, from the filters themselves
-    val sides = if (p.stereo == EqStereo.STEREO) 1 else 2
-    val resp = remember(p, rate) { Array(sides) { side -> FloatArray(CURVE_POINTS) { CharonDesign.responseDb(p, curveHz(it), rate, side).toFloat() } } }
-    val selResp = remember(p, rate, selected) {
-        val b = p.bands.getOrNull(selected)
-        if (b == null || !b.on) null else FloatArray(CURVE_POINTS) { CharonDesign.bandDb(b, curveHz(it), rate).toFloat() }
+    fun drag(n: CharonParams, final: Boolean) {
+        live = if (final) null else n
+        g.p = n
+        val now = android.os.SystemClock.uptimeMillis()
+        if (final || now - g.pushedAt >= PUSH_MS) { g.pushedAt = now; change(n) }
+    }
+    // the response on each side, from the filters themselves (each band designed once for the whole curve)
+    val sides = if (shown.stereo == EqStereo.STEREO) 1 else 2
+    val resp = remember(shown, rate) { Array(sides) { side -> CharonDesign.responseCurve(shown, CURVE_HZ, rate, side).let { r -> FloatArray(CURVE_POINTS) { r[it].toFloat() } } } }
+    val selResp = remember(shown, rate, selected) {
+        val b = shown.bands.getOrNull(selected)
+        if (b == null || !b.on) null else CharonDesign.bandCurve(b, CURVE_HZ, rate).let { r -> FloatArray(CURVE_POINTS) { r[it].toFloat() } }
     }
 
     fun xOf(hz: Double, w: Float) = (ln(hz / 20.0) / ln(1000.0) * w).toFloat()
@@ -151,7 +166,7 @@ internal fun CharonCurve(
                         if (span0 < 0f) { span0 = maxOf(20f, sp); q0 = b.q }
                         else {
                             val q = (q0 * span0 / maxOf(20f, sp)).coerceIn(EqBand.MIN_Q, EqBand.MAX_Q)
-                            change(g.p.band(bi) { it.copy(q = q) })
+                            drag(g.p.band(bi) { it.copy(q = q) }, false)
                         }
                     }
                     moved = true
@@ -167,9 +182,11 @@ internal fun CharonCurve(
                     val b = g.p.bands[grab]
                     val hz = hzOf(c.position.x, g.w)
                     val gain = if (b.type.hasGain) (Math.round(dbOf(c.position.y, g.h) * 10) / 10.0).coerceIn(-EqBand.MAX_GAIN_DB, EqBand.MAX_GAIN_DB) else b.gainDb
-                    change(g.p.band(grab) { it.copy(freqHz = Math.round(hz).toDouble().coerceIn(EqBand.MIN_HZ, EqBand.MAX_HZ), gainDb = gain) })
+                    drag(g.p.band(grab) { it.copy(freqHz = Math.round(hz).toDouble().coerceIn(EqBand.MIN_HZ, EqBand.MAX_HZ), gainDb = gain) }, false)
                 }
             }
+            // the finger lifted: the last settings reach the app (and the sound) whatever the throttle let through
+            if (live != null) drag(g.p, true)
             if (!moved) {
                 val now = System.currentTimeMillis()
                 if (grab >= 0) {
@@ -193,16 +210,22 @@ internal fun CharonCurve(
         g.w = w; g.h = h
         // the glass and the grid: decades and their halves, every 6 dB
         drawRect(Color(0x26000000), Offset.Zero, size)
-        for (hz in doubleArrayOf(50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0)) {
+        // 0.41.0: the labels sit inside the frame, measured in the text's own height (they were cut at the bottom), and the
+        // last decade (20k) is labelled at the right edge
+        val lh = 9.sp.toPx() * 1.25f
+        val lw = 9.sp.toPx() * 0.62f
+        for (hz in doubleArrayOf(50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0, 20000.0)) {
             val x = xOf(hz, w)
             drawLine(Color(if (hz == 100.0 || hz == 1000.0 || hz == 10000.0) 0x33FFFFFF else 0x18FFFFFF), Offset(x, 0f), Offset(x, h), 1f)
-            stxt(m, if (hz >= 1000) "${(hz / 1000).toInt()}k" else "${hz.toInt()}", Offset(x + 2f, h - 12f), small.copy(color = SDim))
+            val word = if (hz >= 1000) "${(hz / 1000).toInt()}k" else "${hz.toInt()}"
+            val tx = (x + 2f).coerceAtMost(w - word.length * lw - 2f)
+            stxt(m, word, Offset(tx, h - lh - 1f), small.copy(color = SDim))
         }
         var db = -18
         while (db <= 18) {
             val y = yOf(db.toDouble(), h)
             drawLine(Color(if (db == 0) 0x44FFFFFF else 0x14FFFFFF), Offset(0f, y), Offset(w, y), 1f)
-            if (db != 0) stxt(m, "%+d".format(db), Offset(2f, y - 11f), small.copy(color = SDim))
+            if (db != 0) stxt(m, "%+d".format(db), Offset(2f, (y - lh).coerceIn(0f, h - 2 * lh - 2f)), small.copy(color = SDim))
             db += 6
         }
         // the analyser: before (filled), after (a line): the spectrum on its own scale (0 to −90 dBFS)
@@ -237,18 +260,18 @@ internal fun CharonCurve(
             drawPath(path, if (s == 0) SInk else SSel, style = Stroke(2.2f))
         }
         if (resp.size == 2) {
-            stxt(m, p.stereo.a, Offset(w - 34f, 2f), small.copy(color = SInk))
-            stxt(m, p.stereo.b, Offset(w - 16f, 2f), small.copy(color = SSel))
+            stxt(m, shown.stereo.a, Offset(w - 34f, 2f), small.copy(color = SInk))
+            stxt(m, shown.stereo.b, Offset(w - 16f, 2f), small.copy(color = SSel))
         }
         // the points
-        for (i in p.bands.indices) {
-            val b = p.bands[i]
+        for (i in shown.bands.indices) {
+            val b = shown.bands[i]
             val c = dotOf(i)
             val col = bandColor(i)
             val r = g.dot * (if (i == selected) 1.15f else 0.9f)
             if (b.on) drawCircle(col.copy(alpha = if (i == selected) 1f else 0.85f), r, c) else drawCircle(col.copy(alpha = 0.5f), r, c, style = Stroke(1.5f))
             if (i == selected) drawCircle(SInk, r + 3f, c, style = Stroke(1.5f))
-            if (p.solo == i) drawCircle(SRed, r + 6f, c, style = Stroke(1.5f))
+            if (shown.solo == i) drawCircle(SRed, r + 6f, c, style = Stroke(1.5f))
             stxt(m, "${i + 1}", Offset(c.x - 3f, c.y - 7f), small.copy(color = if (b.on) Color(0xFF0B0F12) else col, fontWeight = FontWeight.Bold))
         }
     }

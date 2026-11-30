@@ -72,6 +72,14 @@ import com.kadrava.audio.tools.MergeShuffle
 import com.kadrava.audio.tools.SliceOrder
 import com.kadrava.audio.tools.SliceToolParams
 import com.kadrava.audio.tools.MergeParams
+import com.kadrava.audio.tools.MergeTool
+import com.kadrava.audio.tools.SliceMode
+import com.kadrava.audio.param.MergeSourceSpecs
+import com.kadrava.audio.param.SliceEditSpecs
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import com.kadrava.audio.velazquez.Scan
 import com.kadrava.audio.velazquez.StepScale
 import com.kadrava.audio.velazquez.VelazquezEngine
@@ -691,7 +699,14 @@ fun velazquezSpec(ui: UiState, vm: KadavraViewModel, preview: ImageBitmap?, onPi
 
 // ------------------------------------------------------------------------------------------------------------ Slicer and Merge
 
-/** The slicer as a tool on the selected track (it never changes the track; the result is applied like any other). */
+/** A slider whose label is its own (not the spec's): the per-slice and per-source controls that are not registered parameters. */
+private fun lslider(label: String, spec: ParamSpec, v: Double, set: (Double) -> Unit): SliderCell = specSlider(spec, v, label, set)
+
+/**
+ * The slicer as a tool on the selected track (it never changes the track; the result is applied like any other). 0.40.0
+ * (F6.8): the cut by attacks, silences, the tempo grid or by hand (long press on the wave), divisions, per-slice level, mute,
+ * flip, delete and repeat, microfades and the export of the slices as files.
+ */
 @Composable
 fun slicerSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.session.TrackModel?): EngineSpec {
     val p = ui.slicer
@@ -699,16 +714,43 @@ fun slicerSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.sessi
     fun upd(f: (SliceToolParams) -> SliceToolParams) = vm.modules.slicer(f)
     val sl = SlicerParamSpecs
     val up: ((SliceToolParams) -> SliceToolParams) -> Unit = { f -> vm.modules.slicer(f) }
-    val cut = listOf<Cell>(
-        boundSlider(sl.slices, p, up),
-        boundSlider(sl.sizeVariation, p, up),
+    val view by vm.modules.sliceView.collectAsState()
+    LaunchedEffect(track?.id, track?.regions, p, ui.slicerEdits.cuts, ui.session.bpm, ui.session.beatsPerBar) { vm.modules.analyseSlices() }
+    val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) vm.export.exportSlicesTo(uri) }
+    val byMode: List<Cell> = when (p.mode) {
+        SliceMode.EQUAL -> listOf(boundSlider(sl.slices, p, up), boundSlider(sl.sizeVariation, p, up))
+        SliceMode.ONSETS -> listOf(boundSlider(sl.sensitivity, p, up))
+        SliceMode.GRID -> listOf(boundButton(sl.grid, p, !b, null, up),
+            ButtonCell("TEMPO", String.format(java.util.Locale.US, "%.1f BPM %d/%d", ui.session.bpm, ui.session.beatsPerBar, ui.session.beatUnit), false) {})
+        SliceMode.SILENCE -> listOf(boundSlider(sl.silenceDb, p, up), boundSlider(sl.silenceMinMs, p, up))
+        SliceMode.MANUAL -> listOf(ButtonCell("CLEAR CUTS", "${ui.slicerEdits.cuts.size} cuts", !b && ui.slicerEdits.cuts.isNotEmpty()) { vm.modules.slicerClearCuts() })
+    }
+    val cut = listOf<Cell>(boundButton(sl.mode, p, !b, null, up)) + byMode + listOf<Cell>(
+        boundSlider(sl.divide, p, up),
         boundButton(sl.order, p, !b, null, up),
         boundSlider(sl.reverseChance, p, up),
         NumberCell("SEED", "${p.seed}", { v -> upd { it.copy(seed = max(0L, v.toLong())) } },
             { upd { it.copy(seed = max(0L, it.seed - 1)) } }, { upd { it.copy(seed = it.seed + 1) } }, !b),
     )
+    val n = view?.start?.size ?: 0
+    val sel = ui.slicerSel.coerceIn(0, max(0, n - 1))
+    val e = ui.slicerEdits.of(sel)
+    val hasSlices = n > 0 && !b
+    val slice = listOf<Cell>(
+        NumberCell("SLICE", if (n == 0) "—" else "${sel + 1} / $n", { v -> vm.modules.slicerSelect((v.toInt() - 1).coerceIn(0, max(0, n - 1))) },
+            { vm.modules.slicerSelect(max(0, sel - 1)) }, { vm.modules.slicerSelect(min(max(0, n - 1), sel + 1)) }, hasSlices),
+        lslider("LEVEL", SliceEditSpecs.gainDb, e.gainDb) { v -> vm.modules.slicerEdit { it.copy(gainDb = v) } },
+        ButtonCell("MUTE", if (e.mute) "ON" else "OFF", hasSlices) { vm.modules.slicerEdit { it.copy(mute = !it.mute) } },
+        ButtonCell("FLIP", if (e.flip) "ON" else "OFF", hasSlices) { vm.modules.slicerEdit { it.copy(flip = !it.flip) } },
+        ButtonCell("DELETE", if (e.delete) "DELETED" else "KEEP", hasSlices) { vm.modules.slicerEdit { it.copy(delete = !it.delete) } },
+        lslider("REPEAT", SliceEditSpecs.repeats, e.repeats.toDouble()) { v -> vm.modules.slicerEdit { it.copy(repeats = v.toInt()) } },
+        ButtonCell("CLEAR", "${ui.slicerEdits.slices.size} edited", !b && ui.slicerEdits.slices.isNotEmpty()) { vm.modules.slicerClearEdits() },
+        ButtonCell("EXPORT", "slices…", hasSlices && track?.hasAudio == true) { folder.launch(null) },
+    )
     val joins = listOf<Cell>(
         boundSlider(sl.crossfadeMs, p, up),
+        boundButton(sl.shape, p, !b, null, up),
+        boundSlider(sl.microfadeMs, p, up),
         boundSlider(sl.gapMs, p, up),
         boundButton(sl.dropSilent, p, !b, null, up),
         boundSlider(sl.silenceDb, p, up),
@@ -729,19 +771,84 @@ fun slicerSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.sessi
         boundSlider(sl.speedChance, p, up),
         boundSlider(sl.speedAmount, p, up),
     )
-    val valid = runCatching { p.validate() }
+    val valid = runCatching { p.validate(); ui.slicerEdits.validate() }
     val hasAudio = track?.hasAudio == true
+    val v = view?.takeIf { it.trackId == track?.id }
     return EngineSpec(
-        pages = listOf(ModulePage("CUT", listOf(cut)), ModulePage("JOINS", listOf(joins)), ModulePage("SPACE", listOf(space)),
-            ModulePage("VARY", listOf(vary))),
-        canProcess = hasAudio && valid.isSuccess,
-        problem = if (!hasAudio) "slicer: the selected track needs audio" else valid.exceptionOrNull()?.message,
+        pages = listOf(ModulePage("CUT", listOf(cut)), ModulePage("SLICE", listOf(slice)), ModulePage("JOINS", listOf(joins)),
+            ModulePage("SPACE", listOf(space)), ModulePage("VARY", listOf(vary))),
+        canProcess = hasAudio && valid.isSuccess && v?.error == null,
+        problem = if (!hasAudio) "slicer: the selected track needs audio" else valid.exceptionOrNull()?.message ?: v?.error,
         onProcess = { vm.jobs.startSlicer() },
         onPreview = { vm.jobs.startSlicer(preview = true) },
+        header = if (hasAudio) ({ SlicerHeader(ui, vm, v, sel) }) else null,
     )
 }
 
-/** Merging the selected track (A) with another track (B), slice by slice. */
+/**
+ * The cut over the wave (0.40.0): the slices in alternating shades, the selected one lit, deleted ones red, muted ones dim.
+ * Tap selects a slice; a long press cuts there (or removes the cut under the finger), turning the mode to MANUAL.
+ */
+@Composable
+private fun SlicerHeader(ui: UiState, vm: KadavraViewModel, v: com.kadrava.audio.app.ModuleController.SliceView?, sel: Int) {
+    val edits = ui.slicerEdits
+    Column(Modifier.fillMaxWidth()) {
+        Canvas(Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x14FFFFFF))
+            .pointerInput(v?.key) {
+                if (v == null || v.frames <= 0) return@pointerInput
+                fun frameAt(x: Float) = (x / size.width * v.frames).toLong().coerceIn(0L, v.frames - 1)
+                detectTapGestures(
+                    onLongPress = { o -> vm.modules.slicerCut(frameAt(o.x), (12.dp.toPx() / size.width * v.frames).toLong()) },
+                    onTap = { o ->
+                        val f = frameAt(o.x)
+                        var k = -1
+                        for (i in v.start.indices) if (f >= v.start[i] && f < v.start[i] + v.length[i]) { k = i; break }
+                        if (k >= 0) vm.modules.slicerSelect(k)
+                    },
+                )
+            }) {
+            val w = size.width; val h = size.height
+            if (v == null || v.frames <= 0) return@Canvas
+            val fx = { f: Long -> (f.toDouble() / v.frames * w).toFloat() }
+            for (i in v.start.indices) {
+                val x0 = fx(v.start[i]); val x1 = fx(v.start[i] + v.length[i])
+                val ed = edits.of(i)
+                val c = when {
+                    ed.delete -> Color(0x40FF4D5E)
+                    i == sel -> Color(0x5560D8FF)
+                    ed.mute -> Color(0x10FFFFFF)
+                    i % 2 == 0 -> Color(0x22FFFFFF)
+                    else -> Color(0x14FFFFFF)
+                }
+                drawRect(c, Offset(x0, 0f), Size(max(1f, x1 - x0), h))
+            }
+            val ov = v.overview
+            if (ov.isNotEmpty()) {
+                val bw = w / ov.size
+                for (k in ov.indices) {
+                    val a = ov[k].coerceIn(0f, 1f) * h * 0.45f
+                    drawRect(Color(0xCCDDE6EE), Offset(k * bw, h / 2 - a), Size(max(1f, bw * 0.8f), max(1f, 2 * a)))
+                }
+            }
+            for (i in v.start.indices) if (v.start[i] > 0) drawRect(Color(0xFFFFC857), Offset(fx(v.start[i]) - 0.75f, 0f), Size(1.5f, h))
+        }
+        val text = when {
+            v == null -> "finding the cut…"
+            v.error != null -> v.error
+            v.start.isEmpty() -> "no slices"
+            else -> {
+                val i = sel.coerceIn(0, v.start.size - 1)
+                val ed = edits.of(i)
+                String.format(java.util.Locale.US, "%d slices · slice %d: %.3f s at %.3f s", v.start.size, i + 1,
+                    v.length[i].toDouble() / v.sampleRate, v.start[i].toDouble() / v.sampleRate) +
+                    (if (ed.isNeutral) "" else " · edited") + " · tap: select, hold: cut"
+            }
+        }
+        AeroText(text, Modifier.padding(top = 3.dp), size = 10.sp, color = Aero.TextDim)
+    }
+}
+
+/** Merging the selected track (A) with other tracks (B, and since 0.40.0 C…G), slice by slice. */
 @Composable
 fun mergeSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.session.TrackModel?): EngineSpec {
     val p = ui.merge
@@ -750,28 +857,62 @@ fun mergeSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.sessio
     val bTrack = ui.mergeB?.let { ui.session.track(it) }?.takeIf { it.hasAudio && it.id != ui.session.selectedTrack }
     val mg = MergeParamSpecs
     val up: ((MergeParams) -> MergeParams) -> Unit = { f -> vm.modules.merge(f) }
+    val letters = "ABCDEFG"
+    fun name(t: com.kadrava.audio.session.TrackModel?) = t?.let { "${it.id} ${it.name}" } ?: "—"
     val sources = listOf<Cell>(
-        ButtonCell("A", track?.takeIf { it.hasAudio }?.let { "${it.id} ${it.name}" } ?: "—", false) {},
-        ButtonCell("B", bTrack?.let { "${it.id} ${it.name}" } ?: "CHOOSE", !b) { vm.modules.cycleMergeB() },
+        ButtonCell("A", name(track?.takeIf { it.hasAudio }), false) {},
+        ButtonCell("B", bTrack?.let { name(it) } ?: "CHOOSE", !b) { vm.modules.cycleMergeB() },
         boundSlider(mg.ratio, p, up),
         boundSlider(mg.slicesA, p, up),
         boundSlider(mg.slicesB, p, up),
         boundSlider(mg.pieces, p, up),
+        ButtonCell("ADD", "${2 + ui.mergeMore.size} of ${MergeTool.MAX_SOURCES}", !b && ui.mergeMore.size < MergeTool.MAX_SOURCES - 2) { vm.modules.mergeAdd() },
     )
+    val sel = ui.mergeSel.coerceIn(0, 1 + ui.mergeMore.size)
+    val srcCell = ButtonCell("SRC", "${letters[sel]} " + when (sel) {
+        0 -> name(track)
+        1 -> name(bTrack)
+        else -> name(ui.session.track(ui.mergeMore[sel - 2].track))
+    }, !b) { vm.modules.mergeNextSel() }
+    val mix: List<Cell> = when (sel) {
+        0 -> listOf(srcCell, boundSlider(mg.gainADb, p, up), boundSlider(mg.panA, p, up), boundSlider(mg.chanceA, p, up))
+        1 -> listOf(srcCell, boundSlider(mg.gainBDb, p, up), boundSlider(mg.panB, p, up), boundSlider(mg.chanceB, p, up))
+        else -> {
+            val m = ui.mergeMore[sel - 2]
+            val ms = MergeSourceSpecs
+            listOf(
+                srcCell,
+                ButtonCell("TRACK", name(ui.session.track(m.track)), !b) { vm.modules.mergeCycleTrack() },
+                lslider("WEIGHT", ms.weight, m.weight) { v -> vm.modules.mergeSource { it.copy(weight = v) } },
+                lslider("SLICES", ms.slices, m.slices.toDouble()) { v -> vm.modules.mergeSource { it.copy(slices = v.toInt()) } },
+                lslider("LEVEL", ms.gainDb, m.gainDb) { v -> vm.modules.mergeSource { it.copy(gainDb = v) } },
+                lslider("PAN", ms.pan, m.pan) { v -> vm.modules.mergeSource { it.copy(pan = v) } },
+                lslider("CHANCE", ms.chance, m.chance) { v -> vm.modules.mergeSource { it.copy(chance = v) } },
+                ButtonCell("REMOVE", letters[sel].toString(), !b) { vm.modules.mergeRemove() },
+            )
+        }
+    }
     val order = listOf<Cell>(
         boundButton(mg.pattern, p, !b, null, up),
         boundButton(mg.shuffle, p, !b, null, up),
         boundSlider(mg.reverseChance, p, up),
         boundSlider(mg.sizeVariation, p, up),
-        boundSlider(mg.crossfadeMs, p, up),
-        boundSlider(mg.gapMs, p, up),
         NumberCell("SEED", "${p.seed}", { v -> upd { it.copy(seed = max(0L, v.toLong())) } },
             { upd { it.copy(seed = max(0L, it.seed - 1)) } }, { upd { it.copy(seed = it.seed + 1) } }, !b),
     )
-    val valid = runCatching { p.validate() }
+    val transitions = listOf<Cell>(
+        boundSlider(mg.crossfadeMs, p, up),
+        boundButton(mg.shape, p, !b, null, up),
+        boundSlider(mg.gapMs, p, up),
+        boundButton(mg.envelope, p, !b, null, up),
+        boundSlider(mg.envelopeDepth, p, up),
+        boundButton(mg.sync, p, !b, null, up),
+    )
+    val valid = runCatching { p.validate(); ui.mergeMore.forEach { it.validate() } }
     val hasA = track?.hasAudio == true
     return EngineSpec(
-        pages = listOf(ModulePage("SOURCES", listOf(sources)), ModulePage("ORDER", listOf(order))),
+        pages = listOf(ModulePage("SOURCES", listOf(sources)), ModulePage("MIX", listOf(mix)), ModulePage("ORDER", listOf(order)),
+            ModulePage("TRANSITIONS", listOf(transitions))),
         canProcess = hasA && bTrack != null && valid.isSuccess,
         problem = when {
             !hasA -> "merge: the selected track (A) needs audio"

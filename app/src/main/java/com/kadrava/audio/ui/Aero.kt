@@ -429,6 +429,8 @@ fun AeroSlider(
     var widthPx by remember { mutableIntStateOf(1) }
     var dragging by remember { mutableStateOf(false) }
     var fine by remember { mutableFloatStateOf(1f) }
+    // 0.41.0: the knob drawn where the finger has it this frame, not where the app's state says after the update comes back
+    var dragF by remember { mutableFloatStateOf(0f) }
     val update by rememberUpdatedState(onFraction)
     val density = LocalDensity.current
     val knobPx = with(density) { 9.dp.toPx() }
@@ -463,13 +465,14 @@ fun AeroSlider(
                     var acc = 0f
                     var startY = 0f
                     detectHorizontalDragGestures(
-                        onDragStart = { o -> focus(label, helpId); dragging = true; fine = 1f; acc = current; startY = o.y },
+                        onDragStart = { o -> focus(label, helpId); dragging = true; fine = 1f; acc = current; dragF = acc; startY = o.y },
                         onDragEnd = { dragging = false; fine = 1f },
                         onDragCancel = { dragging = false; fine = 1f },
                     ) { change, dx ->
                         change.consume()
                         fine = fineScale(abs(change.position.y - startY), fineDistPx)
                         acc = sliderStep(acc, dx, widthPx, knobPx, fine)
+                        dragF = acc
                         update(acc)
                     }
                 }
@@ -479,7 +482,7 @@ fun AeroSlider(
                     progressBarRangeInfo = ProgressBarRangeInfo(f, 0f..1f)
                     setProgress { target -> update(target.coerceIn(0f, 1f)); true }
                 }
-        ) { drawSlider(bead, env, origin, shown, grow, enabled) }
+        ) { drawSlider(bead, env, origin, if (dragging) dragF else shown, grow, enabled) }
     }
 }
 

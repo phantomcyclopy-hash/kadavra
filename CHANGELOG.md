@@ -1,4 +1,65 @@
 # Changelog
+## 0.41.0 — Liquid glass, fluidity, the EQ's scale, the piano roll's guide
+**Liquid glass (Kadavra, Lambda, Sapphire)**
+- The slate-blue plates are gone. Lists to choose from, sheets (Jobs, Projects, Routing, reports), the pills beside a
+  selection, Sapphire's sheets, keys and cards are now **liquid glass**: clear, with no colour of their own (a light neutral
+  smoke keeps letters readable), showing what is behind softened and **bent**: near the rounded rim the glass thickens like a
+  lens and pulls the light along the edge, each colour by a slightly different amount (a faint fringe), and the rim catches
+  the light and mirrors what is under it (it moves with the content).
+- Behind a list or a sheet the screen stays blurred, as before. Sapphire's pills refract the Tracker or the piano roll
+  under them.
+- How: the screen (or the editor) records itself as the glass's backdrop; each pane blurs it and runs an AGSL lens shader.
+  Android 13+: everything; 12: blur without the lens; earlier: clear dark glass.
+
+**Fluidity**
+- The screen asks for its fastest mode (120 Hz on the A55) while Kadavra is in front.
+- **EQ curve**: the dragged point and curve are drawn on every frame from the finger, and the app (and the sound) gets the
+  change at most every 30 ms and when the finger lifts; the curve is computed in one pass (each band designed once instead
+  of 160 times).
+- **Sliders**: the knob is drawn where the finger is this frame.
+- **Playhead**: while playing, read from the output on every display frame (it stepped at 30 Hz).
+- **Scrubbing**: the read head follows the finger twice as closely (21 ms instead of 43 ms behind), with a quicker turn.
+
+**CHARON**: the frequency labels (10k, 20k…) sit inside the frame (they were cut at the bottom); 20k is labelled.
+
+**Sapphire's piano roll**
+- Dragging notes up or down plays each new pitch as it passes (snapped to the scale when the scale is locked).
+- A new note drawn with a tap is as long as the last note placed, resized, stretched or tapped (one grid step before any).
+
+- Tests: new `GlassAndFluidityTest` (3: the one-pass curve equals the point-by-point one on 40 random settings, the lens
+  shader declares every uniform the app sets, the floating surfaces have no colour of their own). Here: 712 ran and passed
+  (`CrashLogTest`, 4, needs Android).
+
+## 0.40.0 — F6.8–F6.9: SLICER and MERGE (their 1.0 parts; F6 complete)
+**SLICER**
+- **MODE**: EQUAL (the former cut), **ONSETS** (attacks by spectral flux, SENS), **SILENCE** (each sound between silences;
+  THRESH and MIN SIL, the shortest silence that separates two sounds), **GRID** (2 bars, bar, ½ bar, beat, ½, ⅓, ¼ beat at
+  the session's tempo and metre) and **MANUAL** (cuts by hand). **DIVIDE** cuts every slice again into 2–16 equal parts.
+- The cut is drawn over the wave in the panel's header: **tap** selects a slice, a **long press** cuts there (or removes the
+  cut under the finger); from another mode the cut on screen becomes MANUAL's starting point.
+- New **SLICE** page, one slice at a time: **LEVEL** (−48…+12 dB), **MUTE** (keeps its place), **FLIP** (always backwards),
+  **DELETE**, **REPEAT** (up to 15 more times), **CLEAR**; edits follow their slices when cuts are added or removed.
+- **EXPORT**: every slice as its own WAV into a folder you pick ("Track slice 001.wav"…, in the export format), with its
+  level and flip; a slice without microfade or level change is the exact source samples (no dither, no peak scaling).
+- JOINS: **SHAPE** of the crossfade (equal power as before, linear, S-curve) and **MICROFADE** at every slice edge.
+
+**MERGE**
+- Up to **seven sources**: A, B and C…G (**ADD** on SOURCES); each further source has its track, **WEIGHT** (how often it is
+  used, on A's and B's scale), SLICES, LEVEL, PAN and CHANCE.
+- New **MIX** page (SRC cycles A, B, C…): level, pan and **chance of sounding** per source (a piece that does not sound keeps
+  its place silent). Panning makes the result stereo.
+- New **TRANSITIONS** page: XFADE, **SHAPE** (power, linear, S-curve), GAP, **ENVELOPE** per piece (swell, decay, arch) with
+  ENV DEPTH, **SYNC** (free = PIECES pieces, or as long as A, the longest or the shortest source; the end fades out).
+- Patterns with more than two sources: ALT spreads them evenly in proportion, RANDOM draws by weight, A>B and B>A in blocks.
+- Sources at other rates and layouts are adapted as before; no track is changed.
+
+- Old sessions sound the same: with everything new at its default the slicer and merge give bit for bit the output of
+  0.39.0 (checked against a copy of the 0.39.0 code on 120 random settings; six fingerprints kept in the tests).
+- Tests: new `F6SliceMergeTest` (14: fingerprints of 0.39.0, onsets within 5 ms on a click track, silence slicing, grid on
+  beats and bars, manual cuts moving edits, level/mute/flip/delete/repeat, exported slices bit-exact, microfades and fade
+  shapes, output-length bound, source ratios over seeds, never a sum with four sources, level/pan/chance, duration sync and
+  envelopes, validation and saving). Earlier tests unchanged. Here: 709 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.39.0 — F6.5–F6.7: SAFO, GUGLIELMO and VELAZQUEZ (their 1.0 parts)
 **SAFO (granular)**
 - Per grain: a **filter** (low-, high-, band-pass) with CUTOFF, CUT SPREAD (random octaves per grain) and RESO; a random

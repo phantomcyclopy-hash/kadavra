@@ -228,6 +228,8 @@ class ModuleController(internal val h: SessionHost) {
     companion object {
         /** A track's or the panel's Charon: the six gains of a session before 0.37.0 when that is all it has. */
         fun charonOf(gains: List<Double>, c: CharonParams): CharonParams = CharonParams.migrate(gains, c)
+        /** Points of the slicer's overview of the wave. */
+        const val OVERVIEW_POINTS = 600
     }
 
     /** Changes Safo parameters; a running live player hears them immediately. */
@@ -282,6 +284,139 @@ class ModuleController(internal val h: SessionHost) {
     }
     fun slicer(f: (SliceToolParams) -> SliceToolParams) = h._ui.update { it.copy(slicer = f(it.slicer), process = idleIfFinished(it.process)) }
     fun merge(f: (MergeParams) -> MergeParams) = h._ui.update { it.copy(merge = f(it.merge), process = idleIfFinished(it.process)) }
+
+    // ---------------------------------------------------------------- SLICER 1.0 (0.40.0): the cut on screen, per-slice edits
+
+    /** The selected track's cut as the panel shows it (the analysis runs in the background; null until it is ready). */
+    class SliceView(
+        val key: String, val trackId: Int, val frames: Long, val sampleRate: Int,
+        val start: LongArray, val length: LongArray, val overview: FloatArray, val error: String?,
+    )
+    private val _sliceView = MutableStateFlow<SliceView?>(null)
+    val sliceView: StateFlow<SliceView?> = _sliceView.asStateFlow()
+    private var sliceJob: Job? = null
+    private var overviewKey: String? = null
+    private var overviewData: FloatArray = FloatArray(0)
+
+    private fun sliceContext(u: com.kadrava.audio.ui.UiState) =
+        com.kadrava.audio.tools.SliceContext(u.session.bpm, u.session.beatsPerBar, u.slicerEdits)
+
+    /** Finds the cut of the selected track with the current settings, unless it is already on screen. */
+    fun analyseSlices() {
+        val u = h._ui.value
+        val t = h.selectedTrack()?.takeIf { it.hasAudio } ?: run { _sliceView.value = null; return }
+        val p = u.slicer
+        val trackKey = "${t.id}|${t.regions}"
+        val key = trackKey + "|" + listOf(p.mode, p.slices, p.sizeVariation, p.seed, p.sensitivity, p.grid, p.silenceDb, p.silenceMinMs,
+            p.divide, u.session.bpm, u.session.beatsPerBar, u.slicerEdits.cuts).joinToString("/")
+        if (_sliceView.value?.key == key && sliceJob?.isActive != true) return
+        sliceJob?.cancel()
+        sliceJob = h.launchSafe {
+            val view = withContext(Dispatchers.IO) {
+                val job = currentCoroutineContext()[Job]!!
+                h.openTrackAudio(t).use { src ->
+                    if (overviewKey != trackKey) {
+                        overviewData = com.kadrava.audio.tools.SliceTool.overview(src, OVERVIEW_POINTS) { !job.isActive }
+                        overviewKey = trackKey
+                    }
+                    try {
+                        val c = com.kadrava.audio.tools.SliceTool.cuts(src, p, sliceContext(u)) { !job.isActive }
+                        SliceView(key, t.id, src.frames, src.sampleRate, c.start, c.length, overviewData, null)
+                    } catch (e: InvalidParamException) {
+                        SliceView(key, t.id, src.frames, src.sampleRate, LongArray(0), LongArray(0), overviewData, e.message)
+                    }
+                }
+            }
+            _sliceView.value = view
+            // edits of slices that no longer exist are dropped; the selection stays inside the cut
+            h._ui.update { s ->
+                val n = view.start.size
+                val e = s.slicerEdits
+                val kept = e.slices.filter { it.index < n }
+                s.copy(slicerEdits = if (kept.size == e.slices.size) e else e.copy(slices = kept), slicerSel = s.slicerSel.coerceIn(0, maxOf(0, n - 1)))
+            }
+        }
+    }
+
+    fun slicerSelect(i: Int) = h._ui.update { it.copy(slicerSel = maxOf(0, i)) }
+
+    /** Changes the selected slice's own edit. */
+    fun slicerEdit(f: (com.kadrava.audio.tools.SliceEdit) -> com.kadrava.audio.tools.SliceEdit) = h._ui.update {
+        val e = it.slicerEdits
+        it.copy(slicerEdits = e.with(f(e.of(it.slicerSel)).copy(index = it.slicerSel)), process = idleIfFinished(it.process))
+    }
+
+    /** Every per-slice edit removed (the manual cuts stay). */
+    fun slicerClearEdits() = h._ui.update { it.copy(slicerEdits = it.slicerEdits.copy(slices = emptyList()), process = idleIfFinished(it.process)) }
+
+    /**
+     * A cut by hand at [frame] (long press on the wave), or the cut within [tolerance] frames of it removed. From any other
+     * mode the cut on screen becomes the starting point: the mode turns to MANUAL with its cuts.
+     */
+    fun slicerCut(frame: Long, tolerance: Long) {
+        val v = _sliceView.value ?: return
+        h._ui.update { s ->
+            var edits = s.slicerEdits
+            var p = s.slicer
+            if (p.mode != com.kadrava.audio.tools.SliceMode.MANUAL) {
+                edits = edits.copy(cuts = v.start.filter { it > 0 }.distinct().sorted())
+                p = p.copy(mode = com.kadrava.audio.tools.SliceMode.MANUAL, divide = 1)
+            }
+            val near = edits.cuts.indices.minByOrNull { kotlin.math.abs(edits.cuts[it] - frame) }
+            edits = if (near != null && kotlin.math.abs(edits.cuts[near] - frame) <= tolerance) edits.join(near)
+                else if (frame in 1 until v.frames && edits.cuts.size < com.kadrava.audio.tools.SliceTool.MAX_PIECES) edits.cutAt(frame) else edits
+            s.copy(slicer = p, slicerEdits = edits, process = idleIfFinished(s.process))
+        }
+    }
+
+    /** Every manual cut removed (MANUAL mode then has one slice). */
+    fun slicerClearCuts() = h._ui.update { it.copy(slicerEdits = com.kadrava.audio.tools.SliceEdits(), slicerSel = 0, process = idleIfFinished(it.process)) }
+
+    // ---------------------------------------------------------------- MERGE 1.0 (0.40.0): further sources
+
+    /** Tracks with audio that are not yet a source (not A, not B, not among C…G). */
+    fun mergeFree(): List<TrackModel> {
+        val s = h._ui.value
+        val used = setOfNotNull(s.session.selectedTrack, s.mergeB) + s.mergeMore.map { it.track }
+        return s.session.tracks.filter { it.hasAudio && it.id !in used }
+    }
+
+    /** Adds the next free track as a further source (up to seven in all) and shows it on the MIX page. */
+    fun mergeAdd() {
+        val s = h._ui.value
+        if (s.mergeMore.size >= com.kadrava.audio.tools.MergeTool.MAX_SOURCES - 2) { h.setMessage("merge: seven sources at most"); return }
+        val t = mergeFree().firstOrNull() ?: run { h.setMessage("merge: no other track with audio to add"); return }
+        h._ui.update { it.copy(mergeMore = it.mergeMore + com.kadrava.audio.tools.MergeSource(track = t.id), mergeSel = 2 + it.mergeMore.size, process = idleIfFinished(it.process)) }
+    }
+
+    /** The MIX page shows the next source (A, B, C…). */
+    fun mergeNextSel() = h._ui.update { it.copy(mergeSel = (it.mergeSel + 1) % (2 + it.mergeMore.size)) }
+
+    /** Changes the further source shown on the MIX page. */
+    fun mergeSource(f: (com.kadrava.audio.tools.MergeSource) -> com.kadrava.audio.tools.MergeSource) = h._ui.update {
+        val i = it.mergeSel - 2
+        if (i !in it.mergeMore.indices) it
+        else it.copy(mergeMore = it.mergeMore.toMutableList().also { l -> l[i] = f(l[i]) }, process = idleIfFinished(it.process))
+    }
+
+    /** The shown further source moves to the next free track. */
+    fun mergeCycleTrack() {
+        val s = h._ui.value
+        val i = s.mergeSel - 2
+        if (i !in s.mergeMore.indices) return
+        val free = mergeFree()
+        if (free.isEmpty()) { h.setMessage("merge: no other free track with audio"); return }
+        val cur = s.mergeMore[i].track
+        val next = free.firstOrNull { it.id > cur } ?: free.first()
+        mergeSource { it.copy(track = next.id) }
+    }
+
+    /** The shown further source removed. */
+    fun mergeRemove() = h._ui.update {
+        val i = it.mergeSel - 2
+        if (i !in it.mergeMore.indices) it
+        else it.copy(mergeMore = it.mergeMore.filterIndexed { j, _ -> j != i }, mergeSel = 0, process = idleIfFinished(it.process))
+    }
 
     /** Tracks that can be B of a merge: any other track with audio. */
     fun mergeCandidates(): List<TrackModel> {

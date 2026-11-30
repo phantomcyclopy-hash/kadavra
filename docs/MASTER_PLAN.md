@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.39.0
+## 2. Real state of 0.41.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 695 of the 699 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 712 of the 716 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -129,6 +129,8 @@ a device.
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 | Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| Liquid glass for floating surfaces (backdrop refraction, AGSL lens on 13+), 120 Hz and finger-direct drawing for EQ/sliders/playhead/scrub, EQ labels, piano roll pitch guide and last-length drawing (0.41.0) | yes | not yet | no |
+| F6.8–F6.9 SLICER, MERGE 1.0 parts: onset/silence/grid/manual slicing, divisions, per-slice level/mute/flip/delete/repeat, microfades, fade shapes, slice export; up to 7 sources with weight/level/pan/chance, piece envelopes, duration sync (0.40.0) | yes | not yet | no |
 | F6.5–F6.7 SAFO, GUGLIELMO, VELAZQUEZ 1.0 parts: per-grain filter/level, quantise, probability, LFO/envelope modulation, 2 layers, presets, PERFORM pad; noise colours, Rössler/Hénon/logistic, random walks, Karplus–Strong and modal strikes; EXIF orientation, mapping table, resolution, feature maps, histograms and regions (0.39.0) | yes | not yet | no |
 | F6.2–F6.4 WAGNER, HEISENBERG, MOUTON 1.0 parts: rooms + early reflections + band decay + freeze/reverse/ducking + offline convolution; sync, multitap, per-side feedback, modulation, saturation, freeze, 2×/4× oversampling; vocoder mode with FFT/overlap/window, smear, freeze, pitch (0.38.0) | yes | not yet | no |
 | F6.1 CHARON 1.0: parametric EQ (8 bands, 8 types, slopes 12–48 dB), curve with draggable points and numeric fields, analyser before/after, Stereo/LR/MS, solo, A/B, presets, live insert (0.37.0) | yes | not yet | no |
@@ -247,6 +249,26 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.41.0** (then the lists below):
+1. Open a list (metre, freeze, any choice), Jobs, Projects, Routing, a Sapphire sheet (tempo, scale): no blue; the panel
+   shows the blurred screen through it, bent and fringed near the rounded edge, the rim lit at the top left. In Sapphire,
+   select a block and some notes: the pills show the grid under them, bent. Scroll the list: no stutter.
+2. Charon: drag a point fast in circles: it stays under the finger; the sound follows; 10k and 20k readable at the bottom.
+3. Drag sliders fast; play a track and watch the needle (smooth); scrub back and forth (the sound follows closely).
+4. Piano roll: drag a note up and down (each pitch heard); resize a note, then tap empty places (the new notes take that
+   length); tap another note, then draw (its length).
+5. Battery: Kadavra now runs the screen at 120 Hz while in front; say if that is too costly.
+
+**A55 checklist for 0.40.0** (then the lists below):
+1. SLICER on a drum loop: MODE Onsets (the cut lines sit on the hits; SENS up/down), Grid with GRID Beat and Bar (set the
+   project's BPM first), Silence on speech (MIN SIL), DIVIDE 2–4. Tap a slice: SLICE page, LEVEL, MUTE, FLIP, DELETE,
+   REPEAT 2; Preview. Long press on the wave: MODE turns Manual, a new cut; long press on a cut: removed. CLEAR CUTS.
+2. SLICE → EXPORT: pick a folder; the files are there, numbered, each playing its slice (untouched ones identical).
+3. JOINS: SHAPE Linear/S-curve with XFADE 50 ms, MICROFADE 3 ms with XFADE 0 (no clicks).
+4. MERGE with 3–4 tracks: ADD, MIX → SRC C, TRACK, WEIGHT, LEVEL, PAN (the result becomes stereo), CHANCE 50 %;
+   TRANSITIONS: ENVELOPE Swell/Arch, SYNC A/Longest (the result's length), Preview and Process; the tracks unchanged.
+5. Older sessions with SLICER or MERGE: the same sound.
 
 **A55 checklist for 0.39.0** (then the lists below):
 1. SAFO: LAYER → PRESET (Rain, Stutter, Frozen pad…), SAVE/DELETE; SHAPE: FILTER low-pass + CUT SPREAD, CHANCE 50 %,
@@ -1069,16 +1091,16 @@ share a row when everything about them is the same. Statuses were checked in the
 | Feature | St | Rel | Ph |
 |---|---|---|---|
 | Configurable divisions, randomised order, rearrangement (orig/shuffle/backward), crossfade, microfades | 1 | done | — |
-| Silence detection; slice deletion; reverse per slice; grid slicing (equal divisions) | 2 | 1.0 | F6.8 |
-| Manual slicing, transient/onset detection, bar and beat slicing, individual gain, muting, duplication, export of individual slices | 4·6 (F2.3, F2.6) | 1.0 | F6.8 |
+| Silence detection; slice deletion; reverse per slice; grid slicing (equal divisions) | ✔ 0.40.0 (code) | 1.0 | F6.8 |
+| Manual slicing, transient/onset detection, bar and beat slicing, individual gain, muting, duplication, export of individual slices | ✔ 0.40.0 (code) | 1.0 | F6.8 |
 | Beat and BPM detection, quantisation, slice envelopes, individual pitch and pan, probability per slice, pattern sequencing and generation, repetition, loop creation, pattern presets | 4·6 | 1.x | F6.8 |
 
 ### 9.11 MERGE
 | Feature | St | Rel | Ph |
 |---|---|---|---|
 | Slice distribution, alternation, sequencing patterns, randomisation, reorganisation, crossfade, proportion, sample-rate and channel adaptation, reverse, seed, preview, export, originals preserved | 1 | done | — |
-| Multiple files/tracks as sources | 2 (two tracks) | 1.0 (N tracks) | F6.9 |
-| Three or more sources; probability, gain and pan per source; transition envelopes; duration sync | 4 / 2 | 1.0 | F6.9 |
+| Multiple files/tracks as sources | ✔ 0.40.0 (code) (up to 7 tracks) | 1.0 (N tracks) | F6.9 |
+| Three or more sources; probability, gain and pan per source; transition envelopes; duration sync | ✔ 0.40.0 (code) | 1.0 | F6.9 |
 | Pattern generation; procedural composition | 2 (four patterns) | 1.x (pattern language) | F6.9 |
 | BPM sync, transient alignment, start/end alignment | 4·6 (F2.6, F3.3) | 1.x | F6.9 |
 

@@ -267,9 +267,9 @@ class ScrubVoice(internal val mixer: Mixer) : LiveVoice {
         const val FREEZE_GRAIN = 1
         const val FREEZE_SPECTRAL = 2
         /** The read head trails the finger by this much (about 40 ms at 48 kHz): enough to turn touch steps into a speed. */
-        const val LAG_FRAMES = 2048.0
+        const val LAG_FRAMES = 1024.0
         const val MAX_RATE = 6.0
-        private const val SMOOTH = 0.35
+        private const val SMOOTH = 0.5
         /** Below this speed the moment counts as held still; above [MOVING] the moving sound is all that is heard. */
         private const val STILL = 0.03
         private const val MOVING = 0.15

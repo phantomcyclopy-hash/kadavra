@@ -341,14 +341,17 @@ class JobController(internal val h: SessionHost) {
     /** Cuts the selected track into slices and rearranges them; the result is a new sound like any engine's. */
     fun startSlicer(preview: Boolean = false) {
         CrashLog.crumb("startSlicer preview=$preview")
-        val p = h._ui.value.slicer
+        val u = h._ui.value
+        val p = u.slicer
+        // 0.40.0: the cut mode's tempo and the hand-made cuts and edits travel with the job
+        val ctx = com.kadrava.audio.tools.SliceContext(u.session.bpm, u.session.beatsPerBar, u.slicerEdits)
         val pieces = java.util.concurrent.atomic.AtomicReference<com.kadrava.audio.session.TimeMap?>(null)
         startOffline(
             tag = "slicer" + if (preview) "_preview" else "", stage = "slicer",
-            // the output is at most the input slowed down plus the gaps and silences (crossfades, overlaps and dropped slices only shorten it)
-            check = { fr, ch, sr, free -> p.validate(); OfflinePlanner.plan(fr, p.maxOutputFrames(fr, sr), ch, sr, free) },
+            // the output is at most the input slowed down and repeated plus the gaps and silences (crossfades, overlaps and dropped slices only shorten it)
+            check = { fr, ch, sr, free -> p.validate(); u.slicerEdits.validate(); OfflinePlanner.plan(fr, p.maxOutputFrames(fr, sr, ctx), ch, sr, free) },
             produce = { src, sink, prog, canc ->
-                val arr = SliceTool.arrange(src, p, canc)
+                val arr = SliceTool.arrange(src, p, ctx, canc)
                 // the video is cut and shuffled with the slices
                 pieces.set(com.kadrava.audio.session.VideoTime.ofPieces(arr.outStart, LongArray(arr.size) { arr.pieces[it].outLength },
                     LongArray(arr.size) { arr.pieces[it].start }, LongArray(arr.size) { arr.pieces[it].length }, BooleanArray(arr.size) { arr.pieces[it].reverse }))
@@ -360,8 +363,9 @@ class JobController(internal val h: SessionHost) {
     }
 
     /**
-     * Merges the selected track (A) with track B slice by slice. B is read at A's sample rate; the result has A's rate and the
-     * larger channel count of the two. Neither track is changed; the result is applied like any other.
+     * Merges the selected track (A) with track B, and since 0.40.0 with up to five more tracks (C…G), slice by slice. The others
+     * are read at A's sample rate; the result has A's rate and the largest channel count (stereo when a source is panned).
+     * No track is changed; the result is applied like any other.
      */
     fun startMerge(preview: Boolean = false) {
         CrashLog.crumb("startMerge preview=$preview")
@@ -371,21 +375,37 @@ class JobController(internal val h: SessionHost) {
         if (a == null || !a.hasAudio) { h.setMessage("merge: track A (the selected track) needs audio"); return }
         if (b == null || !b.hasAudio || b.id == a.id) { h.setMessage("merge: choose track B (another track with audio)"); return }
         val p = s.merge
-        val outCh = max(a.channels, b.channels)
-        val bFramesAtA = b.frames * a.sampleRate / b.sampleRate
+        val more = mergeExtras(s, a.id, b.id)
+        val others = listOf(b) + more.map { it.second }
+        val panned = p.panA != 0.0 || p.panB != 0.0 || more.any { it.first.pan != 0.0 }
+        val outCh = if (panned) 2 else (listOf(a) + others).maxOf { it.channels }
+        val framesAtA = others.map { it.frames * a.sampleRate / it.sampleRate }
+        val extra = more.map { it.first }
         startOffline(
-            tag = "merge_${a.id}_${b.id}" + if (preview) "_preview" else "", stage = "merge",
-            check = { fr, _, sr, free -> OfflinePlanner.plan(fr, MergeTool.arrange(fr, bFramesAtA, sr, p).outputFrames, outCh, sr, free) },
+            tag = "merge_${a.id}_${others.joinToString("_") { it.id.toString() }}" + if (preview) "_preview" else "", stage = "merge",
+            check = { fr, _, sr, free -> OfflinePlanner.plan(fr, MergeTool.arrange(listOf(fr) + framesAtA, sr, p, extra).outputFrames, outCh, sr, free) },
             produce = { src, sink, prog, canc ->
-                h.openTrackAudio(b).use { rawB ->
-                    val bAtRate: com.kadrava.audio.dsp.PcmSource = if (rawB.sampleRate != src.sampleRate) ResampledPcmSource(rawB, src.sampleRate) else rawB
-                    val bSrc = if (preview) TruncatedPcmSource(bAtRate, (PREVIEW_IN_S * src.sampleRate).toLong()) else bAtRate
-                    val arr = MergeTool.arrange(src.frames, bSrc.frames, src.sampleRate, p)
-                    ArrangementRenderer(listOf(src, bSrc), arr, outCh).render(sink, prog, canc)
+                val opened = others.map { h.openTrackAudio(it) }
+                try {
+                    val srcs = opened.map { raw ->
+                        val atRate: com.kadrava.audio.dsp.PcmSource = if (raw.sampleRate != src.sampleRate) ResampledPcmSource(raw, src.sampleRate) else raw
+                        if (preview) TruncatedPcmSource(atRate, (PREVIEW_IN_S * src.sampleRate).toLong()) else atRate
+                    }
+                    val arr = MergeTool.arrange(listOf(src.frames) + srcs.map { it.frames }, src.sampleRate, p, extra)
+                    ArrangementRenderer(listOf(src) + srcs, arr, outCh).render(sink, prog, canc)
+                } finally {
+                    opened.forEach { try { it.close() } catch (_: Exception) {} }
                 }
             },
             useSlices = false, outChannels = outCh, preview = preview, truncateInputSeconds = PREVIEW_IN_S, engine = "merge",
         )
+    }
+
+    /** MERGE's further sources that can play: their track exists, has audio and is not A, B or an earlier one. */
+    internal fun mergeExtras(s: com.kadrava.audio.ui.UiState, aId: Int, bId: Int): List<Pair<com.kadrava.audio.tools.MergeSource, com.kadrava.audio.session.TrackModel>> {
+        val seen = hashSetOf(aId, bId)
+        return s.mergeMore.mapNotNull { m -> s.session.track(m.track)?.takeIf { it.hasAudio && seen.add(it.id) }?.let { m to it } }
+            .take(MergeTool.MAX_SOURCES - 2)
     }
 
     /** Velazquez needs no audio: it generates from the picture; the result goes through Listen / Apply / New track like any other. */
@@ -438,8 +458,9 @@ class JobController(internal val h: SessionHost) {
         "wagner" -> s.wag.toString() + s.wagIr
         "guglielmo" -> s.gug.toString()
         "velazquez" -> s.vel.toString() + "/" + s.velImage
-        "slicer" -> s.slicer.toString()
-        "merge" -> s.merge.toString() + "/" + s.mergeB + "/" + s.mergeB?.let { b -> s.session.track(b)?.regions }
+        "slicer" -> s.slicer.toString() + "/" + s.slicerEdits + "/" + s.session.bpm + "/" + s.session.beatsPerBar
+        "merge" -> s.merge.toString() + "/" + s.mergeB + "/" + s.mergeB?.let { b -> s.session.track(b)?.regions } + "/" +
+            s.mergeMore.joinToString { m -> "$m:${s.session.track(m.track)?.regions}" }
         else -> ""
     }
 

@@ -280,6 +280,40 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Liquid glass and fluidity (0.41.0)
+- `ui/optics/LiquidGlass.kt`: `Backdrop` (a `GraphicsLayer` + origin), `Modifier.backdropSource` (records what the element
+  draws, then draws it), `LocalBackdrop` (provided only around what lies outside the recorded region — the overlays of
+  `WorkstationScreen`, Sapphire's sheets, `FloatingPills` over the Tracker and piano roll — so a pane never refracts itself),
+  `Modifier.liquidGlass(corner, GlassStyle)` (draws the backdrop shifted to the pane into its own layer whose render effect
+  is blur → `LiquidShader` AGSL lens; neutral smoke, sheen and rim stroke; clear dark glass where there is no backdrop or
+  before Android 12). `Frost.kt`'s `frost()` is now liquid glass (Pane, Pill, Card styles).
+- `CharonDesign.responseCurve/bandCurve`; `CharonCurve` keeps the dragged settings locally (drawn each frame) and pushes them
+  at most every `PUSH_MS`. `AeroSlider` draws the drag fraction. `rememberFramePosition` (WorkstationScreen) reads the
+  output position every display frame while playing. `MainActivity.preferFastestRefresh`. `ScrubVoice.LAG_FRAMES` 1024.
+- `SapphireUiState.drawLength` (set by add, select, resize, stretch); `SapphireController.auditionMove`.
+
+## SLICER and MERGE 1.0 parts (0.40.0, F6.8–F6.9)
+- `tools/Arrangement.kt`: `Piece.gain/pan` (balance law, centre = unity), `FadeShape` (power — the former expression, kept
+  bit for bit —, linear, S-curve), `PieceEnvelope` + depth, `minFadeFrames` (microfades on every edge), `limitFrames` +
+  `tailFadeFrames` (duration sync). Neutral values never touch the samples, so old arrangements render identically.
+- `tools/SliceTool.kt`: `SliceMode` (EQUAL / ONSETS via `Beats.onsets` / SILENCE in 5 ms windows / GRID from `SliceGrid` and
+  the session's `bpm`, `beatsPerBar` / MANUAL), `divide`; `SliceCuts` (source order); `SliceEdit`/`SliceEdits` (manual
+  cuts and per-slice level, mute, flip, delete, repeats; `cutAt`/`join` move the edits with their slices); `SliceContext`
+  (tempo + edits). Edits apply before any random draw; with none the draws are those of 0.39.0. `exportPieces`,
+  `exportArrangement` and `SliceWav.write` (WAV straight from the renderer, no peak scaling) for the slice export;
+  `overview` for the header; `maxOutputFrames(…, ctx)` counts repeats.
+- `tools/MergeTool.kt`: `MergeInput`, `arrangeN` (2–7 sources; two go through the former `choose`, more through `chooseN`:
+  smooth weighted round robin, weighted draws, blocks), A's/B's level, pan, chance in `MergeParams`, `MergeSource` for C…G
+  (`UiState.mergeMore`), `MergeSync` (enough pieces from the shortest possible slice, then cut with a fade). Chances use
+  their own random stream.
+- App: `ModuleController.SliceView`/`analyseSlices` (background cut + overview for the header), `slicerSelect/Edit/Cut`,
+  `mergeAdd/NextSel/Source/CycleTrack/Remove`; `JobController.startSlicer` (with `SliceContext`) and `startMerge` (N sources
+  resampled to A's rate, `mergeExtras`); `ExportController.exportSlicesTo` (folder picker in `slicerSpec`).
+  `UiState.slicerEdits/slicerSel/mergeMore/mergeSel`; `UiParams.slicerEdits/mergeMore` saved.
+- Specs: `SlicerParamSpecs` mode/sensitivity/grid/silenceMinMs/divide/microfadeMs/shape, `MergeParamSpecs`
+  gain/pan/chance A and B, shape/envelope/envelopeDepth/sync; unregistered `MergeSourceSpecs`, `SliceEditSpecs` for the
+  per-source and per-slice sliders (described in `ModuleGuides`).
+
 ## SAFO, GUGLIELMO, VELAZQUEZ 1.0 parts (0.39.0, F6.5–F6.7)
 - `dsp/SafoSynth.kt`: `mod(p, target, base)` (LFO and length envelope, sampled at each grain's start), the scheduling gap
   modulated for density, per-grain RBJ filter in local state, level spread, quantised positions, probability — all new

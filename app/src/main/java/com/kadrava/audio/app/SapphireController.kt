@@ -124,7 +124,7 @@ class SapphireController(internal val h: SessionHost) {
         setCursor(st().cursor + dRows * SongEdits.rowTicks(s), st().ch + dCh)
     }
 
-    fun select(idx: List<Int>) = set { it.copy(selected = idx.distinct()) }
+    fun select(idx: List<Int>) { set { it.copy(selected = idx.distinct()) }; if (idx.size == 1) keepLength() }
     fun toggleSelect(i: Int) = set { u -> u.copy(selected = if (i in u.selected) u.selected - i else u.selected + i) }
     fun selectAllInChannel() {
         val s = song() ?: return
@@ -170,7 +170,14 @@ class SapphireController(internal val h: SessionHost) {
         val p = st().pattern
         edit("note") { x -> val (y, i) = SongEdits.addNote(SongEdits.growTo(x, p, start + 1), p, SNote(ch, start, length, pitch, h._ui.value.cindy.velocity, instrument = instrumentIndex())); made = i; y }
         if (made >= 0) set { it.copy(selected = listOf(made)) }
+        set { it.copy(drawLength = length) }
         audition(pitch)
+    }
+
+    /** 0.41.0: the next note drawn gets the length of the (first) selected note. */
+    private fun keepLength() {
+        val n = selectedNote() ?: return
+        if (n.length > 0 && n.length != st().drawLength) set { it.copy(drawLength = n.length) }
     }
 
     private fun sel() = st().selected
@@ -184,11 +191,12 @@ class SapphireController(internal val h: SessionHost) {
         if (dp != 0) selectedNote()?.let { audition(it.pitch) }
     }
     fun transpose(d: Int) = moveSelected(0, d)
-    fun resizeSelected(len: Long) { val u = st(); edit("note length") { SongEdits.update(it, u.pattern, u.selected) { n -> n.copy(length = len) } } }
+    fun resizeSelected(len: Long) { val u = st(); edit("note length") { SongEdits.update(it, u.pattern, u.selected) { n -> n.copy(length = len) } }; keepLength() }
     fun lengthenSelected(dRows: Int) {
         val s = song() ?: return
         val rt = SongEdits.rowTicks(s); val u = st()
         edit("note length") { SongEdits.update(it, u.pattern, u.selected) { n -> n.copy(length = maxOf(rt, n.length + dRows * rt)) } }
+        keepLength()
     }
     fun setNotes(label: String, f: (SNote) -> SNote) { val u = st(); edit(label) { SongEdits.update(it, u.pattern, u.selected, f) } }
     fun setVelocity(v: Float) = setNotes("velocity") { it.copy(velocity = v) }
@@ -495,8 +503,8 @@ class SapphireController(internal val h: SessionHost) {
 
     // ------------------------------------------------------------------ piano roll tools
 
-    fun stretchSelected(factor: Double) { val u = st(); edit("stretch notes") { SongEdits.stretch(it, u.pattern, u.selected, factor) } }
-    fun resizeSelectedBy(dt: Long) { val u = st(); edit("note lengths") { SongEdits.resizeBy(it, u.pattern, u.selected, dt) } }
+    fun stretchSelected(factor: Double) { val u = st(); edit("stretch notes") { SongEdits.stretch(it, u.pattern, u.selected, factor) }; keepLength() }
+    fun resizeSelectedBy(dt: Long) { val u = st(); edit("note lengths") { SongEdits.resizeBy(it, u.pattern, u.selected, dt) }; keepLength() }
     fun snapSelectedToScale() { val u = st(); edit("snap to scale") { SongEdits.snapToScale(it, u.pattern, u.selected) } }
     fun legatoSelected() { val u = st(); edit("legato") { SongEdits.legato(it, u.pattern, u.selected) } }
     fun duplicateOctave(d: Int) {
@@ -760,6 +768,16 @@ class SapphireController(internal val h: SessionHost) {
         return SongEdits.soloSong(s, u.clip)?.let { m.copy(song = it, tracker = null) } ?: m
     }
     internal fun soloing(): Boolean = st().solo && song()?.clips?.getOrNull(st().clip) != null
+
+    /**
+     * 0.41.0: while notes are dragged up or down, the grabbed note at its new pitch [base] + [dp] is heard at each new step
+     * (before the move is written, so the guide sounds as the finger goes).
+     */
+    fun auditionMove(base: Int, dp: Int) {
+        val s = song()
+        val p = (base + dp).coerceIn(0, 127)
+        audition(if (s != null && s.scaleLock) com.kadrava.audio.cindy.Scales.snap(p, s.scale, s.scaleRoot, s.customScales) else p)
+    }
 
     /** A note heard at once, through the channel being edited (its instrument, effects and the master). */
     fun audition(pitch: Int) {

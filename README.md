@@ -1,9 +1,15 @@
-# Kadavra (v0.39.0)
+# Kadavra (v0.41.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.41.0**: real liquid glass (refraction, dispersion, live rim reflections, no tint) for everything that floats, in all
+  three sessions; 120 Hz and drawing straight from the finger for the EQ curve, sliders, playhead and scrubbing; the EQ's
+  labels inside the frame; the piano roll sounding each pitch while notes are dragged and drawing notes at the last length.
+- **v0.40.0** (F6.8–F6.9, F6 complete): SLICER cuts at attacks, silences, the beat grid or by hand on the wave, divides,
+  edits each slice (level, mute, flip, delete, repeat) and exports the slices as exact WAVs; MERGE takes up to seven tracks
+  with weight, level, pan and chance per source, fade shapes, piece envelopes and duration sync.
 - **v0.39.0** (F6.5–F6.7): SAFO with per-grain filters, quantise, probability, LFO/envelope modulation, two layers,
   presets and a performance pad; GUGLIELMO with noise colours, four chaotic systems, random walks, struck strings, bells
   and metal; VELAZQUEZ reading photos upright, with a mapping table, resolution, feature maps, histograms and regions.

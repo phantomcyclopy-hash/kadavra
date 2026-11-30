@@ -114,7 +114,7 @@ private fun sizeText(bytes: Long): String = when {
 /** A full-screen sheet over the workstation, like the benchmark report. */
 @Composable
 private fun Sheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color(0xE6000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
+    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
         FrostPanel(Modifier.fillMaxSize(), title = title) {
             Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) { content() }
             Spacer(Modifier.height(6.dp))

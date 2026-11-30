@@ -69,4 +69,11 @@ object ExportNames {
 
     /** "01 Name.wav", "02 Other.wav" ...: the track number keeps the names distinct and sorted. */
     fun forTracks(tracks: List<TrackModel>): List<String> = tracks.map { "%02d %s.wav".format(it.id, sanitize(it.name, "track ${it.id}")) }
+
+    /** "Name slice 001.wav"…: SLICER's exported slices by their number in the cut (1-based, so gaps show deleted slices). */
+    fun forSlices(trackName: String, numbers: List<Int>): List<String> {
+        val base = sanitize(trackName, "slices")
+        val digits = maxOf(3, (numbers.maxOrNull() ?: 0).toString().length)
+        return numbers.map { "%s slice %0${digits}d.wav".format(base, it) }
+    }
 }

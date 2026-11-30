@@ -16,6 +16,26 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
+        preferFastestRefresh()
         setContent { WorkstationScreen() }
+    }
+
+    /**
+     * 0.41.0: asks for the screen's fastest mode at the current resolution (120 Hz on the A55), so dragging the EQ points,
+     * the playhead and the sliders is drawn at that rate (while Kadavra is in front; a little more battery than 60 Hz).
+     */
+    private fun preferFastestRefresh() {
+        try {
+            @Suppress("DEPRECATION") val d = windowManager.defaultDisplay
+            val cur = d.mode
+            val best = d.supportedModes.filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
+                .maxByOrNull { it.refreshRate } ?: return
+            if (best.refreshRate <= cur.refreshRate + 0.5f && best.modeId == cur.modeId) return
+            val a = window.attributes
+            a.preferredDisplayModeId = best.modeId
+            window.attributes = a
+        } catch (_: Exception) {
+            // a display that does not tell its modes: keep the system's choice
+        }
     }
 }

@@ -224,6 +224,31 @@ object CharonDesign {
         return db
     }
 
+    /**
+     * [responseDb] at every frequency of [freqs] at once (0.41.0): each band's sections are designed once instead of once per
+     * frequency, so the curve can be redrawn on every frame while a point is dragged. Same values as [responseDb].
+     */
+    fun responseCurve(p: CharonParams, freqs: DoubleArray, sampleRate: Int, side: Int = 0): DoubleArray {
+        val out = DoubleArray(freqs.size)
+        val secs: List<Biquad> = if (p.solo in p.bands.indices) {
+            val b = p.bands[p.solo]
+            if (!hits(p.stereo, b.target, side)) { out.fill(-120.0); return out }
+            soloSections(b, sampleRate).toList()
+        } else p.bands.filter { hits(p.stereo, it.target, side) }.flatMap { sections(it, sampleRate).toList() }
+        for (i in freqs.indices) {
+            var db = p.outputDb
+            for (s in secs) db += s.magnitudeDb(freqs[i], sampleRate)
+            out[i] = db
+        }
+        return out
+    }
+
+    /** [bandDb] at every frequency of [freqs] (sections designed once). */
+    fun bandCurve(b: EqBand, freqs: DoubleArray, sampleRate: Int): DoubleArray {
+        val secs = sections(b, sampleRate)
+        return DoubleArray(freqs.size) { i -> var db = 0.0; for (s in secs) db += s.magnitudeDb(freqs[i], sampleRate); db }
+    }
+
     /** A band with [target] works on [side] in mode [stereo]. */
     fun hits(stereo: EqStereo, target: EqTarget, side: Int): Boolean =
         stereo == EqStereo.STEREO || target == EqTarget.BOTH || (target == EqTarget.A && side == 0) || (target == EqTarget.B && side == 1)
