@@ -319,6 +319,14 @@ class SapphireController(internal val h: SessionHost) {
     fun setChannels(n: Int) = edit("channels") { SongEdits.setChannels(it, n) }
     fun setLpb(n: Int) = edit("rows per beat") { it.copy(lpb = n.coerceIn(1, 16)) }
 
+    /** 0.47.0 (F9.7): the arpeggiator added to (on, going up) or removed from channel [ch]. */
+    fun setArp(ch: Int, on: Boolean) = edit(if (on) "add arpeggiator" else "remove arpeggiator") { s ->
+        SongEdits.updateChannel(s, ch) { c -> c.copy(arp = c.arp.copy(mode = if (on) (if (c.arp.on) c.arp.mode else ArpMode.values().first { it != ArpMode.OFF }) else ArpMode.OFF)) }
+    }
+
+    /** 0.47.0: channel [ch] without an instrument of its own (its notes play the instrument written on each). */
+    fun removeChannelInstrument(ch: Int) = edit("remove instrument") { s -> SongEdits.updateChannel(s, ch) { it.copy(instrument = -1) } }
+
     fun cycleArpMode(d: Int = 1) = channel("arpeggiator mode") { c -> val all = ArpMode.values(); c.copy(arp = c.arp.copy(mode = all[Math.floorMod(c.arp.mode.ordinal + d, all.size)])) }
     fun cycleArpRate(d: Int = 1) = channel("arpeggiator rate") { c -> c.copy(arp = c.arp.copy(rate = Math.floorMod(c.arp.rate + d, ARP_RATES.size))) }
     fun setArpOctaves(n: Int) = channel("arpeggiator octaves") { c -> c.copy(arp = c.arp.copy(octaves = n.coerceIn(1, 4))) }
@@ -525,7 +533,9 @@ class SapphireController(internal val h: SessionHost) {
     fun addChannel() {
         val s = song() ?: return
         if (s.channels.size >= SSong.MAX_CHANNELS) { say("at most ${SSong.MAX_CHANNELS} channels"); return }
-        edit("add channel") { SongEdits.addChannel(it, instrument = 0) }
+        // F9.7 (0.47.0): a new channel starts empty — no instrument of its own (its notes play the one written on each,
+        // as before 0.33) until one is added on its screen
+        edit("add channel") { SongEdits.addChannel(it, instrument = -1) }
     }
     fun removeChannel(ch: Int) { edit("remove channel") { SongEdits.removeChannel(it, ch) }; set { it.copy(openChannel = -1) } }
     fun moveChannel(ch: Int, d: Int) { edit("move channel") { SongEdits.moveChannel(it, ch, d) }; set { u -> u.copy(ch = (ch + d).coerceAtLeast(0), openChannel = if (u.openChannel == ch) ch + d else u.openChannel) } }

@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +53,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -61,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import com.kadrava.audio.cindy.ARP_RATES
 import com.kadrava.audio.cindy.CurveShape
 import com.kadrava.audio.cindy.CindyExamples
+import com.kadrava.audio.cindy.ChannelRack
 import com.kadrava.audio.cindy.LaneRanges
 import com.kadrava.audio.cindy.LayerPresets
 import com.kadrava.audio.cindy.NotePlayer
@@ -192,7 +196,7 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
     val u = ui.sapphire
     val sp = vm.sapphire
     val (live, f) = rememberLive(vm, song.channels.size)
-    var sheet by remember { mutableStateOf("") }            // "" none, "tempo", "name", "scale"
+    var sheet by remember { mutableStateOf("") }            // "" none, "tempo", "name", "scale", "add"
     // 0.36.0: in the piano roll (and the automation) the tabs step aside; Done brings them back
     val inEditor = u.tab == SapphireTab.TRACKER && u.editing && u.openChannel == -1
     // 0.41.0: the studio is the backdrop its sheets' liquid glass refracts
@@ -216,7 +220,7 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
             }
             val body = Modifier.weight(1f).fillMaxWidth()
             when (u.tab) {
-                SapphireTab.TRACKER -> TrackerTab(ui, vm, song, live, f, body, onName = { sheet = "name" }, onScale = { sheet = "scale" })
+                SapphireTab.TRACKER -> TrackerTab(ui, vm, song, live, f, body, onName = { sheet = "name" }, onScale = { sheet = "scale" }, onAdd = { sheet = "add" })
                 SapphireTab.GENERAL -> GeneralTab(ui, vm, song, body)
                 SapphireTab.IO -> IoTab(ui, vm, song, body)
             }
@@ -227,6 +231,7 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
                 "tempo" -> TempoSheet(vm, song) { sheet = "" }
                 "scale" -> ScaleSheet(vm, song) { sheet = "" }
                 "name" -> if (u.openChannel in song.channels.indices) NameSheet(vm, song, u.openChannel) { sheet = "" } else sheet = ""
+                "add" -> if (u.openChannel in song.channels.indices || u.openChannel == MASTER_SCREEN) AddSheet(vm, song, if (u.openChannel == MASTER_SCREEN) -1 else u.openChannel) { sheet = "" } else sheet = ""
             }
         }
     }
@@ -254,14 +259,14 @@ internal fun fmtBpm(v: Double): String = if (v == Math.floor(v)) String.format(L
 // ======================================================================================================= the Tracker
 
 @Composable
-private fun TrackerTab(ui: UiState, vm: KadavraViewModel, song: SSong, live: Live, f: LiveF, modifier: Modifier, onName: () -> Unit, onScale: () -> Unit) {
+private fun TrackerTab(ui: UiState, vm: KadavraViewModel, song: SSong, live: Live, f: LiveF, modifier: Modifier, onName: () -> Unit, onScale: () -> Unit, onAdd: () -> Unit) {
     val u = ui.sapphire
     val block = song.clips.getOrNull(u.clip)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         val body = Modifier.weight(1f).fillMaxWidth()
         when {
-            u.openChannel == MASTER_SCREEN -> MasterScreen(ui, vm, song, live, f, body)
-            u.openChannel in song.channels.indices -> ChannelScreen(ui, vm, song, u.openChannel, live, f, body, onName)
+            u.openChannel == MASTER_SCREEN -> MasterScreen(ui, vm, song, live, f, body, onAdd)
+            u.openChannel in song.channels.indices -> ChannelScreen(ui, vm, song, u.openChannel, live, f, body, onName, onAdd)
             u.editing && u.auto && (u.curveOwner == "master" || block != null) -> { AutoKeys(ui, vm, song); AutoEditor(ui, vm, song, f, body) }
             u.editing && block != null -> {
                 EditorKeys(ui, vm, song, onScale)
@@ -1652,23 +1657,54 @@ private fun AutoEditor(ui: UiState, vm: KadavraViewModel, song: SSong, f: LiveF,
 
 // ======================================================================================================= a channel's screen
 
-/** A module of a channel (or the master): its power, name, what it is (tap to choose), its ≡ menu, then its controls. */
+/**
+ * A module of a channel (or the master), as a box (F9.7, 0.47.0): a clean head — its power, its name (with what it is
+ * beneath, tap to choose), a fold (˅ / ˄) and its ≡ menu — then, unless folded, its controls. [drag] goes on the name: a
+ * long press there and a drag moves the box (effects).
+ */
 @Composable
 private fun ModuleCard(
     title: String, accent: Color, detail: String = "", on: Boolean? = null, onToggle: (() -> Unit)? = null,
-    onDetail: (() -> Unit)? = null, onMenu: (() -> Unit)? = null, content: @Composable () -> Unit,
+    onDetail: (() -> Unit)? = null, onMenu: (() -> Unit)? = null,
+    folded: Boolean = false, onFold: (() -> Unit)? = null, drag: Modifier = Modifier, modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().frost(ModuleShape, 0.55f).padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (on != null && onToggle != null) AeroButton(if (on) "On: tap to bypass" else "Bypassed: tap to turn on", onToggle, active = on, minHeight = 28.dp) {
-                AeroText(if (on) "●" else "○", size = 12.sp, color = if (on) accent else Aero.TextDim)
+    Column(modifier.fillMaxWidth().frost(ModuleShape, 0.55f).padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (on != null && onToggle != null) AeroButton(if (on) "On: tap to bypass" else "Bypassed: tap to turn on", onToggle, active = on, minWidth = 40.dp, minHeight = 40.dp) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(if (on) accent else Color(0x33FFFFFF)))
+            } else Box(Modifier.width(4.dp).height(26.dp).clip(RoundedCornerShape(2.dp)).background(accent))
+            Column(Modifier.weight(1f).then(drag).then(if (onDetail != null) Modifier.clickable(onClick = onDetail) else Modifier)) {
+                AeroText(title, size = 14.sp, weight = FontWeight.SemiBold, color = if (on == false) Aero.TextDim else SInk, maxLines = 1)
+                if (detail.isNotEmpty()) AeroText(if (onDetail != null) "$detail ▸" else detail, size = 10.sp, color = if (onDetail != null) accent else Aero.TextDim, maxLines = 1)
             }
-            AeroText(title, Modifier.weight(1f), size = 13.sp, weight = FontWeight.SemiBold, color = SInk, maxLines = 1)
-            if (onDetail != null) AeroButton("Choose: $detail", onDetail, minHeight = 28.dp) { AeroText("$detail ▸", size = 11.sp, color = accent, maxLines = 1) }
-            else if (detail.isNotEmpty()) AeroText(detail, size = 10.sp, color = Aero.TextDim, maxLines = 1)
-            if (onMenu != null) SKey("Module menu: automate, order, copy, reset, remove", "≡", onClick = onMenu)
+            if (onFold != null) AeroButton(if (folded) "Show this module's controls" else "Fold this module (its controls hidden)", onFold, minWidth = 40.dp, minHeight = 40.dp) {
+                AeroText(if (folded) "˅" else "˄", size = 15.sp, weight = FontWeight.SemiBold, color = Aero.TextDim)
+            }
+            if (onMenu != null) AeroButton("Module menu: automate, order, copy, reset, remove", onMenu, minWidth = 40.dp, minHeight = 40.dp) {
+                AeroText("≡", size = 16.sp, weight = FontWeight.SemiBold, color = accent)
+            }
         }
-        content()
+        if (!folded) content()
+    }
+}
+
+/**
+ * A module's sections as tabs (F9.7): the open one in the module's colour with a line under it; the others plain. Only
+ * that section's controls show below.
+ */
+@Composable
+private fun BoxTabs(names: List<String>, selected: Int, accent: Color, onSelect: (Int) -> Unit) {
+    if (names.size < 2) return
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        names.forEachIndexed { i, n ->
+            val on = i == selected
+            Column(Modifier.heightIn(min = 40.dp).clickable { onSelect(i) }.padding(horizontal = 10.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                AeroText(n, size = 11.sp, weight = FontWeight.SemiBold, color = if (on) accent else Aero.TextDim)
+                Spacer(Modifier.height(4.dp))
+                Box(Modifier.width(28.dp).height(2.dp).clip(RoundedCornerShape(1.dp)).background(if (on) accent else Color.Transparent))
+            }
+        }
     }
 }
 
@@ -1678,7 +1714,7 @@ private fun ModuleCard(
  * sections, the arpeggiator, its effects in order; + Add module. Each module's ≡ has its automation.
  */
 @Composable
-private fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: Int, live: Live, f: LiveF, modifier: Modifier, onName: () -> Unit) {
+private fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: Int, live: Live, f: LiveF, modifier: Modifier, onName: () -> Unit, onAdd: () -> Unit) {
     val sp = vm.sapphire
     val c = song.channels[ch]
     val col = chColor(song, ch)
@@ -1689,19 +1725,102 @@ private fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: In
             f.first
             whiteScope(live.l[ch], live.r[ch], 8f, 3f, size.width - 16f, size.height - 6f, dim = c.mute)
         }
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            ModuleCard("Channel", col, if (c.mute) "muted" else "", onMenu = { automateMenu(vm, song, ch, "mix", "Channel ${ch + 1}") }) {
-                CellGrid(listOf(
-                    SliderCell("VOLUME", String.format(Locale.US, "%.0f %%", c.volume * 100), c.volume / 1.5f, { sp.setChannelVolume(it * 1.5f) }, { sp.setChannelVolume((it / 100).toFloat()) }),
-                    SliderCell("PAN", String.format(Locale.US, "%+.2f", c.pan * 2 - 1), c.pan, { sp.setChannelPan(it) }, { sp.setChannelPan(((it + 1) / 2).toFloat()) }),
-                    ButtonCell("MUTE", if (c.mute) "ON" else "off") { sp.toggleMute(ch) },
-                    ButtonCell("RENDER", "channel → new track", onClick = sp::renderChannel),
-                ))
+        // F9.7 (0.47.0): the channel's own strip, slim; below it only what the channel has, in signal order, then + Add
+        StripRow(col, onMenu = { automateMenu(vm, song, ch, "mix", "Channel ${ch + 1}", listOf("Render: channel → new track" to { sp.renderChannel() })) }) {
+            AeroSlider("VOLUME", String.format(Locale.US, "%.0f %%", c.volume * 100), c.volume / 1.5f, { sp.setChannelVolume(it * 1.5f) }, { sp.setChannelVolume((it / 100).toFloat()) }, Modifier.weight(1f))
+            AeroSlider("PAN", String.format(Locale.US, "%+.2f", c.pan * 2 - 1), c.pan, { sp.setChannelPan(it) }, { sp.setChannelPan(((it + 1) / 2).toFloat()) }, Modifier.weight(1f))
+            AeroButton(if (c.mute) "Muted: tap to hear the channel" else "Mute the channel", { sp.toggleMute(ch) }, active = c.mute, minWidth = 40.dp, minHeight = 40.dp) {
+                AeroText("M", size = 13.sp, weight = FontWeight.Bold, color = if (c.mute) SRed else Aero.TextDim)
             }
-            InstrumentCard(ui, vm, song, ch)
-            ArpCard(vm, song, ch)
-            c.fx.forEachIndexed { k, x -> FxCard(vm, song, ch, k, x) }
-            AddModule(vm, ch, c.fx.size)
+        }
+        if (ChannelRack.isEmpty(song, ch)) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { EmptyRack(col, onAdd) }
+        } else {
+            if (c.instrument !in song.instruments.indices) AeroText("No instrument of its own: each note plays the one written on it (Props in the piano roll).", size = 10.sp, color = Aero.TextDim, maxLines = 2)
+            Rack(vm, song, ch, col, Modifier.weight(1f).fillMaxWidth(), onAdd) { b, folded, fold, drag, mod ->
+                when (b.kind) {
+                    com.kadrava.audio.cindy.ChannelRack.BoxKind.INSTRUMENT -> InstrumentCard(ui, vm, song, ch, folded, fold, mod)
+                    com.kadrava.audio.cindy.ChannelRack.BoxKind.ARP -> ArpCard(vm, song, ch, folded, fold, mod)
+                    com.kadrava.audio.cindy.ChannelRack.BoxKind.FX -> FxCard(vm, song, ch, b.index, c.fx[b.index], folded, fold, drag, mod)
+                }
+            }
+        }
+    }
+}
+
+/** The slim strip of a channel or the master (F9.7): its level controls on one line and a ≡ with automation. */
+@Composable
+private fun StripRow(accent: Color, onMenu: () -> Unit, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().frost(ModuleShape, 0.45f).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        content()
+        AeroButton("Automate the channel's level and pan; render", onMenu, minWidth = 40.dp, minHeight = 40.dp) { AeroText("≡", size = 16.sp, weight = FontWeight.SemiBold, color = accent) }
+    }
+}
+
+/** A channel with nothing yet: one large + in its colour. */
+@Composable
+private fun EmptyRack(accent: Color, onAdd: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onAdd).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(72.dp).frost(CircleShape, 0.8f), contentAlignment = Alignment.Center) {
+            AeroText("+", size = 34.sp, weight = FontWeight.Light, color = accent)
+        }
+        AeroText("Add", size = 16.sp, weight = FontWeight.SemiBold, color = SInk)
+        AeroText("An instrument (oscillator, layers, sampler, SoundFont, modular), the arpeggiator or effects. Until it has an instrument, its notes play the one written on each.",
+            size = 11.sp, color = Aero.TextDim, maxLines = 4, align = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+/**
+ * The boxes of channel [ch] (or the master, −1) one under the other, then + Add. A box folds and unfolds by its ˄; an
+ * effect is moved by a long press on its name and a drag: it follows the finger and lands where it is let go.
+ */
+@Composable
+private fun Rack(
+    vm: KadavraViewModel, song: SSong, ch: Int, accent: Color, modifier: Modifier, onAdd: () -> Unit,
+    box: @Composable (com.kadrava.audio.cindy.ChannelRack.Box, Boolean, () -> Unit, Modifier, Modifier) -> Unit,
+) {
+    val boxes = if (ch < 0) com.kadrava.audio.cindy.ChannelRack.masterBoxes(song) else com.kadrava.audio.cindy.ChannelRack.boxes(song, ch)
+    var folded by remember(ch) { mutableStateOf(setOf<String>()) }
+    var dragging by remember(ch) { mutableStateOf(-1) }
+    var dragY by remember(ch) { mutableFloatStateOf(0f) }
+    var step by remember(ch) { mutableFloatStateOf(1f) }
+    val fxCount = if (ch < 0) song.master.fx.size else song.channels.getOrNull(ch)?.fx?.size ?: 0
+    val gap = 6.dp
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap)) {
+        for (b in boxes) androidx.compose.runtime.key(b.key) {
+            val isFx = b.kind == com.kadrava.audio.cindy.ChannelRack.BoxKind.FX
+            val k = b.index
+            val drag = if (!isFx || fxCount < 2) Modifier else Modifier.pointerInput(ch, k, fxCount) {
+                val gapPx = gap.toPx()
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { dragging = k; dragY = 0f },
+                    onDrag = { change, d -> change.consume(); dragY += d.y },
+                    onDragEnd = {
+                        val n = Math.round(dragY / (step + gapPx)).coerceIn(-k, fxCount - 1 - k)
+                        dragging = -1; dragY = 0f
+                        if (n != 0) vm.sapphire.fxMove(ch, k, n)
+                    },
+                    onDragCancel = { dragging = -1; dragY = 0f },
+                )
+            }
+            val lifted = isFx && dragging == k
+            val mod = Modifier.onSizeChanged { if (isFx) step = it.height.toFloat().coerceAtLeast(1f) }
+                .then(if (lifted) Modifier.zIndex(1f).graphicsLayer { translationY = dragY; scaleX = 1.02f; scaleY = 1.02f; alpha = 0.92f } else Modifier)
+            box(b, b.key in folded, { folded = if (b.key in folded) folded - b.key else folded + b.key }, drag, mod)
+        }
+        AddKey(accent, onAdd)
+    }
+}
+
+/** + Add at the end of a channel's (or the master's) boxes. */
+@Composable
+private fun AddKey(accent: Color, onAdd: () -> Unit) {
+    AeroButton("Add: an instrument, the arpeggiator or an effect", onAdd, Modifier.fillMaxWidth(), minHeight = 48.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(30.dp).clip(CircleShape).border(1.5.dp, accent, CircleShape), contentAlignment = Alignment.Center) {
+                AeroText("+", size = 18.sp, weight = FontWeight.Light, color = accent)
+            }
+            AeroText("Add", size = 14.sp, weight = FontWeight.SemiBold, color = accent)
         }
     }
 }
@@ -1739,7 +1858,7 @@ private fun automateMenu(vm: KadavraViewModel, song: SSong, ch: Int, module: Str
 }
 
 @Composable
-private fun InstrumentCard(ui: UiState, vm: KadavraViewModel, song: SSong, ch: Int) {
+private fun InstrumentCard(ui: UiState, vm: KadavraViewModel, song: SSong, ch: Int, folded: Boolean = false, onFold: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val sp = vm.sapphire
     val c = song.channels[ch]
     val ins = song.instruments.getOrNull(c.instrument)
@@ -1749,7 +1868,7 @@ private fun InstrumentCard(ui: UiState, vm: KadavraViewModel, song: SSong, ch: I
     val wav = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importWav(uri) }
     var page by remember { mutableStateOf("SOUND") }
     val kind = when { ins == null -> "per note"; ins.isSf2 -> "SoundFont"; ins.isLayered && ins.layers.any { it.source == com.kadrava.audio.cindy.LayerSource.WAV } -> "sampler"; ins.isLayered -> "${ins.layers.size} layer" + if (ins.layers.size > 1) "s" else ""; else -> "modular patch" }
-    ModuleCard("Instrument · $kind", col, (ins?.name ?: "per note").take(16), onDetail = {
+    ModuleCard(ins?.name ?: "Per note", col, "instrument · $kind", folded = folded, onFold = onFold, modifier = modifier, onDetail = {
         // the song's instruments, or a new one for this channel
         val news = listOf(
             "+ Saw (one oscillator)" to { sp.newSaw(ch) },
@@ -1766,6 +1885,7 @@ private fun InstrumentCard(ui: UiState, vm: KadavraViewModel, song: SSong, ch: I
             "Copy instrument" to { sp.copyChannel(ch, SongEdits.ChannelPart.INSTRUMENT) },
             "Paste instrument" to { sp.pasteChannel(ch) },
             if (shared) ("Own copy (other channels play it too)" to { sp.uniqueInstrument(ch) }) else null,
+            "Remove from the channel (stays in the song)" to { sp.removeChannelInstrument(ch) },
         ))
     }) {
         if (ins == null) { AeroText("Each note plays the instrument written on it (Props in the piano roll).", size = 9.sp, color = Aero.TextDim, maxLines = 2); return@ModuleCard }
@@ -1773,12 +1893,11 @@ private fun InstrumentCard(ui: UiState, vm: KadavraViewModel, song: SSong, ch: I
         val track = ui.session.track(ui.session.selectedTrack ?: -1)
         val pages = cindySpec(ui, vm, track).pages.filter { it.name in setOf("SOUND", "RACK", "CABLES", "VOICE") }
         val shown = pages.firstOrNull { it.name == page } ?: pages.firstOrNull() ?: return@ModuleCard
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (pages.size > 1) for (pg in pages) PChip("Instrument: ${pg.name}", pg.name, active = pg.name == shown.name) { page = pg.name }
-            if (ins.isLayered && ins.layers.size > 1) {
-                PChip("Move the edited layer earlier", "Layer ↑") { sp.moveLayer(-1) }
-                PChip("Move the edited layer later", "Layer ↓") { sp.moveLayer(1) }
-            }
+        // F9.7: the instrument's sections as tabs; only the open one's controls below
+        BoxTabs(pages.map { it.name }, pages.indexOf(shown), col) { page = pages[it].name }
+        if (ins.isLayered && ins.layers.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            PChip("Move the edited layer earlier", "Layer ↑") { sp.moveLayer(-1) }
+            PChip("Move the edited layer later", "Layer ↓") { sp.moveLayer(1) }
         }
         val sub = ui.sub.coerceIn(0, maxOf(0, shown.subs.size - 1))
         shown.subs.getOrNull(sub)?.let { CellGrid(it) }
@@ -1786,12 +1905,13 @@ private fun InstrumentCard(ui: UiState, vm: KadavraViewModel, song: SSong, ch: I
 }
 
 @Composable
-private fun ArpCard(vm: KadavraViewModel, song: SSong, ch: Int) {
+private fun ArpCard(vm: KadavraViewModel, song: SSong, ch: Int, folded: Boolean = false, onFold: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val sp = vm.sapphire
     val arp = song.channels[ch].arp
     val col = chColor(song, ch)
-    ModuleCard("Arpeggiator", col, arp.mode.name.lowercase().replace('_', '-'), onDetail = { pickArpMode(vm, arp) },
-        onMenu = { vm.pick("Arpeggiator", listOf("Print it into notes")) { sp.printArp() } }) {
+    ModuleCard("Arpeggiator", col, "note effect · " + arp.mode.name.lowercase().replace('_', '-'), onDetail = { pickArpMode(vm, arp) },
+        folded = folded, onFold = onFold, modifier = modifier,
+        onMenu = { vm.pick("Arpeggiator", listOf("Print it into notes", "Remove")) { i -> if (i == 0) sp.printArp() else sp.setArp(ch, false) } }) {
         if (arp.on) CellGrid(listOf(
             ButtonCell("RATE", ARP_RATES[arp.rate.coerceIn(0, ARP_RATES.size - 1)].first) { pickArpRate(vm, arp) },
             NumberCell("OCTAVES", "${arp.octaves}", { sp.setArpOctaves(it.toInt()) }, { sp.setArpOctaves(arp.octaves - 1) }, { sp.setArpOctaves(arp.octaves + 1) }),
@@ -1804,11 +1924,16 @@ private fun ArpCard(vm: KadavraViewModel, song: SSong, ch: Int) {
 
 /** Effect [k] of [owner]'s chain (a channel, or −1 the master). */
 @Composable
-private fun FxCard(vm: KadavraViewModel, song: SSong, owner: Int, k: Int, x: InsertSlot) {
+private fun FxCard(
+    vm: KadavraViewModel, song: SSong, owner: Int, k: Int, x: InsertSlot,
+    folded: Boolean = false, onFold: (() -> Unit)? = null, drag: Modifier = Modifier, modifier: Modifier = Modifier,
+) {
     val sp = vm.sapphire
     val col = if (owner < 0) SWhite else chColor(song, owner)
     val count = if (owner < 0) song.master.fx.size else song.channels[owner].fx.size
-    ModuleCard(x.kind.label, col, if (x.bypass) "bypassed" else String.format(Locale.US, "mix %.0f %%", x.mix * 100), on = !x.bypass, onToggle = { sp.fxBypass(owner, k) }, onMenu = {
+    var tab by remember(owner, k, x.kind) { mutableStateOf(0) }
+    ModuleCard(x.kind.label, col, if (x.bypass) "bypassed" else String.format(Locale.US, "%s · mix %.0f %%", com.kadrava.audio.cindy.ChannelRack.sectionOf(x.kind).title.lowercase(), x.mix * 100),
+        on = !x.bypass, onToggle = { sp.fxBypass(owner, k) }, folded = folded, onFold = onFold, drag = drag, modifier = modifier, onMenu = {
         automateMenu(vm, song, owner, "fx$k", x.kind.label, listOfNotNull(
             if (k > 0) ("Move up" to { sp.fxMove(owner, k, -1) }) else null,
             if (k < count - 1) ("Move down" to { sp.fxMove(owner, k, 1) }) else null,
@@ -1822,30 +1947,27 @@ private fun FxCard(vm: KadavraViewModel, song: SSong, owner: Int, k: Int, x: Ins
             // 0.37.0: Charon on its curve
             CellGrid(listOf<Cell>(SliderCell("MIX", String.format(Locale.US, "%.0f %%", x.mix * 100), x.mix.toFloat(), { v -> sp.fxMixOf(owner, k, v.toDouble()) }, { v -> sp.fxMixOf(owner, k, v / 100.0) })))
             CharonInsertEditor(vm, { id -> x.value(id) }, vm.sessionRate) { id, v -> sp.fxParam(owner, k, id, v) }
-        } else if (!x.bypass) CellGrid(listOf<Cell>(
-            SliderCell("MIX", String.format(Locale.US, "%.0f %%", x.mix * 100), x.mix.toFloat(), { v -> sp.fxMixOf(owner, k, v.toDouble()) }, { v -> sp.fxMixOf(owner, k, v / 100.0) }),
-        ) + InsertSpecs.specs(x.kind).map { s ->
-            val v = x.value(s.id)
-            SliderCell(s.label.uppercase(), s.format(v), s.toFraction(v).toFloat(), { fr -> sp.fxParam(owner, k, s.id, s.fromFraction(fr.toDouble())) }, { t -> sp.fxParam(owner, k, s.id, s.fromTyped(t)) })
-        })
+        } else if (!x.bypass) {
+            // F9.7: the mix and the first controls on MAIN; the rest, when there are many, on MORE
+            val cells = listOf<Cell>(
+                SliderCell("MIX", String.format(Locale.US, "%.0f %%", x.mix * 100), x.mix.toFloat(), { v -> sp.fxMixOf(owner, k, v.toDouble()) }, { v -> sp.fxMixOf(owner, k, v / 100.0) }),
+            ) + InsertSpecs.specs(x.kind).map { s ->
+                val v = x.value(s.id)
+                SliderCell(s.label.uppercase(), s.format(v), s.toFraction(v).toFloat(), { fr -> sp.fxParam(owner, k, s.id, s.fromFraction(fr.toDouble())) }, { t -> sp.fxParam(owner, k, s.id, s.fromTyped(t)) })
+            }
+            val split = cells.size > FX_MAIN + 2
+            BoxTabs(if (split) listOf("MAIN", "MORE") else emptyList(), tab.coerceIn(0, 1), col) { tab = it }
+            CellGrid(if (!split) cells else if (tab == 0) cells.take(FX_MAIN) else cells.drop(FX_MAIN))
+        }
     }
 }
 
-@Composable
-private fun AddModule(vm: KadavraViewModel, owner: Int, count: Int) {
-    val sp = vm.sapphire
-    val kinds = InsertKind.values().toList()
-    AeroButton("Add a module: an effect at the end of the chain (${TrackerChannel.MAX_FX} at most)", {
-        if (count >= TrackerChannel.MAX_FX) sp.h.setMessage("${TrackerChannel.MAX_FX} effects at most")
-        else vm.pick("Add module", kinds.map { it.label }) { i -> sp.fxAdd(owner, kinds[i]) }
-    }, Modifier.fillMaxWidth(), minHeight = 40.dp) {
-        AeroText("+  Add module", size = 13.sp, weight = FontWeight.SemiBold, color = SVel)
-    }
-}
+/** Controls an effect box shows on its MAIN tab before the rest go to MORE (F9.7). */
+private const val FX_MAIN = 6
 
-/** The master's screen: like a channel's — its volume, its effects, and their automation along the song. */
+/** The master's screen: like a channel's — its volume on a strip, its effects as boxes, + Add (effects only). */
 @Composable
-private fun MasterScreen(ui: UiState, vm: KadavraViewModel, song: SSong, live: Live, f: LiveF, modifier: Modifier) {
+private fun MasterScreen(ui: UiState, vm: KadavraViewModel, song: SSong, live: Live, f: LiveF, modifier: Modifier, onAdd: () -> Unit) {
     val sp = vm.sapphire
     Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         ScreenHeader("Master", SWhite, onMenu = {
@@ -1856,13 +1978,65 @@ private fun MasterScreen(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             f.first
             whiteScope(live.l[NotePlayer.SCOPE_MASTER], live.r[NotePlayer.SCOPE_MASTER], 8f, 3f, size.width - 16f, size.height - 6f)
         }
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            ModuleCard("Master", SWhite, if (song.tempo.isEmpty) "" else "tempo curve on", onMenu = { automateMenu(vm, song, -1, "mix", "Master") }) {
-                CellGrid(listOf(SliderCell("VOLUME", String.format(Locale.US, "%.0f %%", song.master.volume * 100), song.master.volume / 2f,
-                    { sp.setMasterVolume(it * 2f) }, { sp.setMasterVolume((it / 100).toFloat()) })))
+        StripRow(SWhite, onMenu = { automateMenu(vm, song, -1, "mix", "Master") }) {
+            AeroSlider("VOLUME", String.format(Locale.US, "%.0f %%", song.master.volume * 100), song.master.volume / 2f,
+                { sp.setMasterVolume(it * 2f) }, { sp.setMasterVolume((it / 100).toFloat()) }, Modifier.weight(1f))
+            if (!song.tempo.isEmpty) AeroText("tempo curve on", size = 10.sp, color = Aero.TextDim)
+        }
+        Rack(vm, song, -1, SWhite, Modifier.weight(1f).fillMaxWidth(), onAdd) { b, folded, fold, drag, mod ->
+            song.master.fx.getOrNull(b.index)?.let { x -> FxCard(vm, song, -1, b.index, x, folded, fold, drag, mod) }
+        }
+    }
+}
+
+/**
+ * F9.7 (0.47.0): what can be added to channel [ch] (or the master, −1), in sections — the instrument, note effects, audio
+ * effects by kind — with a search on top. A choice is added at its place in the signal order and the sheet closes.
+ */
+@Composable
+private fun AddSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () -> Unit) {
+    val sp = vm.sapphire
+    var query by remember { mutableStateOf("") }
+    // the sheet stays open while a file is chosen (its launchers live here) and closes when the choice comes back
+    val sf2 = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importSf2(uri); onClose() }
+    val wav = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importWav(uri); onClose() }
+    val col = if (ch < 0) SWhite else chColor(song, ch)
+    val sections = com.kadrava.audio.cindy.ChannelRack.catalog(song, ch, query)
+    fun act(it: com.kadrava.audio.cindy.ChannelRack.Item) {
+        when (it.action) {
+            ChannelRack.Action.SAW -> sp.newSaw(ch)
+            ChannelRack.Action.LAYERS -> { vm.pick("Layered preset", LayerPresets.all.map { p -> p.first }) { i -> sp.newChannelInstrument(ch, LayerPresets.instrument(i)) } }
+            ChannelRack.Action.SAMPLER -> { wav.launch(arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave", "*/*")); return }
+            ChannelRack.Action.SOUNDFONT -> { sf2.launch(arrayOf("audio/x-soundfont", "audio/sf2", "application/x-soundfont", "application/octet-stream", "*/*")); return }
+            ChannelRack.Action.MODULAR -> sp.newChannelInstrument(ch, TrackerInstrument(CindyExamples.basic.name, patch = CindyExamples.basic))
+            ChannelRack.Action.EXISTING -> sp.setChannelInstrument(ch, it.arg)
+            ChannelRack.Action.ARP -> sp.setArp(ch, true)
+            ChannelRack.Action.FX -> sp.fxAdd(ch, InsertKind.entries[it.arg])
+        }
+        onClose()
+    }
+    SheetFrame(if (ch < 0) "Add to the master" else "Add to ${song.channels[ch].name.ifBlank { "channel ${ch + 1}" }}", onClose) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            AeroText("⌕", size = 16.sp, color = Aero.TextDim)
+            NameField(query, { query = it }, {}, Modifier.weight(1f))
+        }
+        Column(Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+            if (sections.isEmpty()) AeroText("Nothing matches \"$query\".", size = 11.sp, color = Aero.TextDim)
+            for ((sec, items) in sections) {
+                // the section's head: a band across, as in a rack's catalogue
+                Box(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x14FFFFFF)).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                    AeroText(sec.title.uppercase(), size = 11.sp, weight = FontWeight.Bold, color = col)
+                }
+                for (it in items) {
+                    Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (it.enabled) Modifier.clickable { act(it) } else Modifier).padding(horizontal = 10.dp, vertical = 6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            AeroText(it.label, Modifier.weight(1f), size = 14.sp, weight = FontWeight.Medium, color = if (it.enabled) SInk else Aero.TextDim)
+                            if (it.current) AeroText("●", size = 10.sp, color = col)
+                        }
+                        AeroText(if (!it.enabled && it.note.isNotEmpty()) it.note else it.description, size = 10.sp, color = Aero.TextDim, maxLines = 2)
+                    }
+                }
             }
-            song.master.fx.forEachIndexed { k, x -> FxCard(vm, song, -1, k, x) }
-            AddModule(vm, -1, song.master.fx.size)
         }
     }
 }

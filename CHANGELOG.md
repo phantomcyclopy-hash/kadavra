@@ -1,4 +1,27 @@
 # Changelog
+## 0.47.0 — F9.7 Sapphire's channel screen, rebuilt
+**Starts empty, one "+ Add" for everything**
+- A channel's screen now holds its header, its scope and a **slim strip** (volume, pan, M; ≡ with automation and render),
+  then **only what the channel has**. A new channel has nothing: one large **+** in its colour. (Until it has an
+  instrument, its notes play the one written on each, as channels did before 0.33.)
+- **+ Add** opens a list in sections, with a **search** on top: **Instrument** (oscillator, layers, sampler from a .wav,
+  SoundFont .sf2, modular patch, or one already in the song — marked ● when it is the channel's), **Note effects**
+  (arpeggiator), and the audio effects by kind — **EQ** (Charon), **Level** (compressor, gate, limiter), **Echo & space**
+  (Heisenberg, Wagner). Each line says what it is; what cannot be added says why (four effects at most, 99 instruments).
+  The master's + Add offers the effects.
+- **Boxes in signal order**: instrument → note effects → audio effects. Each box has a clean head — power, name with what
+  it is beneath (tap to choose another), **fold** ˄/˅, ≡ — and **section tabs** inside (the instrument's SOUND / RACK /
+  CABLES / VOICE; an effect with many controls: MAIN / MORE), showing only that section's controls.
+- **Effects reorder by drag**: a long press on an effect's name, then drag; it lifts, follows the finger and lands where
+  it is let go.
+- Removing: the instrument (≡ → Remove from the channel; it stays in the song) and the arpeggiator (≡ → Remove) like the
+  effects. Keys of 40–48 dp throughout.
+
+- Old sessions open with the boxes they use and sound the same; only channels added from now on start empty.
+- Tests: new `ChannelRackTest` (3: boxes in signal order and only what exists; an empty start; + Add's sections, the
+  current instrument marked, every effect in its section, the master's list; search; what cannot be added and why).
+  Here: 748 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.46.0 — F8.2 Opus, F8.5 mastering chain (F8 complete)
 **Opus** (Options → File: WAV → FLAC → Opus; on Android 10 and later, where the phone has an Opus encoder)
 - Small files for sharing: 64–256 kbit/s (160 by default), always 48 kHz from 16-bit samples (converted on the way).

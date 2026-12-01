@@ -280,6 +280,15 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Sapphire channel screen (0.47.0, F9.7)
+- `cindy/ChannelRack.kt` (pure): `boxes`/`masterBoxes` (instrument if set → arpeggiator if on → effects), `isEmpty`,
+  `catalog(song, ch, query)` (sections INSTRUMENT, NOTE, EQ, LEVEL, SPACE; `Item` with `Action`, enabled/current/note),
+  `sectionOf`/`describe` for `InsertKind`.
+- `ui/SapphireStudio.kt`: `ChannelScreen`/`MasterScreen` = header, scope, `StripRow`, then `EmptyRack` or `Rack` (boxes,
+  fold state, long-press drag of effects → `fxMove(owner, k, n)`), `AddKey`; `ModuleCard` (power, name/detail, fold, ≡),
+  `BoxTabs`; `AddSheet` (search + sections; its SAF launchers stay alive until the file comes back).
+  `SapphireController.setArp`, `removeChannelInstrument`; `addChannel` makes empty channels.
+
 ## Opus and mastering (0.46.0)
 - `dsp/OggOpus.kt`: `OpusPacket` (TOC → samples, OpusHead/OpusTags, pre-skip from codec config), `OggOpusWriter` (pages of
   ~1 s, Ogg CRC, last granule = pre-skip + samples), `OggOpusReader` (CRC, sequence, BOS/EOS, tags). `app/OpusCodec`
