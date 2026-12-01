@@ -165,7 +165,9 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     Box(Modifier.fillMaxSize().background(Aero.Bg).opticalRoot(optics)) {
         // 0.36.0: what is behind a list, a sheet or a report is blurred (Android 12 and later); 0.41.0: and the liquid glass
         // of what floats over it refracts it (while covered, the screen records itself as the glass's backdrop)
-        val covered = vm.picker.value != null || crashText != null || ui.projectsOpen || jobsOpen || ui.routing.open || benchText != null
+        val metersOpen by vm.analysis.open.collectAsState()
+        val covered = vm.picker.value != null || crashText != null || ui.projectsOpen || jobsOpen || ui.routing.open || benchText != null ||
+            metersOpen || ui.exportReports.isNotEmpty()
         val backdrop = com.kadrava.audio.ui.optics.rememberBackdrop()
         Column(
             Modifier.fillMaxSize().then(if (covered) Modifier.backdropSource(backdrop).blur(12.dp) else Modifier).systemBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
@@ -276,6 +278,9 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         else if (ui.routing.open) RoutingSheet(ui, vm)
         else benchText?.let { t -> TextOverlay("Benchmark (also saved as benchmark.txt)", "How fast each engine runs on this phone. Copy it and send it: the next phases are sized from these numbers.", t, vm.projects::closeBenchmark) }
         // a list to choose from, over everything (0.34.0)
+        // 0.44.0: the master's meters and the export check
+        if (metersOpen) MetersSheet(vm) { }
+        if (ui.exportReports.isNotEmpty()) ExportReportSheet(ui.exportReports) { vm.export.closeReport() }
         vm.picker.value?.let { p -> PickerOverlay(p) { vm.picker.value = null } }
         }
     }
@@ -444,6 +449,11 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
             AeroText("MIXER", Modifier.weight(1f), size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
             AeroButton("Inserts, sends, buses, sidechain and automation of the tracks and the master", vm.routing::open, minHeight = 24.dp) {
                 AeroText("Routing" + if (session.buses.isNotEmpty() || session.masterInserts.isNotEmpty() || session.tracks.any { it.inserts.isNotEmpty() || it.sends.isNotEmpty() }) " •" else "", size = 9.sp, weight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.width(4.dp))
+            // 0.44.0: the master's meters (loudness, true peak, correlation, spectrum)
+            AeroButton("The master's meters: loudness (LUFS), true peak, correlation, goniometer, spectrum", vm.analysis::show, minHeight = 24.dp) {
+                AeroText("Meters", size = 9.sp, weight = FontWeight.SemiBold)
             }
             Spacer(Modifier.width(4.dp))
             AeroButton(if (open) "Hide gain, pan and master" else "Show gain, pan and master", onToggle, minHeight = 24.dp) {
@@ -790,6 +800,7 @@ private fun MasterStrip(ui: UiState, vm: KadavraViewModel, meters: State<Meters>
                 size = 8.sp, color = Aero.TextDim, maxLines = 1)
         }
         AeroButton("The master's modules: live, in order, over the whole mix", vm.routing::openMaster, minHeight = 26.dp) { AeroText("Modules", size = 9.sp, weight = FontWeight.SemiBold) }
+        AeroButton("The master's meters: loudness, true peak, correlation, spectrum", vm.analysis::show, minHeight = 26.dp) { AeroText("Meters", size = 9.sp, weight = FontWeight.SemiBold) }
         AeroButton("Export the mix as a WAV file", onExport, enabled = !busy, minHeight = 26.dp) { AeroText("Export", size = 9.sp, weight = FontWeight.SemiBold) }
         AeroButton("Put the mix on a track (to process it like any audio); the tracks in it are muted", {
             if (s.tracks.size < SessionModel.MAX_TRACKS) vm.export.mixToTrack()

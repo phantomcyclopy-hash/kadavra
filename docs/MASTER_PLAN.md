@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.43.0
+## 2. Real state of 0.44.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 721 of the 725 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 726 of the 730 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -129,6 +129,7 @@ a device.
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 | Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| F7.1–F7.2 master meters (LUFS M/S/I, LRA, true peak, peak hold, RMS, correlation, goniometer, spectrum with averaging/hold, waterfall) and F8.6 export check (measured, read back by CRC) (0.44.0) | yes | not yet | no |
 | Sapphire automation rows (sub-channels with automation blocks, wheel, 0–100 % grid), velocity/pitch lanes, draw-phase play position (0.43.0) | yes | not yet | no |
 | Work view (selected track only) and overview (all tracks, region move/resize with cross-track snapping, master M: live modules, export, mix → track) (0.42.0) | yes | not yet | no |
 | Liquid glass for floating surfaces (backdrop refraction, AGSL lens on 13+), 120 Hz and finger-direct drawing for EQ/sliders/playhead/scrub, EQ labels, piano roll pitch guide and last-length drawing (0.41.0) | yes | not yet | no |
@@ -251,6 +252,14 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.44.0** (then the lists below):
+1. Mixer → Meters (or M → Meters in the overview). Play a song: M, S and I move; after 10–20 s I settles; TP turns red
+   above −1; correlation near +1 on mono material; the goniometer is a vertical line on mono, wide on stereo. Spectrum,
+   held peaks and the waterfall move smoothly; FFT, AVG, HOLD, TARGET, RESET ON PLAY, Reset. Playback without dropouts with
+   the sheet open; "frames missed" stays absent.
+2. Export the mix, a track and all tracks: the check sheet appears with the measurements and "read back … identical".
+   Compare the LUFS with another meter if you have one.
 
 **A55 checklist for 0.43.0** (then the lists below):
 1. Sapphire Tracker: hold a channel's head → New automation… (or tap an empty place → + Automation): the wheel; Mix →
@@ -898,8 +907,8 @@ section 9; here the deliveries and what "done" means.
 
 | Delivery | Content | Tests | Accepted when |
 |---|---|---|---|
-| F7.1 | Meters: LUFS momentary/short-term/integrated, LRA, true peak, RMS, peak hold; per track/bus/master | EBU Tech 3341/3342 conformance cases | values within the tolerances of the EBU cases |
-| F7.2 | Spectrum (FFT size, averaging, peak hold, waterfall), correlation meter, goniometer/phase scope, phase analysis between channels | view math; correlation of known signals (+1, 0, −1) | readable at 30 fps on the A55 without audio underruns |
+| F7.1 (master: 0.44.0; per track/bus later) | Meters: LUFS momentary/short-term/integrated, LRA, true peak, RMS, peak hold; per track/bus/master | EBU Tech 3341/3342 conformance cases | values within the tolerances of the EBU cases |
+| F7.2 (0.44.0; phase analysis between channels later) | Spectrum (FFT size, averaging, peak hold, waterfall), correlation meter, goniometer/phase scope, phase analysis between channels | view math; correlation of known signals (+1, 0, −1) | readable at 30 fps on the A55 without audio underruns |
 | F7.3 | Measurement tools: fundamental detection (YIN), harmonic analysis, peaks list, band energy, transient map, test signals (sine, sweep, noise) | f0 accuracy on synthetic tones | — |
 
 ### F8 — Formats, export and mastering
@@ -913,7 +922,7 @@ section 9; here the deliveries and what "done" means.
 | F8.3 | Sample-rate conversion (sinc, F2.3), bit depth, dither options (TPDF exists; noise-shaped), mono/stereo on export | — | conversion passband/alias specs met |
 | F8.4 | Metadata: WAV LIST/INFO and BWF `bext`; FLAC and Opus tags; preserved from imports where readable | — | tags readable in other apps |
 | F8.5 | **Mastering chain**: CHARON EQ → multiband (CHARON) → limiter with true-peak ceiling (DynamicsCore) → loudness target | — | true-peak ceiling held; target within 0.5 LU |
-| F8.6 | Export quality control: report of peak, true peak, LUFS, clipping, DC; decode-back check | — | report shown with every export |
+| F8.6 (0.44.0: mix, track and all-tracks exports) | Export quality control: report of peak, true peak, LUFS, clipping, DC; decode-back check | — | report shown with every export |
 | F8.7 (2.0) | Ogg Vorbis (no platform encoder → libvorbis BSD via NDK); MP3 (LAME is LGPL: dynamic linking and source offer needed; patents expired) — evaluated, only if wanted | as stated | — |
 
 ### F9 — Optimisation, tests and release

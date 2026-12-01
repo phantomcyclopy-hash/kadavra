@@ -94,6 +94,8 @@ data class UiState(
      * together (move, resize, cut, mix). Off (the work view): the timeline shows and plays only the selected track.
      */
     val overview: Boolean = false,
+    /** 0.44.0 (F8.6): the checks of the last export, shown until closed. */
+    val exportReports: List<com.kadrava.audio.analysis.ExportReport> = emptyList(),
     val session: SessionModel = SessionModel().addTrack(),
     val load: LoadState = LoadState.Idle,
     val playing: Boolean = false,

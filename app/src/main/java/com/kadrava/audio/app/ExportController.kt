@@ -126,11 +126,14 @@ class ExportController(internal val h: SessionHost) {
         h._ui.update { it.copy(export = ExportState.Running(label, 0f), message = null) }
         h.exportJob = h.launchSafe {
             try {
-                withContext(Dispatchers.IO) {
+                lastBounce = null
+                val report = withContext(Dispatchers.IO) {
                     val os = h.app.contentResolver.openOutputStream(uri, "w") ?: throw IOException("cannot open the chosen destination")
                     os.buffered(1 shl 16).use { dst -> write(dst) { p -> h._ui.update { s -> if (s.export is ExportState.Running) s.copy(export = ExportState.Running(label, p)) else s } } }
+                    // 0.44.0 (F8.6): a rendered export is checked — measured, and read back from where it went
+                    lastBounce?.let { reportOf(suffix, uri, it) }
                 }
-                h._ui.update { it.copy(export = ExportState.Idle, message = "exported $suffix") }
+                h._ui.update { it.copy(export = ExportState.Idle, message = "exported $suffix", exportReports = listOfNotNull(report)) }
             } catch (e: CancellationException) {
                 discardPartial(uri)
                 h._ui.update { it.copy(export = ExportState.Idle, message = "export cancelled") }
@@ -170,24 +173,50 @@ class ExportController(internal val h: SessionHost) {
     }
 
     /** Bounces [range] of the timeline through the mixer into a temporary WAV, then copies it to [dst]. */
+    /** 0.44.0 (F8.6): what the last [bounceTo] wrote — its measurement and checksum — for the check after the copy. */
+    internal class Bounced(val level: com.kadrava.audio.analysis.LevelReport?, val format: SampleFormat, val rate: Int, val channels: Int, val frames: Long, val crc: Long, val length: Long)
+
     internal suspend fun bounceTo(
         dst: OutputStream, state: MixerState, range: FrameRange, progress: (Float) -> Unit, from: Float, to: Float,
         format: SampleFormat = h._ui.value.exportFormat,
-    ) {
+    ): Bounced {
         val dir = File(h.exportDir, "bounce").also { it.deleteRecursively(); it.mkdirs() }
         val tmp = File(dir, "bounce.wav")
         try {
             val job = currentCoroutineContext()[Job]!!
-            val mid = from + (to - from) * 0.7f
+            val mid = from + (to - from) * 0.65f
             // integer formats are dithered (TPDF) from the mixer's float output
             OfflineRenderer.render(2, h.sessionRate, tmp, dir, { p -> progress(from + (mid - from) * p) }, { !job.isActive }, format = format, dither = !format.isFloat) { sink, prog ->
                 MixBounce.render(state, h.sessionRate, range.length, sink, prog, { !job.isActive }, startFrame = range.start)
             }
-            copyStream(FileInputStream(tmp), tmp.length(), dst, progress, mid, to)
+            // 0.44.0: the file as written, measured (peak, true peak, RMS, LUFS, clipping, DC) and summed for the read-back
+            val level = try {
+                com.kadrava.audio.analysis.WavFileSource(tmp, WavFormat.headerSize(format).toLong(), format, h.sessionRate, 2).use { src ->
+                    com.kadrava.audio.analysis.LevelReport.measure(src) { !job.isActive }
+                }
+            } catch (e: com.kadrava.audio.dsp.ProcessingCancelled) { throw CancellationException("cancelled") } catch (_: Exception) { null }
+            val (crc, len) = FileInputStream(tmp).use { com.kadrava.audio.analysis.ExportReport.crcOf(it) }
+            progress(from + (to - from) * 0.75f)
+            copyStream(FileInputStream(tmp), tmp.length(), dst, progress, from + (to - from) * 0.75f, to)
+            val frames = (tmp.length() - WavFormat.headerSize(format)) / (2L * format.bytes)
+            return Bounced(level, format, h.sessionRate, 2, frames, crc, len).also { lastBounce = it }
         } finally {
             dir.deleteRecursively()
         }
     }
+
+    @Volatile private var lastBounce: Bounced? = null
+
+    /** Reads [uri] back and makes the report of [b] (F8.6). */
+    private fun reportOf(name: String, uri: Uri, b: Bounced): com.kadrava.audio.analysis.ExportReport {
+        val same = try {
+            h.app.contentResolver.openInputStream(uri)?.use { com.kadrava.audio.analysis.ExportReport.crcOf(it.buffered(1 shl 16)) }?.let { it.first == b.crc && it.second == b.length }
+        } catch (_: Exception) { null }
+        return com.kadrava.audio.analysis.ExportReport(name, b.level, b.format, b.rate, b.channels, b.frames, same)
+    }
+
+    /** Closes the export check. */
+    fun closeReport() = h._ui.update { it.copy(exportReports = emptyList()) }
 
     /**
      * The selected track as it sounds in the mix (its gain and pan; not the other tracks, mute, solo or master), stereo at the
@@ -240,6 +269,7 @@ class ExportController(internal val h: SessionHost) {
             val cr = h.app.contentResolver
             var ok = 0
             val failed = ArrayList<String>()
+            val reports = ArrayList<com.kadrava.audio.analysis.ExportReport>()
             try {
                 withContext(Dispatchers.IO) {
                     val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
@@ -253,11 +283,12 @@ class ExportController(internal val h: SessionHost) {
                             val os = cr.openOutputStream(doc, "w") ?: throw IOException("cannot open ${names[i]}")
                             val opened = ArrayList<java.io.Closeable>()
                             try {
-                                os.buffered(1 shl 16).use { dst ->
+                                val b = os.buffered(1 shl 16).use { dst ->
                                     bounceTo(dst, ExportPlan.soloState(mixTrackOf(t, opened)), range, { p ->
                                         h._ui.update { st -> if (st.export is ExportState.Running) st.copy(export = ExportState.Running("track ${t.id} (${i + 1}/${jobs.size})", p)) else st }
                                     }, from, to)
                                 }
+                                reports.add(reportOf(names[i], doc!!, b))
                             } finally {
                                 opened.forEach { try { it.close() } catch (_: Exception) {} }
                             }
@@ -272,7 +303,7 @@ class ExportController(internal val h: SessionHost) {
                     }
                 }
                 val msg = "exported $ok of ${jobs.size} tracks" + if (failed.isEmpty()) "" else " — failed: ${failed.joinToString("; ")}"
-                h._ui.update { it.copy(export = ExportState.Idle, message = msg) }
+                h._ui.update { it.copy(export = ExportState.Idle, message = msg, exportReports = reports.toList()) }
             } catch (e: CancellationException) {
                 h._ui.update { it.copy(export = ExportState.Idle, message = "export cancelled after $ok of ${jobs.size} tracks") }
                 throw e

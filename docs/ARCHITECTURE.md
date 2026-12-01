@@ -280,6 +280,16 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Meters and export check (0.44.0)
+- `analysis/LiveMeters.kt`: `MeterRing` (lock-free stereo ring written by `Mixer.render` through `Mixer.meterTap`, after the
+  master gain and soft clip, before the click), `LiveAnalyzer` (LoudnessMeter, TruePeakMeter, peak/hold, 300 ms RMS and
+  correlation, Hann FFT spectrum with averaging and hold, goniometer frames), `MeterSnapshot`.
+- `app/AnalysisController` (`vm.analysis`): installs the tap and a background loop (~30 Hz) while the sheet is open;
+  `MeterSettings` (FFT, average, hold, target, reset on play). `ui/MetersSheet.kt`: the sheet (bars, readings, spectrum,
+  goniometer, waterfall) and `ExportReportSheet`.
+- `analysis/ExportCheck.kt`: `ExportReport` (warnings, CRC-32), `WavFileSource`. `ExportController.bounceTo` measures the
+  rendered WAV and sums it; `runExport` and `exportAllTo` read the destination back and compare; `UiState.exportReports`.
+
 ## Sapphire automation rows (0.43.0)
 - Model: `SClip.lane` (an automation block: its pattern holds only that lane), `SChannel.autos` (the rows), `SLane.VELOCITY`
   and `SLane.PITCH` (applied in `NotePlayer`'s compile to each note at its start). `SongEdits.addAutoRow/removeAutoRow/

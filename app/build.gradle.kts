@@ -34,8 +34,8 @@ android {
         applicationId = "com.kadrava.audio"
         minSdk = 26
         targetSdk = 34
-        versionCode = 56
-        versionName = "0.43.0"
+        versionCode = 57
+        versionName = "0.44.0"
     }
 
     // One fixed debug key (see sharedDebugKeystore above) so every APK built on GitHub Actions has the same signature and

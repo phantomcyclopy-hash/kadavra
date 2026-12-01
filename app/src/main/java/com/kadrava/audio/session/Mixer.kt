@@ -117,6 +117,8 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
 
     /** Listener on the final master block (see [MasterTap]); null when nothing records the output. */
     @Volatile var tap: MasterTap? = null
+    /** 0.44.0: the meters' copy of the master (F7), written after the master gain; null while the meters are closed. */
+    @Volatile var meterTap: com.kadrava.audio.analysis.MeterRing? = null
 
     /** Message of the last voice or tap that threw; the offender is removed instead of stopping the audio. */
     @Volatile var voiceError: String? = null
@@ -239,6 +241,7 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         if (tp0 != null) {
             try { tp0.onBlock(out, frames) } catch (e: Exception) { voiceError = "recording tap: ${e.javaClass.simpleName}: ${e.message}"; tap = null }
         }
+        meterTap?.write(out, frames)
         if (click != null && play) for (i in 0 until frames * 2) out[i] = (out[i] + clickBuf[i]).coerceIn(-1f, 1f)
         val ms = monitors
         if (ms.isNotEmpty()) {

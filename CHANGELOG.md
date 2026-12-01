@@ -1,4 +1,27 @@
 # Changelog
+## 0.44.0 — F7.1–F7.2 meters of the master, F8.6 export check
+**Meters** ("Meters" in the mixer's header and on the master M strip; a sheet of liquid glass)
+- Loudness (ITU-R BS.1770 / EBU R128): **momentary**, **short-term**, **integrated** (gated), **loudness range**, the
+  maxima of momentary and short-term, all against a **target** (−14 streaming, −16 podcasts, −23 broadcast, −9 loud
+  masters): green within ±1 LU, red above.
+- **True peak** (4× oversampled) per channel, red above −1 dBTP; **sample peak** with hold; **RMS** over 300 ms.
+- **Correlation** (+1 the same, 0 unrelated, −1 opposite) and a **goniometer** (mid up, side across).
+- **Spectrum** on a log axis (20 Hz–20 kHz, calibrated: a full-scale sine reads 0 dB): FFT 1024–8192, averaging
+  off/fast/slow, held peaks (off, 3 s, ∞) as a line; a **waterfall** of the last seconds.
+- Reset by hand, and (optional, on by default) each time playing starts.
+- How: while the sheet is open the mixer copies the master (after its gain) into a lock-free ring; a background loop reads
+  it 30 times a second. Closed, nothing runs and nothing is copied.
+
+**Export check** (mix, track and all-tracks exports)
+- After each export, a sheet with the file's format, length, **sample peak, true peak, RMS, LUFS, DC and clipped
+  samples**, measured from the file as written, and a **read-back**: the file is read again from where it went and compared
+  byte for byte (CRC-32 and length) with what was made. Warnings for clipping, true peak above −1 dBTP, DC offset, or a
+  file that differs.
+
+- Tests: new `MetersTest` (5: the ring hands over and counts what was lost; a full-scale sine reads 0 dB on the spectrum
+  and true peak, −3 dB RMS, correlation +1; correlation −1 and ≈0; the EBU reference −23 LUFS within 0.1; the export check
+  in 16/24/32f). Here: 726 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.43.0 — Sapphire's automation rows, and a lighter Tracker and piano roll
 **Automation as sub-channels**
 - **New automation…** (a channel's menu, or "+ Automation" on an empty place of its column) opens a **wheel** of what the
