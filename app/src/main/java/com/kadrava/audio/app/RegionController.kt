@@ -130,6 +130,21 @@ class RegionController(internal val h: SessionHost) {
         return out
     }
 
+    /**
+     * 0.42.0 (the overview): region [regionId] of track [trackId], dragged by the finger, now spans session frames [a, b):
+     * moved when its length is the same, resized from the edge that moved otherwise (see [RegionEdits.place]).
+     */
+    fun place(trackId: Int, regionId: Int, a: Long, b: Long) {
+        if (h._ui.value.session.selectedTrack != trackId) h.tracks.selectTrack(trackId)
+        h._ui.update { it.copy(selectedRegion = regionId) }
+        edit("move") { t, r ->
+            val ta = com.kadrava.audio.session.ArrangeMath.trackFrame(t, a, h.sessionRate)
+            val tb = if (b - a == com.kadrava.audio.session.ArrangeMath.sessionFrame(t, r.end, h.sessionRate) - com.kadrava.audio.session.ArrangeMath.sessionFrame(t, r.offset, h.sessionRate)) ta + r.length
+                else com.kadrava.audio.session.ArrangeMath.trackFrame(t, b, h.sessionRate)
+            RegionEdits.place(t, r.id, ta, tb, h.sessionRate)
+        }
+    }
+
     /** Moves the region so it starts at the playhead. */
     fun moveToPlayhead() = edit("move") { t, r -> RegionEdits.move(t, r.id, trackFrame(t, h._pos.value), h.sessionRate) }
 

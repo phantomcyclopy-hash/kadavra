@@ -203,6 +203,8 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
                             AeroText(t.label, size = 11.sp, weight = FontWeight.SemiBold)
                         }
                     }
+                    // 0.42.0: the overview (every track and the master M) from Sapphire too
+                    if (!inEditor) OverviewKey(false) { vm.tracks.toggleOverview() }
                     if (u.solo) AeroText(" SOLO", size = 10.sp, color = SRed, weight = FontWeight.SemiBold)
                     if (u.exporting >= 0f) AeroText(String.format(Locale.US, "  exporting %.0f %%", u.exporting * 100), size = 10.sp, color = SVel, maxLines = 1)
                 }

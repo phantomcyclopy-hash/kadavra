@@ -42,15 +42,20 @@ class WorkstationLayoutTest {
         assertTrue("the view expanded: the panel steps aside", pv == 0f && vv > 0f)
     }
 
+    // 0.42.0, at your request: the module panel no longer expands ("Expand"/"Compact" are gone); the overview (every track
+    // and the master M) gives the timeline the room, and Sapphire's editors keep their own key. The weights still come from
+    // panelWeights, and nothing after the transport depends on these states.
     @Test fun theScreenUsesThoseWeightsAndOnlyThePanelAndViewDependOnThem() {
         val s = screenBody()
         assumeTrue(s != null)
-        val at = s!!.indexOf("panelWeights(panelWide, viewWide)")
+        val at = s!!.indexOf("panelWeights(false, wideNow || ui.overview)")
         assertTrue("the screen takes its weights from panelWeights", at in 0 until s.indexOf("EnginePanel("))
         assertTrue(s.contains("AeroPanel(Modifier.weight(panelW)") && s.contains("AeroPanel(Modifier.weight(viewW)"))
         assertTrue("the transport stays", s.indexOf("TransportPanel(ui") > s.indexOf("TimelinePanel("))
         val after = s.substring(s.indexOf("TransportPanel(ui"))
-        assertFalse("nothing else depends on the expanded states", after.contains("panelWide") || after.contains("viewWide"))
+        assertFalse("nothing else depends on the expanded states", after.contains("panelWide") || after.contains("viewWide") || after.contains("wideNow"))
+        assertFalse("the panel's own expand key is gone", s.contains("panelWide"))
+        assertTrue("the overview key replaces the view's expand key", s.contains("OverviewKey(ui.overview)"))
     }
 
     @Test fun fineControlNeedsTheFingerFurtherAwayAndHasTwoLevels() {

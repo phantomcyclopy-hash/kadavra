@@ -1,4 +1,20 @@
 # Changelog
+## 0.42.0 — The work view, the overview and the master M
+- **Work view** (as Kadavra opens): the timeline shows and plays **only the track being worked on**, with its module above.
+- **Overview**: the key at the top right of the timeline (drawn as three track rows, "All"; in Sapphire next to the tabs)
+  hides the module panel and shows **every track**, all playing together. A long press on a region takes it: by its middle
+  it **moves**, by an edge it **resizes** (shorter cuts, longer opens more of its file); its edges **snap** to the other
+  tracks' regions, the playhead and the markers, with a line showing what it caught. **Cut** at the playhead, delete,
+  duplicate, fades and the rest stay in the edit bar. The key then reads "Track" (one row and a slider) and goes back.
+- **Master M** under the overview's tracks (and "M" in the mixer instead of "MST"): it is an output, not a track.
+  **Modules** opens its live chain (Charon, Wagner, Heisenberg… over the whole mix); **Export** writes the mix as a WAV;
+  **→ Track** puts the mix on a new track (or one you choose when all seven are taken), in 32-bit float, to process it like
+  any audio with any module; the tracks that went into it are muted, so nothing doubles (unmute them to hear them again).
+- The module panel's "Expand/Compact" key is gone; Sapphire's editors keep their own ⤢.
+- Tests: new `ArrangeTest` (5: moving keeps the audio, an edge resizes and keeps the other edge's audio, reversed regions,
+  snapping within reach and limits, edges in session frames). `WorkstationLayoutTest` adapted to the new rule (the panel no
+  longer expands; the overview key). Here: 717 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.41.0 — Liquid glass, fluidity, the EQ's scale, the piano roll's guide
 **Liquid glass (Kadavra, Lambda, Sapphire)**
 - The slate-blue plates are gone. Lists to choose from, sheets (Jobs, Projects, Routing, reports), the pills beside a

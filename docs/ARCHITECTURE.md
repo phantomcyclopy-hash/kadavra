@@ -280,6 +280,17 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Work view, overview and the master M (0.42.0)
+- `UiState.overview` (not saved: Kadavra opens in the work view). `SessionHost.rebuildMixer` plays only the selected track
+  unless in the overview; `TrackController.selectTrack` rebuilds the mixer in the work view; `toggleOverview`.
+- `WorkstationScreen`: `panelWeights(false, wideNow || ui.overview)`; the overview hides the module panel and Sapphire's
+  studio, shows every track and `MasterStrip`; `OverviewKey` (drawn icon) replaces ⤢; `EnginePanel` lost Expand.
+- `TimelinePanel(arrange, onPlaceRegion)`: long press on a region → `RegionGrip` (move / start / end), `ArrangeMath.drag`
+  with snapping to `ArrangeMath.edges` + playhead + markers, a ghost drawn while dragging; `RegionController.place` →
+  `RegionEdits.place` (move, or resize opening/cutting the file; `room`).
+- `ExportController.mixToTrack(replaceId)`: the whole mix (master chain and gain) bounced in float onto a new or chosen
+  track, the source tracks muted. `RoutingController.openMaster`.
+
 ## Liquid glass and fluidity (0.41.0)
 - `ui/optics/LiquidGlass.kt`: `Backdrop` (a `GraphicsLayer` + origin), `Modifier.backdropSource` (records what the element
   draws, then draws it), `LocalBackdrop` (provided only around what lies outside the recorded region — the overlays of

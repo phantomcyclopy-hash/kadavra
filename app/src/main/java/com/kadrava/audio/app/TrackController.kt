@@ -150,6 +150,16 @@ class TrackController(internal val h: SessionHost) {
         h.cindy.followSelection()
         h.modules.followStudio()
         h.sapphire.reset()
+        // 0.42.0: in the work view only the selected track plays
+        if (!h._ui.value.overview) h.rebuildMixer()
+    }
+
+    /** 0.42.0: the overview (every track and the master M, all playing) or the work view (the selected track and its module). */
+    fun toggleOverview() {
+        CrashLog.crumb("overview")
+        if (h._ui.value.preview != PreviewState.Off) h.jobs.stopListening()
+        h._ui.update { it.copy(overview = !it.overview) }
+        h.rebuildMixer()
     }
 
     /**

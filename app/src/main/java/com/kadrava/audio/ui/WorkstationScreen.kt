@@ -100,8 +100,6 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.modules.importImage(uri) }
     val velPreview by vm.velPreview.collectAsState()
     var mixerOpen by rememberSaveable { mutableStateOf(false) }
-    // the module panel can take the timeline's place for more room (the transport stays)
-    var panelWide by rememberSaveable { mutableStateOf(false) }
     // the timeline (or tracker) taking most of the screen: the module panel steps aside (0.28.0)
     var viewWide by rememberSaveable { mutableStateOf(false) }
     // "Export all": the user picks a folder; one WAV per track is created in it
@@ -200,31 +198,36 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             // 3. the selected module's panel, 4. the timeline (layout order of v0.17.0: the panel moved above the timeline)
             // heights: the panel and the view share it equally; expanded, the panel takes the larger share; the view expanded,
             // the panel steps aside (0.28.1, see panelWeights)
-            val (panelW, viewW) = panelWeights(panelWide, viewWide)
+            // 0.42.0: the overview gives the whole height to the timeline and the master M (the module panel steps aside)
+            // Sapphire's editors can still take the module panel's room (their own key); elsewhere the overview does that
+            val wideNow = viewWide && engine.id == "cindy" && track?.instrument?.sapphire != null
+            val (panelW, viewW) = panelWeights(false, wideNow || ui.overview)
             // a Sapphire track: Sapphire's studio takes the module panel's and the view's place, one scope at a time (0.33.0)
             val rawSong = if (studio == com.kadrava.audio.engine.Studio.SAPPHIRE && engine.id == "cindy") track?.instrument?.sapphire else null
             // 0.34.0: shown as blocks (a song of whole-song patterns becomes blocks at its first edit)
             val studioSong = remember(rawSong) { rawSong?.let { com.kadrava.audio.cindy.SongEdits.toBlocks(it) } }
-            if (studioSong != null) {
+            if (studioSong != null && !ui.overview) {
                 AeroPanel(Modifier.weight(panelW + viewW).fillMaxWidth()) { SapphireStudio(ui, vm, studioSong, Modifier.weight(1f).fillMaxWidth()) }
             } else {
-            if (!viewWide && ui.videoExpanded && session.tracks.any { it.video != null }) AeroPanel(Modifier.weight(panelW).fillMaxWidth()) {
+            if (!wideNow && !ui.overview && ui.videoExpanded && session.tracks.any { it.video != null }) AeroPanel(Modifier.weight(panelW).fillMaxWidth()) {
                 VideoPanel(ui, vm, pos, Modifier.weight(1f).fillMaxWidth())
-            } else if (!viewWide) AeroPanel(Modifier.weight(panelW).fillMaxWidth()) {
+            } else if (!wideNow && !ui.overview) AeroPanel(Modifier.weight(panelW).fillMaxWidth()) {
                 EnginePanel(ui, vm, spec, engine.implemented, track, done, liveOn, { if (ui.live != LiveState.Off || !ui.liveInput) vm.live.toggleLive() else withMic("live") { vm.live.toggleLive() } },
-                    panelWide, { panelWide = !panelWide }, Modifier.weight(1f).fillMaxWidth())
+                    Modifier.weight(1f).fillMaxWidth())
             }
 
             AeroPanel(Modifier.weight(viewW).fillMaxWidth()) {
                 val song = if (engine.id == "cindy") track?.instrument?.sapphire else null
-                if (song != null && ui.sapphire.view != SapphireView.WAVE) {
+                if (song != null && ui.sapphire.view != SapphireView.WAVE && !ui.overview) {
                     // Sapphire's editors take the timeline's place (0.32.0)
-                    SapphireArea(ui, vm, song, viewWide, { viewWide = !viewWide; if (viewWide) panelWide = false }, Modifier.weight(1f).fillMaxWidth())
+                    SapphireArea(ui, vm, song, viewWide, { viewWide = !viewWide }, Modifier.weight(1f).fillMaxWidth())
                 } else {
                 EditBar(ui, vm)
                 Spacer(Modifier.height(4.dp))
                 TimelinePanel(
-                    tracks = displayTracks, selectedId = session.selectedTrack, sessionRate = vm.sessionRate,
+                    // 0.42.0: the work view shows the track being worked on; the overview shows them all
+                    tracks = if (ui.overview) displayTracks else displayTracks.filter { it.id == session.selectedTrack }.ifEmpty { displayTracks },
+                    selectedId = session.selectedTrack, sessionRate = vm.sessionRate,
                     durationFrames = vm.host.durationFrames(), pyramidOf = vm.tracks::pyramid, waveVersion = ui.waveVersion,
                     position = pos, playing = ui.playing, loopOn = session.loop,
                     markers = vm.transport.markers(),
@@ -243,15 +246,18 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                     headerExtra = {
                         twExtra?.invoke()
                         if (song != null) AeroButton("Back to Sapphire's tracker", { vm.sapphire.setView(SapphireView.GRID) }, minHeight = 24.dp) { AeroText("Tracker", size = 9.sp, weight = FontWeight.SemiBold) }
-                        AeroButton(if (viewWide) "Give the module panel its room back" else "Make the waveform and spectrogram view take most of the screen", { viewWide = !viewWide; if (viewWide) panelWide = false }, minHeight = 24.dp, active = viewWide) {
-                            AeroText(if (viewWide) "⤡" else "⤢", size = 10.sp, weight = FontWeight.SemiBold)
-                        }
+                        OverviewKey(ui.overview) { viewWide = false; vm.tracks.toggleOverview() }
                     },
                     overlay = { twOverlay?.invoke(this); VideoThumb(ui, vm, raised = twilightOn && ui.twilight.showAbMap) },
                     automation = session.automation,
                     onScrubStart = vm.transport::scrubStart, onScrub = vm.transport::scrubTo, onScrubEnd = vm.transport::scrubEnd,
-                    maxRowDp = if (viewWide) 640 else 150,
+                    maxRowDp = if (ui.overview) 220 else 640,
+                    arrange = ui.overview, onPlaceRegion = vm.regions::place,
                 )
+                if (ui.overview) {
+                    Spacer(Modifier.height(4.dp))
+                    MasterStrip(ui, vm, meters, onExport = { exportKind = "mix"; exporter.launch("mix.wav") })
+                }
                 }
             }
             }
@@ -461,7 +467,7 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
                 }
             }
             Column(Modifier.weight(1f).padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                AeroText("MST", size = 10.sp, color = Aero.Text, weight = FontWeight.Bold)
+                AeroText("M", size = 10.sp, color = Aero.Text, weight = FontWeight.Bold)
                 StripMeters(0, meters, active = true)
                 Spacer(Modifier.height(24.dp))
             }
@@ -499,7 +505,7 @@ private fun StripMeters(id: Int, meters: State<Meters>, active: Boolean) {
 private fun EnginePanel(
     ui: UiState, vm: KadavraViewModel, spec: EngineSpec, implemented: Boolean,
     track: TrackModel?, done: ProcessState.Done?, liveOn: Boolean, onLive: () -> Unit,
-    wide: Boolean, onWide: () -> Unit, modifier: Modifier,
+    modifier: Modifier,
 ) {
     val busyProc = ui.process is ProcessState.Running
     val busyExp = ui.export is ExportState.Running
@@ -510,10 +516,6 @@ private fun EnginePanel(
         spec.header?.let { header -> header(); Spacer(Modifier.height(4.dp)) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AeroText(com.kadrava.audio.guide.ModuleGuides.of(ui.selectedEngine)?.role ?: "", Modifier.weight(1f), size = 9.sp, color = Aero.TextDim, maxLines = 2)
-            Spacer(Modifier.width(6.dp))
-            AeroButton(if (wide) "Share the height with the timeline again" else "Give the module panel the larger share of the height (the timeline stays)", onWide, active = wide, minHeight = 26.dp) {
-                AeroText(if (wide) "Compact" else "Expand", size = 9.sp, weight = FontWeight.SemiBold)
-            }
         }
         Spacer(Modifier.height(4.dp))
         key(ui.selectedEngine) {
@@ -732,4 +734,69 @@ internal fun rememberFramePosition(vm: KadavraViewModel, playing: Boolean, base:
         }
     }
     return out
+}
+
+
+/**
+ * 0.42.0: the key between the work view and the overview, drawn as what it shows: in the work view three track rows (tap:
+ * see and hear every track and the master); in the overview one row with a module's slider (tap: back to the track and its
+ * module).
+ */
+@Composable
+internal fun OverviewKey(overview: Boolean, onClick: () -> Unit) {
+    AeroButton(if (overview) "Back to the selected track and its module (only it plays)" else "Overview: every track and the master M, all playing; move, resize and cut regions, mix",
+        onClick, minHeight = 24.dp, active = overview) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            androidx.compose.foundation.Canvas(Modifier.size(width = 16.dp, height = 12.dp)) {
+                val w = size.width; val h = size.height
+                val c = Color(0xFFE8ECF0)
+                if (!overview) {
+                    // three tracks, of different lengths, one above the other
+                    val bh = h / 5f
+                    drawRoundRect(c, Offset(0f, 0f), androidx.compose.ui.geometry.Size(w * 0.8f, bh), androidx.compose.ui.geometry.CornerRadius(bh / 2))
+                    drawRoundRect(c, Offset(w * 0.2f, 2 * bh), androidx.compose.ui.geometry.Size(w * 0.8f, bh), androidx.compose.ui.geometry.CornerRadius(bh / 2))
+                    drawRoundRect(c, Offset(0f, 4 * bh), androidx.compose.ui.geometry.Size(w, bh), androidx.compose.ui.geometry.CornerRadius(bh / 2))
+                } else {
+                    // one track and a slider under it: the track with its module
+                    val bh = h / 4f
+                    drawRoundRect(c, Offset(0f, 0f), androidx.compose.ui.geometry.Size(w, bh * 1.6f), androidx.compose.ui.geometry.CornerRadius(bh / 2))
+                    drawLine(c, Offset(0f, h - bh), Offset(w, h - bh), 1.5f)
+                    drawCircle(c, bh * 0.9f, Offset(w * 0.62f, h - bh))
+                }
+            }
+            AeroText(if (overview) "Track" else "All", size = 9.sp, weight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/**
+ * 0.42.0: the master M under the overview's tracks. It is an output, not a track: everything that sounds goes through it.
+ * Its modules (live, in order), the mix as a file, and the mix onto a track — to work on it like any audio (modules
+ * offline); the tracks that went in are then muted, so nothing doubles.
+ */
+@Composable
+private fun MasterStrip(ui: UiState, vm: KadavraViewModel, meters: State<Meters>, onExport: () -> Unit) {
+    val s = ui.session
+    val busy = ui.export is ExportState.Running || ui.process is ProcessState.Running
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x10FFFFFF)).padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(26.dp).clip(CircleShape).background(Color(0x22FFFFFF)), contentAlignment = Alignment.Center) {
+            AeroText("M", size = 12.sp, weight = FontWeight.Bold)
+        }
+        StripMeters(0, meters, active = true)
+        Column(Modifier.weight(1f)) {
+            AeroText("Master", size = 10.sp, weight = FontWeight.SemiBold)
+            AeroText(if (s.masterInserts.isEmpty()) "everything that sounds · no modules" else "everything that sounds · " + s.masterInserts.joinToString(" → ") { it.kind.label },
+                size = 8.sp, color = Aero.TextDim, maxLines = 1)
+        }
+        AeroButton("The master's modules: live, in order, over the whole mix", vm.routing::openMaster, minHeight = 26.dp) { AeroText("Modules", size = 9.sp, weight = FontWeight.SemiBold) }
+        AeroButton("Export the mix as a WAV file", onExport, enabled = !busy, minHeight = 26.dp) { AeroText("Export", size = 9.sp, weight = FontWeight.SemiBold) }
+        AeroButton("Put the mix on a track (to process it like any audio); the tracks in it are muted", {
+            if (s.tracks.size < SessionModel.MAX_TRACKS) vm.export.mixToTrack()
+            else {
+                val ts = s.tracks
+                vm.pick("The session is full: put the mix on (its audio is replaced)", ts.map { "${it.id} ${it.name}" }) { i -> vm.export.mixToTrack(ts[i].id) }
+            }
+        }, enabled = !busy, minHeight = 26.dp) { AeroText("→ Track", size = 9.sp, weight = FontWeight.SemiBold) }
+    }
 }

@@ -89,6 +89,11 @@ data class UiState(
     val freeze: Int = com.kadrava.audio.session.ScrubVoice.FREEZE_GRAIN,
     /** 0.35.0: the video of the selected track shown large, in the module panel's place (with the audio's spectrum). */
     val videoExpanded: Boolean = false,
+    /**
+     * 0.42.0: the overview — the module panel steps aside and the timeline shows every track and the master M, all playing
+     * together (move, resize, cut, mix). Off (the work view): the timeline shows and plays only the selected track.
+     */
+    val overview: Boolean = false,
     val session: SessionModel = SessionModel().addTrack(),
     val load: LoadState = LoadState.Idle,
     val playing: Boolean = false,

@@ -27,6 +27,9 @@ import kotlinx.coroutines.isActive
 class RoutingController(internal val h: SessionHost) {
     private fun say(m: String) = h.setMessage(m)
 
+    /** 0.42.0: the routing sheet on the master M's modules. */
+    fun openMaster() = h._ui.update { u -> u.copy(routing = u.routing.copy(open = true, owner = "m", expanded = -1)) }
+
     fun open() = h._ui.update { u -> u.copy(routing = u.routing.copy(open = true, owner = u.session.selectedTrack?.let { "t$it" } ?: "m")) }
     fun close() = h._ui.update { it.copy(routing = it.routing.copy(open = false)) }
     fun setOwner(owner: String) = h._ui.update { it.copy(routing = it.routing.copy(owner = owner, expanded = -1)) }

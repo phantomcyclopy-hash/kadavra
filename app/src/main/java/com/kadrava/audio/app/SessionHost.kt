@@ -385,7 +385,9 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
             // 0.33.0: the Sapphire track being edited plays its song live; the others play the audio Sapphire exported into them
             fun live(t: com.kadrava.audio.session.TrackModel) = t.isInstrument && t.id == s.selectedTrack
             val soloing = this::sapphire.isInitialized && s.track(s.selectedTrack ?: -1)?.isInstrument == true && sapphire.soloing()
-            val audio = s.tracks.filter { it.hasAudio && !live(it) && !soloing }.mapNotNull { t -> sourceFor(t)?.let { MixTrack(t.id, it, t.gain, t.pan, t.mute, t.solo, t.offsetFrames, t.inserts, t.sends, t.output) } }
+            // 0.42.0: the work view plays the track being worked on; the overview plays them all
+            fun heard(t: com.kadrava.audio.session.TrackModel) = u.overview || t.id == s.selectedTrack
+            val audio = s.tracks.filter { it.hasAudio && !live(it) && !soloing && heard(it) }.mapNotNull { t -> sourceFor(t)?.let { MixTrack(t.id, it, t.gain, t.pan, t.mute, t.solo, t.offsetFrames, t.inserts, t.sends, t.output) } }
                 .also { releaseUnusedSources(s) }
             // the live instrument track: its engine plays, through the same inserts, sends and buses
             val inst = s.tracks.filter { live(it) }.map { t ->

@@ -184,6 +184,34 @@ object RegionEdits {
         return normalize(t.copy(regions = t.regions.map { if (it.id == id) fixed else it }, selStart = -1L, selEnd = -1L), sessionRate)
     }
 
+    /**
+     * 0.42.0 (the overview): region [id] placed at track frames [a, b): the same length moves it; another length resizes it
+     * from either edge — shorter cuts, longer opens more of its file (never past the file's start or end). The audio under
+     * the edge that did not move stays where it was on the timeline. Fades are shortened to fit.
+     */
+    fun place(t: TrackModel, id: Int, a: Long, b: Long, sessionRate: Int): TrackModel {
+        val r = t.region(id) ?: return t
+        if (b - a == r.length) return move(t, id, a, sessionRate)
+        if (b <= a) throw InvalidParamException("a region needs a length.")
+        val dStart = a - r.offset                 // > 0: the start moved later (cut); < 0: earlier (opened)
+        val len = b - a
+        val (si, so) = if (!r.reverse) {
+            val i = r.sourceIn + dStart
+            i to i + len
+        } else {
+            val o = r.sourceOut - dStart
+            o - len to o
+        }
+        if (si < 0 || so > r.fileFrames) throw InvalidParamException("the region's file ends there.")
+        val fi = minOf(r.fadeIn, len)
+        val nr = r.copy(sourceIn = si, sourceOut = so, offset = a, fadeIn = fi, fadeOut = minOf(r.fadeOut, len - fi))
+        return normalize(t.copy(regions = t.regions.map { if (it.id == id) nr else it }, selStart = -1L, selEnd = -1L), sessionRate)
+    }
+
+    /** How far region [r] can open at each edge, in its track's frames: (frames before its start, frames after its end). */
+    fun room(r: Region): Pair<Long, Long> =
+        if (!r.reverse) r.sourceIn to (r.fileFrames - r.sourceOut) else (r.fileFrames - r.sourceOut) to r.sourceIn
+
     /** Copies region [id] right after itself (its end becomes the copy's start). */
     fun duplicate(t: TrackModel, id: Int): TrackModel {
         val r = t.region(id) ?: return t

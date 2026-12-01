@@ -63,6 +63,7 @@ import com.kadrava.audio.waveform.TimelineMath
 import com.kadrava.audio.waveform.Viewport
 import com.kadrava.audio.session.PeakSource
 import com.kadrava.audio.session.TempoMap
+import com.kadrava.audio.session.ArrangeMath
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -119,12 +120,22 @@ fun TimelinePanel(
     onScrubStart: ((Long) -> Boolean)? = null,
     onScrub: ((Long) -> Unit)? = null,
     onScrubEnd: ((Long) -> Unit)? = null,
+    /**
+     * 0.42.0, the overview: a long press on a region takes it — by its middle it moves, by an edge it resizes — and its
+     * edges snap to the other tracks' regions, the playhead and the markers; [onPlaceRegion] gets (track, region, start,
+     * end) in session frames when the finger lifts. A long press outside a region still selects a range.
+     */
+    arrange: Boolean = false,
+    onPlaceRegion: ((Int, Int, Long, Long) -> Unit)? = null,
 ) {
     var viewport by remember { mutableStateOf(Viewport(0, max(durationFrames, minSpan))) }
     var vZoom by remember { mutableFloatStateOf(1f) }
     var canvasW by remember { mutableIntStateOf(1) }
     var canvasH by remember { mutableIntStateOf(1) }
     var drag by remember { mutableStateOf<LongArray?>(null) }
+    var grip by remember { mutableStateOf<RegionGrip?>(null) }
+    val arrangeS by rememberUpdatedState(arrange)
+    val placeS by rememberUpdatedState(onPlaceRegion)
     var dragTrack by remember { mutableIntStateOf(-1) }
     val dur by rememberUpdatedState(durationFrames)
     val tracksS by rememberUpdatedState(tracks)
@@ -259,15 +270,50 @@ fun TimelinePanel(
                     detectDragGesturesAfterLongPress(
                         onDragStart = { o ->
                             val f = TimelineMath.frameAt(viewport, o.x - gutterPx, waveWidth())
+                            // 0.42.0: in the overview a region under the finger is taken (moved or resized)
+                            val row = rowAt(o.y)
+                            val tr = tracksS.getOrNull(row)
+                            if (arrangeS && placeS != null && tr != null && tr.hasAudio) {
+                                val tol = (slopPx / waveWidth() * viewport.span).toLong()
+                                val hit = tr.regions.lastOrNull { r ->
+                                    val a = ArrangeMath.sessionFrame(tr, r.offset, sessionRate); val b = ArrangeMath.sessionFrame(tr, r.end, sessionRate)
+                                    f >= a - tol && f < b + tol
+                                }
+                                if (hit != null) {
+                                    val a = ArrangeMath.sessionFrame(tr, hit.offset, sessionRate); val b = ArrangeMath.sessionFrame(tr, hit.end, sessionRate)
+                                    val kind = when {
+                                        b - a > 3 * tol && abs(f - a) <= tol -> ArrangeMath.Grip.START
+                                        b - a > 3 * tol && abs(f - b) <= tol -> ArrangeMath.Grip.END
+                                        else -> ArrangeMath.Grip.MOVE
+                                    }
+                                    val room = com.kadrava.audio.session.RegionEdits.room(hit)
+                                    val toSession = sessionRate.toDouble() / tr.sampleRate
+                                    val m = markersS
+                                    val cands = ArrangeMath.edges(tracksS, sessionRate, tr.id, hit.id) + longArrayOf(position.value, m.start, m.end)
+                                    grip = RegionGrip(row, tr.id, hit.id, kind, a, b, a - Math.round(room.first * toSession), b + Math.round(room.second * toSession), cands, tol, f, longArrayOf(a, b))
+                                    selectTrackS(tr.id)
+                                    return@detectDragGesturesAfterLongPress
+                                }
+                            }
                             drag = longArrayOf(f, f)
                             dragTrack = rowAt(o.y).coerceIn(0, max(0, tracksS.size - 1))
                             tracksS.getOrNull(dragTrack)?.let { selectTrackS(it.id) }
                         },
                         onDrag = { change, _ ->
+                            grip?.let { g ->
+                                val f = TimelineMath.frameAt(viewport, change.position.x - gutterPx, waveWidth())
+                                grip = g.copy(cur = ArrangeMath.drag(g.kind, g.s0, g.e0, f - g.from, g.cands, g.tol, g.lo, g.hi, maxOf(1L, sessionRate / 100L)))
+                                return@detectDragGesturesAfterLongPress
+                            }
                             val a = drag?.get(0) ?: return@detectDragGesturesAfterLongPress
                             drag = longArrayOf(a, TimelineMath.frameAt(viewport, change.position.x - gutterPx, waveWidth()))
                         },
                         onDragEnd = {
+                            grip?.let { g ->
+                                if (g.cur[0] != g.s0 || g.cur[1] != g.e0) placeS?.invoke(g.trackId, g.regionId, g.cur[0], g.cur[1])
+                                grip = null
+                                return@detectDragGesturesAfterLongPress
+                            }
                             val d = drag
                             val t = tracksS.getOrNull(dragTrack)
                             if (d != null && t != null) {
@@ -276,7 +322,7 @@ fun TimelinePanel(
                             }
                             drag = null
                         },
-                        onDragCancel = { drag = null },
+                        onDragCancel = { drag = null; grip = null },
                     )
                 }
         ) {
@@ -293,10 +339,35 @@ fun TimelinePanel(
             Canvas(Modifier.fillMaxSize().graphicsLayer { }) {
                 drawTransportOverlay(measurer, viewport, scrub ?: position.value, loopOn, markDrag ?: markers, durationFrames, gutterPx, rulerPx, handlePx)
             }
+            // 0.42.0: the region being moved or resized, where it will land (its old place stays drawn until the finger lifts)
+            grip?.let { g ->
+                Canvas(Modifier.fillMaxSize()) {
+                    val w = waveWidth()
+                    val rh = rowHeight()
+                    val top = rulerPx + g.row * rh
+                    val x0 = gutterPx + TimelineMath.xOf(viewport, g.cur[0], w)
+                    val x1 = gutterPx + TimelineMath.xOf(viewport, g.cur[1], w)
+                    drawRect(Color(0x30FFFFFF), Offset(x0, top + 2f), androidx.compose.ui.geometry.Size(max(2f, x1 - x0), rh - 4f))
+                    drawRect(Color(0xE6FFFFFF), Offset(x0, top + 2f), androidx.compose.ui.geometry.Size(max(2f, x1 - x0), rh - 4f), style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
+                    val edgeX = when (g.kind) { ArrangeMath.Grip.START -> x0; ArrangeMath.Grip.END -> x1; ArrangeMath.Grip.MOVE -> -1f }
+                    if (edgeX >= 0f) drawLine(Color(0xFFFFC857), Offset(edgeX, rulerPx), Offset(edgeX, size.height), 2f)
+                    // the line it snapped to, across every track
+                    for (c in g.cands) if (c == g.cur[0] || c == g.cur[1]) {
+                        val xc = gutterPx + TimelineMath.xOf(viewport, c, w)
+                        drawLine(Color(0xAAFFC857), Offset(xc, rulerPx), Offset(xc, size.height), 1f)
+                    }
+                }
+            }
             overlay?.invoke(this)
         }
     }
 }
+
+/** 0.42.0: a region held by the finger in the overview: how (move or an edge), where it was and where it is now (session frames). */
+private data class RegionGrip(
+    val row: Int, val trackId: Int, val regionId: Int, val kind: ArrangeMath.Grip,
+    val s0: Long, val e0: Long, val lo: Long, val hi: Long, val cands: LongArray, val tol: Long, val from: Long, val cur: LongArray,
+)
 
 @Composable
 private fun TimeReadout(position: State<Long>, rate: Int, duration: Long, modifier: Modifier = Modifier, tempo: TempoMap? = null) {

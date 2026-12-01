@@ -362,6 +362,79 @@ class ExportController(internal val h: SessionHost) {
         }
     }
 
+    /**
+     * 0.42.0, the master M: the whole mix (every track that sounds, the master's modules and gain), as it is heard, onto a
+     * track — a new one, or [replaceId] when the session is full — so the mix can be worked on like any audio (any module,
+     * offline). The tracks that went into it are then muted, so the session sounds the same; unmuting brings them back.
+     * Kept in 32-bit float. Nothing is deleted.
+     */
+    fun mixToTrack(replaceId: Int? = null) {
+        val s = h._ui.value
+        if (s.export is ExportState.Running || s.process is ProcessState.Running) { h.setMessage("wait for the running task first"); return }
+        if (h.recording.recordingBusy("bounce the mix")) return
+        val ss = s.session
+        if (replaceId == null && ss.tracks.size >= SessionModel.MAX_TRACKS) { h.setMessage("the session is full: choose a track for the mix"); return }
+        val heard = ss.tracks.filter { (it.hasAudio || it.isInstrument) && it.id != replaceId && !it.mute }
+        if (heard.isEmpty()) { h.setMessage("nothing sounds in the mix"); return }
+        val range = ExportPlan.mixRange(ss, ExportScope.WHOLE) ?: run { h.setMessage("nothing to mix"); return }
+        CrashLog.crumb("mixToTrack replace=$replaceId")
+        h.live.stopLive()
+        if (s.preview != PreviewState.Off) h.jobs.stopListening()
+        h._ui.update { it.copy(export = ExportState.Running("mix → track", 0f), message = null) }
+        h.exportJob = h.launchSafe {
+            val dir = File(h.exportDir, "mixtrack").also { it.deleteRecursively(); it.mkdirs() }
+            val tmp = File(dir, "mix.wav")
+            val fmt = SampleFormat.FLOAT32
+            try {
+                withContext(Dispatchers.IO) {
+                    val job = currentCoroutineContext()[Job]!!
+                    val opened = ArrayList<java.io.Closeable>()
+                    try {
+                        val tracks = heard.map { mixTrackOf(it, opened) }
+                        val state = MixerState(tracks, ss.masterGain, false, 0, 0, -1L, null, ss.buses, ss.masterInserts, ss.automation)
+                        OfflineRenderer.render(2, h.sessionRate, tmp, dir, { p ->
+                            h._ui.update { st -> if (st.export is ExportState.Running) st.copy(export = ExportState.Running("mix → track", p * 0.9f)) else st }
+                        }, { !job.isActive }, format = fmt, dither = false) { sink, prog ->
+                            MixBounce.render(state, h.sessionRate, range.length, sink, prog, { !job.isActive }, startFrame = range.start)
+                        }
+                    } finally {
+                        opened.forEach { try { it.close() } catch (_: Exception) {} }
+                    }
+                }
+                // on the main thread: the track (new or chosen), then the audio
+                val id = replaceId ?: run { h.tracks.addTrack(com.kadrava.audio.engine.Studio.KADAVRA); h._ui.value.session.selectedTrack } ?: return@launchSafe
+                val out = h.trackFiles.newFile(id, fmt)
+                var committed = false
+                try {
+                    val frames = withContext(Dispatchers.IO) {
+                        val head = WavFormat.headerSize(fmt).toLong()
+                        FileInputStream(tmp).use { input ->
+                            var skip = head
+                            while (skip > 0) { val k = input.skip(skip); if (k <= 0) break; skip -= k }
+                            FileOutputStream(out).buffered(1 shl 16).use { input.copyTo(it) }
+                        }
+                        (tmp.length() - head) / (2L * fmt.bytes)
+                    }
+                    h.tracks.commitTrackAudio(id, SourceKind.PROCESSED, "mix.wav", "Mix", out, h.sessionRate, 2, frames, null, format = fmt)
+                    committed = true
+                    if (range.start > 0) h.tracks.updateTrack(id) { it.copy(offsetFrames = range.start) }
+                    for (t in heard) h.tracks.updateTrack(t.id) { it.copy(mute = true) }
+                    h.rebuildMixer()
+                    h._ui.update { it.copy(export = ExportState.Idle, message = "the mix is on track $id; the ${heard.size} tracks in it are muted (unmute them to hear them again)") }
+                } finally {
+                    if (!committed) h.trackFiles.abandon(out)
+                }
+            } catch (e: CancellationException) {
+                h._ui.update { it.copy(export = ExportState.Idle, message = "mix → track cancelled") }
+                throw e
+            } catch (e: Exception) {
+                h._ui.update { it.copy(export = ExportState.Idle, message = "mix not put on a track: ${e.message ?: e.javaClass.simpleName}") }
+            } finally {
+                dir.deleteRecursively()
+            }
+        }
+    }
+
     fun cancelExport() { h.exportJob?.cancel() }
 
     /** Removes only the (incomplete) document this app just created at the user's chosen destination. */
