@@ -77,6 +77,17 @@ class ParamSpec(
     /** A number typed on the panel, in display units (25 for 25 %). */
     fun fromTyped(t: Double): Double = typed(t / display)
 
+    /**
+     * 0.48.0 (F9.8): where a double tap on the control puts it — the default's position — or null when the default lies
+     * outside what the control can show (it could not be reached by it).
+     */
+    fun resetFraction(): Float? {
+        val f = toFraction(default)
+        val back = fromFraction(f)
+        val tol = maxOf(1e-9, abs(sliderMax - sliderMin) * 1e-6, if (isInteger) 0.5 else 0.0)
+        return if (abs(back - default) <= tol) f.toFloat() else null
+    }
+
     /** Position of [v] on the control, 0..1. */
     fun toFraction(v: Double): Double {
         val c = clamp(v).coerceIn(sliderMin, sliderMax)

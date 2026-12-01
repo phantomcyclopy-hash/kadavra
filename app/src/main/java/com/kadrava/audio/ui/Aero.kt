@@ -420,12 +420,18 @@ fun AeroValueField(valueText: String, onType: ((Double) -> Unit)?, modifier: Mod
  *   [FINE_FACTOR] times as fast, and twice as far [FINE_FACTOR_2] times ("fine" / "extra fine" shows next to the label).
  *   The distance keeps the finger off the slider, so the value stays visible and small wobbles do not switch modes.
  * - A tap shows what the control does (context line); the value can be typed over.
+ * - F9.8 (0.48.0): a **double tap** puts it back to its default ([default], or the parameter's own when [helpId] names one);
+ *   while dragging, the value floats **large** above the knob, so the finger never hides it.
  */
 @Composable
 fun AeroSlider(
     label: String, valueText: String, fraction: Float, onFraction: (Float) -> Unit,
     onType: ((Double) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true, helpId: String? = null,
+    default: Float? = null,
 ) {
+    val reset = default ?: remember(helpId) { helpId?.let { id -> com.kadrava.audio.param.ParamRegistry.spec(id)?.resetFraction() } }
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer(16)
+    val bubbleStyle = remember { auroraStyle(15.sp, Color.White, FontWeight.Bold, TextAlign.Center) }
     var widthPx by remember { mutableIntStateOf(1) }
     var dragging by remember { mutableStateOf(false) }
     var fine by remember { mutableFloatStateOf(1f) }
@@ -457,8 +463,8 @@ fun AeroSlider(
                 .height(26.dp)
                 .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
                 .onGloballyPositioned { origin = it.positionInRoot() }
-                .pointerInput(enabled) {
-                    if (enabled) detectTapGestures { focus(label, helpId) }
+                .pointerInput(enabled, reset) {
+                    if (enabled) detectTapGestures(onDoubleTap = reset?.let { r -> { _ -> focus(label, helpId); update(r.coerceIn(0f, 1f)) } }) { focus(label, helpId) }
                 }
                 .pointerInput(enabled) {
                     if (!enabled) return@pointerInput
@@ -482,8 +488,25 @@ fun AeroSlider(
                     progressBarRangeInfo = ProgressBarRangeInfo(f, 0f..1f)
                     setProgress { target -> update(target.coerceIn(0f, 1f)); true }
                 }
-        ) { drawSlider(bead, env, origin, if (dragging) dragF else shown, grow, enabled) }
+        ) {
+            val at = if (dragging) dragF else shown
+            drawSlider(bead, env, origin, at, grow, enabled)
+            if (grow > 0.02f) drawValueBubble(measurer, valueText, bubbleStyle, bead.radius + (size.width - 2 * bead.radius) * at, grow)
+        }
     }
+}
+
+/** F9.8: the value, large, on a small dark glass above the knob at [x]; [k] (0..1) fades and lifts it in. */
+private fun DrawScope.drawValueBubble(m: androidx.compose.ui.text.TextMeasurer, text: String, style: androidx.compose.ui.text.TextStyle, x: Float, k: Float) {
+    val padX = 8.dp.toPx(); val h = 26.dp.toPx()
+    val tw = m.measure(text, style).size.width.toFloat()
+    val w = tw + 2 * padX
+    val left = (x - w / 2).coerceIn(-4.dp.toPx(), size.width - w + 4.dp.toPx())
+    val top = -h - 4.dp.toPx() - 6.dp.toPx() * (1f - k)
+    val a = k.coerceIn(0f, 1f)
+    drawRoundRect(Color(0xE6101418).copy(alpha = 0.9f * a), Offset(left, top), Size(w, h), CornerRadius(h / 2))
+    drawRoundRect(Color(0x59FFFFFF).copy(alpha = 0.35f * a), Offset(left, top), Size(w, h), CornerRadius(h / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+    stxt(m, text, Offset(left + padX, top + (h - m.measure(text, style).size.height) / 2f), style.copy(color = Color.White.copy(alpha = a)))
 }
 
 /** How far above or below the slider the finger has to move for fine control (see [fineScale]); twice as far, extra fine. */

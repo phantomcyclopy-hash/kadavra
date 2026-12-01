@@ -280,6 +280,17 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Polish (0.48.0, F9.8)
+- `ui/optics/EdgeDissolve.kt`: `Modifier.edgeDissolve(frame, fade, sides)` — the element in an offscreen layer, erased by
+  DstOut gradients over bands inside the frame (outer modifier, so the backdrop recorded inside stays whole);
+  `EdgeBlur(backdrop, frame, side, fade)` — a sibling band drawing the recorded backdrop blurred (RenderEffect, 31+),
+  masked DstIn by a 0 → 0.8 → 0 gradient. Tracker and piano roll: scrolled content drawn inside `clipRect` of its frame;
+  the piano roll's velocities drawn after the clip.
+- `Name3D` (extrusion in the channel colour, cast shadow, lit edge, haloed face) in `ScreenHeader`.
+- `AeroSlider(default)`: double tap → `default` or `ParamSpec.resetFraction()` (null when the default is outside what the
+  slider shows); `drawValueBubble` above the knob while dragging. `SliderCell.default`. `ModuleCard` uses
+  `animateContentSize`; `Rack` lifts the dragged box with a spring.
+
 ## Sapphire channel screen (0.47.0, F9.7)
 - `cindy/ChannelRack.kt` (pure): `boxes`/`masterBoxes` (instrument if set → arpeggiator if on → effects), `isEmpty`,
   `catalog(song, ch, query)` (sections INSTRUMENT, NOTE, EQ, LEVEL, SPACE; `Item` with `Action`, enabled/current/note),

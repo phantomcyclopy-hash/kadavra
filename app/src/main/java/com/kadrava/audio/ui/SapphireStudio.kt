@@ -55,6 +55,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
+import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.graphics.drawscope.clipRect
+import com.kadrava.audio.ui.optics.EdgeBlur
+import com.kadrava.audio.ui.optics.Side
+import com.kadrava.audio.ui.optics.edgeDissolve
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -637,10 +642,12 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             mode = TMode.NONE; dT = 0f; grabCh = -1
         }
     }) {
-        Canvas(Modifier.fillMaxSize().backdropSource(glassBd)) {
+        // F9.8: what scrolls out under the heads, the bar numbers or the sides dissolves instead of being cut
+        Canvas(Modifier.fillMaxSize().edgeDissolve({ sz -> floatArrayOf(numW, headH, sz.width, sz.height) }, EDGE_FADE).backdropSource(glassBd)) {
             f.first
             val w = size.width; val h = size.height
             val corner = CornerRadius(with(d) { 6.dp.toPx() })
+            clipRect(numW, headH, w, h) {
             // channel columns in their colours, the automation strips
             for (ch in 0 until nch) {
                 val x = colX(ch)
@@ -655,6 +662,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                     drawRect(chColor(song, ch).copy(alpha = 0.03f), Offset(ax, headH), Size(autoW, h - headH))
                     drawLine(chColor(song, ch).copy(alpha = 0.25f), Offset(ax, headH), Offset(ax, h), 1f)
                 }
+            }
             }
             // the grid: its lines, the beats a little stronger, the bars strongest
             val gs = g.grid
@@ -678,6 +686,8 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                     t += bar
                 }
             }
+            // F9.8: the blocks and what is drawn over them stay inside the frame (not under the bar numbers)
+            clipRect(numW, headH, w, h) {
             // the blocks, rounded, with their notes inside
             for ((ci, c) in song.clips.withIndex()) {
                 if (c.ch !in 0 until nch) continue
@@ -822,6 +832,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             // what plays
             val playTick = playTickNow()
             if (playTick >= 0) { val yp = yOf(playTick.toDouble()); if (yp in headH..h) drawLine(SInk, Offset(numW, yp), Offset(w, yp), 1.5f) }
+            }
             // heads: colour, name, white scope
             drawRect(Color(0xFF0E141A), Offset(0f, 0f), Size(w, headH))
             for (ch in 0 until nch) {
@@ -851,6 +862,8 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             drawLine(Color(0x33FFFFFF), Offset(0f, headH), Offset(w, headH), 1f)
             if (song.clips.isEmpty() && nch > 0) stxt(m, "tap a channel's column: a new block, paste…", Offset(numW + 6f, headH + 12f), small.copy(color = SDim))
         }
+        // F9.8: the blurred half of the dissolving edges (Android 12+)
+        if (viewW > 0f && viewH > 0f) for (side in Side.entries) EdgeBlur(glassBd, floatArrayOf(numW, headH, viewW, viewH), side, EDGE_FADE)
         // 0.36.0: the pills — the quick menu of an empty place, or those of the selected block beside it
         val q = quick
         if (q != null && mode == TMode.NONE && q.lane.isNotEmpty()) {
@@ -1213,12 +1226,14 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                 mode = Roll.NONE; dT = 0f; dP = 0f; vel = -1f; anchor = -1
             }
         }) {
-        Canvas(Modifier.fillMaxSize().backdropSource(glassBd)) {
+        Canvas(Modifier.fillMaxSize().edgeDissolve({ sz -> floatArrayOf(g.gutter, g.ruler, sz.width, sz.height - g.velH) }, EDGE_FADE).backdropSource(glassBd)) {
             f.first
             val w = size.width; val h = size.height
             val gridBottom = h - g.velH
             val gutter = g.gutter; val ruler = g.ruler
             val chromatic = Scales.steps(song.scale, song.customScales).size >= 12
+            // F9.8: the keys and rows inside the frame (no key above the ruler)
+            clipRect(0f, ruler, w, gridBottom) {
             // key rows: outside the scale darker (0.36.0)
             var p = floor(top).toInt()
             while (p >= 0) {
@@ -1233,8 +1248,13 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                 if (p % 12 == 0 && keyH >= 8f) stxt(m, noteText(p), Offset(2f, y), small.copy(color = Color(0xFF0E141A)))
                 p--
             }
-            // the grid's lines (beats and bars stronger)
+            }
             val off = clip?.start ?: 0L                       // bars counted along the song
+            // the velocities of this channel's notes, drawn after (below the grid, outside its frame)
+            val velX = FloatArray(pat.notes.size); val velV = FloatArray(pat.notes.size); val velOn = BooleanArray(pat.notes.size)
+            var velN = 0
+            clipRect(gutter, ruler, w, gridBottom) {
+            // the grid's lines (beats and bars stronger)
             val gs = g.grid
             val step = if (gs * px() >= 5f) gs else if (song.ppq * px() >= 5f) song.ppq.toLong() else bar
             var t = SongGrid.floor(scrollT.toLong(), step)
@@ -1309,8 +1329,7 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                     if (chosen && mode != Roll.STRETCH) drawCircle(SWhite, g.dot * 0.6f, Offset(x1 + g.dot * 1.2f, y + keyH / 2))
                 }
                 if (x0 >= gutter && x0 <= w) {
-                    val v = if (chosen && mode == Roll.VELOCITY && vel >= 0f) vel else n.velocity
-                    drawLine(if (chosen) SWhite else col, Offset(x0 + 1f, h - 2f), Offset(x0 + 1f, h - 2f - v * (g.velH - 6f)), 3f)
+                    velX[velN] = x0; velV[velN] = if (chosen && mode == Roll.VELOCITY && vel >= 0f) vel else n.velocity; velOn[velN] = chosen; velN++
                 }
             }
             // the distribution ring after the selection
@@ -1320,6 +1339,8 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                 drawCircle(SWhite, g.dot, c, style = Stroke(2f))
                 drawCircle(SWhite, g.dot * 0.35f, c)
             }
+            }
+            for (k in 0 until velN) drawLine(if (velOn[k]) SWhite else col, Offset(velX[k] + 1f, h - 2f), Offset(velX[k] + 1f, h - 2f - velV[k] * (g.velH - 6f)), 3f)
             drawLine(Color(0x33FFFFFF), Offset(gutter, gridBottom), Offset(w, gridBottom), 1f)
             // marking
             if (mode == Roll.MARQUEE) {
@@ -1360,6 +1381,7 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
             // the channel's scope, top right
             whiteScope(live.l[ch], live.r[ch], w - 96f, 1f, 92f, ruler - 2f)
         }
+        if (boxW > 0f && boxH > 0f) for (side in Side.entries) EdgeBlur(glassBd, floatArrayOf(g.gutter, g.ruler, boxW, boxH - g.velH), side, EDGE_FADE)
         Row(Modifier.align(Alignment.TopEnd).padding(top = 26.dp, end = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             SKey("Fit the block and reset the zoom", "Fit") { pxT = 0f; scrollT = 0f; keyH = with(d) { 14.dp.toPx() } }
         }
@@ -1669,7 +1691,10 @@ private fun ModuleCard(
     folded: Boolean = false, onFold: (() -> Unit)? = null, drag: Modifier = Modifier, modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Column(modifier.fillMaxWidth().frost(ModuleShape, 0.55f).padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val reduced = LocalReducedMotion.current
+    // F9.8: folding and unfolding glide (a short spring), unless animations are off
+    Column(modifier.fillMaxWidth().then(if (reduced) Modifier else Modifier.animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 600f)))
+        .frost(ModuleShape, 0.55f).padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (on != null && onToggle != null) AeroButton(if (on) "On: tap to bypass" else "Bypassed: tap to turn on", onToggle, active = on, minWidth = 40.dp, minHeight = 40.dp) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(if (on) accent else Color(0x33FFFFFF)))
@@ -1727,8 +1752,8 @@ private fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: In
         }
         // F9.7 (0.47.0): the channel's own strip, slim; below it only what the channel has, in signal order, then + Add
         StripRow(col, onMenu = { automateMenu(vm, song, ch, "mix", "Channel ${ch + 1}", listOf("Render: channel → new track" to { sp.renderChannel() })) }) {
-            AeroSlider("VOLUME", String.format(Locale.US, "%.0f %%", c.volume * 100), c.volume / 1.5f, { sp.setChannelVolume(it * 1.5f) }, { sp.setChannelVolume((it / 100).toFloat()) }, Modifier.weight(1f))
-            AeroSlider("PAN", String.format(Locale.US, "%+.2f", c.pan * 2 - 1), c.pan, { sp.setChannelPan(it) }, { sp.setChannelPan(((it + 1) / 2).toFloat()) }, Modifier.weight(1f))
+            AeroSlider("VOLUME", String.format(Locale.US, "%.0f %%", c.volume * 100), c.volume / 1.5f, { sp.setChannelVolume(it * 1.5f) }, { sp.setChannelVolume((it / 100).toFloat()) }, Modifier.weight(1f), default = 1f / 1.5f)
+            AeroSlider("PAN", String.format(Locale.US, "%+.2f", c.pan * 2 - 1), c.pan, { sp.setChannelPan(it) }, { sp.setChannelPan(((it + 1) / 2).toFloat()) }, Modifier.weight(1f), default = 128f / 255f)
             AeroButton(if (c.mute) "Muted: tap to hear the channel" else "Mute the channel", { sp.toggleMute(ch) }, active = c.mute, minWidth = 40.dp, minHeight = 40.dp) {
                 AeroText("M", size = 13.sp, weight = FontWeight.Bold, color = if (c.mute) SRed else Aero.TextDim)
             }
@@ -1804,8 +1829,15 @@ private fun Rack(
                 )
             }
             val lifted = isFx && dragging == k
+            // F9.8: the box rises a little as it is picked up and settles back when let go
+            val lift by androidx.compose.animation.core.animateFloatAsState(if (lifted) 1f else 0f,
+                if (LocalReducedMotion.current) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 700f), label = "lift")
             val mod = Modifier.onSizeChanged { if (isFx) step = it.height.toFloat().coerceAtLeast(1f) }
-                .then(if (lifted) Modifier.zIndex(1f).graphicsLayer { translationY = dragY; scaleX = 1.02f; scaleY = 1.02f; alpha = 0.92f } else Modifier)
+                .then(if (lifted || lift > 0.001f) Modifier.zIndex(1f).graphicsLayer {
+                    translationY = if (lifted) dragY else 0f
+                    scaleX = 1f + 0.025f * lift; scaleY = 1f + 0.025f * lift; alpha = 1f - 0.08f * lift
+                    shadowElevation = 18f * lift
+                } else Modifier)
             box(b, b.key in folded, { folded = if (b.key in folded) folded - b.key else folded + b.key }, drag, mod)
         }
         AddKey(accent, onAdd)
@@ -1835,17 +1867,38 @@ private fun ScreenHeader(name: String, col: Color, onMenu: () -> Unit, onName: (
         Box(Modifier.frost(PillShape, 0.8f)) {
             AeroButton("Menu: copy effects, the instrument or everything, paste, clear, clone, delete", onMenu, minWidth = 40.dp, minHeight = 36.dp) { AeroText("≡", size = 17.sp, weight = FontWeight.SemiBold, color = col) }
         }
-        Box(Modifier.weight(1f).height(38.dp).pointerInput(onName) { detectTapGestures { onName?.invoke() } }, contentAlignment = Alignment.Center) {
-            val style = auroraStyle(18.sp, Color.White, FontWeight.Bold, androidx.compose.ui.text.style.TextAlign.Center)
-            // depth: a dark drop shadow, then an edge in the colour, then the letters
-            androidx.compose.foundation.text.BasicText(name, Modifier.offset(1.5.dp, 2.dp), style = style.copy(color = Color(0x99000000)), maxLines = 1)
-            androidx.compose.foundation.text.BasicText(name, Modifier.offset(0.5.dp, 1.dp), style = style.copy(color = col.copy(alpha = 0.85f)), maxLines = 1)
-            androidx.compose.foundation.text.BasicText(name, style = style.copy(color = Color(0xF2FFFFFF),
-                shadow = androidx.compose.ui.graphics.Shadow(col.copy(alpha = 0.75f), Offset(0f, 0f), 14f)), maxLines = 1)
+        Box(Modifier.weight(1f).height(42.dp).pointerInput(onName) { detectTapGestures { onName?.invoke() } }, contentAlignment = Alignment.Center) {
+            Name3D(name, col)
         }
         Box(Modifier.frost(PillShape, 0.8f)) {
             AeroButton("Close: back to the Tracker", onClose, minWidth = 40.dp, minHeight = 36.dp) { AeroText("✕", size = 15.sp, weight = FontWeight.SemiBold) }
         }
+    }
+}
+
+/**
+ * F9.8 (0.48.0): a name in relief. Letters extruded down and to the right in five steps of the colour, deepest darkest (the
+ * light comes from above left, like the glass's); a soft shadow on the ground under them; the face white with a halo of
+ * the colour; a thin lit edge along the top of each letter.
+ */
+@Composable
+private fun Name3D(name: String, col: Color) {
+    val style = auroraStyle(19.sp, Color.White, FontWeight.Bold, androidx.compose.ui.text.style.TextAlign.Center)
+    val dark = Color(col.red * 0.28f, col.green * 0.28f, col.blue * 0.28f, 1f)
+    Box(contentAlignment = Alignment.Center) {
+        // the shadow it casts, soft and further down
+        androidx.compose.foundation.text.BasicText(name, Modifier.offset(3.dp, 4.dp), style = style.copy(color = Color(0x40000000),
+            shadow = androidx.compose.ui.graphics.Shadow(Color(0x99000000), Offset(0f, 0f), 10f)), maxLines = 1)
+        // the body: from the back (darkest) to just under the face (the colour)
+        for (k in 5 downTo 1) {
+            val t = (5 - k) / 4f
+            val c = Color(dark.red + (col.red - dark.red) * t, dark.green + (col.green - dark.green) * t, dark.blue + (col.blue - dark.blue) * t, 1f)
+            androidx.compose.foundation.text.BasicText(name, Modifier.offset((0.45f * k).dp, (0.6f * k).dp), style = style.copy(color = c), maxLines = 1)
+        }
+        // the lit top edge, then the face with its halo
+        androidx.compose.foundation.text.BasicText(name, Modifier.offset((-0.4).dp, (-0.6).dp), style = style.copy(color = Color(0x66FFFFFF)), maxLines = 1)
+        androidx.compose.foundation.text.BasicText(name, style = style.copy(color = Color(0xF7FFFFFF),
+            shadow = androidx.compose.ui.graphics.Shadow(col.copy(alpha = 0.6f), Offset(0f, 0f), 16f)), maxLines = 1)
     }
 }
 
@@ -1950,10 +2003,11 @@ private fun FxCard(
         } else if (!x.bypass) {
             // F9.7: the mix and the first controls on MAIN; the rest, when there are many, on MORE
             val cells = listOf<Cell>(
-                SliderCell("MIX", String.format(Locale.US, "%.0f %%", x.mix * 100), x.mix.toFloat(), { v -> sp.fxMixOf(owner, k, v.toDouble()) }, { v -> sp.fxMixOf(owner, k, v / 100.0) }),
+                SliderCell("MIX", String.format(Locale.US, "%.0f %%", x.mix * 100), x.mix.toFloat(), { v -> sp.fxMixOf(owner, k, v.toDouble()) }, { v -> sp.fxMixOf(owner, k, v / 100.0) }, default = 1f),
             ) + InsertSpecs.specs(x.kind).map { s ->
                 val v = x.value(s.id)
-                SliderCell(s.label.uppercase(), s.format(v), s.toFraction(v).toFloat(), { fr -> sp.fxParam(owner, k, s.id, s.fromFraction(fr.toDouble())) }, { t -> sp.fxParam(owner, k, s.id, s.fromTyped(t)) })
+                SliderCell(s.label.uppercase(), s.format(v), s.toFraction(v).toFloat(), { fr -> sp.fxParam(owner, k, s.id, s.fromFraction(fr.toDouble())) }, { t -> sp.fxParam(owner, k, s.id, s.fromTyped(t)) },
+                    default = s.resetFraction())
             }
             val split = cells.size > FX_MAIN + 2
             BoxTabs(if (split) listOf("MAIN", "MORE") else emptyList(), tab.coerceIn(0, 1), col) { tab = it }
@@ -1961,6 +2015,9 @@ private fun FxCard(
         }
     }
 }
+
+/** F9.8: how far from the Tracker's and piano roll's edges what scrolls out starts to dissolve. */
+private val EDGE_FADE = 14.dp
 
 /** Controls an effect box shows on its MAIN tab before the rest go to MORE (F9.7). */
 private const val FX_MAIN = 6
@@ -1980,7 +2037,7 @@ private fun MasterScreen(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
         }
         StripRow(SWhite, onMenu = { automateMenu(vm, song, -1, "mix", "Master") }) {
             AeroSlider("VOLUME", String.format(Locale.US, "%.0f %%", song.master.volume * 100), song.master.volume / 2f,
-                { sp.setMasterVolume(it * 2f) }, { sp.setMasterVolume((it / 100).toFloat()) }, Modifier.weight(1f))
+                { sp.setMasterVolume(it * 2f) }, { sp.setMasterVolume((it / 100).toFloat()) }, Modifier.weight(1f), default = 0.5f)
             if (!song.tempo.isEmpty) AeroText("tempo curve on", size = 10.sp, color = Aero.TextDim)
         }
         Rack(vm, song, -1, SWhite, Modifier.weight(1f).fillMaxWidth(), onAdd) { b, folded, fold, drag, mod ->

@@ -1,4 +1,29 @@
 # Changelog
+## 0.48.0 — F9.8 polish: edges that dissolve, a name in relief, livelier sliders and boxes
+**Edges that dissolve** (Tracker and piano roll)
+- What scrolls out of the frame — under the channel heads, the bar numbers, the keys, the ruler, above the velocity lane,
+  at the sides — no longer meets a hard line: over 14 dp it fades out while a **blurred** copy of it rises and fades in
+  turn, so it softens and dissipates (the blur on Android 12+; the fade alone before).
+- Nothing escapes the frame any more: blocks no longer run under the bar numbers, notes and the selection no longer cover
+  the keys, the ruler or the velocity lane, and no key shows above the ruler.
+
+**The channel's name in relief**
+- Extruded down and to the right in five steps of the channel's colour (deepest darkest, lit from above left like the
+  glass), a soft shadow under it, a thin lit edge on top, and the white face with a halo of the colour.
+
+**Sliders**
+- **Double tap** puts a slider back to its default (every module parameter whose default the slider can show — 384 of 392
+  —, the effects' controls, a channel's volume and pan, the master's volume).
+- While dragging, the **value floats large** above the knob on a small dark glass, so the finger never hides it; it rises
+  and fades in, and out when let go.
+
+**Boxes**
+- Folding and unfolding glide (a short spring); an effect picked up to be moved **lifts** (a little larger, a shadow) and
+  settles back. All of it off with "remove animations".
+
+- Tests: new `PolishTest` (every reachable default is where a double tap lands, and gives the default back). Here: 749 ran
+  and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.47.0 — F9.7 Sapphire's channel screen, rebuilt
 **Starts empty, one "+ Add" for everything**
 - A channel's screen now holds its header, its scope and a **slim strip** (volume, pan, M; ≡ with automation and render),

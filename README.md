@@ -1,9 +1,12 @@
-# Kadavra (v0.47.0)
+# Kadavra (v0.48.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.48.0** (F9.8): the Tracker's and piano roll's edges dissolve (fade and blur) instead of cutting; nothing drawn
+  escapes their frames; the channel's name in relief; sliders reset by double tap and show their value large while
+  dragged; boxes fold and lift with short springs.
 - **v0.47.0** (F9.7): Sapphire's channel screen rebuilt — it starts empty; one "+ Add" with sections and search for
   instruments, note effects and effects; modules as boxes in signal order with section tabs, folding and drag to reorder.
 - **v0.46.0** (F8.2, F8.5; F8 complete): Opus export (Android 10+, tags, exact length, decoded back and measured) and a
