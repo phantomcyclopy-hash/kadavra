@@ -187,6 +187,24 @@ class NotePlayer(
                 rep++
             }
         }
+        // 0.43.0: a channel's velocity and pitch lanes act on each of its notes at the note's start
+        for (ch in 0 until chs) {
+            val vel = otherPts[ch to SLane.VELOCITY]?.let { Curve(it.sortedBy { p -> p.tick }) }
+            val pit = otherPts[ch to SLane.PITCH]?.let { Curve(it.sortedBy { p -> p.tick }) }
+            if (vel == null && pit == null) continue
+            for (i in list.indices) {
+                val n = list[i]
+                if (n.ch != ch) continue
+                val v = if (vel != null) (n.vel * vel.at(n.start.toDouble(), 1f)).coerceIn(0f, 1f) else n.vel
+                var pitch = n.pitch; var fine = n.fine
+                if (pit != null) {
+                    val st = pit.at(n.start.toDouble(), 0f).coerceIn(-48f, 48f)
+                    val whole = Math.floor(st.toDouble()).toInt()
+                    pitch = (n.pitch + whole).coerceIn(0, 127); fine = n.fine + (st - whole) * 100f
+                }
+                list[i] = N(n.ch, n.inst, pitch, v, n.start, n.end, n.cut, fine, n.pan, n.expr, n.bend)
+            }
+        }
         // the arpeggiators: each channel's held notes become the notes it plays
         for (ch in 0 until chs) {
             val arp = s.channels.getOrNull(ch)?.arp ?: continue

@@ -698,10 +698,41 @@ class SapphireController(internal val h: SessionHost) {
         if (st().solo) h.rebuildMixer()
     }
 
-    /** Opens block [ci] in the piano roll. */
+    /** Opens block [ci] in the piano roll (0.43.0: an automation block in the automation editor, on its parameter). */
     fun openBlock(ci: Int) {
         selectBlock(ci)
-        if (st().clip >= 0) set { it.copy(editing = true, auto = false, curveOwner = "", openChannel = -1) }
+        if (st().clip < 0) return
+        val c = song()?.clips?.getOrNull(ci)
+        if (c != null && c.isAutomation) set { it.copy(editing = true, auto = true, curveOwner = "ch", lane = c.lane, ch = c.ch, point = -1, openChannel = -1) }
+        else set { it.copy(editing = true, auto = false, curveOwner = "", openChannel = -1) }
+    }
+
+    // ------------------------------------------------------------------ 0.43.0: automation rows
+
+    /** The wheel of what channel [ch] can automate. */
+    fun openAutoWheel(ch: Int) = set { it.copy(autoWheel = ch) }
+    fun closeAutoWheel() = set { it.copy(autoWheel = -1) }
+
+    /** Channel [ch] gets a row for [param] (from the wheel); its blocks are made by tapping the row. */
+    fun addAutoRow(ch: Int, param: String) {
+        set { it.copy(autoWheel = -1) }
+        val s = song() ?: return
+        if (param in (s.channels.getOrNull(ch)?.autos ?: return)) { say("channel ${ch + 1} already has that row"); return }
+        edit("automation row") { SongEdits.addAutoRow(it, ch, param) }
+        say("${SongEdits.autoName(param)}: tap its row beside channel ${ch + 1} for a block")
+    }
+
+    fun removeAutoRow(ch: Int, param: String) {
+        edit("remove automation row") { SongEdits.removeAutoRow(it, ch, param) }
+        set { it.copy(clip = -1, editing = false, auto = false) }
+    }
+
+    /** A new automation block in [ch]'s row [param] at [tick] (on the grid [g]), four beats, at the parameter's present level. */
+    fun addAutoBlockAt(ch: Int, param: String, tick: Long, g: Long = 1L) {
+        val s = song() ?: return
+        var made = -1
+        edit("automation block") { x -> val (y, i) = SongEdits.addAutoBlock(x, ch, param, maxOf(0L, tick) / g * g, x.ppq * 4, SongEdits.restLevel(x, ch, param)); made = i; y }
+        if (made >= 0) selectBlock(made)
     }
 
     /** A new block of four beats on channel [ch] at [tick] (on the grid [g]); it becomes the one selected. */
@@ -725,11 +756,11 @@ class SapphireController(internal val h: SessionHost) {
         set { it.copy(blockBoard = com.kadrava.audio.ui.BlockBoard(SongEdits.pattern(s, c.pattern), c.length, c.transpose)) }
         say("block copied: hold an empty place in the Tracker to paste it")
     }
-    fun pasteBlock(ch: Int, tick: Long, g: Long = 1L) {
+    fun pasteBlock(ch: Int, tick: Long, g: Long = 1L, lane: String = "") {
         val b = st().blockBoard ?: run { say("copy a block first"); return }
         val s = song() ?: return
         var made = -1
-        edit("paste block") { x -> val (y, i) = SongEdits.pasteBlock(x, ch, maxOf(0L, tick) / g * g, b.pattern, b.length, b.transpose); made = i; y }
+        edit("paste block") { x -> val (y, i) = SongEdits.pasteBlock(x, ch, maxOf(0L, tick) / g * g, b.pattern, b.length, b.transpose, lane); made = i; y }
         if (made >= 0) selectBlock(made)
     }
 
@@ -737,7 +768,7 @@ class SapphireController(internal val h: SessionHost) {
     fun openAutomation(ch: Int, lane: String) {
         val s = song() ?: return
         val u = st()
-        val ci = if (s.clips.getOrNull(u.clip)?.ch == ch) u.clip else SongEdits.blocksOf(s, ch).firstOrNull() ?: -1
+        val ci = if (s.clips.getOrNull(u.clip)?.let { it.ch == ch && !it.isAutomation } == true) u.clip else SongEdits.blocksOf(s, ch).firstOrNull { !s.clips[it].isAutomation } ?: -1
         if (ci < 0) { say("channel ${ch + 1} has no block yet: tap its column in the Tracker to make one, then automate it"); return }
         selectBlock(ci)
         set { it.copy(editing = true, auto = true, curveOwner = "ch", lane = lane, point = -1, openChannel = -1) }

@@ -77,6 +77,10 @@ data class SLane(val ch: Int = 0, val param: String = PAN, val curve: Curve = Cu
     companion object {
         const val PAN = "pan"
         const val VOLUME = "volume"
+        /** 0.43.0: the channel's notes' velocity, a factor 0..1 taken by each note at its start. */
+        const val VELOCITY = "velocity"
+        /** 0.43.0: the channel's notes' pitch, in semitones (−12..+12, fractions as cents), taken by each note at its start. */
+        const val PITCH = "pitch"
         fun fxMix(slot: Int) = "fx$slot.mix"
         fun instrument(index: Int, param: String) = "inst$index.$param"
     }
@@ -96,7 +100,16 @@ data class SPattern(
  * the pattern when longer, transposed by [transpose] semitones. 0.34.0: a clip of one channel ([ch] ≥ 0) is a **block** — its
  * pattern's notes, pedals and lanes all play on channel [ch]; −1 = a pattern of every channel (songs before 0.34.0).
  */
-data class SClip(val pattern: Int = 0, val start: Long = 0L, val length: Long = 0L, val transpose: Int = 0, val ch: Int = -1)
+data class SClip(
+    val pattern: Int = 0, val start: Long = 0L, val length: Long = 0L, val transpose: Int = 0, val ch: Int = -1,
+    /**
+     * 0.43.0: an **automation block** of channel [ch] when not empty: its pattern holds only the lane of this parameter
+     * (no notes); it sits in the channel's automation row of that parameter ([SChannel.autos]) instead of among the notes.
+     */
+    val lane: String = "",
+) {
+    val isAutomation: Boolean get() = lane.isNotEmpty()
+}
 
 /**
  * A channel: its gain [volume] (1 = full), its position [pan] (0 left .. 1 right), [mute]; its arpeggiator [arp] (applied
@@ -115,6 +128,11 @@ data class SChannel(
     val instrument: Int = -1,
     /** 0.34.0: the channel's own colour from the colour wheel (0xRRGGBB; 0 = [color]). */
     val rgb: Int = 0,
+    /**
+     * 0.43.0: the channel's automation rows (sub-channels), each a parameter ([LaneRanges.params]) shown beside the channel in
+     * the Tracker, where its automation blocks sit.
+     */
+    val autos: List<String> = emptyList(),
 )
 
 /**

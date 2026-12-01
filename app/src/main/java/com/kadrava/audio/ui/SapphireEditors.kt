@@ -59,7 +59,7 @@ private enum class Drag { NONE, PAN, MOVE, RESIZE, VELOCITY }
  * move it, its right end to lengthen it, the bars at the bottom to set velocity; drag elsewhere to scroll.
  */
 @Composable
-internal fun PianoRoll(ui: UiState, vm: KadavraViewModel, song: SSong, live: Live, f: Pair<Int, Long>, modifier: Modifier) {
+internal fun PianoRoll(ui: UiState, vm: KadavraViewModel, song: SSong, live: Live, f: LiveF, modifier: Modifier) {
     val u = ui.sapphire
     val sp = vm.sapphire
     val pi = u.pattern.coerceIn(0, song.patterns.size - 1)
@@ -271,7 +271,7 @@ internal fun CurveKeys(ui: UiState, vm: KadavraViewModel, song: SSong) {
  * drag it to move it, double-tap to remove it, hold to change its shape. Time is the pattern's (the note's for its curves).
  */
 @Composable
-internal fun CurveView(ui: UiState, vm: KadavraViewModel, song: SSong, f: Pair<Int, Long>, modifier: Modifier) {
+internal fun CurveView(ui: UiState, vm: KadavraViewModel, song: SSong, f: LiveF, modifier: Modifier) {
     val u = ui.sapphire
     val sp = vm.sapphire
     val pi = u.pattern.coerceIn(0, song.patterns.size - 1)
@@ -410,7 +410,7 @@ internal fun ArrangeKeys(ui: UiState, vm: KadavraViewModel, song: SSong) {
  * repeat or cut it (to the beat); drag elsewhere to scroll.
  */
 @Composable
-internal fun ArrangeView(ui: UiState, vm: KadavraViewModel, song: SSong, f: Pair<Int, Long>, modifier: Modifier) {
+internal fun ArrangeView(ui: UiState, vm: KadavraViewModel, song: SSong, f: LiveF, modifier: Modifier) {
     val u = ui.sapphire
     val sp = vm.sapphire
     val m = rememberTextMeasurer(64)

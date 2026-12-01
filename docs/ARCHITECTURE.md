@@ -280,6 +280,16 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Sapphire automation rows (0.43.0)
+- Model: `SClip.lane` (an automation block: its pattern holds only that lane), `SChannel.autos` (the rows), `SLane.VELOCITY`
+  and `SLane.PITCH` (applied in `NotePlayer`'s compile to each note at its start). `SongEdits.addAutoRow/removeAutoRow/
+  addAutoBlock/autoBlockAt/autoName/restLevel`; `blockAt` ignores automation blocks; paste/duplicate/clone keep the lane.
+- UI: `TrackerLanes` lays out a channel's column followed by its rows (`chStart`, `autoX`, `slotAt`, `clipX/clipW`);
+  `autoRowMenu`; `AutoWheel` (glass, rings, kinds then parameters); `SapphireUiState.autoWheel`; `openBlock` of an automation
+  block opens `AutoEditor` on its lane (percent scale, no Notes or parameter key).
+- `LiveF`: the play position and poll counter as snapshot states read in drawing; `rememberLive` polls every frame while
+  playing.
+
 ## Work view, overview and the master M (0.42.0)
 - `UiState.overview` (not saved: Kadavra opens in the work view). `SessionHost.rebuildMixer` plays only the selected track
   unless in the overview; `TrackController.selectTrack` rebuilds the mixer in the work view; `toggleOverview`.

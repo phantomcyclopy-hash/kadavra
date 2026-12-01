@@ -75,11 +75,26 @@ internal class Live {
     val r = Array(com.kadrava.audio.cindy.SSong.MAX_CHANNELS + 2) { FloatArray(NotePlayer.SCOPE) }
 }
 
+/**
+ * The play position for Sapphire's views (0.43.0): [first] counts the polls (a canvas that reads it redraws on each one),
+ * [second] is the tick that plays (−1: none). Both are snapshot states read where they are used, so only the drawing that
+ * reads them redraws — the views no longer recompose 20 times a second.
+ */
+internal class LiveF {
+    internal val frameS = androidx.compose.runtime.mutableIntStateOf(0)
+    internal val tickS = androidx.compose.runtime.mutableLongStateOf(-1L)
+    val first: Int get() = frameS.intValue
+    val second: Long get() = tickS.longValue
+}
+
+/**
+ * The scopes and the play position: read on every display frame while the transport plays (the needle glides at 60–120 Hz),
+ * 20 times a second otherwise (the scopes of keys played by hand).
+ */
 @Composable
-internal fun rememberLive(vm: KadavraViewModel, channels: Int): Pair<Live, Pair<Int, Long>> {
+internal fun rememberLive(vm: KadavraViewModel, channels: Int): Pair<Live, LiveF> {
     val live = remember { Live() }
-    var frame by remember { mutableIntStateOf(0) }
-    var tick by remember { mutableLongStateOf(-1L) }
+    val f = remember { LiveF() }
     LaunchedEffect(channels) {
         while (true) {
             val p = vm.sapphire.player()
@@ -87,13 +102,13 @@ internal fun rememberLive(vm: KadavraViewModel, channels: Int): Pair<Live, Pair<
                 for (ch in 0 until channels) p.scope(ch, live.l[ch], live.r[ch])
                 p.scope(NotePlayer.SCOPE_KEYS, live.l[NotePlayer.SCOPE_KEYS], live.r[NotePlayer.SCOPE_KEYS])
                 p.scope(NotePlayer.SCOPE_MASTER, live.l[NotePlayer.SCOPE_MASTER], live.r[NotePlayer.SCOPE_MASTER])
-                tick = p.currentTick
-            } else tick = -1L
-            frame++
-            kotlinx.coroutines.delay(50)
+                f.tickS.longValue = p.currentTick
+            } else f.tickS.longValue = -1L
+            f.frameS.intValue++
+            if (vm.ui.value.playing) androidx.compose.runtime.withFrameNanos { } else kotlinx.coroutines.delay(50)
         }
     }
-    return live to (frame to tick)
+    return live to f
 }
 
 /** A small stereo scope: left above, right below, in [x, y, w, h]. */
@@ -217,7 +232,7 @@ private fun NoteKeys(ui: UiState, vm: KadavraViewModel, roll: Boolean) {
  * Tap a cell for the cursor (and the notes starting there); tap a channel's head to mute it; drag to scroll.
  */
 @Composable
-private fun SapphireGrid(ui: UiState, vm: KadavraViewModel, song: SSong, live: Live, f: Pair<Int, Long>, modifier: Modifier) {
+private fun SapphireGrid(ui: UiState, vm: KadavraViewModel, song: SSong, live: Live, f: LiveF, modifier: Modifier) {
     val u = ui.sapphire
     val sp = vm.sapphire
     val pi = u.pattern.coerceIn(0, song.patterns.size - 1)

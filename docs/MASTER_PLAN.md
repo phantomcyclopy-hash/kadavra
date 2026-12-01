@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.42.0
+## 2. Real state of 0.43.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 717 of the 721 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 721 of the 725 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -129,6 +129,7 @@ a device.
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 | Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| Sapphire automation rows (sub-channels with automation blocks, wheel, 0–100 % grid), velocity/pitch lanes, draw-phase play position (0.43.0) | yes | not yet | no |
 | Work view (selected track only) and overview (all tracks, region move/resize with cross-track snapping, master M: live modules, export, mix → track) (0.42.0) | yes | not yet | no |
 | Liquid glass for floating surfaces (backdrop refraction, AGSL lens on 13+), 120 Hz and finger-direct drawing for EQ/sliders/playhead/scrub, EQ labels, piano roll pitch guide and last-length drawing (0.41.0) | yes | not yet | no |
 | F6.8–F6.9 SLICER, MERGE 1.0 parts: onset/silence/grid/manual slicing, divisions, per-slice level/mute/flip/delete/repeat, microfades, fade shapes, slice export; up to 7 sources with weight/level/pan/chance, piece envelopes, duration sync (0.40.0) | yes | not yet | no |
@@ -250,6 +251,13 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.43.0** (then the lists below):
+1. Sapphire Tracker: hold a channel's head → New automation… (or tap an empty place → + Automation): the wheel; Mix →
+   Velocity. A row appears beside the channel. Tap it: + Block; tap the block, Edit: draw (0–100 %), Done. Play: the notes
+   follow. Try Pitch (100 % = an octave up), Volume, an effect's mix.
+2. Move, lengthen, stretch, copy/paste, duplicate and delete automation blocks; remove the row from its head.
+3. Play a long song and scroll the Tracker and the piano roll: smoother than before; the needle glides.
 
 **A55 checklist for 0.42.0** (then the lists below):
 1. With several tracks: only the selected one shows and plays; selecting another switches what plays.

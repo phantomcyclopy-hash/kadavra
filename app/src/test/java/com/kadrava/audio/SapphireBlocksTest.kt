@@ -177,7 +177,8 @@ class SapphireBlocksTest {
 
     @Test fun lanesByModuleMetresAndNewTracks() {
         val s = SSong(instruments = listOf(saw), channels = listOf(SChannel(instrument = 0, fx = listOf(InsertSlot(1, InsertKind.HEISENBERG)))))
-        assertEquals(listOf(SLane.VOLUME, SLane.PAN), LaneRanges.moduleParams(s, 0, "mix"))
+        // 0.43.0: a channel's mix also automates its notes' velocity and pitch
+        assertEquals(listOf(SLane.VOLUME, SLane.PAN, SLane.VELOCITY, SLane.PITCH), LaneRanges.moduleParams(s, 0, "mix"))
         assertTrue(LaneRanges.moduleParams(s, 0, "fx0").let { it.first() == "fx0.mix" && it.size > 1 })
         assertTrue(LaneRanges.moduleParams(s, 0, "inst").all { it.startsWith("inst0.") } && LaneRanges.moduleParams(s, 0, "inst").isNotEmpty())
         assertEquals(listOf(SLane.VOLUME, LaneRanges.TEMPO), LaneRanges.moduleParams(s, -1, "mix"))

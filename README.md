@@ -1,9 +1,11 @@
-# Kadavra (v0.42.0)
+# Kadavra (v0.43.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.43.0**: Sapphire's automation rows beside each channel (a wheel to choose, blocks drawn 0–100 %), velocity and pitch
+  automation, and the Sapphire views drawing the play position without recomposing.
 - **v0.42.0**: the work view plays only the selected track; the overview shows and plays every track, with regions moved
   and resized by touch (snapping across tracks) and the master M (live modules, export, the mix onto a track).
 - **v0.41.0**: real liquid glass (refraction, dispersion, live rim reflections, no tint) for everything that floats, in all

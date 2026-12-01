@@ -420,14 +420,16 @@ object SongEdits {
     /** A copy of block [ci] (with its own pattern) right after it; returns its index. */
     fun duplicateBlock(s: SSong, ci: Int): Pair<SSong, Int> {
         val c = s.clips.getOrNull(ci) ?: return s to -1
-        return pasteBlock(s, if (c.ch >= 0) c.ch else 0, c.start + s.clipLength(c), pattern(s, c.pattern), c.length, c.transpose)
+        return pasteBlock(s, if (c.ch >= 0) c.ch else 0, c.start + s.clipLength(c), pattern(s, c.pattern), c.length, c.transpose, c.lane)
     }
 
     /** A block made of [p] on channel [ch] at [start] ([length] 0 = the pattern's); returns its index. */
-    fun pasteBlock(s: SSong, ch: Int, start: Long, p: SPattern, length: Long = 0L, transpose: Int = 0): Pair<SSong, Int> {
+    fun pasteBlock(s: SSong, ch: Int, start: Long, p: SPattern, length: Long = 0L, transpose: Int = 0, lane: String = ""): Pair<SSong, Int> {
         if (ch !in s.channels.indices) return s to -1
-        val pats = s.patterns + onChannel(p, ch)
-        return s.copy(patterns = pats, clips = s.clips + SClip(pats.size - 1, maxOf(0L, start), maxOf(0L, length), transpose, ch)) to s.clips.size
+        // an automation block pasted on another channel brings its row there (0.43.0)
+        val t = if (lane.isNotEmpty()) addAutoRow(s, ch, lane) else s
+        val pats = t.patterns + onChannel(p, ch)
+        return t.copy(patterns = pats, clips = t.clips + SClip(pats.size - 1, maxOf(0L, start), maxOf(0L, length), transpose, ch, lane)) to t.clips.size
     }
 
     fun removeBlock(s: SSong, ci: Int): SSong = prune(removeClip(s, ci))
@@ -505,7 +507,60 @@ object SongEdits {
     }
 
     /** The block of channel [ch] at the song's [tick] (the latest placed), or −1. */
-    fun blockAt(s: SSong, ch: Int, tick: Long): Int = s.clips.indices.lastOrNull { i -> val c = s.clips[i]; c.ch == ch && tick >= c.start && tick < c.start + s.clipLength(c) } ?: -1
+    fun blockAt(s: SSong, ch: Int, tick: Long): Int = s.clips.indices.lastOrNull { i -> val c = s.clips[i]; c.ch == ch && !c.isAutomation && tick >= c.start && tick < c.start + s.clipLength(c) } ?: -1
+
+    // ------------------------------------------------------------------ 0.43.0: automation rows and blocks
+
+    /** The automation block of [ch]'s row [lane] under [tick], or −1. */
+    fun autoBlockAt(s: SSong, ch: Int, lane: String, tick: Long): Int =
+        s.clips.indices.lastOrNull { i -> val c = s.clips[i]; c.ch == ch && c.lane == lane && tick >= c.start && tick < c.start + s.clipLength(c) } ?: -1
+
+    /** Channel [ch] gets an automation row for [param] (at the end of its rows; nothing when it has one already). */
+    fun addAutoRow(s: SSong, ch: Int, param: String): SSong {
+        val c = s.channels.getOrNull(ch) ?: return s
+        if (param in c.autos || param.isEmpty()) return s
+        return s.copy(channels = s.channels.mapIndexed { i, x -> if (i == ch) x.copy(autos = x.autos + param) else x })
+    }
+
+    /** Channel [ch]'s automation row [param] removed, with its blocks. */
+    fun removeAutoRow(s: SSong, ch: Int, param: String): SSong {
+        var t = s.copy(channels = s.channels.mapIndexed { i, x -> if (i == ch) x.copy(autos = x.autos - param) else x })
+        while (true) {
+            val i = t.clips.indexOfFirst { it.ch == ch && it.lane == param }
+            if (i < 0) break
+            t = removeBlock(t, i)
+        }
+        return t
+    }
+
+    /**
+     * A new automation block in [ch]'s row [param] at [start], [length] ticks: a pattern holding only that lane, from the
+     * parameter's present level ([level], 0..1 of its range) to the same level at its end, so it starts flat and is drawn on.
+     */
+    fun addAutoBlock(s: SSong, ch: Int, param: String, start: Long, length: Long, level: Float): Pair<SSong, Int> {
+        if (ch !in s.channels.indices) return s to -1
+        val (lo, hi, _) = LaneRanges.of(s, ch, param)
+        val v = lo + (hi - lo) * level.coerceIn(0f, 1f)
+        val len = maxOf(1L, length)
+        val curve = Curve(listOf(CurvePoint(0L, v, CurveShape.LINEAR), CurvePoint(len - 1, v, CurveShape.LINEAR)))
+        val t0 = addAutoRow(s, ch, param)
+        val pats = t0.patterns + SPattern(autoName(param), len, lanes = listOf(SLane(ch, param, curve)))
+        return t0.copy(patterns = pats, clips = t0.clips + SClip(pats.size - 1, maxOf(0L, start), 0L, 0, ch, param)) to t0.clips.size
+    }
+
+    /** The short name of a parameter for a row's head and a block. */
+    fun autoName(param: String): String = when (param) {
+        SLane.VOLUME -> "Volume"; SLane.PAN -> "Pan"; SLane.VELOCITY -> "Velocity"; SLane.PITCH -> "Pitch"
+        else -> param.replace("inst", "i").replace(".mix", " mix").replace(Regex("^fx([0-9])[.]"), "fx$1 ")
+    }
+
+    /** Where [param] of [ch] stands when nothing automates it, as 0..1 of its range (where a new block starts). */
+    fun restLevel(s: SSong, ch: Int, param: String): Float {
+        val (lo, hi, def) = LaneRanges.of(s, ch, param)
+        val c = s.channels.getOrNull(ch)
+        val v = when (param) { SLane.VOLUME -> c?.volume ?: def; SLane.PAN -> c?.pan ?: def; else -> def }
+        return if (hi > lo) ((v - lo) / (hi - lo)).coerceIn(0f, 1f) else 0f
+    }
 
     /**
      * Block [ci] alone, playing over and over from the song's start (for listening to it while it is edited): its channel
@@ -529,7 +584,7 @@ object SongEdits {
         if (s.channels.size >= SSong.MAX_CHANNELS) return s
         var t = s.copy(channels = s.channels + c.copy(name = (c.name.ifBlank { "Channel ${ch + 1}" }).take(20) + " copy"))
         val n = t.channels.size - 1
-        for (ci in blocksOf(s, ch)) { val b = s.clips[ci]; t = pasteBlock(t, n, b.start, pattern(s, b.pattern), b.length, b.transpose).first }
+        for (ci in blocksOf(s, ch)) { val b = s.clips[ci]; t = pasteBlock(t, n, b.start, pattern(s, b.pattern), b.length, b.transpose, b.lane).first }
         return moveChannel(t, n, ch + 1 - n)
     }
 
@@ -601,6 +656,8 @@ object LaneRanges {
     fun of(param: String): Triple<Float, Float, Float> = when {
         param == SLane.VOLUME -> Triple(0f, 1.5f, 1f)
         param == SLane.PAN -> Triple(0f, 1f, 0.5f)
+        param == SLane.VELOCITY -> Triple(0f, 1f, 1f)
+        param == SLane.PITCH -> Triple(-12f, 12f, 0f)
         param.endsWith(".mix") -> Triple(0f, 1f, 1f)
         param.endsWith("level") -> Triple(-24f, 12f, 0f)
         param.endsWith("cutoff") -> Triple(-5f, 5f, 0f)
@@ -645,7 +702,7 @@ object LaneRanges {
     fun moduleParams(s: SSong, ch: Int, module: String): List<String> {
         val all = if (ch < 0) masterParams(s) else params(s, ch)
         return when (module) {
-            "mix" -> all.filter { it == SLane.VOLUME || it == SLane.PAN || it == TEMPO }
+            "mix" -> all.filter { it == SLane.VOLUME || it == SLane.PAN || it == TEMPO || it == SLane.VELOCITY || it == SLane.PITCH }
             "inst" -> all.filter { it.startsWith("inst") }
             else -> all.filter { it.startsWith("$module.") }
         }
@@ -660,7 +717,7 @@ object LaneRanges {
 
     /** What a channel's lanes can be: its volume, pan, effects' mix and its layered instruments' parameters. */
     fun params(s: SSong, ch: Int): List<String> {
-        val out = mutableListOf(SLane.VOLUME, SLane.PAN)
+        val out = mutableListOf(SLane.VOLUME, SLane.PAN, SLane.VELOCITY, SLane.PITCH)
         val c = s.channels.getOrNull(ch)
         out.addAll(fxParams(c?.fx.orEmpty().take(TrackerChannel.MAX_FX)))
         val chIns = c?.instrument ?: -1

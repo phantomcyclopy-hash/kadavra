@@ -1,4 +1,29 @@
 # Changelog
+## 0.43.0 — Sapphire's automation rows, and a lighter Tracker and piano roll
+**Automation as sub-channels**
+- **New automation…** (a channel's menu, or "+ Automation" on an empty place of its column) opens a **wheel** of what the
+  channel can automate: first the kinds (Mix: volume, pan, **velocity**, **pitch**; its effects; its instrument), then
+  their parameters on one or two rings (lit when the row exists). Choosing one adds an **automation row** right beside the
+  channel, headed by its name.
+- In that row, blocks are made, selected, moved (in time), lengthened, stretched, copied, pasted, duplicated and deleted
+  like note blocks. A new one starts flat at the parameter's present level. Inside each block its curve is drawn from 0 %
+  (left) to 100 % (right).
+- **Edit** opens the automation grid: time across, **0–100 %** up (of the parameter's own range; the tempo keeps its BPM),
+  points drawn, moved, shaped as before. The row's head (or "Row…") offers another automation or removing the row with its
+  blocks.
+- New parameters for every channel: **velocity** (each note's velocity × the lane at its start) and **pitch** (−12..+12
+  semitones, fractions as cents, taken by each note at its start).
+
+**Optimisation**
+- Sapphire's views no longer recompose 20 times a second: the play position and scopes are read only where they are drawn;
+  while playing they are read on every display frame (the needle glides), 20 times a second when stopped.
+- The Tracker finds the lanes of its strips once per change instead of on every frame, and draws only the visible
+  repeats of a block.
+
+- Tests: new `SapphireAutomationRowsTest` (4: rows and blocks made, kept, copied, removed and saved; a velocity block
+  softens, a pitch block moves an octave, only on its channel). `SapphireBlocksTest` adapted (the mix module now lists
+  velocity and pitch). Here: 721 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.42.0 — The work view, the overview and the master M
 - **Work view** (as Kadavra opens): the timeline shows and plays **only the track being worked on**, with its module above.
 - **Overview**: the key at the top right of the timeline (drawn as three track rows, "All"; in Sapphire next to the tabs)
