@@ -1,0 +1,55 @@
+package com.kadrava.audio.guide
+
+import com.kadrava.audio.engine.EngineCatalog
+
+/**
+ * F9.4 (0.49.0): the user manual, made from what the app itself knows — every module's role, its pages (main or advanced)
+ * and every control's description — so it never falls behind the app. Shown in the app (?) and kept as docs/MANUAL.md.
+ */
+object Manual {
+    /** The manual of one module, in Markdown (empty when the module has no guide). */
+    fun module(id: String): String {
+        val e = EngineCatalog.all.firstOrNull { it.id == id } ?: return ""
+        val g = ModuleGuides.of(id) ?: return ""
+        val sb = StringBuilder()
+        sb.append("## ").append(e.name).append("\n\n")
+        sb.append(g.role.ifBlank { e.description.replaceFirstChar { it.uppercase() } + "." }).append("\n\n")
+        for ((name, p) in g.pages) {
+            sb.append("### ").append(name).append(if (p.tier == Tier.ADVANCED) " (advanced)" else "").append("\n\n")
+            sb.append(p.summary).append("\n\n")
+        }
+        val controls = g.paramLabels.sorted().mapNotNull { l -> g.param(l)?.let { l to it } }
+        if (controls.isNotEmpty()) {
+            sb.append("### Controls\n\n")
+            for ((l, d) in controls) sb.append("- **").append(l).append("**: ").append(d).append("\n")
+            sb.append("\n")
+        }
+        return sb.toString()
+    }
+
+    /** The whole manual. */
+    fun all(version: String): String {
+        val sb = StringBuilder()
+        sb.append("# Kadavra — manual (v").append(version).append(")\n\n")
+        sb.append("Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.\n\n")
+        sb.append(INTRO).append("\n\n")
+        for (e in EngineCatalog.all.filter { it.implemented }) module(e.id).takeIf { it.isNotEmpty() }?.let { sb.append(it) }
+        return sb.toString()
+    }
+
+    private val INTRO = """
+## Getting around
+
+- **Tracks** sit along the top: add one (+), choose its kind — Kadavra (audio and its modules), Lambda (noise, drones,
+  pictures), Sapphire (composition). The selected track's session decides which modules the panel offers.
+- **Modules** are chosen with ‹ › at the top. Each has pages (tabs). **Simple** shows each module's main controls;
+  **Full** shows all of them; the choice is kept per module. A tap on a control says what it does; a long press opens its
+  full description; a double tap on a slider puts it back to its default.
+- **Tasks** lists things to do ("stretch a sound", "clean noise", "master for streaming") and opens the right module.
+- **Process** renders the module over the track (or a range); **Preview** plays a short part; the result can be kept,
+  compared and exported.
+- **Import/Export**: WAV, FLAC or Opus; sample rate, dither, mono, tags and mastering under **Options**; every rendered
+  export is measured and read back.
+- **All** shows every track on the timeline with the master M; the meters are under **Meters**.
+""".trimIndent()
+}

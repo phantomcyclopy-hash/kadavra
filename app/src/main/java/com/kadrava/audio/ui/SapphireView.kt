@@ -54,7 +54,7 @@ import kotlin.math.floor
  */
 
 internal val SInk = Color(0xFFEAF2F8)
-internal val SDim = Color(0x55FFFFFF)
+internal val SDim = Color(0x99FFFFFF)          // 0.49.0 (F9.4): was 0x55, under 4.5:1 for text
 internal val SVel = Color(0xFF7CF0B0)
 internal val SSel = Color(0xFFFFC27A)
 internal val SRed = Color(0xFFFF5A64)

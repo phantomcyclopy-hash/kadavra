@@ -55,6 +55,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.graphics.drawscope.clipRect
 import com.kadrava.audio.ui.optics.EdgeBlur
@@ -643,7 +645,9 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
         }
     }) {
         // F9.8: what scrolls out under the heads, the bar numbers or the sides dissolves instead of being cut
-        Canvas(Modifier.fillMaxSize().edgeDissolve({ sz -> floatArrayOf(numW, headH, sz.width, sz.height) }, EDGE_FADE).backdropSource(glassBd)) {
+        Canvas(Modifier.fillMaxSize().edgeDissolve({ sz -> floatArrayOf(numW, headH, sz.width, sz.height) }, EDGE_FADE).backdropSource(glassBd)
+            // F9.4: what TalkBack says of the drawn Tracker
+            .semantics { contentDescription = "Tracker: $nch channels, ${song.clips.size} blocks. Tap a channel's head for its screen; tap its column for a block." }) {
             f.first
             val w = size.width; val h = size.height
             val corner = CornerRadius(with(d) { 6.dp.toPx() })
@@ -1226,7 +1230,8 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                 mode = Roll.NONE; dT = 0f; dP = 0f; vel = -1f; anchor = -1
             }
         }) {
-        Canvas(Modifier.fillMaxSize().edgeDissolve({ sz -> floatArrayOf(g.gutter, g.ruler, sz.width, sz.height - g.velH) }, EDGE_FADE).backdropSource(glassBd)) {
+        Canvas(Modifier.fillMaxSize().edgeDissolve({ sz -> floatArrayOf(g.gutter, g.ruler, sz.width, sz.height - g.velH) }, EDGE_FADE).backdropSource(glassBd)
+            .semantics { contentDescription = "Piano roll of channel ${ch + 1}: ${pat.notes.count { it.ch == ch }} notes, ${u.selected.size} selected. Tap to draw a note, drag to move." }) {
             f.first
             val w = size.width; val h = size.height
             val gridBottom = h - g.velH

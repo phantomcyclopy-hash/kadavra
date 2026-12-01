@@ -1,0 +1,69 @@
+package com.kadrava.audio.app
+
+import com.kadrava.audio.engine.Studio
+import com.kadrava.audio.guide.Tasks
+import com.kadrava.audio.project.AppPrefs
+import com.kadrava.audio.project.AppPrefsStore
+import kotlinx.coroutines.flow.update
+import java.io.File
+
+/**
+ * F9.6 and F9.4 (0.49.0): the welcome, the simple or full view of each module, the tasks and the manual. Part of the session
+ * host, see [SessionHost].
+ */
+class GuideController(internal val h: SessionHost) {
+    private val store = AppPrefsStore(File(h.app.filesDir, "app-prefs.json"))
+
+    init {
+        val p = store.load()
+        h._ui.update { it.copy(prefs = p) }
+    }
+
+    private fun prefs(f: (AppPrefs) -> AppPrefs) {
+        h._ui.update { it.copy(prefs = f(it.prefs)) }
+        store.save(h._ui.value.prefs)
+    }
+
+    /** The welcome's choice (or a later one from the manual): every module simple, or every module full. */
+    fun chooseView(simple: Boolean) = prefs { it.chose(simple) }
+
+    /** The open module in the other view. */
+    fun toggleSimple() { val id = h._ui.value.selectedEngine ?: return; prefs { it.toggled(id) } }
+
+    fun openTasks() = h._ui.update { it.copy(tasksOpen = true) }
+    fun closeTasks() = h._ui.update { it.copy(tasksOpen = false) }
+    fun openManual() = h._ui.update { it.copy(manualOpen = true) }
+    fun closeManual() = h._ui.update { it.copy(manualOpen = false) }
+
+    /** The panel found (or not) the page asked for. */
+    fun pageShown() = h._ui.update { it.copy(pendingPage = null) }
+
+    /** Does task [id]: opens its module and page, or sets up the export, or opens the meters. */
+    fun runTask(id: String, export: ExportController, modules: ModuleController, analysis: AnalysisController) {
+        val t = Tasks.byId(id) ?: return
+        h._ui.update { it.copy(tasksOpen = false) }
+        when (t.kind) {
+            Tasks.Kind.MODULE -> {
+                val studio = Studio.of(t.engine)
+                if (modules.studio() != studio) {
+                    h.setMessage("${t.title}: select a ${studio.title} track first (or add one with +)")
+                    return
+                }
+                modules.selectEngine(t.engine)
+                h._ui.update { it.copy(pendingPage = t.page) }
+            }
+            Tasks.Kind.MASTER_EXPORT -> {
+                h._ui.update { u -> u.copy(exportOptions = u.exportOptions.copy(mastering = u.exportOptions.mastering.copy(on = true,
+                    target = com.kadrava.audio.dsp.MasterTarget.STREAMING, ceilingDb = -1.0)).sanitized()) }
+                export.openOptions()
+            }
+            Tasks.Kind.SHARE_EXPORT -> {
+                val c = if (export.opusAvailable) com.kadrava.audio.session.ExportContainer.OPUS else com.kadrava.audio.session.ExportContainer.FLAC
+                h._ui.update { u -> u.copy(exportOptions = u.exportOptions.copy(container = c, opusKbps = 128,
+                    mastering = u.exportOptions.mastering.copy(on = true, target = com.kadrava.audio.dsp.MasterTarget.STREAMING, ceilingDb = -1.0)).sanitized()) }
+                export.openOptions()
+            }
+            Tasks.Kind.METERS -> analysis.show()
+        }
+    }
+}

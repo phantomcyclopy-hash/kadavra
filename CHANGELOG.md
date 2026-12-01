@@ -1,4 +1,33 @@
 # Changelog
+## 0.49.0 — F9.6 Simple and Full views, tasks, help; F9.4 manual and accessibility
+**Simple or Full**
+- Every module of Kadavra and Lambda can show a **Simple** view: its main pages only, the first group of each, and in it
+  the first six controls with anything drawn (curves, pictures, keyboards); "More controls (n) · Full view" is one tap
+  away. **Full** is the panel as before. The key sits in the panel's tab row; the choice is kept **per module**, across
+  projects.
+- A **welcome** the first time (and once after updating): what tracks, modules, tasks and export are, and the choice
+  Simple (recommended to start) or Full. Closing it keeps Full. Later: ? → All simple / All full.
+
+**Tasks** (first key of Import/Export)
+- "What do you want to do?": stretch a sound, turn it into a texture, clean noise and hum, fix the level, shape the tone,
+  add space, add echoes, slice and rearrange, make a drone, turn a picture into sound — each opens the right module on the
+  right page (or says which kind of track to select); master for streaming and share a small file set up the export
+  options; measure the loudness opens the meters.
+
+**Help**
+- A **long press** on a slider opens its whole description, with its range and default, over the panel.
+- **?** in the panel: the **manual** of the open module (its role, pages, every control), or all of it. The same text is
+  in `docs/MANUAL.md`, made from the app's own descriptions so it cannot fall behind.
+
+**Accessibility**
+- Text colours checked against WCAG 2 (4.5:1 on black and on the glass panels): Sapphire's dim text (bar numbers, rows,
+  labels) was 2.8:1 and is now brighter.
+- TalkBack describes the Tracker and the piano roll (channels, blocks, notes, selection, what a tap does).
+
+- Tests: new `GuideTest` (5: the Simple view's pages and controls; every task's module and page exist; the view choice is
+  saved, toggled per module, survives a damaged file; the manual covers every module and page; contrast of the text
+  colours). Here: 754 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.48.0 — F9.8 polish: edges that dissolve, a name in relief, livelier sliders and boxes
 **Edges that dissolve** (Tracker and piano roll)
 - What scrolls out of the frame — under the channel heads, the bar numbers, the keys, the ruler, above the velocity lane,

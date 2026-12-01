@@ -280,6 +280,15 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Guidance (0.49.0, F9.6, F9.4)
+- `project/AppPrefs.kt`: `AppPrefs` (welcomed, simple, flipped modules) in `filesDir/app-prefs.json` (`AppPrefsStore`,
+  written through a temporary file). `app/GuideController` (`vm.guide`): loads them, `chooseView`, `toggleSimple`,
+  tasks (`vm.runTask` → module + `UiState.pendingPage`, export options, meters), manual open/close.
+- `guide/SimpleView.kt` (which pages and cells the Simple view keeps), `guide/Tasks.kt`, `guide/Manual.kt` (Markdown from
+  `EngineCatalog` + `ModuleGuides`; `docs/MANUAL.md` is generated from it), `guide/Contrast.kt` (WCAG ratio).
+- `ui/ModuleView`: `simple`, `onToggleSimple`, `onManual`; `LocalParamHelp` (long press in `AeroSlider`) → `HelpCard`.
+  `ui/GuideSheets.kt`: `TasksSheet`, `ManualSheet`, `WelcomeSheet`.
+
 ## Polish (0.48.0, F9.8)
 - `ui/optics/EdgeDissolve.kt`: `Modifier.edgeDissolve(frame, fade, sides)` — the element in an offscreen layer, erased by
   DstOut gradients over bands inside the frame (outer modifier, so the backdrop recorded inside stays whole);

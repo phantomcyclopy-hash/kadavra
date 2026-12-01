@@ -185,7 +185,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         // of what floats over it refracts it (while covered, the screen records itself as the glass's backdrop)
         val metersOpen by vm.analysis.open.collectAsState()
         val covered = vm.picker.value != null || crashText != null || ui.projectsOpen || jobsOpen || ui.routing.open || benchText != null ||
-            metersOpen || ui.exportReports.isNotEmpty() || ui.exportOptionsOpen
+            metersOpen || ui.exportReports.isNotEmpty() || ui.exportOptionsOpen || ui.tasksOpen || ui.manualOpen || !ui.prefs.welcomed
         val backdrop = com.kadrava.audio.ui.optics.rememberBackdrop()
         Column(
             Modifier.fillMaxSize().then(if (covered) Modifier.backdropSource(backdrop).blur(12.dp) else Modifier).systemBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
@@ -208,7 +208,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 onMic = { if (ui.rec is RecState.On) vm.recording.stopRecording() else withMic("rec") { vm.recording.startRecording() } },
                 onMon = { if (ui.monitor) vm.recording.setMonitor(false) else withMic("mon") { vm.recording.setMonitor(true) } },
                 onScope = vm.export::toggleExportScope, onExportAll = { folderPicker.launch(null) },
-                onFormat = vm.export::cycleExportFormat, onOptions = vm.export::openOptions, onNew = vm.projects::newSession, onBench = vm.projects::runBenchmark,
+                onFormat = vm.export::cycleExportFormat, onOptions = vm.export::openOptions, onTasks = vm.guide::openTasks, onNew = vm.projects::newSession, onBench = vm.projects::runBenchmark,
                 onProjects = vm.library::open, onJobs = { jobsOpen = true },
                 onExportVideo = { mix -> videoMix = mix; videoExporter.launch((vm.export.videoTrack()?.name ?: "video") + if (mix) " mix.mp4" else ".mp4") },
             )
@@ -299,6 +299,10 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         // 0.44.0: the master's meters and the export check
         if (metersOpen) MetersSheet(vm) { }
         if (ui.exportOptionsOpen) ExportOptionsSheet(ui, vm)
+        // 0.49.0 (F9.6, F9.4): tasks, the manual, and the welcome the first time
+        if (ui.tasksOpen) TasksSheet(vm)
+        if (ui.manualOpen) ManualSheet(ui, vm)
+        if (!ui.prefs.welcomed) WelcomeSheet(vm)
         if (ui.exportReports.isNotEmpty()) ExportReportSheet(ui.exportReports) { vm.export.closeReport() }
         vm.picker.value?.let { p -> PickerOverlay(p) { vm.picker.value = null } }
         }
@@ -349,7 +353,7 @@ private fun TrackBar(
     onSelect: (Int) -> Unit, onAdd: (com.kadrava.audio.engine.Studio) -> Unit, onImport: () -> Unit, onEject: () -> Unit, onRemove: () -> Unit,
     onExport: (String, String) -> Unit, trackName: String, resultName: String,
     onMic: () -> Unit, onMon: () -> Unit, onScope: () -> Unit, onExportAll: () -> Unit,
-    onFormat: () -> Unit, onOptions: () -> Unit, onNew: () -> Unit, onBench: () -> Unit,
+    onFormat: () -> Unit, onOptions: () -> Unit, onTasks: () -> Unit, onNew: () -> Unit, onBench: () -> Unit,
     onProjects: () -> Unit, onJobs: () -> Unit,
     /** 0.35.0: a video with the track's sound (false) or the mix's (true). */
     onExportVideo: (Boolean) -> Unit = {},
@@ -394,6 +398,7 @@ private fun TrackBar(
                 }
             }
         } else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            AeroButton("Tasks: what do you want to do? Opens the module that does it", onTasks, minHeight = 32.dp) { AeroText("Tasks", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Projects: open, create, duplicate, export and import projects", onProjects, minHeight = 32.dp) { AeroText("Projects", size = 11.sp, weight = FontWeight.SemiBold) }
             val waiting = ui.jobs.count { it.state == "queued" || it.state == "running" }
             AeroButton("Jobs: queued renders and the last results", onJobs, active = waiting > 0, minHeight = 32.dp) { AeroText(if (waiting > 0) "Jobs $waiting" else "Jobs", size = 11.sp, weight = FontWeight.SemiBold) }
@@ -551,7 +556,15 @@ private fun EnginePanel(
         }
         Spacer(Modifier.height(4.dp))
         key(ui.selectedEngine) {
-            ModuleView(spec.pages, ui.page, ui.sub, vm.modules::setPage, vm.modules::setSub, Modifier.weight(1f).fillMaxWidth(), moduleId = ui.selectedEngine)
+            // F9.6 (0.49.0): a task may ask for a page by name; the panel knows where it is
+            LaunchedEffect(ui.pendingPage, spec.pages) {
+                val want = ui.pendingPage ?: return@LaunchedEffect
+                val i = spec.pages.indexOfFirst { it.name == want }
+                if (i >= 0) vm.modules.setPage(i)
+                vm.guide.pageShown()
+            }
+            ModuleView(spec.pages, ui.page, ui.sub, vm.modules::setPage, vm.modules::setSub, Modifier.weight(1f).fillMaxWidth(), moduleId = ui.selectedEngine,
+                simple = ui.prefs.isSimple(ui.selectedEngine), onToggleSimple = vm.guide::toggleSimple, onManual = vm.guide::openManual)
         }
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

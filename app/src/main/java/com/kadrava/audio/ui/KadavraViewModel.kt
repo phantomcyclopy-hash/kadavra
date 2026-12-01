@@ -49,6 +49,9 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     val sapphire = com.kadrava.audio.app.SapphireController(host)
     /** 0.44.0: the master's meters (F7). */
     val analysis = com.kadrava.audio.app.AnalysisController(host)
+    /** 0.49.0: the welcome, simple/full views, tasks, the manual (F9.6, F9.4). */
+    val guide = com.kadrava.audio.app.GuideController(host)
+    fun runTask(id: String) = guide.runTask(id, export, modules, analysis)
 
     /** 0.34.0: a list to choose from (or a menu of actions), shown over the screen until one is chosen or it is closed. */
     val picker = androidx.compose.runtime.mutableStateOf<Picker?>(null)

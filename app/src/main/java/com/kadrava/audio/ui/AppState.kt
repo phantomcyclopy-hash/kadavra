@@ -153,6 +153,12 @@ data class UiState(
     /** 0.45.0 (F8.1, F8.3, F8.4): container (WAV / FLAC), rate, dither, mono and tags of every export; and its sheet. */
     val exportOptions: com.kadrava.audio.session.ExportOptions = com.kadrava.audio.session.ExportOptions(),
     val exportOptionsOpen: Boolean = false,
+    /** 0.49.0 (F9.6, F9.4): what the app remembers (simple/full views, welcome seen), the tasks and the manual. */
+    val prefs: com.kadrava.audio.project.AppPrefs = com.kadrava.audio.project.AppPrefs(welcomed = true),
+    val tasksOpen: Boolean = false,
+    val manualOpen: Boolean = false,
+    /** A page to open once the module's panel shows (by name: the panel knows the indices). */
+    val pendingPage: String? = null,
     val live: LiveState = LiveState.Off,
     val liveFrozen: Boolean = false,
     /** Live Safo reads the microphone (a circular window of the last seconds) instead of the selected track. */

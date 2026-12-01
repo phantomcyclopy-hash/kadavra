@@ -157,6 +157,9 @@ val LocalReducedMotion = staticCompositionLocalOf { false }
 /** Called with a control's label when the user touches it, so the module panel can show what that control does. */
 val LocalParamFocus = staticCompositionLocalOf<(String, String?) -> Unit> { { _, _ -> } }
 
+/** 0.49.0 (F9.4): a long press on a control asks for its whole description (the module panel shows it). */
+val LocalParamHelp = staticCompositionLocalOf<(String, String?) -> Unit> { { _, _ -> } }
+
 /** A pane of optical glass on the black (see [opticalGlass]; panels carry every optical layer, discreetly). */
 @Composable
 fun AeroPanel(modifier: Modifier = Modifier, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
@@ -448,6 +451,7 @@ fun AeroSlider(
     val current by rememberUpdatedState(f)
     val reduced = LocalReducedMotion.current
     val focus = LocalParamFocus.current
+    val help = LocalParamHelp.current
     // while the finger drives it the knob follows exactly; typed or programmatic changes glide there on a spring
     val shown by animateFloatAsState(f, if (dragging || reduced) snap() else spring(stiffness = Spring.StiffnessMediumLow), label = "slider")
     val grow by animateFloatAsState(if (dragging) 1f else 0f, if (reduced) snap() else spring(dampingRatio = 0.6f, stiffness = 420f), label = "grow")
@@ -464,7 +468,10 @@ fun AeroSlider(
                 .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
                 .onGloballyPositioned { origin = it.positionInRoot() }
                 .pointerInput(enabled, reset) {
-                    if (enabled) detectTapGestures(onDoubleTap = reset?.let { r -> { _ -> focus(label, helpId); update(r.coerceIn(0f, 1f)) } }) { focus(label, helpId) }
+                    if (enabled) detectTapGestures(
+                        onDoubleTap = reset?.let { r -> { _ -> focus(label, helpId); update(r.coerceIn(0f, 1f)) } },
+                        onLongPress = { focus(label, helpId); help(label, helpId) },
+                    ) { focus(label, helpId) }
                 }
                 .pointerInput(enabled) {
                     if (!enabled) return@pointerInput

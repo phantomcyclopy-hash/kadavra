@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.48.0
+## 2. Real state of 0.49.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 749 of the 753 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 754 of the 758 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -129,6 +129,7 @@ a device.
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 | Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| F9.6 Simple/Full view per module, welcome, Tasks, long-press help; F9.4 manual (in app and docs/MANUAL.md), text contrast, TalkBack descriptions of the Tracker and piano roll (0.49.0) | yes | not yet | no |
 | F9.8 polish: dissolving edges (fade + blur) in the Tracker and piano roll, content clipped to its frame, channel name in relief, slider double-tap reset and floating value, fold/lift springs (0.48.0) | yes | not yet | no |
 | F9.7 Sapphire channel screen: empty start, "+ Add" with sections and search, boxes in signal order with tabs, folding, drag to reorder (0.47.0) | yes | not yet | no |
 | F8.2 Opus export (MediaCodec packets, own Ogg writer with tags and exact length, decode-back measurement) and F8.5 mastering chain (Charon EQ → 3-band glue → true-peak limiter → loudness target by measurement) (0.46.0) | yes | not yet | no |
@@ -256,6 +257,16 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.49.0** (then the lists below):
+1. After updating: the welcome. Choose Simple. Open Mouton, Safo, Charon, Twilight: fewer pages and controls, "More
+   controls · Full view" at the bottom; Simple/Full in the tab row switches one module; close and reopen the app: kept.
+2. Import/Export → Tasks: try "Clean noise", "Add space", "Make a drone" (on a Kadavra track: it says to select a Lambda
+   track), "Master for streaming" (the options open, mastering on), "Share a small file".
+3. Long press a slider: its description, range and default. ? in a panel: the module's manual; "Everything".
+4. TalkBack on (Settings → Accessibility): the keys, sliders (value, and swipe up/down to change), the Tracker and piano
+   roll are read. Large font (Settings → Display → Font size at the largest): say what breaks.
+5. Sapphire: bar numbers and row numbers easier to read.
 
 **A55 checklist for 0.48.0** (then the lists below):
 1. Tracker: scroll down and sideways: blocks fade and blur away under the heads and the bar numbers instead of being cut;
@@ -976,8 +987,8 @@ section 9; here the deliveries and what "done" means.
 | F9.1 | Profiling on the A55 (CPU per module, GC, allocations), optimisation; **NDK/C++ decision** for hot paths (CINDY graph, convolution) only if measurements show Kotlin cannot meet the budget; Oboe (Apache-2.0) or AAudio evaluated for lower output latency for live playing | budgets met with headroom; decision documented with numbers |
 | F9.2 | Stress and long-session tests: 1-hour sessions, 7 tracks with inserts and CINDY voices, thermal behaviour, battery over 30 minutes | no underruns at the declared limits; no memory growth |
 | F9.3 | Compatibility: Android 8–15 (API 26–35), other phones (at least one low-end), 44.1/48 kHz devices, Bluetooth output latency, audio focus and calls | checklist per device |
-| F9.4 | Accessibility (content descriptions, font scaling, contrast), user manual, in-app help from the parameter model | manual covers every module |
-| F9.6 (your request after 0.45.0, with F9.4) | **Clearer interface**: every module in a Simple view (its 3–4 main controls, the rest under "More") and the Advanced view of today, remembered; shortcuts by task (stretch a sound, clean noise, master for streaming); first-run tour and an example project; help on long press; touch targets ≥ 48 dp; no information by colour alone. Nothing removed, old sessions unchanged; tried first on 2–3 modules and checked on the A55 | the same tasks in fewer taps; TalkBack reads every control |
+| F9.4 (0.49.0: manual, contrast, TalkBack descriptions; font scaling to be checked on the A55) | Accessibility (content descriptions, font scaling, contrast), user manual, in-app help from the parameter model | manual covers every module |
+| F9.6 (your request after 0.45.0, with F9.4; 0.49.0 — the example project waits: it needs audio made for it) | **Clearer interface**: every module in a Simple view (its 3–4 main controls, the rest under "More") and the Advanced view of today, remembered; shortcuts by task (stretch a sound, clean noise, master for streaming); first-run tour and an example project; help on long press; touch targets ≥ 48 dp; no information by colour alone. Nothing removed, old sessions unchanged; tried first on 2–3 modules and checked on the A55 | the same tasks in fewer taps; TalkBack reads every control |
 | F9.7 (your request after 0.45.0; 0.47.0) | **Sapphire channel area**: starts empty (a slim channel strip and one "+ Add"); "+" asks what to add, in sections with search — instrument (oscillator, layers, sampler .wav, SoundFont .sf2, modular patch, one already in the song), note effects (arpeggiator; later echo, scale, transpose…), audio effects by category; modules as boxes stacked in signal order (instrument → note effects → audio effects), each with a clean head (on/off, name, preset, ≡), section tabs inside and only that section's knobs/sliders; boxes collapse and effects reorder by drag. Kadavra's look kept (glass, channel colours) | a channel set up without hunting; no crowded rows |
 | F9.8 (your request after 0.45.0; 0.48.0 except further optimisation, which waits for F9.1's A55 profile) | **Polish**: the channel name in real 3D (light, shade, glow in its colour); a blur fade at the edges of the Tracker and piano roll where content leaves the frame; knobs/sliders with fine drag, double tap to default, a large floating value while dragging; light, sophisticated motion (short springs, soft highlights), off with reduced motion; further Tracker/piano roll optimisation | smooth at 120 Hz on the A55 |
 | F9.5 | Distribution: release key kept out of the repository, release build, F-Droid/GitHub releases (and Play if you want), privacy statement (no data collected), free and without ads | a signed release installs on a clean phone |
