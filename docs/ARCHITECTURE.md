@@ -280,6 +280,19 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Export formats and options (0.45.0)
+- `dsp/Flac.kt`: `FlacWriter` (pure Kotlin: 4096-frame blocks, constant / verbatim / fixed-order 0–4 subframes, Rice
+  partitions up to order 8 chosen from merged zigzag sums, the cheapest of L/R, L/S, S/R, M/S per block, CRC-8/16,
+  STREAMINFO patched on close with sizes, frame count and MD5; Vorbis comments) and `FlacReader` (also LPC, wasted bits,
+  escapes; checks CRCs and MD5).
+- `dsp/Dither.kt`: `DitherMode` (OFF, TPDF, SHAPED), `IntQuantiser` (TPDF identical to `SampleEncoder`'s; shaped = 5-tap
+  error feedback, bounded error).
+- `session/ExportFinish.kt`: `ExportOptions` (container, rate, dither, mono, tags; in `UiState`/`UiParams`), `ExportFinish`
+  (`renderFormat`, `stage` → `StagedWav` at the final rate/channels/format, `pack` → the file, `verifyFlac`), `WavMeta`
+  (LIST/INFO, bext v2 between fmt and data). `ExportController.bounceTo` renders in `renderFormat` and calls `finishTo`
+  (stage, measure, pack, FLAC decode-back, CRC, copy); `exportResultTo` uses `finishTo` too. Defaults skip both steps, so
+  the bytes are those of 0.44. `ui/ExportOptionsSheet.kt`; a second `CreateDocument("audio/flac")` launcher.
+
 ## Meters and export check (0.44.0)
 - `analysis/LiveMeters.kt`: `MeterRing` (lock-free stereo ring written by `Mixer.render` through `Mixer.meterTap`, after the
   master gain and soft clip, before the click), `LiveAnalyzer` (LoudnessMeter, TruePeakMeter, peak/hold, 300 ms RMS and

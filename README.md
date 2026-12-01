@@ -1,9 +1,12 @@
-# Kadavra (v0.44.0)
+# Kadavra (v0.45.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.45.0** (F8.1, F8.3, F8.4): export as WAV or **FLAC** (Kadavra's own lossless encoder, checked by decoding back),
+  at the session rate or 44.1/48/96 kHz, TPDF / shaped / no dither, stereo or mono, with tags (WAV INFO + BWF, FLAC
+  comments).
 - **v0.44.0** (F7.1–F7.2, F8.6): the master's meters (LUFS M/S/I, range, true peak, peak hold, RMS, correlation,
   goniometer, spectrum with hold, waterfall) and a check after each export (measured, read back and compared).
 - **v0.43.0**: Sapphire's automation rows beside each channel (a wheel to choose, blocks drawn 0–100 %), velocity and pitch

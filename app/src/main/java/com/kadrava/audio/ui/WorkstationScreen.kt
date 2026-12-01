@@ -120,6 +120,16 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-wav")) { uri ->
         if (uri != null) when (exportKind) { "track" -> vm.export.exportTrackTo(uri); "mix" -> vm.export.exportMixTo(uri); else -> vm.export.exportResultTo(uri) }
     }
+    // 0.45.0 (F8.1): FLAC needs its own launcher (the type is fixed when it is registered)
+    val flacExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/flac")) { uri ->
+        if (uri != null) when (exportKind) { "track" -> vm.export.exportTrackTo(uri); "mix" -> vm.export.exportMixTo(uri); else -> vm.export.exportResultTo(uri) }
+    }
+    val launchExport: (String, String) -> Unit = { kind, name ->
+        exportKind = kind
+        val c = ui.exportOptions.container
+        val file = com.kadrava.audio.session.ExportNames.withExt(name, c.ext)
+        if (c == com.kadrava.audio.session.ExportContainer.FLAC) flacExporter.launch(file) else exporter.launch(file)
+    }
     // the microphone permission is asked for at the moment it is needed (record, monitor, live input), then the action runs
     var pendingMic by remember { mutableStateOf<String?>(null) }
     val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -167,7 +177,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         // of what floats over it refracts it (while covered, the screen records itself as the glass's backdrop)
         val metersOpen by vm.analysis.open.collectAsState()
         val covered = vm.picker.value != null || crashText != null || ui.projectsOpen || jobsOpen || ui.routing.open || benchText != null ||
-            metersOpen || ui.exportReports.isNotEmpty()
+            metersOpen || ui.exportReports.isNotEmpty() || ui.exportOptionsOpen
         val backdrop = com.kadrava.audio.ui.optics.rememberBackdrop()
         Column(
             Modifier.fillMaxSize().then(if (covered) Modifier.backdropSource(backdrop).blur(12.dp) else Modifier).systemBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
@@ -185,12 +195,12 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 onSelect = vm.tracks::selectTrack, onAdd = { kind -> vm.tracks.addTrack(kind) },
                 onImport = { importer.launch(arrayOf("audio/*", "video/*", "application/ogg")) },
                 onEject = vm.tracks::eject, onRemove = { session.selectedTrack?.let(vm.tracks::removeTrack) },
-                onExport = { kind, name -> exportKind = kind; exporter.launch(name) },
+                onExport = launchExport,
                 trackName = track?.name ?: "track", resultName = done?.suggestedName ?: "result.wav",
                 onMic = { if (ui.rec is RecState.On) vm.recording.stopRecording() else withMic("rec") { vm.recording.startRecording() } },
                 onMon = { if (ui.monitor) vm.recording.setMonitor(false) else withMic("mon") { vm.recording.setMonitor(true) } },
                 onScope = vm.export::toggleExportScope, onExportAll = { folderPicker.launch(null) },
-                onFormat = vm.export::cycleExportFormat, onNew = vm.projects::newSession, onBench = vm.projects::runBenchmark,
+                onFormat = vm.export::cycleExportFormat, onOptions = vm.export::openOptions, onNew = vm.projects::newSession, onBench = vm.projects::runBenchmark,
                 onProjects = vm.library::open, onJobs = { jobsOpen = true },
                 onExportVideo = { mix -> videoMix = mix; videoExporter.launch((vm.export.videoTrack()?.name ?: "video") + if (mix) " mix.mp4" else ".mp4") },
             )
@@ -258,7 +268,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 )
                 if (ui.overview) {
                     Spacer(Modifier.height(4.dp))
-                    MasterStrip(ui, vm, meters, onExport = { exportKind = "mix"; exporter.launch("mix.wav") })
+                    MasterStrip(ui, vm, meters, onExport = { launchExport("mix", "mix.wav") })
                 }
                 }
             }
@@ -280,6 +290,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         // a list to choose from, over everything (0.34.0)
         // 0.44.0: the master's meters and the export check
         if (metersOpen) MetersSheet(vm) { }
+        if (ui.exportOptionsOpen) ExportOptionsSheet(ui, vm)
         if (ui.exportReports.isNotEmpty()) ExportReportSheet(ui.exportReports) { vm.export.closeReport() }
         vm.picker.value?.let { p -> PickerOverlay(p) { vm.picker.value = null } }
         }
@@ -330,7 +341,7 @@ private fun TrackBar(
     onSelect: (Int) -> Unit, onAdd: (com.kadrava.audio.engine.Studio) -> Unit, onImport: () -> Unit, onEject: () -> Unit, onRemove: () -> Unit,
     onExport: (String, String) -> Unit, trackName: String, resultName: String,
     onMic: () -> Unit, onMon: () -> Unit, onScope: () -> Unit, onExportAll: () -> Unit,
-    onFormat: () -> Unit, onNew: () -> Unit, onBench: () -> Unit,
+    onFormat: () -> Unit, onOptions: () -> Unit, onNew: () -> Unit, onBench: () -> Unit,
     onProjects: () -> Unit, onJobs: () -> Unit,
     /** 0.35.0: a video with the track's sound (false) or the mix's (true). */
     onExportVideo: (Boolean) -> Unit = {},
@@ -387,16 +398,19 @@ private fun TrackBar(
             AeroButton("Hear the microphone through the output (use headphones)", onMon, active = ui.monitor, minHeight = 32.dp) { AeroText("Mon", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Eject the selected track's audio", onEject, enabled = sel?.hasAudio == true || ui.process is ProcessState.Done, minHeight = 32.dp) { AeroText("Eject", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Remove the selected track", onRemove, enabled = !busy, minHeight = 32.dp) { AeroText("Remove", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Export the selected track as WAV", { onExport("track", "${trackName}.wav") }, enabled = sel?.hasAudio == true && !busy, minHeight = 32.dp) { AeroText("Export track", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Export the selected track (WAV or FLAC: see Options)", { onExport("track", "${trackName}.wav") }, enabled = sel?.hasAudio == true && !busy, minHeight = 32.dp) { AeroText("Export track", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("What the exports cover: everything, or only what lies between the start and end markers", onScope, active = ui.exportScope == com.kadrava.audio.session.ExportScope.LOOP, minHeight = 32.dp) {
                 AeroText(if (ui.exportScope == com.kadrava.audio.session.ExportScope.LOOP) "Range: markers" else "Range: all", size = 11.sp, weight = FontWeight.SemiBold)
             }
-            AeroButton("Format of every export: WAV 16-bit, 24-bit or 32-bit float", onFormat, minHeight = 32.dp) {
-                AeroText(ui.exportFormat.label, size = 11.sp, weight = FontWeight.SemiBold)
+            AeroButton("Bits of every export: 16, 24 or 32-bit float (FLAC: 16 or 24)", onFormat, minHeight = 32.dp) {
+                AeroText(ui.exportOptions.formatLabel(ui.exportFormat), size = 11.sp, weight = FontWeight.SemiBold)
             }
-            AeroButton("Export every track as WAV into a folder", onExportAll, enabled = session.tracks.any { it.hasAudio } && !busy, minHeight = 32.dp) { AeroText("Export all", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Export the whole mix as WAV", { onExport("mix", "mix.wav") }, enabled = session.durationFrames > 0 && !busy, minHeight = 32.dp) { AeroText("Export mix", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Export the finished result as WAV", { onExport("result", resultName) }, enabled = hasResult && !busy, minHeight = 32.dp) { AeroText("Export result", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Export options: WAV or FLAC, sample rate, dither, mono, tags", onOptions, active = ui.exportOptions != com.kadrava.audio.session.ExportOptions(), minHeight = 32.dp) {
+                AeroText("Options", size = 11.sp, weight = FontWeight.SemiBold)
+            }
+            AeroButton("Export every track into a folder, one file each", onExportAll, enabled = session.tracks.any { it.hasAudio } && !busy, minHeight = 32.dp) { AeroText("Export all", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Export the whole mix", { onExport("mix", "mix.wav") }, enabled = session.durationFrames > 0 && !busy, minHeight = 32.dp) { AeroText("Export mix", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Export the finished result", { onExport("result", resultName) }, enabled = hasResult && !busy, minHeight = 32.dp) { AeroText("Export result", size = 11.sp, weight = FontWeight.SemiBold) }
             val hasVideo = session.tracks.any { it.video != null && it.hasAudio }
             if (hasVideo) {
                 AeroButton("Export the video (MP4) with the video track's own sound, as its audio now plays it", { onExportVideo(false) }, enabled = !busy, minHeight = 32.dp) { AeroText("Video + track", size = 11.sp, weight = FontWeight.SemiBold) }

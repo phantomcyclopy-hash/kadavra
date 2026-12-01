@@ -51,6 +51,8 @@ data class UiParams(
     val mergeMore: List<com.kadrava.audio.tools.MergeSource> = emptyList(),
     val exportScope: ExportScope = ExportScope.WHOLE,
     val exportFormat: SampleFormat = SampleFormat.PCM16,
+    /** 0.45.0: container, rate, dither, mono and tags of exports. */
+    val exportOptions: com.kadrava.audio.session.ExportOptions = com.kadrava.audio.session.ExportOptions(),
     val liveWindowS: Double = 6.0,
     val liveBackS: Double = 0.0,
 )

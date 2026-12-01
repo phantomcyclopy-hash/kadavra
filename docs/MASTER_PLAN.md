@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.44.0
+## 2. Real state of 0.45.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 726 of the 730 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 739 of the 743 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -129,6 +129,7 @@ a device.
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 | Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| F8.1 FLAC export (own encoder, decode-back check), F8.3 export rate / dither (TPDF, shaped, off) / mono, F8.4 tags (WAV INFO + BWF bext, FLAC Vorbis comments) (0.45.0) | yes | not yet | no |
 | F7.1–F7.2 master meters (LUFS M/S/I, LRA, true peak, peak hold, RMS, correlation, goniometer, spectrum with averaging/hold, waterfall) and F8.6 export check (measured, read back by CRC) (0.44.0) | yes | not yet | no |
 | Sapphire automation rows (sub-channels with automation blocks, wheel, 0–100 % grid), velocity/pitch lanes, draw-phase play position (0.43.0) | yes | not yet | no |
 | Work view (selected track only) and overview (all tracks, region move/resize with cross-track snapping, master M: live modules, export, mix → track) (0.42.0) | yes | not yet | no |
@@ -252,6 +253,16 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.45.0** (then the lists below):
+1. Import/Export → Options: FLAC, 24, 48 kHz, Shaped, Mono, a title and artist with accents. Export the mix: the file is
+   `mix.flac`; the check says "FLAC decoded again: … match" and "read back … identical". Open it in another player or file
+   manager: it plays; title and artist show.
+2. The same as WAV (Options → WAV): the tags show in a player that reads WAV tags; the length and pitch are right at 44.1
+   and 96 kHz.
+3. Export all as FLAC (files `01 Name.flac`…), and Export result as FLAC.
+4. Reset in Options: the files are again the plain WAVs of before. Close and reopen the project: the options are kept.
+5. Time a 3–5 minute FLAC export and say how long it took.
 
 **A55 checklist for 0.44.0** (then the lists below):
 1. Mixer → Meters (or M → Meters in the overview). Play a song: M, S and I move; after 10–20 s I settles; TP turns red
@@ -917,12 +928,12 @@ section 9; here the deliveries and what "done" means.
 
 | Delivery | Content | Licence / size | Accepted when |
 |---|---|---|---|
-| F8.1 | **FLAC** export: platform MediaCodec FLAC encoder (Android 4.1+) + own FLAC stream writer (MediaMuxer cannot write `.flac`) | platform, no dependency | files decode bit-exactly back to the source (16/24-bit) |
+| F8.1 (0.45.0) | **FLAC** export. Done with an own pure-Kotlin encoder (fixed predictors 0–4, Rice partitions, stereo decorrelation, MD5) and decoder instead of MediaCodec: the same on every device, testable on the JVM, and checked after each export by decoding back | none | files decode bit-exactly back to the source (16/24-bit) — met here, and by ffmpeg |
 | F8.2 | **Opus**: MediaCodec Opus encoder + MediaMuxer Ogg output on Android 10+ (API 29); hidden on 26–28 | platform; libopus (BSD, ~0.4 MB/ABI) via NDK only if 26–28 support is wanted later | plays in other apps; bitrate options |
-| F8.3 | Sample-rate conversion (sinc, F2.3), bit depth, dither options (TPDF exists; noise-shaped), mono/stereo on export | — | conversion passband/alias specs met |
-| F8.4 | Metadata: WAV LIST/INFO and BWF `bext`; FLAC and Opus tags; preserved from imports where readable | — | tags readable in other apps |
+| F8.3 (0.45.0) | Sample-rate conversion (sinc, F2.3), bit depth, dither options (TPDF exists; noise-shaped), mono/stereo on export | — | conversion passband/alias specs met |
+| F8.4 (0.45.0: WAV INFO + bext v2, FLAC Vorbis comments; Opus with F8.2; from imports later) | Metadata: WAV LIST/INFO and BWF `bext`; FLAC and Opus tags; preserved from imports where readable | — | tags readable in other apps |
 | F8.5 | **Mastering chain**: CHARON EQ → multiband (CHARON) → limiter with true-peak ceiling (DynamicsCore) → loudness target | — | true-peak ceiling held; target within 0.5 LU |
-| F8.6 (0.44.0: mix, track and all-tracks exports) | Export quality control: report of peak, true peak, LUFS, clipping, DC; decode-back check | — | report shown with every export |
+| F8.6 (0.44.0: mix, track and all-tracks exports; 0.45.0: result, FLAC decode-back) | Export quality control: report of peak, true peak, LUFS, clipping, DC; decode-back check | — | report shown with every export |
 | F8.7 (2.0) | Ogg Vorbis (no platform encoder → libvorbis BSD via NDK); MP3 (LAME is LGPL: dynamic linking and source offer needed; patents expired) — evaluated, only if wanted | as stated | — |
 
 ### F9 — Optimisation, tests and release
@@ -996,7 +1007,7 @@ share a row when everything about them is the same. Statuses were checked in the
 | Quantise regions to the musical grid | 4·6 (F2.6) | 1.x | F3.6 |
 | Sample-level editing | 4 | 1.x | F3.6 |
 | WAV 16 / 24 / 32f | 1 | done | — |
-| Dither | 1 (TPDF) | done; noise-shaped 1.x | F8.3 |
+| Dither | 1 (TPDF) | done; noise-shaped done (0.45.0) | F8.3 |
 | FLAC; Opus; sample-rate conversion; bit-depth conversion; mono/stereo on export; metadata | 4 | 1.0 | F8 |
 | Ogg Vorbis; MP3 | 4 (no platform encoders) | 2.0+ (if licences fit) | F8.7 |
 | Preview, A/B, cancel, undo/redo, comparison, processing of a copy, non-destructive editing, original preserved, background rendering, progress | 2 (preview, cancel, progress, originals kept exist for engines) | 1.0 | F2.7, F3 |

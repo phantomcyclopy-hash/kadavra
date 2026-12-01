@@ -22,8 +22,15 @@ class ExportReport(
     val frames: Long,
     /** Null: not read back (the destination could not be opened again); true: identical; false: different. */
     val readBack: Boolean?,
+    /** 0.45.0: "WAV" or "FLAC". */
+    val container: String = "WAV",
+    /** 0.45.0, FLAC only: decoded again (CRCs, MD5) and equal to the samples encoded; null for WAV. */
+    val lossless: Boolean? = null,
 ) {
     val seconds: Double get() = frames.toDouble() / maxOf(1, sampleRate)
+
+    /** "WAV 24", "FLAC 16"… */
+    val formatLabel: String get() = if (container == "WAV") format.label else "$container ${format.bytes * 8}"
 
     /** What to look at: clipping, a true peak over −1 dBTP, a DC offset. Empty when all is well. */
     fun warnings(): List<String> {
@@ -33,6 +40,7 @@ class ExportReport(
         if (l.truePeakDb > -1.0) out += String.format(java.util.Locale.US, "true peak %.1f dBTP (above −1: may distort once encoded)", l.truePeakDb)
         if ((l.dc.maxOfOrNull { kotlin.math.abs(it) } ?: 0.0) >= 1e-3) out += "DC offset"
         if (readBack == false) out += "the file read back differs from the one written"
+        if (lossless == false) out += "the FLAC decoded again differs from the samples encoded"
         return out
     }
 

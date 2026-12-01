@@ -150,6 +150,9 @@ data class UiState(
     val exportScope: ExportScope = ExportScope.WHOLE,
     /** The format every export writes (WAV 16, WAV 24 or WAV 32f). */
     val exportFormat: SampleFormat = SampleFormat.PCM16,
+    /** 0.45.0 (F8.1, F8.3, F8.4): container (WAV / FLAC), rate, dither, mono and tags of every export; and its sheet. */
+    val exportOptions: com.kadrava.audio.session.ExportOptions = com.kadrava.audio.session.ExportOptions(),
+    val exportOptionsOpen: Boolean = false,
     val live: LiveState = LiveState.Off,
     val liveFrozen: Boolean = false,
     /** Live Safo reads the microphone (a circular window of the last seconds) instead of the selected track. */

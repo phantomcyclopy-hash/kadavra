@@ -45,7 +45,6 @@ import com.kadrava.audio.dsp.WagnerParams
 import com.kadrava.audio.dsp.WavFormat
 import com.kadrava.audio.dsp.SampleFormat
 import com.kadrava.audio.dsp.MemoryPcmSource
-import com.kadrava.audio.dsp.WavTranscode
 import com.kadrava.audio.project.ProjectSnapshot
 import com.kadrava.audio.project.ProjectStore
 import com.kadrava.audio.project.RecordingMark
@@ -145,24 +144,50 @@ class ExportController(internal val h: SessionHost) {
         }
     }
 
-    /** The finished render (WAV), in the chosen export format: copied as is when it already is, converted otherwise. */
+    /**
+     * The finished render, in the chosen export format and options: the same bytes as before 0.45 with the default options (a
+     * copy when the format already is the chosen one, the TPDF transcode otherwise); since 0.45 it is measured and read back
+     * like the other exports, and can go out as FLAC, at another rate, in mono, with tags.
+     */
     fun exportResultTo(uri: Uri) {
         val done = h._ui.value.process as? ProcessState.Done ?: return
         val fmt = h._ui.value.exportFormat
+        val o = h._ui.value.exportOptions
         runExport("result", uri, "result") { dst, progress ->
-            if (fmt == done.format) copyStream(FileInputStream(done.file), done.file.length(), dst, progress, 0f, 1f)
-            else {
-                val job = currentCoroutineContext()[Job]!!
-                WavTranscode.write(done.file, WavFormat.headerSize(done.format).toLong(), done.format, done.sampleRate, done.channels, done.frames,
-                    fmt, dither = true, out = dst, onProgress = progress, cancelled = { !job.isActive })
+            val dir = File(h.exportDir, "finish").also { it.deleteRecursively(); it.mkdirs() }
+            try {
+                finishTo(dst, done.file, WavFormat.headerSize(done.format), done.format, done.sampleRate, done.channels, done.frames, fmt, o, dir, progress, 0f, 1f)
+            } finally {
+                dir.deleteRecursively()
             }
         }
     }
 
-    /** WAV 16 → WAV 24 → WAV 32f: the format every export writes. */
+    /** 16 → 24 → 32f bits: the sample format every export writes (FLAC takes 32f as 24). */
     fun cycleExportFormat() {
         val all = SampleFormat.entries
         h._ui.update { it.copy(exportFormat = all[(all.indexOf(it.exportFormat) + 1) % all.size]) }
+    }
+
+    // ---------------------------------------------------------------- 0.45.0: export options (F8.1, F8.3, F8.4)
+
+    fun openOptions() = h._ui.update { it.copy(exportOptionsOpen = true) }
+    fun closeOptions() = h._ui.update { it.copy(exportOptionsOpen = false) }
+
+    private fun options(f: (com.kadrava.audio.session.ExportOptions) -> com.kadrava.audio.session.ExportOptions) =
+        h._ui.update { it.copy(exportOptions = f(it.exportOptions).sanitized()) }
+
+    /** WAV ↔ FLAC. */
+    fun cycleContainer() = options { o -> val all = com.kadrava.audio.session.ExportContainer.entries; o.copy(container = all[(all.indexOf(o.container) + 1) % all.size]) }
+    fun cycleRate() = options { o -> val all = com.kadrava.audio.session.ExportRate.entries; o.copy(rate = all[(all.indexOf(o.rate) + 1) % all.size]) }
+    fun cycleDither() = options { o -> val all = com.kadrava.audio.dsp.DitherMode.entries; o.copy(dither = all[(all.indexOf(o.dither) + 1) % all.size]) }
+    fun toggleMono() = options { it.copy(mono = !it.mono) }
+    fun setTags(t: com.kadrava.audio.session.ExportTags) = options { it.copy(tags = t) }
+    fun resetOptions() = h._ui.update { it.copy(exportOptions = com.kadrava.audio.session.ExportOptions()) }
+
+    /** "Kadavra 0.45.0", for the tags. */
+    private val software: String by lazy {
+        "Kadavra " + (try { h.app.packageManager.getPackageInfo(h.app.packageName, 0).versionName } catch (_: Exception) { null } ?: "")
     }
 
     internal fun mixTrackOf(t: TrackModel, opened: MutableList<java.io.Closeable>): MixTrack {
@@ -174,34 +199,66 @@ class ExportController(internal val h: SessionHost) {
 
     /** Bounces [range] of the timeline through the mixer into a temporary WAV, then copies it to [dst]. */
     /** 0.44.0 (F8.6): what the last [bounceTo] wrote — its measurement and checksum — for the check after the copy. */
-    internal class Bounced(val level: com.kadrava.audio.analysis.LevelReport?, val format: SampleFormat, val rate: Int, val channels: Int, val frames: Long, val crc: Long, val length: Long)
+    internal class Bounced(
+        val level: com.kadrava.audio.analysis.LevelReport?, val format: SampleFormat, val rate: Int, val channels: Int, val frames: Long,
+        val crc: Long, val length: Long,
+        val container: com.kadrava.audio.session.ExportContainer = com.kadrava.audio.session.ExportContainer.WAV, val lossless: Boolean? = null,
+    )
 
+    /**
+     * Bounces [range] of the timeline through the mixer into a temporary WAV and finishes it ([finishTo]) into [dst]. With the
+     * default options the render already is the final file (as up to 0.44); otherwise it is rendered in float and converted.
+     */
     internal suspend fun bounceTo(
         dst: OutputStream, state: MixerState, range: FrameRange, progress: (Float) -> Unit, from: Float, to: Float,
         format: SampleFormat = h._ui.value.exportFormat,
+        options: com.kadrava.audio.session.ExportOptions = h._ui.value.exportOptions,
     ): Bounced {
         val dir = File(h.exportDir, "bounce").also { it.deleteRecursively(); it.mkdirs() }
         val tmp = File(dir, "bounce.wav")
         try {
             val job = currentCoroutineContext()[Job]!!
-            val mid = from + (to - from) * 0.65f
+            val mid = from + (to - from) * 0.6f
+            val rf = com.kadrava.audio.session.ExportFinish.renderFormat(options, format, h.sessionRate, 2)
             // integer formats are dithered (TPDF) from the mixer's float output
-            OfflineRenderer.render(2, h.sessionRate, tmp, dir, { p -> progress(from + (mid - from) * p) }, { !job.isActive }, format = format, dither = !format.isFloat) { sink, prog ->
+            OfflineRenderer.render(2, h.sessionRate, tmp, dir, { p -> progress(from + (mid - from) * p) }, { !job.isActive }, format = rf, dither = !rf.isFloat) { sink, prog ->
                 MixBounce.render(state, h.sessionRate, range.length, sink, prog, { !job.isActive }, startFrame = range.start)
             }
-            // 0.44.0: the file as written, measured (peak, true peak, RMS, LUFS, clipping, DC) and summed for the read-back
-            val level = try {
-                com.kadrava.audio.analysis.WavFileSource(tmp, WavFormat.headerSize(format).toLong(), format, h.sessionRate, 2).use { src ->
-                    com.kadrava.audio.analysis.LevelReport.measure(src) { !job.isActive }
-                }
-            } catch (e: com.kadrava.audio.dsp.ProcessingCancelled) { throw CancellationException("cancelled") } catch (_: Exception) { null }
-            val (crc, len) = FileInputStream(tmp).use { com.kadrava.audio.analysis.ExportReport.crcOf(it) }
-            progress(from + (to - from) * 0.75f)
-            copyStream(FileInputStream(tmp), tmp.length(), dst, progress, from + (to - from) * 0.75f, to)
-            val frames = (tmp.length() - WavFormat.headerSize(format)) / (2L * format.bytes)
-            return Bounced(level, format, h.sessionRate, 2, frames, crc, len).also { lastBounce = it }
+            val frames = (tmp.length() - WavFormat.headerSize(rf)) / (2L * rf.bytes)
+            return finishTo(dst, tmp, WavFormat.headerSize(rf), rf, h.sessionRate, 2, frames, format, options, dir, progress, mid, to)
         } finally {
             dir.deleteRecursively()
+        }
+    }
+
+    /**
+     * A rendered WAV ([src]) into its final file and out to [dst] (F8.1–F8.6): converted if the options ask (rate, mono,
+     * dither), measured (peak, true peak, RMS, LUFS, clipping, DC), packed (WAV with or without tags, FLAC), a FLAC decoded
+     * again and compared, summed for the read-back, copied. [work] holds what is made on the way (the caller deletes it).
+     */
+    internal suspend fun finishTo(
+        dst: OutputStream, src: File, srcHeader: Int, srcFormat: SampleFormat, rate: Int, channels: Int, frames: Long,
+        chosen: SampleFormat, o: com.kadrava.audio.session.ExportOptions, work: File,
+        progress: (Float) -> Unit, from: Float, to: Float,
+    ): Bounced {
+        val job = currentCoroutineContext()[Job]!!
+        val cancel = { !job.isActive }
+        val span = to - from
+        try {
+            val st = com.kadrava.audio.session.ExportFinish.stage(src, srcHeader, srcFormat, rate, channels, frames, o, chosen, work, { p -> progress(from + span * 0.3f * p) }, cancel)
+            val level = try {
+                st.open().use { s -> com.kadrava.audio.analysis.LevelReport.measure(s, cancel) }
+            } catch (e: com.kadrava.audio.dsp.ProcessingCancelled) { throw e } catch (_: Exception) { null }
+            progress(from + span * 0.45f)
+            val out = com.kadrava.audio.session.ExportFinish.pack(st, o, software, level, work, cancelled = cancel)
+            progress(from + span * 0.6f)
+            val lossless = if (o.container == com.kadrava.audio.session.ExportContainer.FLAC) com.kadrava.audio.session.ExportFinish.verifyFlac(out, st, cancel) else null
+            val (crc, len) = FileInputStream(out).use { com.kadrava.audio.analysis.ExportReport.crcOf(it.buffered(1 shl 16)) }
+            progress(from + span * 0.7f)
+            copyStream(FileInputStream(out), out.length(), dst, progress, from + span * 0.7f, to)
+            return Bounced(level, st.format, st.rate, st.channels, st.frames, crc, len, o.container, lossless).also { lastBounce = it }
+        } catch (e: com.kadrava.audio.dsp.ProcessingCancelled) {
+            throw CancellationException("cancelled")
         }
     }
 
@@ -212,7 +269,7 @@ class ExportController(internal val h: SessionHost) {
         val same = try {
             h.app.contentResolver.openInputStream(uri)?.use { com.kadrava.audio.analysis.ExportReport.crcOf(it.buffered(1 shl 16)) }?.let { it.first == b.crc && it.second == b.length }
         } catch (_: Exception) { null }
-        return com.kadrava.audio.analysis.ExportReport(name, b.level, b.format, b.rate, b.channels, b.frames, same)
+        return com.kadrava.audio.analysis.ExportReport(name, b.level, b.format, b.rate, b.channels, b.frames, same, b.container.label, b.lossless)
     }
 
     /** Closes the export check. */
@@ -262,7 +319,8 @@ class ExportController(internal val h: SessionHost) {
         val scope = ExportPlan.effectiveScope(s.session, s.exportScope)
         val jobs = s.session.tracks.filter { it.hasAudio || it.isInstrument }.mapNotNull { t -> ExportPlan.trackRange(s.session, t, scope)?.let { t to it } }
         if (jobs.isEmpty()) { h.setMessage(if (s.exportScope == ExportScope.LOOP) "no track has audio between the markers" else "no track has audio"); return }
-        val names = ExportNames.forTracks(jobs.map { it.first })
+        val o = s.exportOptions
+        val names = ExportNames.forTracks(jobs.map { it.first }, o.container.ext)
         CrashLog.crumb("exportAll ${jobs.size}")
         h._ui.update { it.copy(export = ExportState.Running("all tracks", 0f), message = null) }
         h.exportJob = h.launchSafe {
@@ -279,14 +337,14 @@ class ExportController(internal val h: SessionHost) {
                         val to = (i + 1).toFloat() / jobs.size
                         var doc: Uri? = null
                         try {
-                            doc = DocumentsContract.createDocument(cr, parent, "audio/x-wav", names[i]) ?: throw IOException("cannot create ${names[i]}")
+                            doc = DocumentsContract.createDocument(cr, parent, o.container.mime, names[i]) ?: throw IOException("cannot create ${names[i]}")
                             val os = cr.openOutputStream(doc, "w") ?: throw IOException("cannot open ${names[i]}")
                             val opened = ArrayList<java.io.Closeable>()
                             try {
                                 val b = os.buffered(1 shl 16).use { dst ->
                                     bounceTo(dst, ExportPlan.soloState(mixTrackOf(t, opened)), range, { p ->
                                         h._ui.update { st -> if (st.export is ExportState.Running) st.copy(export = ExportState.Running("track ${t.id} (${i + 1}/${jobs.size})", p)) else st }
-                                    }, from, to)
+                                    }, from, to, options = o)
                                 }
                                 reports.add(reportOf(names[i], doc!!, b))
                             } finally {

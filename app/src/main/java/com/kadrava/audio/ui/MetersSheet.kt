@@ -262,13 +262,15 @@ internal fun ExportReportSheet(reports: List<ExportReport>, onClose: () -> Unit)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (r in reports) AeroPanel(Modifier.fillMaxWidth()) {
                 AeroText(r.name, size = 12.sp, weight = FontWeight.SemiBold, maxLines = 2)
-                AeroText(String.format(Locale.US, "%s · %d Hz · %d ch · %.1f s", r.format.label, r.sampleRate, r.channels, r.seconds), size = 10.sp, color = Aero.TextDim)
+                AeroText(String.format(Locale.US, "%s · %d Hz · %d ch · %.1f s", r.formatLabel, r.sampleRate, r.channels, r.seconds), size = 10.sp, color = Aero.TextDim)
                 val l = r.level
                 if (l != null) {
                     AeroText(l.summary(), size = 10.sp, maxLines = 3)
                 }
                 AeroText(when (r.readBack) { true -> "read back from its place: identical"; false -> "read back from its place: DIFFERENT"; null -> "could not be read back from its place" },
                     size = 10.sp, color = if (r.readBack == false) Aero.Danger else Aero.TextDim)
+                if (r.lossless != null) AeroText(if (r.lossless) "FLAC decoded again: CRCs, MD5 and every sample match" else "FLAC decoded again: MISMATCH",
+                    size = 10.sp, color = if (r.lossless) Aero.TextDim else Aero.Danger)
                 val warn = r.warnings()
                 if (warn.isEmpty()) AeroText("no problem found", size = 10.sp, color = MGood)
                 else for (w in warn) AeroText("• $w", size = 10.sp, color = MWarn)

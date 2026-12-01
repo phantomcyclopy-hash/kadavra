@@ -1,4 +1,32 @@
 # Changelog
+## 0.45.0 — F8.1 FLAC, F8.3 rate / dither / mono on export, F8.4 tags
+**Export options** ("Options" beside the Format key in Import/Export; saved with the project)
+- **WAV or FLAC.** FLAC is written by Kadavra itself (no system encoder, so the same on every phone): lossless, 16 or 24
+  bits (a 32f choice goes out as 24), mono or stereo, smaller than the WAV (how much depends on the material: about 55–85 % of its size). Each file carries the MD5 of its
+  samples, as the format provides. Export track, mix, all and result; Export all names the files `01 Name.flac`.
+- **Sample rate**: the session's (as before), or 44.1, 48 or 96 kHz, converted with the high-quality resampler.
+- **Dither** for 16 and 24 bits: **TPDF** (as before, the default), **Shaped** (the hiss moved above ~12 kHz: about 16 dB
+  less below 5 kHz; for 16-bit masters), or **none** (plain rounding).
+- **Stereo or mono** (the average of the two channels).
+- **Tags**: title, artist, album, date, comment. WAV: LIST/INFO (UTF-8) and a Broadcast Wave `bext` chunk (version 2: the
+  comment, "Kadavra 0.45.0", date and time, the measured loudness and true peak, a coding history). FLAC: Vorbis comments
+  (and ENCODER). Empty fields are left out; with all empty no tag is written.
+- With the options at their defaults the files are byte for byte what 0.44 wrote.
+
+**Export check**
+- Now also after **Export result**. For FLAC, the file is **decoded again**: every frame's CRCs, the MD5 and every sample
+  are compared with what was encoded ("FLAC decoded again: … match").
+- The format line says WAV or FLAC.
+
+- Checked outside the tests too: ffmpeg decodes these FLAC files (16/24-bit, mono/stereo, a full-scale square that needs
+  the 25-bit side channel) to exactly the samples encoded, with its CRC checks on, and reads the WAV tags.
+- Tests: new `F8ExportTest` (13: FLAC lossless at 16/24 bits mono/stereo with an odd last block; extremes, silence, DC,
+  noise, one frame, none; size and Vorbis comments; damage caught; TPDF equal to the old encoder, no dither exact on the
+  grid, shaped noise below 4 kHz ≥ 10 dB lower and above 18 kHz higher; 48 → 44.1 kHz and mono keep tone and level; default
+  options redo nothing; FLAC export = the WAV's samples and the check sees damage; tagged WAV chunk order, INFO, bext fields,
+  RIFF size, untouched samples; staging rate/channels/dither; options saved with the project, older sessions get the
+  defaults; key labels). Here: 739 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.44.0 — F7.1–F7.2 meters of the master, F8.6 export check
 **Meters** ("Meters" in the mixer's header and on the master M strip; a sheet of liquid glass)
 - Loudness (ITU-R BS.1770 / EBU R128): **momentary**, **short-term**, **integrated** (gated), **loudness range**, the
