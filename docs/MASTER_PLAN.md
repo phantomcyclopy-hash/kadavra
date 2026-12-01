@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.45.0
+## 2. Real state of 0.46.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 739 of the 743 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 745 of the 749 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -129,6 +129,7 @@ a device.
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 | Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| F8.2 Opus export (MediaCodec packets, own Ogg writer with tags and exact length, decode-back measurement) and F8.5 mastering chain (Charon EQ → 3-band glue → true-peak limiter → loudness target by measurement) (0.46.0) | yes | not yet | no |
 | F8.1 FLAC export (own encoder, decode-back check), F8.3 export rate / dither (TPDF, shaped, off) / mono, F8.4 tags (WAV INFO + BWF bext, FLAC Vorbis comments) (0.45.0) | yes | not yet | no |
 | F7.1–F7.2 master meters (LUFS M/S/I, LRA, true peak, peak hold, RMS, correlation, goniometer, spectrum with averaging/hold, waterfall) and F8.6 export check (measured, read back by CRC) (0.44.0) | yes | not yet | no |
 | Sapphire automation rows (sub-channels with automation blocks, wheel, 0–100 % grid), velocity/pitch lanes, draw-phase play position (0.43.0) | yes | not yet | no |
@@ -253,6 +254,16 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.46.0** (then the lists below):
+1. Options → File until "Opus" (160 kbit/s). Export the mix: `mix.opus`; the check says "Opus decoded again by the phone"
+   with LUFS and true peak, no warning about length. Play it in another app (and send it by WhatsApp/Telegram): it plays,
+   ends where the song ends, shows the title.
+2. Options → Mastering On, −14 LUFS, −1.0 dBTP, Glue Light. Export the mix as WAV: the check shows "mastered: … → −14.0
+   LUFS" and a true peak of −1 or lower. Listen: louder, not pumping or distorted. Try Glue Strong and −9 (loud), and EQ:
+   Charon with a curve set in Charon.
+3. Mastering + Opus together; mastering with a mono export.
+4. Time a mastered export of a 3–5 minute song.
 
 **A55 checklist for 0.45.0** (then the lists below):
 1. Import/Export → Options: FLAC, 24, 48 kHz, Shaped, Mono, a title and artist with accents. Export the mix: the file is
@@ -929,10 +940,10 @@ section 9; here the deliveries and what "done" means.
 | Delivery | Content | Licence / size | Accepted when |
 |---|---|---|---|
 | F8.1 (0.45.0) | **FLAC** export. Done with an own pure-Kotlin encoder (fixed predictors 0–4, Rice partitions, stereo decorrelation, MD5) and decoder instead of MediaCodec: the same on every device, testable on the JVM, and checked after each export by decoding back | none | files decode bit-exactly back to the source (16/24-bit) — met here, and by ffmpeg |
-| F8.2 | **Opus**: MediaCodec Opus encoder + MediaMuxer Ogg output on Android 10+ (API 29); hidden on 26–28 | platform; libopus (BSD, ~0.4 MB/ABI) via NDK only if 26–28 support is wanted later | plays in other apps; bitrate options |
+| F8.2 (0.46.0) | **Opus**: MediaCodec Opus encoder on Android 10+ (API 29); hidden on 26–28. The Ogg file is written by Kadavra instead of MediaMuxer (tags, exact length, testable) | platform; libopus (BSD, ~0.4 MB/ABI) via NDK only if 26–28 support is wanted later | plays in other apps; bitrate options |
 | F8.3 (0.45.0) | Sample-rate conversion (sinc, F2.3), bit depth, dither options (TPDF exists; noise-shaped), mono/stereo on export | — | conversion passband/alias specs met |
-| F8.4 (0.45.0: WAV INFO + bext v2, FLAC Vorbis comments; Opus with F8.2; from imports later) | Metadata: WAV LIST/INFO and BWF `bext`; FLAC and Opus tags; preserved from imports where readable | — | tags readable in other apps |
-| F8.5 | **Mastering chain**: CHARON EQ → multiband (CHARON) → limiter with true-peak ceiling (DynamicsCore) → loudness target | — | true-peak ceiling held; target within 0.5 LU |
+| F8.4 (0.45.0: WAV INFO + bext v2, FLAC Vorbis comments; 0.46.0: OpusTags; from imports later) | Metadata: WAV LIST/INFO and BWF `bext`; FLAC and Opus tags; preserved from imports where readable | — | tags readable in other apps |
+| F8.5 (0.46.0) | **Mastering chain**: CHARON EQ → multiband (CHARON) → limiter with true-peak ceiling (DynamicsCore) → loudness target | — | true-peak ceiling held; target within 0.5 LU |
 | F8.6 (0.44.0: mix, track and all-tracks exports; 0.45.0: result, FLAC decode-back) | Export quality control: report of peak, true peak, LUFS, clipping, DC; decode-back check | — | report shown with every export |
 | F8.7 (2.0) | Ogg Vorbis (no platform encoder → libvorbis BSD via NDK); MP3 (LAME is LGPL: dynamic linking and source offer needed; patents expired) — evaluated, only if wanted | as stated | — |
 
@@ -943,6 +954,9 @@ section 9; here the deliveries and what "done" means.
 | F9.2 | Stress and long-session tests: 1-hour sessions, 7 tracks with inserts and CINDY voices, thermal behaviour, battery over 30 minutes | no underruns at the declared limits; no memory growth |
 | F9.3 | Compatibility: Android 8–15 (API 26–35), other phones (at least one low-end), 44.1/48 kHz devices, Bluetooth output latency, audio focus and calls | checklist per device |
 | F9.4 | Accessibility (content descriptions, font scaling, contrast), user manual, in-app help from the parameter model | manual covers every module |
+| F9.6 (your request after 0.45.0, with F9.4) | **Clearer interface**: every module in a Simple view (its 3–4 main controls, the rest under "More") and the Advanced view of today, remembered; shortcuts by task (stretch a sound, clean noise, master for streaming); first-run tour and an example project; help on long press; touch targets ≥ 48 dp; no information by colour alone. Nothing removed, old sessions unchanged; tried first on 2–3 modules and checked on the A55 | the same tasks in fewer taps; TalkBack reads every control |
+| F9.7 (your request after 0.45.0) | **Sapphire channel area**: starts empty (a slim channel strip and one "+ Add"); "+" asks what to add, in sections with search — instrument (oscillator, layers, sampler .wav, SoundFont .sf2, modular patch, one already in the song), note effects (arpeggiator; later echo, scale, transpose…), audio effects by category; modules as boxes stacked in signal order (instrument → note effects → audio effects), each with a clean head (on/off, name, preset, ≡), section tabs inside and only that section's knobs/sliders; boxes collapse and effects reorder by drag. Kadavra's look kept (glass, channel colours) | a channel set up without hunting; no crowded rows |
+| F9.8 (your request after 0.45.0) | **Polish**: the channel name in real 3D (light, shade, glow in its colour); a blur fade at the edges of the Tracker and piano roll where content leaves the frame; knobs/sliders with fine drag, double tap to default, a large floating value while dragging; light, sophisticated motion (short springs, soft highlights), off with reduced motion; further Tracker/piano roll optimisation | smooth at 120 Hz on the A55 |
 | F9.5 | Distribution: release key kept out of the repository, release build, F-Droid/GitHub releases (and Play if you want), privacy statement (no data collected), free and without ads | a signed release installs on a clean phone |
 
 ---

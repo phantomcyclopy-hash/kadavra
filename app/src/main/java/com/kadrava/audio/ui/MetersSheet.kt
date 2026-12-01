@@ -269,6 +269,7 @@ internal fun ExportReportSheet(reports: List<ExportReport>, onClose: () -> Unit)
                 }
                 AeroText(when (r.readBack) { true -> "read back from its place: identical"; false -> "read back from its place: DIFFERENT"; null -> "could not be read back from its place" },
                     size = 10.sp, color = if (r.readBack == false) Aero.Danger else Aero.TextDim)
+                for (n in r.notes) AeroText(n, size = 10.sp, color = Aero.TextDim, maxLines = 3)
                 if (r.lossless != null) AeroText(if (r.lossless) "FLAC decoded again: CRCs, MD5 and every sample match" else "FLAC decoded again: MISMATCH",
                     size = 10.sp, color = if (r.lossless) Aero.TextDim else Aero.Danger)
                 val warn = r.warnings()

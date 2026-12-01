@@ -70,9 +70,9 @@ object ExportNames {
     /** "01 Name.wav", "02 Other.wav" ... (or .flac, 0.45.0): the track number keeps the names distinct and sorted. */
     fun forTracks(tracks: List<TrackModel>, ext: String = "wav"): List<String> = tracks.map { "%02d %s.%s".format(it.id, sanitize(it.name, "track ${it.id}"), ext) }
 
-    /** [name] with the extension [ext] in place of a ".wav" or ".flac" it ends in ("mix.wav" → "mix.flac"). */
+    /** [name] with the extension [ext] in place of a ".wav", ".flac", ".opus" or ".ogg" it ends in ("mix.wav" → "mix.flac"). */
     fun withExt(name: String, ext: String): String {
-        val base = Regex("\\.(wav|flac)$", RegexOption.IGNORE_CASE).replace(name, "")
+        val base = Regex("\\.(wav|flac|opus|ogg)$", RegexOption.IGNORE_CASE).replace(name, "")
         return "$base.$ext"
     }
 

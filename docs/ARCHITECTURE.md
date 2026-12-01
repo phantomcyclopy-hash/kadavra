@@ -280,6 +280,18 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Opus and mastering (0.46.0)
+- `dsp/OggOpus.kt`: `OpusPacket` (TOC → samples, OpusHead/OpusTags, pre-skip from codec config), `OggOpusWriter` (pages of
+  ~1 s, Ogg CRC, last granule = pre-skip + samples), `OggOpusReader` (CRC, sequence, BOS/EOS, tags). `app/OpusCodec`
+  (`OpusEncoding`): MediaCodec "audio/opus" packets, 20 ms of padding past the end, pre-skip from csd/config (else 312).
+  `ExportFinish.pack` writes the Ogg; `ExportController.finishTo` reads it back and decodes it with `WaveformDecoder` to
+  measure.
+- `dsp/Mastering.kt`: `MasteringParams` (in `ExportOptions`), `ThreeBandSplit` (LR4 + all-pass compensation),
+  `MultibandCompressor` (3 × `Compressor`, RMS), `Mastering.run`: measure after EQ → EQ + gain to −18 LUFS + glue into a
+  float scratch → limiter passes (`Limiter`, latency removed) measured by `LoudnessMeter`/`TruePeakMeter`, gain corrected
+  until within 0.3 LU, ceiling lowered if a peak got through. `ExportFinish.stage` with mastering: to float at the final
+  rate/channels → `Mastering.run` → to the final format; `StagedWav.master` carries the `MasterReport`.
+
 ## Export formats and options (0.45.0)
 - `dsp/Flac.kt`: `FlacWriter` (pure Kotlin: 4096-frame blocks, constant / verbatim / fixed-order 0–4 subframes, Rice
   partitions up to order 8 chosen from merged zigzag sums, the cheapest of L/R, L/S, S/R, M/S per block, CRC-8/16,

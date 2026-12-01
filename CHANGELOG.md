@@ -1,4 +1,33 @@
 # Changelog
+## 0.46.0 — F8.2 Opus, F8.5 mastering chain (F8 complete)
+**Opus** (Options → File: WAV → FLAC → Opus; on Android 10 and later, where the phone has an Opus encoder)
+- Small files for sharing: 64–256 kbit/s (160 by default), always 48 kHz from 16-bit samples (converted on the way).
+- The packets come from the phone's encoder; the Ogg file around them is written by Kadavra, so it carries the **tags**
+  (title, artist, album, date, comment, encoder) and its **exact length** (the encoder's delay and padding are trimmed by the
+  last page's position).
+- Check after the export: the file's pages are read again (CRCs, order, end, length), then the phone **decodes it** and the
+  measurements (peak, **true peak**, RMS, LUFS) are of what is heard — encoding raises the true peak a little.
+- Export all names the files `01 Name.opus`.
+
+**Mastering** (Options → Mastering; off by default; for every export)
+- **EQ**: Charon's present curve (optional) → **Glue**: three bands (below 200 Hz, to 3 kHz, above; Linkwitz–Riley
+  crossovers that add up flat), each compressed gently (light / medium / strong, slower at the bottom) → **limiter** with a
+  **true-peak ceiling** (−1, −2, −0.5 or −0.1 dBTP) → **loudness target**: −14 (streaming), −16 (podcasts), −9 (loud),
+  −23 (broadcast) LUFS, or the level it came in with.
+- The target is reached by measuring the limited result and correcting it, usually in two or three passes; the true peak
+  is measured independently and, if a peak got through, the ceiling is lowered and the pass redone.
+- It works on the delivered layout (after the rate change and mono), so the loudness measured is the file's. The export
+  check shows what it did ("mastered: −27.9 → −14.0 LUFS, true peak −1.1 dBTP…").
+
+- Checked outside the tests: an Opus file made by ffmpeg, its packets rewritten by Kadavra's Ogg writer, decodes in ffmpeg to
+  exactly the same samples and length, with the tags read.
+- Tests: new `F8MasterOpusTest` (6: the three bands add up flat within 0.05 dB from 50 Hz to 9 kHz; mastering reaches −14,
+  −9, −23 and −16 LUFS within 0.5 LU from very different levels with the true peak under the ceiling, the length kept;
+  mono; without a target or glue the samples come back within 1e-4 and in time; silence; Opus TOC lengths, pre-skip from
+  the encoder's data, Ogg pages and tags round trip, damage caught; an Opus export at 48 kHz/16-bit with the exact length;
+  mastering inside an export to mono FLAC measured at −14 LUFS; options saved). Here: 745 ran and passed (`CrashLogTest`,
+  4, needs Android).
+
 ## 0.45.0 — F8.1 FLAC, F8.3 rate / dither / mono on export, F8.4 tags
 **Export options** ("Options" beside the Format key in Import/Export; saved with the project)
 - **WAV or FLAC.** FLAC is written by Kadavra itself (no system encoder, so the same on every phone): lossless, 16 or 24

@@ -177,13 +177,30 @@ class ExportController(internal val h: SessionHost) {
     private fun options(f: (com.kadrava.audio.session.ExportOptions) -> com.kadrava.audio.session.ExportOptions) =
         h._ui.update { it.copy(exportOptions = f(it.exportOptions).sanitized()) }
 
-    /** WAV ↔ FLAC. */
-    fun cycleContainer() = options { o -> val all = com.kadrava.audio.session.ExportContainer.entries; o.copy(container = all[(all.indexOf(o.container) + 1) % all.size]) }
+    /** WAV → FLAC → Opus (when the phone has an Opus encoder). */
+    fun cycleContainer() = options { o ->
+        val all = com.kadrava.audio.session.ExportContainer.entries.filter { it != com.kadrava.audio.session.ExportContainer.OPUS || OpusCodec.available }
+        o.copy(container = all[(all.indexOf(o.container) + 1) % all.size])
+    }
+    fun cycleOpusRate() = options { o -> val all = com.kadrava.audio.session.ExportOptions.OPUS_KBPS; o.copy(opusKbps = all[(all.indexOf(o.opusKbps) + 1) % all.size]) }
+
+    // 0.46.0 (F8.5): the mastering chain
+    private fun mastering(f: (com.kadrava.audio.dsp.MasteringParams) -> com.kadrava.audio.dsp.MasteringParams) = options { it.copy(mastering = f(it.mastering)) }
+    fun toggleMastering() = mastering { it.copy(on = !it.on) }
+    fun toggleMasterEq() = mastering { it.copy(eq = !it.eq) }
+    fun cycleGlue() = mastering { m -> val all = com.kadrava.audio.dsp.Glue.entries; m.copy(glue = all[(all.indexOf(m.glue) + 1) % all.size]) }
+    fun cycleTarget() = mastering { m -> val all = com.kadrava.audio.dsp.MasterTarget.entries; m.copy(target = all[(all.indexOf(m.target) + 1) % all.size]) }
+    fun cycleCeiling() = mastering { m -> val all = com.kadrava.audio.dsp.MasteringParams.CEILINGS; m.copy(ceilingDb = all[((all.indexOfFirst { abs(it - m.ceilingDb) < 1e-6 }) + 1).mod(all.size)]) }
+
+    /** Whether the Opus choice is offered. */
+    val opusAvailable: Boolean get() = OpusCodec.available
     fun cycleRate() = options { o -> val all = com.kadrava.audio.session.ExportRate.entries; o.copy(rate = all[(all.indexOf(o.rate) + 1) % all.size]) }
     fun cycleDither() = options { o -> val all = com.kadrava.audio.dsp.DitherMode.entries; o.copy(dither = all[(all.indexOf(o.dither) + 1) % all.size]) }
     fun toggleMono() = options { it.copy(mono = !it.mono) }
     fun setTags(t: com.kadrava.audio.session.ExportTags) = options { it.copy(tags = t) }
     fun resetOptions() = h._ui.update { it.copy(exportOptions = com.kadrava.audio.session.ExportOptions()) }
+
+    private fun num(v: Double) = if (v.isFinite()) String.format(java.util.Locale.US, "%.1f", v) else "−∞"
 
     /** "Kadavra 0.45.0", for the tags. */
     private val software: String by lazy {
@@ -203,6 +220,7 @@ class ExportController(internal val h: SessionHost) {
         val level: com.kadrava.audio.analysis.LevelReport?, val format: SampleFormat, val rate: Int, val channels: Int, val frames: Long,
         val crc: Long, val length: Long,
         val container: com.kadrava.audio.session.ExportContainer = com.kadrava.audio.session.ExportContainer.WAV, val lossless: Boolean? = null,
+        val label: String? = null, val notes: List<String> = emptyList(), val problem: String? = null,
     )
 
     /**
@@ -244,19 +262,41 @@ class ExportController(internal val h: SessionHost) {
         val job = currentCoroutineContext()[Job]!!
         val cancel = { !job.isActive }
         val span = to - from
+        val opus = o.container == com.kadrava.audio.session.ExportContainer.OPUS
+        if (opus && !OpusCodec.available) throw IOException("Opus needs Android 10 or later with an Opus encoder")
         try {
-            val st = com.kadrava.audio.session.ExportFinish.stage(src, srcHeader, srcFormat, rate, channels, frames, o, chosen, work, { p -> progress(from + span * 0.3f * p) }, cancel)
-            val level = try {
+            val st = com.kadrava.audio.session.ExportFinish.stage(src, srcHeader, srcFormat, rate, channels, frames, o, chosen, work, { p -> progress(from + span * 0.3f * p) }, cancel,
+                charon = if (o.mastering.on && o.mastering.eq) h._ui.value.charon else null)
+            var level = try {
                 st.open().use { s -> com.kadrava.audio.analysis.LevelReport.measure(s, cancel) }
             } catch (e: com.kadrava.audio.dsp.ProcessingCancelled) { throw e } catch (_: Exception) { null }
             progress(from + span * 0.45f)
-            val out = com.kadrava.audio.session.ExportFinish.pack(st, o, software, level, work, cancelled = cancel)
+            val out = com.kadrava.audio.session.ExportFinish.pack(st, o, software, level, work, cancelled = cancel, opus = if (opus) OpusCodec else null)
             progress(from + span * 0.6f)
             val lossless = if (o.container == com.kadrava.audio.session.ExportContainer.FLAC) com.kadrava.audio.session.ExportFinish.verifyFlac(out, st, cancel) else null
+            val notes = ArrayList<String>()
+            var problem: String? = null
+            st.master?.let { m ->
+                notes += String.format(java.util.Locale.US, "mastered: %s → %s LUFS, true peak %s dBTP, %+.1f dB into the limiter (%d passes)",
+                    num(m.inLufs), num(m.outLufs), num(m.truePeakDb), m.gainDb, m.passes)
+            }
+            if (opus) {
+                // the file read as a player reads it: its pages (CRCs, order, end) and, decoded by the phone, what is heard
+                try {
+                    val info = FileInputStream(out).use { com.kadrava.audio.dsp.OggOpusReader.read(it, keepPackets = false) }
+                    if (abs(info.samples - st.frames) > 960) problem = "the Opus file's length differs from the audio (${info.samples} vs ${st.frames} samples)"
+                    val decoded = File(work, "decoded.pcm")
+                    val data = FileOutputStream(decoded).buffered(1 shl 16).use { sink -> WaveformDecoder.decode(h.app, Uri.fromFile(out), 16, pcmSink = sink) }
+                    level = RawPcmFileSource(decoded, data.sampleRate, data.channels).use { s -> com.kadrava.audio.analysis.LevelReport.measure(s, cancel) }
+                    notes += "Opus decoded again by the phone: the measurements are of what is heard"
+                } catch (e: CancellationException) { throw e } catch (e: com.kadrava.audio.dsp.ProcessingCancelled) { throw e } catch (e: Exception) {
+                    problem = "the Opus file could not be read back: ${e.message ?: e.javaClass.simpleName}"
+                }
+            }
             val (crc, len) = FileInputStream(out).use { com.kadrava.audio.analysis.ExportReport.crcOf(it.buffered(1 shl 16)) }
             progress(from + span * 0.7f)
             copyStream(FileInputStream(out), out.length(), dst, progress, from + span * 0.7f, to)
-            return Bounced(level, st.format, st.rate, st.channels, st.frames, crc, len, o.container, lossless).also { lastBounce = it }
+            return Bounced(level, st.format, st.rate, st.channels, st.frames, crc, len, o.container, lossless, o.formatLabel(chosen), notes, problem).also { lastBounce = it }
         } catch (e: com.kadrava.audio.dsp.ProcessingCancelled) {
             throw CancellationException("cancelled")
         }
@@ -269,7 +309,7 @@ class ExportController(internal val h: SessionHost) {
         val same = try {
             h.app.contentResolver.openInputStream(uri)?.use { com.kadrava.audio.analysis.ExportReport.crcOf(it.buffered(1 shl 16)) }?.let { it.first == b.crc && it.second == b.length }
         } catch (_: Exception) { null }
-        return com.kadrava.audio.analysis.ExportReport(name, b.level, b.format, b.rate, b.channels, b.frames, same, b.container.label, b.lossless)
+        return com.kadrava.audio.analysis.ExportReport(name, b.level, b.format, b.rate, b.channels, b.frames, same, b.container.label, b.lossless, b.label, b.notes, b.problem)
     }
 
     /** Closes the export check. */

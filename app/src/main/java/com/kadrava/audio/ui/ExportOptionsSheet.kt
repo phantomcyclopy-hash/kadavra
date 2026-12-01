@@ -36,15 +36,21 @@ internal fun ExportOptionsSheet(ui: UiState, vm: KadavraViewModel) {
             AeroText(o.summary(ui.exportFormat, ui.session.sampleRate), size = 11.sp, weight = FontWeight.SemiBold, maxLines = 3)
             AeroText("For Export track, mix, all and result. The checked report after each export shows what was written.", size = 10.sp, color = Aero.TextDim, maxLines = 3)
 
+            val opus = o.container == ExportContainer.OPUS
             Label("File")
             Keys {
-                EditKey("WAV: plain samples, read everywhere. FLAC: the same samples, lossless and smaller", o.container.label, vm.export::cycleContainer, active = o.container == ExportContainer.FLAC)
-                EditKey("Bits per sample: 16, 24 or 32-bit float (FLAC has no float: 32f is written as 24)", o.formatLabel(ui.exportFormat), vm.export::cycleExportFormat)
+                EditKey(if (vm.export.opusAvailable) "WAV: plain samples, read everywhere. FLAC: the same samples, lossless and smaller. Opus: small, for sharing (lossy)"
+                    else "WAV: plain samples, read everywhere. FLAC: the same samples, lossless and smaller (Opus needs Android 10)", o.container.label, vm.export::cycleContainer, active = o.container != ExportContainer.WAV)
+                if (opus) EditKey("Opus bitrate: 96–128 kbit/s is transparent for most stereo music; 64 for voice", "${o.opusKbps} kbit/s", vm.export::cycleOpusRate)
+                else EditKey("Bits per sample: 16, 24 or 32-bit float (FLAC has no float: 32f is written as 24)", o.formatLabel(ui.exportFormat), vm.export::cycleExportFormat)
                 EditKey("Stereo, or mono as the average of the two channels", if (o.mono) "Mono" else "Stereo", vm.export::toggleMono, active = o.mono)
             }
-            Label("Sample rate")
-            Keys {
-                EditKey("The session's rate, or a fixed one: converted with the high-quality resampler", o.rate.label, vm.export::cycleRate, active = o.rate != ExportRate.SESSION)
+            if (opus) AeroText("Opus is always 48 kHz from 16-bit samples. Keep the true peak at −1 dBTP or lower: encoding raises it a little.", size = 10.sp, color = Aero.TextDim, maxLines = 3)
+            else {
+                Label("Sample rate")
+                Keys {
+                    EditKey("The session's rate, or a fixed one: converted with the high-quality resampler", o.rate.label, vm.export::cycleRate, active = o.rate != ExportRate.SESSION)
+                }
             }
             Label("Dither (16 and 24 bits)")
             Keys {
@@ -57,10 +63,24 @@ internal fun ExportOptionsSheet(ui: UiState, vm: KadavraViewModel) {
                 DitherMode.OFF -> "No dither: exact for audio that already is 16- or 24-bit; quiet fades may grain."
             }, size = 10.sp, color = Aero.TextDim, maxLines = 2)
 
+            Label("Mastering")
+            val m = o.mastering
+            Keys {
+                EditKey("Master every export: Charon's curve (optional), three-band glue, a true-peak limiter and a loudness target", if (m.on) "On" else "Off", vm.export::toggleMastering, active = m.on)
+                if (m.on) {
+                    EditKey("Loudness the export is brought to (measured as EBU R128 integrated loudness)", m.target.label, vm.export::cycleTarget, active = m.target != com.kadrava.audio.dsp.MasterTarget.OFF)
+                    EditKey("True-peak ceiling of the limiter", String.format(java.util.Locale.US, "%.1f dBTP", m.ceilingDb), vm.export::cycleCeiling)
+                    EditKey("Three-band compression that holds the mix together (below 200 Hz, to 3 kHz, above)", "Glue: ${m.glue.label}", vm.export::cycleGlue, active = m.glue != com.kadrava.audio.dsp.Glue.OFF)
+                    EditKey("Charon's present curve first (set it in the Charon module)", if (m.eq) "EQ: Charon" else "EQ: off", vm.export::toggleMasterEq, active = m.eq)
+                }
+            }
+            if (m.on) AeroText("The target is reached by measuring the limited result and correcting it (two or three passes); the check after the export shows what came out.",
+                size = 10.sp, color = Aero.TextDim, maxLines = 3)
+
             Label("Tags (empty: none written)")
             TagFields(o.tags, vm.export::setTags)
             Spacer(Modifier.height(4.dp))
-            Keys { EditKey("Back to WAV at the session rate, stereo, TPDF, no tags", "Reset", vm.export::resetOptions) }
+            Keys { EditKey("Back to WAV at the session rate, stereo, TPDF, no mastering, no tags", "Reset", vm.export::resetOptions) }
         }
     }
 }

@@ -1,9 +1,11 @@
-# Kadavra (v0.45.0)
+# Kadavra (v0.46.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.46.0** (F8.2, F8.5; F8 complete): Opus export (Android 10+, tags, exact length, decoded back and measured) and a
+  mastering chain on export (Charon EQ, three-band glue, true-peak limiter, loudness target reached by measuring).
 - **v0.45.0** (F8.1, F8.3, F8.4): export as WAV or **FLAC** (Kadavra's own lossless encoder, checked by decoding back),
   at the session rate or 44.1/48/96 kHz, TPDF / shaped / no dither, stereo or mono, with tags (WAV INFO + BWF, FLAC
   comments).

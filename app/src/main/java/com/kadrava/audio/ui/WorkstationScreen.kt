@@ -124,11 +124,19 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val flacExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/flac")) { uri ->
         if (uri != null) when (exportKind) { "track" -> vm.export.exportTrackTo(uri); "mix" -> vm.export.exportMixTo(uri); else -> vm.export.exportResultTo(uri) }
     }
+    // 0.46.0 (F8.2): and Opus (in Ogg)
+    val opusExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/ogg")) { uri ->
+        if (uri != null) when (exportKind) { "track" -> vm.export.exportTrackTo(uri); "mix" -> vm.export.exportMixTo(uri); else -> vm.export.exportResultTo(uri) }
+    }
     val launchExport: (String, String) -> Unit = { kind, name ->
         exportKind = kind
         val c = ui.exportOptions.container
         val file = com.kadrava.audio.session.ExportNames.withExt(name, c.ext)
-        if (c == com.kadrava.audio.session.ExportContainer.FLAC) flacExporter.launch(file) else exporter.launch(file)
+        when (c) {
+            com.kadrava.audio.session.ExportContainer.FLAC -> flacExporter.launch(file)
+            com.kadrava.audio.session.ExportContainer.OPUS -> opusExporter.launch(file)
+            else -> exporter.launch(file)
+        }
     }
     // the microphone permission is asked for at the moment it is needed (record, monitor, live input), then the action runs
     var pendingMic by remember { mutableStateOf<String?>(null) }

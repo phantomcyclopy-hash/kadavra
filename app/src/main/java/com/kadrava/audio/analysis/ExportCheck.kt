@@ -26,11 +26,17 @@ class ExportReport(
     val container: String = "WAV",
     /** 0.45.0, FLAC only: decoded again (CRCs, MD5) and equal to the samples encoded; null for WAV. */
     val lossless: Boolean? = null,
+    /** 0.46.0: the format as the Format key says it ("Opus 160k"); null: from [container] and [format]. */
+    val formatText: String? = null,
+    /** 0.46.0: lines to show (mastering, how an Opus file was measured). */
+    val notes: List<String> = emptyList(),
+    /** 0.46.0: a problem found by a check other than the ones above (an Opus file that does not read back). */
+    val problem: String? = null,
 ) {
     val seconds: Double get() = frames.toDouble() / maxOf(1, sampleRate)
 
     /** "WAV 24", "FLAC 16"… */
-    val formatLabel: String get() = if (container == "WAV") format.label else "$container ${format.bytes * 8}"
+    val formatLabel: String get() = formatText ?: if (container == "WAV") format.label else "$container ${format.bytes * 8}"
 
     /** What to look at: clipping, a true peak over −1 dBTP, a DC offset. Empty when all is well. */
     fun warnings(): List<String> {
@@ -41,6 +47,7 @@ class ExportReport(
         if ((l.dc.maxOfOrNull { kotlin.math.abs(it) } ?: 0.0) >= 1e-3) out += "DC offset"
         if (readBack == false) out += "the file read back differs from the one written"
         if (lossless == false) out += "the FLAC decoded again differs from the samples encoded"
+        problem?.let { out += it }
         return out
     }
 
