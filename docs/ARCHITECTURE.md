@@ -280,6 +280,19 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Audio channels (0.60.0)
+- `SChannel.audio`; `SClip.audio: SAudio?` (file, offset, span, gain, pitch, warp, loop, reverse, fades; the clip keeps an
+  empty pattern of its own). `SongEdits.pasteBlock(…, audio)` so duplicate, clone and solo keep it.
+- `cindy/AudioClips.kt`: `Play` (renders a clip's frames: tape read from the sample, or the warped buffer), `prep` (warped
+  buffers in an LRU of 24, made on a single low-priority worker, or blocking), `prepareSong` before offline renders
+  (`SapphireController` export, `CindyController.render`). `NotePlayer` takes `samples` (primary constructor; the old one
+  stays), builds `audio`/`audioOf` in the plan and mixes each channel's clips before its effects with its gain and pan.
+- `app/AudioChannelController.kt` (`vm.audioCh`): channels, `place` (length from the file's duration at the song's clock),
+  bank/track/import, recording (raw PCM16 from `AudioInput.startFile` → WAV in the project and bank; the permission through
+  `micAsk` → `WorkstationScreen`), clip edits (`setWarp`, `fitBars`, `naturalLength`, `covered`).
+- `ui/AudioChannelPanel.kt` (`AudioChannelCard`, `ClipEditor`, `audioPeaks`, `audioSourcePick`); `Rack(top = …)`; the
+  Tracker draws an audio clip's waveform and offers its own pills; `ChannelRack.Section.AUDIO` / `Action.AUDIO`.
+
 ## Breakcore (0.59.0)
 - `dsp/Breaks.kt`: `BeatSynced` (`sync(beat, framesPerBeat)` before each block), `BreakFxSpecs` (stutter.*, crusher.*),
   `StutterProcessor` (catch the first slice of the gate, repeat it with fade/pitch/reverse; chance by a splitmix hash of the

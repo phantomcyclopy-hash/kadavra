@@ -25,12 +25,12 @@ object ChannelRack {
     }
 
     enum class Section(val title: String) {
-        COPIED("Copied"), INSTRUMENT("Instrument"), PRESET("Preset sounds"), NOTE("Note effects"), EQ("EQ"), LEVEL("Level"), SPACE("Echo & space"),
+        COPIED("Copied"), INSTRUMENT("Instrument"), AUDIO("Audio"), PRESET("Preset sounds"), NOTE("Note effects"), EQ("EQ"), LEVEL("Level"), SPACE("Echo & space"),
         /** 0.59.0: stutter and crusher. */
         BREAKS("Breaks & dirt");
     }
 
-    enum class Action { PASTE, SAW, PRESET, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS }
+    enum class Action { PASTE, SAW, PRESET, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO }
 
     /**
      * Something "+ Add" offers. [arg]: the preset's index for [Action.PRESET], the [InsertKind]'s ordinal for
@@ -102,7 +102,10 @@ object ChannelRack {
         val items = ArrayList<Item>()
         val c = song.channels.getOrNull(ch)
         if (copied != null) items += Item(Section.COPIED, "Paste: $copied", "the module copied, with its settings, at the end", Action.PASTE)
-        if (c != null) {
+        // 0.60.0: an empty channel can become an audio channel; an audio channel takes effects only
+        if (c != null && !c.audio && c.chain.isEmpty() && !c.arp.on)
+            items += Item(Section.AUDIO, "Audio channel", "record or import audio here (vocals, risers, loops, effects): no notes — clips, effects, automation", Action.AUDIO)
+        if (c != null && !c.audio) {
             val full = c.instrumentLinks.size >= SChannel.MAX_INSTRUMENTS || song.instruments.size >= MAX_INSTRUMENTS
             val why = if (full) "a channel holds ${SChannel.MAX_INSTRUMENTS} instruments at most" else ""
             items += Item(Section.INSTRUMENT, "Oscillator", "one oscillator to shape: wave, envelope, filter, LFO", Action.SAW, enabled = !full, note = why)

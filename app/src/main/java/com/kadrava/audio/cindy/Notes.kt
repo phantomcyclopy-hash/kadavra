@@ -119,9 +119,32 @@ data class SClip(
      * (no notes); it sits in the channel's automation row of that parameter ([SChannel.autos]) instead of among the notes.
      */
     val lane: String = "",
+    /** 0.60.0: an **audio clip** of an audio channel when not null (its pattern is empty; it plays [SAudio.file]). */
+    val audio: SAudio? = null,
 ) {
     val isAutomation: Boolean get() = lane.isNotEmpty()
+    val isAudio: Boolean get() = audio != null
 }
+
+/**
+ * 0.60.0: what an audio clip plays — [file] (in the project's samples) from [offset] seconds. **Tape** ([warp] false): it
+ * plays at its own speed, [pitch] semitones changing the speed with it (as a tape or a turntable), for as long as the clip
+ * lasts. **Warp**: [span] seconds of the file (0: to its end) are stretched to fill the clip, so it follows the song's
+ * tempo and the grid, [pitch] apart. [loop]: repeated while the clip lasts; [reverse]: backwards; [gain] dB; fades in
+ * and out over [fadeIn] / [fadeOut] seconds.
+ */
+data class SAudio(
+    val file: String = "",
+    val offset: Double = 0.0,
+    val span: Double = 0.0,
+    val gain: Double = 0.0,
+    val pitch: Double = 0.0,
+    val warp: Boolean = false,
+    val loop: Boolean = false,
+    val reverse: Boolean = false,
+    val fadeIn: Double = 0.0,
+    val fadeOut: Double = 0.0,
+)
 
 /**
  * A channel: its gain [volume] (1 = full), its position [pan] (0 left .. 1 right), [mute]; its arpeggiator [arp] (applied
@@ -152,6 +175,8 @@ data class SChannel(
      * [fx] into it (the same sound).
      */
     val chain: List<SLink> = emptyList(),
+    /** 0.60.0: an **audio channel**: its clips are audio (recorded or imported), no instruments; effects and automation as any. */
+    val audio: Boolean = false,
 ) {
     /** The instruments of the chain, in order (indices of the song's store). */
     val instrumentLinks: List<Int> get() = chain.filter { it.isInstrument }.map { it.instrument }

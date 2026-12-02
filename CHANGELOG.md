@@ -1,4 +1,28 @@
 # Changelog
+## 0.60.0 — audio channels
+Your description after 0.57.1: channels you add, record into or import audio into, with no piano roll, automation and
+effects, for vocals, risers, any audio — on the grid or not, stretched, pitched, every setting.
+- **An audio channel**: + Channel → Audio channel, or + Add on an empty channel → Audio channel. Its clips are audio;
+  instruments and the arpeggiator are not offered there (effects are, and automation rows as on any channel).
+- **Bringing audio in**: **● Rec** records the microphone from the playhead while the song plays (the take becomes a clip
+  where it started, kept in the project and the bank); the bank; a Kadavra track from its playhead; any file the phone
+  decodes (Import…). In the Tracker an empty place of an audio channel offers + Audio, ● Rec, + Automation, Screen.
+- **A clip**: moves and resizes like a block, its waveform drawn down it. **Tape**: its own speed, PITCH moving the speed
+  (a turntable); the clip's length cuts it. **Warp**: the part it covers is stretched to the clip (phase vocoder with
+  attacks kept), so it follows the song's tempo and the grid, PITCH apart; **FIT** to 1–16 bars; **LENGTH** back to as it
+  lasts. GAIN, START in the file, FADE IN / OUT, REVERSE, LOOP, duplicate, delete. Tapping Edit on a clip opens its
+  channel's screen with it.
+- How it plays: a tape clip is read from its sample as it plays; a warped one is stretched once on a background thread and
+  plays as tape at the speed that fits until it is ready (never silent); renders and exports stretch every clip first.
+  2 ms edges so cuts never click. Channel volume, pan, mute, effects and automation apply.
+- Tests: new `AudioChannelTest` (5: tape — place, speed, pitch, end; offset, backwards, loop, gain; fades, volume, mute, pan,
+  a missing file; warp — the length filled, the pitch kept, prepared before a render, tape until then; saved with the song
+  and nothing more for note blocks; effects only on an audio channel, an empty one can become one, duplicate / clone /
+  solo keep the audio). `ChannelRackTest` unchanged (the Audio section is new). Device tests: channel 2 made an audio
+  channel, its Rec and Import shown. Here: 818 ran and passed (`CrashLogTest`, 4, needs Android).
+- Not yet: the recording is not shifted by the input's latency (a take may sit a few milliseconds late: nudge it), and
+  TalkBack reads a clip as a block.
+
 ## 0.59.0 — breakcore
 Second part of your request after 0.57.1.
 - **Slice a break** (drum machine → KIT): a loop from the bank, a Kadavra track at the playhead or any audio file, cut at

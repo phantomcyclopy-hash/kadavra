@@ -144,13 +144,16 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         val what = pendingMic
         pendingMic = null
         if (!granted) vm.recording.micDenied()
-        else when (what) { "rec" -> vm.recording.startRecording(); "mon" -> vm.recording.setMonitor(true); "live" -> vm.live.toggleLive(); else -> Unit }
+        else when (what) { "rec" -> vm.recording.startRecording(); "mon" -> vm.recording.setMonitor(true); "live" -> vm.live.toggleLive(); "chrec" -> vm.audioCh.startPending(); else -> Unit }
     }
+    // 0.60.0: recording into an audio channel asks for the microphone here
+    val micAsk by vm.audioCh.micAsk.collectAsState()
+    LaunchedEffect(micAsk) { if (micAsk) { vm.audioCh.micAsk.value = false; pendingMic = "chrec"; micLauncher.launch(Manifest.permission.RECORD_AUDIO) } }
     fun withMic(what: String, action: () -> Unit) {
         if (vm.recording.micGranted()) action() else { pendingMic = what; micLauncher.launch(Manifest.permission.RECORD_AUDIO) }
     }
     var crashText by remember { mutableStateOf(CrashLog.pending() ?: CrashLog.pendingHandled()) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.recording.stopInternalRecording("the app went to the background"); vm.recording.stopRecording(); vm.recording.setMonitor(false); vm.transport.pause(); vm.live.stopLive(); vm.projects.saveNow() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.recording.stopInternalRecording("the app went to the background"); vm.recording.stopRecording(); vm.audioCh.stop(); vm.recording.setMonitor(false); vm.transport.pause(); vm.live.stopLive(); vm.projects.saveNow() }
     val benchText by vm.bench.collectAsState()
     // 0.56.0: the screen stays on while the diagnostic runs (a sleeping phone would measure something else)
     val diagView = androidx.compose.ui.platform.LocalView.current

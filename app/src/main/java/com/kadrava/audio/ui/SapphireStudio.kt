@@ -449,6 +449,10 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
         }
     }
     fun laneOf(ch: Int): String? = laneCache.getOrNull(ch)
+    // 0.60.0: the waveforms of the audio clips' files (peaks, 0..1) and their lengths, read once per file
+    val audioFiles = remember(song) { song.clips.mapNotNull { it.audio?.file }.toSet() }
+    val audioWaves = remember(audioFiles) { audioFiles.associateWith { f -> sp.sampleData(f)?.let { audioPeaks(it, 400) } ?: FloatArray(0) } }
+    val audioSecs = remember(audioFiles) { audioFiles.associateWith { f -> sp.sampleData(f)?.let { it.frames.toDouble() / it.rate } ?: 0.0 } }
     g.laneOf = { ch -> laneOf(ch) }
     val sel = g.sel
     val selClip = song.clips.getOrNull(sel)
@@ -736,6 +740,31 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                         drawPath(fill, col.copy(alpha = 0.22f))
                         drawPath(path, col, style = Stroke(1.5f))
                     }
+                } else if (c.isAudio) {
+                    // 0.60.0: an audio clip: its waveform down the block (time runs down), as the clip reads it
+                    val wave = audioWaves[c.audio!!.file]
+                    if (wave != null && wave.isNotEmpty()) {
+                        val a = c.audio
+                        val ya = maxOf(headH, y0); val yb = minOf(h, y1)
+                        val total = audioSecs[a.file] ?: 0.0
+                        if (total > 0 && yb > ya) {
+                            val cx = x + bw / 2
+                            val clipSecs = (y1 - y0) / pxT * 60.0 / song.ppq / maxOf(20.0, sp.bpm())
+                            val speed = if (a.warp) (if (a.span > 0) a.span else total - a.offset) / maxOf(1e-6, clipSecs) else Math.pow(2.0, a.pitch / 12)
+                            var yy = ya
+                            while (yy < yb) {
+                                var secs = (yy - y0) / pxT * 60.0 / song.ppq / maxOf(20.0, sp.bpm()) * speed
+                                val part = (if (a.warp && a.span > 0) a.span else total - a.offset)
+                                if (a.loop && part > 0) secs %= part
+                                if (secs < part) {
+                                    val at = if (a.reverse) a.offset + part - secs else a.offset + secs
+                                    val k = ((at / total) * wave.size).toInt()
+                                    if (k in wave.indices) { val v = wave[k] * (bw / 2 - 3f); drawLine(col.copy(alpha = 0.85f), Offset(cx - v, yy), Offset(cx + v, yy), 1.5f) }
+                                }
+                                yy += 2f
+                            }
+                        }
+                    }
                 } else if (p.notes.isNotEmpty()) {
                     val lo = p.notes.minOf { it.pitch } - 1; val hi = maxOf(lo + 12, p.notes.maxOf { it.pitch } + 1)
                     val nw = maxOf(2f, bw / (hi - lo + 1))
@@ -888,12 +917,23 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 Pill("Row…", "Another automation, or remove this row") { quick = null; autoRowMenu(vm, song, q.ch, q.lane) },
             )
             FloatingPills(q.x, maxOf(headH, yOf(q.tick.toDouble())), viewW, viewH, items, minTop = headH, backdrop = glassBd)
+        } else if (q != null && mode == TMode.NONE && song.channels.getOrNull(q.ch)?.audio == true) {
+            // 0.60.0: an empty place of an audio channel: audio here (or the take recorded from the playhead)
+            val items = listOfNotNull(
+                Pill("+ Audio", "Audio here: from the bank, a track, or any file") { quick = null; audioSourcePick(vm, q.ch, q.tick) },
+                Pill(if (vm.audioCh.recording.value == q.ch) "■ Stop" else "● Rec", "Record the microphone into this channel from the playhead") { quick = null; vm.audioCh.record(q.ch) },
+                Pill("+ Automation", "A row beside this channel for one of its parameters (the wheel), where automation blocks go") { quick = null; sp.openAutoWheel(q.ch) },
+                Pill("Screen", "The channel's screen: its clips, effects, record") { quick = null; sp.openChannel(q.ch) },
+            )
+            FloatingPills(q.x, maxOf(headH, yOf(q.tick.toDouble())), viewW, viewH, items, minTop = headH, backdrop = glassBd)
         } else if (q != null && mode == TMode.NONE) {
             val items = listOfNotNull(
                 Pill("+ Block", "A new block of four beats here (on the grid)") { quick = null; sp.addBlockAt(q.ch, q.tick, g.grid) },
                 if (u.blockBoard != null && u.blockBoard.pattern.notes.isNotEmpty()) Pill("Paste", "Paste the copied block here") { quick = null; sp.pasteBlock(q.ch, q.tick, g.grid) } else null,
                 Pill("+ Automation", "A row beside this channel for one of its parameters (the wheel), where automation blocks go") { quick = null; sp.openAutoWheel(q.ch) },
-                if (nch < SSong.MAX_CHANNELS) Pill("+ Channel", "A new channel") { quick = null; sp.addChannel() } else null,
+                if (nch < SSong.MAX_CHANNELS) Pill("+ Channel", "A new channel: for instruments, or for audio") { quick = null
+                    vm.pick("New channel", listOf("Instrument channel (notes)", "Audio channel (record or import audio)")) { i -> if (i == 0) sp.addChannel() else vm.audioCh.addChannel() }
+                } else null,
                 Pill("More…", "Follow what plays, the keys") {
                     quick = null
                     val items2 = listOf((if (u.follow) "Follow what plays: on" else "Follow what plays: off") to { sp.toggleFollow() },
@@ -921,7 +961,11 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             val yTop = yOf(selClip.start.toDouble())
             val yBot = yOf((selClip.start + song.clipLength(selClip)).toDouble())
             if (yBot > headH && yTop < viewH) {
-                val items = listOf(
+                val items = if (selClip.isAudio) listOf(
+                    Pill("Edit", "The clip's settings: gain, pitch, warp, fades, loop") { sp.openBlock(sel) },
+                    Pill("Dup", "A copy of the clip right after it") { sp.duplicateBlock(sel) },
+                    Pill("Delete", "Delete the clip", SRed) { sp.deleteBlock(sel) },
+                ) else listOf(
                     Pill("Edit", "Edit the block's notes in the piano roll") { sp.openBlock(sel) },
                     Pill("Copy", "Copy the block") { sp.copyBlock(sel) },
                     Pill("Dup", "A copy of the block right after it") { sp.duplicateBlock(sel) },
@@ -1772,7 +1816,12 @@ private fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: In
                 AeroText("M", size = 13.sp, weight = FontWeight.Bold, color = if (c.mute) SRed else Aero.TextDim)
             }
         }
-        if (ChannelRack.isEmpty(song, ch)) {
+        if (c.audio) {
+            // 0.60.0: an audio channel — its clips and where they come from, then its effects
+            Rack(vm, song, ch, col, Modifier.weight(1f).fillMaxWidth(), onAdd, top = { AudioChannelCard(ui, vm, song, ch) }) { b, folded, fold, drag, mod ->
+                if (b.kind == com.kadrava.audio.cindy.ChannelRack.BoxKind.FX) c.fx.getOrNull(b.index)?.let { FxCard(vm, song, ch, b.index, it, folded, fold, drag, mod, pos = b.pos) }
+            }
+        } else if (ChannelRack.isEmpty(song, ch)) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { EmptyRack(col, onAdd) }
         } else {
             if (c.instrument == -1 && c.instrumentLinks.isEmpty()) AeroText("An older channel without instruments: each note plays the one written on it. + Add an instrument to give it its own.", size = 10.sp, color = Aero.TextDim, maxLines = 2)
@@ -1804,7 +1853,7 @@ private fun EmptyRack(accent: Color, onAdd: () -> Unit) {
             AeroText("+", size = 34.sp, weight = FontWeight.Light, color = accent)
         }
         AeroText("Add", size = 16.sp, weight = FontWeight.SemiBold, color = SInk)
-        AeroText("An instrument (oscillator, sampler, SoundFont, modular, a preset sound), the arpeggiator or effects. Each module joins the sound at its place: an effect works on what comes before it.",
+        AeroText("An instrument (oscillator, sampler, SoundFont, drum machine, modular, a preset sound), the arpeggiator or effects — or make it an audio channel (record or import audio). Each module joins the sound at its place: an effect works on what comes before it.",
             size = 11.sp, color = Aero.TextDim, maxLines = 4, align = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
@@ -1816,6 +1865,8 @@ private fun EmptyRack(accent: Color, onAdd: () -> Unit) {
 @Composable
 private fun Rack(
     vm: KadavraViewModel, song: SSong, ch: Int, accent: Color, modifier: Modifier, onAdd: () -> Unit,
+    /** 0.60.0: what comes first (an audio channel's clips). */
+    top: (@Composable () -> Unit)? = null,
     box: @Composable (com.kadrava.audio.cindy.ChannelRack.Box, Boolean, () -> Unit, Modifier, Modifier) -> Unit,
 ) {
     val boxes = if (ch < 0) com.kadrava.audio.cindy.ChannelRack.masterBoxes(song) else com.kadrava.audio.cindy.ChannelRack.boxes(song, ch)
@@ -1828,6 +1879,7 @@ private fun Rack(
     val count = boxes.count { it.pos >= 0 }
     val gap = 6.dp
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap)) {
+        top?.invoke()
         for (b in boxes) androidx.compose.runtime.key(b.key) {
             val isFx = b.pos >= 0
             val k = b.pos
@@ -2091,6 +2143,7 @@ private fun AddSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () -> 
             ChannelRack.Action.SOUNDFONT -> { bankKind = com.kadrava.audio.project.SoundLibrary.Kind.SOUNDFONT; return }
             ChannelRack.Action.MODULAR -> sp.newChannelInstrument(ch, TrackerInstrument(CindyExamples.basic.name, patch = CindyExamples.basic))
             ChannelRack.Action.DRUMS -> vm.drums.add(ch)
+            ChannelRack.Action.AUDIO -> vm.audioCh.makeAudio(ch)
             ChannelRack.Action.ARP -> sp.setArp(ch, true)
             ChannelRack.Action.FX -> sp.fxAdd(ch, InsertKind.entries[it.arg])
         }

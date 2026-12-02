@@ -341,6 +341,7 @@ class CindyController(internal val h: SessionHost) {
         if (frames <= 0) { say("nothing to render"); return }
         val tag = "cindy_t${t.id}_${(model.hashCode().toLong() * 31 + start * 7 + frames).toString(16)}" + (if (solo >= 0) "_ch${solo + 1}" else "") + if (preview) "_preview" else ""
         h.jobs.startGenerative(tag, "cindy", rate, check = {}, produce = { sink, prog, canc ->
+            model.song?.let { com.kadrava.audio.cindy.AudioClips.prepareSong(it, rate, tempo.framesPerBeat, h::sample) }
             val e = com.kadrava.audio.cindy.Instruments.create(rate, model, tempo.framesPerBeat, h::soundfont, h::sample)
             val buf = FloatArray(4096 * 2)
             var done = 0L

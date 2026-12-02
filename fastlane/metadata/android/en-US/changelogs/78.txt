@@ -1,0 +1,1 @@
+Audio channels in Sapphire: record or import audio into a song as clips — tape or warped to the tempo, pitch, gain, fades, reverse, loop — with effects and automation.

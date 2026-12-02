@@ -993,6 +993,8 @@ class SapphireController(internal val h: SessionHost) {
                     var committed = false
                     try {
                         withContext(Dispatchers.Default) {
+                            // 0.60.0: warped audio clips stretched before the render starts
+                            model.song?.let { com.kadrava.audio.cindy.AudioClips.prepareSong(it, rate, fpb, h::sample) }
                             val e = com.kadrava.audio.cindy.Instruments.create(rate, model, fpb, h::soundfont, h::sample)
                             val buf = FloatArray(4096 * 2)
                             val bytes = java.nio.ByteBuffer.allocate(4096 * 2 * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
@@ -1046,6 +1048,8 @@ class SapphireController(internal val h: SessionHost) {
         selectBlock(ci)
         if (st().clip < 0) return
         val c = song()?.clips?.getOrNull(ci)
+        // 0.60.0: an audio clip has no notes: its channel's screen shows it (gain, pitch, warp, fades…)
+        if (c != null && c.isAudio) { set { it.copy(editing = false, auto = false, curveOwner = "", openChannel = c.ch, ch = c.ch, clip = ci) }; return }
         if (c != null && c.isAutomation) set { it.copy(editing = true, auto = true, curveOwner = "ch", lane = c.lane, ch = c.ch, point = -1, openChannel = -1) }
         else set { it.copy(editing = true, auto = false, curveOwner = "", openChannel = -1) }
     }

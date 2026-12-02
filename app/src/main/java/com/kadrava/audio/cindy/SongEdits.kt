@@ -558,16 +558,16 @@ object SongEdits {
     /** A copy of block [ci] (with its own pattern) right after it; returns its index. */
     fun duplicateBlock(s: SSong, ci: Int): Pair<SSong, Int> {
         val c = s.clips.getOrNull(ci) ?: return s to -1
-        return pasteBlock(s, if (c.ch >= 0) c.ch else 0, c.start + s.clipLength(c), pattern(s, c.pattern), c.length, c.transpose, c.lane)
+        return pasteBlock(s, if (c.ch >= 0) c.ch else 0, c.start + s.clipLength(c), pattern(s, c.pattern), c.length, c.transpose, c.lane, c.audio)
     }
 
     /** A block made of [p] on channel [ch] at [start] ([length] 0 = the pattern's); returns its index. */
-    fun pasteBlock(s: SSong, ch: Int, start: Long, p: SPattern, length: Long = 0L, transpose: Int = 0, lane: String = ""): Pair<SSong, Int> {
+    fun pasteBlock(s: SSong, ch: Int, start: Long, p: SPattern, length: Long = 0L, transpose: Int = 0, lane: String = "", audio: SAudio? = null): Pair<SSong, Int> {
         if (ch !in s.channels.indices) return s to -1
         // an automation block pasted on another channel brings its row there (0.43.0)
         val t = if (lane.isNotEmpty()) addAutoRow(s, ch, lane) else s
         val pats = t.patterns + onChannel(p, ch)
-        return t.copy(patterns = pats, clips = t.clips + SClip(pats.size - 1, maxOf(0L, start), maxOf(0L, length), transpose, ch, lane)) to t.clips.size
+        return t.copy(patterns = pats, clips = t.clips + SClip(pats.size - 1, maxOf(0L, start), maxOf(0L, length), transpose, ch, lane, audio)) to t.clips.size
     }
 
     fun removeBlock(s: SSong, ci: Int): SSong = prune(removeClip(s, ci))
@@ -710,7 +710,7 @@ object SongEdits {
         val len = s.clipLength(c)
         if (len <= 0) return null
         val ch = if (c.ch >= 0) c.ch else 0
-        return s.copy(patterns = listOf(p.copy(length = minOf(maxOf(1L, p.length), len))), clips = listOf(SClip(0, 0L, len * repeats, c.transpose, c.ch)), tempo = Curve(),
+        return s.copy(patterns = listOf(p.copy(length = minOf(maxOf(1L, p.length), len))), clips = listOf(SClip(0, 0L, len * repeats, c.transpose, c.ch, audio = c.audio)), tempo = Curve(),
             channels = s.channels.mapIndexed { i, x -> if (i == ch) x.copy(mute = false) else x })
     }
 
@@ -725,7 +725,7 @@ object SongEdits {
         val chain = c.chain.map { l -> if (!l.isInstrument) l else s.instruments.getOrNull(l.instrument)?.let { x -> val (u, i) = addInstrument(t0, x); if (i >= 0) { t0 = u; SLink(instrument = i) } else l } ?: l }
         var t = t0.copy(channels = t0.channels + c.copy(name = (c.name.ifBlank { "Channel ${ch + 1}" }).take(20) + " copy", chain = chain))
         val n = t.channels.size - 1
-        for (ci in blocksOf(s, ch)) { val b = s.clips[ci]; t = pasteBlock(t, n, b.start, pattern(s, b.pattern), b.length, b.transpose, b.lane).first }
+        for (ci in blocksOf(s, ch)) { val b = s.clips[ci]; t = pasteBlock(t, n, b.start, pattern(s, b.pattern), b.length, b.transpose, b.lane, b.audio).first }
         return moveChannel(t, n, ch + 1 - n)
     }
 

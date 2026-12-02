@@ -172,6 +172,16 @@ class ScreensTest {
             tap(scrollTo(By.desc("Section KIT"), "the KIT tab"), "KIT")
             scrollTo(By.descStartsWith("Slice a break"), "Slice a break")
             shot("drums-kit")
+            // 0.60.0: channel 2 made an audio channel: its screen offers recording and importing
+            tap(By.desc("Close: back to the Tracker"), "close the channel's screen")
+            val tr = find(By.descStartsWith("Tracker: "), "the Tracker again", 15_000).visibleBounds
+            device.click(tr.left + dp(26f) + dp(70f) + dp(24f), tr.top + dp(20f))
+            SystemClock.sleep(800)
+            tap(By.text("Add"), "+ Add on channel 2")
+            tap(scrollTo(By.text("Audio channel"), "Audio channel"), "Audio channel")
+            find(By.descStartsWith("Record the microphone into this channel"), "the audio channel's Rec", 15_000)
+            find(By.desc("Any audio file of the phone (WAV, MP3, FLAC, OGG…), at the playhead"), "Import…")
+            shot("audio-channel")
         }
     }
 

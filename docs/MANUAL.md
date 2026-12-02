@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.59.0)
+# Kadavra — manual (v0.60.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -37,6 +37,12 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   GRID (1/4 to 1/64, triplets) is caught and repeated, each repeat FADEd and PITCHed further, backwards if asked, with a
   CHANCE decided the same way every time. **Crusher**: drive into a shape (soft, hard, fold, rectify), sample rate, bits,
   tone, output. Both work on tracks, buses and the master too, on the song's beat.
+- **Audio channels**: + Channel → Audio channel (or + Add on an empty channel → Audio channel). Its clips are audio, no
+  notes: **● Rec** records the microphone from the playhead while the song plays (use headphones), or bring audio from the
+  bank, a Kadavra track, or any file (Import…); in the Tracker, an empty place of the channel offers + Audio there. A clip
+  moves and resizes like a block. On the channel's screen: GAIN, PITCH, MODE — **tape** (its own speed; pitch moves it) or
+  **warp** (stretched to the clip: it follows the tempo and the grid, pitch apart; FIT to 1–16 bars), LENGTH as it lasts,
+  START in the file, fades, REVERSE, LOOP. Effects and automation as on any channel.
 - **Ratchets on any note**: RATCHET, ROLL PITCH and ROLL VELOCITY are on the NOTE page (and the drum grid's step).
 - **Tasks** lists things to do ("stretch a sound", "clean noise", "master for streaming") and opens the right module.
 - **Process** renders the module over the track (or a range); **Preview** plays a short part; the result can be kept,

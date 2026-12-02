@@ -68,6 +68,9 @@ class NotePlan(
     val preview: Array<ChannelInstrument?>,
     /** Where the song ends, in ticks. */
     val end: Long,
+    /** 0.60.0: the audio clips of audio channels, and per channel the indices of its clips. */
+    val audio: Array<AudioClips.Play> = emptyArray(),
+    val audioOf: Array<IntArray> = emptyArray(),
 ) {
     /** Which notes started since the transport started (the audio thread's; made here so playing allocates nothing). */
     internal val started = BooleanArray(nCh.size)
@@ -116,8 +119,14 @@ class NotePlayer(
     song: SSong,
     rows: SongRows,
     framesPerBeat: Double,
+    /** 0.60.0: the project's samples, which audio clips play. */
+    private val samples: (String) -> SampleData?,
     private val make: (TrackerInstrument) -> ChannelInstrument?,
 ) : SongPlayback {
+    /** A song without audio clips (or whose clips need not sound). */
+    constructor(rate: Int, song: SSong, rows: SongRows, framesPerBeat: Double, make: (TrackerInstrument) -> ChannelInstrument?) :
+        this(rate, song, rows, framesPerBeat, { null }, make)
+
 
     @Volatile var framesPerBeat: Double = framesPerBeat
     @Volatile private var pending: NotePlan? = null
@@ -366,6 +375,19 @@ class NotePlayer(
         }
         val fxMix = Array(chs) { ch -> FloatArray(TrackerChannel.MAX_FX) { k -> (s.channels.getOrNull(ch)?.fx?.getOrNull(k)?.mix ?: 1.0).toFloat().coerceIn(0f, 1f) } }
         val perNote = BooleanArray(voices) { ch -> inst[ch].any { it?.perNote == true } }
+        // 0.60.0: the audio clips (their samples read here, off the audio thread; warped ones prepared in the background)
+        val clockNow = SongClock.of(s, rate, framesPerBeat)
+        val follows = s.bpm <= 0 && s.tempo.isEmpty
+        fun framesOf(t: Long): Long = if (follows) Math.round(t * framesPerBeat / s.ppq) else clockNow.framesAt(t)
+        val aPlays = ArrayList<AudioClips.Play>()
+        for (c in s.clips) {
+            val a = c.audio ?: continue
+            if (c.ch !in 0 until chs || a.file.isBlank()) continue
+            val d = try { samples(a.file) } catch (_: Exception) { null }
+            val len = s.clipLength(c)
+            val prep = if (d != null && a.warp) AudioClips.prep(d, a, framesOf(c.start + len) - framesOf(c.start), rate) else null
+            aPlays.add(AudioClips.Play(c.ch, c.start, c.start + len, d, a, prep))
+        }
         return NotePlan(
             s, rows, chs, voices, vOwner.toIntArray(), vEntry.toIntArray(), Array(chs) { vOf[it].toIntArray() },
             IntArray(list.size) { list[it].ch }, IntArray(list.size) { list[it].inst }, IntArray(list.size) { list[it].pitch },
@@ -379,6 +401,7 @@ class NotePlayer(
             masterFx, masterMix, masterMixLane, masterVolume,
             SongClock.of(s, rate, framesPerBeat), s.bpm <= 0 && s.tempo.isEmpty,
             inst, prev, s.length,
+            aPlays.toTypedArray(), Array(chs) { c -> aPlays.indices.filter { aPlays[it].ch == c }.toIntArray() },
         ).also { lastPlan = it }
     }
 
@@ -456,6 +479,10 @@ class NotePlayer(
         }
         nextFrame = if (playing) pos + n else -1L
     }
+
+    /** 0.60.0: where tick [t] falls, in the song's frames. */
+    private fun frameOfTick(t: Long, p: NotePlan): Long =
+        if (p.followsSession) Math.round(t * framesPerBeat / p.song.ppq) else p.clock.framesAt(t)
 
     private fun tickAt(frame: Long, p: NotePlan): Long =
         if (p.followsSession) floor(frame * p.song.ppq.toDouble() / framesPerBeat).toLong() else p.clock.tickAt(frame)
@@ -652,6 +679,17 @@ class NotePlayer(
                     mixInto(toL, toR, g * gl, g * gr)
                 }
             }
+            // 0.60.0: the channel's audio clips, as its voices before every effect
+            if (tick >= 0 && !muted) for (ai in p.audioOf.getOrNull(ch) ?: EMPTY_INTS) {
+                val ac = p.audio[ai]
+                val f0 = frameOfTick(ac.start, p); val f1 = frameOfTick(ac.end, p)
+                if (subFrame + SUB <= f0 || subFrame >= f1) continue
+                java.util.Arrays.fill(tmp, 0f)
+                ac.render(tmp, subFrame - f0, SUB, f1 - f0, rate)
+                val g = chGain * laneVol
+                mixInto(chL, chR, g * gl, g * gr)
+                count++
+            }
             if (ch == pch && pv != null) {
                 pv.render(tmp, SUB, subFrame, playing)
                 mixInto(chL, chR, chGain * kotlin.math.cos(a) * 1.4142135f, chGain * kotlin.math.sin(a) * 1.4142135f)
@@ -823,6 +861,7 @@ class NotePlayer(
     internal val activePlan: NotePlan get() = plan
 
     companion object {
+        private val EMPTY_INTS = IntArray(0)
         /** Frames each scope keeps (a power of two). */
         const val SCOPE = 512
         /** Scopes of the keys' instrument and of the master ([scope]). */
