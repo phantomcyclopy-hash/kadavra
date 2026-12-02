@@ -1239,7 +1239,7 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                 mode = Roll.NONE; dT = 0f; dP = 0f; vel = -1f; anchor = -1
             }
         }) {
-        Canvas(Modifier.fillMaxSize().edgeDissolve({ sz -> floatArrayOf(g.gutter, g.ruler, sz.width, sz.height - g.velH) }, EDGE_FADE).backdropSource(glassBd)
+        Canvas(Modifier.fillMaxSize().edgeDissolve({ sz -> floatArrayOf(g.gutter, g.ruler, sz.width, sz.height - g.velH) }, EDGE_FADE, TRACKER_SIDES).backdropSource(glassBd)
             .semantics { contentDescription = "Piano roll of channel ${ch + 1}: ${pat.notes.count { it.ch == ch }} notes, ${u.selected.size} selected. Tap to draw a note, drag to move." }) {
             f.first
             val w = size.width; val h = size.height
@@ -1395,7 +1395,7 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
             // the channel's scope, top right
             whiteScope(live.l[ch], live.r[ch], w - 96f, 1f, 92f, ruler - 2f)
         }
-        if (boxW > 0f && boxH > 0f) for (side in Side.entries) EdgeBlur(glassBd, floatArrayOf(g.gutter, g.ruler, boxW, boxH - g.velH), side, EDGE_FADE)
+        if (boxW > 0f && boxH > 0f) for (side in TRACKER_SIDES) EdgeBlur(glassBd, floatArrayOf(g.gutter, g.ruler, boxW, boxH - g.velH), side, EDGE_FADE)
         Row(Modifier.align(Alignment.TopEnd).padding(top = 26.dp, end = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             SKey("Fit the block and reset the zoom", "Fit") { pxT = 0f; scrollT = 0f; keyH = with(d) { 14.dp.toPx() } }
         }
@@ -2029,7 +2029,10 @@ private fun FxCard(
 /** F9.8: how far from the Tracker's and piano roll's edges what scrolls out starts to dissolve. */
 private val EDGE_FADE = 14.dp
 
-/** 0.52.1: the Tracker dissolves at the top, right and bottom only — its left side meets the bar numbers sharply. */
+/**
+ * 0.52.1: the Tracker dissolves at the top, right and bottom only — its left side meets the bar numbers sharply. 0.52.3: so
+ * does the piano roll, whose left side (where time starts) meets the keyboard sharply.
+ */
 private val TRACKER_SIDES = setOf(Side.TOP, Side.RIGHT, Side.BOTTOM)
 
 /** 0.52.0: the ≡ of every menu is neutral, never the channel's colour (the colour marks what belongs to the channel). */

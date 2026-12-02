@@ -1,0 +1,1 @@
+The piano roll's left side is sharp: no dark fade where the notes start.

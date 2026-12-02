@@ -1,4 +1,8 @@
 # Changelog
+## 0.52.3 — no dark fade on the left of the piano roll
+- The piano roll no longer dissolves (fade and blur) on its left side, where time starts beside the keyboard — as the
+  Tracker's left side since 0.52.1. Top, right and bottom keep the soft edge.
+
 ## 0.52.2 — channel names in rounded glass letters
 - The channel's name is now drawn in **Fredoka Bold** (rounded; SIL Open Font License 1.1, bundled with its licence in
   `assets/fonts/`) as **3D glass**: a clear body lightly tinted by the channel's colour and denser below, the colour gathering
