@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.57.0
+## 2. Real state of 0.57.1
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 795 of the 799 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 796 of the 800 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -129,6 +129,7 @@ a device.
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 | Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| Long-press description readable: opaque dark card, scrim and blurred controls behind it (0.57.1) | yes | not yet | no |
 | Nothing squeezed: module controls scroll at their natural height with Process/Preview pinned; panels never below 190 dp (studio 340), the screen scrolls instead; slider value drawn over everything with "(fine)" inside; Show more replaces Simple/Full; device test checks Process on every Kadavra module (0.57.0) | yes | not yet | no |
 | Full diagnostic on the phone (F0.3/F9.1/F9.2 numbers): sound check against the tests' reference, engines with block p99/max, silent real-time playback (underruns, blocks, battery °C, thermal status/headroom, heap/PSS), memory before/after; runs on the emulator in the device tests (0.56.0) | yes | yes (emulator: runs; sound identical) | **run it: Bench → Full diagnostic** |
 | Device tests on an Android 14 emulator at every push (UI Automator through the accessibility tree; screenshots, logcat, tree dumps as the `device-results-api34` branch); Sapphire idle when silent; Light effects option (0.55.0) | yes (Actions, emulator) | yes (emulator) | no |
@@ -265,6 +266,9 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.57.1**: hold a slider (Mouton's STRETCH): the description reads clearly on a dark card; the
+controls behind are dark and blurred; a tap closes it.
 
 **A55 checklist for 0.57.0** (then the lists below):
 1. Charon (and Velazquez with a picture, Slicer with audio): Process and Preview whole at the bottom; the curve, the tabs

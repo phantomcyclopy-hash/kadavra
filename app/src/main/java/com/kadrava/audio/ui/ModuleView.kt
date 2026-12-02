@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Box
@@ -140,7 +142,8 @@ fun ModuleView(
         Spacer(Modifier.height(2.dp))
         Box(Modifier.fillMaxWidth()) {
             CompositionLocalProvider(LocalParamFocus provides onFocus, LocalParamHelp provides onHelp) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // 0.57.1: under an open description the controls blur (Android 12+) and darken, so the card reads clearly
+                Column(Modifier.then(if (help.value != null) Modifier.blur(10.dp) else Modifier), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     key(pi, si, compact) { FadeIn { CellGrid(keep.map { all[it] }) } }
                     if (onMore != null && anyMore) ShowMoreKey(more, morePages, moreControls) { onMore(!more) }
                 }
@@ -163,13 +166,19 @@ private fun ShowMoreKey(more: Boolean, pages: Int, controls: Int, onClick: () ->
     }
 }
 
-/** F9.4: a control's whole description over the panel: what it does, its range and default; tap anywhere to close. */
+/**
+ * F9.4: a control's whole description over the panel: what it does, its range and default; tap anywhere to close.
+ * 0.57.1: on a dark scrim over the (blurred) controls, and on its own nearly opaque dark glass — the glass alone let the
+ * controls show through the text where there is nothing behind it to refract.
+ */
 @Composable
-private fun HelpCard(label: String, id: String?, guide: com.kadrava.audio.guide.ModuleGuide?, onClose: () -> Unit) {
+private fun androidx.compose.foundation.layout.BoxScope.HelpCard(label: String, id: String?, guide: com.kadrava.audio.guide.ModuleGuide?, onClose: () -> Unit) {
     val text = guide?.param(label, id) ?: id?.let { com.kadrava.audio.param.ParamHelp.of(it) } ?: "No description for this control yet."
     val spec = id?.let { com.kadrava.audio.param.ParamRegistry.spec(it) }
-    Box(Modifier.fillMaxSize().clickable(onClick = onClose), contentAlignment = Alignment.Center) {
-        Column(Modifier.fillMaxWidth().padding(8.dp).frost(androidx.compose.foundation.shape.RoundedCornerShape(14.dp), 0.92f).padding(12.dp),
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+    Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Color(0xB3000000)).clickable(onClick = onClose))
+    Box(Modifier.align(Alignment.Center).fillMaxWidth().clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxWidth().padding(8.dp).background(androidx.compose.ui.graphics.Color(0xF2101317), shape).frost(shape, 0.92f).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AeroText(label, size = 14.sp, weight = FontWeight.Bold)
             AeroText(text, size = 12.sp, color = Aero.Text, maxLines = 8)

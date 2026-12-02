@@ -1,0 +1,1 @@
+A control's long-press description is readable: a dark, nearly opaque card over a darkened, blurred panel.

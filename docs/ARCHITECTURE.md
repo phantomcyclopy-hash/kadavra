@@ -289,6 +289,8 @@ classes that can later run inside the mixer.
 - `ui/FloatLayer.kt`: `FloatLayer` (one `Bubble` of lambdas read at draw time), `LocalFloatLayer`, `FloatLayerHost` (the
   root box's last child), `drawValueBubble` (value + "(fine)"). `AeroSlider` registers while dragged; without a layer it
   draws the bubble itself.
+- 0.57.1: `HelpCard` (a `BoxScope` extension) draws a `matchParentSize` scrim and its card on an opaque fill under `frost`;
+  the controls' column blurs while it is open.
 - `AppPrefs.more` (`showsMore`, `withMore`, `welcome`); `GuideController.setMore`, `welcomeSeen`; `SimpleView.moreText`.
 
 ## The diagnostic (0.56.0)

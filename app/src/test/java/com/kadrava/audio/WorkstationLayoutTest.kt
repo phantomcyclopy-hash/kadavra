@@ -121,6 +121,17 @@ class WorkstationLayoutTest {
         assertTrue("the layer is drawn after every sheet and list", host > s.indexOf("PickerOverlay(p)") && host > s.indexOf("WelcomeSheet(vm)"))
     }
 
+    // 0.57.1, at your request: the long-press description read badly — the glass alone let the controls show through
+    @Test fun theDescriptionCardIsReadableOverTheControls() {
+        val view = source("src/main/java/com/kadrava/audio/ui/ModuleView.kt")
+        assumeTrue(view != null)
+        val card = view!!.substring(view.indexOf("BoxScope.HelpCard("))
+        assertTrue("a dark scrim over the controls", card.contains("matchParentSize().background("))
+        val col = card.substring(card.indexOf("Column(Modifier"), card.indexOf("verticalArrangement"))
+        assertTrue("an opaque dark fill under the glass", col.indexOf(".background(") in 0 until col.indexOf(".frost("))
+        assertTrue("the controls blur while it is open", view.contains("if (help.value != null) Modifier.blur("))
+    }
+
     // 0.57.0, at your request: no Simple / Full view to choose — Show more, under the controls
     @Test fun noSimpleOrFullSwitchOnlyShowMore() {
         val files = listOf("ModuleView.kt", "GuideSheets.kt", "WorkstationScreen.kt").map { source("src/main/java/com/kadrava/audio/ui/$it") }

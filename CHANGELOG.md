@@ -1,4 +1,12 @@
 # Changelog
+## 0.57.1 — the description card readable
+Your screenshot of 0.57.0: a control's long-press description (STRETCH) was hard to read — its glass had nothing behind
+it to refract, so the sliders, MODE and Show more showed through the text.
+- The card now sits on a nearly opaque dark fill under its glass, over a dark scrim that covers the controls, and the
+  controls behind it blur (Android 12 and later). Tap anywhere to close, as before.
+- Tests: `WorkstationLayoutTest` — new: the card has a scrim, an opaque fill under the glass and the blur. Here: 796 ran
+  and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.57.0 — nothing squeezed; the value above everything; Show more
 Your screenshots of 0.54.0: Charon's Process and Preview pressed into a thin line, Mouton's STRETCH value covering "fine"
 and itself pushed behind; and the Simple / Full choice to go.
