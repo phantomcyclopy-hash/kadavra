@@ -201,7 +201,9 @@ private fun SoundHead(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrument,
             if (ins.layers.size > 1) PChip("Remove this layer", "✕") { sp.removeLayer() }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            SECTIONS.forEachIndexed { i, s -> PChip("Section $s", s, active = i == section) { vm.modules.setSub(i) } }
+            // 0.54.0: a sampler's first section is its SAMPLE
+            val wav = ins.layers.getOrNull(li)?.source == LayerSource.WAV
+            SECTIONS.forEachIndexed { i, s0 -> val s = if (i == 0 && wav) "SAMPLE" else s0; PChip("Section $s", s, active = i == section) { vm.modules.setSub(i) } }
         }
         InstrumentScope(vm, ins.layers.getOrNull(li))
     }
@@ -235,10 +237,16 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
             NumberCell("UNISON", "${l.unison}", { x -> upd("unison") { it.copy(unison = x.toInt().coerceIn(1, Layer.MAX_UNISON)) } }, { upd("unison") { it.copy(unison = (it.unison - 1).coerceAtLeast(1)) } }, { upd("unison") { it.copy(unison = (it.unison + 1).coerceAtMost(Layer.MAX_UNISON)) } }),
             SliderCell("DETUNE", f1(l.detune, "ct"), (l.detune / 50).toFloat(), { f -> upd("detune") { it.copy(detune = f * 50.0) } }, { x -> upd("detune") { it.copy(detune = x.coerceIn(0.0, 50.0)) } }),
         )
+        // 0.54.0: the sampler — the waveform with its markers, then how it plays
         LayerSource.WAV -> source += listOf(
-            CustomCell { WavPick(vm, l) },
+            CustomCell { SampleEditor(vm, l, ins.name, Aero.Accent) },
             NumberCell("ROOT", noteText(l.root), { x -> upd("root") { it.copy(root = x.toInt().coerceIn(0, 127)) } }, { upd("root") { it.copy(root = (it.root - 1).coerceAtLeast(0)) } }, { upd("root") { it.copy(root = (it.root + 1).coerceAtMost(127)) } }),
-            SliderCell("START", pct(l.start), l.start.toFloat(), { f -> upd("sample start") { it.copy(start = f.toDouble()) } }, { x -> upd("sample start") { it.copy(start = (x / 100).coerceIn(0.0, 1.0)) } }),
+            ButtonCell("PLAY", if (l.oneShot) "once, to its end" else "while the key is held") { upd("one shot") { it.copy(oneShot = !it.oneShot) } },
+            ButtonCell("PITCH", if (l.fixedPitch || l.slices.isNotEmpty()) "its own on every key" else "follows the keys", enabled = l.slices.isEmpty()) { upd("fixed pitch") { it.copy(fixedPitch = !it.fixedPitch) } },
+            SliderCell("GAIN", String.format(Locale.US, "%+.1f dB", l.gain), ((l.gain + 24) / 48).toFloat(), { f -> upd("sample gain") { it.copy(gain = f * 48.0 - 24) } }, { x -> upd("sample gain") { it.copy(gain = x.coerceIn(-24.0, 24.0)) } }),
+            SliderCell("FADE IN", f1(l.fadeInMs, "ms"), msFrac(l.fadeInMs), { f -> upd("fade in") { it.copy(fadeInMs = fracMs(f)) } }, { x -> upd("fade in") { it.copy(fadeInMs = x.coerceIn(0.0, 10000.0)) } }),
+            SliderCell("FADE OUT", f1(l.fadeOutMs, "ms"), msFrac(l.fadeOutMs), { f -> upd("fade out") { it.copy(fadeOutMs = fracMs(f)) } }, { x -> upd("fade out") { it.copy(fadeOutMs = x.coerceIn(0.0, 10000.0)) } }),
+            SliderCell("LOOP FADE", f1(l.loopFadeMs, "ms"), msFrac(l.loopFadeMs), { f -> upd("loop fade") { it.copy(loopFadeMs = fracMs(f)) } }, { x -> upd("loop fade") { it.copy(loopFadeMs = x.coerceIn(0.0, 10000.0)) } }),
         )
         LayerSource.SF2 -> source += listOf(
             CustomCell { Sf2Pick(vm, l, song) },
@@ -399,16 +407,6 @@ internal fun bankSize(b: Long): String = when {
 @Composable
 private fun WholeNote() = AeroText("This layer is a SoundFont preset or a modular patch: it keeps its own envelope, filter and modulation. LEVEL and SOURCE (pitch) still act on it.",
     size = 10.sp, color = Aero.TextDim, maxLines = 3)
-
-/** The WAV of a sample layer: pick one (copied into the project). */
-@Composable
-private fun WavPick(vm: KadavraViewModel, l: Layer) {
-    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.sapphire.importWav(uri, toLayer = true) }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        AeroText(if (l.sample.isBlank()) "no sample yet" else l.sample, Modifier.weight(1f), size = 10.sp, color = Aero.TextDim, maxLines = 1)
-        PChip("Choose the WAV this layer plays (copied into the project)", "WAV…") { pick.launch(arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave", "*/*")) }
-    }
-}
 
 /** The SoundFont of a SoundFont layer: one already in the project (the next on each tap) or a new one. */
 @Composable

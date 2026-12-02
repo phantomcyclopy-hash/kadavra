@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.53.0)
+# Kadavra — manual (v0.54.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -17,6 +17,9 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
 - **The bank of sounds**: SoundFonts and samples you import stay in the app for every song (+ Add → SoundFont or
   Sampler lists them, with Import). A SoundFont module shows its preset large (‹ ›, Presets… with a search) and has its
   own envelope, tone and level; "Keep in bank" keeps a module with its settings. A song copies what it uses.
+- **The sampler**: + Add → Sampler takes a sample from the bank, any audio file (WAV, MP3, FLAC, OGG…) or a track at the
+  playhead. On SAMPLE, drag S and E to keep a moment of it, L to loop it; Normalize, Find note (ROOT in tune), Reverse,
+  fades, Slices (at the transients or equal, one per key), once or held, its own pitch or the keys'.
 - **Tasks** lists things to do ("stretch a sound", "clean noise", "master for streaming") and opens the right module.
 - **Process** renders the module over the track (or a range); **Preview** plays a short part; the result can be kept,
   compared and exported.
@@ -698,6 +701,8 @@ A new instrument, the four examples, and presets kept in the session.
 - **DROP**: Removes the pattern being edited (and its clips in the arrangement).
 - **ENV AMOUNT**: How many octaves the filter envelope opens (or closes) the cutoff.
 - **ENVELOPE**: A SoundFont module's envelope: the file's own, or custom (ATTACK, DECAY, SUSTAIN, RELEASE for every note, from the preset's own).
+- **FADE IN**: A fade at the start of the part kept, so it does not click.
+- **FADE OUT**: A fade at the end of the part kept.
 - **FILTER**: A SoundFont module's filter: off, low-pass, high-pass, band-pass or notch, shaped by CUTOFF and RESONANCE.
 - **FINE**: Fine tuning in cents: of the selected notes, or of the whole sound on a layer or a SoundFont module.
 - **FX 1**: The channel's first effect (Charon EQ, Heisenberg, Wagner, compressor, gate, limiter) with its default settings; tap to change it.
@@ -706,6 +711,7 @@ A new instrument, the four examples, and presets kept in the session.
 - **FX 2 MIX**: From the dry channel (0 %) to only the effect (100 %).
 - **FX EDIT**: Which of the channel's two effects the sliders below change.
 - **FX MIX**: From the dry channel (0 %) to only the effect (100 %).
+- **GAIN**: The sample's own gain, in dB (Normalize sets it so the part kept peaks at 0 dB).
 - **GATE**: How much of its length the note sounds (the rest is silence before the next).
 - **GLIDE**: Portamento: time for the pitch to move to a new note.
 - **INSTRUMENT**: The instrument the selected notes play.
@@ -713,6 +719,7 @@ A new instrument, the four examples, and presets kept in the session.
 - **LEGATO GLIDE**: On: glide only from a held note to the next. Off: every note glides.
 - **LENGTH**: How long the selected notes last, in rows.
 - **LEVEL**: The level of a layer or a SoundFont module, in dB.
+- **LOOP FADE**: A crossfade over the loop's end into its start, so the loop does not click.
 - **MIDI**: MIDI devices connected (USB or Bluetooth): their notes play the selected instrument track.
 - **MODE**: mono: one note, each retriggers; legato: one note, held notes glide without retriggering; poly: one voice per note.
 - **NEW**: PATCH: makes the empty track an instrument, or reloads the basic voice. PATTERN: adds an empty pattern to the song.
@@ -724,6 +731,8 @@ A new instrument, the four examples, and presets kept in the session.
 - **PANIC**: Silences every instrument (a stuck note).
 - **PATTERN**: The pattern shown and edited in the tracker.
 - **PEDAL**: The sustain pedal of the channel at the cursor: down, up, none. While it is down, note ends wait for it.
+- **PITCH**: Follows the keys (ROOT plays it as it is), or its own pitch on every key. Slices always keep their own pitch.
+- **PLAY**: A sample played while the key is held (with its release), or once to its end whatever the key does (drums, hits).
 - **PRINT ARP**: Writes what the channel's arpeggiator plays as notes in the pattern, and turns the arpeggiator off.
 - **PROBABILITY**: How likely the note is to play each time (decided by the song's seed: a render sounds as heard).
 - **QUANTIZE**: Moves the selected notes onto the rows.

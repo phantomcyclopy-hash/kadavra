@@ -47,13 +47,37 @@ data class Layer(
     /** Oscillators per voice (1..[MAX_UNISON]) spread over [detune] cents and across the stereo field. */
     val unison: Int = 1,
     val detune: Double = 12.0,
-    /** WAV: the file in the project's samples, the key it sounds at its own pitch, its loop (frames; end 0 = no loop). */
+    /**
+     * WAV: the file in the project's samples, the key it sounds at its own pitch, its loop (frames of the file; end 0: the
+     * file's own loop, if it has one; end −1 ([SampleEdit.NO_LOOP]): no loop at all).
+     */
     val sample: String = "",
     val root: Int = 60,
     val loopStart: Long = 0L,
     val loopEnd: Long = 0L,
-    /** WAV: where the sample starts, 0..1 of its length. */
+    /** WAV: where the sample starts, 0..1 of its length (0.54.0: the start of the part kept). */
     val start: Double = 0.0,
+    // 0.54.0, the sampler: what of the file plays and how (defaults: the whole file, as it is)
+    /** Where the part kept ends, 0..1 of the file. */
+    val end: Double = 1.0,
+    /** Played backwards. */
+    val reverse: Boolean = false,
+    /** Fades at the start and the end of the part kept, ms. */
+    val fadeInMs: Double = 0.0,
+    val fadeOutMs: Double = 0.0,
+    /** The sample's own gain, dB (Normalize sets it so the part kept peaks at 0 dB). */
+    val gain: Double = 0.0,
+    /** A crossfade over the loop's end, ms, so the loop does not click. */
+    val loopFadeMs: Double = 0.0,
+    /** Plays to its end whatever the key does (drums, hits). */
+    val oneShot: Boolean = false,
+    /** Every key plays it at its own pitch (no keyboard tracking). */
+    val fixedPitch: Boolean = false,
+    /**
+     * Cuts inside the part kept, 0..1 of the file, ascending: slice k (from the start, or the previous cut, to the next
+     * cut, or the end) plays on key [root] + k at its own pitch. Empty: the whole part on every key.
+     */
+    val slices: List<Double> = emptyList(),
     /** SF2: the file in the project's soundfonts, bank and preset. */
     val sf2: String = "",
     val bank: Int = 0,

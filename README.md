@@ -1,11 +1,13 @@
-# Kadavra (v0.53.0)
+# Kadavra (v0.54.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
-  remade (preset browser with search, custom envelope, tuning, filter, level, voices). Next: the sampler (0.54).
+  remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v0.54.0**: the sampler remade — any audio file or a track as a sample; keep a moment of it, loop with crossfade,
+  fades, reverse, normalize, find its note, slices on the keys, one-shot or held, fixed or tracked pitch.
 - **v0.52.0**: Sapphire channels start empty and are chains of independent modules (instruments and effects in the order
   of the sound; copy, paste, duplicate); the channel's name in glass letters.
 - **v0.51.0** (F9.3, F9.2): every build checks Android-version compatibility (lint NewApi) — it found and this version

@@ -30,6 +30,8 @@ class LayerSynth(
     /** Whole layers (SF2 or patch): what plays them, or null for a per-voice layer (or a missing file). */
     private val whole = arrayOfNulls<ChannelInstrument>(nl)
     private val sample = arrayOfNulls<SampleData>(nl)
+    /** 0.54.0: each sample layer's slices' bounds in its prepared copy (frames). */
+    private val cuts = arrayOfNulls<IntArray>(nl)
     private val hasVoiceLayer: Boolean
     /** Each layer's modulation routes as arrays (a list would allocate an iterator per block). */
     private val modSrc: Array<Array<ModSource>> = Array(nl) { i -> layers[i].mods.map { it.source }.toTypedArray() }
@@ -40,7 +42,8 @@ class LayerSynth(
         for ((i, l) in layers.withIndex()) when (l.source) {
             LayerSource.SF2 -> whole[i] = banks(l.sf2)?.let { b -> (b.preset(l.bank, l.preset) ?: b.presets.firstOrNull())?.let { Sf2Instrument(b, it, rate) } }
             LayerSource.PATCH -> whole[i] = PatchChannel(CindyEngine(rate, l.patch, framesPerBeat))
-            LayerSource.WAV -> sample[i] = samples(l.sample)
+            // 0.54.0: the sampler's edits are applied to a copy here (main thread), not while playing
+            LayerSource.WAV -> samples(l.sample)?.let { SampleEdit.prepare(it, l) }?.let { sample[i] = it.data; cuts[i] = it.cuts }
             LayerSource.OSC -> {}
         }
         hasVoiceLayer = layers.indices.any { layers[it].source == LayerSource.OSC || (layers[it].source == LayerSource.WAV && sample[it] != null) }
@@ -77,6 +80,8 @@ class LayerSynth(
     private val ph = DoubleArray(n2 * Layer.MAX_UNISON)
     private val tri = FloatArray(n2 * Layer.MAX_UNISON)
     private val spos = DoubleArray(n2)
+    /** 0.54.0: where each voice's sample stops (the end of its slice, or of the sample). */
+    private val send = IntArray(n2)
     private val noise = Rng(0x0DDBA11L)
 
     // automation offsets (per layer: pitch, cutoff, resonance, level, pan) and the instrument's level and wheel
@@ -130,12 +135,17 @@ class LayerSynth(
             for (i in 0 until nl) {
                 val l = layers[i]; val x = v * nl + i
                 val v127 = (vel * 127).toInt()
-                val inZone = k in l.keyLow..l.keyHigh && v127 in l.velLow..l.velHigh
+                var inZone = k in l.keyLow..l.keyHigh && v127 in l.velLow..l.velHigh
+                // 0.54.0: the prepared copy starts where the part kept starts; a sliced sample plays slice (key − root)
+                val c = cuts[i]
+                if (l.source == LayerSource.WAV && l.slices.isNotEmpty()) {
+                    val sl = k - l.root
+                    if (c == null || sl !in 0 until c.size - 1) inZone = false else { spos[x] = c[sl].toDouble(); send[x] = c[sl + 1] }
+                } else { spos[x] = 0.0; send[x] = sample[i]?.frames ?: 0 }
                 aStage[x] = if (inZone && l.perVoice) 1 else 0
                 if (!inZone) aLvl[x] = 0f
                 fStage[x] = 1; fLvl[x] = 0f
                 lfo1[x] = 0.0; lfo2[x] = 0.0; lfoR1[x] = rng.bi(); lfoR2[x] = rng.bi()
-                spos[x] = (l.start.coerceIn(0.0, 1.0) * (sample[i]?.frames ?: 0))
                 for (u in 0 until Layer.MAX_UNISON) { ph[x * Layer.MAX_UNISON + u] = if (u == 0) 0.0 else ((u * 0.618) % 1.0); tri[x * Layer.MAX_UNISON + u] = -1f }
             }
         }
@@ -159,7 +169,11 @@ class LayerSynth(
 
     private fun release(v: Int) {
         vGate[v] = false
-        for (i in 0 until nl) { val x = v * nl + i; if (aStage[x] != 0) aStage[x] = 3; if (fStage[x] != 0) fStage[x] = 3 }
+        for (i in 0 until nl) {
+            // 0.54.0: a one-shot sample plays to its end whatever the key does
+            if (layers[i].oneShot && layers[i].source == LayerSource.WAV) continue
+            val x = v * nl + i; if (aStage[x] != 0) aStage[x] = 3; if (fStage[x] != 0) fStage[x] = 3
+        }
         if (!hasVoiceLayer) vActive[v] = false
     }
 
@@ -273,17 +287,21 @@ class LayerSynth(
                 var ended = false
                 if (l.source == LayerSource.WAV && smp != null) {
                     var sp = spos[x]
-                    val sInc = exp2((pitch - (l.root - 69)) / 12.0) * smp.rate * inv
-                    val custom = l.loopEnd > l.loopStart + 1
-                    val loopS = (if (custom) l.loopStart else smp.loopStart).toDouble()
-                    val loopE = (if (custom) minOf(l.loopEnd, smp.frames.toLong()) else smp.loopEnd).toDouble()
-                    val looped = loopE > loopS + 1
+                    // 0.54.0: a sliced or fixed-pitch sample sounds at its own pitch on every key (tuning and bends still act)
+                    val sliced = l.slices.isNotEmpty()
+                    val p0 = if (l.fixedPitch || sliced) pitch - vPitch[v] + (l.root - 69) else pitch
+                    val sInc = exp2((p0 - (l.root - 69)) / 12.0) * smp.rate * inv
+                    // the loop is the prepared copy's (the layer's own or the file's, already in its frames)
+                    val loopS = smp.loopStart.toDouble()
+                    val loopE = smp.loopEnd.toDouble()
+                    val looped = !sliced && loopE > loopS + 1
+                    val stop = send[x].coerceIn(1, smp.frames)
                     val ang = (pan + 1) * PI / 4
                     val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
                     val d = smp.data
                     for (j in 0 until n) {
                         val fi = sp.toInt()
-                        if (fi >= smp.frames - 1 && !looped) { ended = true; break }
+                        if (fi >= stop - 1 && !looped) { ended = true; break }
                         val fr = (sp - fi).toFloat()
                         val f2 = if (fi + 1 < smp.frames) fi + 1 else fi
                         if (smp.channels == 2) {

@@ -53,6 +53,9 @@ object Manual {
 - **The bank of sounds**: SoundFonts and samples you import stay in the app for every song (+ Add → SoundFont or
   Sampler lists them, with Import). A SoundFont module shows its preset large (‹ ›, Presets… with a search) and has its
   own envelope, tone and level; "Keep in bank" keeps a module with its settings. A song copies what it uses.
+- **The sampler**: + Add → Sampler takes a sample from the bank, any audio file (WAV, MP3, FLAC, OGG…) or a track at the
+  playhead. On SAMPLE, drag S and E to keep a moment of it, L to loop it; Normalize, Find note (ROOT in tune), Reverse,
+  fades, Slices (at the transients or equal, one per key), once or held, its own pitch or the keys'.
 - **Tasks** lists things to do ("stretch a sound", "clean noise", "master for streaming") and opens the right module.
 - **Process** renders the module over the track (or a range); **Preview** plays a short part; the result can be kept,
   compared and exported.

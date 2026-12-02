@@ -523,6 +523,165 @@ class SapphireController(internal val h: SessionHost) {
         }
     }
 
+    // ================================================================== 0.54.0: the sampler
+
+    /** The selected sample layer and its file (decoded), or null. */
+    private fun sampleLayer(): Pair<com.kadrava.audio.cindy.SampleData, Layer>? {
+        val ins = song()?.instruments?.getOrNull(instrumentIndex()) ?: return null
+        val l = ins.layers.getOrNull(st().layer.coerceIn(0, maxOf(0, ins.layers.size - 1)))?.takeIf { it.source == LayerSource.WAV } ?: return null
+        val d = h.sample(l.sample) ?: return null
+        return d to l
+    }
+
+    /** The project's sample [name], decoded (the sampler's waveform). */
+    fun sampleData(name: String): com.kadrava.audio.cindy.SampleData? = if (name.isBlank()) null else h.sample(name)
+
+    /** Brings the part kept to a peak of 0 dB. */
+    fun normalizeSample() {
+        val (d, l) = sampleLayer() ?: return
+        val g = com.kadrava.audio.cindy.SampleEdit.normalizeGain(d, l)
+        layer("normalize") { it.copy(gain = Math.round(g * 10) / 10.0) }
+        say(String.format(java.util.Locale.US, "gain %+.1f dB: the part kept peaks at 0 dB", g))
+    }
+
+    /** Finds the note the part kept sounds and makes it the root (with the cents as fine tuning), so the keys play in tune. */
+    fun detectRoot() {
+        val (d, l) = sampleLayer() ?: return
+        val note = com.kadrava.audio.cindy.SampleEdit.detectNote(d, l.start, l.end) ?: run { say("no clear pitch in the part kept: set ROOT by hand"); return }
+        val root = Math.round(note).toInt().coerceIn(0, 127)
+        val cents = ((note - root) * 100).coerceIn(-50.0, 50.0)
+        layer("root") { it.copy(root = root, fine = Math.round(-cents).toDouble()) }
+        say(String.format(java.util.Locale.US, "it sounds %s %+.0f ct: ROOT %s, FINE %+.0f ct", com.kadrava.audio.cindy.noteText(root), cents, com.kadrava.audio.cindy.noteText(root), -cents))
+    }
+
+    /** Cuts the part kept into [n] equal slices (one per key from ROOT, each played to its end). */
+    fun chopEqual(n: Int) {
+        val (_, l) = sampleLayer() ?: return
+        layer("slices") { it.copy(slices = com.kadrava.audio.cindy.SampleEdit.equalCuts(l.start, l.end, n), oneShot = true) }
+        say("$n slices, on ${com.kadrava.audio.cindy.noteText(l.root)} and up")
+    }
+
+    /** Cuts the part kept at its transients (hits, syllables, notes). */
+    fun chopTransients() {
+        val (d, l) = sampleLayer() ?: return
+        val cuts = com.kadrava.audio.cindy.SampleEdit.transientCuts(d, l.start, l.end)
+        if (cuts.isEmpty()) { say("no clear transients: try equal slices"); return }
+        layer("slices") { it.copy(slices = cuts, oneShot = true) }
+        say("${cuts.size + 1} slices at the transients, on ${com.kadrava.audio.cindy.noteText(l.root)} and up")
+    }
+
+    fun clearSlices() = layer("slices") { it.copy(slices = emptyList()) }
+
+    /** A new sample in the selected layer: every edit of the old one forgotten. */
+    private fun setLayerSample(name: String) = layer("sample") {
+        it.copy(sample = name, start = 0.0, end = 1.0, slices = emptyList(), loopStart = 0L, loopEnd = 0L, loopFadeMs = 0.0, gain = 0.0, reverse = false)
+    }
+
+    /** The bank's sample [name] in the selected sample layer. */
+    fun useBankSample(name: String) {
+        h.launchSafe {
+            try {
+                val n = withContext(Dispatchers.IO) { fromBank(com.kadrava.audio.project.SoundLibrary.Kind.SAMPLE, name).also { h.sample(it) ?: throw IllegalArgumentException("unreadable sample") } }
+                setLayerSample(n)
+            } catch (e: Exception) { say("not loaded: ${e.message ?: e.javaClass.simpleName}") }
+        }
+    }
+
+    /** A sampler module playing [file] (a new one on the open channel, or [replace]: the selected layer's sample). */
+    private fun useSample(file: String, replace: Boolean) {
+        if (replace) { setLayerSample(file); return }
+        val oc = st().openChannel
+        val ins = LayerPresets.sampler(file.removeSuffix(".wav").take(24), file)
+        if (oc >= 0) newChannelInstrument(oc, ins) else added("add sample", ins)
+    }
+
+    /**
+     * 0.54.0: any audio file the phone can decode (WAV, MP3, FLAC, OGG, M4A…) as a sample: a WAV the app reads is copied
+     * as it is, anything else is decoded to a 16-bit WAV; at most [com.kadrava.audio.cindy.SampleData.MAX_FRAMES] frames.
+     * Kept in the project and in the bank.
+     */
+    fun importAudio(uri: Uri, replace: Boolean = false) {
+        if (h.cindy.track() == null) { say("select a Sapphire track"); return }
+        h.launchSafe {
+            val raw = File(h.cacheRoot, "import-${System.nanoTime()}.bin")
+            val pcm = File(h.cacheRoot, "import-${System.nanoTime()}.pcm")
+            try {
+                val name = withContext(Dispatchers.IO) {
+                    val dir = h.project.sampleDir; dir.mkdirs()
+                    val seg = (uri.lastPathSegment ?: "sample").substringAfterLast('/').substringAfterLast(':')
+                    val base = seg.substringBeforeLast('.').ifBlank { "sample" }
+                    val out = com.kadrava.audio.project.SoundLibrary.free(dir, com.kadrava.audio.project.SoundLibrary.safeName(base, ".wav"))
+                    h.app.contentResolver.openInputStream(uri)!!.use { inp -> raw.outputStream().use { inp.copyTo(it) } }
+                    val isWav = try { com.kadrava.audio.cindy.SampleData.load(raw); true } catch (_: Exception) { false }
+                    if (isWav) raw.copyTo(out) else {
+                        say("decoding $seg…")
+                        val info = pcm.outputStream().buffered().use { com.kadrava.audio.audio.WaveformDecoder.decode(h.app, uri, 16, pcmSink = it) }
+                        val ch = info.channels
+                        if (ch !in 1..2) throw IllegalArgumentException("$ch channels: only mono or stereo")
+                        val frames = minOf(pcm.length() / (2 * ch), com.kadrava.audio.cindy.SampleData.MAX_FRAMES.toLong())
+                        out.outputStream().buffered().use { o ->
+                            o.write(com.kadrava.audio.dsp.WavFormat.pcm16Header(info.sampleRate, ch, frames))
+                            pcm.inputStream().buffered().use { inp ->
+                                var left = frames * 2 * ch; val buf = ByteArray(1 shl 16)
+                                while (left > 0) { val k = inp.read(buf, 0, minOf(buf.size.toLong(), left).toInt()); if (k < 0) break; o.write(buf, 0, k); left -= k }
+                            }
+                        }
+                    }
+                    try { com.kadrava.audio.cindy.SampleData.load(out) } catch (e: Exception) { out.delete(); throw e }
+                    try { h.soundLibrary.add(com.kadrava.audio.project.SoundLibrary.Kind.SAMPLE, out) } catch (e: Exception) { CrashLog.crumb("bank: ${e.message}") }
+                    out.name
+                }
+                h.samples.remove(name)
+                useSample(name, replace)
+                val d = h.sample(name)
+                say(if (d == null) name else String.format(java.util.Locale.US, "%s: %.1f s — drag its edges on SAMPLE to keep a part", name, d.frames.toDouble() / d.rate))
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e
+            } catch (e: Exception) { say("not loaded: ${e.message ?: e.javaClass.simpleName}")
+            } finally { raw.delete(); pcm.delete() }
+        }
+    }
+
+    /**
+     * 0.54.0: the audio of Kadavra track [trackId] as a sample, from the playhead (or the track's start, when the playhead
+     * is outside it), at most two minutes; trimmed afterwards on SAMPLE.
+     */
+    fun sampleFromTrack(trackId: Int, replace: Boolean = false) {
+        val t = h._ui.value.session.track(trackId)?.takeIf { it.hasAudio } ?: run { say("that track has no audio"); return }
+        val src = h.sourceFor(t) ?: run { say("the track's audio is missing"); return }
+        h.launchSafe {
+            try {
+                val name = withContext(Dispatchers.IO) {
+                    val ch = minOf(src.channels, 2)
+                    val atSession = h.positionFrames.value - t.offsetFrames
+                    val from = (atSession.toDouble() * src.sampleRate / h.sessionRate).toLong().let { if (it in 0 until src.frames - src.sampleRate / 10) it else 0L }
+                    val n = minOf(src.frames - from, com.kadrava.audio.cindy.SampleData.MAX_FRAMES.toLong(), src.sampleRate * 120L).toInt()
+                    require(n > 1) { "nothing to take" }
+                    val out = FloatArray(n * ch)
+                    val buf = FloatArray(4096 * src.channels)
+                    var at = 0
+                    while (at < n) {
+                        val k = minOf(4096, n - at)
+                        src.read(from + at, k, buf)
+                        for (i in 0 until k) for (c in 0 until ch) out[(at + i) * ch + c] = buf[i * src.channels + c]
+                        at += k
+                    }
+                    val dir = h.project.sampleDir; dir.mkdirs()
+                    val f = com.kadrava.audio.project.SoundLibrary.free(dir, com.kadrava.audio.project.SoundLibrary.safeName(t.name, ".wav"))
+                    com.kadrava.audio.cindy.SampleEdit.writeWav16(f, src.sampleRate, ch, out)
+                    try { h.soundLibrary.add(com.kadrava.audio.project.SoundLibrary.Kind.SAMPLE, f) } catch (e: Exception) { CrashLog.crumb("bank: ${e.message}") }
+                    f.name
+                }
+                h.samples.remove(name)
+                useSample(name, replace)
+                say("$name from ${t.name} — drag its edges on SAMPLE to keep a part")
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e
+            } catch (e: Exception) { say("not taken: ${e.message ?: e.javaClass.simpleName}") }
+        }
+    }
+
+    /** Tracks with audio a sample can be taken from: id and name. */
+    fun audioTracks(): List<Pair<Int, String>> = h._ui.value.session.tracks.filter { it.hasAudio }.map { it.id to it.name }
+
     fun removeFromBank(kind: com.kadrava.audio.project.SoundLibrary.Kind, name: String) {
         h.launchSafe { withContext(Dispatchers.IO) { h.soundLibrary.remove(kind, name) }; say("$name removed from the bank (songs keep their copy)") }
     }

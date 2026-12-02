@@ -280,6 +280,16 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The sampler (0.54.0)
+- `Layer`: `end`, `reverse`, `fadeInMs`, `fadeOutMs`, `gain`, `loopFadeMs`, `oneShot`, `fixedPitch`, `slices` (defaults: the
+  file as it is); `loopEnd = SampleEdit.NO_LOOP` turns even the file's loop off.
+- `cindy/SampleEdit`: `prepare` (a cached copy: the part kept, reversed, gain, fades, loop in the copy's frames with a
+  crossfade baked in, slices' bounds), `normalizeGain`, `detectNote` (YIN), `transientCuts`/`equalCuts`, `columns`
+  (waveform), `writeWav16`. `LayerSynth` plays the prepared copy: `send` per voice (a slice's end), slices and
+  `fixedPitch` at the sample's own pitch, `oneShot` layers skip release.
+- `SapphireController.importAudio` (WAV as is, else `WaveformDecoder` to 16-bit WAV), `sampleFromTrack`, `normalizeSample`,
+  `detectRoot`, `chopEqual`, `chopTransients`, `useBankSample`. UI: `ui/SamplerEditor.kt` (drag markers, commit on lift).
+
 ## Bank of sounds and the SoundFont module (0.53.0)
 - `project/SoundLibrary` (in `filesDir/library`): `soundfonts/`, `samples/`, `instruments/*.json` (kept instruments via
   `ParamCodec`). `add` keeps a file once (SHA-256 of same-size files), `useIn` copies into a project's folder once,

@@ -1,0 +1,1 @@
+The sampler, remade: any audio file or a track as a sample, keep a moment of it, loop with crossfade, fades, reverse, normalize, find its note, slices on the keys, one-shot.

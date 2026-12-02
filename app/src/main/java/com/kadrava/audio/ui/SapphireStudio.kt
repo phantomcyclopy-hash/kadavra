@@ -2075,7 +2075,8 @@ private fun AddSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () -> 
     var query by remember { mutableStateOf("") }
     // the sheet stays open while a file is chosen (its launchers live here) and closes when the choice comes back
     val sf2 = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importSf2(uri); onClose() }
-    val wav = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importWav(uri); onClose() }
+    // 0.54.0: any audio the phone decodes (WAV, MP3, FLAC, OGG…)
+    val wav = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importAudio(uri); onClose() }
     val col = if (ch < 0) SWhite else chColor(song, ch)
     // 0.53.0: a SoundFont or a sampler is chosen from the app's bank first (with Import there)
     var bankKind by remember { mutableStateOf<com.kadrava.audio.project.SoundLibrary.Kind?>(null) }
@@ -2098,7 +2099,7 @@ private fun AddSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () -> 
     if (bk != null && ch >= 0) {
         BankView(vm, ch, bk, col, onBack = { bankKind = null }, onImport = {
             if (bk == com.kadrava.audio.project.SoundLibrary.Kind.SOUNDFONT) sf2.launch(arrayOf("audio/x-soundfont", "audio/sf2", "application/x-soundfont", "application/octet-stream", "*/*"))
-            else wav.launch(arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave", "*/*"))
+            else wav.launch(arrayOf("audio/*", "application/ogg", "*/*"))
         }, onClose = onClose)
         return
     }
@@ -2143,7 +2144,15 @@ private fun BankView(vm: KadavraViewModel, ch: Int, kind: com.kadrava.audio.proj
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PChip("Back to everything that can be added", "‹ Back", onClick = onBack)
             AeroText("The app's bank: in every song", Modifier.weight(1f), size = 10.sp, color = Aero.TextDim, maxLines = 2)
-            PChip(if (sf) "Import a .sf2 file (kept in the bank too)" else "Import a WAV file (kept in the bank too)", if (sf) "Import .sf2…" else "Import WAV…", onClick = onImport)
+            PChip(if (sf) "Import a .sf2 file (kept in the bank too)" else "Import an audio file — WAV, MP3, FLAC, OGG… (kept in the bank too)", if (sf) "Import .sf2…" else "Import audio…", onClick = onImport)
+        }
+        // 0.54.0: a sample from a Kadavra track, at the playhead
+        if (!sf) {
+            val tracks = remember { sp.audioTracks() }
+            if (tracks.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                AeroText("From a track:", size = 10.sp, color = Aero.TextDim)
+                for ((id, name) in tracks) PChip("Take track $name's audio from the playhead (up to 2 minutes), then keep a part of it", name.take(16)) { sp.sampleFromTrack(id); onClose() }
+            }
         }
         Column(Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
             @Composable fun band(t: String) = Box(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x14FFFFFF)).padding(horizontal = 10.dp, vertical = 8.dp)) {
@@ -2165,7 +2174,7 @@ private fun BankView(vm: KadavraViewModel, ch: Int, kind: com.kadrava.audio.proj
                     { sp.addSavedFromBank(ch, s); onClose() }, { sp.removeSavedFromBank(s) })
             }
             band(if (sf) "SoundFont files" else "Samples")
-            if (files.isEmpty()) AeroText(if (sf) "None yet. Import a .sf2: it stays here for every song." else "None yet. Import a WAV: it stays here for every song.",
+            if (files.isEmpty()) AeroText(if (sf) "None yet. Import a .sf2: it stays here for every song." else "None yet. Import an audio file or take one from a track: it stays here for every song.",
                 Modifier.padding(10.dp), size = 11.sp, color = Aero.TextDim, maxLines = 3)
             for (e in files) row(e.name, bankSize(e.bytes), {
                 if (sf) {

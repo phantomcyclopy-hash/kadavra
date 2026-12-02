@@ -1,4 +1,29 @@
 # Changelog
+## 0.54.0 — the sampler remade
+**Bring a sound in**
+- + Add → Sampler (the bank): a sample kept there, **Import audio** — any file the phone decodes (WAV, MP3, FLAC, OGG,
+  M4A…; decoded to a WAV, at most two minutes) — or **from a track**: a Kadavra track's audio from the playhead. All kept
+  in the bank too. On a sampler, **Sample…** swaps the sound the same ways.
+
+**Make it an instrument** (SAMPLE, the sampler's first section)
+- The whole waveform with **S** and **E**: drag them to keep a **moment** of the audio (outside it is dimmed); the time
+  shows large while dragging; the change is one undo step.
+- **Loop** on/off (on: the second half of the part kept, its two **L** ends draggable); **LOOP FADE** crossfades the loop's
+  end into its start so it does not click; "off" also silences a file's own loop.
+- **Normalize** (the part kept to 0 dB, in GAIN), **Find note** (the note it sounds becomes ROOT, the cents FINE: the keys
+  play in tune), **Reverse**, **FADE IN / FADE OUT**, **GAIN**.
+- **Slices…**: at the transients (hits, syllables) or 4/8/16/32 equal; slice 1 on ROOT, the next on the next key, each
+  at its own pitch, played once (numbered on the waveform; drag a line to move it).
+- **PLAY**: while the key is held, or once to its end (drums). **PITCH**: follows the keys, or its own on every key.
+- **Keep in bank**: the sampler with its sample and every setting, for other songs.
+- Envelope, filter, LFOs, modulation, level and voices stay as they were (the other sections).
+- Edits are made on a copy prepared when the song changes, never on the file and never while playing. Older samplers sound
+  the same (START is now the start of the part kept, as it was where notes started).
+
+- Tests: new `SamplerTest` (10: the part kept, reverse, gain, fades, normalize, the loop and its crossfade, no loop,
+  slices' bounds, the note found within 5 cents — also on a sawtooth — and none in noise, transients, the waveform and the
+  WAV writer, each key its slice once, a fixed pitch, an older sampler unchanged). Here: 787 ran and passed.
+
 ## 0.53.0 — the SoundFont module remade; a bank of sounds in the app
 **The bank of sounds** (your request after 0.52.3)
 - SoundFonts and samples are kept **in the app**, for every song. Everything imported goes there too (once: the same file
