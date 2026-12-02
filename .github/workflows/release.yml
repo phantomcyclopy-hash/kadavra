@@ -1,0 +1,60 @@
+name: release
+# F9.5 (0.50.0): a signed release APK. Run it by hand (Actions → release → Run workflow) or by pushing a tag v1.2.3.
+# It only builds, checks and uploads the APK as an artifact; publishing a GitHub release with it is left to you.
+# The key comes from four repository secrets (Settings → Secrets and variables → Actions); see docs/RELEASE.md.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      KADAVRA_RELEASE_KEYSTORE_B64: ${{ secrets.KADAVRA_RELEASE_KEYSTORE_B64 }}
+      KADAVRA_RELEASE_STORE_PASSWORD: ${{ secrets.KADAVRA_RELEASE_STORE_PASSWORD }}
+      KADAVRA_RELEASE_KEY_ALIAS: ${{ secrets.KADAVRA_RELEASE_KEY_ALIAS }}
+      KADAVRA_RELEASE_KEY_PASSWORD: ${{ secrets.KADAVRA_RELEASE_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the secrets
+        run: |
+          for v in KADAVRA_RELEASE_KEYSTORE_B64 KADAVRA_RELEASE_STORE_PASSWORD KADAVRA_RELEASE_KEY_ALIAS; do
+            if [ -z "${!v}" ]; then echo "::error::secret $v is not set (docs/RELEASE.md)"; exit 1; fi
+          done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Read version
+        id: v
+        run: echo "name=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Tag matches the version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          if [ "${GITHUB_REF_NAME}" != "v${{ steps.v.outputs.name }}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} but versionName ${{ steps.v.outputs.name }}"; exit 1
+          fi
+      - name: Unit tests
+        run: gradle testReleaseUnitTest --stacktrace
+      - name: Build the signed APK
+        run: gradle assembleRelease --stacktrace
+      - name: Verify the signature and name the file
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n1)apksigner
+          "$SIGNER" verify --verbose --print-certs "$APK" | tee signature.txt
+          if grep -q "CN=Android Debug" signature.txt; then echo "::error::signed with a debug key"; exit 1; fi
+          mkdir -p out
+          cp "$APK" "out/Kadavra-${{ steps.v.outputs.name }}.apk"
+          cp signature.txt out/
+          (cd out && sha256sum "Kadavra-${{ steps.v.outputs.name }}.apk" > "Kadavra-${{ steps.v.outputs.name }}.apk.sha256")
+          rm -f app/build/signing/kadavra-release.keystore
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: kadavra-${{ steps.v.outputs.name }}-release
+          path: out/
+          retention-days: 30

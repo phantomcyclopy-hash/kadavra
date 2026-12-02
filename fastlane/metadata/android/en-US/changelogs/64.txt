@@ -1,0 +1,1 @@
+Fixes a unit test that failed when the release workflow had not been copied into the repository yet.

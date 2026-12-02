@@ -1,4 +1,11 @@
 # Changelog
+## 0.50.1 — fix: a release test failed without the release workflow
+- On Actions, `ReleaseReadinessTest.theReleaseIsSignedOnlyFromOutside` failed (FileNotFoundException): it also read
+  `.github/workflows/release.yml`, which the repository does not have until the hidden `.github` folder is copied. The
+  workflow check is now its own test, skipped (not failed) when the file is absent; the Gradle signing checks still run
+  always. Also: no warning on `System.getProperty`.
+- Here: 759 ran and passed, the new test included (`CrashLogTest`, 4, needs Android).
+
 ## 0.50.0 — F9.5 ready to release: signed builds, privacy, store texts
 - **Release signing** (`app/build.gradle.kts`): a release is signed only with **your own key**, read from the environment
   or `~/.gradle/gradle.properties` (`KADAVRA_RELEASE_KEYSTORE_B64` or `KADAVRA_RELEASE_KEYSTORE`, `…_STORE_PASSWORD`,
