@@ -2077,6 +2077,8 @@ private fun AddSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () -> 
     val sf2 = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importSf2(uri); onClose() }
     val wav = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importWav(uri); onClose() }
     val col = if (ch < 0) SWhite else chColor(song, ch)
+    // 0.53.0: a SoundFont or a sampler is chosen from the app's bank first (with Import there)
+    var bankKind by remember { mutableStateOf<com.kadrava.audio.project.SoundLibrary.Kind?>(null) }
     val board = vm.sapphire.state().moduleBoard
     val sections = com.kadrava.audio.cindy.ChannelRack.catalog(song, ch, query, if (ch >= 0) board?.let { it.instrument?.name ?: it.fx?.kind?.label } else null)
     fun act(it: com.kadrava.audio.cindy.ChannelRack.Item) {
@@ -2084,13 +2086,21 @@ private fun AddSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () -> 
             ChannelRack.Action.PASTE -> sp.pasteModule(ch)
             ChannelRack.Action.SAW -> sp.newSaw(ch)
             ChannelRack.Action.PRESET -> sp.addPresetModules(ch, it.arg)
-            ChannelRack.Action.SAMPLER -> { wav.launch(arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave", "*/*")); return }
-            ChannelRack.Action.SOUNDFONT -> { sf2.launch(arrayOf("audio/x-soundfont", "audio/sf2", "application/x-soundfont", "application/octet-stream", "*/*")); return }
+            ChannelRack.Action.SAMPLER -> { bankKind = com.kadrava.audio.project.SoundLibrary.Kind.SAMPLE; return }
+            ChannelRack.Action.SOUNDFONT -> { bankKind = com.kadrava.audio.project.SoundLibrary.Kind.SOUNDFONT; return }
             ChannelRack.Action.MODULAR -> sp.newChannelInstrument(ch, TrackerInstrument(CindyExamples.basic.name, patch = CindyExamples.basic))
             ChannelRack.Action.ARP -> sp.setArp(ch, true)
             ChannelRack.Action.FX -> sp.fxAdd(ch, InsertKind.entries[it.arg])
         }
         onClose()
+    }
+    val bk = bankKind
+    if (bk != null && ch >= 0) {
+        BankView(vm, ch, bk, col, onBack = { bankKind = null }, onImport = {
+            if (bk == com.kadrava.audio.project.SoundLibrary.Kind.SOUNDFONT) sf2.launch(arrayOf("audio/x-soundfont", "audio/sf2", "application/x-soundfont", "application/octet-stream", "*/*"))
+            else wav.launch(arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave", "*/*"))
+        }, onClose = onClose)
+        return
     }
     SheetFrame(if (ch < 0) "Add to the master" else "Add to ${song.channels[ch].name.ifBlank { "channel ${ch + 1}" }}", onClose) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2114,6 +2124,57 @@ private fun AddSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () -> 
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * 0.53.0: the app's bank of [kind] for "+ Add": instruments kept from other songs, then the files (SoundFonts with their
+ * presets, samples), and Import for a new file (kept in the bank too). What is chosen is copied into the project.
+ */
+@Composable
+private fun BankView(vm: KadavraViewModel, ch: Int, kind: com.kadrava.audio.project.SoundLibrary.Kind, col: Color, onBack: () -> Unit, onImport: () -> Unit, onClose: () -> Unit) {
+    val sp = vm.sapphire
+    val sf = kind == com.kadrava.audio.project.SoundLibrary.Kind.SOUNDFONT
+    var gen by remember { mutableIntStateOf(0) }
+    val files = remember(kind, gen) { sp.bank(kind) }
+    val saved = remember(kind, gen) { sp.bankSaved().filter { s -> if (sf) s.instrument.isSf2 else s.instrument.layers.any { it.source == com.kadrava.audio.cindy.LayerSource.WAV } } }
+    SheetFrame(if (sf) "SoundFonts" else "Samples", onClose) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PChip("Back to everything that can be added", "‹ Back", onClick = onBack)
+            AeroText("The app's bank: in every song", Modifier.weight(1f), size = 10.sp, color = Aero.TextDim, maxLines = 2)
+            PChip(if (sf) "Import a .sf2 file (kept in the bank too)" else "Import a WAV file (kept in the bank too)", if (sf) "Import .sf2…" else "Import WAV…", onClick = onImport)
+        }
+        Column(Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+            @Composable fun band(t: String) = Box(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x14FFFFFF)).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                AeroText(t.uppercase(), size = 11.sp, weight = FontWeight.Bold, color = col)
+            }
+            @Composable fun row(title: String, detail: String, onTap: () -> Unit, onRemove: () -> Unit) =
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onTap).padding(start = 10.dp, end = 2.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        AeroText(title, size = 14.sp, weight = FontWeight.Medium, color = SInk)
+                        AeroText(detail, size = 10.sp, color = Aero.TextDim, maxLines = 1)
+                    }
+                    PChip("Remove from the bank (songs that use it keep their copy)", "✕") {
+                        vm.pick("Remove \"$title\" from the bank?", listOf("Remove (songs keep their copy)", "Keep")) { i -> if (i == 0) { onRemove(); gen++ } }
+                    }
+                }
+            if (saved.isNotEmpty()) {
+                band("Kept instruments")
+                for (s in saved) row(s.name, if (sf) "${s.instrument.sf2} · preset %03d:%03d".format(s.instrument.bank, s.instrument.preset) else "sampler · ${s.instrument.layers.firstOrNull()?.sample ?: ""}",
+                    { sp.addSavedFromBank(ch, s); onClose() }, { sp.removeSavedFromBank(s) })
+            }
+            band(if (sf) "SoundFont files" else "Samples")
+            if (files.isEmpty()) AeroText(if (sf) "None yet. Import a .sf2: it stays here for every song." else "None yet. Import a WAV: it stays here for every song.",
+                Modifier.padding(10.dp), size = 11.sp, color = Aero.TextDim, maxLines = 3)
+            for (e in files) row(e.name, bankSize(e.bytes), {
+                if (sf) {
+                    val presets = sp.bankSf2Presets(e.name)
+                    if (presets.isEmpty()) vm.sapphire.h.setMessage("${e.name}: unreadable")
+                    else vm.pick("${e.name}: presets", presets.map { it.label }) { i -> sp.addSf2FromBank(ch, e.name, i) }
+                } else sp.addSampleFromBank(ch, e.name)
+                onClose()
+            }, { sp.removeFromBank(kind, e.name) })
         }
     }
 }

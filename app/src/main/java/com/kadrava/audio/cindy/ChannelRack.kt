@@ -101,8 +101,8 @@ object ChannelRack {
             val full = c.instrumentLinks.size >= SChannel.MAX_INSTRUMENTS || song.instruments.size >= MAX_INSTRUMENTS
             val why = if (full) "a channel holds ${SChannel.MAX_INSTRUMENTS} instruments at most" else ""
             items += Item(Section.INSTRUMENT, "Oscillator", "one oscillator to shape: wave, envelope, filter, LFO", Action.SAW, enabled = !full, note = why)
-            items += Item(Section.INSTRUMENT, "Sampler", "plays a .wav from your phone across the keyboard", Action.SAMPLER, enabled = !full, note = why)
-            items += Item(Section.INSTRUMENT, "SoundFont", "a .sf2 bank: pianos, strings, drums, General MIDI", Action.SOUNDFONT, enabled = !full, note = why)
+            items += Item(Section.INSTRUMENT, "Sampler", "a sample from the app's bank, or a .wav from your phone, across the keyboard", Action.SAMPLER, enabled = !full, note = why)
+            items += Item(Section.INSTRUMENT, "SoundFont", "from the app's bank or a .sf2 file: pianos, strings, drums, General MIDI", Action.SOUNDFONT, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Modular patch", "build a sound from modules and cables", Action.MODULAR, enabled = !full, note = why)
             LayerPresets.all.forEachIndexed { i, (name, _) ->
                 val parts = LayerPresets.instrument(i).let { if (it.isLayered) it.layers.size else 1 }

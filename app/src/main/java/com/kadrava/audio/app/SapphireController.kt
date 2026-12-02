@@ -403,9 +403,131 @@ class SapphireController(internal val h: SessionHost) {
         val list = bank.presets
         if (list.isEmpty()) return
         val at = list.indexOfFirst { it.bank == ins.bank && it.program == ins.preset }.coerceAtLeast(0)
-        val p = list[Math.floorMod(at + d, list.size)]
-        edit("SoundFont preset") { SongEdits.updateInstrument(it, i) { x -> x.copy(bank = p.bank, preset = p.program, name = p.name) } }
-        h.launchSafe { withContext(Dispatchers.IO) { bank.warm(p) } }
+        setSf2Preset(list[Math.floorMod(at + d, list.size)])
+    }
+
+    // ================================================================== 0.53.0: the SoundFont module and the bank of sounds
+
+    /** The presets of the project's SoundFont [file] (empty when it is missing). */
+    fun sf2Presets(file: String): List<com.kadrava.audio.cindy.Sf2Preset> = h.soundfont(file)?.presets.orEmpty()
+
+    /** The selected SoundFont module plays preset [p]; its name follows unless it was renamed by hand. */
+    fun setSf2Preset(p: com.kadrava.audio.cindy.Sf2Preset) {
+        val s = song() ?: return
+        val i = instrumentIndex()
+        val ins = s.instruments.getOrNull(i)?.takeIf { it.isSf2 } ?: return
+        val old = h.soundfont(ins.sf2)?.preset(ins.bank, ins.preset)?.name
+        edit("SoundFont preset") { SongEdits.updateInstrument(it, i) { x -> x.copy(bank = p.bank, preset = p.program, name = if (old == null || x.name == old) p.name.take(24) else x.name) } }
+        h.soundfont(ins.sf2)?.let { b -> h.launchSafe { withContext(Dispatchers.IO) { b.warm(p) } } }
+    }
+
+    /** Changes the selected SoundFont module's controls. */
+    fun sf2Shape(label: String, f: (com.kadrava.audio.cindy.Sf2Shape) -> com.kadrava.audio.cindy.Sf2Shape) {
+        val i = instrumentIndex()
+        edit(label) { SongEdits.updateInstrument(it, i) { x -> if (x.isSf2) x.copy(sf2Shape = f(x.sf2Shape)) else x } }
+    }
+
+    /** Own envelope ↔ custom; a custom one starts from the preset's own (around middle C), so the sound does not jump. */
+    fun toggleSf2Envelope() {
+        val s = song() ?: return
+        val ins = s.instruments.getOrNull(instrumentIndex())?.takeIf { it.isSf2 } ?: return
+        val own = h.soundfont(ins.sf2)?.let { b -> (b.preset(ins.bank, ins.preset) ?: b.presets.firstOrNull()) }?.let { com.kadrava.audio.cindy.Sf2Instrument.ownEnvelope(it) }
+        sf2Shape("SoundFont envelope") { x -> if (x.customEnvelope) x.copy(customEnvelope = false) else x.copy(customEnvelope = true, amp = own ?: x.amp) }
+    }
+
+    /** The presets of the bank's SoundFont [name] (empty when unreadable). */
+    fun bankSf2Presets(name: String): List<com.kadrava.audio.cindy.Sf2Preset> = try {
+        h.soundLibrary.file(com.kadrava.audio.project.SoundLibrary.Kind.SOUNDFONT, name)?.let { com.kadrava.audio.cindy.Sf2Bank.load(it).presets }.orEmpty()
+    } catch (e: Exception) { emptyList() }
+
+    /** The bank's entries of [kind]. */
+    fun bank(kind: com.kadrava.audio.project.SoundLibrary.Kind) = h.soundLibrary.list(kind)
+    fun bankSaved() = h.soundLibrary.saved()
+
+    private fun projectDir(kind: com.kadrava.audio.project.SoundLibrary.Kind) =
+        if (kind == com.kadrava.audio.project.SoundLibrary.Kind.SOUNDFONT) h.project.soundfontDir else h.project.sampleDir
+
+    /** The bank's SoundFont [name] copied into the project (when needed): its name there. */
+    private fun fromBank(kind: com.kadrava.audio.project.SoundLibrary.Kind, name: String): String {
+        val n = h.soundLibrary.useIn(kind, name, projectDir(kind))
+        if (kind == com.kadrava.audio.project.SoundLibrary.Kind.SOUNDFONT) h.soundfonts.remove(n) else h.samples.remove(n)
+        return n
+    }
+
+    /**
+     * Adds the bank's SoundFont [name] to channel [ch] playing preset [preset] (its index in the file; −1 the first), or
+     * makes it the selected SoundFont module's file when [replace].
+     */
+    fun addSf2FromBank(ch: Int, name: String, preset: Int = -1, replace: Boolean = false) {
+        if (h.cindy.track() == null) { say("select a Sapphire track"); return }
+        h.launchSafe {
+            try {
+                val (file, list) = withContext(Dispatchers.IO) {
+                    val n = fromBank(com.kadrava.audio.project.SoundLibrary.Kind.SOUNDFONT, name)
+                    n to (h.soundfont(n)?.presets ?: throw IllegalArgumentException("unreadable SoundFont"))
+                }
+                val p = list.getOrNull(preset) ?: list.firstOrNull() ?: throw IllegalArgumentException("no presets")
+                h.soundfont(file)?.let { b -> withContext(Dispatchers.IO) { b.warm(p) } }
+                if (replace) {
+                    val i = instrumentIndex()
+                    edit("SoundFont") { SongEdits.updateInstrument(it, i) { x -> x.copy(kind = "sf2", sf2 = file, bank = p.bank, preset = p.program, name = p.name.take(24)) } }
+                } else newChannelInstrument(ch, TrackerInstrument(p.name.take(24), kind = "sf2", sf2 = file, bank = p.bank, preset = p.program))
+                say("${p.name} · $file")
+            } catch (e: Exception) { say("not loaded: ${e.message ?: e.javaClass.simpleName}") }
+        }
+    }
+
+    /** Adds the bank's sample [name] to channel [ch] as a sampler module playing it at its own pitch on C-4. */
+    fun addSampleFromBank(ch: Int, name: String) {
+        if (h.cindy.track() == null) { say("select a Sapphire track"); return }
+        h.launchSafe {
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    fromBank(com.kadrava.audio.project.SoundLibrary.Kind.SAMPLE, name).also { h.sample(it) ?: throw IllegalArgumentException("unreadable sample") }
+                }
+                newChannelInstrument(ch, LayerPresets.sampler(file.removeSuffix(".wav").take(24), file))
+            } catch (e: Exception) { say("not loaded: ${e.message ?: e.javaClass.simpleName}") }
+        }
+    }
+
+    /** Adds an instrument saved in the bank to channel [ch], its files copied into the project. */
+    fun addSavedFromBank(ch: Int, saved: com.kadrava.audio.project.SoundLibrary.Saved) {
+        if (h.cindy.track() == null) { say("select a Sapphire track"); return }
+        h.launchSafe {
+            try {
+                val ins = withContext(Dispatchers.IO) {
+                    val map = com.kadrava.audio.project.SoundLibrary.filesOf(saved.instrument).associateWith { (k, n) -> fromBank(k, n) }
+                    com.kadrava.audio.project.SoundLibrary.remap(saved.instrument, map)
+                }
+                newChannelInstrument(ch, ins)
+            } catch (e: Exception) { say("not added: ${e.message ?: e.javaClass.simpleName}") }
+        }
+    }
+
+    /** Keeps the selected instrument in the bank as [name] (with the files it plays), for other songs. */
+    fun saveToBank(name: String) {
+        val ins = song()?.instruments?.getOrNull(instrumentIndex()) ?: return
+        h.launchSafe {
+            try {
+                withContext(Dispatchers.IO) {
+                    val lib = h.soundLibrary
+                    val map = com.kadrava.audio.project.SoundLibrary.filesOf(ins).associateWith { (k, n) ->
+                        val f = File(projectDir(k), n)
+                        if (!f.isFile) throw IllegalArgumentException("$n is missing")
+                        lib.add(k, f, n)
+                    }
+                    lib.save(name, com.kadrava.audio.project.SoundLibrary.remap(ins, map))
+                }
+                say("\"${name.trim().ifBlank { ins.name }}\" kept in the bank")
+            } catch (e: Exception) { say("not kept: ${e.message ?: e.javaClass.simpleName}") }
+        }
+    }
+
+    fun removeFromBank(kind: com.kadrava.audio.project.SoundLibrary.Kind, name: String) {
+        h.launchSafe { withContext(Dispatchers.IO) { h.soundLibrary.remove(kind, name) }; say("$name removed from the bank (songs keep their copy)") }
+    }
+    fun removeSavedFromBank(s: com.kadrava.audio.project.SoundLibrary.Saved) {
+        h.launchSafe { withContext(Dispatchers.IO) { h.soundLibrary.removeSaved(s.file) }; say("${s.name} removed from the bank") }
     }
 
     fun selectLayer(l: Int) = set { it.copy(layer = l) }
@@ -438,12 +560,16 @@ class SapphireController(internal val h: SessionHost) {
     fun layer(label: String, f: (Layer) -> Layer) { val i = instrumentIndex(); val l = st().layer; edit(label) { SongEdits.updateLayer(it, i, l, f) } }
     fun voicing(label: String, f: (Voicing) -> Voicing) { val i = instrumentIndex(); edit(label) { SongEdits.updateInstrument(it, i) { x -> x.copy(voicing = f(x.voicing)) } } }
 
-    /** Copies a .sf2 into the project and adds its first preset (or, with [toLayer], puts it in the selected layer). */
-    fun importSf2(uri: Uri, toLayer: Boolean = false) = import(uri, h.project.soundfontDir, ".sf2") { name ->
+    /**
+     * Copies a .sf2 into the project (and the app's bank) and adds its first preset; with [toLayer] it goes in the selected
+     * layer, with [replace] (0.53.0) it becomes the selected SoundFont module's file.
+     */
+    fun importSf2(uri: Uri, toLayer: Boolean = false, replace: Boolean = false) = import(uri, h.project.soundfontDir, ".sf2") { name ->
         val bank = h.soundfont(name) ?: throw IllegalArgumentException("unreadable SoundFont")
         val p = bank.presets.firstOrNull() ?: throw IllegalArgumentException("no presets")
         h.launchSafe { withContext(Dispatchers.IO) { bank.warm(p) } }
         if (toLayer) layer("layer SoundFont") { it.copy(sf2 = name, bank = p.bank, preset = p.program) }
+        else if (replace) { val i = instrumentIndex(); edit("SoundFont") { SongEdits.updateInstrument(it, i) { x -> x.copy(kind = "sf2", sf2 = name, bank = p.bank, preset = p.program, name = p.name.take(24)) } } }
         else added("add SoundFont", TrackerInstrument(p.name, kind = "sf2", sf2 = name, bank = p.bank, preset = p.program))
         "$name: ${bank.presets.size} presets"
     }
@@ -471,6 +597,9 @@ class SapphireController(internal val h: SessionHost) {
                     try {
                         if (ext == ".wav") com.kadrava.audio.cindy.SampleData.load(f) else com.kadrava.audio.cindy.Sf2Bank.load(f)
                     } catch (e: Exception) { f.delete(); throw e }
+                    // 0.53.0: every sound brought in is also kept in the app's bank, for other songs
+                    try { h.soundLibrary.add(if (ext == ".wav") com.kadrava.audio.project.SoundLibrary.Kind.SAMPLE else com.kadrava.audio.project.SoundLibrary.Kind.SOUNDFONT, f) }
+                    catch (e: Exception) { CrashLog.crumb("bank: ${e.message}") }
                     f.name
                 }
                 h.soundfonts.remove(name)

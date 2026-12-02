@@ -809,7 +809,7 @@ class NotePlayer(
             else if (def.isSf2) {
                 val bank = banks(def.sf2)
                 val pr = bank?.let { it.preset(def.bank, def.preset) ?: it.presets.firstOrNull() }
-                if (bank != null && pr != null) Sf2Instrument(bank, pr, rate) else null
+                if (bank != null && pr != null) Sf2Instrument(bank, pr, rate, def.sf2Shape) else null
             } else PatchChannel(CindyEngine(rate, def.patch, framesPerBeat))
         }
     }

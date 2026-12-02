@@ -350,6 +350,9 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
 
     /** WAV samples of the open project (0.31.0), loaded once by file name; null when missing or unreadable. */
     internal val samples = HashMap<String, com.kadrava.audio.cindy.SampleData?>()
+
+    /** 0.53.0: the app's bank of sounds, across projects (SoundFonts, samples, saved instruments). */
+    internal val soundLibrary by lazy { com.kadrava.audio.project.SoundLibrary(File(app.filesDir, "library")) }
     internal fun sample(name: String): com.kadrava.audio.cindy.SampleData? = samples.getOrPut(name) {
         try { com.kadrava.audio.cindy.SampleData.load(File(project.sampleDir, name)) } catch (e: Exception) { CrashLog.crumb("sample $name: ${e.message}"); null }
     }

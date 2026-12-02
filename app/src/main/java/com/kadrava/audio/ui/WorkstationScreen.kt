@@ -747,8 +747,16 @@ private fun CrashOverlay(text: String, onDismiss: () -> Unit) {
 internal fun PickerOverlay(p: Picker, onClose: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color(0x8C000000)).pointerInput(p) { detectTapGestures { onClose() } }.systemBarsPadding().padding(24.dp), contentAlignment = Alignment.Center) {
         FrostPanel(Modifier.fillMaxWidth().heightIn(max = 520.dp).pointerInput(p) { detectTapGestures { } }, title = p.title) {
+            // 0.53.0: a long list (a SoundFont's presets) gets a search
+            var q by remember(p) { mutableStateOf("") }
+            if (p.options.size > 12) {
+                NameField(q, { q = it }, {}, Modifier.fillMaxWidth(), hint = "Search ${p.options.size}…")
+                Spacer(Modifier.height(6.dp))
+            }
+            val words = q.lowercase().split(' ').filter { it.isNotBlank() }
             Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 p.options.forEachIndexed { i, o ->
+                    if (words.isNotEmpty() && !words.all { o.lowercase().contains(it) }) return@forEachIndexed
                     AeroButton(o, { onClose(); p.onPick(i) }, Modifier.fillMaxWidth(), active = i == p.current, minHeight = 38.dp) {
                         AeroText(o, Modifier.fillMaxWidth().padding(horizontal = 10.dp), size = 12.sp, weight = if (i == p.current) FontWeight.SemiBold else FontWeight.Normal, maxLines = 2)
                     }

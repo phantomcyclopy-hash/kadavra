@@ -114,7 +114,7 @@ class TrackerEngine(val rate: Int, song: TrackerSong, framesPerBeat: Double, pri
         val made: ChannelInstrument? = if (def.isSf2) {
             val bank = banks(def.sf2) ?: return null
             val pr = bank.preset(def.bank, def.preset) ?: bank.presets.firstOrNull() ?: return null
-            Sf2Instrument(bank, pr, rate)
+            Sf2Instrument(bank, pr, rate, def.sf2Shape)
         } else PatchChannel(CindyEngine(rate, channelPatch(def.patch), framesPerBeat))
         if (made != null) pool[key] = def to made
         return made

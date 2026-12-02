@@ -50,6 +50,9 @@ object Manual {
   the sound at its place, top to bottom, and nothing is replaced: an effect works on what comes before it, so in
   oscillator → Wagner → oscillator the second oscillator is dry. Drag a box to reorder; its ≡ copies (paste on any
   channel with + Add), duplicates or removes it.
+- **The bank of sounds**: SoundFonts and samples you import stay in the app for every song (+ Add → SoundFont or
+  Sampler lists them, with Import). A SoundFont module shows its preset large (‹ ›, Presets… with a search) and has its
+  own envelope, tone and level; "Keep in bank" keeps a module with its settings. A song copies what it uses.
 - **Tasks** lists things to do ("stretch a sound", "clean noise", "master for streaming") and opens the right module.
 - **Process** renders the module over the track (or a range); **Preview** plays a short part; the result can be kept,
   compared and exported.

@@ -1,4 +1,29 @@
 # Changelog
+## 0.53.0 — the SoundFont module remade; a bank of sounds in the app
+**The bank of sounds** (your request after 0.52.3)
+- SoundFonts and samples are kept **in the app**, for every song. Everything imported goes there too (once: the same file
+  under another name is not copied twice). + Add → SoundFont or Sampler now opens the bank: kept instruments, then the
+  files (a SoundFont asks for the preset), and **Import** for a new file. ✕ removes from the bank; songs keep their copy.
+- A song **copies** what it uses into its project, so a project and its ZIP stay whole whatever happens to the bank.
+- **Keep in bank** (on a SoundFont module's PRESET) keeps the module — SoundFont, preset and every control — to add to
+  other songs.
+
+**The SoundFont module**
+- **PRESET**: the preset's name large, its number and file, ‹ ›, **Presets…** (the whole list, with a search when long),
+  **SoundFont…** (another from the bank, or import), Keep in bank. The name follows the preset unless you renamed it.
+- **ENVELOPE**: the file's own, or **custom** — attack, decay, sustain, release for every note (it starts from the
+  preset's own, so nothing jumps).
+- **TONE**: transpose (±24 semitones), fine (±100 cents), a filter per voice (low-pass, high-pass, band-pass, notch) with
+  cutoff and resonance.
+- **LEVEL**: level (dB), pan, velocity sensitivity (100 %: the SoundFont's own curve; 0 %: always full), voices (1–32).
+- Older songs sound the same: every control starts where the file has it.
+
+- Lists with more than twelve choices (a SoundFont's presets) get a search. A slider can now be shown dimmed when it does
+  nothing (the custom envelope's, while the file's own plays).
+- Tests: new `SoundFontModuleTest` (7: the defaults as the file has it, tuning/level/pan/velocity measured, a custom
+  envelope, the filter and voices, the controls saved, the bank keeping files once and copying them into projects, kept
+  instruments). Here: 777 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.52.3 — no dark fade on the left of the piano roll
 - The piano roll no longer dissolves (fade and blur) on its left side, where time starts beside the keyboard — as the
   Tracker's left side since 0.52.1. Top, right and bottom keep the soft edge.

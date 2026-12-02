@@ -280,6 +280,15 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Bank of sounds and the SoundFont module (0.53.0)
+- `project/SoundLibrary` (in `filesDir/library`): `soundfonts/`, `samples/`, `instruments/*.json` (kept instruments via
+  `ParamCodec`). `add` keeps a file once (SHA-256 of same-size files), `useIn` copies into a project's folder once,
+  `filesOf`/`remap` follow an instrument's files. `SessionHost.soundLibrary`; every import also goes there.
+- `TrackerInstrument.sf2Shape: Sf2Shape` (custom envelope, transpose/fine, filter, level, pan, velocity, voices; defaults =
+  the file as it is). `Sf2Instrument(bank, preset, rate, shape)`: a TPT state-variable filter per voice, coefficients fixed
+  per instrument; `ownEnvelope(preset)` seeds a custom envelope.
+- UI: `sf2Sections`/`Sf2Head` (SapphirePanel), `BankView` inside + Add (SapphireStudio), a search in `PickerOverlay`.
+
 ## Sapphire channel chains (0.52.0)
 - Model: `SChannel.chain: List<SLink>` (an `SLink` is an instrument of the song's store or an index into `SChannel.fx`); the
   effects' list keeps the chain's order of effects. `SChannel.NONE` (−2): silent until a module is added (new channels);

@@ -187,11 +187,15 @@ class Sf2Zone(
 )
 
 /**
- * A SoundFont preset played as a tracker channel's instrument: up to [MAX] sample voices (the oldest is taken when all are
- * busy), linear interpolation, the zone's loop and volume envelope, its pan (stereo samples come as two zones panned left
- * and right). Renders on the audio thread without allocating.
+ * A SoundFont preset played as a tracker channel's instrument: up to [Sf2Shape.voices] sample voices (the oldest is taken
+ * when all are busy), linear interpolation, the zone's loop and volume envelope, its pan (stereo samples come as two zones
+ * panned left and right). Renders on the audio thread without allocating.
+ *
+ * 0.53.0: [shape] adds the module's controls — a custom envelope instead of the zones', transposition and fine tuning, a
+ * per-voice filter (state variable, as the layers'), level, pan and the velocity curve. Its defaults play the preset
+ * exactly as before.
  */
-class Sf2Instrument(private val bank: Sf2Bank, private val preset: Sf2Preset, private val rate: Int) : ChannelInstrument {
+class Sf2Instrument(private val bank: Sf2Bank, private val preset: Sf2Preset, private val rate: Int, private val shape: Sf2Shape = Sf2Shape()) : ChannelInstrument {
     private class Voice {
         var zone: Sf2Zone? = null
         var note = -1
@@ -204,26 +208,41 @@ class Sf2Instrument(private val bank: Sf2Bank, private val preset: Sf2Preset, pr
         var order = 0L
         var amp = 0f
         var gl = 1f; var gr = 1f
+        var ic1 = 0f; var ic2 = 0f  // filter state
     }
-    private val voices = Array(MAX) { Voice() }
-    private val found = arrayOfNulls<Sf2Zone>(MAX)
+    private val limit = shape.voices.coerceIn(1, Sf2Shape.MAX_VOICES)
+    private val voices = Array(limit) { Voice() }
+    private val found = arrayOfNulls<Sf2Zone>(Sf2Shape.MAX_VOICES)
     private var counter = 0L
     override var bend: Float = 0f
+
+    private val tuneCents = shape.transpose * 100 + shape.fine
+    private val levelGain = 10.0.pow(shape.level.coerceIn(-48.0, 12.0) / 20.0).toFloat()
+    private val sens = shape.velocity.coerceIn(0.0, 1.0).toFloat()
+    private val custom = shape.customEnvelope
+    // the filter's coefficients (TPT state variable), fixed for the instrument
+    private val filterOn = shape.filter != FilterMode.OFF
+    private val fg = kotlin.math.tan(Math.PI * shape.cutoff.coerceIn(20.0, rate * 0.45) / rate).toFloat()
+    private val fk = (2.0 - 1.96 * shape.resonance.coerceIn(0.0, 1.0)).toFloat()
+    private val fa1 = 1f / (1f + fg * (fg + fk)); private val fa2 = fg * fa1; private val fa3 = fg * fa2
 
     override fun noteOn(note: Int, velocity: Float) {
         val vel = (velocity * 127).toInt().coerceIn(1, 127)
         val n = preset.zonesFor(note, vel, found)
+        val vc = 1f - sens + sens * velocity * velocity
         for (k in 0 until n) {
             val z = found[k]!!
             var v = voices.firstOrNull { it.stage == 0 }
             if (v == null) { v = voices[0]; for (x in voices) if (x.order < v!!.order) v = x }
             v!!.zone = z; v.note = note; v.pos = z.start.toDouble(); v.held = true; v.order = ++counter
-            val cents = (note - z.rootKey) * z.scaleTuning + z.tuneCents
+            val cents = (note - z.rootKey) * z.scaleTuning + z.tuneCents + tuneCents
             v.baseInc = 2.0.pow(cents / 1200.0) * z.sampleRate / rate
-            v.amp = z.gain * velocity * velocity
-            val a = (z.pan + 1f) * (Math.PI / 4).toFloat()
+            v.amp = z.gain * vc * levelGain
+            val a = ((z.pan + shape.pan.toFloat()).coerceIn(-1f, 1f) + 1f) * (Math.PI / 4).toFloat()
             v.gl = kotlin.math.cos(a) * 1.4142135f; v.gr = kotlin.math.sin(a) * 1.4142135f
-            v.env = 0f; v.stage = 1; v.stageLeft = (z.delay * rate).toInt()
+            v.ic1 = 0f; v.ic2 = 0f
+            v.env = 0f
+            if (custom) { v.stage = 2; v.stageLeft = 0 } else { v.stage = 1; v.stageLeft = (z.delay * rate).toInt() }
         }
     }
 
@@ -237,22 +256,29 @@ class Sf2Instrument(private val bank: Sf2Bank, private val preset: Sf2Preset, pr
     override fun render(out: FloatArray, n: Int, pos: Long, playing: Boolean) {
         java.util.Arrays.fill(out, 0, n * 2, 0f)
         val bendMul = if (bend == 0f) 1.0 else 2.0.pow(bend / 12.0)
+        val e = shape.amp
         for (v in voices) {
             if (v.stage == 0) continue
             val z = v.zone ?: continue
             val inc = v.baseInc * bendMul
             val looping = z.loopMode == 1 || (z.loopMode == 3 && v.held)
             val loopLen = z.loopEnd - z.loopStart
-            val att = (z.attack * rate).coerceAtLeast(1.0)
-            val decCoef = Math.exp(Math.log(1e-5) / (z.decay * rate).coerceAtLeast(1.0)).toFloat()
-            val relCoef = Math.exp(Math.log(1e-5) / (z.release * rate).coerceAtLeast(1.0)).toFloat()
+            val attS = if (custom) e.attackMs / 1000.0 else z.attack
+            val decS = if (custom) e.decayMs / 1000.0 else z.decay
+            val relS = if (custom) e.releaseMs / 1000.0 else z.release
+            val sus = if (custom) e.sustain.toFloat().coerceIn(0f, 1f) else z.sustain
+            val holdS = if (custom) 0.0 else z.hold
+            val att = (attS * rate).coerceAtLeast(1.0)
+            val decCoef = Math.exp(Math.log(1e-5) / (decS * rate).coerceAtLeast(1.0)).toFloat()
+            val relCoef = Math.exp(Math.log(1e-5) / (relS * rate).coerceAtLeast(1.0)).toFloat()
             for (i in 0 until n) {
                 // envelope
                 when (v.stage) {
                     1 -> if (v.stageLeft-- <= 0) v.stage = 2
-                    2 -> { v.env += (1.0 / att).toFloat(); if (v.env >= 1f) { v.env = 1f; v.stage = 3; v.stageLeft = (z.hold * rate).toInt() } }
+                    2 -> { v.env += (1.0 / att).toFloat(); if (v.env >= 1f) { v.env = 1f; v.stage = 3; v.stageLeft = (holdS * rate).toInt() } }
                     3 -> if (v.stageLeft-- <= 0) v.stage = 4
-                    4 -> { v.env = z.sustain + (v.env - z.sustain) * decCoef; if (v.env - z.sustain < 1e-4f) { v.env = z.sustain; v.stage = 5 } }
+                    4 -> { v.env = sus + (v.env - sus) * decCoef; if (v.env - sus < 1e-4f) { v.env = sus; v.stage = 5 } }
+                    5 -> if (custom && sus <= 1e-5f) { v.stage = 0; break }
                     6 -> { v.env *= relCoef; if (v.env < 1e-5f) { v.stage = 0; break } }
                 }
                 // sample, linear interpolation, loop
@@ -260,7 +286,20 @@ class Sf2Instrument(private val bank: Sf2Bank, private val preset: Sf2Preset, pr
                 val fr = (v.pos - ip).toFloat()
                 var nx = ip + 1
                 if (looping && loopLen > 1 && nx >= z.loopEnd) nx -= loopLen
-                val s = bank.sample(ip) * (1f - fr) + bank.sample(nx) * fr
+                var s = bank.sample(ip) * (1f - fr) + bank.sample(nx) * fr
+                if (filterOn) {
+                    val v3 = s - v.ic2
+                    val v1 = fa1 * v.ic1 + fa2 * v3
+                    val v2 = v.ic2 + fa2 * v.ic1 + fa3 * v3
+                    v.ic1 = 2 * v1 - v.ic1; v.ic2 = 2 * v2 - v.ic2
+                    s = when (shape.filter) {
+                        FilterMode.LOWPASS -> v2
+                        FilterMode.HIGHPASS -> s - fk * v1 - v2
+                        FilterMode.BANDPASS -> v1
+                        FilterMode.NOTCH -> s - fk * v1
+                        FilterMode.OFF -> s
+                    }
+                }
                 val g = s * v.env * v.amp
                 out[2 * i] += g * v.gl
                 out[2 * i + 1] += g * v.gr
@@ -274,5 +313,13 @@ class Sf2Instrument(private val bank: Sf2Bank, private val preset: Sf2Preset, pr
     /** Voices sounding (tests and the panel). */
     val sounding: Int get() = voices.count { it.stage != 0 }
 
-    companion object { const val MAX = 16 }
+    /** The envelope the file gives [key] (first zone at velocity 100), in ms and 0..1: where a custom one starts. */
+    companion object {
+        const val MAX = 16
+        fun ownEnvelope(p: Sf2Preset, key: Int = 60): Envelope {
+            val z = p.zones.firstOrNull { key in it.keyLo..it.keyHi && 100 in it.velLo..it.velHi } ?: p.zones.firstOrNull() ?: return Envelope()
+            fun ms(sec: Double) = (sec * 1000.0).coerceIn(0.0, 10000.0)
+            return Envelope(ms(z.attack), ms(z.decay), z.sustain.toDouble().coerceIn(0.0, 1.0), ms(z.release))
+        }
+    }
 }

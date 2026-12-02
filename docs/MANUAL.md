@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.52.0)
+# Kadavra — manual (v0.53.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -14,6 +14,9 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   the sound at its place, top to bottom, and nothing is replaced: an effect works on what comes before it, so in
   oscillator → Wagner → oscillator the second oscillator is dry. Drag a box to reorder; its ≡ copies (paste on any
   channel with + Add), duplicates or removes it.
+- **The bank of sounds**: SoundFonts and samples you import stay in the app for every song (+ Add → SoundFont or
+  Sampler lists them, with Import). A SoundFont module shows its preset large (‹ ›, Presets… with a search) and has its
+  own envelope, tone and level; "Keep in bank" keeps a module with its settings. A song copies what it uses.
 - **Tasks** lists things to do ("stretch a sound", "clean noise", "master for streaming") and opens the right module.
 - **Process** renders the module over the track (or a range); **Preview** plays a short part; the result can be kept,
   compared and exported.
@@ -680,6 +683,7 @@ A new instrument, the four examples, and presets kept in the session.
 - **ARP OCTAVES**: How many octaves the arpeggio climbs (1 to 4).
 - **ARP RATE**: Length of each arpeggiator step: 1/4, 1/8, 1/16, 1/32 or triplets.
 - **ARP SWING**: Delays every second step, up to half a step.
+- **ATTACK**: How long a note takes to reach full level.
 - **BASS**: Example: mono bass, saw and sub through a ladder with its envelope, legato glide.
 - **BEATS**: Length of the pattern being edited, in beats.
 - **CHANNEL**: The channel the CHANNEL page sets (the tracker cursor's channel).
@@ -687,12 +691,15 @@ A new instrument, the four examples, and presets kept in the session.
 - **CHORD**: On: the cursor stays after a note, so the next notes make a chord.
 - **CLONE**: Adds a copy of the shown pattern to the song (and to the end of the order).
 - **CUTOFF**: Where the filter starts to act.
+- **DECAY**: How long it then takes to fall to SUSTAIN.
 - **DELAY**: Moves the note later inside its row.
 - **DETUNE**: How far the unison voices are detuned, in cents (outer voices).
 - **DRONE**: Example: low saw, fifth and pink noise through a resonant ladder moving slowly; hold a key.
 - **DROP**: Removes the pattern being edited (and its clips in the arrangement).
 - **ENV AMOUNT**: How many octaves the filter envelope opens (or closes) the cutoff.
-- **FINE**: Fine tuning of the selected notes, in cents.
+- **ENVELOPE**: A SoundFont module's envelope: the file's own, or custom (ATTACK, DECAY, SUSTAIN, RELEASE for every note, from the preset's own).
+- **FILTER**: A SoundFont module's filter: off, low-pass, high-pass, band-pass or notch, shaped by CUTOFF and RESONANCE.
+- **FINE**: Fine tuning in cents: of the selected notes, or of the whole sound on a layer or a SoundFont module.
 - **FX 1**: The channel's first effect (Charon EQ, Heisenberg, Wagner, compressor, gate, limiter) with its default settings; tap to change it.
 - **FX 1 MIX**: From the dry channel (0 %) to only the effect (100 %).
 - **FX 2**: The channel's second effect, after the first.
@@ -705,7 +712,7 @@ A new instrument, the four examples, and presets kept in the session.
 - **KEY TRACK**: How much the cutoff follows the key played.
 - **LEGATO GLIDE**: On: glide only from a held note to the next. Off: every note glides.
 - **LENGTH**: How long the selected notes last, in rows.
-- **LEVEL**: The layer's level, in dB.
+- **LEVEL**: The level of a layer or a SoundFont module, in dB.
 - **MIDI**: MIDI devices connected (USB or Bluetooth): their notes play the selected instrument track.
 - **MODE**: mono: one note, each retriggers; legato: one note, held notes glide without retriggering; poly: one voice per note.
 - **NEW**: PATCH: makes the empty track an instrument, or reloads the basic voice. PATTERN: adds an empty pattern to the song.
@@ -713,6 +720,7 @@ A new instrument, the four examples, and presets kept in the session.
 - **NOTES**: The notes recorded on the track: they play with the transport and go into Process and exports; tap to clear.
 - **OCTAVE**: The keyboard's lowest C.
 - **PAD**: Example: poly pad, two saws per voice, unison 2, slow filter LFO, long envelope.
+- **PAN**: Left or right (on a SoundFont module, added to each sample's own place).
 - **PANIC**: Silences every instrument (a stuck note).
 - **PATTERN**: The pattern shown and edited in the tracker.
 - **PEDAL**: The sustain pedal of the channel at the cursor: down, up, none. While it is down, note ends wait for it.
@@ -720,6 +728,7 @@ A new instrument, the four examples, and presets kept in the session.
 - **PROBABILITY**: How likely the note is to play each time (decided by the song's seed: a render sounds as heard).
 - **QUANTIZE**: Moves the selected notes onto the rows.
 - **REC**: On: notes played while the transport runs are kept on the track (Stop stores them; Undo removes them).
+- **RELEASE**: How long the note fades once the key is let go.
 - **REMOVE**: Turns the track back into an empty track (undo brings the instrument back).
 - **RENDER CH**: Renders only this channel of the song (its arpeggiator and effects included) to a new audio track for Kadavra.
 - **RESONANCE**: How much the filter rings at its cutoff.
@@ -735,12 +744,13 @@ A new instrument, the four examples, and presets kept in the session.
 - **SPREAD**: How far the unison voices are spread left and right.
 - **START**: Where in the sample the notes start.
 - **STEP**: How many rows the cursor moves after a typed note.
+- **SUSTAIN**: The level held while the key is down.
 - **TRACKER**: On: the instrument becomes a tracker song (its patch is instrument 01). Off: back to the single patch (Undo restores the song).
-- **TRANSPOSE**: Moves the selected notes by semitones.
+- **TRANSPOSE**: Moves the selected notes by semitones; on a SoundFont module, the whole preset (±24).
 - **UNISON**: Oscillators per voice, detuned (DETUNE) and spread across the stereo field.
-- **VELOCITY**: How hard the on-screen keys play.
+- **VELOCITY**: How hard the on-screen keys play. On a layer or a SoundFont module: how much velocity changes the level (0 %: always full).
 - **VIEW**: What the view area shows in Sapphire: the timeline or the tracker.
-- **VOICES**: Notes at once in poly mode (with unison, notes × unison is at most 16).
+- **VOICES**: Notes at once in poly mode (with unison, notes × unison is at most 16). On a SoundFont module: 1 to 32 (a stereo sample uses two).
 - **VOLUME**: Level of the instrument before the track's fader.
 - **WAVE**: The oscillator's shape: saw, square (with PULSE WIDTH), triangle, sine, noise.
 

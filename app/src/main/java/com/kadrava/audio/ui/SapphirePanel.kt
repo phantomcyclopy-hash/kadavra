@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -138,11 +139,10 @@ fun sapphirePages(ui: UiState, vm: KadavraViewModel, song: SSong): List<ModulePa
     val ii = ui.cindy.instrument.coerceIn(0, song.instruments.size - 1)
     val ins = song.instruments[ii]
     if (ins.isLayered) pages.add(ModulePage("SOUND", soundSections(ui, vm, song, ins)))
+    else if (ins.isSf2) pages.add(ModulePage("SOUND", sf2Sections(ui, vm, ins)))
     else pages.add(ModulePage("SOUND", listOf(listOf(CustomCell {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            AeroText(if (ins.isSf2) "${ins.name} is a SoundFont preset: ‹ › on SONG changes it."
-                else "${ins.name} is a modular patch: RACK, CABLES and VOICE shape it.",
-                size = 10.sp, color = Aero.TextDim, maxLines = 3)
+            AeroText("${ins.name} is a modular patch: RACK, CABLES and VOICE shape it.", size = 10.sp, color = Aero.TextDim, maxLines = 3)
             InstrumentScope(vm, null)
         }
     }))))
@@ -313,6 +313,87 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
         SliderCell("VOLUME", f1(v.volume, "dB"), ((v.volume + 24) / 36).toFloat(), { f -> sp.voicing("instrument volume") { it.copy(volume = f * 36.0 - 24) } }, { x -> sp.voicing("instrument volume") { it.copy(volume = x.coerceIn(-24.0, 12.0)) } }),
     )
     return listOf(source, envelope, filter, lfo, mods, level, voices)
+}
+
+private val SF2_SECTIONS = listOf("PRESET", "ENVELOPE", "TONE", "LEVEL")
+
+/**
+ * 0.53.0: a SoundFont module's sections — PRESET (its name large, ‹ ›, the whole list with a search, another SoundFont
+ * from the bank, keep it in the bank), ENVELOPE (the file's own, or attack/decay/sustain/release of its own), TONE
+ * (transpose, fine, filter) and LEVEL (level, pan, velocity, voices).
+ */
+private fun sf2Sections(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrument): List<List<Cell>> {
+    val sp = vm.sapphire
+    val sh = ins.sf2Shape
+    fun head(i: Int): Cell = CustomCell { Sf2Head(vm, ins, i) }
+    fun upd(label: String, f: (com.kadrava.audio.cindy.Sf2Shape) -> com.kadrava.audio.cindy.Sf2Shape) = sp.sf2Shape(label, f)
+    val e = sh.amp
+    val custom = sh.customEnvelope
+    val envelope = listOf(head(1),
+        ButtonCell("ENVELOPE", if (custom) "custom" else "the SoundFont's own") { sp.toggleSf2Envelope() },
+        SliderCell("ATTACK", f1(e.attackMs, "ms"), msFrac(e.attackMs), { f -> upd("attack") { it.copy(amp = it.amp.copy(attackMs = fracMs(f))) } }, { x -> upd("attack") { it.copy(amp = it.amp.copy(attackMs = x.coerceIn(0.0, 10000.0))) } }, enabled = custom),
+        SliderCell("DECAY", f1(e.decayMs, "ms"), msFrac(e.decayMs), { f -> upd("decay") { it.copy(amp = it.amp.copy(decayMs = fracMs(f))) } }, { x -> upd("decay") { it.copy(amp = it.amp.copy(decayMs = x.coerceIn(0.0, 10000.0))) } }, enabled = custom),
+        SliderCell("SUSTAIN", pct(e.sustain), e.sustain.toFloat(), { f -> upd("sustain") { it.copy(amp = it.amp.copy(sustain = f.toDouble())) } }, { x -> upd("sustain") { it.copy(amp = it.amp.copy(sustain = (x / 100).coerceIn(0.0, 1.0))) } }, enabled = custom),
+        SliderCell("RELEASE", f1(e.releaseMs, "ms"), msFrac(e.releaseMs), { f -> upd("release") { it.copy(amp = it.amp.copy(releaseMs = fracMs(f))) } }, { x -> upd("release") { it.copy(amp = it.amp.copy(releaseMs = x.coerceIn(0.0, 10000.0))) } }, enabled = custom),
+    )
+    val tone = listOf(head(2),
+        NumberCell("TRANSPOSE", "%+d st".format(sh.transpose), { x -> upd("transpose") { it.copy(transpose = x.toInt().coerceIn(-24, 24)) } }, { upd("transpose") { it.copy(transpose = (it.transpose - 1).coerceAtLeast(-24)) } }, { upd("transpose") { it.copy(transpose = (it.transpose + 1).coerceAtMost(24)) } }),
+        SliderCell("FINE", String.format(Locale.US, "%+.0f ct", sh.fine), ((sh.fine + 100) / 200).toFloat(), { f -> upd("fine") { it.copy(fine = f * 200.0 - 100) } }, { x -> upd("fine") { it.copy(fine = x.coerceIn(-100.0, 100.0)) } }),
+        ButtonCell("FILTER", sh.filter.name.lowercase()) { vm.pick("Filter", FilterMode.values().map { it.name.lowercase() }, sh.filter.ordinal) { i -> upd("filter mode") { it.copy(filter = FilterMode.values()[i]) } } },
+        SliderCell("CUTOFF", String.format(Locale.US, "%.0f Hz", sh.cutoff), hzFrac(sh.cutoff), { f -> upd("cutoff") { it.copy(cutoff = fracHz(f)) } }, { x -> upd("cutoff") { it.copy(cutoff = x.coerceIn(20.0, 20000.0)) } }, enabled = sh.filter != FilterMode.OFF),
+        SliderCell("RESONANCE", pct(sh.resonance), sh.resonance.toFloat(), { f -> upd("resonance") { it.copy(resonance = f.toDouble()) } }, { x -> upd("resonance") { it.copy(resonance = (x / 100).coerceIn(0.0, 1.0)) } }, enabled = sh.filter != FilterMode.OFF),
+    )
+    val level = listOf(head(3),
+        SliderCell("LEVEL", f1(sh.level, "dB"), ((sh.level + 48) / 60).toFloat(), { f -> upd("level") { it.copy(level = f * 60.0 - 48) } }, { x -> upd("level") { it.copy(level = x.coerceIn(-48.0, 12.0)) } }),
+        SliderCell("PAN", String.format(Locale.US, "%+.2f", sh.pan), ((sh.pan + 1) / 2).toFloat(), { f -> upd("pan") { it.copy(pan = f * 2.0 - 1) } }, { x -> upd("pan") { it.copy(pan = x.coerceIn(-1.0, 1.0)) } }),
+        SliderCell("VELOCITY", pct(sh.velocity), sh.velocity.toFloat(), { f -> upd("velocity sensitivity") { it.copy(velocity = f.toDouble()) } }, { x -> upd("velocity sensitivity") { it.copy(velocity = (x / 100).coerceIn(0.0, 1.0)) } }),
+        NumberCell("VOICES", "${sh.voices}", { x -> upd("voices") { it.copy(voices = x.toInt().coerceIn(1, com.kadrava.audio.cindy.Sf2Shape.MAX_VOICES)) } }, { upd("voices") { it.copy(voices = (it.voices - 1).coerceAtLeast(1)) } }, { upd("voices") { it.copy(voices = (it.voices + 1).coerceAtMost(com.kadrava.audio.cindy.Sf2Shape.MAX_VOICES)) } }),
+    )
+    return listOf(listOf(head(0)), envelope, tone, level)
+}
+
+/** The head of a SoundFont module's sections: the tabs, and on PRESET the preset large with its controls. */
+@Composable
+private fun Sf2Head(vm: KadavraViewModel, ins: TrackerInstrument, section: Int) {
+    val sp = vm.sapphire
+    val presets = remember(ins.sf2) { sp.sf2Presets(ins.sf2) }
+    val at = presets.indexOfFirst { it.bank == ins.bank && it.program == ins.preset }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.sapphire.importSf2(uri, replace = true) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            SF2_SECTIONS.forEachIndexed { i, s -> PChip("Section $s", s, active = i == section) { vm.modules.setSub(i) } }
+        }
+        if (section == 0) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PChip("Previous preset", "‹", enabled = presets.size > 1) { sp.shiftPreset(-1) }
+                Column(Modifier.weight(1f)) {
+                    AeroText(presets.getOrNull(at)?.name ?: if (presets.isEmpty()) "${ins.sf2} is missing" else "preset %03d:%03d".format(ins.bank, ins.preset),
+                        size = 16.sp, weight = FontWeight.SemiBold, maxLines = 1)
+                    AeroText("%03d:%03d · %s · %d presets".format(ins.bank, ins.preset, ins.sf2, presets.size), size = 10.sp, color = Aero.TextDim, maxLines = 1)
+                }
+                PChip("Next preset", "›", enabled = presets.size > 1) { sp.shiftPreset(1) }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                PChip("Every preset of this SoundFont, with a search", "Presets…", enabled = presets.isNotEmpty()) {
+                    vm.pick("${ins.sf2}: presets", presets.map { it.label }, at) { i -> presets.getOrNull(i)?.let(sp::setSf2Preset) }
+                }
+                PChip("Another SoundFont from the app's bank", "SoundFont…") {
+                    val bank = sp.bank(com.kadrava.audio.project.SoundLibrary.Kind.SOUNDFONT)
+                    vm.pick("SoundFonts in the bank", bank.map { "${it.name} · ${bankSize(it.bytes)}" } + "Import a .sf2 file…") { i ->
+                        if (i < bank.size) sp.addSf2FromBank(-1, bank[i].name, replace = true)
+                        else pick.launch(arrayOf("audio/x-soundfont", "audio/sf2", "application/x-soundfont", "application/octet-stream", "*/*"))
+                    }
+                }
+                PChip("Keep this module (SoundFont, preset and controls) in the app's bank, for other songs", "Keep in bank") { sp.saveToBank(ins.name) }
+            }
+        }
+    }
+}
+
+internal fun bankSize(b: Long): String = when {
+    b >= 1L shl 30 -> String.format(Locale.US, "%.1f GB", b / 1073741824.0)
+    b >= 1L shl 20 -> String.format(Locale.US, "%.1f MB", b / 1048576.0)
+    else -> String.format(Locale.US, "%.0f kB", b / 1024.0)
 }
 
 @Composable

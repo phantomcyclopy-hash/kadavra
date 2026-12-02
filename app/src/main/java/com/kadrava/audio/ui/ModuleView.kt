@@ -39,6 +39,8 @@ class SliderCell(
     val helpId: String? = null,
     /** 0.48.0: where a double tap puts it back (a fraction); null: the parameter's default when [helpId] names one. */
     val default: Float? = null,
+    /** 0.53.0: false shows it dimmed and still (a control that does nothing in the current mode). */
+    val enabled: Boolean = true,
 ) : Cell
 class ButtonCell(
     val label: String, val valueText: String, val enabled: Boolean = true, val key: String? = null, val helpId: String? = null,
@@ -227,7 +229,7 @@ private fun CellRows(cells: List<Cell>, columns: Int) {
 @Composable
 private fun CellView(cell: Cell, modifier: Modifier) {
     when (cell) {
-        is SliderCell -> AeroSlider(cell.label, cell.valueText, cell.fraction, cell.onFraction, cell.onType, modifier, helpId = cell.helpId, default = cell.default)
+        is SliderCell -> AeroSlider(cell.label, cell.valueText, cell.fraction, cell.onFraction, cell.onType, modifier, enabled = cell.enabled, helpId = cell.helpId, default = cell.default)
         // one line each (0.28.1): the label and its value inside the button, so a page holds far more without scrolling
         is ButtonCell -> {
             val focus = LocalParamFocus.current

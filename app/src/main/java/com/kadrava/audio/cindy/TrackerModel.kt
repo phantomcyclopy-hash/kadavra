@@ -23,6 +23,8 @@ data class TrackerInstrument(
     /** Kind "layers": up to [MAX_LAYERS] layers. */
     val layers: List<Layer> = emptyList(),
     val voicing: Voicing = Voicing(),
+    /** 0.53.0: how a SoundFont preset (kind "sf2") is shaped; the default leaves it as the file has it. */
+    val sf2Shape: Sf2Shape = Sf2Shape(),
 ) {
     val isSf2: Boolean get() = kind == "sf2"
     val isLayered: Boolean get() = kind == "layers"
@@ -30,6 +32,38 @@ data class TrackerInstrument(
     companion object {
         const val MAX_LAYERS = 5
     }
+}
+
+/**
+ * 0.53.0: the controls of a SoundFont module over the preset as the file has it. Defaults change nothing (older songs
+ * sound the same): the preset's own envelope, no transposition, no filter, 0 dB, its own pan, velocity squared (the
+ * SoundFont's default curve), 16 voices.
+ */
+data class Sf2Shape(
+    /** False: each zone's own envelope; true: [amp] for every zone. */
+    val customEnvelope: Boolean = false,
+    val amp: Envelope = Envelope(5.0, 300.0, 1.0, 300.0),
+    /** Semitones, −24..24, and cents, −100..100. */
+    val transpose: Int = 0,
+    val fine: Double = 0.0,
+    val filter: FilterMode = FilterMode.OFF,
+    val cutoff: Double = 12000.0,
+    /** 0..1. */
+    val resonance: Double = 0.1,
+    /** dB, −48..12. */
+    val level: Double = 0.0,
+    /** −1..1, added to each zone's own pan. */
+    val pan: Double = 0.0,
+    /** 0..1: 1 = level follows velocity squared (the SoundFont's default), 0 = always full. */
+    val velocity: Double = 1.0,
+    /** Notes at once, 1..[MAX_VOICES] (a stereo zone uses two). */
+    val voices: Int = 16,
+) {
+    /** Read from a file: out of range is damaged (the codec then keeps the default). */
+    fun validate() = require(transpose in -24..24 && fine in -100.0..100.0 && cutoff in 20.0..20000.0 && resonance in 0.0..1.0 &&
+        level in -48.0..12.0 && pan in -1.0..1.0 && velocity in 0.0..1.0 && voices in 1..MAX_VOICES) { "SoundFont controls out of range" }
+
+    companion object { const val MAX_VOICES = 32 }
 }
 
 /**

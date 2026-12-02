@@ -1,0 +1,1 @@
+A bank of sounds kept in the app for every song. The SoundFont module, remade: preset browser with search, its own envelope, tuning, filter, level and voices.
