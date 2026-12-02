@@ -1,0 +1,1 @@
+Synthwave: an FM synth module, 7-voice supersaw, new presets (Synthwave lead, Juno pad, 80s bass, FM piano…), and Chorus and Pump effects.

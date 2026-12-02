@@ -246,6 +246,15 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
             NumberCell("UNISON", "${l.unison}", { x -> upd("unison") { it.copy(unison = x.toInt().coerceIn(1, Layer.MAX_UNISON)) } }, { upd("unison") { it.copy(unison = (it.unison - 1).coerceAtLeast(1)) } }, { upd("unison") { it.copy(unison = (it.unison + 1).coerceAtMost(Layer.MAX_UNISON)) } }),
             SliderCell("DETUNE", f1(l.detune, "ct"), (l.detune / 50).toFloat(), { f -> upd("detune") { it.copy(detune = f * 50.0) } }, { x -> upd("detune") { it.copy(detune = x.coerceIn(0.0, 50.0)) } }),
         )
+        // 0.62.0: FM — the modulator's ratio, depth, how the depth falls, feedback
+        LayerSource.FM -> source += listOf(
+            SliderCell("RATIO", String.format(Locale.US, "×%.2f", l.fmRatio), (kotlin.math.ln(l.fmRatio.coerceIn(0.125, 32.0) / 0.125) / kotlin.math.ln(256.0)).toFloat(),
+                { f -> upd("FM ratio") { it.copy(fmRatio = Math.round(0.125 * Math.pow(256.0, f.toDouble()) * 4) / 4.0) } }, { x -> upd("FM ratio") { it.copy(fmRatio = x.coerceIn(0.125, 32.0)) } }),
+            SliderCell("DEPTH", String.format(Locale.US, "%.2f", l.fmIndex), (l.fmIndex / 20).toFloat(), { f -> upd("FM depth") { it.copy(fmIndex = f * 20.0) } }, { x -> upd("FM depth") { it.copy(fmIndex = x.coerceIn(0.0, 20.0)) } }),
+            SliderCell("DEPTH DECAY", f1(l.fmDecayMs, "ms"), msFrac(l.fmDecayMs), { f -> upd("FM decay") { it.copy(fmDecayMs = fracMs(f)) } }, { x -> upd("FM decay") { it.copy(fmDecayMs = x.coerceIn(0.0, 10000.0)) } }),
+            SliderCell("DEPTH HOLD", pct(l.fmSustain), l.fmSustain.toFloat(), { f -> upd("FM sustain") { it.copy(fmSustain = f.toDouble()) } }, { x -> upd("FM sustain") { it.copy(fmSustain = (x / 100).coerceIn(0.0, 1.0)) } }),
+            SliderCell("FEEDBACK", pct(l.fmFeedback), l.fmFeedback.toFloat(), { f -> upd("FM feedback") { it.copy(fmFeedback = f.toDouble()) } }, { x -> upd("FM feedback") { it.copy(fmFeedback = (x / 100).coerceIn(0.0, 1.0)) } }),
+        )
         // 0.54.0: the sampler — the waveform with its markers, then how it plays
         LayerSource.WAV -> source += listOf(
             CustomCell { SampleEditor(vm, l, ins.name, Aero.Accent) },

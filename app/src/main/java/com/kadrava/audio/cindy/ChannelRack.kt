@@ -27,10 +27,12 @@ object ChannelRack {
     enum class Section(val title: String) {
         COPIED("Copied"), INSTRUMENT("Instrument"), AUDIO("Audio"), PRESET("Preset sounds"), NOTE("Note effects"), EQ("EQ"), LEVEL("Level"), SPACE("Echo & space"),
         /** 0.59.0: stutter and crusher. */
-        BREAKS("Breaks & dirt");
+        BREAKS("Breaks & dirt"),
+        /** 0.62.0: chorus and pump. */
+        COLOR("Movement");
     }
 
-    enum class Action { PASTE, SAW, PRESET, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO }
+    enum class Action { PASTE, SAW, PRESET, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO, FM }
 
     /**
      * Something "+ Add" offers. [arg]: the preset's index for [Action.PRESET], the [InsertKind]'s ordinal for
@@ -79,6 +81,7 @@ object ChannelRack {
         InsertKind.COMPRESSOR, InsertKind.GATE, InsertKind.LIMITER -> Section.LEVEL
         InsertKind.HEISENBERG, InsertKind.WAGNER -> Section.SPACE
         InsertKind.STUTTER, InsertKind.CRUSHER -> Section.BREAKS
+        InsertKind.CHORUS, InsertKind.PUMP -> Section.COLOR
     }
 
     fun describe(kind: InsertKind): String = when (kind) {
@@ -90,6 +93,8 @@ object ChannelRack {
         InsertKind.WAGNER -> "reverb: rooms, early reflections, freeze"
         InsertKind.STUTTER -> "beat repeat: catches a slice in time and repeats it — rolls, glitches, fills (breakcore)"
         InsertKind.CRUSHER -> "bitcrusher and distortion: bits, sample rate, drive, wavefold, rectify"
+        InsertKind.CHORUS -> "the 80s chorus (modes I, II, I+II): wide pads, shimmering leads"
+        InsertKind.PUMP -> "ducking on the beat (sidechain pumping) without a kick to listen to"
     }
 
     /**
@@ -109,6 +114,7 @@ object ChannelRack {
             val full = c.instrumentLinks.size >= SChannel.MAX_INSTRUMENTS || song.instruments.size >= MAX_INSTRUMENTS
             val why = if (full) "a channel holds ${SChannel.MAX_INSTRUMENTS} instruments at most" else ""
             items += Item(Section.INSTRUMENT, "Oscillator", "one oscillator to shape: wave, envelope, filter, LFO", Action.SAW, enabled = !full, note = why)
+            items += Item(Section.INSTRUMENT, "FM synth", "two operators with feedback: electric pianos, bells, basses (the 80s)", Action.FM, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Sampler", "a sample from the app's bank, or a .wav from your phone, across the keyboard", Action.SAMPLER, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "SoundFont", "from the app's bank or a file — .sf2, .sf3, SFZ or DecentSampler (.zip): pianos, strings, drums, General MIDI", Action.SOUNDFONT, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Drum machine", "16 pads — synthesized 808/909 drums or samples — and a step grid: swing, ratchets, rolls", Action.DRUMS, enabled = !full, note = why)

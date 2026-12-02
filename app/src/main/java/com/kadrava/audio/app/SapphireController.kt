@@ -705,6 +705,7 @@ class SapphireController(internal val h: SessionHost) {
             LayerSource.WAV -> Layer("Sample", source = LayerSource.WAV, filter = com.kadrava.audio.cindy.FilterMode.OFF)
             LayerSource.SF2 -> Layer("SoundFont", source = LayerSource.SF2, sf2 = firstSf2, level = 0.0)
             LayerSource.PATCH -> Layer("Patch", source = LayerSource.PATCH, level = 0.0)
+            LayerSource.FM -> Layer("FM", source = LayerSource.FM, filter = com.kadrava.audio.cindy.FilterMode.OFF, amp = com.kadrava.audio.cindy.Envelope(1.0, 1500.0, 0.3, 400.0))
         }
         edit("add layer") { x ->
             SongEdits.updateInstrument(x, i) { y ->
@@ -936,6 +937,11 @@ class SapphireController(internal val h: SessionHost) {
     fun fxParam(owner: Int, k: Int, id: String, v: Double) = fx("effect parameter", owner) { l -> SongEdits.fxUpdate(l, k) { x -> InsertSpecs.spec(x.kind, id)?.let { sp -> x.with(id, sp.clamp(v)) } ?: x } }
 
     /** A plain saw (one oscillator layer) for channel [ch]. */
+    /** 0.62.0: a two-operator FM module (an electric piano to start from). */
+    fun newFm(ch: Int) = newChannelInstrument(ch, TrackerInstrument("FM", kind = "layers", voicing = Voicing(voices = 10), layers = listOf(
+        Layer("FM", source = LayerSource.FM, fmRatio = 1.0, fmIndex = 3.0, fmDecayMs = 600.0, fmSustain = 0.2, filter = com.kadrava.audio.cindy.FilterMode.OFF,
+            amp = com.kadrava.audio.cindy.Envelope(1.0, 1800.0, 0.25, 450.0), level = -8.0))))
+
     fun newSaw(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Saw", kind = "layers", voicing = Voicing(), layers = listOf(Layer("Saw", wave = com.kadrava.audio.cindy.Wave.SAW))))
 
     /** The order of the modules of an open channel (instrument, mix, arpeggiator, effects): [k] moves by [d]. */

@@ -1,4 +1,22 @@
 # Changelog
+## 0.62.0 — synthwave
+Your request after 0.57.1: synthwave and more sophisticated instruments.
+- **FM synth** (+ Add → Instrument): a layer source of two operators — a sine carrier phase-modulated by a sine at RATIO ×
+  the note, DEPTH (index) falling over DEPTH DECAY to DEPTH HOLD (the bright attack of a DX piano or a bell), FEEDBACK on
+  the modulator. It takes every section of an oscillator (envelope, filter, LFOs, modulation, level, voices) and can be a
+  layer of any layered instrument.
+- **Supersaw**: oscillators go up to 7 unison voices (4 before), spread in pitch and across the stereo field.
+- **Presets** (+ Add → Preset sounds): Synthwave lead (7-voice supersaw and a square an octave down, delayed vibrato),
+  Juno pad (PWM pulse and saws, slow filter), 80s bass (saw and sub, snappy filter), Arp pluck, FM piano, FM bass, FM bell.
+- **Chorus** (+ Add → Movement; tracks, buses, master too): two short delay lines swept by opposite triangles, the dry
+  sound kept — modes I (slow), II (deeper), I+II (fast shimmer) or free rate and depth; WIDTH.
+- **Pump**: the level ducks every 1/4, 1/8, 1/2, bar or 1/16 and comes back over RELEASE of it along a CURVE, from an
+  OFFSET — sidechain pumping on the song's beat (Sapphire's tempo; the session's on tracks), 1.5 ms smoothing.
+- Tests: new `SynthwaveTest` (3: FM without depth is a sine, depth brightens and falls, feedback stays finite; a 7-voice
+  supersaw and every preset sound and stay finite; the chorus widens a mono sound, the pump ducks on the beat and comes
+  back; both are inserts updated in place). `ChannelRackTest`: FM synth and the Movement section. Here: 826 ran and passed
+  (`CrashLogTest`, 4, needs Android).
+
 ## 0.61.0 — SF3, SFZ and DecentSampler
 Your request after 0.57.1: SF3 and other instrument formats.
 - **Import…** in the SoundFont list (and wherever a .sf2 was imported) now also takes:

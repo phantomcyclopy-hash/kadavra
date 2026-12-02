@@ -27,7 +27,9 @@ import com.kadrava.audio.twilight.TwilightOps
 enum class InsertKind(val label: String) {
     CHARON("Charon EQ"), HEISENBERG("Heisenberg"), WAGNER("Wagner"), COMPRESSOR("Compressor"), GATE("Gate"), LIMITER("Limiter"),
     /** 0.59.0: beat repeat, and bits / rate / drive / fold. */
-    STUTTER("Stutter"), CRUSHER("Crusher");
+    STUTTER("Stutter"), CRUSHER("Crusher"),
+    /** 0.62.0: the 80s chorus, and ducking on the beat. */
+    CHORUS("Chorus"), PUMP("Pump");
 
     /** Dynamics listen to a key (sidechain) when one is set. */
     val keyed: Boolean get() = this == COMPRESSOR || this == GATE
@@ -125,6 +127,8 @@ object InsertSpecs {
         InsertKind.LIMITER -> ops("limiter")
         InsertKind.STUTTER -> com.kadrava.audio.dsp.BreakFxSpecs.stutter
         InsertKind.CRUSHER -> com.kadrava.audio.dsp.BreakFxSpecs.crusher
+        InsertKind.CHORUS -> com.kadrava.audio.dsp.ColorFxSpecs.chorus
+        InsertKind.PUMP -> com.kadrava.audio.dsp.ColorFxSpecs.pump
     }
 
     fun spec(kind: InsertKind, id: String): ParamSpec? = specs(kind).firstOrNull { it.id == id }
@@ -144,6 +148,8 @@ object InsertSpecs {
         InsertKind.LIMITER -> Limiter(rate, v(s, "twilight.limiter.ceiling"), v(s, "twilight.limiter.lookahead"), v(s, "twilight.limiter.release"), v(s, "twilight.limiter.input"))
         InsertKind.STUTTER -> com.kadrava.audio.dsp.StutterProcessor(rate, com.kadrava.audio.dsp.StutterProcessor.params { v(s, it) }) { bpm }
         InsertKind.CRUSHER -> com.kadrava.audio.dsp.CrusherProcessor(rate, com.kadrava.audio.dsp.CrusherProcessor.params { v(s, it) })
+        InsertKind.CHORUS -> com.kadrava.audio.dsp.ChorusProcessor(rate, com.kadrava.audio.dsp.ChorusProcessor.params { v(s, it) })
+        InsertKind.PUMP -> com.kadrava.audio.dsp.PumpProcessor(rate, com.kadrava.audio.dsp.PumpProcessor.params { v(s, it) }) { bpm }
     }
 
     /** Updates a running processor to [s]'s parameters when it can do that without losing its state; false = rebuild it. */
@@ -153,6 +159,8 @@ object InsertSpecs {
         s.kind == InsertKind.WAGNER && p is WagnerProcessor -> { p.setParams(wag(s)); true }
         s.kind == InsertKind.STUTTER && p is com.kadrava.audio.dsp.StutterProcessor -> { p.setParams(com.kadrava.audio.dsp.StutterProcessor.params { v(s, it) }); true }
         s.kind == InsertKind.CRUSHER && p is com.kadrava.audio.dsp.CrusherProcessor -> { p.setParams(com.kadrava.audio.dsp.CrusherProcessor.params { v(s, it) }); true }
+        s.kind == InsertKind.CHORUS && p is com.kadrava.audio.dsp.ChorusProcessor -> { p.setParams(com.kadrava.audio.dsp.ChorusProcessor.params { v(s, it) }); true }
+        s.kind == InsertKind.PUMP && p is com.kadrava.audio.dsp.PumpProcessor -> { p.setParams(com.kadrava.audio.dsp.PumpProcessor.params { v(s, it) }); true }
         else -> false
     }
 

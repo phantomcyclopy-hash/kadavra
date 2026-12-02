@@ -7,7 +7,8 @@ package com.kadrava.audio.cindy
  * envelope and filters stay its own). Saved with the song as plain data classes with defaults.
  */
 
-enum class LayerSource { OSC, WAV, SF2, PATCH }
+/** 0.62.0: FM — a sine carrier phase-modulated by a sine at [Layer.fmRatio] (two operators, with feedback). */
+enum class LayerSource { OSC, WAV, SF2, PATCH, FM }
 
 enum class Wave { SAW, SQUARE, TRIANGLE, SINE, NOISE }
 
@@ -78,6 +79,13 @@ data class Layer(
      * cut, or the end) plays on key [root] + k at its own pitch. Empty: the whole part on every key.
      */
     val slices: List<Double> = emptyList(),
+    // 0.62.0, FM: the modulator at [fmRatio] × the note, its depth [fmIndex] (radians) falling over [fmDecayMs] to
+    // [fmSustain] × of it (the bright attack of an electric piano or a bell), and the modulator's own [fmFeedback] (0..1)
+    val fmRatio: Double = 2.0,
+    val fmIndex: Double = 2.0,
+    val fmDecayMs: Double = 400.0,
+    val fmSustain: Double = 0.3,
+    val fmFeedback: Double = 0.0,
     /** SF2: the file in the project's soundfonts, bank and preset. */
     val sf2: String = "",
     val bank: Int = 0,
@@ -114,10 +122,11 @@ data class Layer(
     val velLow: Int = 0,
     val velHigh: Int = 127,
 ) {
-    val perVoice: Boolean get() = source == LayerSource.OSC || source == LayerSource.WAV
+    val perVoice: Boolean get() = source == LayerSource.OSC || source == LayerSource.WAV || source == LayerSource.FM
 
     companion object {
-        const val MAX_UNISON = 4
+        /** 0.62.0: 7 (a supersaw); 4 before. */
+        const val MAX_UNISON = 7
     }
 }
 
@@ -159,6 +168,32 @@ object LayerPresets {
             osc("Fundamental", Wave.SINE) { copy(amp = Envelope(1.0, 2500.0, 0.0, 1500.0), filter = FilterMode.OFF, level = -9.0) },
             osc("Partial", Wave.SINE) { copy(octave = 1, semitone = 7, fine = 4.0, amp = Envelope(1.0, 900.0, 0.0, 800.0), filter = FilterMode.OFF, level = -15.0, velocity = 1.0) },
             osc("Shimmer", Wave.SINE, ModRoute(ModSource.LFO1, ModDest.LEVEL, 0.3)) { copy(octave = 2, semitone = 4, amp = Envelope(5.0, 1200.0, 0.0, 900.0), filter = FilterMode.OFF, lfo1 = LayerLfo(LfoShape.SINE, 6.0), level = -22.0) },
+        ) to Voicing(voices = 12)),
+        // 0.62.0: synthwave and FM
+        "Synthwave lead" to (listOf(
+            osc("Supersaw", Wave.SAW, ModRoute(ModSource.LFO1, ModDest.PITCH, 0.004)) { copy(unison = 7, detune = 22.0, amp = Envelope(4.0, 400.0, 0.85, 350.0), cutoff = 5200.0, resonance = 0.15, envAmount = 1.2, filterEnv = Envelope(2.0, 500.0, 0.3, 400.0), lfo1 = LayerLfo(LfoShape.SINE, 5.5, delayMs = 350.0), level = -12.0) },
+            osc("Square", Wave.SQUARE) { copy(octave = -1, pulseWidth = 0.4, amp = Envelope(4.0, 400.0, 0.8, 350.0), cutoff = 2500.0, level = -18.0) },
+        ) to Voicing(voices = 6, glideMs = 0.0)),
+        "Juno pad" to (listOf(
+            osc("Pulse", Wave.SQUARE, ModRoute(ModSource.LFO1, ModDest.PULSE_WIDTH, 0.35), ModRoute(ModSource.LFO2, ModDest.CUTOFF, 0.1)) { copy(pulseWidth = 0.5, unison = 2, detune = 8.0, amp = Envelope(900.0, 1200.0, 0.8, 1800.0), cutoff = 1600.0, resonance = 0.25, envAmount = 1.0, filterEnv = Envelope(1200.0, 2000.0, 0.4, 1800.0), lfo1 = LayerLfo(LfoShape.TRIANGLE, 0.7), lfo2 = LayerLfo(LfoShape.SINE, 0.15), level = -11.0) },
+            osc("Saw", Wave.SAW) { copy(unison = 3, detune = 12.0, amp = Envelope(1100.0, 1200.0, 0.8, 2000.0), cutoff = 1200.0, level = -16.0) },
+        ) to Voicing(voices = 8)),
+        "80s bass" to (listOf(
+            osc("Saw", Wave.SAW) { copy(amp = Envelope(1.0, 220.0, 0.6, 90.0), cutoff = 420.0, resonance = 0.45, envAmount = 3.5, filterEnv = Envelope(1.0, 180.0, 0.05, 90.0), level = -7.0, keyTrack = 0.4) },
+            osc("Sub", Wave.SQUARE) { copy(octave = -1, amp = Envelope(1.0, 220.0, 0.9, 90.0), cutoff = 350.0, level = -13.0) },
+        ) to Voicing(voices = 4)),
+        "Arp pluck" to (listOf(
+            osc("Pluck", Wave.SAW) { copy(unison = 2, detune = 10.0, amp = Envelope(1.0, 260.0, 0.0, 200.0), cutoff = 700.0, resonance = 0.3, envAmount = 4.0, filterEnv = Envelope(1.0, 160.0, 0.0, 150.0), level = -9.0) },
+        ) to Voicing(voices = 8)),
+        "FM piano" to (listOf(
+            Layer("Tine", source = LayerSource.FM, fmRatio = 1.0, fmIndex = 3.2, fmDecayMs = 600.0, fmSustain = 0.15, filter = FilterMode.OFF, amp = Envelope(1.0, 2200.0, 0.2, 500.0), level = -8.0, velocity = 0.85),
+            Layer("Bell", source = LayerSource.FM, octave = 2, fmRatio = 3.5, fmIndex = 1.6, fmDecayMs = 200.0, fmSustain = 0.0, filter = FilterMode.OFF, amp = Envelope(1.0, 500.0, 0.0, 300.0), level = -20.0, velocity = 1.0),
+        ) to Voicing(voices = 12)),
+        "FM bass" to (listOf(
+            Layer("FM bass", source = LayerSource.FM, fmRatio = 1.0, fmIndex = 4.0, fmDecayMs = 180.0, fmSustain = 0.25, fmFeedback = 0.3, filter = FilterMode.LOWPASS, cutoff = 3000.0, amp = Envelope(1.0, 400.0, 0.7, 120.0), level = -7.0),
+        ) to Voicing(VoiceMode.LEGATO, 1, glideMs = 30.0)),
+        "FM bell" to (listOf(
+            Layer("Bell", source = LayerSource.FM, fmRatio = 3.5, fmIndex = 5.0, fmDecayMs = 2500.0, fmSustain = 0.1, filter = FilterMode.OFF, amp = Envelope(1.0, 3500.0, 0.0, 1800.0), level = -9.0, velocity = 1.0),
         ) to Voicing(voices = 12)),
     )
 

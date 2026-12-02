@@ -44,9 +44,9 @@ class LayerSynth(
             LayerSource.PATCH -> whole[i] = PatchChannel(CindyEngine(rate, l.patch, framesPerBeat))
             // 0.54.0: the sampler's edits are applied to a copy here (main thread), not while playing
             LayerSource.WAV -> samples(l.sample)?.let { SampleEdit.prepare(it, l) }?.let { sample[i] = it.data; cuts[i] = it.cuts }
-            LayerSource.OSC -> {}
+            LayerSource.OSC, LayerSource.FM -> {}
         }
-        hasVoiceLayer = layers.indices.any { layers[it].source == LayerSource.OSC || (layers[it].source == LayerSource.WAV && sample[it] != null) }
+        hasVoiceLayer = layers.indices.any { layers[it].source == LayerSource.OSC || layers[it].source == LayerSource.FM || (layers[it].source == LayerSource.WAV && sample[it] != null) }
     }
 
     override val perNote: Boolean get() = true
@@ -80,6 +80,8 @@ class LayerSynth(
     private val ph = DoubleArray(n2 * Layer.MAX_UNISON)
     private val tri = FloatArray(n2 * Layer.MAX_UNISON)
     private val spos = DoubleArray(n2)
+    // 0.62.0, FM: the modulator's phase, its last output (feedback) and its depth envelope, per voice × layer
+    private val mph = DoubleArray(n2); private val mfb = DoubleArray(n2); private val mEnv = FloatArray(n2)
     /** 0.54.0: where each voice's sample stops (the end of its slice, or of the sample). */
     private val send = IntArray(n2)
     private val noise = Rng(0x0DDBA11L)
@@ -147,6 +149,7 @@ class LayerSynth(
                 fStage[x] = 1; fLvl[x] = 0f
                 lfo1[x] = 0.0; lfo2[x] = 0.0; lfoR1[x] = rng.bi(); lfoR2[x] = rng.bi()
                 for (u in 0 until Layer.MAX_UNISON) { ph[x * Layer.MAX_UNISON + u] = if (u == 0) 0.0 else ((u * 0.618) % 1.0); tri[x * Layer.MAX_UNISON + u] = -1f }
+                mph[x] = 0.0; mfb[x] = 0.0; mEnv[x] = 1f
             }
         }
     }
@@ -312,6 +315,28 @@ class LayerSynth(
                         if (looped && sp >= loopE) sp = loopS + (sp - loopE) % (loopE - loopS)
                     }
                     spos[x] = sp
+                } else if (l.source == LayerSource.FM) {
+                    // 0.62.0: carrier sin(2π·p + I·e·m), modulator m = sin(2π·q + fb·m) at ratio × the note
+                    val dt = (hzFast(pitch) * inv).coerceIn(0.0, 0.45)
+                    val dm = dt * l.fmRatio.coerceIn(0.125, 32.0)
+                    val idx = l.fmIndex.coerceIn(0.0, 20.0)
+                    val fb = l.fmFeedback.coerceIn(0.0, 1.0) * 1.5
+                    val sus = l.fmSustain.toFloat().coerceIn(0f, 1f)
+                    val dec = coefOf(l.fmDecayMs)
+                    val ang = (pan + 1) * PI / 4
+                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+                    val base = x * Layer.MAX_UNISON
+                    var p = ph[base]; var q = mph[x]; var prev = mfb[x]; var e = mEnv[x]
+                    for (j in 0 until n) {
+                        q += dm; if (q >= 1.0) q -= 1.0
+                        val m = sin(2 * PI * q + fb * prev)
+                        prev = m
+                        e += (sus - e) * dec
+                        p += dt; if (p >= 1.0) p -= 1.0
+                        val o = sin(2 * PI * p + idx * e * m).toFloat()
+                        vbL[j] = o * pl; vbR[j] = o * pr
+                    }
+                    ph[base] = p; mph[x] = q; mfb[x] = prev; mEnv[x] = e
                 } else {
                     val pw = (l.pulseWidth + mPw).coerceIn(0.05, 0.95)
                     val base = x * Layer.MAX_UNISON

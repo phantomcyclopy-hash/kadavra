@@ -77,6 +77,10 @@ object Manual {
   GRID (1/4 to 1/64, triplets) is caught and repeated, each repeat FADEd and PITCHed further, backwards if asked, with a
   CHANCE decided the same way every time. **Crusher**: drive into a shape (soft, hard, fold, rectify), sample rate, bits,
   tone, output. Both work on tracks, buses and the master too, on the song's beat.
+- **Synthwave** (0.62): + Add → **FM synth** (two operators: RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — electric
+  pianos, bells, basses), oscillators with up to 7 unison voices (a supersaw), presets Synthwave lead, Juno pad, 80s bass,
+  Arp pluck, FM piano, FM bass, FM bell; effects **Chorus** (modes I, II, I+II or free) and **Pump** (the level ducks on
+  every beat, 1/8, 1/2 or bar and comes back along a curve: sidechain pumping in time with the song).
 - **Audio channels**: + Channel → Audio channel (or + Add on an empty channel → Audio channel). Its clips are audio, no
   notes: **● Rec** records the microphone from the playhead while the song plays (use headphones), or bring audio from the
   bank, a Kadavra track, or any file (Import…); in the Tracker, an empty place of the channel offers + Audio there. A clip

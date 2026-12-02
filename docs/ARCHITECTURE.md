@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Synthwave (0.62.0)
+- `LayerSource.FM` with `Layer.fmRatio/fmIndex/fmDecayMs/fmSustain/fmFeedback`; `LayerSynth` renders it per voice
+  (`mph`, `mfb`, `mEnv`); `Layer.MAX_UNISON` 7; new `LayerPresets`; `SapphireController.newFm`, `ChannelRack.Action.FM`.
+- `dsp/ColorFx.kt`: `ColorFxSpecs`, `ChorusProcessor`, `PumpProcessor` (`BeatSynced`); `InsertKind.CHORUS/PUMP`;
+  `ChannelRack.Section.COLOR` ("Movement").
+
 ## Instrument formats (0.61.0)
 - `cindy/Sf2Writer.kt`: SoundFont 2 writer (samples streamed to a temp file; phdr/pbag/pgen/inst/ibag/igen/shdr; zone
   generators in SoundFont's order, address offsets for parts and loops).
