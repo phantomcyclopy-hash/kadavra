@@ -168,6 +168,10 @@ class ScreensTest {
             clearCache()
             find(By.descContains("steps, 1 on"), "a step on in the grid")
             shot("drums-steps")
+            // 0.59.0: a break can be sliced from KIT
+            tap(scrollTo(By.desc("Section KIT"), "the KIT tab"), "KIT")
+            scrollTo(By.descStartsWith("Slice a break"), "Slice a break")
+            shot("drums-kit")
         }
     }
 

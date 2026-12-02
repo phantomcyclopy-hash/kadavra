@@ -25,7 +25,9 @@ import com.kadrava.audio.twilight.TwilightOps
 
 /** The processors that run live as inserts. */
 enum class InsertKind(val label: String) {
-    CHARON("Charon EQ"), HEISENBERG("Heisenberg"), WAGNER("Wagner"), COMPRESSOR("Compressor"), GATE("Gate"), LIMITER("Limiter");
+    CHARON("Charon EQ"), HEISENBERG("Heisenberg"), WAGNER("Wagner"), COMPRESSOR("Compressor"), GATE("Gate"), LIMITER("Limiter"),
+    /** 0.59.0: beat repeat, and bits / rate / drive / fold. */
+    STUTTER("Stutter"), CRUSHER("Crusher");
 
     /** Dynamics listen to a key (sidechain) when one is set. */
     val keyed: Boolean get() = this == COMPRESSOR || this == GATE
@@ -121,6 +123,8 @@ object InsertSpecs {
         InsertKind.COMPRESSOR -> ops("compressor")
         InsertKind.GATE -> ops("gate")
         InsertKind.LIMITER -> ops("limiter")
+        InsertKind.STUTTER -> com.kadrava.audio.dsp.BreakFxSpecs.stutter
+        InsertKind.CRUSHER -> com.kadrava.audio.dsp.BreakFxSpecs.crusher
     }
 
     fun spec(kind: InsertKind, id: String): ParamSpec? = specs(kind).firstOrNull { it.id == id }
@@ -138,6 +142,8 @@ object InsertSpecs {
         InsertKind.GATE -> Expander(rate, v(s, "twilight.gate.threshold"), 30.0, v(s, "twilight.gate.range"), 0.0,
             v(s, "twilight.gate.attack"), v(s, "twilight.gate.hold"), v(s, "twilight.gate.release"))
         InsertKind.LIMITER -> Limiter(rate, v(s, "twilight.limiter.ceiling"), v(s, "twilight.limiter.lookahead"), v(s, "twilight.limiter.release"), v(s, "twilight.limiter.input"))
+        InsertKind.STUTTER -> com.kadrava.audio.dsp.StutterProcessor(rate, com.kadrava.audio.dsp.StutterProcessor.params { v(s, it) }) { bpm }
+        InsertKind.CRUSHER -> com.kadrava.audio.dsp.CrusherProcessor(rate, com.kadrava.audio.dsp.CrusherProcessor.params { v(s, it) })
     }
 
     /** Updates a running processor to [s]'s parameters when it can do that without losing its state; false = rebuild it. */
@@ -145,6 +151,8 @@ object InsertSpecs {
         s.kind == InsertKind.CHARON && p is CharonProcessor -> { p.setParams(eq(s)); true }
         s.kind == InsertKind.HEISENBERG && p is HeisenbergProcessor -> { p.setParams(heis(s)); true }
         s.kind == InsertKind.WAGNER && p is WagnerProcessor -> { p.setParams(wag(s)); true }
+        s.kind == InsertKind.STUTTER && p is com.kadrava.audio.dsp.StutterProcessor -> { p.setParams(com.kadrava.audio.dsp.StutterProcessor.params { v(s, it) }); true }
+        s.kind == InsertKind.CRUSHER && p is com.kadrava.audio.dsp.CrusherProcessor -> { p.setParams(com.kadrava.audio.dsp.CrusherProcessor.params { v(s, it) }); true }
         else -> false
     }
 

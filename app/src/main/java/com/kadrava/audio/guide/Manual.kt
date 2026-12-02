@@ -64,7 +64,16 @@ object Manual {
   sample's start and end; KIT: 808, 909, Synthwave, Crushed. STEPS: a grid of the pads over the channel's block (+ 1 bar
   makes one): tap a step on or off, hold it to edit it — velocity, chance, ratchet (the hit repeated inside the step,
   its pitch and velocity rolling), grid (1/8, 1/16, 1/32, triplets), swing, fill a pad (every step, off-beats, beats…).
-  The steps are ordinary notes: the Tracker and the piano roll show them too.
+  The steps are ordinary notes: the Tracker and the piano roll show them too. A step can play its pad **backwards**
+  (REVERSE; the keys an octave and a third above the pads, 52–67, play them backwards).
+- **Breaks**: KIT → Slice a break… — a loop (from the bank, a track at the playhead, or any audio file) cut at its hits or
+  into 8 or 16 equal slices onto the pads (they cut each other), tuned so it lasts 1, 2 or 4 bars at the song's tempo, and
+  its own order written into a new block, ready to be rearranged, rolled and reversed.
+- **Stutter** (+ Add → Breaks & dirt): a beat repeat — every beat, 2 beats, bar…, from WHERE for HOW LONG, a slice of
+  GRID (1/4 to 1/64, triplets) is caught and repeated, each repeat FADEd and PITCHed further, backwards if asked, with a
+  CHANCE decided the same way every time. **Crusher**: drive into a shape (soft, hard, fold, rectify), sample rate, bits,
+  tone, output. Both work on tracks, buses and the master too, on the song's beat.
+- **Ratchets on any note**: RATCHET, ROLL PITCH and ROLL VELOCITY are on the NOTE page (and the drum grid's step).
 - **Tasks** lists things to do ("stretch a sound", "clean noise", "master for streaming") and opens the right module.
 - **Process** renders the module over the track (or a range); **Preview** plays a short part; the result can be kept,
   compared and exported.

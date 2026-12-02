@@ -596,6 +596,17 @@ class NotePlayer(
             }
         }
         java.util.Arrays.fill(subL, 0f); java.util.Arrays.fill(subR, 0f)
+        // 0.59.0: where the sub-block starts in beats (fractional) and how long a beat is now, for effects on the beat
+        var syncBeat = Double.NaN; var syncFpb = 0.0
+        if (tick >= 0) {
+            if (p.followsSession) { syncFpb = framesPerBeat.coerceAtLeast(1.0); syncBeat = subFrame / syncFpb }
+            else {
+                val ppq = p.song.ppq
+                val f0 = p.clock.framesAt(tick)
+                syncFpb = (p.clock.framesAt(tick + ppq) - f0).toDouble().coerceAtLeast(1.0)
+                syncBeat = tick.toDouble() / ppq + (subFrame - f0) / syncFpb
+            }
+        }
         var count = 0
         for (ch in 0 until minOf(nch, p.channels)) {
             val cs = p.song.channels.getOrNull(ch)
@@ -652,6 +663,7 @@ class NotePlayer(
                     if (proc != null) {
                         val wet = if (tick >= 0) p.fxLane[ch][k].at(t, p.fxMix[ch][k]).coerceIn(0f, 1f) else p.fxMix[ch][k]
                         if (wet < 1f) System.arraycopy(fxBuf, 0, dryBuf, 0, SUB * 2)
+                        if (tick >= 0 && proc is com.kadrava.audio.dsp.BeatSynced) proc.sync(syncBeat, syncFpb)
                         proc.process(fxBuf, SUB)
                         if (wet < 1f) for (j in 0 until SUB * 2) fxBuf[j] = dryBuf[j] + (fxBuf[j] - dryBuf[j]) * wet
                     }
@@ -676,6 +688,7 @@ class NotePlayer(
                 val proc = p.masterFx[k] ?: continue
                 val wet = if (tick >= 0) p.masterMixLane[k].at(tick.toDouble(), p.masterMix[k]).coerceIn(0f, 1f) else p.masterMix[k]
                 if (wet < 1f) System.arraycopy(fxBuf, 0, dryBuf, 0, SUB * 2)
+                if (tick >= 0 && proc is com.kadrava.audio.dsp.BeatSynced) proc.sync(syncBeat, syncFpb)
                 proc.process(fxBuf, SUB)
                 if (wet < 1f) for (j in 0 until SUB * 2) fxBuf[j] = dryBuf[j] + (fxBuf[j] - dryBuf[j]) * wet
             }

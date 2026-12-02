@@ -20,18 +20,17 @@ object DrumSteps {
     /** The delay swing gives step [step] ([swing] 0..1: none .. half a step on the off-beats). */
     fun swingDelay(step: Int, stepT: Long, swing: Double): Long = if (step % 2 == 1) (swing.coerceIn(0.0, 1.0) * stepT / 2).roundToLong() else 0L
 
-    /** The note of [pad] on [step], as an index of [p]'s notes, or −1. */
+    /** The note of [pad] on [step] (forwards or backwards, 0.59.0), as an index of [p]'s notes, or −1. */
     fun find(p: SPattern, pad: Int, step: Int, stepT: Long): Int {
-        val key = DrumKit.BASE_NOTE + pad
         val a = step * stepT
-        return p.notes.indexOfFirst { it.pitch == key && it.start >= a && it.start < a + stepT }
+        return p.notes.indexOfFirst { DrumKit.anyPadOf(it.pitch) == pad && it.start >= a && it.start < a + stepT }
     }
 
     /** Every filled cell: (pad, step) → note index. */
     fun cells(p: SPattern, stepT: Long): Map<Pair<Int, Int>, Int> {
         val out = HashMap<Pair<Int, Int>, Int>()
         p.notes.forEachIndexed { i, n ->
-            val pad = DrumKit.padOf(n.pitch)
+            val pad = DrumKit.anyPadOf(n.pitch)
             if (pad >= 0 && n.start >= 0) out.putIfAbsent(pad to (n.start / stepT).toInt(), i)
         }
         return out
@@ -53,14 +52,14 @@ object DrumSteps {
     /** Swing on every pad note of pattern [pi] that starts on a step: the off-beats delayed, the others not. */
     fun applySwing(s: SSong, pi: Int, stepT: Long, swing: Double): SSong {
         val p = SongEdits.pattern(s, pi)
-        val idx = p.notes.indices.filter { i -> val n = p.notes[i]; DrumKit.padOf(n.pitch) >= 0 && n.start % stepT == 0L }
+        val idx = p.notes.indices.filter { i -> val n = p.notes[i]; DrumKit.anyPadOf(n.pitch) >= 0 && n.start % stepT == 0L }
         return SongEdits.update(s, pi, idx) { n -> n.copy(delay = swingDelay((n.start / stepT).toInt(), stepT, swing)) }
     }
 
     /** Every step of [pad] in pattern [pi] off. */
     fun clearPad(s: SSong, pi: Int, pad: Int): SSong {
         val p = SongEdits.pattern(s, pi)
-        return SongEdits.remove(s, pi, p.notes.indices.filter { p.notes[it].pitch == DrumKit.BASE_NOTE + pad })
+        return SongEdits.remove(s, pi, p.notes.indices.filter { DrumKit.anyPadOf(p.notes[it].pitch) == pad })
     }
 
     /** [pad]'s steps every [every] steps from [from] (a quick pattern: four on the floor, off-beat hats…), added to those on. */

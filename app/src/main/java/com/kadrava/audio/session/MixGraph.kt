@@ -89,6 +89,7 @@ internal class MixGraph(
     }
 
     private fun chunk(st: MixerState, pos: Long, n: Int, out: FloatArray, outFrame: Int, tp: FloatArray, transport: Boolean) {
+        rolling = transport
         java.util.Arrays.fill(masterBuf, 0, n * 2, 0f)
         for (b in buses) java.util.Arrays.fill(b.input, 0, n * 2, 0f)
         // 1. every track that sounds or keys a sidechain: its audio, stereo, before inserts
@@ -148,9 +149,16 @@ internal class MixGraph(
         return prev * 0.9f + 0.1f * (ns / budget)
     }
 
+    /** 0.59.0: whether the transport runs (effects on the beat follow [pos] then; else they count their own frames). */
+    private var rolling = true
+
     private fun runInserts(list: Array<InsertNode>, buf: FloatArray, n: Int, pos: Long) {
         for (ins in list) {
             if (ins.slot.bypass) continue
+            if (rolling) (ins.proc as? com.kadrava.audio.dsp.BeatSynced)?.let { b ->
+                val fpb = sessionRate * 60.0 / InsertSpecs.bpm.coerceIn(20.0, 400.0)
+                b.sync(pos / fpb, fpb)
+            }
             for (pa in ins.paramAutos) (ins.proc as? LiveParams)?.setLive(pa.first, pa.second.valueAt(pos))
             val ma = ins.mixAuto
             val mix = if (ma != null) ma.valueAt(pos).toFloat() else ins.slot.mix.toFloat()

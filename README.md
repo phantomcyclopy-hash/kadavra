@@ -1,4 +1,4 @@
-# Kadavra (v0.58.0)
+# Kadavra (v0.59.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
@@ -6,6 +6,8 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v0.59.0**: breakcore — breaks sliced onto the pads (tuned to the tempo, their order as steps), backwards steps,
+  ratchets on any note, and the Stutter (beat repeat) and Crusher effects.
 - **v0.58.0**: a drum machine in Sapphire — 16 pads of synthesized 808/909-style drums or samples, kits, choke groups,
   and a step grid with velocity, chance, swing and ratchet rolls.
 - **v0.57.1**: the long-press description readable (dark card over a blurred, darkened panel).

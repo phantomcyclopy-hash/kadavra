@@ -1,4 +1,28 @@
 # Changelog
+## 0.59.0 — breakcore
+Second part of your request after 0.57.1.
+- **Slice a break** (drum machine → KIT): a loop from the bank, a Kadavra track at the playhead or any audio file, cut at
+  its hits (transients) or into 8 or 16 equal slices, one per pad (at most 16; they cut each other, choke group 4), tuned
+  so the whole break lasts 1, 2 or 4 bars at the song's tempo (faster: higher, as jungle did) and +6 dB, and its own order
+  written as steps into a new block — then rearrange, roll and reverse them on STEPS.
+- **Backwards steps**: REVERSE on a step plays its pad backwards (the keys an octave and a third above the pads, 52–67,
+  are the pads reversed — 2 ms fades at both ends so they swell in without a click); the grid marks them with ◂.
+- **Stutter** (+ Add → Breaks & dirt; also on Kadavra tracks, buses and the master): a beat repeat. EVERY (a beat to 4
+  bars), from WHERE for HOW LONG of it, a slice of GRID (1/4 to 1/64, 1/8 and 1/16 triplets) is caught as it plays, then
+  repeated; each repeat FADEs and moves PITCH (±12 st per repeat), REVERSE plays them backwards, CHANCE is decided per
+  interval the same way every time. It follows the song's beat (Sapphire: its own tempo and curve; tracks: the session's);
+  joined in the middle of a repeat (a start or a seek there), that repeat passes untouched.
+- **Crusher**: DRIVE (0–36 dB) into a SHAPE — soft clip, hard clip, wavefold, rectify (its offset taken away) — then the
+  RATE held down (300 Hz – 48 kHz), BITS (1–16), a low-pass TONE and the OUTPUT level.
+- **Ratchets on any note**: the NOTE page (Tracker, piano roll) has RATCHET, ROLL PITCH and ROLL VELOCITY.
+- Effects that follow the beat get it from the players (`BeatSynced`): Sapphire's player per block (exact, with the song's
+  own tempo), the mixer from the session's position and tempo.
+- Tests: new `BreakcoreTest` (7: the stutter catches and repeats on the beat, passes outside, chance 0 and a late join pass;
+  reverse, fade, chance the same every time; the crusher's bits, rate, shapes, rectify; both are inserts that update in
+  place and sit in Breaks & dirt; a break chopped onto pads, tuned, written in order; a step backwards; a stutter on a drum
+  channel on the song's beat). `ChannelRackTest`: the new section. Device tests: KIT shows Slice a break.
+  Here: 813 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.58.0 — the drum machine
 Your request after 0.57.1 (drum machines, breakcore, synthwave…), first part. Sapphire's channels get a **drum machine**.
 - **+ Add → Drum machine**: 16 pads on keys C2 up (36–51, the General MIDI drums' place). Each pad is a **synthesized

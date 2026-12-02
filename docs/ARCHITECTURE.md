@@ -280,6 +280,16 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Breakcore (0.59.0)
+- `dsp/Breaks.kt`: `BeatSynced` (`sync(beat, framesPerBeat)` before each block), `BreakFxSpecs` (stutter.*, crusher.*),
+  `StutterProcessor` (catch the first slice of the gate, repeat it with fade/pitch/reverse; chance by a splitmix hash of the
+  interval; counts its own frames without sync), `CrusherProcessor`. `InsertKind.STUTTER/CRUSHER` with specs, create,
+  update in `InsertSpecs`; `ChannelRack.Section.BREAKS`.
+- Sync: `NotePlayer.renderSub` computes the sub-block's beat (song clock, or the session's when it follows it) and calls
+  `sync` on channel and master effects; `MixGraph.runInserts` from `pos` and `InsertSpecs.bpm` while the transport rolls.
+- `cindy/DrumBreaks.kt` (bounds, `fitTune`, `kit`, `notes`); `DrumController.sliceBreak/breakFromBank/breakFromTrack/
+  breakImport`, `toggleReverse`; `DrumKit.reversedPadOf/anyPadOf/flipped`, `DrumMachine` keeps a reversed copy of each pad.
+
 ## The drum machine (0.58.0)
 - `cindy/Drums.kt`: `DrumSound`, `DrumPad`, `DrumKit` (pads, level, `stepRes`, `swing`; `BASE_NOTE` 36, `padOf`),
   `DrumKits` (808, 909, Synthwave, Crushed), `DrumSynth` (each sound rendered mono at peak 0.8 once per setting, LRU of 96,

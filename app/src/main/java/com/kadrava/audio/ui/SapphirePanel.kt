@@ -89,6 +89,13 @@ fun sapphirePages(ui: UiState, vm: KadavraViewModel, song: SSong): List<ModulePa
         SliderCell("PAN", if (any) String.format(Locale.US, "%+.2f", n!!.pan) else "—", ((n?.pan ?: 0f) + 1f) / 2f, { sp.setPan(it * 2f - 1f) }, { sp.setPan(it.toFloat()) }),
         SliderCell("PROBABILITY", if (any) pct(n!!.probability.toDouble()) else "—", n?.probability ?: 1f, { sp.setProbability(it) }, { sp.setProbability((it / 100).toFloat()) }),
         SliderCell("DELAY", if (any) "${n!!.delay * 100 / rt} % of a row" else "—", ((n?.delay ?: 0L).toFloat() / rt).coerceIn(0f, 1f), { sp.setDelay((it * rt).toLong()) }, { sp.setDelay((it / 100 * rt).toLong()) }),
+        // 0.59.0: the note's ratchet (played again and again inside its length), its pitch and velocity rolling
+        NumberCell("RATCHET", if (any) (if (n!!.ratchet <= 1) "1 hit" else "${n.ratchet} hits") else "—", { vm.drums.setRatchet(it.toInt()) },
+            { vm.drums.setRatchet((n?.ratchet ?: 1) - 1) }, { vm.drums.setRatchet((n?.ratchet ?: 1) + 1) }, enabled = any),
+        SliderCell("ROLL PITCH", if (any) String.format(Locale.US, "%+.1f st", n!!.rampPitch) else "—", ((n?.rampPitch ?: 0f) + 24f) / 48f,
+            { vm.drums.setRampPitch(Math.round((it * 48f - 24f) * 2f) / 2f) }, { vm.drums.setRampPitch(it.toFloat()) }, enabled = any && (n?.ratchet ?: 1) > 1, default = 0.5f),
+        SliderCell("ROLL VELOCITY", if (any) String.format(Locale.US, "%+.0f %%", n!!.rampVel * 100) else "—", ((n?.rampVel ?: 0f) + 1f) / 2f,
+            { vm.drums.setRampVel(it * 2f - 1f) }, { vm.drums.setRampVel((it / 100).toFloat()) }, enabled = any && (n?.ratchet ?: 1) > 1, default = 0.5f),
         NumberCell("INSTRUMENT", if (any) "%02d".format(n!!.instrument + 1) else "—", { sp.setNoteInstrument(it.toInt() - 1) }, { sp.setNoteInstrument(maxOf(0, (n?.instrument ?: 0) - 1)) },
             { sp.setNoteInstrument(minOf(song.instruments.size - 1, (n?.instrument ?: 0) + 1)) }, enabled = any),
         NumberCell("TRANSPOSE", "semitone", { sp.transpose(it.toInt()) }, { sp.transpose(-1) }, { sp.transpose(1) }, enabled = any),

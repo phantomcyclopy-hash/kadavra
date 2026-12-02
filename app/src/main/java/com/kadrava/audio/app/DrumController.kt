@@ -78,6 +78,73 @@ class DrumController(internal val h: SessionHost) {
     /** Any audio file the phone can decode on the selected pad (kept in the bank too). */
     fun importSample(uri: Uri) = sp.importAudio(uri, into = { n -> sampled(n) })
 
+    // ------------------------------------------------------------------ 0.59.0: a break chopped onto the pads
+
+    /** What a break import waits for: (channel, method, bars), set before the file is chosen. */
+    var pendingBreak: Triple<Int, Int, Int>? = null
+
+    /** The ways to cut a break. */
+    val breakMethods = listOf("at its hits (transients)", "8 equal slices", "16 equal slices")
+
+    /**
+     * Sample [name] (in the project) chopped by [method] onto the pads, tuned so it lasts [bars] bars at the song's tempo,
+     * and its own order written into a new block of [bars] bars on channel [ch], selected.
+     */
+    fun sliceBreak(ch: Int, name: String, method: Int, bars: Int) {
+        h.launchSafe {
+            val d = withContext(Dispatchers.IO) { h.sample(name) } ?: run { say("not loaded: $name"); return@launchSafe }
+            var cuts = when (method) {
+                0 -> com.kadrava.audio.cindy.SampleEdit.transientCuts(d, 0.0, 1.0, DrumKit.PADS)
+                1 -> com.kadrava.audio.cindy.SampleEdit.equalCuts(0.0, 1.0, 8)
+                else -> com.kadrava.audio.cindy.SampleEdit.equalCuts(0.0, 1.0, 16)
+            }
+            if (cuts.isEmpty()) cuts = com.kadrava.audio.cindy.SampleEdit.equalCuts(0.0, 1.0, 8)
+            val s = sp.song() ?: return@launchSafe
+            val k = kitOf(s) ?: run { say("select the drum machine first"); return@launchSafe }
+            val barT = sp.barTicks(s)
+            val nb = bars.coerceIn(1, 16)
+            val barSeconds = barT.toDouble() / s.ppq * 60.0 / sp.bpm().coerceIn(20.0, 400.0)
+            val tune = com.kadrava.audio.cindy.DrumBreaks.fitTune(d.frames.toDouble() / d.rate, nb * barSeconds)
+            val stepT = DrumSteps.stepTicks(s.ppq, k.stepRes)
+            val i = ins()
+            var made = -1
+            sp.edit("slice a break") { x ->
+                var y = SongEdits.updateInstrument(x, i) { t -> if (t.isDrums) t.copy(drums = com.kadrava.audio.cindy.DrumBreaks.kit(t.kit, name, cuts, tune)) else t }
+                val at = blocks(y, ch).maxOfOrNull { y.clips[it].start + y.clipLength(y.clips[it]) } ?: 0L
+                val (z, ci) = SongEdits.addBlock(y, ch, (at + barT - 1) / barT * barT, barT * nb)
+                y = z; made = ci
+                if (ci >= 0) for (n in com.kadrava.audio.cindy.DrumBreaks.notes(cuts, barT * nb, stepT, ch)) y = SongEdits.addNote(y, y.clips[ci].pattern, n).first
+                y
+            }
+            if (made >= 0) sp.selectBlock(made)
+            val slices = com.kadrava.audio.cindy.DrumBreaks.bounds(cuts).size - 1
+            say(String.format(java.util.Locale.US, "%s: %d slices on pads 1–%d, %+.1f st to last %d bar%s — rearrange them on STEPS", name, slices, slices, tune, nb, if (nb > 1) "s" else ""))
+        }
+    }
+
+    /** A break from the bank. */
+    fun breakFromBank(ch: Int, bankName: String, method: Int, bars: Int) {
+        h.launchSafe {
+            try {
+                val n = withContext(Dispatchers.IO) { sp.fromBank(SoundLibrary.Kind.SAMPLE, bankName).also { h.sample(it) ?: throw IllegalArgumentException("unreadable sample") } }
+                sliceBreak(ch, n, method, bars)
+            } catch (e: Exception) { say("not loaded: ${e.message ?: e.javaClass.simpleName}") }
+        }
+    }
+
+    /** A break from a Kadavra track, at the playhead. */
+    fun breakFromTrack(ch: Int, trackId: Int, method: Int, bars: Int) = sp.sampleFromTrack(trackId, into = { n -> sliceBreak(ch, n, method, bars) })
+
+    /** A break from any audio file (after [pendingBreak] was set). */
+    fun breakImport(uri: Uri) {
+        val (ch, m, b) = pendingBreak ?: return
+        pendingBreak = null
+        sp.importAudio(uri, into = { n -> sliceBreak(ch, n, m, b) })
+    }
+
+    /** The selected step played the other way round (its pad's reversed key, or back). */
+    fun toggleReverse() = sp.setNotes("reverse step") { it.copy(pitch = DrumKit.flipped(it.pitch)) }
+
     // ------------------------------------------------------------------ the step grid
 
     /** The block the grid edits on channel [ch]: the selected block when it is [ch]'s, else [ch]'s first; −1 none. */

@@ -1,0 +1,1 @@
+Breakcore: slice a break onto the drum pads (tuned to the tempo, its order as steps), steps played backwards, ratchets on any note, and two new effects — Stutter (beat repeat) and Crusher.

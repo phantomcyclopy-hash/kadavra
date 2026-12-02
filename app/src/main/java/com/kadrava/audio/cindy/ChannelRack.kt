@@ -25,7 +25,9 @@ object ChannelRack {
     }
 
     enum class Section(val title: String) {
-        COPIED("Copied"), INSTRUMENT("Instrument"), PRESET("Preset sounds"), NOTE("Note effects"), EQ("EQ"), LEVEL("Level"), SPACE("Echo & space");
+        COPIED("Copied"), INSTRUMENT("Instrument"), PRESET("Preset sounds"), NOTE("Note effects"), EQ("EQ"), LEVEL("Level"), SPACE("Echo & space"),
+        /** 0.59.0: stutter and crusher. */
+        BREAKS("Breaks & dirt");
     }
 
     enum class Action { PASTE, SAW, PRESET, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS }
@@ -76,6 +78,7 @@ object ChannelRack {
         InsertKind.CHARON -> Section.EQ
         InsertKind.COMPRESSOR, InsertKind.GATE, InsertKind.LIMITER -> Section.LEVEL
         InsertKind.HEISENBERG, InsertKind.WAGNER -> Section.SPACE
+        InsertKind.STUTTER, InsertKind.CRUSHER -> Section.BREAKS
     }
 
     fun describe(kind: InsertKind): String = when (kind) {
@@ -85,6 +88,8 @@ object ChannelRack {
         InsertKind.LIMITER -> "a ceiling no peak passes (true peak), with look-ahead"
         InsertKind.HEISENBERG -> "delay (synced, multitap, modulated, freeze) and distortion"
         InsertKind.WAGNER -> "reverb: rooms, early reflections, freeze"
+        InsertKind.STUTTER -> "beat repeat: catches a slice in time and repeats it — rolls, glitches, fills (breakcore)"
+        InsertKind.CRUSHER -> "bitcrusher and distortion: bits, sample rate, drive, wavefold, rectify"
     }
 
     /**

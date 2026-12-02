@@ -85,7 +85,7 @@ internal fun drumSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
     val u = ui.sapphire
     val ci = d.block(song, ch)
     val note: SNote? = if (ci >= 0 && u.pattern == song.clips[ci].pattern) u.selected.singleOrNull()?.let { song.patterns.getOrNull(u.pattern)?.notes?.getOrNull(it) }
-        ?.takeIf { DrumKit.padOf(it.pitch) >= 0 } else null
+        ?.takeIf { DrumKit.anyPadOf(it.pitch) >= 0 } else null
     val on = note != null
     val sp = vm.sapphire
     val res = DrumSteps.resolutions(song.ppq)
@@ -98,6 +98,7 @@ internal fun drumSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
             { d.setRampPitch(Math.round((it * 48f - 24f) * 2f) / 2f) }, { d.setRampPitch(it.toFloat()) }, enabled = on && (note?.ratchet ?: 1) > 1, default = 0.5f),
         SliderCell("ROLL VELOCITY", note?.let { String.format(Locale.US, "%+.0f %%", it.rampVel * 100) } ?: "—", ((note?.rampVel ?: 0f) + 1f) / 2f,
             { d.setRampVel(it * 2f - 1f) }, { d.setRampVel((it / 100).toFloat()) }, enabled = on && (note?.ratchet ?: 1) > 1, default = 0.5f),
+        ButtonCell("REVERSE", if (note != null && DrumKit.reversedPadOf(note.pitch) >= 0) "ON: backwards" else if (on) "off" else "—", enabled = on) { d.toggleReverse() },
         ButtonCell("GRID", res[kit.stepRes.coerceIn(0, res.size - 1)].first) {
             vm.pick("Step length", res.map { it.first }, kit.stepRes) { d.setResolution(it) }
         },
@@ -122,7 +123,7 @@ internal fun drumSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
             { x -> upd("pad end") { it.copy(end = (x / 100).coerceIn(it.start + 0.001, 1.0)) } }, enabled = pad.isSample, default = 1f),
     )
 
-    val kitCells = listOf(head(3), CustomCell { KitChooser(vm, kit) },
+    val kitCells = listOf(head(3), CustomCell { KitChooser(vm, kit, ch) },
         SliderCell("KIT LEVEL", db(kit.level), ((kit.level + 48) / 60).toFloat(), { f -> d.kit("kit level") { it.copy(level = f * 60.0 - 48) } }, { x -> d.kit("kit level") { it.copy(level = x.coerceIn(-48.0, 12.0)) } }, default = 0.8f),
         ButtonCell("KEEP", "in the bank") { sp.saveToBank(ins.name) },
     )
@@ -180,18 +181,46 @@ private fun DrumPadsGrid(vm: KadavraViewModel, song: SSong, ch: Int, kit: DrumKi
     }
 }
 
-/** The kits to load (their pads and level; the grid and swing stay). */
+/**
+ * The kits to load (their pads and level; the grid and swing stay), and (0.59.0) a break chopped onto the pads: how to cut
+ * it, how many bars it should last, then where it comes from (the bank, a track, any audio file).
+ */
 @Composable
-private fun KitChooser(vm: KadavraViewModel, kit: DrumKit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        for ((name, _) in DrumKits.all) PChip("Load the $name kit (its 16 pads and level)", name, active = kit.name == name) { vm.drums.loadKit(name) }
+private fun KitChooser(vm: KadavraViewModel, kit: DrumKit, ch: Int) {
+    val d = vm.drums
+    val import = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) d.breakImport(uri) else d.pendingBreak = null }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for ((name, _) in DrumKits.all) PChip("Load the $name kit (its 16 pads and level)", name, active = kit.name == name) { d.loadKit(name) }
+        }
+        AeroButton("Slice a break: a loop chopped onto the pads, tuned to the song's tempo, its order written as steps", {
+            vm.pick("Slice a break: cut it", d.breakMethods) { m ->
+                vm.pick("It lasts", listOf("1 bar", "2 bars", "4 bars")) { bi ->
+                    val bars = listOf(1, 2, 4)[bi]
+                    val bank = vm.sapphire.bank(SoundLibrary.Kind.SAMPLE)
+                    val tracks = vm.sapphire.audioTracks()
+                    vm.pick("The break", bank.map { it.name } + tracks.map { "From track ${it.second} (at the playhead)" } + "Import audio…") { i ->
+                        when {
+                            i < bank.size -> d.breakFromBank(ch, bank[i].name, m, bars)
+                            i < bank.size + tracks.size -> d.breakFromTrack(ch, tracks[i - bank.size].first, m, bars)
+                            else -> { d.pendingBreak = Triple(ch, m, bars); import.launch(arrayOf("audio/*", "application/ogg", "*/*")) }
+                        }
+                    }
+                }
+            }
+        }, Modifier.fillMaxWidth(), minHeight = 44.dp) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                AeroText("Slice a break…", size = 12.sp, weight = FontWeight.Bold)
+                AeroText("chopped onto the pads, tuned to the tempo, its order as steps", size = 9.sp, color = Aero.TextDim, maxLines = 1)
+            }
+        }
     }
 }
 
 /**
  * The step grid: a row per pad, a column per step of the channel's block (16 at once; more in pages). Tap a step to turn it
  * on or off (on: it is selected, its controls below); hold it to select it without changing it. A step's fill shows its
- * velocity, thin lines its ratchet, a fainter fill a chance below 100 %.
+ * velocity, thin lines its ratchet, a fainter fill and a dot a chance below 100 %, a small ◂ that it plays backwards.
  */
 @Composable
 private fun DrumStepGrid(ui: UiState, vm: KadavraViewModel, song: SSong, ch: Int, kit: DrumKit) {
@@ -274,6 +303,11 @@ private fun DrumStepGrid(ui: UiState, vm: KadavraViewModel, song: SSong, ch: Int
                         drawLine(Color(0xCCFFFFFF), Offset(x, tl.y + sz.height * 0.2f), Offset(x, tl.y + sz.height * 0.8f), 1.dp.toPx())
                     }
                     if (n.probability < 1f) drawCircle(Color.White.copy(alpha = 0.8f), 1.6.dp.toPx(), Offset(tl.x + sz.width - 3.dp.toPx(), tl.y + 3.dp.toPx()))
+                    // backwards: a small triangle pointing left
+                    if (DrumKit.reversedPadOf(n.pitch) >= 0) {
+                        val cx = tl.x + 4.dp.toPx(); val cy = tl.y + sz.height / 2; val h = 3.dp.toPx()
+                        drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(cx, cy); lineTo(cx + h, cy - h); lineTo(cx + h, cy + h); close() }, Color.White.copy(alpha = 0.9f))
+                    }
                     if (idx == sel) drawRoundRect(Color.White, tl, sz, r, style = Stroke(1.5.dp.toPx()))
                 }
             }

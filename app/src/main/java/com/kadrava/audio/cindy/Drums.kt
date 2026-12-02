@@ -12,7 +12,8 @@ import kotlin.math.tanh
  * 0.58.0: the drum machine — an instrument module of 16 pads. Each pad is a synthesized drum (in the manner of the classic
  * analogue machines: kick, snare, clap, hats, toms, rim, cowbell, cymbal, clave, zap, noise) or a sample from the bank, with
  * its own tune, decay, tone, snap, drive, level, pan and choke group. Pad k plays on key [DrumKit.BASE_NOTE] + k; every hit
- * plays to its end (a drum ignores the key's release). Saved with the song as plain data classes with defaults.
+ * plays to its end (a drum ignores the key's release); 0.59.0: the octave above (keys 52–67) plays the pads backwards.
+ * Saved with the song as plain data classes with defaults.
  */
 
 /** The synthesized sounds. */
@@ -60,6 +61,12 @@ data class DrumKit(
         /** Pad k plays on key BASE_NOTE + k (36: the General MIDI bass drum). */
         const val BASE_NOTE = 36
         fun padOf(note: Int): Int = (note - BASE_NOTE).takeIf { it in 0 until PADS } ?: -1
+        /** 0.59.0: the octave above the pads (keys 52–67) plays them backwards — a step reversed is its pad's key + [PADS]. */
+        fun reversedPadOf(note: Int): Int = (note - BASE_NOTE - PADS).takeIf { it in 0 until PADS } ?: -1
+        /** The pad a key plays, forwards or backwards (−1: none). */
+        fun anyPadOf(note: Int): Int = padOf(note).takeIf { it >= 0 } ?: reversedPadOf(note)
+        /** [note] played the other way round (a pad's key ⇄ its reversed key); other keys unchanged. */
+        fun flipped(note: Int): Int = when { padOf(note) >= 0 -> note + PADS; reversedPadOf(note) >= 0 -> note - PADS; else -> note }
     }
 }
 
@@ -334,11 +341,23 @@ class DrumMachine(private val rate: Int, kit: DrumKit, private val samples: (Str
     private class Voice { var s: PadSound? = null; var pad = -1; var pos = 0.0; var amp = 0f; var fade = 1f; var fading = false; var order = 0L }
 
     @Volatile private var pads: Array<PadSound?> = prepare(kit)
+    /** 0.59.0: the same sounds backwards (keys an octave and a third above: [DrumKit.reversedPadOf]). */
+    @Volatile private var backwards: Array<PadSound?> = reverse(pads)
     private val voices = Array(MAX_VOICES) { Voice() }
     private var counter = 0L
     override var bend: Float = 0f
 
-    fun setKit(kit: DrumKit) { pads = prepare(kit) }
+    fun setKit(kit: DrumKit) { val p = prepare(kit); backwards = reverse(p); pads = p }
+
+    private fun reverse(a: Array<PadSound?>): Array<PadSound?> = Array(a.size) { i ->
+        a[i]?.let { s ->
+            val l = s.l.reversedArray(); val r = if (s.r === s.l) l else s.r.reversedArray()
+            // a reversed hit swells into its attack: the fades swap ends too, so it still starts and stops without a click
+            val f = minOf(l.size / 2, (0.002 * s.srcRate).toInt().coerceAtLeast(1))
+            for (k in 0 until f) { val w = k.toFloat() / f; l[k] *= w; if (r !== l) r[k] *= w; l[l.size - 1 - k] *= w; if (r !== l) r[r.size - 1 - k] *= w }
+            PadSound(l, r, s.srcRate, s.gain, s.gl, s.gr, s.choke, s.tune)
+        }
+    }
 
     private fun prepare(kit: DrumKit): Array<PadSound?> = Array(DrumKit.PADS) { i -> kit.pads.getOrNull(i)?.let { sound(it, kit.level) } }
 
@@ -382,9 +401,11 @@ class DrumMachine(private val rate: Int, kit: DrumKit, private val samples: (Str
     }
 
     override fun noteOn(note: Int, velocity: Float) {
-        val pi = DrumKit.padOf(note)
+        var pi = DrumKit.padOf(note)
+        val back = pi < 0
+        if (back) pi = DrumKit.reversedPadOf(note)
         if (pi < 0) return
-        val s = pads[pi] ?: return
+        val s = (if (back) backwards else pads)[pi] ?: return
         if (s.choke > 0) for (v in voices) { val vs = v.s; if (vs != null && vs.choke == s.choke) v.fading = true }
         var v = voices.firstOrNull { it.s == null }
         if (v == null) { v = voices[0]; for (x in voices) if (x.order < v!!.order) v = x }
