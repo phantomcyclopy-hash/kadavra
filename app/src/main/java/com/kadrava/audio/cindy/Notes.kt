@@ -63,7 +63,19 @@ data class SNote(
     val expression: Curve = Curve(),
     val bend: Curve = Curve(),
     val cutAt: Long = -1L,
-)
+    /**
+     * 0.58.0: a **ratchet** — the note played [ratchet] times (1..[MAX_RATCHET]) evenly inside its length, each hit
+     * [gate] of its share; across the hits the pitch moves by [rampPitch] semitones and the velocity by [rampVel]
+     * (−1..1: down to nothing .. up to double), first hit as written.
+     */
+    val ratchet: Int = 1,
+    val rampPitch: Float = 0f,
+    val rampVel: Float = 0f,
+) {
+    companion object {
+        const val MAX_RATCHET = 16
+    }
+}
 
 /** The sustain pedal of channel [ch]: while it is down, note ends wait for it to come up. */
 data class SPedal(val ch: Int = 0, val tick: Long = 0L, val down: Boolean = true)

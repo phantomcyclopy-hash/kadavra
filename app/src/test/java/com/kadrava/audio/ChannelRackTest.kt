@@ -60,7 +60,8 @@ class ChannelRackTest {
         assertEquals(listOf(Section.INSTRUMENT, Section.PRESET, Section.NOTE, Section.EQ, Section.LEVEL, Section.SPACE), cat.map { it.first })
         val ins = cat.first { it.first == Section.INSTRUMENT }.second
         // 0.52.0: new modules only — no layers, nothing "already in the song", nothing replaced
-        assertEquals(listOf(Action.SAW, Action.SAMPLER, Action.SOUNDFONT, Action.MODULAR), ins.map { it.action })
+        // 0.58.0: the drum machine joins the instruments
+        assertEquals(listOf(Action.SAW, Action.SAMPLER, Action.SOUNDFONT, Action.DRUMS, Action.MODULAR), ins.map { it.action })
         assertTrue(cat.flatMap { it.second }.none { it.description.contains("replace") || it.label.startsWith("+") })
         val presets = cat.first { it.first == Section.PRESET }.second
         assertTrue(presets.isNotEmpty() && presets.all { it.action == Action.PRESET && it.enabled })

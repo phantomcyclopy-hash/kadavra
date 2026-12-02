@@ -121,7 +121,7 @@ class SoundLibrary(val root: File) {
             return cands.firstOrNull { digest(it) == d }?.name
         }
 
-        /** The bank files [ins] plays: its SoundFont, the samples and SoundFonts of its layers. */
+        /** The bank files [ins] plays: its SoundFont, the samples and SoundFonts of its layers, a drum machine's sample pads. */
         fun filesOf(ins: TrackerInstrument): List<Pair<Kind, String>> {
             val out = ArrayList<Pair<Kind, String>>()
             if (ins.isSf2 && ins.sf2.isNotBlank()) out += Kind.SOUNDFONT to ins.sf2
@@ -130,6 +130,8 @@ class SoundLibrary(val root: File) {
                 LayerSource.WAV -> if (l.sample.isNotBlank()) out += Kind.SAMPLE to l.sample
                 else -> {}
             }
+            // 0.58.0: a drum machine's sample pads
+            for (p in ins.drums?.pads.orEmpty()) if (p.isSample) out += Kind.SAMPLE to p.sample
             return out.distinct()
         }
 
@@ -143,6 +145,7 @@ class SoundLibrary(val root: File) {
                     else -> l
                 }
             },
+            drums = ins.drums?.let { k -> k.copy(pads = k.pads.map { p -> if (p.isSample) p.copy(sample = map[Kind.SAMPLE to p.sample] ?: p.sample) else p }) },
         )
     }
 }

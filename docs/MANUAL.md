@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.57.1)
+# Kadavra — manual (v0.58.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -12,7 +12,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   tap on a slider puts it back to its default, and while one is dragged its value floats above it (with "fine" when the
   finger moved away from the slider for finer steps).
 - **Sapphire channels** start empty. Tap a channel's head in the Tracker for its screen and **+ Add** modules: instruments
-  (oscillator, sampler .wav, SoundFont .sf2, modular patch, preset sounds), the arpeggiator, effects. Every module joins
+  (oscillator, sampler .wav, SoundFont .sf2, drum machine, modular patch, preset sounds), the arpeggiator, effects. Every module joins
   the sound at its place, top to bottom, and nothing is replaced: an effect works on what comes before it, so in
   oscillator → Wagner → oscillator the second oscillator is dry. Drag a box to reorder; its ≡ copies (paste on any
   channel with + Add), duplicates or removes it.
@@ -22,6 +22,13 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
 - **The sampler**: + Add → Sampler takes a sample from the bank, any audio file (WAV, MP3, FLAC, OGG…) or a track at the
   playhead. On SAMPLE, drag S and E to keep a moment of it, L to loop it; Normalize, Find note (ROOT in tune), Reverse,
   fades, Slices (at the transients or equal, one per key), once or held, its own pitch or the keys'.
+- **The drum machine**: + Add → Drum machine. PADS: 16 pads (tap one to hear and edit it), each a synthesized drum
+  (kick, snare, clap, hats, toms, rim, cowbell, cymbal, clave, zap, noise) or a sample (bank, a track, any audio file),
+  with tune, decay, level and pan; PAD: tone, snap, drive, choke group (the closed hat cuts the open one), reverse, a
+  sample's start and end; KIT: 808, 909, Synthwave, Crushed. STEPS: a grid of the pads over the channel's block (+ 1 bar
+  makes one): tap a step on or off, hold it to edit it — velocity, chance, ratchet (the hit repeated inside the step,
+  its pitch and velocity rolling), grid (1/8, 1/16, 1/32, triplets), swing, fill a pad (every step, off-beats, beats…).
+  The steps are ordinary notes: the Tracker and the piano roll show them too.
 - **Tasks** lists things to do ("stretch a sound", "clean noise", "master for streaming") and opens the right module.
 - **Process** renders the module over the track (or a range); **Preview** plays a short part; the result can be kept,
   compared and exported.

@@ -1,4 +1,31 @@
 # Changelog
+## 0.58.0 — the drum machine
+Your request after 0.57.1 (drum machines, breakcore, synthwave…), first part. Sapphire's channels get a **drum machine**.
+- **+ Add → Drum machine**: 16 pads on keys C2 up (36–51, the General MIDI drums' place). Each pad is a **synthesized
+  drum** in the manner of the classic analogue machines — kick (sine with a pitch sweep and a click), snare (two tones and
+  filtered noise), clap (three bursts and a tail), closed and open hats and cymbal (six metallic square waves, as the
+  808's), toms, rim, cowbell, clave, zap, noise — or a **sample**: from the bank, from a Kadavra track at the playhead,
+  or any audio file the phone decodes. A hit plays to its end (a drum ignores the key's release).
+- Per pad: tune (±24 st), decay (×0.1–4; a sample: the length kept), tone, snap, drive, level, pan, **choke group** (the
+  closed hat cuts the open one, with a 5 ms fade), reverse, a sample's start and end.
+- **Kits**: 808 (long boomy kick), 909 (punchy, bright), Synthwave (long snare and clap), Crushed (driven, bright).
+- **STEPS**: a grid of the 16 pads over the channel's block (+ 1 / 2 / 4 bars makes one; ‹ › other blocks; pages
+  past 16 steps). Tap a step on or off, hold it to edit it: **velocity**, **chance**, **ratchet** (the hit 1–16 times
+  inside its step), **roll pitch** and **roll velocity** (across the ratchet's hits), and for the grid: 1/8, 1/16, 1/32 or
+  triplets, **swing** (50–75 %: the off-beats delayed), **fill** a pad (every step, every 2nd, off-beats, beats, every
+  8th, clear). The steps are ordinary notes, so the Tracker and the piano roll show them, and undo, export and render
+  work as for any note.
+- **Ratchets for every instrument**: a note's ratchet, roll pitch and roll velocity are the note's own (`SNote`), so a
+  synth line can roll too (the piano roll's controls for them come with 0.59).
+- Sound: rendered once per setting and kept (a kit changes only the pad that changed); the kit changes while playing
+  without cutting the hits that ring; pads peak at −10 dB so a full kit hitting at once stays clear of clipping.
+- Tests: new `DrumMachineTest` (10: every sound made, finite, at its peak, the same every time; kicks low, hats bright;
+  decay and tune; keys, release, choke, velocity; sample pads — part, stereo, reverse, tune, length, a missing file; a new
+  kit while playing; the kit saved with the song and nothing more for other instruments, its samples as bank files;
+  ratchets and rolls; a drum channel sounding; the grid's notes, swing, fill, clear; + Add offers it). `ChannelRackTest`:
+  the drum machine among the instruments. Device tests: + Add → Drum machine, a pad, STEPS, + 1 bar, a step turned on.
+  Here: 806 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.57.1 — the description card readable
 Your screenshot of 0.57.0: a control's long-press description (STRETCH) was hard to read — its glass had nothing behind
 it to refract, so the sliders, MODE and Show more showed through the text.

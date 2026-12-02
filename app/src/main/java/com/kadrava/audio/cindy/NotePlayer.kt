@@ -145,7 +145,13 @@ class NotePlayer(
     private fun instance(key: String, def: TrackerInstrument): ChannelInstrument? {
         val old = pool[key]
         if (old != null && old.first == def) return old.second
-        if (old != null && !def.isSf2 && !old.first.isSf2 && old.second is PatchChannel) {
+        // 0.58.0: a drum machine takes its new kit while it plays (its hits ring on)
+        if (old != null && def.isDrums && old.first.isDrums && old.second is DrumMachine) {
+            (old.second as DrumMachine).setKit(def.kit)
+            pool[key] = def to old.second
+            return old.second
+        }
+        if (old != null && !def.isSf2 && !old.first.isSf2 && !def.isDrums && !old.first.isDrums && old.second is PatchChannel) {
             (old.second as PatchChannel).engine.setPatch(def.patch)
             pool[key] = def to old.second
             return old.second
@@ -201,6 +207,23 @@ class NotePlayer(
                     val at = base + n.start + maxOf(0L, n.delay)
                     if (at >= clipEnd) continue
                     if (!NotePlan.plays(n.probability, s.seed, ci, rep, ni)) continue
+                    val hits = n.ratchet.coerceIn(1, SNote.MAX_RATCHET)
+                    if (hits > 1 && n.length >= hits) {
+                        // 0.58.0: a ratchet: the note again and again inside its length, its pitch and velocity ramping
+                        val share = n.length / hits
+                        val sounding = maxOf(1L, Math.round(share * n.gate.coerceIn(0f, 1f).toDouble()))
+                        for (k in 0 until hits) {
+                            val hAt = at + k * share
+                            if (hAt >= clipEnd) break
+                            val f = k.toFloat() / (hits - 1)
+                            val st = n.rampPitch.coerceIn(-48f, 48f) * f
+                            val whole = Math.floor(st.toDouble()).toInt()
+                            val vel = (n.velocity * (1f + n.rampVel.coerceIn(-1f, 1f) * f)).coerceIn(0f, 1f)
+                            list.add(N(nch, n.instrument, (n.pitch + clip.transpose + whole).coerceIn(0, 127), vel, hAt, minOf(hAt + sounding, clipEnd), -1L,
+                                n.fine + (st - whole) * 100f, n.pan.coerceIn(-1f, 1f), n.expression, n.bend))
+                        }
+                        continue
+                    }
                     val sounding = if (n.length <= 0) 0L else maxOf(1L, Math.round(n.length * n.gate.coerceIn(0f, 1f).toDouble()))
                     val end = minOf(at + sounding, clipEnd)
                     val cut = if (n.cutAt >= 0) at + n.cutAt else -1L
@@ -799,13 +822,14 @@ class NotePlayer(
          */
         internal fun forChannel(def: TrackerInstrument, chord: Int): TrackerInstrument =
             if (def.isLayered) { if (def.voicing.mode == VoiceMode.POLY && def.voicing.voices < chord + 1) def.copy(voicing = def.voicing.copy(voices = (chord + 1).coerceAtMost(VoiceSettings.MAX_VOICES))) else def }
-            else if (def.isSf2 || def.patch.voice.mode != VoiceMode.POLY) def
+            else if (def.isSf2 || def.isDrums || def.patch.voice.mode != VoiceMode.POLY) def
             else def.copy(patch = def.patch.copy(voice = def.patch.voice.copy(voices = (chord + 1).coerceIn(2, VoiceSettings.MAX_VOICES))))
 
         fun standard(rate: Int, framesPerBeat: Double, banks: (String) -> Sf2Bank?): (TrackerInstrument) -> ChannelInstrument? = standard(rate, framesPerBeat, banks) { null }
 
         fun standard(rate: Int, framesPerBeat: Double, banks: (String) -> Sf2Bank?, samples: (String) -> SampleData?): (TrackerInstrument) -> ChannelInstrument? = { def ->
             if (def.isLayered) LayerSynth(rate, def, banks, samples, framesPerBeat)
+            else if (def.isDrums) DrumMachine(rate, def.kit, samples)
             else if (def.isSf2) {
                 val bank = banks(def.sf2)
                 val pr = bank?.let { it.preset(def.bank, def.preset) ?: it.presets.firstOrNull() }

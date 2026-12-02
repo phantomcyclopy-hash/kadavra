@@ -341,6 +341,8 @@ data class SapphireUiState(
     val point: Int = -1,
     val clip: Int = -1,
     val layer: Int = 0,
+    /** 0.58.0: the drum machine's selected pad. */
+    val pad: Int = 0,
     val fxSlot: Int = 0,
     val clipboard: List<com.kadrava.audio.cindy.SNote> = emptyList(),
 )

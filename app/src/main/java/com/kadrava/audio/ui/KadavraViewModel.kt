@@ -47,6 +47,8 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     val flows = FlowController(host)
     val cindy = CindyController(host)
     val sapphire = com.kadrava.audio.app.SapphireController(host)
+    /** 0.58.0: the drum machine (pads, kits, step grid). */
+    val drums = com.kadrava.audio.app.DrumController(host)
     /** 0.44.0: the master's meters (F7). */
     val analysis = com.kadrava.audio.app.AnalysisController(host)
     /** 0.49.0: the welcome, simple/full views, tasks, the manual (F9.6, F9.4). */

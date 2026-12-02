@@ -11,7 +11,7 @@ package com.kadrava.audio.cindy
  */
 data class TrackerInstrument(
     val name: String = "Instrument",
-    /** "patch", "sf2" or "layers". */
+    /** "patch", "sf2", "layers" or (0.58.0) "drums". */
     val kind: String = "patch",
     val patch: CindyPatch = CindyExamples.basic,
     /** The SoundFont's file name in the project's folder (kind "sf2"). */
@@ -25,9 +25,14 @@ data class TrackerInstrument(
     val voicing: Voicing = Voicing(),
     /** 0.53.0: how a SoundFont preset (kind "sf2") is shaped; the default leaves it as the file has it. */
     val sf2Shape: Sf2Shape = Sf2Shape(),
+    /** 0.58.0: kind "drums": the drum machine's kit (null otherwise, so other instruments save nothing more). */
+    val drums: DrumKit? = null,
 ) {
     val isSf2: Boolean get() = kind == "sf2"
     val isLayered: Boolean get() = kind == "layers"
+    val isDrums: Boolean get() = kind == "drums"
+    /** The kit a drum machine plays (its own, or the default one). */
+    val kit: DrumKit get() = drums ?: DrumKit()
 
     companion object {
         const val MAX_LAYERS = 5

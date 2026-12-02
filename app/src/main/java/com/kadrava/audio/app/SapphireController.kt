@@ -448,7 +448,7 @@ class SapphireController(internal val h: SessionHost) {
         if (kind == com.kadrava.audio.project.SoundLibrary.Kind.SOUNDFONT) h.project.soundfontDir else h.project.sampleDir
 
     /** The bank's SoundFont [name] copied into the project (when needed): its name there. */
-    private fun fromBank(kind: com.kadrava.audio.project.SoundLibrary.Kind, name: String): String {
+    internal fun fromBank(kind: com.kadrava.audio.project.SoundLibrary.Kind, name: String): String {
         val n = h.soundLibrary.useIn(kind, name, projectDir(kind))
         if (kind == com.kadrava.audio.project.SoundLibrary.Kind.SOUNDFONT) h.soundfonts.remove(n) else h.samples.remove(n)
         return n
@@ -601,7 +601,7 @@ class SapphireController(internal val h: SessionHost) {
      * as it is, anything else is decoded to a 16-bit WAV; at most [com.kadrava.audio.cindy.SampleData.MAX_FRAMES] frames.
      * Kept in the project and in the bank.
      */
-    fun importAudio(uri: Uri, replace: Boolean = false) {
+    fun importAudio(uri: Uri, replace: Boolean = false, into: ((String) -> Unit)? = null) {
         if (h.cindy.track() == null) { say("select a Sapphire track"); return }
         h.launchSafe {
             val raw = File(h.cacheRoot, "import-${System.nanoTime()}.bin")
@@ -633,7 +633,8 @@ class SapphireController(internal val h: SessionHost) {
                     out.name
                 }
                 h.samples.remove(name)
-                useSample(name, replace)
+                // 0.58.0: or onto a drum machine's pad
+                if (into != null) into(name) else useSample(name, replace)
                 val d = h.sample(name)
                 say(if (d == null) name else String.format(java.util.Locale.US, "%s: %.1f s — drag its edges on SAMPLE to keep a part", name, d.frames.toDouble() / d.rate))
             } catch (e: kotlinx.coroutines.CancellationException) { throw e
@@ -646,7 +647,7 @@ class SapphireController(internal val h: SessionHost) {
      * 0.54.0: the audio of Kadavra track [trackId] as a sample, from the playhead (or the track's start, when the playhead
      * is outside it), at most two minutes; trimmed afterwards on SAMPLE.
      */
-    fun sampleFromTrack(trackId: Int, replace: Boolean = false) {
+    fun sampleFromTrack(trackId: Int, replace: Boolean = false, into: ((String) -> Unit)? = null) {
         val t = h._ui.value.session.track(trackId)?.takeIf { it.hasAudio } ?: run { say("that track has no audio"); return }
         val src = h.sourceFor(t) ?: run { say("the track's audio is missing"); return }
         h.launchSafe {
@@ -673,7 +674,8 @@ class SapphireController(internal val h: SessionHost) {
                     f.name
                 }
                 h.samples.remove(name)
-                useSample(name, replace)
+                // 0.58.0: or onto a drum machine's pad
+                if (into != null) into(name) else useSample(name, replace)
                 say("$name from ${t.name} — drag its edges on SAMPLE to keep a part")
             } catch (e: kotlinx.coroutines.CancellationException) { throw e
             } catch (e: Exception) { say("not taken: ${e.message ?: e.javaClass.simpleName}") }

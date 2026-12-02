@@ -153,6 +153,21 @@ class ScreensTest {
             clearCache()
             find(By.text("tone"), "the sampler module")
             find(By.desc("Section SAMPLE"), "the sampler's SAMPLE section")
+            // 0.58.0: a drum machine — its pads, a block, a step turned on in the grid
+            openAdd()
+            tap(By.text("Drum machine"), "Drum machine")
+            find(By.descStartsWith("Pad 1:"), "the drum machine's pads", 15_000)
+            shot("drums-pads")
+            tap(By.descStartsWith("Pad 2:"), "pad 2")
+            tap(scrollTo(By.desc("Section STEPS"), "the STEPS tab"), "STEPS")
+            tap(scrollTo(By.desc("A new block of 1 bar on this channel"), "+ 1 bar"), "+ 1 bar")
+            val grid = scrollTo(By.descStartsWith("Step grid"), "the step grid")
+            val g = grid.visibleBounds
+            device.click(g.left + g.width() / 32, g.top + dp(12f))
+            SystemClock.sleep(1000)
+            clearCache()
+            find(By.descContains("steps, 1 on"), "a step on in the grid")
+            shot("drums-steps")
         }
     }
 
@@ -213,6 +228,24 @@ class ScreensTest {
             SystemClock.sleep(600)
         }
         tap(By.text("Add"), "+ Add", androidx.test.uiautomator.UiSelector().text("Add"))
+    }
+
+    /** Scrolls the tallest list down until [sel] is on screen (at least a sliver of 12 dp), then returns it. */
+    private fun scrollTo(sel: BySelector, what: String): UiObject2 {
+        for (k in 0 until 8) {
+            clearCache()
+            device.findObject(sel)?.let { o -> try { if (o.visibleBounds.height() >= dp(12f)) return o } catch (_: androidx.test.uiautomator.StaleObjectException) {} }
+            val list = device.findObjects(By.scrollable(true)).maxByOrNull { try { it.visibleBounds.height() } catch (_: Exception) { 0 } }
+            try { list?.scroll(androidx.test.uiautomator.Direction.DOWN, 0.5f) ?: swipeUp() } catch (_: androidx.test.uiautomator.StaleObjectException) { swipeUp() }
+            SystemClock.sleep(500)
+        }
+        return find(sel, what)
+    }
+
+    /** Taps [o] where it is now. */
+    private fun tap(o: UiObject2, what: String) {
+        val p = try { o.visibleCenter } catch (_: androidx.test.uiautomator.StaleObjectException) { null } ?: throw AssertionError("could not tap: $what (gone)")
+        device.click(p.x, p.y); SystemClock.sleep(600)
     }
 
     private fun swipeUp() {

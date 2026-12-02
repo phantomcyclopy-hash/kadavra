@@ -138,7 +138,8 @@ fun sapphirePages(ui: UiState, vm: KadavraViewModel, song: SSong): List<ModulePa
     // ---- SOUND: the selected instrument's synthesis, layer by layer
     val ii = ui.cindy.instrument.coerceIn(0, song.instruments.size - 1)
     val ins = song.instruments[ii]
-    if (ins.isLayered) pages.add(ModulePage("SOUND", soundSections(ui, vm, song, ins)))
+    if (ins.isDrums) pages.add(ModulePage("SOUND", drumSections(ui, vm, song, ins)))
+    else if (ins.isLayered) pages.add(ModulePage("SOUND", soundSections(ui, vm, song, ins)))
     else if (ins.isSf2) pages.add(ModulePage("SOUND", sf2Sections(ui, vm, ins)))
     else pages.add(ModulePage("SOUND", listOf(listOf(CustomCell {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {

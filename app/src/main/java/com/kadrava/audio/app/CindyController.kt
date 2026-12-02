@@ -195,7 +195,8 @@ class CindyController(internal val h: SessionHost) {
     // which engine each held key went to, so the key releases there even if the selection changed meanwhile
     private val keyTrack = HashMap<Int, Int>()
 
-    fun keyDown(note: Int) {
+    /** A key pressed: it sounds, and (with a song, [write]) is written at the cursor in edit mode or while recording. */
+    fun keyDown(note: Int, write: Boolean = true) {
         val t = track() ?: run { say("select an instrument track to play it"); return }
         val e = h.instruments[t.id] ?: return
         (e as? com.kadrava.audio.cindy.SongPlayback)?.let { p ->
@@ -208,7 +209,7 @@ class CindyController(internal val h: SessionHost) {
         e.noteOn(note, h._ui.value.cindy.velocity)
         keyTrack[note] = t.id
         // with a song the key is also written at the cursor (edit mode, or REC while playing)
-        if (t.instrument?.sapphire != null) h.sapphire.keyNote(note)
+        if (write && t.instrument?.sapphire != null) h.sapphire.keyNote(note)
         h._ui.update { it.copy(cindy = it.cindy.copy(held = it.cindy.held + note)) }
     }
 

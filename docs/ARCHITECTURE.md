@@ -280,6 +280,20 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The drum machine (0.58.0)
+- `cindy/Drums.kt`: `DrumSound`, `DrumPad`, `DrumKit` (pads, level, `stepRes`, `swing`; `BASE_NOTE` 36, `padOf`),
+  `DrumKits` (808, 909, Synthwave, Crushed), `DrumSynth` (each sound rendered mono at peak 0.8 once per setting, LRU of 96,
+  seeded noise), `DrumMachine : ChannelInstrument` (24 one-shot voices, choke with a 5 ms fade, sample pads with part,
+  reverse, tune, length, drive; `setKit` while playing; `HEADROOM` 0.4).
+- `TrackerInstrument.kind = "drums"` with `drums: DrumKit?` (null for other kinds: nothing more saved); `NotePlayer.standard`
+  makes a `DrumMachine`, `instance` updates one in place. `SoundLibrary.filesOf/remap` include sample pads.
+- `SNote.ratchet/rampPitch/rampVel`: expanded in `NotePlayer.build` into hits of length/ratchet.
+- `cindy/DrumSteps.kt` (pure): resolutions, `find`, `cells`, `toggle`, `applySwing` (delay of odd steps), `fill`, `clearPad`.
+- `app/DrumController.kt` (`vm.drums`): pads, kits, samples (bank, track, import through `SapphireController.importAudio(into)`
+  / `sampleFromTrack(into)`), the grid over `block(song, ch)`; `CindyController.keyDown(note, write = false)` auditions.
+- `ui/DrumPanel.kt`: `drumSections` (PADS, STEPS, PAD, KIT) for the instrument card's SOUND page; `DrumStepGrid` (one Canvas,
+  tap/hold); `ChannelRack.Action.DRUMS`; `SapphireUiState.pad`.
+
 ## Layout without squeezing; floating value; Show more (0.57.0)
 - `ui/WorkstationScreen`: the screen column sits in a `BoxWithConstraints`; its height is `columnHeight(viewport, fixed,
   panelsMinDp(...))` (`ui/ControlMath`: `MIN_PANEL_DP`, `MIN_VIEW_DP`, `MIN_STUDIO_DP`), the parts that do not stretch
