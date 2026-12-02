@@ -48,8 +48,6 @@ internal fun ManualSheet(ui: UiState, vm: KadavraViewModel) {
                 EditKey("Everything: getting around, then every module", "Everything", { whole = true }, active = whole)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                EditKey("Every module in its Simple view (the main controls)", "All simple", { vm.guide.chooseView(true) })
-                EditKey("Every module in its Full view (every control)", "All full", { vm.guide.chooseView(false) })
                 EditKey("Light effects: the glass without live refraction, blur or shadows — for phones whose graphics struggle", "Light effects",
                     { vm.guide.toggleLightEffects() }, active = ui.prefs.lightEffects)
             }
@@ -82,36 +80,25 @@ private fun ManualLine(line: String) {
 }
 
 /**
- * F9.6 (0.49.0): the first time Kadavra opens (and once after updating to 0.49): what is where, and the choice between the
- * Simple view (each module's main controls) and the Full view (all of them). Changeable later per module (Simple / Full in
- * its panel) or for all (? → All simple / All full).
+ * F9.6 (0.49.0): the first time Kadavra opens (and once after updating to 0.49): what is where. 0.57.0: no view to choose —
+ * every module shows its main controls, and Show more, under them, opens the rest.
  */
 @Composable
 internal fun WelcomeSheet(vm: KadavraViewModel) {
-    Sheet("Welcome to Kadavra", { vm.guide.chooseView(false) }) {
+    Sheet("Welcome to Kadavra", vm.guide::welcomeSeen) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AeroText("A free audio workstation, without ads: record, transform, compose, master and export.", size = 13.sp, maxLines = 3)
             for ((head, body) in listOf(
                 "Tracks" to "Along the top. Kadavra tracks hold audio and its modules, Lambda tracks make noise and drones, Sapphire tracks compose.",
-                "Modules" to "Chosen with ‹ ›. Each has pages of controls: tap one to see what it does, hold it for its whole description, double tap a slider for its default.",
+                "Modules" to "Chosen with ‹ ›. Each shows its main controls, and Show more, under them, opens the rest. Tap a control to see what it does, hold it for its whole description, double tap a slider for its default.",
                 "Tasks" to "Not sure which module? Tasks lists what you can do — stretch, clean, master, share — and opens the right one.",
                 "Export" to "WAV, FLAC or Opus, mastered if you like; every export is measured and checked.",
             )) Column {
                 AeroText(head, size = 13.sp, weight = FontWeight.SemiBold)
-                AeroText(body, size = 11.sp, color = Aero.TextDim, maxLines = 4)
+                AeroText(body, size = 11.sp, color = Aero.TextDim, maxLines = 6)
             }
-            AeroText("How should the modules show their controls?", size = 13.sp, weight = FontWeight.SemiBold, maxLines = 2)
-            AeroButton("Simple: each module's main controls, the rest one tap away", { vm.guide.chooseView(true) }, Modifier.fillMaxWidth(), prominent = true, minHeight = 48.dp) {
-                Column(Modifier.padding(vertical = 6.dp)) {
-                    AeroText("Simple — recommended to start", size = 13.sp, weight = FontWeight.Bold)
-                    AeroText("each module's main controls; the rest one tap away", size = 10.sp, color = Aero.TextDim)
-                }
-            }
-            AeroButton("Full: every control of every module, as before", { vm.guide.chooseView(false) }, Modifier.fillMaxWidth(), minHeight = 48.dp) {
-                Column(Modifier.padding(vertical = 6.dp)) {
-                    AeroText("Full", size = 13.sp, weight = FontWeight.Bold)
-                    AeroText("every control of every module, as before", size = 10.sp, color = Aero.TextDim)
-                }
+            AeroButton("Start: close the welcome", vm.guide::welcomeSeen, Modifier.fillMaxWidth(), prominent = true, minHeight = 48.dp) {
+                AeroText("Start", size = 14.sp, weight = FontWeight.Bold)
             }
         }
     }

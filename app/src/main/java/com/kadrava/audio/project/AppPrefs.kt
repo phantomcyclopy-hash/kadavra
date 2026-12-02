@@ -3,27 +3,31 @@ package com.kadrava.audio.project
 import java.io.File
 
 /**
- * F9.6 (0.49.0): what the app remembers across projects. [simple] is the view chosen at the welcome (each module's main
- * controls, or all of them); [flipped] lists the modules switched to the other view since. [welcomed]: the welcome was seen.
+ * F9.6 (0.49.0): what the app remembers across projects. [more] lists the modules opened with Show more (0.57.0);
+ * [welcomed]: the welcome was seen.
  * The file is app-prefs.json in the app's files (device tests write it before the app starts).
  */
 data class AppPrefs(
     val welcomed: Boolean = false,
-    val simple: Boolean = false,
-    val flipped: List<String> = emptyList(),
+    /**
+     * 0.57.0: the modules opened with **Show more** (every page, group and control); the others show their main controls.
+     * Replaces 0.49's Simple / Full choice ("simple", "flipped" in an older file are read past and dropped).
+     */
+    val more: List<String> = emptyList(),
     /**
      * 0.55.0: light effects — the glass without what is behind it (no live refraction, blur or shadows): for phones whose
      * graphics struggle, and for emulators (device tests), where it is all drawn by the processor.
      */
     val lightEffects: Boolean = false,
 ) {
-    fun isSimple(module: String?): Boolean = simple != (module != null && module in flipped)
+    /** Does [module] show every control? */
+    fun showsMore(module: String?): Boolean = module != null && module in more
 
-    /** [module] in the other view. */
-    fun toggled(module: String): AppPrefs = copy(flipped = if (module in flipped) flipped - module else flipped + module)
+    /** [module] with every control ([on]) or its main ones. */
+    fun withMore(module: String, on: Boolean): AppPrefs = copy(more = if (on) (more - module) + module else more - module)
 
-    /** The view chosen for every module (at the welcome, or again later). */
-    fun chose(simple: Boolean): AppPrefs = copy(welcomed = true, simple = simple, flipped = emptyList())
+    /** The welcome seen. */
+    fun welcome(): AppPrefs = copy(welcomed = true)
 }
 
 /** [AppPrefs] in a small JSON file, written whole (through a temporary file) so it is never left half-written. */

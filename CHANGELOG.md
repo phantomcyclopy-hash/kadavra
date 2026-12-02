@@ -1,4 +1,31 @@
 # Changelog
+## 0.57.0 — nothing squeezed; the value above everything; Show more
+Your screenshots of 0.54.0: Charon's Process and Preview pressed into a thin line, Mouton's STRETCH value covering "fine"
+and itself pushed behind; and the Simple / Full choice to go.
+- **No control squeezed into a line, anywhere.** The module panel gave its controls whatever height was left under the
+  module's picture (Charon's curve, Velazquez's image, Slicer's waveform) — sometimes nothing — and then squeezed the
+  actions. Now the picture, the module's role and its controls sit at their natural height in a part that **scrolls**
+  (a soft shadow at the bottom says there is more), and **Process / Preview / Live** and Listen / Apply below keep their
+  whole height. And the screen itself: the module panel and the timeline never get less than 190 dp each (Sapphire's
+  studio 340): when the header, tracks, transport, an open mixer and the status leave less, **the whole screen scrolls**
+  instead of squeezing them (`panelsMinDp`, `columnHeight`, measured parts in `FixedHeights`).
+- **A slider's value floats above everything.** It was drawn inside the slider, so the scrolling page clipped it and what
+  came after covered it. Now it is drawn last, over the whole screen (`FloatLayer`, `FloatLayerHost`), kept on screen at
+  the edges; **"(fine)" / "(extra fine)" is inside it**, in parentheses after the value — no separate label under it.
+  Every slider of the app (`AeroSlider`).
+- **Show more instead of Simple / Full.** No view to choose any more: not at the welcome (now a single Start), not in the
+  tab row, not in the manual. Every module shows its main controls (its main pages, their first group, the first six
+  controls) and **Show more**, full width under them, says what it adds ("2 more pages · 9 more controls") and opens
+  every page, group and control; **Show less** closes them. Remembered per module (`AppPrefs.more`; the old choice in
+  app-prefs.json is read past). A task that opens a page behind Show more opens it.
+- Page tabs and the group arrows a little taller (32 dp).
+- Device tests: the welcome's Start; then every Kadavra module, one after another (and Show more on the first three):
+  Process must be on screen at its whole height — a squeezed panel fails the run — and each is captured.
+- Tests: `WorkstationLayoutTest` — the rule "the controls scroll inside ModuleView" (which allowed the squeeze) replaced
+  by "the module scrolls at its natural height and the actions keep theirs"; new: least room of the panels, the value
+  over everything, no Simple/Full; `GuideTest` — Show more remembered per module (and an old file read), what Show more
+  says. Here: 795 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.56.0 — the full diagnostic, on the phone
 **Bench → Full diagnostic** (quick: 2 min of real time, about 4 min in all; long: 10 min, about 12): what the emulator
 cannot measure, as a report to copy and send (also saved as diagnostic.txt). The screen stays on while it runs.

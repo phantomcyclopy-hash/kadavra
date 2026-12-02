@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.update
 import java.io.File
 
 /**
- * F9.6 and F9.4 (0.49.0): the welcome, the simple or full view of each module, the tasks and the manual. Part of the session
+ * F9.6 and F9.4 (0.49.0): the welcome, Show more of each module (0.57.0), the tasks and the manual. Part of the session
  * host, see [SessionHost].
  */
 class GuideController(internal val h: SessionHost) {
@@ -24,14 +24,14 @@ class GuideController(internal val h: SessionHost) {
         store.save(h._ui.value.prefs)
     }
 
-    /** The welcome's choice (or a later one from the manual): every module simple, or every module full. */
-    fun chooseView(simple: Boolean) = prefs { it.chose(simple) }
+    /** The welcome closed (0.57.0: no view to choose any more). */
+    fun welcomeSeen() = prefs { it.welcome() }
 
     /** 0.55.0: light effects on or off. */
     fun toggleLightEffects() = prefs { it.copy(lightEffects = !it.lightEffects) }
 
-    /** The open module in the other view. */
-    fun toggleSimple() { val id = h._ui.value.selectedEngine ?: return; prefs { it.toggled(id) } }
+    /** 0.57.0: the open module with every control (Show more) or its main ones (Show less). */
+    fun setMore(on: Boolean) { val id = h._ui.value.selectedEngine ?: return; prefs { it.withMore(id, on) } }
 
     fun openTasks() = h._ui.update { it.copy(tasksOpen = true) }
     fun closeTasks() = h._ui.update { it.copy(tasksOpen = false) }

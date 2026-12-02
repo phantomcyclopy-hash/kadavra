@@ -280,6 +280,17 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Layout without squeezing; floating value; Show more (0.57.0)
+- `ui/WorkstationScreen`: the screen column sits in a `BoxWithConstraints`; its height is `columnHeight(viewport, fixed,
+  panelsMinDp(...))` (`ui/ControlMath`: `MIN_PANEL_DP`, `MIN_VIEW_DP`, `MIN_STUDIO_DP`), the parts that do not stretch
+  measured in `FixedHeights.Slot` (`ui/ScreenLayout.kt`); taller than the screen, it scrolls (`mainScroll`).
+- `EnginePanel`: header, role and `ModuleView` in a `verticalScroll` region (`weight(1f)`), the action rows below it.
+  `ModuleView` has its natural height (no weight, no scroll of its own) and ends with `ShowMoreKey`.
+- `ui/FloatLayer.kt`: `FloatLayer` (one `Bubble` of lambdas read at draw time), `LocalFloatLayer`, `FloatLayerHost` (the
+  root box's last child), `drawValueBubble` (value + "(fine)"). `AeroSlider` registers while dragged; without a layer it
+  draws the bubble itself.
+- `AppPrefs.more` (`showsMore`, `withMore`, `welcome`); `GuideController.setMore`, `welcomeSeen`; `SimpleView.moreText`.
+
 ## The diagnostic (0.56.0)
 - `diag/BlockStats` (block times without allocation: percentiles, max), `diag/Golden` (seven cases → a 17-value signature,
   `EXPECTED` from the JVM, tolerance 1e-4 + 0.2 %), `diag/DiagReport` (pure: the text and the conclusions),
@@ -347,7 +358,7 @@ classes that can later run inside the mixer.
   `ReleaseReadinessTest` finds the repository root by walking up to `settings.gradle.kts`.
 
 ## Guidance (0.49.0, F9.6, F9.4)
-- `project/AppPrefs.kt`: `AppPrefs` (welcomed, simple, flipped modules) in `filesDir/app-prefs.json` (`AppPrefsStore`,
+- `project/AppPrefs.kt`: `AppPrefs` (welcomed, simple, flipped modules; 0.57.0: `more` instead) in `filesDir/app-prefs.json` (`AppPrefsStore`,
   written through a temporary file). `app/GuideController` (`vm.guide`): loads them, `chooseView`, `toggleSimple`,
   tasks (`vm.runTask` → module + `UiState.pendingPage`, export options, meters), manual open/close.
 - `guide/SimpleView.kt` (which pages and cells the Simple view keeps), `guide/Tasks.kt`, `guide/Manual.kt` (Markdown from

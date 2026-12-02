@@ -17,7 +17,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -79,37 +78,48 @@ class EngineSpec(
  * A module's panel body, in three parts:
  * 1. the page tabs (they extend sideways; advanced pages carry a small "ADV" mark), and the group arrows of a page;
  * 2. a context line: the summary of the open page, or, once a control is touched, what that control does (from [ModuleGuides]);
- * 3. the controls in a grid (two columns on a phone, three on wider screens), which scroll on their own so the tabs and the
- *    context line stay in view.
+ * 3. the controls in a grid (two columns on a phone, three on wider screens).
+ *
+ * 0.57.0: at its natural height — the panel around it scrolls, so no control is ever squeezed into a thin line. And no more
+ * Simple / Full switch: a module shows its main controls ([more] false: its main pages, their first group, its first
+ * controls, see [com.kadrava.audio.guide.SimpleView]) and **Show more**, under them, opens every page, group and control
+ * ([more] true; **Show less** closes them again). Remembered per module.
  */
 @Composable
 fun ModuleView(
     pages: List<ModulePage>, page: Int, sub: Int, onPage: (Int) -> Unit, onSub: (Int) -> Unit,
     modifier: Modifier = Modifier, moduleId: String? = null,
-    simple: Boolean = false, onToggleSimple: (() -> Unit)? = null, onManual: (() -> Unit)? = null,
+    more: Boolean = true, onMore: ((Boolean) -> Unit)? = null, onManual: (() -> Unit)? = null,
 ) {
     if (pages.isEmpty()) return
     val guide = ModuleGuides.of(moduleId)
-    // F9.6 (0.49.0): the Simple view shows the main pages only, their first group, its first controls
-    val shown = if (simple) com.kadrava.audio.guide.SimpleView.pages(pages.map { it.name }, guide) else pages.indices.toList()
+    val compact = !more && onMore != null
+    val shown = if (compact) com.kadrava.audio.guide.SimpleView.pages(pages.map { it.name }, guide) else pages.indices.toList()
     val asked = page.coerceIn(0, pages.size - 1)
     val pi = if (asked in shown) asked else shown.first()
-    LaunchedEffect(simple, asked, moduleId) { if (asked != pi) onPage(pi) }
+    LaunchedEffect(compact, asked, moduleId) { if (asked != pi) onPage(pi) }
     val pg = pages[pi]
-    val si = if (simple) 0 else sub.coerceIn(0, pg.subs.size - 1)
+    val si = if (compact) 0 else sub.coerceIn(0, pg.subs.size - 1)
     // the control last touched: its label and, for a parameter, its id
     val focused = remember(moduleId, pi, si) { mutableStateOf<Pair<String, String?>?>(null) }
     val onFocus: (String, String?) -> Unit = remember(focused) { { label, id -> focused.value = label to id } }
     // F9.4: a long press opens the control's whole description
     val help = remember(moduleId) { mutableStateOf<Pair<String, String?>?>(null) }
     val onHelp: (String, String?) -> Unit = remember(help) { { label, id -> help.value = label to id } }
+    // what Show more adds: the other pages, the other groups of this page, the rest of this group
+    val all = pg.subs[si]
+    val free = all.map { it is CustomCell }
+    val keep = if (compact) com.kadrava.audio.guide.SimpleView.cells(free) else all.indices.toList()
+    val morePages = pages.size - com.kadrava.audio.guide.SimpleView.pages(pages.map { it.name }, guide).size
+    val moreControls = com.kadrava.audio.guide.SimpleView.hidden(free) + pg.subs.drop(1).sumOf { it.size }
+    val anyMore = morePages > 0 || moreControls > 0
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 pages.forEachIndexed { i, p ->
                     if (i !in shown) return@forEachIndexed
                     val advanced = guide?.page(p.name)?.tier == Tier.ADVANCED
-                    AeroButton(p.name + if (advanced) " (advanced)" else "", { onPage(i) }, Modifier, active = i == pi, minHeight = 28.dp) {
+                    AeroButton(p.name + if (advanced) " (advanced)" else "", { onPage(i) }, Modifier, active = i == pi, minHeight = 32.dp) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AeroText(p.name, size = 10.sp, weight = FontWeight.SemiBold, align = TextAlign.Center,
                                 color = if (advanced && i != pi) Aero.TextDim else Aero.Text)
@@ -118,37 +128,37 @@ fun ModuleView(
                     }
                 }
             }
-            if (!simple && pg.subs.size > 1) {
-                AeroButton("Previous group", { onSub((si + pg.subs.size - 1) % pg.subs.size) }, Modifier.width(34.dp), minHeight = 28.dp) { AeroText("‹", weight = FontWeight.Bold, align = TextAlign.Center) }
+            if (!compact && pg.subs.size > 1) {
+                AeroButton("Previous group", { onSub((si + pg.subs.size - 1) % pg.subs.size) }, Modifier.width(36.dp), minHeight = 32.dp) { AeroText("‹", weight = FontWeight.Bold, align = TextAlign.Center) }
                 AeroText("${si + 1}/${pg.subs.size}", size = 11.sp, color = Aero.TextDim)
-                AeroButton("Next group", { onSub((si + 1) % pg.subs.size) }, Modifier.width(34.dp), minHeight = 28.dp) { AeroText("›", weight = FontWeight.Bold, align = TextAlign.Center) }
+                AeroButton("Next group", { onSub((si + 1) % pg.subs.size) }, Modifier.width(36.dp), minHeight = 32.dp) { AeroText("›", weight = FontWeight.Bold, align = TextAlign.Center) }
             }
-            if (onToggleSimple != null) AeroButton(if (simple) "Simple view: the main controls. Tap for every control (Full)" else "Full view: every control. Tap for the main ones (Simple)",
-                onToggleSimple, Modifier, active = simple, minHeight = 28.dp) { AeroText(if (simple) "Simple" else "Full", size = 10.sp, weight = FontWeight.SemiBold) }
-            if (onManual != null) AeroButton("Manual: this module's pages and controls", onManual, Modifier.width(34.dp), minHeight = 28.dp) { AeroText("?", weight = FontWeight.Bold, align = TextAlign.Center) }
+            if (onManual != null) AeroButton("Manual: this module's pages and controls", onManual, Modifier.width(36.dp), minHeight = 32.dp) { AeroText("?", weight = FontWeight.Bold, align = TextAlign.Center) }
         }
         Spacer(Modifier.height(2.dp))
         ContextLine(focused.value?.first, guide?.let { g -> focused.value?.let { (l, id) -> g.param(l, id) } }, guide?.page(pg.name)?.summary)
         Spacer(Modifier.height(2.dp))
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                CompositionLocalProvider(LocalParamFocus provides onFocus, LocalParamHelp provides onHelp) {
-                    val all = pg.subs[si]
-                    if (!simple) key(pi, si) { FadeIn { CellGrid(all) } }
-                    else {
-                        val free = all.map { it is CustomCell }
-                        val keep = com.kadrava.audio.guide.SimpleView.cells(free)
-                        val hidden = com.kadrava.audio.guide.SimpleView.hidden(free) + pg.subs.drop(1).sumOf { it.size }
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            key(pi, si) { FadeIn { CellGrid(keep.map { all[it] }) } }
-                            if (hidden > 0 && onToggleSimple != null) AeroButton("Show every control of this module (Full view)", onToggleSimple, Modifier.fillMaxWidth(), minHeight = 40.dp) {
-                                AeroText("More controls ($hidden) · Full view", size = 11.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
-                            }
-                        }
-                    }
+        Box(Modifier.fillMaxWidth()) {
+            CompositionLocalProvider(LocalParamFocus provides onFocus, LocalParamHelp provides onHelp) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    key(pi, si, compact) { FadeIn { CellGrid(keep.map { all[it] }) } }
+                    if (onMore != null && anyMore) ShowMoreKey(more, morePages, moreControls) { onMore(!more) }
                 }
             }
             help.value?.let { (label, id) -> HelpCard(label, id, guide) { help.value = null } }
+        }
+    }
+}
+
+/** 0.57.0: under the controls — Show more (with what it adds) or Show less. Full width, a comfortable height. */
+@Composable
+private fun ShowMoreKey(more: Boolean, pages: Int, controls: Int, onClick: () -> Unit) {
+    val what = com.kadrava.audio.guide.SimpleView.moreText(pages, controls)
+    AeroButton(if (more) "Show less: the module's main controls only" else "Show more: every page, group and control of this module ($what)",
+        onClick, Modifier.fillMaxWidth(), minHeight = 44.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AeroText(if (more) "Show less" else "Show more", size = 12.sp, weight = FontWeight.Bold)
+            if (!more && what.isNotEmpty()) AeroText("  ·  $what", size = 10.sp, color = Aero.TextDim, maxLines = 1)
         }
     }
 }

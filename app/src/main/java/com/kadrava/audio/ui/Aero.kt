@@ -420,7 +420,7 @@ fun AeroValueField(valueText: String, onType: ((Double) -> Unit)?, modifier: Mod
  * - **Relative drag:** the knob moves by how far the finger moves, from wherever the finger lands, so touching never makes the
  *   value jump. Only sideways movement drives it: a vertical swipe still scrolls the panel.
  * - **Fine mode:** sliding the finger more than [FINE_DISTANCE] above or below the slider while dragging moves the value
- *   [FINE_FACTOR] times as fast, and twice as far [FINE_FACTOR_2] times ("fine" / "extra fine" shows next to the label).
+ *   [FINE_FACTOR] times as fast, and twice as far [FINE_FACTOR_2] times ("fine" / "extra fine" shows in the value bubble).
  *   The distance keeps the finger off the slider, so the value stays visible and small wobbles do not switch modes.
  * - A tap shows what the control does (context line); the value can be typed over.
  * - F9.8 (0.48.0): a **double tap** puts it back to its default ([default], or the parameter's own when [helpId] names one);
@@ -435,6 +435,7 @@ fun AeroSlider(
     val reset = default ?: remember(helpId) { helpId?.let { id -> com.kadrava.audio.param.ParamRegistry.spec(id)?.resetFraction() } }
     val measurer = androidx.compose.ui.text.rememberTextMeasurer(16)
     val bubbleStyle = remember { auroraStyle(15.sp, Color.White, FontWeight.Bold, TextAlign.Center) }
+    val noteStyle = remember { auroraStyle(10.sp, Color.White, FontWeight.SemiBold, TextAlign.Center) }
     var widthPx by remember { mutableIntStateOf(1) }
     var dragging by remember { mutableStateOf(false) }
     var fine by remember { mutableFloatStateOf(1f) }
@@ -455,11 +456,29 @@ fun AeroSlider(
     // while the finger drives it the knob follows exactly; typed or programmatic changes glide there on a spring
     val shown by animateFloatAsState(f, if (dragging || reduced) snap() else spring(stiffness = Spring.StiffnessMediumLow), label = "slider")
     val grow by animateFloatAsState(if (dragging) 1f else 0f, if (reduced) snap() else spring(dampingRatio = 0.6f, stiffness = 420f), label = "grow")
+    // 0.57.0: the value bubble floats over the whole screen (see FloatLayer): never clipped by the page, never covered
+    val layer = LocalFloatLayer.current
+    val textNow by rememberUpdatedState(valueText)
+    val bubble = remember(layer, bead) {
+        layer?.let {
+            FloatLayer.Bubble(
+                text = { textNow },
+                note = { if (fine < 1f) (if (fine <= FINE_FACTOR_2) "extra fine" else "fine") else null },
+                x = { origin.x + bead.radius + (widthPx - 2 * bead.radius) * (if (dragging) dragF else shown) },
+                top = { origin.y },
+                k = { grow },
+            )
+        }
+    }
+    if (layer != null && bubble != null) {
+        androidx.compose.runtime.LaunchedEffect(dragging) { if (dragging) layer.show(bubble, bubble) }
+        androidx.compose.runtime.DisposableEffect(layer) { onDispose { layer.release(bubble) } }
+    }
     Column(modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AeroText(label, Modifier.weight(1f), size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
-            if (dragging && fine < 1f) AeroText(if (fine <= FINE_FACTOR_2) "extra fine " else "fine ", size = 9.sp, color = Aero.Text, weight = FontWeight.SemiBold)
-            // 0.52.1: while dragging, the value lives in the bubble over the knob; the one here hides (its room kept)
+            // 0.52.1: while dragging, the value lives in the bubble over the knob; the one here hides (its room kept).
+            // 0.57.0: "fine" / "extra fine" is in the bubble too, in parentheses after the value (it no longer sits here, under it)
             AeroValueField(valueText, if (enabled) onType else null, Modifier.widthIn(min = 40.dp, max = 90.dp).graphicsLayer { alpha = 1f - grow.coerceIn(0f, 1f) })
         }
         Canvas(
@@ -499,23 +518,10 @@ fun AeroSlider(
         ) {
             val at = if (dragging) dragF else shown
             drawSlider(bead, env, origin, at, grow, enabled)
-            if (grow > 0.02f) drawValueBubble(measurer, valueText, bubbleStyle, bead.radius + (size.width - 2 * bead.radius) * at, grow)
+            if (layer == null && grow > 0.02f) drawValueBubble(measurer, valueText, if (fine < 1f) (if (fine <= FINE_FACTOR_2) "extra fine" else "fine") else null,
+                bubbleStyle, noteStyle, bead.radius + (size.width - 2 * bead.radius) * at, 0f, grow, -4.dp.toPx(), size.width + 4.dp.toPx())
         }
     }
-}
-
-/** F9.8: the value, large, on a small dark glass above the knob at [x]; [k] (0..1) fades and lifts it in. */
-private fun DrawScope.drawValueBubble(m: androidx.compose.ui.text.TextMeasurer, text: String, style: androidx.compose.ui.text.TextStyle, x: Float, k: Float) {
-    val padX = 8.dp.toPx(); val h = 26.dp.toPx()
-    val ts = m.measure(text, style).size
-    val tw = ts.width.toFloat()
-    val w = tw + 2 * padX
-    val left = (x - w / 2).coerceIn(-4.dp.toPx(), size.width - w + 4.dp.toPx())
-    val top = -h - 4.dp.toPx() - 6.dp.toPx() * (1f - k)
-    val a = k.coerceIn(0f, 1f)
-    drawRoundRect(Color(0xE6101418).copy(alpha = 0.9f * a), Offset(left, top), Size(w, h), CornerRadius(h / 2))
-    drawRoundRect(Color(0x59FFFFFF).copy(alpha = 0.35f * a), Offset(left, top), Size(w, h), CornerRadius(h / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
-    stxtFree(m, text, Offset(left + padX, top + (h - ts.height) / 2f), style.copy(color = Color.White.copy(alpha = a)))
 }
 
 /** How far above or below the slider the finger has to move for fine control (see [fineScale]); twice as far, extra fine. */

@@ -17,7 +17,7 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/** 0.49.0: the Simple view, tasks, the welcome's memory, the manual (F9.6) and contrast (F9.4). */
+/** 0.49.0: the main controls (Show more since 0.57.0), tasks, the welcome's memory, the manual (F9.6) and contrast (F9.4). */
 class GuideTest {
     @Test fun simpleViewKeepsMainPagesFreeContentAndTheFirstControls() {
         val g = ModuleGuides.of("safo")!!
@@ -47,20 +47,31 @@ class GuideTest {
         assertTrue(Tasks.all.any { it.kind == Tasks.Kind.MASTER_EXPORT } && Tasks.all.any { it.kind == Tasks.Kind.SHARE_EXPORT })
     }
 
-    @Test fun theViewChoiceIsRemembered() {
+    @Test fun showMoreIsRememberedPerModule() {
         val f = File(Files.createTempDirectory("kadavra-prefs").toFile(), "app-prefs.json")
         val store = AppPrefsStore(f)
         assertEquals(AppPrefs(), store.load())                       // nothing yet: the welcome shows
         assertFalse(store.load().welcomed)
-        var p = AppPrefs().chose(true)
-        assertTrue(p.isSimple("safo")); assertTrue(p.welcomed)
-        p = p.toggled("safo")
-        assertFalse(p.isSimple("safo")); assertTrue(p.isSimple("mouton")); assertTrue(p.isSimple(null))
+        // 0.57.0: every module starts with its main controls; Show more opens one module, Show less closes it
+        var p = AppPrefs().welcome()
+        assertTrue(p.welcomed); assertFalse(p.showsMore("safo")); assertFalse(p.showsMore(null))
+        p = p.withMore("safo", true).withMore("safo", true)
+        assertTrue(p.showsMore("safo")); assertFalse(p.showsMore("mouton")); assertEquals(listOf("safo"), p.more)
         store.save(p)
         assertEquals(p, store.load())
-        assertFalse(p.chose(false).isSimple("mouton")); assertTrue(p.chose(false).flipped.isEmpty())
+        assertFalse(p.withMore("safo", false).showsMore("safo"))
         f.writeText("{ not json")
         assertEquals(AppPrefs(), store.load())
+        // a file from 0.49–0.56 (the Simple / Full choice): read past, the welcome seen and light effects kept
+        f.writeText("""{"welcomed": true, "simple": true, "flipped": ["safo"], "lightEffects": true}""")
+        assertEquals(AppPrefs(welcomed = true, lightEffects = true), store.load())
+    }
+
+    @Test fun showMoreSaysWhatItAdds() {
+        assertEquals("2 more pages · 9 more controls", SimpleView.moreText(2, 9))
+        assertEquals("1 more page", SimpleView.moreText(1, 0))
+        assertEquals("1 more control", SimpleView.moreText(0, 1))
+        assertEquals("", SimpleView.moreText(0, 0))
     }
 
     @Test fun theManualCoversEveryModuleAndPage() {

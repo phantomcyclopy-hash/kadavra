@@ -30,6 +30,28 @@ fun panelWeights(panelWide: Boolean, viewWide: Boolean): Pair<Float, Float> = wh
     else -> 1f to 1f
 }
 
+/** 0.57.0: the least height (dp) of the module panel, of the timeline view, and of Sapphire's studio (which takes both places). */
+const val MIN_PANEL_DP = 190f
+const val MIN_VIEW_DP = 190f
+const val MIN_STUDIO_DP = 340f
+
+/**
+ * 0.57.0: the least room (dp) the panels sharing the screen's height need together, so that none gets less than its own
+ * least height with the weights [panelW] : [viewW] ([panelShown] false: the view alone; [studio]: Sapphire's studio alone).
+ */
+fun panelsMinDp(studio: Boolean, panelShown: Boolean, panelW: Float, viewW: Float): Float = when {
+    studio -> MIN_STUDIO_DP
+    !panelShown || panelW <= 0f -> MIN_VIEW_DP
+    viewW <= 0f -> MIN_PANEL_DP
+    else -> { val sum = panelW + viewW; maxOf(MIN_PANEL_DP * sum / panelW, MIN_VIEW_DP * sum / viewW) }
+}
+
+/**
+ * 0.57.0: the screen column's height (dp): the screen's ([viewport]), or more — and then it scrolls — when what does not
+ * stretch ([fixed]: header, tracks, transport, mixer, status and the gaps) plus the panels' least room ([panelsMin]) is taller.
+ */
+fun columnHeight(viewport: Float, fixed: Float, panelsMin: Float): Float = maxOf(viewport, fixed + panelsMin)
+
 /**
  * One step of a relative slider drag: the value moves by [dx] pixels of finger movement over the groove ([widthPx] minus
  * the knob at each end, [knobPx]), times [scale] (1, or [FINE_FACTOR] in fine mode), and stays in 0..1. Where the finger

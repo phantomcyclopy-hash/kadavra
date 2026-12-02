@@ -106,10 +106,12 @@ class ScreensTest {
     @Test fun fromACleanInstallToAChannelWithThreeModules() {
         ActivityScenario.launch(MainActivity::class.java).use {
             // the welcome (first start)
-            find(By.descStartsWith("Simple: each module"), "the welcome", 20_000)
+            find(By.desc("Start: close the welcome"), "the welcome", 20_000)
             shot("welcome")
-            tap(By.descStartsWith("Simple: each module"), "Simple")
+            tap(By.desc("Start: close the welcome"), "Start")
             shot("start")
+            // 0.57.0: every Kadavra module, one after another — Process keeps its whole height (nothing squeezed into a line)
+            everyModuleKeepsItsActions()
             // a Sapphire track
             tap(By.desc("Add a track: audio, Lambda or Sapphire"), "+ track")
             shot("add-track")
@@ -152,6 +154,33 @@ class ScreensTest {
             find(By.text("tone"), "the sampler module")
             find(By.desc("Section SAMPLE"), "the sampler's SAMPLE section")
         }
+    }
+
+    /**
+     * The 8 modules of a Kadavra track, from the first: on each, Process is on screen at its full height (38 dp; a squeezed
+     * panel made it a thin line), and Show more, where the module has more, opens it without squeezing anything either.
+     */
+    private fun everyModuleKeepsItsActions() {
+        val squeezed = ArrayList<String>()
+        for (k in 0 until 8) {
+            clearCache()
+            val name = "${k + 1}of8"
+            val process = find(By.desc("Process"), "Process on $name")
+            val h = try { process.visibleBounds.height() } catch (_: androidx.test.uiautomator.StaleObjectException) { find(By.desc("Process"), "Process on $name").visibleBounds.height() }
+            if (h < dp(32f)) squeezed.add("$name: Process ${h / density} dp")
+            shot("module-$name")
+            val more = device.findObject(By.descStartsWith("Show more"))
+            if (more != null && k < 3) {
+                try { more.click() } catch (_: androidx.test.uiautomator.StaleObjectException) {}
+                SystemClock.sleep(800)
+                clearCache()
+                val h2 = find(By.desc("Process"), "Process on $name, all controls").visibleBounds.height()
+                if (h2 < dp(32f)) squeezed.add("$name (Show more): Process ${h2 / density} dp")
+                shot("module-$name-more")
+            }
+            tap(By.desc("Next module of Kadavra"), "next module")
+        }
+        org.junit.Assert.assertTrue("squeezed: $squeezed", squeezed.isEmpty())
     }
 
     /** "+ Add" of a channel that already has modules: the open module folded, then scrolled down to the Add row. */

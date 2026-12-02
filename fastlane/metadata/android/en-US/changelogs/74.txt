@@ -1,0 +1,1 @@
+Nothing squeezed any more: a module's controls scroll at their natural height and Process/Preview keep theirs; a slider's value floats above everything, with (fine) inside; Show more under each module's main controls replaces the Simple/Full switch.

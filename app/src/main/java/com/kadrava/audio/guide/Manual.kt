@@ -42,9 +42,11 @@ object Manual {
 
 - **Tracks** sit along the top: add one (+), choose its kind — Kadavra (audio and its modules), Lambda (noise, drones,
   pictures), Sapphire (composition). The selected track's session decides which modules the panel offers.
-- **Modules** are chosen with ‹ › at the top. Each has pages (tabs). **Simple** shows each module's main controls;
-  **Full** shows all of them; the choice is kept per module. A tap on a control says what it does; a long press opens its
-  full description; a double tap on a slider puts it back to its default.
+- **Modules** are chosen with ‹ › at the top. Each has pages (tabs) and shows its main controls first; **Show more**,
+  under them, opens every page, group and control (**Show less** closes them; kept per module). The panel scrolls when
+  it is taller than the screen. A tap on a control says what it does; a long press opens its full description; a double
+  tap on a slider puts it back to its default, and while one is dragged its value floats above it (with "fine" when the
+  finger moved away from the slider for finer steps).
 - **Sapphire channels** start empty. Tap a channel's head in the Tracker for its screen and **+ Add** modules: instruments
   (oscillator, sampler .wav, SoundFont .sf2, modular patch, preset sounds), the arpeggiator, effects. Every module joins
   the sound at its place, top to bottom, and nothing is replaced: an effect works on what comes before it, so in

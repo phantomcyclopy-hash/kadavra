@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.56.0
+## 2. Real state of 0.57.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 791 of the 795 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 795 of the 799 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -129,6 +129,7 @@ a device.
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 | Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| Nothing squeezed: module controls scroll at their natural height with Process/Preview pinned; panels never below 190 dp (studio 340), the screen scrolls instead; slider value drawn over everything with "(fine)" inside; Show more replaces Simple/Full; device test checks Process on every Kadavra module (0.57.0) | yes | not yet | no |
 | Full diagnostic on the phone (F0.3/F9.1/F9.2 numbers): sound check against the tests' reference, engines with block p99/max, silent real-time playback (underruns, blocks, battery °C, thermal status/headroom, heap/PSS), memory before/after; runs on the emulator in the device tests (0.56.0) | yes | yes (emulator: runs; sound identical) | **run it: Bench → Full diagnostic** |
 | Device tests on an Android 14 emulator at every push (UI Automator through the accessibility tree; screenshots, logcat, tree dumps as the `device-results-api34` branch); Sapphire idle when silent; Light effects option (0.55.0) | yes (Actions, emulator) | yes (emulator) | no |
 | Sampler remade: import any audio (decoded) or a track at the playhead; waveform with start/end/loop/slice markers; loop crossfade, fades, reverse, gain/normalize, note detection (ROOT/FINE), slices at transients or equal, one-shot, fixed pitch; edits on a prepared copy (0.54.0) | yes | not yet | no |
@@ -136,7 +137,7 @@ a device.
 | Sapphire channels as chains of independent modules (empty start; instruments and effects in the order of the sound, an effect only on what is before it; no layers, no song-level instrument list; copy, paste, duplicate; 4 instruments per channel; old songs identical); glass channel names, neutral ≡, rounded fields (0.52.0) | yes | not yet | no |
 | F9.3 lint NewApi/InlinedApi on every build (one finding, fixed: a crash at start on Android 8.0/8.1); F9.2 stress tests (7 full tracks with effects, a 2100-region project) (0.51.0) | yes (Actions) | not yet | no |
 | F9.5 release signing from outside the repository, `release` workflow (tests, build, signature check, artifact), docs/RELEASE.md, PRIVACY.md, fastlane store texts (0.50.0) | yes (sources; Gradle/workflow on Actions) | not yet | no |
-| F9.6 Simple/Full view per module, welcome, Tasks, long-press help; F9.4 manual (in app and docs/MANUAL.md), text contrast, TalkBack descriptions of the Tracker and piano roll (0.49.0) | yes | not yet | no |
+| F9.6 Simple/Full view per module (Show more since 0.57.0), welcome, Tasks, long-press help; F9.4 manual (in app and docs/MANUAL.md), text contrast, TalkBack descriptions of the Tracker and piano roll (0.49.0) | yes | not yet | no |
 | F9.8 polish: dissolving edges (fade + blur) in the Tracker and piano roll, content clipped to its frame, channel name in relief, slider double-tap reset and floating value, fold/lift springs (0.48.0) | yes | not yet | no |
 | F9.7 Sapphire channel screen: empty start, "+ Add" with sections and search, boxes in signal order with tabs, folding, drag to reorder (0.47.0) | yes | not yet | no |
 | F8.2 Opus export (MediaCodec packets, own Ogg writer with tags and exact length, decode-back measurement) and F8.5 mastering chain (Charon EQ → 3-band glue → true-peak limiter → loudness target by measurement) (0.46.0) | yes | not yet | no |
@@ -264,6 +265,15 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.57.0** (then the lists below):
+1. Charon (and Velazquez with a picture, Slicer with audio): Process and Preview whole at the bottom; the curve, the tabs
+   and the controls scroll above them (a shadow at the bottom while there is more).
+2. Mouton → STRETCH: drag; move the finger up past the slider: the value floats above everything, "(fine)", further
+   "(extra fine)", inside it. A slider near the top of the panel: the value still whole, over what is above.
+3. Any module: Show more under the controls (it says what it adds) → every page and group; Show less. Close and reopen
+   the app: kept per module. No Simple/Full anywhere; after updating, the welcome does not ask again.
+4. Open the mixer's Gain · Pan · Master: if it leaves too little, the screen scrolls; nothing becomes a thin line.
 
 **Checklist for 0.50.0** (then the lists below):
 1. The usual `build` run on Actions still makes the debug APK (the Gradle script changed).

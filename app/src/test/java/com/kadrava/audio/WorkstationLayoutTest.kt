@@ -67,16 +67,68 @@ class WorkstationLayoutTest {
         assertTrue(com.kadrava.audio.ui.FINE_FACTOR_2 < com.kadrava.audio.ui.FINE_FACTOR && com.kadrava.audio.ui.FINE_FACTOR < 1f)
     }
 
-    @Test fun theControlsScrollOnTheirOwnWhileTabsAndExplanationsStay() {
+    // 0.57.0, at your request (Charon's Process and Preview squeezed into a thin line under its tall curve): replaces the
+    // rule that the controls scroll inside ModuleView while the panel gave ModuleView whatever was left — under a tall
+    // picture, nothing. Now the picture, the role and the controls scroll together at their natural height, and the
+    // actions below keep their whole height.
+    @Test fun theModuleScrollsAtItsNaturalHeightAndTheActionsKeepTheirs() {
         val view = source("src/main/java/com/kadrava/audio/ui/ModuleView.kt")
         val screen = source("src/main/java/com/kadrava/audio/ui/WorkstationScreen.kt")
         assumeTrue(view != null && screen != null)
-        val mv = view!!.substring(view.indexOf("fun ModuleView("), view.indexOf("private fun ContextLine("))
-        assertTrue("the controls scroll inside ModuleView", mv.contains("verticalScroll"))
-        assertTrue("the context line is outside the scrolling part", mv.indexOf("ContextLine(") < mv.indexOf("verticalScroll"))
+        val mv = view!!.substring(view.indexOf("fun ModuleView("), view.indexOf("private fun ShowMoreKey("))
+        assertFalse("ModuleView takes its natural height (no scrolling of its own)", mv.contains("verticalScroll"))
+        assertFalse("no part of ModuleView stretches to what is left", mv.contains("Box(Modifier.weight(1f)") || mv.contains("Column(Modifier.weight(1f)"))
         val ep = screen!!.substring(screen.indexOf("private fun EnginePanel("), screen.indexOf("private fun EngineName("))
-        assertFalse("the engine panel no longer scrolls the whole module", ep.contains("verticalScroll"))
+        val scroll = ep.indexOf("verticalScroll(scroll)")
+        val module = ep.indexOf("ModuleView(spec.pages")
+        val process = ep.indexOf("AeroButton(\"Process\"")
+        assertTrue("the picture, the role and the module scroll together", scroll in 0 until ep.indexOf("spec.header") && ep.indexOf("spec.header") < module)
+        assertTrue("ModuleView is not given a weight", ep.substring(module, ep.indexOf("\n", module)).contains("Modifier.fillMaxWidth()") &&
+            !ep.substring(module, ep.indexOf("\n", module)).contains("weight("))
+        assertTrue("the actions are outside the scrolling part", ep.indexOf("// more below") in module until process)
         assertTrue("the panel tells ModuleView which module it shows", ep.contains("moduleId = ui.selectedEngine"))
+    }
+
+    // 0.57.0: the panels never get less than their least room; the screen scrolls instead
+    @Test fun thePanelsNeverGetLessThanTheirLeastRoom() {
+        val ui = com.kadrava.audio.ui.MIN_PANEL_DP to com.kadrava.audio.ui.MIN_VIEW_DP
+        assertTrue(ui.first >= 180f && ui.second >= 180f)
+        assertTrue(com.kadrava.audio.ui.panelsMinDp(false, true, 1f, 1f) == 2 * maxOf(ui.first, ui.second))
+        assertTrue(com.kadrava.audio.ui.panelsMinDp(false, false, 0f, 1f) == ui.second)
+        assertTrue(com.kadrava.audio.ui.panelsMinDp(true, false, 1f, 1f) == com.kadrava.audio.ui.MIN_STUDIO_DP)
+        // unequal weights: the smaller share still gets its least room
+        val need = com.kadrava.audio.ui.panelsMinDp(false, true, 1.4f, 0.85f)
+        assertTrue(need * 0.85f / 2.25f >= ui.second - 0.01f && need * 1.4f / 2.25f >= ui.first - 0.01f)
+        // room enough: the screen's height; not enough: taller (and it scrolls)
+        assertTrue(com.kadrava.audio.ui.columnHeight(800f, 300f, 380f) == 800f)
+        assertTrue(com.kadrava.audio.ui.columnHeight(600f, 300f, 380f) == 680f)
+        val s = screenBody()
+        assumeTrue(s != null)
+        assertTrue(s!!.contains("columnHeight(maxHeight.value") && s.contains("verticalScroll(mainScroll"))
+        for (part in listOf("fixed.Slot(0)", "fixed.Slot(1)", "fixed.Slot(2) { TransportPanel(", "fixed.Slot(3) { MixerPanel(", "fixed.Slot(4) { StatusBar("))
+            assertTrue("$part is measured", s.contains(part))
+    }
+
+    // 0.57.0: a slider's value floats over the whole screen ("fine" in parentheses in it), never clipped or covered
+    @Test fun theSliderValueFloatsOverEverything() {
+        val aero = source("src/main/java/com/kadrava/audio/ui/Aero.kt")
+        val s = screenBody()
+        assumeTrue(aero != null && s != null)
+        val slider = aero!!.substring(aero.indexOf("fun AeroSlider("), aero.indexOf("val FINE_DISTANCE"))
+        assertTrue(slider.contains("LocalFloatLayer.current") && slider.contains("layer.show("))
+        assertFalse("no separate fine label beside the slider's name", slider.contains("\"fine \""))
+        val host = s!!.indexOf("FloatLayerHost(floatLayer")
+        assertTrue("the layer is drawn after every sheet and list", host > s.indexOf("PickerOverlay(p)") && host > s.indexOf("WelcomeSheet(vm)"))
+    }
+
+    // 0.57.0, at your request: no Simple / Full view to choose — Show more, under the controls
+    @Test fun noSimpleOrFullSwitchOnlyShowMore() {
+        val files = listOf("ModuleView.kt", "GuideSheets.kt", "WorkstationScreen.kt").map { source("src/main/java/com/kadrava/audio/ui/$it") }
+        assumeTrue(files.all { it != null })
+        for (f in files) for (w in listOf("toggleSimple", "chooseView", "All simple", "All full", "isSimple")) assertFalse(w, f!!.contains(w))
+        val mv = files[0]!!
+        assertTrue(mv.contains("\"Show more\"") && mv.contains("\"Show less\""))
+        assertTrue("Show more comes after the controls", mv.indexOf("ShowMoreKey(more") > mv.indexOf("CellGrid(keep"))
     }
 
     @Test fun theMixerDetailsCanBeHiddenButMetersAndMuteSoloStay() {

@@ -1,4 +1,4 @@
-# Kadavra (v0.56.0)
+# Kadavra (v0.57.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
@@ -6,6 +6,9 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v0.57.0**: nothing squeezed into a thin line — module controls scroll at their natural height, Process/Preview keep
+  theirs, the screen scrolls before the panels shrink below their least room; a slider's value floats above everything
+  with "(fine)" inside; Show more under each module's main controls replaces the Simple/Full choice.
 - **v0.56.0**: a full diagnostic on the phone (Bench): sound check against the tests' reference, engines with their
   slowest blocks, silent real-time playback (underruns, blocks, heat, thermal status, memory), a report to send.
 - **v0.55.0**: tested on an Android emulator at every change (screens, steps, evidence published as a branch); Sapphire
@@ -19,7 +22,7 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 - **v0.50.0** (F9.5): ready to release — release builds signed only with your own key (never in the repository), a
   `release` workflow that builds and verifies them, `docs/RELEASE.md`, `PRIVACY.md` (Kadavra collects nothing) and store
   texts. Still to choose: the project's licence (needed for F-Droid).
-- **v0.49.0** (F9.6, F9.4): Simple or Full view per module, a welcome, Tasks ("what do you want to do?"), long-press help,
+- **v0.49.0** (F9.6, F9.4): Simple or Full view per module (Show more since 0.57.0), a welcome, Tasks ("what do you want to do?"), long-press help,
   an in-app manual (also `docs/MANUAL.md`), text contrast checked, TalkBack descriptions for the Tracker and piano roll.
 - **v0.48.0** (F9.8): the Tracker's and piano roll's edges dissolve (fade and blur) instead of cutting; nothing drawn
   escapes their frames; the channel's name in relief; sliders reset by double tap and show their value large while

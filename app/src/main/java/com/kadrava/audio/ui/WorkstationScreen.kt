@@ -185,7 +185,9 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     LaunchedEffect(twilightOn, session.selectedTrack, ui.twilight.view, ui.waveVersion) { if (twilightOn) vm.twilight.refreshSpectrogram() }
     val displayTracks = vm.tracks.tracksForDisplay()
 
-    CompositionLocalProvider(LocalReducedMotion provides reduced, com.kadrava.audio.ui.optics.LocalLightEffects provides ui.prefs.lightEffects) {
+    val floatLayer = remember { FloatLayer() }
+    CompositionLocalProvider(LocalReducedMotion provides reduced, com.kadrava.audio.ui.optics.LocalLightEffects provides ui.prefs.lightEffects,
+        LocalFloatLayer provides floatLayer) {
     ProvideOptics(reduced) { optics ->
     Box(Modifier.fillMaxSize().background(Aero.Bg).opticalRoot(optics)) {
         // 0.36.0: what is behind a list, a sheet or a report is blurred (Android 12 and later); 0.41.0: and the liquid glass
@@ -194,17 +196,42 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         val covered = vm.picker.value != null || crashText != null || ui.projectsOpen || jobsOpen || ui.routing.open || benchText != null ||
             metersOpen || ui.exportReports.isNotEmpty() || ui.exportOptionsOpen || ui.tasksOpen || ui.manualOpen || !ui.prefs.welcomed
         val backdrop = com.kadrava.audio.ui.optics.rememberBackdrop()
-        Column(
+        androidx.compose.foundation.layout.BoxWithConstraints(
             Modifier.fillMaxSize().then(if (covered) Modifier.backdropSource(backdrop).blur(12.dp) else Modifier).systemBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
+        ) {
+            // 3. the selected module's panel, 4. the timeline (layout order of v0.17.0: the panel moved above the timeline)
+            // heights: the panel and the view share it equally; expanded, the panel takes the larger share; the view expanded,
+            // the panel steps aside (0.28.1, see panelWeights)
+            // 0.42.0: the overview gives the whole height to the timeline and the master M (the module panel steps aside)
+            // Sapphire's editors can still take the module panel's room (their own key); elsewhere the overview does that
+            val wideNow = viewWide && engine.id == "cindy" && track?.instrument?.sapphire != null
+            val (panelW, viewW) = panelWeights(false, wideNow || ui.overview)
+            // a Sapphire track: Sapphire's studio takes the module panel's and the view's place, one scope at a time (0.33.0)
+            val rawSong = if (studio == com.kadrava.audio.engine.Studio.SAPPHIRE && engine.id == "cindy") track?.instrument?.sapphire else null
+            // 0.34.0: shown as blocks (a song of whole-song patterns becomes blocks at its first edit)
+            val studioSong = remember(rawSong) { rawSong?.let { com.kadrava.audio.cindy.SongEdits.toBlocks(it) } }
+            val studioShown = studioSong != null && !ui.overview
+            // 0.57.0: the panels never get less than their least room (see panelsMinDp): when what does not stretch (header,
+            // tracks, transport, mixer, status) leaves less, the whole screen scrolls instead of squeezing them into a line
+            val fixed = remember { FixedHeights(5) }
+            val panelsShown = if (studioShown || wideNow || ui.overview) 1 else 2
+            val fixedDp = with(androidx.compose.ui.platform.LocalDensity.current) { fixed.total().toDp().value }
+            val colH = columnHeight(maxHeight.value, fixedDp + 6f * (4 + panelsShown), panelsMinDp(studioShown, !wideNow && !ui.overview, panelW, viewW)).dp
+            val mainScroll = rememberScrollState()
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(mainScroll, enabled = colH > maxHeight).height(colH),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            fixed.Slot(0) {
             Header(
                 hasAudioAnywhere, ui.playing || liveOn, processing, error, logoProgress, levelFn,
                 engineName = engine.name, engineIndex = studioModules.indexOf(engine).coerceAtLeast(0), engineCount = studioModules.size,
                 implemented = engine.implemented, busy = running != null || liveOn, reduced = reduced, studio = studio,
                 onPrev = { vm.modules.moveEngine(-1) }, onNext = { vm.modules.moveEngine(1) },
             )
+            }
 
+            fixed.Slot(1) {
             TrackBar(
                 session, ui, done != null,
                 onSelect = vm.tracks::selectTrack, onAdd = { kind -> vm.tracks.addTrack(kind) },
@@ -225,21 +252,11 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 onProjects = vm.library::open, onJobs = { jobsOpen = true },
                 onExportVideo = { mix -> videoMix = mix; videoExporter.launch((vm.export.videoTrack()?.name ?: "video") + if (mix) " mix.mp4" else ".mp4") },
             )
+            }
             // the picture of the playhead, for a track with video (0.35.0)
             VideoDriver(ui, vm, pos)
 
-            // 3. the selected module's panel, 4. the timeline (layout order of v0.17.0: the panel moved above the timeline)
-            // heights: the panel and the view share it equally; expanded, the panel takes the larger share; the view expanded,
-            // the panel steps aside (0.28.1, see panelWeights)
-            // 0.42.0: the overview gives the whole height to the timeline and the master M (the module panel steps aside)
-            // Sapphire's editors can still take the module panel's room (their own key); elsewhere the overview does that
-            val wideNow = viewWide && engine.id == "cindy" && track?.instrument?.sapphire != null
-            val (panelW, viewW) = panelWeights(false, wideNow || ui.overview)
-            // a Sapphire track: Sapphire's studio takes the module panel's and the view's place, one scope at a time (0.33.0)
-            val rawSong = if (studio == com.kadrava.audio.engine.Studio.SAPPHIRE && engine.id == "cindy") track?.instrument?.sapphire else null
-            // 0.34.0: shown as blocks (a song of whole-song patterns becomes blocks at its first edit)
-            val studioSong = remember(rawSong) { rawSong?.let { com.kadrava.audio.cindy.SongEdits.toBlocks(it) } }
-            if (studioSong != null && !ui.overview) {
+            if (studioSong != null && studioShown) {
                 AeroPanel(Modifier.weight(panelW + viewW).fillMaxWidth()) { SapphireStudio(ui, vm, studioSong, Modifier.weight(1f).fillMaxWidth()) }
             } else {
             if (!wideNow && !ui.overview && ui.videoExpanded && session.tracks.any { it.video != null }) AeroPanel(Modifier.weight(panelW).fillMaxWidth()) {
@@ -295,11 +312,12 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             }
             }
 
-            TransportPanel(ui, vm, canLoopSel = track?.hasSelection == true)
+            fixed.Slot(2) { TransportPanel(ui, vm, canLoopSel = track?.hasSelection == true) }
 
-            MixerPanel(session, meters, vm, mixerOpen) { mixerOpen = !mixerOpen }
+            fixed.Slot(3) { MixerPanel(session, meters, vm, mixerOpen) { mixerOpen = !mixerOpen } }
 
-            StatusBar(ui, spec, track, meters, liveStats, inputStats, internalStats, designVersion(versionName))
+            fixed.Slot(4) { StatusBar(ui, spec, track, meters, liveStats, inputStats, internalStats, designVersion(versionName)) }
+        }
         }
         CompositionLocalProvider(com.kadrava.audio.ui.optics.LocalBackdrop provides backdrop) {
         val shownCrash = crashText
@@ -323,6 +341,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         if (ui.exportReports.isNotEmpty()) ExportReportSheet(ui.exportReports) { vm.export.closeReport() }
         vm.picker.value?.let { p -> PickerOverlay(p) { vm.picker.value = null } }
         }
+        // 0.57.0: over everything, a slider's value while it is dragged
+        FloatLayerHost(floatLayer, Modifier.fillMaxSize())
     }
     }
     }
@@ -566,22 +586,38 @@ private fun EnginePanel(
     val hasAudio = track?.hasAudio == true
     val previewOn = ui.preview == PreviewState.On
     Column(modifier) {
+        // 0.57.0: the module's picture, its role and its controls at their natural height, in a region that scrolls; the
+        // actions below keep their whole height (before, a tall picture squeezed the controls and Process into a thin line)
+        val scroll = key(ui.selectedEngine) { rememberScrollState() }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
         if (!implemented) AeroText("This engine is not available yet.", size = 10.sp, color = Aero.TextDim)
         spec.header?.let { header -> header(); Spacer(Modifier.height(4.dp)) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            AeroText(com.kadrava.audio.guide.ModuleGuides.of(ui.selectedEngine)?.role ?: "", Modifier.weight(1f), size = 9.sp, color = Aero.TextDim, maxLines = 2)
+            AeroText(com.kadrava.audio.guide.ModuleGuides.of(ui.selectedEngine)?.role ?: "", Modifier.weight(1f), size = 9.sp, color = Aero.TextDim, maxLines = 3)
         }
         Spacer(Modifier.height(4.dp))
         key(ui.selectedEngine) {
-            // F9.6 (0.49.0): a task may ask for a page by name; the panel knows where it is
+            val more = ui.prefs.showsMore(ui.selectedEngine)
+            // F9.6 (0.49.0): a task may ask for a page by name; the panel knows where it is (0.57.0: behind Show more, it opens it)
             LaunchedEffect(ui.pendingPage, spec.pages) {
                 val want = ui.pendingPage ?: return@LaunchedEffect
                 val i = spec.pages.indexOfFirst { it.name == want }
-                if (i >= 0) vm.modules.setPage(i)
+                if (i >= 0) {
+                    val main = com.kadrava.audio.guide.SimpleView.pages(spec.pages.map { it.name }, com.kadrava.audio.guide.ModuleGuides.of(ui.selectedEngine))
+                    if (i !in main && !more) vm.guide.setMore(true)
+                    vm.modules.setPage(i)
+                }
                 vm.guide.pageShown()
             }
-            ModuleView(spec.pages, ui.page, ui.sub, vm.modules::setPage, vm.modules::setSub, Modifier.weight(1f).fillMaxWidth(), moduleId = ui.selectedEngine,
-                simple = ui.prefs.isSimple(ui.selectedEngine), onToggleSimple = vm.guide::toggleSimple, onManual = vm.guide::openManual)
+            ModuleView(spec.pages, ui.page, ui.sub, vm.modules::setPage, vm.modules::setSub, Modifier.fillMaxWidth(), moduleId = ui.selectedEngine,
+                more = more, onMore = vm.guide::setMore, onManual = vm.guide::openManual)
+        }
+        Spacer(Modifier.height(6.dp))
+        }
+        // more below: a soft edge says so
+        if (scroll.value < scroll.maxValue) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(14.dp)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0x00000000), Color(0x8C000000)))))
         }
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
