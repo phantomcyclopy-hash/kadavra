@@ -169,8 +169,18 @@ class ScreensTest {
             val h = try { process.visibleBounds.height() } catch (_: androidx.test.uiautomator.StaleObjectException) { find(By.desc("Process"), "Process on $name").visibleBounds.height() }
             if (h < dp(32f)) squeezed.add("$name: Process ${h / density} dp")
             shot("module-$name")
+            // Show more sits under the controls: the panel's scrolling part (the scrollable just above Process) is scrolled to it
+            if (k < 3) for (t in 0 until 4) {
+                if (device.hasObject(By.descStartsWith("Show more"))) break
+                val top = try { device.findObject(By.desc("Process"))?.visibleBounds?.top } catch (_: Exception) { null } ?: break
+                val panel = device.findObjects(By.scrollable(true)).filter { o -> try { o.visibleBounds.bottom in (top - dp(40f))..(top + dp(4f)) } catch (_: Exception) { false } }
+                    .maxByOrNull { try { it.visibleBounds.height() } catch (_: Exception) { 0 } } ?: break
+                try { panel.scroll(androidx.test.uiautomator.Direction.DOWN, 1f) } catch (_: androidx.test.uiautomator.StaleObjectException) {}
+                SystemClock.sleep(500); clearCache()
+            }
             val more = device.findObject(By.descStartsWith("Show more"))
             if (more != null && k < 3) {
+                shot("module-$name-scrolled")
                 try { more.click() } catch (_: androidx.test.uiautomator.StaleObjectException) {}
                 SystemClock.sleep(800)
                 clearCache()
