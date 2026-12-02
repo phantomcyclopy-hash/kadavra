@@ -69,6 +69,16 @@ internal fun DrawScope.stxt(m: TextMeasurer, text: String, at: Offset, style: Te
     drawText(m, text, at, style)
 }
 
+/**
+ * 0.52.1: text that may sit outside the canvas (a slider's value floating above it). [stxt] refuses a negative y, which left
+ * the value bubble empty; here the text is measured without constraints from the canvas (so its room can never be negative)
+ * and drawn as a laid-out result at [at].
+ */
+internal fun DrawScope.stxtFree(m: TextMeasurer, text: String, at: Offset, style: TextStyle) {
+    if (text.isEmpty() || !at.x.isFinite() || !at.y.isFinite()) return
+    drawText(m.measure(text, style), topLeft = at)
+}
+
 /** The scopes and the play position, read from the player about 20 times a second while the view is shown. */
 internal class Live {
     val l = Array(com.kadrava.audio.cindy.SSong.MAX_CHANNELS + 2) { FloatArray(NotePlayer.SCOPE) }

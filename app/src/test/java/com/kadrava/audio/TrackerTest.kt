@@ -220,9 +220,13 @@ class TrackerTest {
         // 0.32.0: the 0.28 grid (TrackerView.kt) was replaced by Sapphire's views; the rule moved with them
         fun read(name: String): String? { val rel = "src/main/java/com/kadrava/audio/ui/$name"; return listOf(File(rel), File("app/$rel")).firstOrNull { it.exists() }?.readText() }
         val src = read("SapphireView.kt") ?: return
-        assertEquals("one drawText, inside the guard", 1, Regex("""\bdrawText\(""").findAll(src).count())
+        // 0.52.1: two drawText, each inside its guard — stxt (fits the canvas) and stxtFree (laid out first without the
+        // canvas's constraints, so it may float outside it: a slider's value above the knob)
+        assertEquals("two drawText, each inside a guard", 2, Regex("""\bdrawText\(""").findAll(src).count())
         val guard = src.substring(src.indexOf("fun DrawScope.stxt("))
         assertTrue(guard.indexOf("labelFits") in 0 until guard.indexOf("drawText("))
+        val free = src.substring(src.indexOf("fun DrawScope.stxtFree("))
+        assertTrue(free.indexOf("drawText(m.measure(") in 0 until free.indexOf("\n}"))
         assertEquals("the editors draw text only through the guard", 0, Regex("""\bdrawText\(""").findAll(read("SapphireEditors.kt") ?: "").count())
         // 0.33.0: and so does Sapphire's studio
         assertEquals("the studio draws text only through the guard", 0, Regex("""\bdrawText\(""").findAll(read("SapphireStudio.kt") ?: "").count())

@@ -459,7 +459,8 @@ fun AeroSlider(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AeroText(label, Modifier.weight(1f), size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
             if (dragging && fine < 1f) AeroText(if (fine <= FINE_FACTOR_2) "extra fine " else "fine ", size = 9.sp, color = Aero.Text, weight = FontWeight.SemiBold)
-            AeroValueField(valueText, if (enabled) onType else null, Modifier.widthIn(min = 40.dp, max = 90.dp))
+            // 0.52.1: while dragging, the value lives in the bubble over the knob; the one here hides (its room kept)
+            AeroValueField(valueText, if (enabled) onType else null, Modifier.widthIn(min = 40.dp, max = 90.dp).graphicsLayer { alpha = 1f - grow.coerceIn(0f, 1f) })
         }
         Canvas(
             Modifier
@@ -506,14 +507,15 @@ fun AeroSlider(
 /** F9.8: the value, large, on a small dark glass above the knob at [x]; [k] (0..1) fades and lifts it in. */
 private fun DrawScope.drawValueBubble(m: androidx.compose.ui.text.TextMeasurer, text: String, style: androidx.compose.ui.text.TextStyle, x: Float, k: Float) {
     val padX = 8.dp.toPx(); val h = 26.dp.toPx()
-    val tw = m.measure(text, style).size.width.toFloat()
+    val ts = m.measure(text, style).size
+    val tw = ts.width.toFloat()
     val w = tw + 2 * padX
     val left = (x - w / 2).coerceIn(-4.dp.toPx(), size.width - w + 4.dp.toPx())
     val top = -h - 4.dp.toPx() - 6.dp.toPx() * (1f - k)
     val a = k.coerceIn(0f, 1f)
     drawRoundRect(Color(0xE6101418).copy(alpha = 0.9f * a), Offset(left, top), Size(w, h), CornerRadius(h / 2))
     drawRoundRect(Color(0x59FFFFFF).copy(alpha = 0.35f * a), Offset(left, top), Size(w, h), CornerRadius(h / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
-    stxt(m, text, Offset(left + padX, top + (h - m.measure(text, style).size.height) / 2f), style.copy(color = Color.White.copy(alpha = a)))
+    stxtFree(m, text, Offset(left + padX, top + (h - ts.height) / 2f), style.copy(color = Color.White.copy(alpha = a)))
 }
 
 /** How far above or below the slider the finger has to move for fine control (see [fineScale]); twice as far, extra fine. */

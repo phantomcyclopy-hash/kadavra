@@ -1,4 +1,12 @@
 # Changelog
+## 0.52.1 — the slider's floating value shows; the Tracker's left side sharp
+- **Sliders**: while dragging, the value floating over the knob was an empty dark pill — the text, drawn above the
+  slider, was refused by the text guard (it skips anything above the canvas). It now shows, and the value at the right of
+  the label fades out meanwhile (its room kept), so only one value changes on screen.
+- **Tracker**: no fade or blur on the left side (where the grid meets the bar numbers); top, right and bottom keep it.
+  The "tap a channel's column…" hint sits closer to the numbers and is subtler (a little transparent, a lighter shadow).
+- Tests: `TrackerTest` checks both text guards (`stxt` fits the canvas; `stxtFree` lays out first, so it may float above).
+
 ## 0.52.0 — Sapphire channels as chains of independent modules; glass channel names
 **Channels and modules** (your request after 0.51.0)
 - **Every channel starts empty**, in a new Sapphire track and when one is added: silent until a module is added.

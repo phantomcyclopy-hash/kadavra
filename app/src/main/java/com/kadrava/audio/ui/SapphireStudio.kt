@@ -646,7 +646,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
         }
     }) {
         // F9.8: what scrolls out under the heads, the bar numbers or the sides dissolves instead of being cut
-        Canvas(Modifier.fillMaxSize().edgeDissolve({ sz -> floatArrayOf(numW, headH, sz.width, sz.height) }, EDGE_FADE).backdropSource(glassBd)
+        Canvas(Modifier.fillMaxSize().edgeDissolve({ sz -> floatArrayOf(numW, headH, sz.width, sz.height) }, EDGE_FADE, TRACKER_SIDES).backdropSource(glassBd)
             // F9.4: what TalkBack says of the drawn Tracker
             .semantics { contentDescription = "Tracker: $nch channels, ${song.clips.size} blocks. Tap a channel's head for its screen; tap its column for a block." }) {
             f.first
@@ -867,12 +867,12 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             drawLine(Color(0x33FFFFFF), Offset(0f, headH), Offset(w, headH), 1f)
         }
         // F9.8: the blurred half of the dissolving edges (Android 12+)
-        if (viewW > 0f && viewH > 0f) for (side in Side.entries) EdgeBlur(glassBd, floatArrayOf(numW, headH, viewW, viewH), side, EDGE_FADE)
-        // 0.52.0: the hint of an empty song, over the dissolving edge rather than in it (it was drawn inside, so the left
-        // fade ate its first letters): past the fade, its own tone a little brighter, lifted by a soft dark shadow
+        if (viewW > 0f && viewH > 0f) for (side in TRACKER_SIDES) EdgeBlur(glassBd, floatArrayOf(numW, headH, viewW, viewH), side, EDGE_FADE)
+        // 0.52.0: the hint of an empty song, drawn over the view (inside, the left fade ate its first letters); 0.52.1: with
+        // no fade on the left it sits close to the bar numbers, subtle (a little transparent, a light shadow)
         if (song.clips.isEmpty() && nch > 0) androidx.compose.foundation.text.BasicText("tap a channel's column: a new block, paste…",
-            Modifier.offset(with(d) { numW.toDp() } + EDGE_FADE + 6.dp, with(d) { headH.toDp() } + EDGE_FADE),
-            style = auroraStyle(11.sp, Color(0xD9FFFFFF), FontWeight.Medium).copy(shadow = androidx.compose.ui.graphics.Shadow(Color(0xE6000000), Offset(0f, 1f), 6f)), maxLines = 1)
+            Modifier.offset(with(d) { numW.toDp() } + 6.dp, with(d) { headH.toDp() } + EDGE_FADE),
+            style = auroraStyle(11.sp, Color(0x8CFFFFFF), FontWeight.Normal).copy(shadow = androidx.compose.ui.graphics.Shadow(Color(0x99000000), Offset(0f, 1f), 4f)), maxLines = 1)
         // 0.36.0: the pills — the quick menu of an empty place, or those of the selected block beside it
         val q = quick
         if (q != null && mode == TMode.NONE && q.lane.isNotEmpty()) {
@@ -2041,6 +2041,9 @@ private fun FxCard(
 
 /** F9.8: how far from the Tracker's and piano roll's edges what scrolls out starts to dissolve. */
 private val EDGE_FADE = 14.dp
+
+/** 0.52.1: the Tracker dissolves at the top, right and bottom only — its left side meets the bar numbers sharply. */
+private val TRACKER_SIDES = setOf(Side.TOP, Side.RIGHT, Side.BOTTOM)
 
 /** 0.52.0: the ≡ of every menu is neutral, never the channel's colour (the colour marks what belongs to the channel). */
 private val MENU_INK = Color(0xE6EAF2F8)

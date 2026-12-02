@@ -1,0 +1,1 @@
+A slider's value now shows large over the knob while dragging. The Tracker's left side is sharp again.
