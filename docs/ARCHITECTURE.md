@@ -280,6 +280,18 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Device tests (0.55.0)
+- `app/src/androidTest`: `ScreensTest` (UI Automator through the accessibility tree; `screencap` as the shell into
+  /data/local/tmp/kadavra-shots; `UiAutomation.clearCache` by reflection — Compose sends UI Automator no content-change
+  events), `TestFiles` (a SoundFont and a pluck written in code; put in the bank before launch; `app-prefs.json` with
+  `lightEffects`). Test-only dependencies: AndroidX Test core/runner/ext-junit, UI Automator.
+- `.github/workflows/device-tests.yml` + `.github/scripts/device-tests.sh`: plain Android image, 2 cores/1.5 GB (the private
+  runner has 2 cores/7 GB; Gradle stopped first), screen 720×1600 at 280 dpi (the A55's ~411 dp), adb alone while it runs,
+  logcat streamed, a screenshot every 8 s from outside; results pushed to `device-results-apiNN`.
+- `AppPrefs.lightEffects` → `LocalLightEffects`: `Backdrop.off` (nothing recorded, so `liquidGlass` draws clear dark
+  glass), no `EdgeBlur`, no `frost` shadow. `rememberLive` bumps its frame counter only while playing, sounding, or once
+  after.
+
 ## The sampler (0.54.0)
 - `Layer`: `end`, `reverse`, `fadeInMs`, `fadeOutMs`, `gain`, `loopFadeMs`, `oneShot`, `fixedPitch`, `slices` (defaults: the
   file as it is); `loopEnd = SampleEdit.NO_LOOP` turns even the file's loop off.

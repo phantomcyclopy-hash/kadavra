@@ -1,0 +1,1 @@
+Light effects option for phones whose graphics struggle. Sapphire stays idle when nothing sounds (saves battery). The app is now tested on an Android emulator at every change.

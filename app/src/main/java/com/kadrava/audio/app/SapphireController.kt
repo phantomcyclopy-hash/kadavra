@@ -486,6 +486,7 @@ class SapphireController(internal val h: SessionHost) {
                     fromBank(com.kadrava.audio.project.SoundLibrary.Kind.SAMPLE, name).also { h.sample(it) ?: throw IllegalArgumentException("unreadable sample") }
                 }
                 newChannelInstrument(ch, LayerPresets.sampler(file.removeSuffix(".wav").take(24), file))
+                say("$file — drag its edges on SAMPLE to keep a part")
             } catch (e: Exception) { say("not loaded: ${e.message ?: e.javaClass.simpleName}") }
         }
     }

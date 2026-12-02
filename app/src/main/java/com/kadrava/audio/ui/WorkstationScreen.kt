@@ -178,7 +178,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     LaunchedEffect(twilightOn, session.selectedTrack, ui.twilight.view, ui.waveVersion) { if (twilightOn) vm.twilight.refreshSpectrogram() }
     val displayTracks = vm.tracks.tracksForDisplay()
 
-    CompositionLocalProvider(LocalReducedMotion provides reduced) {
+    CompositionLocalProvider(LocalReducedMotion provides reduced, com.kadrava.audio.ui.optics.LocalLightEffects provides ui.prefs.lightEffects) {
     ProvideOptics(reduced) { optics ->
     Box(Modifier.fillMaxSize().background(Aero.Bg).opticalRoot(optics)) {
         // 0.36.0: what is behind a list, a sheet or a report is blurred (Android 12 and later); 0.41.0: and the liquid glass

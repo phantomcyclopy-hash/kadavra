@@ -72,7 +72,7 @@ private fun DrawScope.dissolve(l: Float, t: Float, r: Float, b: Float, fade: Flo
  */
 @Composable
 fun EdgeBlur(backdrop: Backdrop, frame: FloatArray, side: Side, fade: Dp, blur: Dp = 5.dp) {
-    if (Build.VERSION.SDK_INT < 31) return
+    if (Build.VERSION.SDK_INT < 31 || LocalLightEffects.current) return
     val d = LocalDensity.current
     val fp = with(d) { fade.toPx() }
     val l = frame[0]; val t = frame[1]; val r = frame[2]; val b = frame[3]

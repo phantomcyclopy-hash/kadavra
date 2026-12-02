@@ -54,7 +54,8 @@ internal fun Modifier.frost(shape: Shape = FrostShape, alpha: Float = 0.95f): Mo
         alpha >= 0.9f -> GlassStyle.Pane
         else -> GlassStyle.Card
     }
-    return this.shadow(10.dp, shape, clip = false).clip(shape).liquidGlass(corner, style)
+    val light = com.kadrava.audio.ui.optics.LocalLightEffects.current
+    return (if (light) this else this.shadow(10.dp, shape, clip = false)).clip(shape).liquidGlass(corner, style)
 }
 
 /** One pill: what it says, what it does (read aloud), its colour. */

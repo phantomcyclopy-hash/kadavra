@@ -27,6 +27,9 @@ class GuideController(internal val h: SessionHost) {
     /** The welcome's choice (or a later one from the manual): every module simple, or every module full. */
     fun chooseView(simple: Boolean) = prefs { it.chose(simple) }
 
+    /** 0.55.0: light effects on or off. */
+    fun toggleLightEffects() = prefs { it.copy(lightEffects = !it.lightEffects) }
+
     /** The open module in the other view. */
     fun toggleSimple() { val id = h._ui.value.selectedEngine ?: return; prefs { it.toggled(id) } }
 

@@ -50,6 +50,8 @@ internal fun ManualSheet(ui: UiState, vm: KadavraViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 EditKey("Every module in its Simple view (the main controls)", "All simple", { vm.guide.chooseView(true) })
                 EditKey("Every module in its Full view (every control)", "All full", { vm.guide.chooseView(false) })
+                EditKey("Light effects: the glass without live refraction, blur or shadows — for phones whose graphics struggle", "Light effects",
+                    { vm.guide.toggleLightEffects() }, active = ui.prefs.lightEffects)
             }
             for (line in text.lines()) ManualLine(line)
         }

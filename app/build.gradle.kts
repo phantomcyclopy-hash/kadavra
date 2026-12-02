@@ -55,8 +55,10 @@ android {
         applicationId = "com.kadrava.audio"
         minSdk = 26
         targetSdk = 34
-        versionCode = 71
-        versionName = "0.54.0"
+        versionCode = 72
+        versionName = "0.55.0"
+        // 0.55.0: device tests (app/src/androidTest), run on an emulator by .github/workflows/device-tests.yml
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // One fixed debug key (see sharedDebugKeystore above) so every APK built on GitHub Actions has the same signature and
@@ -121,4 +123,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
     testImplementation("junit:junit:4.13.2")
+
+    // 0.55.0: device tests only — never in the app (AndroidX Test and UI Automator, Apache-2.0)
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }

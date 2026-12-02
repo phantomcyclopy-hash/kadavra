@@ -44,8 +44,11 @@ import kotlin.math.min
  * [LocalBackdrop] is only provided around what lies outside the region; there the pane is clear dark glass.
  */
 
+/** 0.55.0: light effects on (see [com.kadrava.audio.project.AppPrefs.lightEffects]): nothing is recorded or refracted. */
+val LocalLightEffects = staticCompositionLocalOf { false }
+
 /** A region of the screen that the glass over it refracts. */
-class Backdrop internal constructor(internal val layer: GraphicsLayer) {
+class Backdrop internal constructor(internal val layer: GraphicsLayer, internal val off: Boolean = false) {
     /** Where the region is on the screen. */
     internal val origin = mutableStateOf(Offset.Zero)
     /** The region has drawn at least once (there is something to refract). */
@@ -58,7 +61,8 @@ val LocalBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 @Composable
 fun rememberBackdrop(): Backdrop {
     val layer = rememberGraphicsLayer()
-    return remember(layer) { Backdrop(layer) }
+    val off = LocalLightEffects.current
+    return remember(layer, off) { Backdrop(layer, off) }
 }
 
 /** This element is [b]: it records what it draws so the glass over it can refract it (it still draws as before). */
@@ -66,7 +70,8 @@ fun Modifier.backdropSource(b: Backdrop): Modifier = this
     .onGloballyPositioned { b.origin.value = it.positionInRoot() }
     .drawWithContent {
         val w = ceil(size.width).toInt(); val h = ceil(size.height).toInt()
-        if (w <= 0 || h <= 0) { drawContent(); return@drawWithContent }
+        // light effects: drawn as it is, nothing recorded (the glass over it is then clear dark glass)
+        if (b.off || w <= 0 || h <= 0) { drawContent(); return@drawWithContent }
         b.layer.record(this, layoutDirection, IntSize(w, h)) { this@drawWithContent.drawContent() }
         drawLayer(b.layer)
         if (!b.ready) b.ready = true

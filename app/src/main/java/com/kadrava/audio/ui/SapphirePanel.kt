@@ -205,7 +205,8 @@ private fun SoundHead(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrument,
             val wav = ins.layers.getOrNull(li)?.source == LayerSource.WAV
             SECTIONS.forEachIndexed { i, s0 -> val s = if (i == 0 && wav) "SAMPLE" else s0; PChip("Section $s", s, active = i == section) { vm.modules.setSub(i) } }
         }
-        InstrumentScope(vm, ins.layers.getOrNull(li))
+        // 0.55.0: a sample's waveform is the SAMPLE editor's (not drawn twice); the scope stays
+        InstrumentScope(vm, ins.layers.getOrNull(li)?.takeIf { it.source != LayerSource.WAV })
     }
 }
 
@@ -377,7 +378,7 @@ private fun Sf2Head(vm: KadavraViewModel, ins: TrackerInstrument, section: Int) 
                 Column(Modifier.weight(1f)) {
                     AeroText(presets.getOrNull(at)?.name ?: if (presets.isEmpty()) "${ins.sf2} is missing" else "preset %03d:%03d".format(ins.bank, ins.preset),
                         size = 16.sp, weight = FontWeight.SemiBold, maxLines = 1)
-                    AeroText("%03d:%03d · %s · %d presets".format(ins.bank, ins.preset, ins.sf2, presets.size), size = 10.sp, color = Aero.TextDim, maxLines = 1)
+                    AeroText("%03d:%03d · %s · %d preset%s".format(ins.bank, ins.preset, ins.sf2, presets.size, if (presets.size == 1) "" else "s"), size = 10.sp, color = Aero.TextDim, maxLines = 1)
                 }
                 PChip("Next preset", "›", enabled = presets.size > 1) { sp.shiftPreset(1) }
             }

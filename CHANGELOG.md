@@ -1,4 +1,31 @@
 # Changelog
+## 0.55.0 — the app tested on an Android emulator; idle when silent; light effects
+**Device tests** (your question after 0.54.0: validate with real tests, not by eye)
+- A new workflow, **device tests**, installs the app on an Android emulator on GitHub at every push to main and uses it as
+  a person does, through the accessibility tree (UI Automator): from a clean install through the welcome, a Sapphire
+  track, channel 1, + Add, an oscillator, a SoundFont and a sample from the bank. Every step checks what must be on screen
+  and every screen is captured. Android 8.0 and 11 too, by hand (Run workflow).
+- Its evidence survives a failure: the logcat from the start, a screenshot every 8 s taken from outside the emulator, the
+  test's own screenshots and accessibility-tree dumps — published as the branch `device-results-api34` (readable with git,
+  where artifacts are not).
+- The emulator draws on the processor, so its timings mean nothing for the A55: that is the next step's job (an on-phone
+  diagnostic).
+
+**What the emulator found**
+- **Sapphire redrew 20 times a second while stopped and silent** (the scopes' poll forced a redraw each time). On the A55
+  it went unseen but cost battery; on the emulator every redraw took a second and the app never went idle. Now the views
+  redraw only while playing, while something sounds, or once when it falls silent.
+- "1 presets" → "1 preset". A sampler showed its waveform twice (the old strip over the SAMPLE editor). Adding a sample
+  from the bank said nothing in the status line.
+- Not an app bug as far as can be told: Compose sends no "content changed" notices to UI Automator (it is not TalkBack:
+  touch exploration is off), so the test refreshes Android's accessibility cache itself. To confirm with TalkBack on.
+
+**Light effects** (Manual → Light effects)
+- The glass without live refraction, blur or shadows (clear dark glass instead): for phones whose graphics struggle. The
+  device tests use it.
+
+- Unit tests: 787 run and pass here. Device test: `ScreensTest` passes on Android 14 (emulator).
+
 ## 0.54.0 — the sampler remade
 **Bring a sound in**
 - + Add → Sampler (the bank): a sample kept there, **Import audio** — any file the phone decodes (WAV, MP3, FLAC, OGG,

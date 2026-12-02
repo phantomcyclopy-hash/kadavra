@@ -5,11 +5,17 @@ import java.io.File
 /**
  * F9.6 (0.49.0): what the app remembers across projects. [simple] is the view chosen at the welcome (each module's main
  * controls, or all of them); [flipped] lists the modules switched to the other view since. [welcomed]: the welcome was seen.
+ * The file is app-prefs.json in the app's files (device tests write it before the app starts).
  */
 data class AppPrefs(
     val welcomed: Boolean = false,
     val simple: Boolean = false,
     val flipped: List<String> = emptyList(),
+    /**
+     * 0.55.0: light effects — the glass without what is behind it (no live refraction, blur or shadows): for phones whose
+     * graphics struggle, and for emulators (device tests), where it is all drawn by the processor.
+     */
+    val lightEffects: Boolean = false,
 ) {
     fun isSimple(module: String?): Boolean = simple != (module != null && module in flipped)
 

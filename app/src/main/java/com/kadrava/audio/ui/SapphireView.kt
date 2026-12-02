@@ -99,22 +99,29 @@ internal class LiveF {
 
 /**
  * The scopes and the play position: read on every display frame while the transport plays (the needle glides at 60–120 Hz),
- * 20 times a second otherwise (the scopes of keys played by hand).
+ * 20 times a second otherwise (the scopes of keys played by hand). 0.55.0: while stopped, the views redraw only when
+ * something sounds or the position moved — silent and still, nothing is redrawn (battery; and a slow screen stays idle).
  */
 @Composable
 internal fun rememberLive(vm: KadavraViewModel, channels: Int): Pair<Live, LiveF> {
     val live = remember { Live() }
     val f = remember { LiveF() }
     LaunchedEffect(channels) {
+        var wasSounding = true
         while (true) {
             val p = vm.sapphire.player()
+            var sounding = false
             if (p != null) {
                 for (ch in 0 until channels) p.scope(ch, live.l[ch], live.r[ch])
                 p.scope(NotePlayer.SCOPE_KEYS, live.l[NotePlayer.SCOPE_KEYS], live.r[NotePlayer.SCOPE_KEYS])
                 p.scope(NotePlayer.SCOPE_MASTER, live.l[NotePlayer.SCOPE_MASTER], live.r[NotePlayer.SCOPE_MASTER])
                 f.tickS.longValue = p.currentTick
+                for (a in live.l) for (v in a) if (v > 1e-5f || v < -1e-5f) { sounding = true; break }
+                if (!sounding) for (a in live.r) for (v in a) if (v > 1e-5f || v < -1e-5f) { sounding = true; break }
             } else f.tickS.longValue = -1L
-            f.frameS.intValue++
+            // the last silent frame is drawn once (the scopes go flat), then nothing until something changes
+            if (vm.ui.value.playing || sounding || wasSounding) f.frameS.intValue++
+            wasSounding = sounding
             if (vm.ui.value.playing) androidx.compose.runtime.withFrameNanos { } else kotlinx.coroutines.delay(50)
         }
     }

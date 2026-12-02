@@ -1,0 +1,186 @@
+package com.kadrava.audio
+
+import android.os.SystemClock
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import org.junit.Assert.assertNotNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ * 0.55.0: the app used as a person uses it, on an emulator (GitHub Actions) or a phone: from a clean install through the
+ * welcome, a Sapphire track, a channel with an oscillator, a SoundFont and a sampler. Each screen is captured (screencap, as
+ * the shell, into /data/local/tmp/kadavra-shots — the workflow collects them) and each step checks what must be on screen.
+ * Driven through the accessibility tree (UI Automator), like TalkBack: the app's continuous drawing never has to settle.
+ */
+@RunWith(AndroidJUnit4::class)
+class ScreensTest {
+    private val inst = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(inst)
+    private val ctx = inst.targetContext
+    private val density = ctx.resources.displayMetrics.density
+    private var n = 0
+
+    /** A step that hangs fails here, with what was on screen, instead of running into the job's limit. */
+    @get:org.junit.Rule val limit: org.junit.rules.Timeout = org.junit.rules.Timeout.seconds(900)
+
+    @Before fun clean() {
+        device.executeShellCommand("mkdir -p $SHOTS")
+        // light effects: an emulator draws everything on its processor (the welcome still shows: not "welcomed")
+        File(ctx.filesDir, "app-prefs.json").writeText("{\"lightEffects\": true}")
+        // a sample and a SoundFont already in the app's bank, as if imported before
+        val lib = File(ctx.filesDir, "library")
+        File(lib, "soundfonts").apply { mkdirs() }.resolve("Test.sf2").writeBytes(TestFiles.sf2(44100))
+        File(lib, "samples").apply { mkdirs() }.let { d -> com.kadrava.audio.cindy.SampleEdit.writeWav16(File(d, "tone.wav"), 44100, 1, TestFiles.pluck(44100)) }
+    }
+
+    private fun shot(name: String) {
+        SystemClock.sleep(700)
+        val f = "%s/%02d-%s.png".format(SHOTS, ++n, name)
+        device.executeShellCommand("screencap -p $f")
+    }
+
+    /** A system dialog ("… isn't responding", common on a busy emulator) is answered with Wait. */
+    private fun dismissSystemDialogs() {
+        device.findObject(By.textContains("isn't responding"))?.let { device.findObject(By.text("Wait"))?.click(); SystemClock.sleep(500) }
+    }
+
+    /**
+     * Android's accessibility cache refreshed by hand (UiAutomation.clearCache, Android 14+; by reflection, absent before):
+     * the cache follows the app's "content changed" events, and a stale cache shows a screen that is gone.
+     */
+    private fun clearCache(): Boolean = try { inst.uiAutomation.javaClass.getMethod("clearCache").invoke(inst.uiAutomation) as? Boolean ?: false } catch (_: Exception) { false }
+
+    private fun find(sel: BySelector, what: String, timeout: Long = 10_000): UiObject2 {
+        val until = SystemClock.uptimeMillis() + timeout
+        var o: UiObject2? = null
+        var cleared = false
+        while (o == null && SystemClock.uptimeMillis() < until) {
+            dismissSystemDialogs()
+            // not found at once: maybe a stale cache (noted, then refreshed)
+            if (cleared || SystemClock.uptimeMillis() > until - timeout + 1500) { if (!cleared) { dumpTree("stale-before-" + what.replace(Regex("[^A-Za-z0-9]+"), "-").take(24), 1) }; cleared = clearCache() || cleared }
+            o = device.wait(Until.findObject(sel), 1_000)
+        }
+        if (o == null) shot("missing-" + what.replace(Regex("[^A-Za-z0-9]+"), "-").take(40))
+        assertNotNull("not on screen: $what", o)
+        return o!!
+    }
+
+    /**
+     * Finds and taps where it is: its place is read the moment it is found and the tap goes there (a node replaced in
+     * between — the screen just changed — is found again). If it keeps being replaced, the accessibility tree is saved
+     * twice, a second apart (what keeps changing is a problem for TalkBack too), and the tap is made through the older
+     * API, which looks the element up again at the moment of the tap.
+     */
+    private fun tap(sel: BySelector, what: String, legacy: androidx.test.uiautomator.UiSelector? = null) {
+        for (attempt in 1..6) {
+            val p = try { find(sel, what).visibleCenter } catch (e: androidx.test.uiautomator.StaleObjectException) { null }
+            if (p != null) { device.click(p.x, p.y); SystemClock.sleep(600); return }
+            SystemClock.sleep(200)
+        }
+        dumpTree("unstable-" + what.replace(Regex("[^A-Za-z0-9]+"), "-").take(30))
+        if (legacy != null && device.findObject(legacy).click()) { SystemClock.sleep(600); return }
+        throw AssertionError("could not tap: $what (it kept changing)")
+    }
+
+    private fun dumpTree(name: String, times: Int = 2) {
+        for (k in 1..times) {
+            // the app's external files: the shell can read them (not its private ones)
+            val f = File(ctx.getExternalFilesDir(null), "tree.xml")
+            try { device.dumpWindowHierarchy(f) } catch (_: Exception) { return }
+            device.executeShellCommand("cp ${f.path} $SHOTS/$name-$k.xml")
+            SystemClock.sleep(1000)
+        }
+    }
+
+    private fun dp(v: Float) = (v * density).toInt()
+
+    @Test fun fromACleanInstallToAChannelWithThreeModules() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            // the welcome (first start)
+            find(By.descStartsWith("Simple: each module"), "the welcome", 20_000)
+            shot("welcome")
+            tap(By.descStartsWith("Simple: each module"), "Simple")
+            shot("start")
+            // a Sapphire track
+            tap(By.desc("Add a track: audio, Lambda or Sapphire"), "+ track")
+            shot("add-track")
+            tap(By.descStartsWith("A Sapphire track"), "Sapphire")
+            val tracker = find(By.descStartsWith("Tracker: "), "the Tracker", 15_000)
+            shot("tracker")
+            // every channel of a new song is empty: channel 1's head opens its screen
+            val b = tracker.visibleBounds
+            device.click(b.left + dp(26f) + dp(24f), b.top + dp(20f))
+            SystemClock.sleep(800)
+            find(By.text("Add"), "the empty channel's + Add")
+            shot("channel-empty")
+            // + Add: everything, in sections
+            tap(By.text("Add"), "+ Add")
+            find(By.text("Oscillator"), "the catalogue")
+            shot("add-sheet")
+            tap(By.text("Oscillator"), "Oscillator")
+            find(By.desc("Module menu: automate, order, copy, reset, remove"), "the oscillator's box")
+            shot("channel-oscillator")
+            // a SoundFont from the bank
+            openAdd()
+            tap(By.text("SoundFont"), "SoundFont")
+            find(By.text("Test.sf2"), "the bank's SoundFont")
+            shot("bank-soundfonts")
+            tap(By.text("Test.sf2"), "Test.sf2")
+            tap(By.text("000:000 Sine"), "its preset")
+            SystemClock.sleep(1500)
+            shot("channel-soundfont")
+            // a sampler from the bank
+            openAdd()
+            tap(By.text("Sampler"), "Sampler")
+            find(By.text("tone.wav"), "the bank's sample")
+            shot("bank-samples")
+            tap(By.text("tone.wav"), "tone.wav")
+            SystemClock.sleep(1500)
+            swipeUp(); swipeUp()
+            shot("channel-sampler")
+            // the sampler's box, by its name (the sample's), and its SAMPLE section
+            clearCache()
+            find(By.text("tone"), "the sampler module")
+            find(By.desc("Section SAMPLE"), "the sampler's SAMPLE section")
+        }
+    }
+
+    /** "+ Add" of a channel that already has modules: the open module folded, then scrolled down to the Add row. */
+    private fun openAdd() {
+        val fold = By.desc("Fold this module (its controls hidden)")
+        if (device.hasObject(fold)) {
+            device.findObject(androidx.test.uiautomator.UiSelector().description("Fold this module (its controls hidden)")).click()
+            device.wait(Until.gone(fold), 5_000)
+            SystemClock.sleep(400)
+        }
+        shot("before-add")
+        dumpTree("tree-before-clear", 1); val c = clearCache(); dumpTree("tree-after-clear-$c", 1)
+        for (k in 0 until 4) {
+            val add = device.findObject(By.text("Add"))
+            val h = try { add?.visibleBounds?.height() ?: 0 } catch (_: androidx.test.uiautomator.StaleObjectException) { 0 }
+            if (h >= dp(16f)) break
+            // the channel's list: the tallest scrollable on screen
+            val list = device.findObjects(By.scrollable(true)).maxByOrNull { try { it.visibleBounds.height() } catch (_: Exception) { 0 } }
+            try { list?.scroll(androidx.test.uiautomator.Direction.DOWN, 0.8f) ?: swipeUp() } catch (_: androidx.test.uiautomator.StaleObjectException) { swipeUp() }
+            SystemClock.sleep(600)
+        }
+        tap(By.text("Add"), "+ Add", androidx.test.uiautomator.UiSelector().text("Add"))
+    }
+
+    private fun swipeUp() {
+        val w = device.displayWidth; val h = device.displayHeight
+        device.swipe(w / 2, (h * 0.70).toInt(), w / 2, (h * 0.40).toInt(), 25)
+        SystemClock.sleep(500)
+    }
+
+    companion object { const val SHOTS = "/data/local/tmp/kadavra-shots" }
+}

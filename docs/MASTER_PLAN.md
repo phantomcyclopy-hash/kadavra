@@ -65,7 +65,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.54.0
+## 2. Real state of 0.55.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
@@ -129,6 +129,7 @@ a device.
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 | Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| Device tests on an Android 14 emulator at every push (UI Automator through the accessibility tree; screenshots, logcat, tree dumps as the `device-results-api34` branch); Sapphire idle when silent; Light effects option (0.55.0) | yes (Actions, emulator) | yes (emulator) | no |
 | Sampler remade: import any audio (decoded) or a track at the playhead; waveform with start/end/loop/slice markers; loop crossfade, fades, reverse, gain/normalize, note detection (ROOT/FINE), slices at transients or equal, one-shot, fixed pitch; edits on a prepared copy (0.54.0) | yes | not yet | no |
 | Bank of sounds in the app (SoundFonts, samples, kept instruments; copied into projects when used); SoundFont module remade: preset browser with search, custom envelope, transpose/fine, per-voice filter, level/pan/velocity, voices (0.53.0) | yes | not yet | no |
 | Sapphire channels as chains of independent modules (empty start; instruments and effects in the order of the sound, an effect only on what is before it; no layers, no song-level instrument list; copy, paste, duplicate; 4 instruments per channel; old songs identical); glass channel names, neutral ≡, rounded fields (0.52.0) | yes | not yet | no |
@@ -999,7 +1000,7 @@ section 9; here the deliveries and what "done" means.
 |---|---|---|
 | F9.1 | Profiling on the A55 (CPU per module, GC, allocations), optimisation; **NDK/C++ decision** for hot paths (CINDY graph, convolution) only if measurements show Kotlin cannot meet the budget; Oboe (Apache-2.0) or AAudio evaluated for lower output latency for live playing | budgets met with headroom; decision documented with numbers |
 | F9.2 (0.51.0: JVM stress tests on every build; the A55 hour-long run remains) | Stress and long-session tests: 1-hour sessions, 7 tracks with inserts and CINDY voices, thermal behaviour, battery over 30 minutes | no underruns at the declared limits; no memory growth |
-| F9.3 (0.51.0: lint API-level check on every build; other phones remain) | Compatibility: Android 8–15 (API 26–35), other phones (at least one low-end), 44.1/48 kHz devices, Bluetooth output latency, audio focus and calls | checklist per device |
+| F9.3 (0.51.0: lint API-level check on every build; 0.55.0: device tests on an emulator, Android 14 at every push, 8.0 and 11 by hand; other phones remain) | Compatibility: Android 8–15 (API 26–35), other phones (at least one low-end), 44.1/48 kHz devices, Bluetooth output latency, audio focus and calls | checklist per device |
 | F9.4 (0.49.0: manual, contrast, TalkBack descriptions; font scaling to be checked on the A55) | Accessibility (content descriptions, font scaling, contrast), user manual, in-app help from the parameter model | manual covers every module |
 | F9.6 (your request after 0.45.0, with F9.4; 0.49.0 — the example project waits: it needs audio made for it) | **Clearer interface**: every module in a Simple view (its 3–4 main controls, the rest under "More") and the Advanced view of today, remembered; shortcuts by task (stretch a sound, clean noise, master for streaming); first-run tour and an example project; help on long press; touch targets ≥ 48 dp; no information by colour alone. Nothing removed, old sessions unchanged; tried first on 2–3 modules and checked on the A55 | the same tasks in fewer taps; TalkBack reads every control |
 | F9.7 (your request after 0.45.0; 0.47.0) | **Sapphire channel area**: starts empty (a slim channel strip and one "+ Add"); "+" asks what to add, in sections with search — instrument (oscillator, sampler .wav, SoundFont .sf2, modular patch, a preset sound; 0.52.0: each its own module, nothing replaced, no layers or song-level list), note effects (arpeggiator; later echo, scale, transpose…), audio effects by category; modules as boxes stacked in signal order (instrument → note effects → audio effects), each with a clean head (on/off, name, preset, ≡), section tabs inside and only that section's knobs/sliders; boxes collapse and effects reorder by drag. Kadavra's look kept (glass, channel colours) | a channel set up without hunting; no crowded rows |
