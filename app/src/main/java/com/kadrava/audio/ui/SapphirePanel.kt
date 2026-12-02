@@ -396,7 +396,7 @@ private fun Sf2Head(vm: KadavraViewModel, ins: TrackerInstrument, section: Int) 
                 }
                 PChip("Another SoundFont from the app's bank", "SoundFont…") {
                     val bank = sp.bank(com.kadrava.audio.project.SoundLibrary.Kind.SOUNDFONT)
-                    vm.pick("SoundFonts in the bank", bank.map { "${it.name} · ${bankSize(it.bytes)}" } + "Import a .sf2 file…") { i ->
+                    vm.pick("SoundFonts in the bank", bank.map { "${it.name} · ${bankSize(it.bytes)}" } + "Import .sf2, .sf3, SFZ or DecentSampler (.zip)…") { i ->
                         if (i < bank.size) sp.addSf2FromBank(-1, bank[i].name, replace = true)
                         else pick.launch(arrayOf("audio/x-soundfont", "audio/sf2", "application/x-soundfont", "application/octet-stream", "*/*"))
                     }

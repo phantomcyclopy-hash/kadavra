@@ -748,15 +748,19 @@ class SapphireController(internal val h: SessionHost) {
     private fun import(uri: Uri, dir: File, ext: String, done: (String) -> String) {
         if (h.cindy.track() == null) { say("select a Sapphire track"); return }
         h.launchSafe {
+            var converted: String? = null
             try {
                 val name = withContext(Dispatchers.IO) {
                     dir.mkdirs()
-                    val base = (uri.lastPathSegment ?: "file").substringAfterLast('/').substringAfterLast(':')
+                    var base = (uri.lastPathSegment ?: "file").substringAfterLast('/').substringAfterLast(':')
                         .replace(Regex("[^A-Za-z0-9_.-]"), "_").removeSuffix(ext).removeSuffix(ext.uppercase()).take(60).ifBlank { "file" }
+                    // 0.61.0: an SF3, or a .zip / .dslibrary of SFZ or DecentSampler instruments, becomes a .sf2
+                    for (x in listOf(".sf3", ".SF3", ".zip", ".ZIP", ".dslibrary", ".sfz", ".dspreset")) base = base.removeSuffix(x)
                     var f = File(dir, "$base$ext"); var k = 2
                     while (f.exists()) f = File(dir, "$base-${k++}$ext")
                     h.app.contentResolver.openInputStream(uri)!!.use { inp -> f.outputStream().use { inp.copyTo(it) } }
                     try {
+                        if (ext == ".sf2") converted = convertInstrument(f, base)
                         if (ext == ".wav") com.kadrava.audio.cindy.SampleData.load(f) else com.kadrava.audio.cindy.Sf2Bank.load(f)
                     } catch (e: Exception) { f.delete(); throw e }
                     // 0.53.0: every sound brought in is also kept in the app's bank, for other songs
@@ -765,13 +769,42 @@ class SapphireController(internal val h: SessionHost) {
                     f.name
                 }
                 h.soundfonts.remove(name)
-                val msg = done(name)
+                val msg = done(name) + (converted?.let { " — converted: $it" } ?: "")
                 CrashLog.crumb("imported $name")
                 say(msg)
             } catch (e: Exception) {
                 say("not loaded: ${e.message ?: e.javaClass.simpleName}")
             }
         }
+    }
+
+    /**
+     * 0.61.0: what was copied as [f] made a SoundFont in place when it is another format: an SF3 (its Ogg Vorbis samples
+     * decoded), a .zip / .dslibrary of SFZ or DecentSampler instruments; null when it already is one. A lone .sfz or
+     * .dspreset is refused (its samples are beside it: zip the folder).
+     */
+    private fun convertInstrument(f: File, base: String): String? {
+        val I = com.kadrava.audio.cindy.InstrumentImport
+        return when (I.kindOf(f)) {
+            com.kadrava.audio.cindy.InstrumentImport.Kind.SF3 -> { val src = File(h.cacheRoot, "in-${System.nanoTime()}.sf3"); f.renameTo(src); say("decoding the SF3's samples…")
+                try { I.sf3ToSf2(src, f, formatDecoder, h.cacheRoot) } finally { src.delete() }; "SF3 → SF2" }
+            com.kadrava.audio.cindy.InstrumentImport.Kind.ZIP -> { val src = File(h.cacheRoot, "in-${System.nanoTime()}.zip"); f.renameTo(src); say("reading the instruments in the archive…")
+                try { I.zipToSf2(src, f, base, h.cacheRoot, formatDecoder) } finally { src.delete() } }
+            com.kadrava.audio.cindy.InstrumentImport.Kind.SFZ, com.kadrava.audio.cindy.InstrumentImport.Kind.DSPRESET -> throw IllegalArgumentException("an SFZ or DecentSampler instrument names its samples beside it: choose a .zip of its folder (or the .dslibrary)")
+            else -> null
+        }
+    }
+
+    /** 0.61.0: the phone's decoders for what is not WAV (an SF3's Ogg Vorbis, an SFZ's FLAC or OGG…). */
+    private val formatDecoder = com.kadrava.audio.cindy.InstrumentImport.Decoder { bytes, ext ->
+        val tmp = File(h.cacheRoot, "dec-${System.nanoTime()}.${ext.ifBlank { "bin" }}")
+        try {
+            tmp.writeBytes(bytes)
+            val bos = java.io.ByteArrayOutputStream(bytes.size * 4)
+            val info = kotlinx.coroutines.runBlocking { com.kadrava.audio.audio.WaveformDecoder.decode(h.app, Uri.fromFile(tmp), 64, pcmSink = bos) }
+            val bb = java.nio.ByteBuffer.wrap(bos.toByteArray()).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            com.kadrava.audio.cindy.InstrumentImport.Pcm(info.sampleRate, info.channels.coerceAtLeast(1), ShortArray(bos.size() / 2) { bb.getShort(2 * it) })
+        } catch (e: Exception) { CrashLog.crumb("decode $ext: ${e.message}"); null } finally { tmp.delete() }
     }
 
     /** Renders one channel (with its arpeggiator and effects) to a new audio track. */

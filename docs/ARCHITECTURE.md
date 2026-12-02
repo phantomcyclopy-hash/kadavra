@@ -280,6 +280,13 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Instrument formats (0.61.0)
+- `cindy/Sf2Writer.kt`: SoundFont 2 writer (samples streamed to a temp file; phdr/pbag/pgen/inst/ibag/igen/shdr; zone
+  generators in SoundFont's order, address offsets for parts and loops).
+- `cindy/InstrumentImport.kt`: `kindOf`, `sf3ToSf2` (Vorbis samples through a `Decoder`, the other chunks kept),
+  `parseSfz`, `parseDspreset`, `write` (specs → `Sf2Writer`), `zipToSf2`. `SapphireController.import` converts in place
+  (`convertInstrument`), with `formatDecoder` = `WaveformDecoder` on a temp file.
+
 ## Audio channels (0.60.0)
 - `SChannel.audio`; `SClip.audio: SAudio?` (file, offset, span, gain, pitch, warp, loop, reverse, fades; the clip keeps an
   empty pattern of its own). `SongEdits.pasteBlock(…, audio)` so duplicate, clone and solo keep it.

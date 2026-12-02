@@ -110,7 +110,7 @@ object ChannelRack {
             val why = if (full) "a channel holds ${SChannel.MAX_INSTRUMENTS} instruments at most" else ""
             items += Item(Section.INSTRUMENT, "Oscillator", "one oscillator to shape: wave, envelope, filter, LFO", Action.SAW, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Sampler", "a sample from the app's bank, or a .wav from your phone, across the keyboard", Action.SAMPLER, enabled = !full, note = why)
-            items += Item(Section.INSTRUMENT, "SoundFont", "from the app's bank or a .sf2 file: pianos, strings, drums, General MIDI", Action.SOUNDFONT, enabled = !full, note = why)
+            items += Item(Section.INSTRUMENT, "SoundFont", "from the app's bank or a file — .sf2, .sf3, SFZ or DecentSampler (.zip): pianos, strings, drums, General MIDI", Action.SOUNDFONT, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Drum machine", "16 pads — synthesized 808/909 drums or samples — and a step grid: swing, ratchets, rolls", Action.DRUMS, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Modular patch", "build a sound from modules and cables", Action.MODULAR, enabled = !full, note = why)
             LayerPresets.all.forEachIndexed { i, (name, _) ->

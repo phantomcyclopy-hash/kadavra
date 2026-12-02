@@ -55,6 +55,10 @@ object Manual {
 - **The bank of sounds**: SoundFonts and samples you import stay in the app for every song (+ Add → SoundFont or
   Sampler lists them, with Import). A SoundFont module shows its preset large (‹ ›, Presets… with a search) and has its
   own envelope, tone and level; "Keep in bank" keeps a module with its settings. A song copies what it uses.
+- **Other instrument formats** (0.61): Import… in the SoundFont list takes a .sf2, an **.sf3** (its compressed samples
+  decoded) or a **.zip** (or .dslibrary) of **SFZ** or **DecentSampler** instruments with their samples — each becomes a
+  preset of one SoundFont in the bank: key and velocity zones, root keys, tuning, volume, pan, loops and the volume
+  envelope are kept (not filters, modulation, release triggers or keyswitches; of round robins, the first).
 - **The sampler**: + Add → Sampler takes a sample from the bank, any audio file (WAV, MP3, FLAC, OGG…) or a track at the
   playhead. On SAMPLE, drag S and E to keep a moment of it, L to loop it; Normalize, Find note (ROOT in tune), Reverse,
   fades, Slices (at the transients or equal, one per key), once or held, its own pitch or the keys'.

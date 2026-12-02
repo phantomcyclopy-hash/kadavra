@@ -2198,7 +2198,7 @@ private fun BankView(vm: KadavraViewModel, ch: Int, kind: com.kadrava.audio.proj
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PChip("Back to everything that can be added", "‹ Back", onClick = onBack)
             AeroText("The app's bank: in every song", Modifier.weight(1f), size = 10.sp, color = Aero.TextDim, maxLines = 2)
-            PChip(if (sf) "Import a .sf2 file (kept in the bank too)" else "Import an audio file — WAV, MP3, FLAC, OGG… (kept in the bank too)", if (sf) "Import .sf2…" else "Import audio…", onClick = onImport)
+            PChip(if (sf) "Import an instrument: .sf2, .sf3, or a .zip / .dslibrary of SFZ or DecentSampler instruments (kept in the bank as a SoundFont)" else "Import an audio file — WAV, MP3, FLAC, OGG… (kept in the bank too)", if (sf) "Import…" else "Import audio…", onClick = onImport)
         }
         // 0.54.0: a sample from a Kadavra track, at the playhead
         if (!sf) {

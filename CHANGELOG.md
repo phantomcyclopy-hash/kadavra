@@ -1,4 +1,26 @@
 # Changelog
+## 0.61.0 — SF3, SFZ and DecentSampler
+Your request after 0.57.1: SF3 and other instrument formats.
+- **Import…** in the SoundFont list (and wherever a .sf2 was imported) now also takes:
+  - **.sf3** — a SoundFont whose samples are Ogg Vorbis: each is decoded by the phone's decoders (its loop counted from its
+    start, as SF3 has it), the presets kept as they are;
+  - a **.zip** (or a DecentSampler **.dslibrary**) holding **SFZ** and/or **DecentSampler** instruments with their samples
+    — every instrument in it becomes a preset of one SoundFont (paths as written, then without case; WAV read directly,
+    FLAC, OGG and the rest through the phone's decoders).
+  A lone .sfz or .dspreset is refused with why (its samples are beside it: zip the folder).
+- What is kept: key and velocity ranges, root key, tuning (tune, transpose; DecentSampler's tuning), volume, pan,
+  loops (loop_mode, loop points, or the sample's own), the part of a sample (offset/end, start/end), the volume envelope
+  (delay, attack, hold, decay, sustain, release); SFZ's #define, #include, comments, note names, default_path,
+  note/octave offsets; stereo samples as two zones panned apart. Not yet: filters, modulation, release triggers,
+  keyswitches; of round robins and random layers only the first.
+- Under it: `Sf2Writer` writes SoundFont 2 files (samples streamed to a temporary file, so big libraries stay small in
+  memory); the result is an ordinary .sf2 in the bank, so the SoundFont module plays it with its preset browser, envelope,
+  filter and level.
+- Tests: new `InstrumentFormatsTest` (5: the writer's file read back and played — zones, ranges, tuning, pan, attenuation,
+  envelope, loops, offsets, samples; SFZ with defines, groups, note names, loops, release / round-robin regions left out;
+  DecentSampler groups passing their settings; a zip of SFZ and DecentSampler instruments with a stereo and a missing
+  sample; an SF3 decoded into an SF2). Here: 823 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.60.0 — audio channels
 Your description after 0.57.1: channels you add, record into or import audio into, with no piano roll, automation and
 effects, for vocals, risers, any audio — on the grid or not, stretched, pitched, every setting.
