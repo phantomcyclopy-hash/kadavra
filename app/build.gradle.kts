@@ -55,8 +55,8 @@ android {
         applicationId = "com.kadrava.audio"
         minSdk = 26
         targetSdk = 34
-        versionCode = 64
-        versionName = "0.50.1"
+        versionCode = 65
+        versionName = "0.51.0"
     }
 
     // One fixed debug key (see sharedDebugKeystore above) so every APK built on GitHub Actions has the same signature and
@@ -102,6 +102,13 @@ android {
     buildFeatures { compose = true }
     testOptions { unitTests.isReturnDefaultValues = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    // F9.3 (0.51.0): compatibility. Android lint checks only the API-level rules: a call to an API newer than minSdk 26
+    // without a version check fails the build (NewApi), a newer constant is reported (InlinedApi)
+    lint {
+        checkOnly += setOf("NewApi", "InlinedApi")
+        abortOnError = true
+        checkReleaseBuilds = false
+    }
 }
 
 dependencies {

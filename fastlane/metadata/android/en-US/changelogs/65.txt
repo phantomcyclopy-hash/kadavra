@@ -1,0 +1,1 @@
+Fixes a crash at start on Android 8.0 and 8.1. Effects dragged in a channel land exactly where they are let go.

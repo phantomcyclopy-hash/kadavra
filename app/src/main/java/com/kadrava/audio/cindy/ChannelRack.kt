@@ -45,6 +45,20 @@ object ChannelRack {
         return out
     }
 
+    /**
+     * 0.51.0: where an effect box lands when dragged. [heights] are the effect boxes' heights in order, [gap] the space
+     * between them; box [k] was moved by [dy]. Its centre, moved, is compared with the others' centres where they stand:
+     * it goes after every box whose centre it passed. Boxes of different heights land where the finger shows.
+     */
+    fun landing(heights: List<Float>, k: Int, dy: Float, gap: Float): Int {
+        if (k !in heights.indices) return k
+        val tops = FloatArray(heights.size)
+        var y = 0f
+        for (i in heights.indices) { tops[i] = y; y += heights[i] + gap }
+        val c = tops[k] + dy + heights[k] / 2
+        return heights.indices.count { it != k && tops[it] + heights[it] / 2 < c }
+    }
+
     /** The master's boxes: its effects. */
     fun masterBoxes(song: SSong): List<Box> = song.master.fx.indices.map { Box(BoxKind.FX, it) }
 

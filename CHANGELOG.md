@@ -1,4 +1,25 @@
 # Changelog
+## 0.51.0 — F9.3 compatibility check (and a crash on Android 8 fixed), F9.2 stress tests
+**Compatibility (F9.3)**
+- Every build on Actions now runs Android lint for the API-level rules (`NewApi`, `InlinedApi`): a call to anything newer
+  than Android 8.0 (the minimum) without a version check fails the build.
+- It found one, and it was real: the crash log read the app's version with a call that exists only from **Android 9**. On
+  **Android 8.0 and 8.1** that threw at every start, outside what the code caught, so **the app closed at once**. Fixed
+  (the older call there, and the catch now holds anything). Nothing else in the app needs a newer Android than it checks for.
+
+**Stress (F9.2)** — the heaviest sessions the app allows, run on every build
+- Seven tracks (the maximum) at 22.05 to 96 kHz, mono and stereo, staggered, each with four effects (all six kinds): the
+  mix is finite, bounded, faster than real time on the build machine, and identical when rendered twice.
+- A project of seven tracks with 300 regions each and their effects: saved and read back whole, in under 10 s and 20 MB.
+- The phone's own numbers (load, heat, memory over an hour) remain F9.1's, from the A55.
+
+**Sapphire**
+- A dragged effect lands exactly where it is let go, also among boxes of very different heights (each box is measured;
+  0.47–0.50 estimated from one).
+
+- Tests: new `StressTest` (2), `ChannelRackTest` +1 (landing). Here: 762 ran and passed (`CrashLogTest`, 4, needs Android).
+  Lint ran on Actions (a trial branch) and found only the line fixed here.
+
 ## 0.50.1 — fix: a release test failed without the release workflow
 - On Actions, `ReleaseReadinessTest.theReleaseIsSignedOnlyFromOutside` failed (FileNotFoundException): it also read
   `.github/workflows/release.yml`, which the repository does not have until the hidden `.github` folder is copied. The

@@ -82,4 +82,19 @@ class ChannelRackTest {
         assertTrue(news.all { !it.enabled && it.note.contains("99") })
         assertEquals(SongEdits.addInstrument(many, TrackerInstrument("x")).second, -1)
     }
+
+    /** 0.51.0: a dragged effect lands where the finger shows, also among boxes of very different heights. */
+    @Test fun aDraggedEffectLandsWhereItIsLetGo() {
+        val h = listOf(100f, 400f, 60f, 200f)              // tops 0, 106, 512, 578 with a gap of 6
+        val gap = 6f
+        assertEquals(0, ChannelRack.landing(h, 0, 0f, gap))           // not moved
+        assertEquals(0, ChannelRack.landing(h, 0, 200f, gap))         // centre 250: not yet past box 1's centre (306)
+        assertEquals(1, ChannelRack.landing(h, 0, 260f, gap))         // centre 310: past it
+        assertEquals(3, ChannelRack.landing(h, 0, 2000f, gap))        // to the end
+        assertEquals(0, ChannelRack.landing(h, 3, -700f, gap))        // to the top
+        assertEquals(2, ChannelRack.landing(h, 3, -300f, gap))        // centre 378: below boxes 0 and 1 (50, 306), above box 2 (542)
+        assertEquals(3, ChannelRack.landing(h, 3, -100f, gap))        // centre 578: still below box 2's: stays last
+        assertEquals(1, ChannelRack.landing(h, 2, -300f, gap))        // the small one, centre 242: below box 0 (50), above the tall box 1 (306)
+        assertEquals(5, ChannelRack.landing(h, 5, 10f, gap))          // a box that is not there stays
+    }
 }

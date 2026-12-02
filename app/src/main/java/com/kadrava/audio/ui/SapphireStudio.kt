@@ -1813,7 +1813,8 @@ private fun Rack(
     var folded by remember(ch) { mutableStateOf(setOf<String>()) }
     var dragging by remember(ch) { mutableStateOf(-1) }
     var dragY by remember(ch) { mutableFloatStateOf(0f) }
-    var step by remember(ch) { mutableFloatStateOf(1f) }
+    // 0.51.0: each effect box's height, so a dragged box lands where the finger shows even among boxes of other heights
+    val heights = remember(ch) { HashMap<Int, Float>() }
     val fxCount = if (ch < 0) song.master.fx.size else song.channels.getOrNull(ch)?.fx?.size ?: 0
     val gap = 6.dp
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap)) {
@@ -1826,7 +1827,8 @@ private fun Rack(
                     onDragStart = { dragging = k; dragY = 0f },
                     onDrag = { change, d -> change.consume(); dragY += d.y },
                     onDragEnd = {
-                        val n = Math.round(dragY / (step + gapPx)).coerceIn(-k, fxCount - 1 - k)
+                        val hs = (0 until fxCount).map { heights[it] ?: 0f }
+                        val n = ChannelRack.landing(hs, k, dragY, gapPx) - k
                         dragging = -1; dragY = 0f
                         if (n != 0) vm.sapphire.fxMove(ch, k, n)
                     },
@@ -1837,7 +1839,7 @@ private fun Rack(
             // F9.8: the box rises a little as it is picked up and settles back when let go
             val lift by androidx.compose.animation.core.animateFloatAsState(if (lifted) 1f else 0f,
                 if (LocalReducedMotion.current) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 700f), label = "lift")
-            val mod = Modifier.onSizeChanged { if (isFx) step = it.height.toFloat().coerceAtLeast(1f) }
+            val mod = Modifier.onSizeChanged { if (isFx) heights[k] = it.height.toFloat() }
                 .then(if (lifted || lift > 0.001f) Modifier.zIndex(1f).graphicsLayer {
                     translationY = if (lifted) dragY else 0f
                     scaleX = 1f + 0.025f * lift; scaleY = 1f + 0.025f * lift; alpha = 1f - 0.08f * lift

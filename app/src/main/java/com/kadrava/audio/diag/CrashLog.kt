@@ -25,8 +25,11 @@ object CrashLog {
         val d = File(context.filesDir, "diag").also { it.mkdirs() }
         val v = try {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
-            "${info.versionName} (${info.longVersionCode})"
-        } catch (_: Exception) { "?" }
+            // 0.51.0 (F9.3, found by lint): longVersionCode exists from Android 9; on 8.0/8.1 calling it threw an Error that
+            // this catch did not hold, and the app closed at start
+            val code = if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+            "${info.versionName} ($code)"
+        } catch (_: Throwable) { "?" }
         configure(d, v, "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
         previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->

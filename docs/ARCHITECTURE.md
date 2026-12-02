@@ -280,6 +280,10 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Compatibility and stress (0.51.0, F9.3, F9.2)
+- `app/build.gradle.kts` `lint { checkOnly += NewApi, InlinedApi; abortOnError }`; `build.yml` runs `gradle lintDebug`.
+- `StressTest`; `ChannelRack.landing` (dragged effect's new index from the boxes' measured heights).
+
 ## Release (0.50.0, F9.5)
 - `app/build.gradle.kts`: `releaseSecret()` (Gradle property, else environment), `releaseKeystore` (path, or base64 decoded
   into `build/signing/`), signing config "release" only when present; `release` build type uses nothing else.
