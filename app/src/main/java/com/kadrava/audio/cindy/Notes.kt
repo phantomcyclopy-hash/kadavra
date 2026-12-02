@@ -133,7 +133,33 @@ data class SChannel(
      * the Tracker, where its automation blocks sit.
      */
     val autos: List<String> = emptyList(),
-)
+    /**
+     * 0.52.0: the channel's modules in the order the sound goes through them (see [SLink]): instruments are added in, each
+     * at its place; an effect processes what is before it. [osc, reverb, osc]: the first oscillator goes through the
+     * reverb, the second, after it, does not. Empty in songs before 0.52 until [SongEdits.normalize] reads [instrument] and
+     * [fx] into it (the same sound).
+     */
+    val chain: List<SLink> = emptyList(),
+) {
+    /** The instruments of the chain, in order (indices of the song's store). */
+    val instrumentLinks: List<Int> get() = chain.filter { it.isInstrument }.map { it.instrument }
+
+    companion object {
+        /** [instrument] of a channel that plays only its own modules (0.52.0): without an instrument module it is silent. */
+        const val NONE = -2
+        /** Instrument modules a channel holds at most (each is a voice set of its own). */
+        const val MAX_INSTRUMENTS = 4
+    }
+}
+
+/**
+ * 0.52.0: one module of a channel's chain: an instrument ([instrument], its own entry of [SSong.instruments], never shared
+ * with another module) or an effect ([fx], an index of [SChannel.fx]; the effects keep the chain's order in that list).
+ */
+data class SLink(val instrument: Int = -1, val fx: Int = -1) {
+    val isInstrument: Boolean get() = instrument >= 0
+    val isFx: Boolean get() = !isInstrument && fx >= 0
+}
 
 /**
  * Sapphire's own master (0.33.0): the sum of the channels goes through its [fx] (in order), its [volume] and its [lanes]
@@ -179,11 +205,37 @@ data class SSong(
 
     fun clipLength(c: SClip): Long = if (c.length > 0) c.length else patterns.getOrNull(c.pattern)?.length ?: 0L
 
-    /** The instrument note [n] plays: its channel's when the channel has one, else its own. */
-    fun instrumentOf(n: SNote): Int = channels.getOrNull(n.ch)?.instrument?.takeIf { it >= 0 } ?: n.instrument
+    /** The instrument note [n] plays: its channel's (its first instrument module, 0.52.0) when the channel has one, else its own. */
+    fun instrumentOf(n: SNote): Int {
+        val c = channels.getOrNull(n.ch) ?: return n.instrument
+        c.instrumentLinks.firstOrNull { it in instruments.indices }?.let { return it }
+        return when {
+            c.instrument >= 0 -> c.instrument
+            c.instrument == SChannel.NONE -> -1
+            else -> n.instrument
+        }
+    }
+
+    /**
+     * 0.52.0: every instrument a note of channel [ch] plays — the channel's instrument modules (all of them, each its own
+     * sound), or its 0.33 instrument, or (an old channel playing per note) the note's own ([note]); none for an empty channel.
+     */
+    fun instrumentsOf(ch: Int, note: Int): List<Int> {
+        val c = channels.getOrNull(ch) ?: return listOf(note)
+        val links = c.instrumentLinks.filter { it in instruments.indices }
+        return when {
+            links.isNotEmpty() -> links
+            c.instrument >= 0 -> listOf(c.instrument)
+            c.instrument == SChannel.NONE -> emptyList()
+            else -> listOf(note)
+        }
+    }
 
     companion object {
         const val PPQ = 960L
         const val MAX_CHANNELS = TrackerSong.MAX_CHANNELS
+
+        /** 0.52.0: a new song — its channels empty (they play nothing until an instrument module is added to them). */
+        fun fresh(): SSong = SSong(channels = List(TrackerSong.DEFAULT_CHANNELS) { SChannel(instrument = SChannel.NONE) })
     }
 }

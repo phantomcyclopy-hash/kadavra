@@ -226,8 +226,8 @@ data class SessionModel(
             // yet: a tap in the Tracker makes one), every channel playing instrument 01
             com.kadrava.audio.engine.Studio.SAPPHIRE -> TrackModel(id = id, name = name ?: "Sapphire $id",
                 instrument = com.kadrava.audio.cindy.InstrumentModel(com.kadrava.audio.cindy.CindyExamples.basic,
-                    song = com.kadrava.audio.cindy.SongEdits.toBlocks(com.kadrava.audio.cindy.SongEdits.fromPatch(com.kadrava.audio.cindy.CindyExamples.basic))
-                        .let { s -> s.copy(channels = s.channels.map { it.copy(instrument = 0) }) }))
+                    // 0.52.0: its channels empty — each plays nothing until a module is added on its screen
+                    song = com.kadrava.audio.cindy.SongEdits.toBlocks(com.kadrava.audio.cindy.SongEdits.freshSong(com.kadrava.audio.cindy.CindyExamples.basic))))
         }
         return copy(tracks = (tracks + t).sortedBy { it.id }, selectedTrack = selectedTrack ?: id)
     }

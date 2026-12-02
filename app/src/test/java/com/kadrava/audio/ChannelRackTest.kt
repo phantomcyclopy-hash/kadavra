@@ -26,32 +26,49 @@ class ChannelRackTest {
     @Test fun boxesFollowTheSignalAndOnlyWhatIsThere() {
         val full = SSong(instruments = two, channels = listOf(
             SChannel(instrument = 1, arp = ArpSettings(mode = ArpMode.UP), fx = listOf(InsertSlot(1, InsertKind.WAGNER), InsertSlot(2, InsertKind.LIMITER))),
-            SChannel(),                                       // per note, no arpeggiator, no effects: empty
+            SChannel(),                                       // per note (an older channel), no arpeggiator, no effects: empty
             SChannel(fx = listOf(InsertSlot(1, InsertKind.CHARON))),
         ), master = SMaster(fx = listOf(InsertSlot(1, InsertKind.COMPRESSOR))))
-        assertEquals(listOf(BoxKind.INSTRUMENT to 1, BoxKind.ARP to 0, BoxKind.FX to 0, BoxKind.FX to 1), ChannelRack.boxes(full, 0).map { it.kind to it.index })
+        // 0.52.0: the arpeggiator first (it shapes the notes), then the chain in the order of the sound, with its places
+        assertEquals(listOf(Triple(BoxKind.ARP, 0, -1), Triple(BoxKind.INSTRUMENT, 1, 0), Triple(BoxKind.FX, 0, 1), Triple(BoxKind.FX, 1, 2)),
+            ChannelRack.boxes(full, 0).map { Triple(it.kind, it.index, it.pos) })
         assertTrue(ChannelRack.isEmpty(full, 1))
         assertEquals(listOf("FX:0"), ChannelRack.boxes(full, 2).map { it.key })
         assertEquals(listOf("FX:0"), ChannelRack.masterBoxes(full).map { it.key })
         assertEquals(emptyList<ChannelRack.Box>(), ChannelRack.boxes(full, 9))
         // an instrument index that no longer exists is no box
         assertTrue(ChannelRack.isEmpty(full.copy(channels = listOf(SChannel(instrument = 5))), 0))
-        // a new channel added from the studio is empty
+        // a new channel added from the studio, and every channel of a new song, is empty
         val base = SSong()
-        val added = SongEdits.addChannel(base, instrument = -1)
+        val added = SongEdits.addChannel(base, instrument = SChannel.NONE)
         assertEquals(base.channels.size + 1, added.channels.size)
         assertTrue(ChannelRack.isEmpty(added, base.channels.size))
+        val fresh = SongEdits.freshSong(com.kadrava.audio.cindy.CindyExamples.basic)
+        assertTrue(fresh.channels.indices.all { ChannelRack.isEmpty(fresh, it) })
+        // osc + Wagner + osc: three boxes in that order
+        var s = fresh
+        s = SongEdits.addInstrumentModule(s, 0, TrackerInstrument("A")).first
+        s = SongEdits.addFxModule(s, 0, InsertSlot(1, InsertKind.WAGNER))
+        s = SongEdits.addInstrumentModule(s, 0, TrackerInstrument("B")).first
+        assertEquals(listOf(BoxKind.INSTRUMENT, BoxKind.FX, BoxKind.INSTRUMENT), ChannelRack.boxes(s, 0).map { it.kind })
+        assertEquals(listOf(0, 1, 2), ChannelRack.boxes(s, 0).map { it.pos })
     }
 
     @Test fun addOffersEverythingInSectionsInSignalOrder() {
         val s = SSong(instruments = two, channels = listOf(SChannel(instrument = 1)))
         val cat = ChannelRack.catalog(s, 0)
-        assertEquals(listOf(Section.INSTRUMENT, Section.NOTE, Section.EQ, Section.LEVEL, Section.SPACE), cat.map { it.first })
+        assertEquals(listOf(Section.INSTRUMENT, Section.PRESET, Section.NOTE, Section.EQ, Section.LEVEL, Section.SPACE), cat.map { it.first })
         val ins = cat.first { it.first == Section.INSTRUMENT }.second
-        assertEquals(listOf(Action.SAW, Action.LAYERS, Action.SAMPLER, Action.SOUNDFONT, Action.MODULAR, Action.EXISTING, Action.EXISTING), ins.map { it.action })
-        assertTrue(ins.first { it.action == Action.SAW }.description.contains("replaces"))
-        assertEquals(listOf(false, true), ins.filter { it.action == Action.EXISTING }.map { it.current })
-        assertEquals("02 Piano", ins.last().label)
+        // 0.52.0: new modules only — no layers, nothing "already in the song", nothing replaced
+        assertEquals(listOf(Action.SAW, Action.SAMPLER, Action.SOUNDFONT, Action.MODULAR), ins.map { it.action })
+        assertTrue(cat.flatMap { it.second }.none { it.description.contains("replace") || it.label.startsWith("+") })
+        val presets = cat.first { it.first == Section.PRESET }.second
+        assertTrue(presets.isNotEmpty() && presets.all { it.action == Action.PRESET && it.enabled })
+        assertEquals(presets.indices.toList(), presets.map { it.arg })
+        // something copied is offered first
+        val withCopy = ChannelRack.catalog(s, 0, copied = "Wagner")
+        assertEquals(Section.COPIED, withCopy.first().first)
+        assertEquals(Action.PASTE, withCopy.first().second.single().action)
         // every audio effect, each once, in its section
         val fx = cat.flatMap { it.second }.filter { it.action == Action.FX }
         assertEquals(InsertKind.entries.map { it.ordinal }.toSet(), fx.map { it.arg }.toSet())
@@ -76,10 +93,16 @@ class ChannelRackTest {
         // a bypassed, untouched effect slot can be reused, so adding stays possible
         val reusable = s.copy(channels = listOf(s.channels[0].copy(fx = s.channels[0].fx.mapIndexed { k, x -> if (k == 1) InsertSlot(2, InsertKind.GATE, bypass = true) else x })))
         assertTrue(ChannelRack.catalog(reusable, 0).flatMap { it.second }.filter { it.action == Action.FX }.all { it.enabled })
-        // a song with 99 instruments: no new one
+        // a channel holds four instrument modules at most
+        var four = SongEdits.freshSong(com.kadrava.audio.cindy.CindyExamples.basic)
+        repeat(SChannel.MAX_INSTRUMENTS) { four = SongEdits.addInstrumentModule(four, 0, TrackerInstrument("i$it")).first }
+        val news = ChannelRack.catalog(four, 0).flatMap { it.second }.filter { it.section == Section.INSTRUMENT || it.section == Section.PRESET }
+        assertTrue(news.all { !it.enabled })
+        assertTrue(news.filter { it.section == Section.INSTRUMENT }.all { it.note.contains("${SChannel.MAX_INSTRUMENTS}") })
+        assertEquals(-1, SongEdits.addInstrumentModule(four, 0, TrackerInstrument("x")).second)
+        // a song with 99 instruments in its store: no new one either
         val many = SSong(instruments = List(ChannelRack.MAX_INSTRUMENTS) { TrackerInstrument("i$it") }, channels = listOf(SChannel()))
-        val news = ChannelRack.catalog(many, 0).first().second.filter { it.action != Action.EXISTING }
-        assertTrue(news.all { !it.enabled && it.note.contains("99") })
+        assertTrue(ChannelRack.catalog(many, 0).first().second.all { !it.enabled })
         assertEquals(SongEdits.addInstrument(many, TrackerInstrument("x")).second, -1)
     }
 

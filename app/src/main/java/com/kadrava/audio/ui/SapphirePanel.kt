@@ -140,47 +140,42 @@ fun sapphirePages(ui: UiState, vm: KadavraViewModel, song: SSong): List<ModulePa
     if (ins.isLayered) pages.add(ModulePage("SOUND", soundSections(ui, vm, song, ins)))
     else pages.add(ModulePage("SOUND", listOf(listOf(CustomCell {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            AeroText(if (ins.isSf2) "Instrument ${ii + 1} is a SoundFont preset: ‹ › on SONG changes it. Add a layer to shape it here (it becomes layer 1)."
-                else "Instrument ${ii + 1} is a modular patch: RACK, CABLES and VOICE shape it. Add a layer to build on it here (it becomes layer 1).",
+            AeroText(if (ins.isSf2) "${ins.name} is a SoundFont preset: ‹ › on SONG changes it."
+                else "${ins.name} is a modular patch: RACK, CABLES and VOICE shape it.",
                 size = 10.sp, color = Aero.TextDim, maxLines = 3)
-            LayerAdders(vm)
             InstrumentScope(vm, null)
         }
     }))))
     return pages
 }
 
-/** The song's instruments: tap one to play and edit it; add a patch, a SoundFont, a layered instrument or a WAV. */
+/**
+ * 0.52.0: the instrument modules of the selected channel (tap one to play and edit it). Instruments are not kept at the
+ * song's level any more: they are added, copied and removed on a channel's screen (+ Add, a module's ≡).
+ */
 @Composable
 private fun SongInstruments(ui: UiState, vm: KadavraViewModel, song: SSong) {
     val sp = vm.sapphire
-    val sel = ui.cindy.instrument.coerceIn(0, song.instruments.size - 1)
-    val sf2 = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importSf2(uri) }
-    val wav = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importWav(uri) }
+    val ch = ui.sapphire.ch.coerceIn(0, song.channels.size - 1)
+    val mods = song.channels[ch].instrumentLinks.filter { it in song.instruments.indices }
+    val sel = ui.cindy.instrument
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            song.instruments.forEachIndexed { i, ins ->
-                val what = when { ins.isSf2 -> "SoundFont " + ins.sf2; ins.isLayered -> "${ins.layers.size} layers"; else -> "modular patch" }
-                PChip("Instrument ${i + 1}: ${ins.name} ($what). Tap to play it and edit it on SOUND", "%02d %s".format(i + 1, ins.name.take(12)), active = i == sel) { sp.selectInstrument(i) }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (mods.isEmpty()) AeroText("Channel ${ch + 1} is empty: open it (its head in the Tracker) and + Add an instrument.", size = 10.sp, color = Aero.TextDim, maxLines = 2)
+            for (i in mods) {
+                val ins = song.instruments[i]
+                PChip("${ins.name}: tap to play it and edit it on SOUND", ins.name.take(14), active = i == sel) { sp.selectInstrument(i) }
             }
-            PChip("A new instrument: the basic modular voice (shape it in RACK)", "+ Patch") { sp.addPatchInstrument() }
-            PChip("A new layered instrument (up to five layers); ‹ › change its preset", "+ Layers") { sp.addLayeredInstrument(0) }
-            PChip("A new instrument from a SoundFont file (.sf2), copied into the project", "+ .sf2") { sf2.launch(arrayOf("audio/x-soundfont", "audio/sf2", "application/x-soundfont", "application/octet-stream", "*/*")) }
-            PChip("A new instrument playing a WAV at its own pitch on C-4, copied into the project", "+ .wav") { wav.launch(arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave", "*/*")) }
+            PChip("Open channel ${ch + 1}'s screen: its modules, + Add", "Channel ${ch + 1} ›") { sp.openChannel(ch) }
         }
-        val ins = song.instruments[sel]
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            AeroSlider("VOL %02d".format(sel + 1), "${ins.volume}", ins.volume / 64f, { f -> sp.setInstrumentVolume((f * 64).toInt()) }, { x -> sp.setInstrumentVolume(x.toInt()) }, Modifier.weight(1f))
+        val ins = song.instruments.getOrNull(sel)
+        if (ins != null && sel in mods) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            AeroSlider("VOLUME", "${ins.volume}", ins.volume / 64f, { f -> sp.setInstrumentVolume((f * 64).toInt()) }, { x -> sp.setInstrumentVolume(x.toInt()) }, Modifier.weight(1f))
             if (ins.isSf2) {
                 PChip("Previous preset of the SoundFont", "‹") { sp.shiftPreset(-1) }
                 AeroText("%03d:%03d".format(ins.bank, ins.preset), size = 10.sp, color = Aero.TextDim)
                 PChip("Next preset of the SoundFont", "›") { sp.shiftPreset(1) }
             }
-            if (ins.isLayered && ins.layers.none { it.source == LayerSource.WAV }) {
-                PChip("Previous layered preset", "‹") { sp.shiftLayerPreset(-1) }
-                PChip("Next layered preset", "›") { sp.shiftLayerPreset(1) }
-            }
-            PChip("Remove this instrument (its notes play instrument 01)", "✕", enabled = song.instruments.size > 1) { sp.removeInstrument() }
         }
     }
 }
@@ -191,16 +186,6 @@ internal fun PChip(desc: String, word: String, active: Boolean = false, enabled:
 
 private val SECTIONS = listOf("SOURCE", "ENVELOPE", "FILTER", "LFO", "MOD", "LEVEL", "VOICES")
 
-@Composable
-private fun LayerAdders(vm: KadavraViewModel) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        PChip("Add an oscillator layer", "+ OSC") { vm.sapphire.addLayer(LayerSource.OSC) }
-        PChip("Add a sample layer (choose its WAV on SOURCE)", "+ WAV") { vm.sapphire.addLayer(LayerSource.WAV) }
-        PChip("Add a SoundFont layer (a preset of a SoundFont in the project)", "+ SF2") { vm.sapphire.addLayer(LayerSource.SF2) }
-        PChip("Add a modular patch layer (shape it in RACK)", "+ PATCH") { vm.sapphire.addLayer(LayerSource.PATCH) }
-    }
-}
-
 /** The head of every section: the layers (tap one to edit it), the sections, and the instrument's scope. */
 @Composable
 private fun SoundHead(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrument, section: Int) {
@@ -208,16 +193,12 @@ private fun SoundHead(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrument,
     val li = ui.sapphire.layer.coerceIn(0, maxOf(0, ins.layers.size - 1))
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            ins.layers.forEachIndexed { i, l ->
+            if (ins.layers.size > 1) ins.layers.forEachIndexed { i, l ->
                 PChip("Layer ${i + 1}: ${l.name} (${l.source.name.lowercase()})${if (!l.on) ", off" else ""}. Tap to edit it", "L${i + 1} ${l.source.name}" + if (!l.on) " ·off" else "", active = i == li) { sp.selectLayer(i) }
             }
-            if (ins.layers.size < TrackerInstrument.MAX_LAYERS) {
-                PChip("Add an oscillator layer", "+OSC") { sp.addLayer(LayerSource.OSC) }
-                PChip("Add a sample layer", "+WAV") { sp.addLayer(LayerSource.WAV) }
-                PChip("Add a SoundFont layer", "+SF2") { sp.addLayer(LayerSource.SF2) }
-                PChip("Add a modular patch layer", "+PATCH") { sp.addLayer(LayerSource.PATCH) }
-            }
-            PChip("Remove this layer", "✕", enabled = ins.layers.size > 1) { sp.removeLayer() }
+            // 0.52.0: no layers are added any more — more sound is another module on the channel (+ Add); an older
+            // instrument's layers can still be chosen and removed
+            if (ins.layers.size > 1) PChip("Remove this layer", "✕") { sp.removeLayer() }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             SECTIONS.forEachIndexed { i, s -> PChip("Section $s", s, active = i == section) { vm.modules.setSub(i) } }

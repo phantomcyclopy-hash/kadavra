@@ -188,7 +188,8 @@ class SapphireBlocksTest {
         val t = SessionModel().addTrack(studio = Studio.SAPPHIRE).tracks.single()
         val song = t.instrument!!.song!!
         assertTrue("a new Sapphire song is made of blocks", SongEdits.isBlocks(song) && song.clips.isEmpty())
-        assertTrue("every channel plays instrument 01", song.channels.all { it.instrument == 0 })
+        // 0.52.0 (your request): every channel starts empty, playing nothing until a module is added (was: instrument 01)
+        assertTrue("every channel empty", song.channels.all { it.instrument == com.kadrava.audio.cindy.SChannel.NONE && it.chain.isEmpty() })
         assertEquals(0L, InstrumentModel(song = song).songFrames(fpb, sr))
     }
 }

@@ -310,6 +310,8 @@ data class SapphireUiState(
     /** 0.34.0: what was copied: a block, a channel (or part of it), an effect. */
     val blockBoard: BlockBoard? = null,
     val channelBoard: ChannelBoard? = null,
+    /** 0.52.0: a module copied (an instrument or an effect, with its settings), to paste on any channel. */
+    val moduleBoard: com.kadrava.audio.cindy.SongEdits.ModuleCopy? = null,
     val fxBoard: com.kadrava.audio.session.InsertSlot? = null,
     /** The curve being drawn: "" none, "ch" a lane of the cursor's channel, "note" the selected note's, "master", "tempo". */
     val curveOwner: String = "",
@@ -356,5 +358,5 @@ const val MASTER_SCREEN = -2
 data class BlockBoard(val pattern: com.kadrava.audio.cindy.SPattern, val length: Long, val transpose: Int)
 
 /** A copied channel: its settings and its instrument, and which part is pasted. */
-data class ChannelBoard(val channel: com.kadrava.audio.cindy.SChannel, val instrument: com.kadrava.audio.cindy.TrackerInstrument?, val part: com.kadrava.audio.cindy.SongEdits.ChannelPart)
+data class ChannelBoard(val channel: com.kadrava.audio.cindy.SChannel, val instruments: List<com.kadrava.audio.cindy.TrackerInstrument>, val part: com.kadrava.audio.cindy.SongEdits.ChannelPart)
 

@@ -1,9 +1,11 @@
-# Kadavra (v0.51.0)
+# Kadavra (v0.52.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
+- **v0.52.0**: Sapphire channels start empty and are chains of independent modules (instruments and effects in the order
+  of the sound; copy, paste, duplicate); the channel's name in glass letters.
 - **v0.51.0** (F9.3, F9.2): every build checks Android-version compatibility (lint NewApi) — it found and this version
   fixes a crash at start on Android 8.0/8.1; stress tests of the largest sessions run on every build.
 - **v0.50.0** (F9.5): ready to release — release builds signed only with your own key (never in the repository), a

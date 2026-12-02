@@ -18,6 +18,144 @@ object SongEdits {
     fun fromPatch(patch: CindyPatch): SSong = SSong(instruments = listOf(TrackerInstrument(patch.name, patch = patch)),
         patterns = listOf(SPattern("Pattern 1", SSong.PPQ * 16)), clips = listOf(SClip(0, 0, 0)))
 
+    /** 0.52.0: a new Sapphire song: as [fromPatch], with every channel empty (silent until an instrument module is added). */
+    fun freshSong(patch: CindyPatch): SSong = fromPatch(patch).copy(channels = List(TrackerSong.DEFAULT_CHANNELS) { SChannel(instrument = SChannel.NONE) })
+
+    // ------------------------------------------------------------------ 0.52.0: a channel's modules, in the order of the sound
+
+    /**
+     * Every channel's [SChannel.chain] made whole: a 0.33 channel instrument becomes the first module (then the channel
+     * plays only its modules: [SChannel.NONE]); every effect appears once, in the order of [SChannel.fx]; links to
+     * nothing go. Sound is unchanged: an instrument before all the effects is what a channel was before 0.52.
+     */
+    fun normalize(s: SSong): SSong {
+        var changed = false
+        val chs = s.channels.map { c -> normalizeChannel(c, s.instruments.size).also { if (it !== c) changed = true } }
+        return if (changed) s.copy(channels = chs) else s
+    }
+
+    private fun normalizeChannel(c: SChannel, nIns: Int): SChannel {
+        val seenFx = HashSet<Int>()
+        var chain = c.chain.filter { l ->
+            if (l.isInstrument) l.instrument < nIns else l.fx in c.fx.indices && seenFx.add(l.fx)
+        }
+        var inst = c.instrument
+        if (chain.none { it.isInstrument } && c.instrument in 0 until nIns) { chain = listOf(SLink(instrument = c.instrument)) + chain; inst = SChannel.NONE }
+        // the effects in the chain's order are the list's order (0, 1, 2…); missing ones join at the end
+        var k = 0
+        chain = chain.map { if (it.isFx) SLink(fx = k++) else it } + (k until c.fx.size).map { SLink(fx = it) }
+        val fxOrder = c.chain.filter { it.isFx && it.fx in c.fx.indices }.map { it.fx }.distinct()
+        val fx = if (fxOrder.isNotEmpty() && fxOrder != fxOrder.sorted()) renumber((fxOrder + c.fx.indices.filter { it !in fxOrder }).map { c.fx[it] }) else c.fx
+        return if (chain == c.chain && inst == c.instrument && fx == c.fx) c else c.copy(chain = chain, instrument = inst, fx = fx)
+    }
+
+    /**
+     * Instrument [ins] added to channel [ch] as a module of its own, at the end of its chain (after its effects: they do
+     * not process it). Returns the song and the instrument's index (−1: the channel or the song is full).
+     */
+    fun addInstrumentModule(s0: SSong, ch: Int, ins: TrackerInstrument, at: Int = -1): Pair<SSong, Int> {
+        val s = normalize(s0)
+        val c = s.channels.getOrNull(ch) ?: return s to -1
+        if (c.instrumentLinks.size >= SChannel.MAX_INSTRUMENTS) return s to -1
+        val (t, i) = addInstrument(s, ins)
+        if (i < 0) return s to -1
+        return updateChannel(t, ch) { x ->
+            val pos = if (at in 0..x.chain.size) at else x.chain.size
+            x.copy(chain = x.chain.toMutableList().also { it.add(pos, SLink(instrument = i)) }, instrument = SChannel.NONE)
+        } to i
+    }
+
+    /** An effect of [kind] added at the end of channel [ch]'s chain (a free bypassed slot makes room when it is full). */
+    fun addFxModule(s0: SSong, ch: Int, slot: com.kadrava.audio.session.InsertSlot): SSong {
+        val s = normalize(s0)
+        val c = s.channels.getOrNull(ch) ?: return s
+        var t = s
+        if (c.fx.size >= TrackerChannel.MAX_FX) {
+            val free = c.fx.indexOfFirst { it.bypass && it.params.isEmpty() }
+            if (free < 0) return s
+            t = removeModule(t, ch, c.chain.indexOfFirst { it.isFx && it.fx == free })
+        }
+        return updateChannel(t, ch) { x ->
+            x.copy(fx = renumber(x.fx + slot), chain = x.chain + SLink(fx = x.fx.size))
+        }
+    }
+
+    /** Module [pos] of channel [ch]'s chain removed (an instrument's entry stays in the store, unused). */
+    fun removeModule(s0: SSong, ch: Int, pos: Int): SSong {
+        val s = normalize(s0)
+        val c = s.channels.getOrNull(ch) ?: return s
+        val l = c.chain.getOrNull(pos) ?: return s
+        return updateChannel(s, ch) { x ->
+            if (l.isInstrument) x.copy(chain = x.chain.filterIndexed { i, _ -> i != pos })
+            else x.copy(fx = fxRemove(x.fx, l.fx), chain = x.chain.filterIndexed { i, _ -> i != pos }.map { if (it.isFx && it.fx > l.fx) SLink(fx = it.fx - 1) else it })
+        }
+    }
+
+    /** Module [from] of channel [ch] moved to place [to] of the chain; the effects' list follows their new order. */
+    fun moveModule(s0: SSong, ch: Int, from: Int, to: Int): SSong {
+        val s = normalize(s0)
+        val c = s.channels.getOrNull(ch) ?: return s
+        if (from !in c.chain.indices || to !in c.chain.indices || from == to) return s
+        val order = c.chain.toMutableList().also { val x = it.removeAt(from); it.add(to, x) }
+        val seq = order.filter { it.isFx }.map { it.fx }
+        var k = 0
+        return updateChannel(s, ch) { x ->
+            x.copy(fx = renumber(seq.map { x.fx[it] }), chain = order.map { if (it.isFx) SLink(fx = k++) else it })
+        }
+    }
+
+    /** Module [pos] of channel [ch] again, right after it: an instrument as a copy of its own, an effect if there is room. */
+    fun duplicateModule(s0: SSong, ch: Int, pos: Int): SSong {
+        val s = normalize(s0)
+        val c = s.channels.getOrNull(ch) ?: return s
+        val l = c.chain.getOrNull(pos) ?: return s
+        if (l.isInstrument) {
+            val ins = s.instruments.getOrNull(l.instrument) ?: return s
+            return addInstrumentModule(s, ch, ins, pos + 1).first
+        }
+        if (c.fx.size >= TrackerChannel.MAX_FX) return s
+        val t = addFxModule(s, ch, c.fx[l.fx])
+        return moveModule(t, ch, t.channels[ch].chain.size - 1, pos + 1)
+    }
+
+    /** What a module copy holds: an instrument (with its settings) or an effect (with its settings). */
+    data class ModuleCopy(val instrument: TrackerInstrument? = null, val fx: com.kadrava.audio.session.InsertSlot? = null)
+
+    fun copyModule(s0: SSong, ch: Int, pos: Int): ModuleCopy? {
+        val s = normalize(s0)
+        val l = s.channels.getOrNull(ch)?.chain?.getOrNull(pos) ?: return null
+        return if (l.isInstrument) s.instruments.getOrNull(l.instrument)?.let { ModuleCopy(instrument = it) }
+        else s.channels[ch].fx.getOrNull(l.fx)?.let { ModuleCopy(fx = it) }
+    }
+
+    /** [m] pasted at the end of channel [ch]'s chain (as a module of its own). */
+    fun pasteModule(s: SSong, ch: Int, m: ModuleCopy): SSong = when {
+        m.instrument != null -> addInstrumentModule(s, ch, m.instrument).first
+        m.fx != null -> addFxModule(s, ch, m.fx)
+        else -> s
+    }
+
+    /** The instruments of channel [ch]'s chain, in order (for copying a whole channel). */
+    fun chainInstruments(s0: SSong, ch: Int): List<TrackerInstrument> {
+        val s = normalize(s0)
+        return s.channels.getOrNull(ch)?.instrumentLinks.orEmpty().mapNotNull { s.instruments.getOrNull(it) }
+    }
+
+    /**
+     * Channel [ch] takes [src]'s modules ([ins]: the instruments of its chain, in order) as modules of its own, with its
+     * arpeggiator, volume and pan ([whole]); or only its effects.
+     */
+    fun pasteChain(s0: SSong, ch: Int, src: SChannel, ins: List<TrackerInstrument>, whole: Boolean): SSong {
+        var t = normalize(s0)
+        if (ch !in t.channels.indices) return t
+        if (!whole) return normalize(updateChannel(t, ch) { c -> c.copy(fx = src.fx, chain = c.chain.filter { it.isInstrument }) })
+        val ids = ArrayList<Int>()
+        for (x in ins.take(SChannel.MAX_INSTRUMENTS)) { val (u, i) = addInstrument(t, x); if (i >= 0) { t = u; ids.add(i) } }
+        var n = 0
+        val chain = src.chain.mapNotNull { l -> if (l.isInstrument) ids.getOrNull(n++)?.let { SLink(instrument = it) } else l }
+        return normalize(updateChannel(t, ch) { c -> c.copy(chain = chain, instrument = SChannel.NONE, fx = src.fx, arp = src.arp, volume = src.volume, pan = src.pan) })
+    }
+
     // ------------------------------------------------------------------ notes
 
     /** Adds [n]; returns the song and the new note's index. */
@@ -582,7 +720,10 @@ object SongEdits {
     fun cloneChannel(s: SSong, ch: Int): SSong {
         val c = s.channels.getOrNull(ch) ?: return s
         if (s.channels.size >= SSong.MAX_CHANNELS) return s
-        var t = s.copy(channels = s.channels + c.copy(name = (c.name.ifBlank { "Channel ${ch + 1}" }).take(20) + " copy"))
+        // 0.52.0: the clone's instrument modules are copies of their own
+        var t0 = s
+        val chain = c.chain.map { l -> if (!l.isInstrument) l else s.instruments.getOrNull(l.instrument)?.let { x -> val (u, i) = addInstrument(t0, x); if (i >= 0) { t0 = u; SLink(instrument = i) } else l } ?: l }
+        var t = t0.copy(channels = t0.channels + c.copy(name = (c.name.ifBlank { "Channel ${ch + 1}" }).take(20) + " copy", chain = chain))
         val n = t.channels.size - 1
         for (ci in blocksOf(s, ch)) { val b = s.clips[ci]; t = pasteBlock(t, n, b.start, pattern(s, b.pattern), b.length, b.transpose, b.lane).first }
         return moveChannel(t, n, ch + 1 - n)
@@ -704,6 +845,7 @@ object LaneRanges {
         return when (module) {
             "mix" -> all.filter { it == SLane.VOLUME || it == SLane.PAN || it == TEMPO || it == SLane.VELOCITY || it == SLane.PITCH }
             "inst" -> all.filter { it.startsWith("inst") }
+            // 0.52.0: one instrument module's own parameters ("inst<i>.…")
             else -> all.filter { it.startsWith("$module.") }
         }
     }
@@ -721,7 +863,13 @@ object LaneRanges {
         val c = s.channels.getOrNull(ch)
         out.addAll(fxParams(c?.fx.orEmpty().take(TrackerChannel.MAX_FX)))
         val chIns = c?.instrument ?: -1
-        val used = (if (chIns >= 0) sortedSetOf(chIns) else s.patterns.flatMap { p -> p.notes.filter { it.ch == ch }.map { s.instrumentOf(it) } }.toSortedSet())
+        // 0.52.0: a channel's instrument modules, else its 0.33 instrument, else what its notes play
+        val links = c?.instrumentLinks.orEmpty().filter { it in s.instruments.indices }
+        val used = when {
+            links.isNotEmpty() -> links.toSortedSet()
+            chIns >= 0 -> sortedSetOf(chIns)
+            else -> s.patterns.flatMap { p -> p.notes.filter { it.ch == ch }.map { s.instrumentOf(it) } }.filter { it >= 0 }.toSortedSet()
+        }
         for (i in used) {
             val ins = s.instruments.getOrNull(i) ?: continue
             if (!ins.isLayered) continue

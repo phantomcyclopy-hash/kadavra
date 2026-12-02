@@ -25,6 +25,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -125,13 +128,22 @@ internal fun Sheet(title: String, onClose: () -> Unit, content: @Composable () -
 
 /** One line of text input in the Aero style. */
 @Composable
-internal fun NameField(value: String, onChange: (String) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
+internal fun NameField(value: String, onChange: (String) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier, hint: String = "") {
+    // 0.52.0: a rounded glass well (a pill) with a hairline edge, instead of a square band; [hint] shows while it is empty
     BasicTextField(
         value = value, onValueChange = { onChange(it.take(60)) }, singleLine = true, textStyle = auroraStyle(12.sp, Aero.Text, FontWeight.Medium),
         cursorBrush = SolidColor(Aero.Accent), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onDone() }),
-        modifier = modifier.background(Color(0x1AFFFFFF)).padding(horizontal = 8.dp, vertical = 8.dp),
+        modifier = modifier.clip(FieldShape).background(Color(0x1AFFFFFF)).border(1.dp, Color(0x2EFFFFFF), FieldShape).padding(horizontal = 14.dp, vertical = 9.dp),
+        decorationBox = { inner ->
+            Box(contentAlignment = Alignment.CenterStart) {
+                if (value.isEmpty() && hint.isNotEmpty()) AeroText(hint, size = 12.sp, color = Aero.TextDim)
+                inner()
+            }
+        },
     )
 }
+
+private val FieldShape = RoundedCornerShape(50)
 
 /**
  * The project library (F2.5): every project with its size, open / duplicate / rename / export / delete; new projects from

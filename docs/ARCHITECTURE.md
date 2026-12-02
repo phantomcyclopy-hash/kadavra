@@ -280,6 +280,21 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Sapphire channel chains (0.52.0)
+- Model: `SChannel.chain: List<SLink>` (an `SLink` is an instrument of the song's store or an index into `SChannel.fx`); the
+  effects' list keeps the chain's order of effects. `SChannel.NONE` (−2): silent until a module is added (new channels);
+  −1 with no links: an older channel that plays each note's own instrument. `SSong.instrumentsOf(ch, note)`.
+- `SongEdits.normalize` (idempotent; run on every read and edit) turns a 0.33–0.51 channel's `instrument` into
+  `chain = [I] + fx` with `instrument = NONE`, so old songs sound the same. `freshSong`, `addInstrumentModule` (4 per
+  channel), `addFxModule`, `removeModule`, `moveModule`, `duplicateModule`, `copyModule`/`pasteModule` (`ModuleCopy`),
+  `chainInstruments`/`pasteChain` (whole channels); `cloneChannel` gives the clone its own instrument copies.
+- `NotePlayer`: one voice per instrument module (`NotePlan.voices`, `voiceOwner`, `voiceEntry` = effects before it); notes
+  are expanded to every voice of their channel after velocity/pitch lanes and the arpeggiator. A channel renders its voices
+  into the entry buffers (`entL/entR`), then runs its effects, adding entry k's voices after effect k.
+- `ChannelRack.boxes` (arpeggiator, then the chain with places), `catalog` (Copied/Instrument/Preset/Note/EQ/Level/Space);
+  `SapphireController.addPresetModules`, `moveModuleTo`, `copyModule`, `pasteModule`; `SapphireUiState.moduleBoard`.
+- `ui/optics/GlassName` (rim/body/fringe colours from `ThinFilm`, tinted by the channel) drawn by `Name3D`.
+
 ## Compatibility and stress (0.51.0, F9.3, F9.2)
 - `app/build.gradle.kts` `lint { checkOnly += NewApi, InlinedApi; abortOnError }`; `build.yml` runs `gradle lintDebug`.
 - `StressTest`; `ChannelRack.landing` (dragged effect's new index from the boxes' measured heights).

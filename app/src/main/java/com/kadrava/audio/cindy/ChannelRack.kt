@@ -15,19 +15,23 @@ object ChannelRack {
 
     enum class BoxKind { INSTRUMENT, ARP, FX }
 
-    /** A box on a channel's screen; [index] is the instrument's or the effect's index; [key] is stable while it exists. */
-    data class Box(val kind: BoxKind, val index: Int) {
+    /**
+     * A box on a channel's screen; [index] is the instrument's (in the song's store) or the effect's index; [pos] its place
+     * in the channel's chain (−1: the arpeggiator, which acts on the notes before every module; for the master, the
+     * effect's index); [key] is stable while it exists.
+     */
+    data class Box(val kind: BoxKind, val index: Int, val pos: Int = index) {
         val key: String get() = "${kind.name}:$index"
     }
 
     enum class Section(val title: String) {
-        INSTRUMENT("Instrument"), NOTE("Note effects"), EQ("EQ"), LEVEL("Level"), SPACE("Echo & space");
+        COPIED("Copied"), INSTRUMENT("Instrument"), PRESET("Preset sounds"), NOTE("Note effects"), EQ("EQ"), LEVEL("Level"), SPACE("Echo & space");
     }
 
-    enum class Action { SAW, LAYERS, SAMPLER, SOUNDFONT, MODULAR, EXISTING, ARP, FX }
+    enum class Action { PASTE, SAW, PRESET, SAMPLER, SOUNDFONT, MODULAR, ARP, FX }
 
     /**
-     * Something "+ Add" offers. [arg]: the instrument's index for [Action.EXISTING], the [InsertKind]'s ordinal for
+     * Something "+ Add" offers. [arg]: the preset's index for [Action.PRESET], the [InsertKind]'s ordinal for
      * [Action.FX]. [current]: it is already on the channel. [note]: why it is not available, when [enabled] is false.
      */
     data class Item(
@@ -35,13 +39,16 @@ object ChannelRack {
         val enabled: Boolean = true, val current: Boolean = false, val note: String = "",
     )
 
-    /** The boxes of channel [ch], in signal order. */
-    fun boxes(song: SSong, ch: Int): List<Box> {
+    /**
+     * The boxes of channel [ch]: the arpeggiator when it is on (it shapes the notes every module plays), then the chain's
+     * modules in the order of the sound (0.52.0: instruments and effects interleaved as placed).
+     */
+    fun boxes(song0: SSong, ch: Int): List<Box> {
+        val song = SongEdits.normalize(song0)
         val c = song.channels.getOrNull(ch) ?: return emptyList()
         val out = ArrayList<Box>()
-        if (c.instrument in song.instruments.indices) out += Box(BoxKind.INSTRUMENT, c.instrument)
-        if (c.arp.on) out += Box(BoxKind.ARP, 0)
-        c.fx.indices.forEach { out += Box(BoxKind.FX, it) }
+        if (c.arp.on) out += Box(BoxKind.ARP, 0, -1)
+        c.chain.forEachIndexed { pos, l -> out += if (l.isInstrument) Box(BoxKind.INSTRUMENT, l.instrument, pos) else Box(BoxKind.FX, l.fx, pos) }
         return out
     }
 
@@ -82,24 +89,25 @@ object ChannelRack {
 
     /**
      * What "+ Add" offers channel [ch] (−1: the master, which takes only audio effects), in sections, filtered by [query]
-     * (every word must appear in the label, the description or the section). Empty sections are left out.
+     * (every word must appear in the label, the description or the section). Empty sections are left out. Every module is
+     * added after the others (0.52.0: nothing is replaced); [copied] names a module copied, offered first to paste.
      */
-    fun catalog(song: SSong, ch: Int, query: String = ""): List<Pair<Section, List<Item>>> {
+    fun catalog(song0: SSong, ch: Int, query: String = "", copied: String? = null): List<Pair<Section, List<Item>>> {
+        val song = SongEdits.normalize(song0)
         val items = ArrayList<Item>()
         val c = song.channels.getOrNull(ch)
+        if (copied != null) items += Item(Section.COPIED, "Paste: $copied", "the module copied, with its settings, at the end", Action.PASTE)
         if (c != null) {
-            val hasIns = c.instrument in song.instruments.indices
-            val replace = if (hasIns) " (replaces the present one)" else ""
-            val full = song.instruments.size >= MAX_INSTRUMENTS
-            val why = if (full) "the song has ${MAX_INSTRUMENTS} instruments" else ""
-            items += Item(Section.INSTRUMENT, "Oscillator", "one saw oscillator to shape: wave, envelope, filter$replace", Action.SAW, enabled = !full, note = why)
-            items += Item(Section.INSTRUMENT, "Layers", "a layered preset: pads, keys, plucks, basses$replace", Action.LAYERS, enabled = !full, note = why)
-            items += Item(Section.INSTRUMENT, "Sampler", "plays a .wav from your phone across the keyboard$replace", Action.SAMPLER, enabled = !full, note = why)
-            items += Item(Section.INSTRUMENT, "SoundFont", "a .sf2 bank: pianos, strings, drums, General MIDI$replace", Action.SOUNDFONT, enabled = !full, note = why)
-            items += Item(Section.INSTRUMENT, "Modular patch", "build a sound from modules and cables$replace", Action.MODULAR, enabled = !full, note = why)
-            song.instruments.forEachIndexed { i, x ->
-                items += Item(Section.INSTRUMENT, "%02d %s".format(i + 1, x.name), "an instrument already in the song" + if (i == c.instrument) " (on this channel)" else "",
-                    Action.EXISTING, i, current = i == c.instrument)
+            val full = c.instrumentLinks.size >= SChannel.MAX_INSTRUMENTS || song.instruments.size >= MAX_INSTRUMENTS
+            val why = if (full) "a channel holds ${SChannel.MAX_INSTRUMENTS} instruments at most" else ""
+            items += Item(Section.INSTRUMENT, "Oscillator", "one oscillator to shape: wave, envelope, filter, LFO", Action.SAW, enabled = !full, note = why)
+            items += Item(Section.INSTRUMENT, "Sampler", "plays a .wav from your phone across the keyboard", Action.SAMPLER, enabled = !full, note = why)
+            items += Item(Section.INSTRUMENT, "SoundFont", "a .sf2 bank: pianos, strings, drums, General MIDI", Action.SOUNDFONT, enabled = !full, note = why)
+            items += Item(Section.INSTRUMENT, "Modular patch", "build a sound from modules and cables", Action.MODULAR, enabled = !full, note = why)
+            LayerPresets.all.forEachIndexed { i, (name, _) ->
+                val parts = LayerPresets.instrument(i).let { if (it.isLayered) it.layers.size else 1 }
+                items += Item(Section.PRESET, name, if (parts > 1) "$parts modules, one per sound, to shape apart" else "one module", Action.PRESET, i,
+                    enabled = !full && c.instrumentLinks.size + parts <= SChannel.MAX_INSTRUMENTS, note = if (full || c.instrumentLinks.size + parts > SChannel.MAX_INSTRUMENTS) "needs $parts free instrument places" else "")
             }
             items += Item(Section.NOTE, "Arpeggiator", "plays held chords as patterns: up, down, random, steps", Action.ARP,
                 enabled = !c.arp.on, current = c.arp.on, note = if (c.arp.on) "already on this channel" else "")

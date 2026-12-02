@@ -46,7 +46,7 @@ class SapphireController(internal val h: SessionHost) {
     private fun set(f: (SapphireUiState) -> SapphireUiState) = h._ui.update { it.copy(sapphire = f(it.sapphire)) }
 
     /** The song shown: the track's own, or its 0.28 tracker song as notes. */
-    fun song(): SSong? = h.cindy.track()?.instrument?.sapphire?.let { SongEdits.toBlocks(it) }
+    fun song(): SSong? = h.cindy.track()?.instrument?.sapphire?.let { SongEdits.normalize(SongEdits.toBlocks(it)) }
     fun player(): NotePlayer? = h.cindy.engine() as? NotePlayer
     private fun instrumentIndex(): Int = h._ui.value.cindy.instrument
 
@@ -55,8 +55,9 @@ class SapphireController(internal val h: SessionHost) {
         val t = h.cindy.track() ?: run { say("select a Sapphire track"); return }
         val i = t.instrument!!
         // 0.34.0: a song of whole-song patterns becomes blocks (one channel each) at its first edit
-        val base = SongEdits.toBlocks(i.song ?: i.tracker?.let { com.kadrava.audio.cindy.LegacyTracker.convert(it) } ?: SongEdits.fromPatch(i.patch))
-        val n0 = f(base)
+        // 0.52.0: channels as chains of modules (an older channel is read into one: the same sound)
+        val base = SongEdits.normalize(SongEdits.toBlocks(i.song ?: i.tracker?.let { com.kadrava.audio.cindy.LegacyTracker.convert(it) } ?: SongEdits.freshSong(i.patch)))
+        val n0 = SongEdits.normalize(f(base))
         // 0.36.0: the block being edited fits its notes in doublings (4 → 8 → 16 beats), growing past its end and shrinking
         // back when the notes that needed the room are gone
         val u0 = st()
@@ -82,7 +83,7 @@ class SapphireController(internal val h: SessionHost) {
                 layer = u.layer.coerceIn(0, maxOf(0, (s.instruments.getOrNull(instrumentIndex())?.layers?.size ?: 1) - 1)))
         }
         h._ui.update { it.copy(cindy = it.cindy.copy(instrument = it.cindy.instrument.coerceIn(0, maxOf(0, s.instruments.size - 1)))) }
-        player()?.previewInstrument = instrumentIndex()
+        player()?.let { route(it) }
     }
 
     /** Makes the selected Sapphire track's song (from its patch), or shows its editor. */
@@ -366,15 +367,15 @@ class SapphireController(internal val h: SessionHost) {
         val s = song() ?: return
         h._ui.update { it.copy(cindy = it.cindy.copy(instrument = i.coerceIn(0, s.instruments.size - 1), expanded = -1, pendingOut = null)) }
         set { it.copy(layer = 0) }
-        player()?.previewInstrument = instrumentIndex()
+        player()?.let { route(it) }
     }
 
     private fun added(label: String, ins: TrackerInstrument) {
         var made = -1
-        // in /channels, the new instrument is the open channel's (0.33.0)
+        // 0.52.0: on a channel's screen, a new module at the end of its chain (it replaces nothing)
         val oc = st().openChannel
-        edit(label) { x -> val (y, i) = SongEdits.addInstrument(x, ins); made = i; if (i >= 0 && oc >= 0) SongEdits.updateChannel(y, oc) { it.copy(instrument = i) } else y }
-        if (made < 0) say("at most 99 instruments") else selectInstrument(made)
+        edit(label) { x -> if (oc >= 0) SongEdits.addInstrumentModule(x, oc, ins).also { made = it.second }.first else SongEdits.addInstrument(x, ins).also { made = it.second }.first }
+        if (made < 0) say(if (oc >= 0) "a channel holds ${SChannel.MAX_INSTRUMENTS} instruments at most" else "at most 99 instruments") else selectInstrument(made)
     }
 
     fun addPatchInstrument(p: CindyPatch = CindyExamples.basic) = added("add instrument", TrackerInstrument(p.name, patch = p))
@@ -500,7 +501,7 @@ class SapphireController(internal val h: SessionHost) {
     fun toggleNoteProps() = set { it.copy(noteProps = !it.noteProps) }
 
     /** Opens channel [ch] in /channels (its instrument, effects, arpeggiator). */
-    fun openChannel(ch: Int) { val s = song() ?: return; val c = ch.coerceIn(0, s.channels.size - 1); set { it.copy(tab = com.kadrava.audio.ui.SapphireTab.TRACKER, openChannel = c, ch = c, layer = 0, editing = false, auto = false) }; s.channels[c].instrument.takeIf { it >= 0 }?.let { selectInstrument(it) } }
+    fun openChannel(ch: Int) { val s = song() ?: return; val c = ch.coerceIn(0, s.channels.size - 1); set { it.copy(tab = com.kadrava.audio.ui.SapphireTab.TRACKER, openChannel = c, ch = c, layer = 0, editing = false, auto = false) }; s.channels[c].instrumentLinks.firstOrNull()?.let { selectInstrument(it) } }
     /** The master's screen (its volume and effects). */
     fun openMaster() = set { it.copy(tab = com.kadrava.audio.ui.SapphireTab.TRACKER, openChannel = com.kadrava.audio.ui.MASTER_SCREEN, editing = false, auto = false) }
     fun closeChannel() = set { it.copy(openChannel = -1) }
@@ -535,7 +536,8 @@ class SapphireController(internal val h: SessionHost) {
         if (s.channels.size >= SSong.MAX_CHANNELS) { say("at most ${SSong.MAX_CHANNELS} channels"); return }
         // F9.7 (0.47.0): a new channel starts empty — no instrument of its own (its notes play the one written on each,
         // as before 0.33) until one is added on its screen
-        edit("add channel") { SongEdits.addChannel(it, instrument = -1) }
+        // 0.52.0: and plays nothing until an instrument module is added to it
+        edit("add channel") { SongEdits.addChannel(it, instrument = SChannel.NONE) }
     }
     fun removeChannel(ch: Int) { edit("remove channel") { SongEdits.removeChannel(it, ch) }; set { it.copy(openChannel = -1) } }
     fun moveChannel(ch: Int, d: Int) { edit("move channel") { SongEdits.moveChannel(it, ch, d) }; set { u -> u.copy(ch = (ch + d).coerceAtLeast(0), openChannel = if (u.openChannel == ch) ch + d else u.openChannel) } }
@@ -547,9 +549,41 @@ class SapphireController(internal val h: SessionHost) {
     /** A new instrument for channel [ch]: a saw, a layered preset, a modular patch. */
     fun newChannelInstrument(ch: Int, ins: TrackerInstrument) {
         var made = -1
-        edit("new instrument") { x -> val (y, i) = SongEdits.addInstrument(x, ins); made = i; if (i < 0) y else SongEdits.updateChannel(y, ch) { it.copy(instrument = i) } }
-        if (made < 0) say("at most 99 instruments") else selectInstrument(made)
+        // 0.52.0: a module of its own at the end of the chain
+        edit("add instrument") { x -> val (y, i) = SongEdits.addInstrumentModule(x, ch, ins); made = i; y }
+        if (made < 0) say("a channel holds ${SChannel.MAX_INSTRUMENTS} instruments at most") else selectInstrument(made)
         set { it.copy(layer = 0) }
+    }
+
+    /**
+     * 0.52.0: a layered preset as modules — each of its layers an instrument of its own (there are no layers in a
+     * channel: modules are added to it).
+     */
+    fun addPresetModules(ch: Int, preset: Int) {
+        val ins = LayerPresets.instrument(preset)
+        var last = -1
+        edit("add preset") { x ->
+            var t = x
+            val parts = if (ins.isLayered && ins.layers.size > 1) ins.layers.map { l -> ins.copy(name = l.name.ifBlank { ins.name }.take(24), layers = listOf(l)) } else listOf(ins)
+            for (p in parts) { val (u, i) = SongEdits.addInstrumentModule(t, ch, p); if (i >= 0) { t = u; last = i } }
+            t
+        }
+        if (last < 0) say("a channel holds ${SChannel.MAX_INSTRUMENTS} instruments at most") else selectInstrument(last)
+    }
+
+    /** 0.52.0: module [pos] of channel [ch]'s chain: removed, moved to [to], duplicated, copied, and a copy pasted. */
+    fun removeModule(ch: Int, pos: Int) = edit("remove module") { SongEdits.removeModule(it, ch, pos) }
+    fun moveModuleTo(ch: Int, pos: Int, to: Int) = edit("move module") { SongEdits.moveModule(it, ch, pos, to) }
+    fun duplicateModule(ch: Int, pos: Int) = edit("duplicate module") { SongEdits.duplicateModule(it, ch, pos) }
+    fun copyModule(ch: Int, pos: Int) {
+        val s = song() ?: return
+        val m = SongEdits.copyModule(s, ch, pos) ?: return
+        set { it.copy(moduleBoard = m) }
+        say((m.instrument?.name ?: m.fx?.kind?.label ?: "module") + " copied: + Add → Paste, on any channel")
+    }
+    fun pasteModule(ch: Int) {
+        val m = st().moduleBoard ?: run { say("copy a module first (its ≡)"); return }
+        edit("paste module") { SongEdits.pasteModule(it, ch, m) }
     }
 
     /** Channel [ch] gets its own copy of its instrument (so shaping it changes no other channel). */
@@ -562,9 +596,17 @@ class SapphireController(internal val h: SessionHost) {
     private fun fx(label: String, owner: Int, f: (List<InsertSlot>) -> List<InsertSlot>) = edit(label) { s ->
         if (owner < 0) SongEdits.updateMaster(s) { m -> m.copy(fx = f(m.fx)) } else SongEdits.updateChannel(s, owner) { c -> c.copy(fx = f(c.fx)) }
     }
-    fun fxAdd(owner: Int, kind: InsertKind) = fx("add effect", owner) { SongEdits.fxAdd(it, kind) }
-    fun fxRemove(owner: Int, k: Int) = fx("remove effect", owner) { SongEdits.fxRemove(it, k) }
-    fun fxMove(owner: Int, k: Int, d: Int) = fx("move effect", owner) { SongEdits.fxMove(it, k, d) }
+    // 0.52.0: a channel's effects are modules of its chain (added at its end, removed and moved there)
+    fun fxAdd(owner: Int, kind: InsertKind) = if (owner < 0) fx("add effect", owner) { SongEdits.fxAdd(it, kind) }
+        else edit("add effect") { SongEdits.addFxModule(it, owner, InsertSlot(1, kind, mix = 1.0)) }
+    fun fxRemove(owner: Int, k: Int) = if (owner < 0) fx("remove effect", owner) { SongEdits.fxRemove(it, k) }
+        else edit("remove effect") { s -> SongEdits.removeModule(s, owner, s.channels.getOrNull(owner)?.chain?.indexOfFirst { it.isFx && it.fx == k } ?: -1) }
+    fun fxMove(owner: Int, k: Int, d: Int) = if (owner < 0) fx("move effect", owner) { SongEdits.fxMove(it, k, d) }
+        else edit("move effect") { s ->
+            val chain = s.channels.getOrNull(owner)?.chain.orEmpty()
+            val from = chain.indexOfFirst { it.isFx && it.fx == k }; val to = chain.indexOfFirst { it.isFx && it.fx == k + d }
+            if (from < 0 || to < 0) s else SongEdits.moveModule(s, owner, from, to)
+        }
     fun fxBypass(owner: Int, k: Int) = fx("bypass effect", owner) { l -> SongEdits.fxUpdate(l, k) { it.copy(bypass = !it.bypass) } }
     fun fxMixOf(owner: Int, k: Int, v: Double) = fx("effect mix", owner) { l -> SongEdits.fxUpdate(l, k) { it.copy(mix = v.coerceIn(0.0, 1.0)) } }
     fun fxParam(owner: Int, k: Int, id: String, v: Double) = fx("effect parameter", owner) { l -> SongEdits.fxUpdate(l, k) { x -> InsertSpecs.spec(x.kind, id)?.let { sp -> x.with(id, sp.clamp(v)) } ?: x } }
@@ -836,7 +878,13 @@ class SapphireController(internal val h: SessionHost) {
     internal fun route(p: com.kadrava.audio.cindy.SongPlayback) {
         val s = song() ?: return
         val ch = st().ch.coerceIn(0, s.channels.size - 1)
-        p.previewInstrument = s.instrumentOf(SNote(ch = ch, instrument = instrumentIndex())).coerceIn(0, maxOf(0, s.instruments.size - 1))
+        // 0.52.0: the keys play the channel's instrument module being edited (or its first); nothing on an empty channel
+        val mods = s.channels.getOrNull(ch)?.instrumentLinks.orEmpty()
+        p.previewInstrument = when {
+            instrumentIndex() in mods -> instrumentIndex()
+            mods.isNotEmpty() -> mods.first()
+            else -> s.instrumentOf(SNote(ch = ch, instrument = instrumentIndex())).let { if (it < 0) -1 else it.coerceIn(0, maxOf(0, s.instruments.size - 1)) }
+        }
         p.previewChannel = ch
     }
 
@@ -847,12 +895,19 @@ class SapphireController(internal val h: SessionHost) {
     fun copyChannel(ch: Int, part: SongEdits.ChannelPart) {
         val s = song() ?: return
         val c = s.channels.getOrNull(ch) ?: return
-        set { it.copy(channelBoard = com.kadrava.audio.ui.ChannelBoard(c, s.instruments.getOrNull(c.instrument), part)) }
+        set { it.copy(channelBoard = com.kadrava.audio.ui.ChannelBoard(c, SongEdits.chainInstruments(s, ch), part)) }
         say(when (part) { SongEdits.ChannelPart.EFFECTS -> "effects copied"; SongEdits.ChannelPart.INSTRUMENT -> "instrument copied"; else -> "channel copied" } + ": Paste on another channel")
     }
     fun pasteChannel(ch: Int) {
         val b = st().channelBoard ?: run { say("copy a channel (or its effects or instrument) first"); return }
-        edit("paste on channel") { SongEdits.pasteChannel(it, ch, b.channel, b.instrument, b.part) }
+        // 0.52.0: its modules as modules of this channel (own copies): everything, the effects, or the instruments added
+        edit("paste on channel") { s ->
+            when (b.part) {
+                SongEdits.ChannelPart.ALL -> SongEdits.pasteChain(s, ch, b.channel, b.instruments, whole = true)
+                SongEdits.ChannelPart.EFFECTS -> SongEdits.pasteChain(s, ch, b.channel, b.instruments, whole = false)
+                SongEdits.ChannelPart.INSTRUMENT -> b.instruments.fold(s) { t, x -> SongEdits.addInstrumentModule(t, ch, x).first }
+            }
+        }
     }
     fun cloneChannel(ch: Int) {
         val s = song() ?: return
@@ -894,7 +949,7 @@ class SapphireController(internal val h: SessionHost) {
 
     fun copyMasterEffects() {
         val s = song() ?: return
-        set { it.copy(channelBoard = com.kadrava.audio.ui.ChannelBoard(SChannel(fx = s.master.fx), null, SongEdits.ChannelPart.EFFECTS)) }
+        set { it.copy(channelBoard = com.kadrava.audio.ui.ChannelBoard(SChannel(fx = s.master.fx), emptyList(), SongEdits.ChannelPart.EFFECTS)) }
         say("the master's effects copied")
     }
     fun pasteMasterEffects() {

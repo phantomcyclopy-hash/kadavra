@@ -1,5 +1,6 @@
 package com.kadrava.audio.ui
 
+import com.kadrava.audio.ui.optics.GlassName
 import com.kadrava.audio.ui.optics.backdropSource
 import com.kadrava.audio.ui.optics.GlassStyle
 import com.kadrava.audio.ui.optics.liquidGlass
@@ -864,10 +865,14 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             // thin white lines between the channels
             for (ch in 0..nch) { val x = colX(ch); if (x in numW..w) drawLine(SLine, Offset(x, 0f), Offset(x, h), 1f) }
             drawLine(Color(0x33FFFFFF), Offset(0f, headH), Offset(w, headH), 1f)
-            if (song.clips.isEmpty() && nch > 0) stxt(m, "tap a channel's column: a new block, paste…", Offset(numW + 6f, headH + 12f), small.copy(color = SDim))
         }
         // F9.8: the blurred half of the dissolving edges (Android 12+)
         if (viewW > 0f && viewH > 0f) for (side in Side.entries) EdgeBlur(glassBd, floatArrayOf(numW, headH, viewW, viewH), side, EDGE_FADE)
+        // 0.52.0: the hint of an empty song, over the dissolving edge rather than in it (it was drawn inside, so the left
+        // fade ate its first letters): past the fade, its own tone a little brighter, lifted by a soft dark shadow
+        if (song.clips.isEmpty() && nch > 0) androidx.compose.foundation.text.BasicText("tap a channel's column: a new block, paste…",
+            Modifier.offset(with(d) { numW.toDp() } + EDGE_FADE + 6.dp, with(d) { headH.toDp() } + EDGE_FADE),
+            style = auroraStyle(11.sp, Color(0xD9FFFFFF), FontWeight.Medium).copy(shadow = androidx.compose.ui.graphics.Shadow(Color(0xE6000000), Offset(0f, 1f), 6f)), maxLines = 1)
         // 0.36.0: the pills — the quick menu of an empty place, or those of the selected block beside it
         val q = quick
         if (q != null && mode == TMode.NONE && q.lane.isNotEmpty()) {
@@ -1712,7 +1717,7 @@ private fun ModuleCard(
                 AeroText(if (folded) "˅" else "˄", size = 15.sp, weight = FontWeight.SemiBold, color = Aero.TextDim)
             }
             if (onMenu != null) AeroButton("Module menu: automate, order, copy, reset, remove", onMenu, minWidth = 40.dp, minHeight = 40.dp) {
-                AeroText("≡", size = 16.sp, weight = FontWeight.SemiBold, color = accent)
+                AeroText("≡", size = 16.sp, weight = FontWeight.SemiBold, color = MENU_INK)
             }
         }
         if (!folded) content()
@@ -1766,12 +1771,12 @@ private fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: In
         if (ChannelRack.isEmpty(song, ch)) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { EmptyRack(col, onAdd) }
         } else {
-            if (c.instrument !in song.instruments.indices) AeroText("No instrument of its own: each note plays the one written on it (Props in the piano roll).", size = 10.sp, color = Aero.TextDim, maxLines = 2)
+            if (c.instrument == -1 && c.instrumentLinks.isEmpty()) AeroText("An older channel without instruments: each note plays the one written on it. + Add an instrument to give it its own.", size = 10.sp, color = Aero.TextDim, maxLines = 2)
             Rack(vm, song, ch, col, Modifier.weight(1f).fillMaxWidth(), onAdd) { b, folded, fold, drag, mod ->
                 when (b.kind) {
-                    com.kadrava.audio.cindy.ChannelRack.BoxKind.INSTRUMENT -> InstrumentCard(ui, vm, song, ch, folded, fold, mod)
+                    com.kadrava.audio.cindy.ChannelRack.BoxKind.INSTRUMENT -> InstrumentCard(ui, vm, song, ch, b.index, b.pos, folded, fold, drag, mod)
                     com.kadrava.audio.cindy.ChannelRack.BoxKind.ARP -> ArpCard(vm, song, ch, folded, fold, mod)
-                    com.kadrava.audio.cindy.ChannelRack.BoxKind.FX -> FxCard(vm, song, ch, b.index, c.fx[b.index], folded, fold, drag, mod)
+                    com.kadrava.audio.cindy.ChannelRack.BoxKind.FX -> c.fx.getOrNull(b.index)?.let { FxCard(vm, song, ch, b.index, it, folded, fold, drag, mod, pos = b.pos) }
                 }
             }
         }
@@ -1783,7 +1788,7 @@ private fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: In
 private fun StripRow(accent: Color, onMenu: () -> Unit, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().frost(ModuleShape, 0.45f).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         content()
-        AeroButton("Automate the channel's level and pan; render", onMenu, minWidth = 40.dp, minHeight = 40.dp) { AeroText("≡", size = 16.sp, weight = FontWeight.SemiBold, color = accent) }
+        AeroButton("Automate the channel's level and pan; render", onMenu, minWidth = 40.dp, minHeight = 40.dp) { AeroText("≡", size = 16.sp, weight = FontWeight.SemiBold, color = MENU_INK) }
     }
 }
 
@@ -1795,7 +1800,7 @@ private fun EmptyRack(accent: Color, onAdd: () -> Unit) {
             AeroText("+", size = 34.sp, weight = FontWeight.Light, color = accent)
         }
         AeroText("Add", size = 16.sp, weight = FontWeight.SemiBold, color = SInk)
-        AeroText("An instrument (oscillator, layers, sampler, SoundFont, modular), the arpeggiator or effects. Until it has an instrument, its notes play the one written on each.",
+        AeroText("An instrument (oscillator, sampler, SoundFont, modular, a preset sound), the arpeggiator or effects. Each module joins the sound at its place: an effect works on what comes before it.",
             size = 11.sp, color = Aero.TextDim, maxLines = 4, align = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
@@ -1815,22 +1820,23 @@ private fun Rack(
     var dragY by remember(ch) { mutableFloatStateOf(0f) }
     // 0.51.0: each effect box's height, so a dragged box lands where the finger shows even among boxes of other heights
     val heights = remember(ch) { HashMap<Int, Float>() }
-    val fxCount = if (ch < 0) song.master.fx.size else song.channels.getOrNull(ch)?.fx?.size ?: 0
+    // 0.52.0: every module of the chain moves (instruments and effects alike); the master's effects among themselves
+    val count = boxes.count { it.pos >= 0 }
     val gap = 6.dp
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap)) {
         for (b in boxes) androidx.compose.runtime.key(b.key) {
-            val isFx = b.kind == com.kadrava.audio.cindy.ChannelRack.BoxKind.FX
-            val k = b.index
-            val drag = if (!isFx || fxCount < 2) Modifier else Modifier.pointerInput(ch, k, fxCount) {
+            val isFx = b.pos >= 0
+            val k = b.pos
+            val drag = if (!isFx || count < 2) Modifier else Modifier.pointerInput(ch, k, count) {
                 val gapPx = gap.toPx()
                 detectDragGesturesAfterLongPress(
                     onDragStart = { dragging = k; dragY = 0f },
                     onDrag = { change, d -> change.consume(); dragY += d.y },
                     onDragEnd = {
-                        val hs = (0 until fxCount).map { heights[it] ?: 0f }
-                        val n = ChannelRack.landing(hs, k, dragY, gapPx) - k
+                        val hs = (0 until count).map { heights[it] ?: 0f }
+                        val to = ChannelRack.landing(hs, k, dragY, gapPx)
                         dragging = -1; dragY = 0f
-                        if (n != 0) vm.sapphire.fxMove(ch, k, n)
+                        if (to != k) { if (ch < 0) vm.sapphire.fxMove(-1, k, to - k) else vm.sapphire.moveModuleTo(ch, k, to) }
                     },
                     onDragCancel = { dragging = -1; dragY = 0f },
                 )
@@ -1872,7 +1878,7 @@ private fun AddKey(accent: Color, onAdd: () -> Unit) {
 private fun ScreenHeader(name: String, col: Color, onMenu: () -> Unit, onName: (() -> Unit)?, onClose: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.frost(PillShape, 0.8f)) {
-            AeroButton("Menu: copy effects, the instrument or everything, paste, clear, clone, delete", onMenu, minWidth = 40.dp, minHeight = 36.dp) { AeroText("≡", size = 17.sp, weight = FontWeight.SemiBold, color = col) }
+            AeroButton("Menu: copy effects, the instrument or everything, paste, clear, clone, delete", onMenu, minWidth = 40.dp, minHeight = 36.dp) { AeroText("≡", size = 17.sp, weight = FontWeight.SemiBold, color = MENU_INK) }
         }
         Box(Modifier.weight(1f).height(42.dp).pointerInput(onName) { detectTapGestures { onName?.invoke() } }, contentAlignment = Alignment.Center) {
             Name3D(name, col)
@@ -1884,30 +1890,46 @@ private fun ScreenHeader(name: String, col: Color, onMenu: () -> Unit, onName: (
 }
 
 /**
- * F9.8 (0.48.0): a name in relief. Letters extruded down and to the right in five steps of the colour, deepest darkest (the
- * light comes from above left, like the glass's); a soft shadow on the ground under them; the face white with a halo of
- * the colour; a thin lit edge along the top of each letter.
+ * 0.52.0: the channel's name in glass letters, after the sample the user sent: a clear body tinted by the channel's colour
+ * (lighter above, deeper below), a thin rim whose iridescence moves along the letters while staying in the channel's colour
+ * ([GlassName]), a coloured fringe either side (glass splitting light at an edge), a white sheen over the top half, light
+ * gathering at the bottom edge, and a soft shadow under it all. Replaces the 0.48.0 extruded relief.
  */
 @Composable
 private fun Name3D(name: String, col: Color) {
-    val style = auroraStyle(19.sp, Color.White, FontWeight.Bold, androidx.compose.ui.text.style.TextAlign.Center)
-    val dark = Color(col.red * 0.28f, col.green * 0.28f, col.blue * 0.28f, 1f)
+    val rgb = (0xFF shl 24) or ((col.red * 255f + 0.5f).toInt() shl 16) or ((col.green * 255f + 0.5f).toInt() shl 8) or (col.blue * 255f + 0.5f).toInt()
+    val g = remember(rgb) { Triple(GlassName.rim(rgb).map { Color(it) }, GlassName.body(rgb).map { Color(it) }, GlassName.fringes(rgb).map { Color(it) }) }
+    val (rim, body, fringe) = g
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { 1.dp.toPx() }
+    fun glass(color: Color = Color.Unspecified, brush: androidx.compose.ui.graphics.Brush? = null, stroke: Float = 0f, shadow: androidx.compose.ui.graphics.Shadow? = null) =
+        if (brush != null) androidx.compose.ui.text.TextStyle(brush = brush, fontFamily = Aero.sans, fontSize = 21.sp, fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, shadow = shadow,
+            drawStyle = if (stroke > 0f) androidx.compose.ui.graphics.drawscope.Stroke(stroke, join = androidx.compose.ui.graphics.StrokeJoin.Round) else null)
+        else androidx.compose.ui.text.TextStyle(color = color, fontFamily = Aero.sans, fontSize = 21.sp, fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, shadow = shadow,
+            drawStyle = if (stroke > 0f) androidx.compose.ui.graphics.drawscope.Stroke(stroke, join = androidx.compose.ui.graphics.StrokeJoin.Round) else null)
     Box(contentAlignment = Alignment.Center) {
-        // the shadow it casts, soft and further down
-        androidx.compose.foundation.text.BasicText(name, Modifier.offset(3.dp, 4.dp), style = style.copy(color = Color(0x40000000),
-            shadow = androidx.compose.ui.graphics.Shadow(Color(0x99000000), Offset(0f, 0f), 10f)), maxLines = 1)
-        // the body: from the back (darkest) to just under the face (the colour)
-        for (k in 5 downTo 1) {
-            val t = (5 - k) / 4f
-            val c = Color(dark.red + (col.red - dark.red) * t, dark.green + (col.green - dark.green) * t, dark.blue + (col.blue - dark.blue) * t, 1f)
-            androidx.compose.foundation.text.BasicText(name, Modifier.offset((0.45f * k).dp, (0.6f * k).dp), style = style.copy(color = c), maxLines = 1)
-        }
-        // the lit top edge, then the face with its halo
-        androidx.compose.foundation.text.BasicText(name, Modifier.offset((-0.4).dp, (-0.6).dp), style = style.copy(color = Color(0x66FFFFFF)), maxLines = 1)
-        androidx.compose.foundation.text.BasicText(name, style = style.copy(color = Color(0xF7FFFFFF),
-            shadow = androidx.compose.ui.graphics.Shadow(col.copy(alpha = 0.6f), Offset(0f, 0f), 16f)), maxLines = 1)
+        // the shadow on the glass under it
+        GlassLayer(name, glass(Color(0x33000000), shadow = androidx.compose.ui.graphics.Shadow(Color(0x8C000000), Offset(0f, 0f), 12f)), 1.5f, 3f)
+        // the tinted, clear body, with the channel's colour glowing around it
+        GlassLayer(name, glass(brush = androidx.compose.ui.graphics.Brush.verticalGradient(body), shadow = androidx.compose.ui.graphics.Shadow(col.copy(alpha = 0.45f), Offset(0f, 0f), 14f)))
+        // the fringes: the colour split a little either way along the edges
+        GlassLayer(name, glass(fringe[0].copy(alpha = 0.75f), stroke = 1.3f * px), -0.7f, 0.15f)
+        GlassLayer(name, glass(fringe[1].copy(alpha = 0.75f), stroke = 1.3f * px), 0.7f, -0.15f)
+        // the iridescent rim
+        GlassLayer(name, glass(brush = androidx.compose.ui.graphics.Brush.horizontalGradient(rim), stroke = 1.2f * px))
+        // the sheen over the top half, and the light gathered at the bottom edge
+        GlassLayer(name, glass(brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+            0f to Color(0xC8FFFFFF), 0.36f to Color(0x33FFFFFF), 0.44f to Color(0x00FFFFFF), 0.78f to Color(0x00FFFFFF), 1f to rim[rim.size / 2].copy(alpha = 0.55f))))
+        // a hairline of white light along the top
+        GlassLayer(name, glass(Color(0x59FFFFFF), stroke = 0.6f * px), -0.2f, -0.45f)
     }
 }
+
+/** One layer of [Name3D]'s glass letters, moved by ([dx], [dy]) dp. */
+@Composable
+private fun GlassLayer(name: String, style: androidx.compose.ui.text.TextStyle, dx: Float = 0f, dy: Float = 0f) =
+    androidx.compose.foundation.text.BasicText(name, if (dx == 0f && dy == 0f) Modifier else Modifier.offset(dx.dp, dy.dp), style = style, maxLines = 1)
 
 /** The lanes of a module, as a list: the one chosen opens drawn over the block's notes (or the song, for the master). */
 private fun automateMenu(vm: KadavraViewModel, song: SSong, ch: Int, module: String, title: String, extra: List<Pair<String, () -> Unit>> = emptyList()) {
@@ -1917,48 +1939,36 @@ private fun automateMenu(vm: KadavraViewModel, song: SSong, ch: Int, module: Str
     vm.pick(title, items.map { it.first }) { i -> items[i].second() }
 }
 
+/**
+ * 0.52.0: one instrument module of channel [ch] (instrument [ii] of the song's store, at place [pos] of the chain). Its
+ * controls show when it is the one being edited (one at a time: tapping another box makes it so); its ≡ automates,
+ * copies, duplicates and removes it.
+ */
 @Composable
-private fun InstrumentCard(ui: UiState, vm: KadavraViewModel, song: SSong, ch: Int, folded: Boolean = false, onFold: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+private fun InstrumentCard(
+    ui: UiState, vm: KadavraViewModel, song: SSong, ch: Int, ii: Int, pos: Int,
+    folded: Boolean = false, onFold: (() -> Unit)? = null, drag: Modifier = Modifier, modifier: Modifier = Modifier,
+) {
     val sp = vm.sapphire
-    val c = song.channels[ch]
-    val ins = song.instruments.getOrNull(c.instrument)
+    val ins = song.instruments.getOrNull(ii) ?: return
     val col = chColor(song, ch)
-    val shared = c.instrument >= 0 && song.channels.withIndex().any { (k, x) -> k != ch && x.instrument == c.instrument }
-    val sf2 = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importSf2(uri) }
-    val wav = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importWav(uri) }
+    val editing = ui.cindy.instrument == ii
     var page by remember { mutableStateOf("SOUND") }
-    val kind = when { ins == null -> "per note"; ins.isSf2 -> "SoundFont"; ins.isLayered && ins.layers.any { it.source == com.kadrava.audio.cindy.LayerSource.WAV } -> "sampler"; ins.isLayered -> "${ins.layers.size} layer" + if (ins.layers.size > 1) "s" else ""; else -> "modular patch" }
-    ModuleCard(ins?.name ?: "Per note", col, "instrument · $kind", folded = folded, onFold = onFold, modifier = modifier, onDetail = {
-        // the song's instruments, or a new one for this channel
-        val news = listOf(
-            "+ Saw (one oscillator)" to { sp.newSaw(ch) },
-            "+ Layers (a preset)…" to { vm.pick("Layered preset", LayerPresets.all.map { it.first }) { i -> sp.newChannelInstrument(ch, LayerPresets.instrument(i)) } },
-            "+ Sampler from a .wav…" to { wav.launch(arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave", "*/*")) },
-            "+ SoundFont (.sf2)…" to { sf2.launch(arrayOf("audio/x-soundfont", "audio/sf2", "application/x-soundfont", "application/octet-stream", "*/*")) },
-            "+ Modular patch" to { sp.newChannelInstrument(ch, TrackerInstrument(CindyExamples.basic.name, patch = CindyExamples.basic)) },
-            "Per note (each note its own)" to { sp.edit("channel instrument") { s -> SongEdits.updateChannel(s, ch) { it.copy(instrument = -1) } } },
-        )
-        val all = song.instruments.mapIndexed { i, x -> "%02d  %s".format(i + 1, x.name) to { sp.setChannelInstrument(ch, i) } } + news
-        vm.pick("Instrument of channel ${ch + 1}", all.map { it.first }, c.instrument) { i -> all[i].second() }
-    }, onMenu = {
-        automateMenu(vm, song, ch, "inst", "Instrument", listOfNotNull(
-            "Copy instrument" to { sp.copyChannel(ch, SongEdits.ChannelPart.INSTRUMENT) },
-            "Paste instrument" to { sp.pasteChannel(ch) },
-            if (shared) ("Own copy (other channels play it too)" to { sp.uniqueInstrument(ch) }) else null,
-            "Remove from the channel (stays in the song)" to { sp.removeChannelInstrument(ch) },
-        ))
-    }) {
-        if (ins == null) { AeroText("Each note plays the instrument written on it (Props in the piano roll).", size = 9.sp, color = Aero.TextDim, maxLines = 2); return@ModuleCard }
-        if (shared) AeroText("Other channels play this instrument too: ≡ → Own copy to change it only here.", size = 9.sp, color = Aero.TextDim, maxLines = 2)
+    val kind = when { ins.isSf2 -> "SoundFont"; ins.isLayered && ins.layers.any { it.source == com.kadrava.audio.cindy.LayerSource.WAV } -> "sampler"; ins.isLayered -> "oscillator"; else -> "modular patch" }
+    val select = { if (!editing) sp.selectInstrument(ii) }
+    ModuleCard(ins.name, col, "instrument · $kind", folded = folded || !editing,
+        onFold = { if (!editing) select() else onFold?.invoke() }, drag = drag, modifier = modifier, onDetail = select, onMenu = {
+            automateMenu(vm, song, ch, "inst$ii", ins.name, listOf(
+                "Copy module" to { sp.copyModule(ch, pos) },
+                "Duplicate" to { sp.duplicateModule(ch, pos) },
+                "Remove" to { sp.removeModule(ch, pos) },
+            ))
+        }) {
         val track = ui.session.track(ui.session.selectedTrack ?: -1)
         val pages = cindySpec(ui, vm, track).pages.filter { it.name in setOf("SOUND", "RACK", "CABLES", "VOICE") }
         val shown = pages.firstOrNull { it.name == page } ?: pages.firstOrNull() ?: return@ModuleCard
         // F9.7: the instrument's sections as tabs; only the open one's controls below
         BoxTabs(pages.map { it.name }, pages.indexOf(shown), col) { page = pages[it].name }
-        if (ins.isLayered && ins.layers.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            PChip("Move the edited layer earlier", "Layer ↑") { sp.moveLayer(-1) }
-            PChip("Move the edited layer later", "Layer ↓") { sp.moveLayer(1) }
-        }
         val sub = ui.sub.coerceIn(0, maxOf(0, shown.subs.size - 1))
         shown.subs.getOrNull(sub)?.let { CellGrid(it) }
     }
@@ -1986,7 +1996,7 @@ private fun ArpCard(vm: KadavraViewModel, song: SSong, ch: Int, folded: Boolean 
 @Composable
 private fun FxCard(
     vm: KadavraViewModel, song: SSong, owner: Int, k: Int, x: InsertSlot,
-    folded: Boolean = false, onFold: (() -> Unit)? = null, drag: Modifier = Modifier, modifier: Modifier = Modifier,
+    folded: Boolean = false, onFold: (() -> Unit)? = null, drag: Modifier = Modifier, modifier: Modifier = Modifier, pos: Int = -1,
 ) {
     val sp = vm.sapphire
     val col = if (owner < 0) SWhite else chColor(song, owner)
@@ -1994,7 +2004,13 @@ private fun FxCard(
     var tab by remember(owner, k, x.kind) { mutableStateOf(0) }
     ModuleCard(x.kind.label, col, if (x.bypass) "bypassed" else String.format(Locale.US, "%s · mix %.0f %%", com.kadrava.audio.cindy.ChannelRack.sectionOf(x.kind).title.lowercase(), x.mix * 100),
         on = !x.bypass, onToggle = { sp.fxBypass(owner, k) }, folded = folded, onFold = onFold, drag = drag, modifier = modifier, onMenu = {
-        automateMenu(vm, song, owner, "fx$k", x.kind.label, listOfNotNull(
+        // 0.52.0: on a channel, an effect is a module like the others (copied, duplicated; moved by dragging it)
+        automateMenu(vm, song, owner, "fx$k", x.kind.label, if (owner >= 0 && pos >= 0) listOf(
+            "Copy module" to { sp.copyModule(owner, pos) },
+            "Duplicate" to { sp.duplicateModule(owner, pos) },
+            "Reset" to { sp.resetFx(owner, k) },
+            "Remove" to { sp.removeModule(owner, pos) },
+        ) else listOfNotNull(
             if (k > 0) ("Move up" to { sp.fxMove(owner, k, -1) }) else null,
             if (k < count - 1) ("Move down" to { sp.fxMove(owner, k, 1) }) else null,
             "Copy" to { sp.copyFx(owner, k) },
@@ -2025,6 +2041,9 @@ private fun FxCard(
 
 /** F9.8: how far from the Tracker's and piano roll's edges what scrolls out starts to dissolve. */
 private val EDGE_FADE = 14.dp
+
+/** 0.52.0: the ≡ of every menu is neutral, never the channel's colour (the colour marks what belongs to the channel). */
+private val MENU_INK = Color(0xE6EAF2F8)
 
 /** Controls an effect box shows on its MAIN tab before the rest go to MORE (F9.7). */
 private const val FX_MAIN = 6
@@ -2065,15 +2084,16 @@ private fun AddSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () -> 
     val sf2 = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importSf2(uri); onClose() }
     val wav = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importWav(uri); onClose() }
     val col = if (ch < 0) SWhite else chColor(song, ch)
-    val sections = com.kadrava.audio.cindy.ChannelRack.catalog(song, ch, query)
+    val board = vm.sapphire.state().moduleBoard
+    val sections = com.kadrava.audio.cindy.ChannelRack.catalog(song, ch, query, if (ch >= 0) board?.let { it.instrument?.name ?: it.fx?.kind?.label } else null)
     fun act(it: com.kadrava.audio.cindy.ChannelRack.Item) {
         when (it.action) {
+            ChannelRack.Action.PASTE -> sp.pasteModule(ch)
             ChannelRack.Action.SAW -> sp.newSaw(ch)
-            ChannelRack.Action.LAYERS -> { vm.pick("Layered preset", LayerPresets.all.map { p -> p.first }) { i -> sp.newChannelInstrument(ch, LayerPresets.instrument(i)) } }
+            ChannelRack.Action.PRESET -> sp.addPresetModules(ch, it.arg)
             ChannelRack.Action.SAMPLER -> { wav.launch(arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave", "*/*")); return }
             ChannelRack.Action.SOUNDFONT -> { sf2.launch(arrayOf("audio/x-soundfont", "audio/sf2", "application/x-soundfont", "application/octet-stream", "*/*")); return }
             ChannelRack.Action.MODULAR -> sp.newChannelInstrument(ch, TrackerInstrument(CindyExamples.basic.name, patch = CindyExamples.basic))
-            ChannelRack.Action.EXISTING -> sp.setChannelInstrument(ch, it.arg)
             ChannelRack.Action.ARP -> sp.setArp(ch, true)
             ChannelRack.Action.FX -> sp.fxAdd(ch, InsertKind.entries[it.arg])
         }
@@ -2082,7 +2102,7 @@ private fun AddSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () -> 
     SheetFrame(if (ch < 0) "Add to the master" else "Add to ${song.channels[ch].name.ifBlank { "channel ${ch + 1}" }}", onClose) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             AeroText("⌕", size = 16.sp, color = Aero.TextDim)
-            NameField(query, { query = it }, {}, Modifier.weight(1f))
+            NameField(query, { query = it }, {}, Modifier.weight(1f), hint = "Search: reverb, sf2, eq…")
         }
         Column(Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
             if (sections.isEmpty()) AeroText("Nothing matches \"$query\".", size = 11.sp, color = Aero.TextDim)
@@ -2249,7 +2269,7 @@ private fun NameSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () ->
     var value by remember(ch) { mutableFloatStateOf(start[2]) }
     val rgb = hsvToRgb(hue, sat, value)
     SheetFrame("Channel ${ch + 1}: name and colour", { vm.sapphire.setChannelLook(ch, name, rgb); onClose() }) {
-        NameField(name, { name = it }, onDone = { vm.sapphire.setChannelLook(ch, name, rgb); onClose() }, modifier = Modifier.fillMaxWidth())
+        NameField(name, { name = it }, onDone = { vm.sapphire.setChannelLook(ch, name, rgb); onClose() }, modifier = Modifier.fillMaxWidth(), hint = "Channel ${ch + 1}")
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Canvas(Modifier.width(170.dp).height(170.dp).pointerInput(ch) {
                 fun pick(o: Offset) {

@@ -45,6 +45,11 @@ object Manual {
 - **Modules** are chosen with ‹ › at the top. Each has pages (tabs). **Simple** shows each module's main controls;
   **Full** shows all of them; the choice is kept per module. A tap on a control says what it does; a long press opens its
   full description; a double tap on a slider puts it back to its default.
+- **Sapphire channels** start empty. Tap a channel's head in the Tracker for its screen and **+ Add** modules: instruments
+  (oscillator, sampler .wav, SoundFont .sf2, modular patch, preset sounds), the arpeggiator, effects. Every module joins
+  the sound at its place, top to bottom, and nothing is replaced: an effect works on what comes before it, so in
+  oscillator → Wagner → oscillator the second oscillator is dry. Drag a box to reorder; its ≡ copies (paste on any
+  channel with + Add), duplicates or removes it.
 - **Tasks** lists things to do ("stretch a sound", "clean noise", "master for streaming") and opens the right module.
 - **Process** renders the module over the track (or a range); **Preview** plays a short part; the result can be kept,
   compared and exported.

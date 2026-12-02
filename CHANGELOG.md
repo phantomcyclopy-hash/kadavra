@@ -1,4 +1,31 @@
 # Changelog
+## 0.52.0 — Sapphire channels as chains of independent modules; glass channel names
+**Channels and modules** (your request after 0.51.0)
+- **Every channel starts empty**, in a new Sapphire track and when one is added: silent until a module is added.
+- **No layers, nothing replaced.** + Add puts each instrument (oscillator, sampler .wav, SoundFont .sf2, modular patch, a
+  preset sound) as **its own module after the others**; all of them play. The "+OSC / +WAV / +SF2 / +PATCH" layer keys and
+  the song's list of instruments ("already in the song", "+ Patch / + Layers / + .sf2 / + .wav") are gone.
+- **Order is the sound.** Modules run top to bottom and an effect works only on what comes before it: in
+  oscillator → Wagner → oscillator, the second oscillator is dry. Drag any box (instrument or effect) to change it.
+- **Copy, paste, duplicate.** A module's ≡: Copy module (with its settings and preset), Duplicate (right after it, same
+  channel), Remove; + Add on any channel offers **Paste** first. Copying a whole channel carries its modules.
+- A preset sound made of several parts (an old layered preset) arrives as one module per part, each shaped on its own.
+- Up to 4 instrument modules per channel (and 4 effects, as before).
+- **Older songs sound the same**: a channel's instrument becomes its first module, its effects follow; channels that
+  played each note's own instrument still do.
+
+**Design**
+- The channel's name in **glass letters**: a clear body tinted by its colour, an iridescent rim (a thin film's colours
+  pulled towards the channel's), a coloured fringe either side, a white sheen and a soft shadow.
+- Every **≡** menu key is neutral (never the channel's colour); the rest keeps the colour.
+- Name and search fields are **rounded** wells, with a hint while empty.
+- The Tracker's "tap a channel's column…" hint no longer fades into the left edge: past it, a little brighter, same tone.
+
+- Tests: new `ChannelChainTest` (6: empty channels are silent, modules add up, an effect processes only what is before
+  it, old songs identical, module operations, the chain saved and read back); `ChannelRackTest` updated (box order,
+  catalogue without layers or existing instruments, 4-module limit); `PolishTest` +1 (glass name colours). Here:
+  769 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.51.0 — F9.3 compatibility check (and a crash on Android 8 fixed), F9.2 stress tests
 **Compatibility (F9.3)**
 - Every build on Actions now runs Android lint for the API-level rules (`NewApi`, `InlinedApi`): a call to anything newer
