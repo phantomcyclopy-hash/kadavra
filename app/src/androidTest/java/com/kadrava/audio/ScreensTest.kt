@@ -156,9 +156,9 @@ class ScreensTest {
             // 0.58.0: a drum machine — its pads, a block, a step turned on in the grid
             openAdd()
             tap(By.text("Drum machine"), "Drum machine")
-            find(By.descStartsWith("Pad 1:"), "the drum machine's pads", 15_000)
+            find(By.textContains("drum machine"), "the drum machine's box", 15_000)
+            tap(scrollTo(By.descStartsWith("Pad 2:"), "the drum machine's pads"), "pad 2")
             shot("drums-pads")
-            tap(By.descStartsWith("Pad 2:"), "pad 2")
             tap(scrollTo(By.desc("Section STEPS"), "the STEPS tab"), "STEPS")
             tap(scrollTo(By.desc("A new block of 1 bar on this channel"), "+ 1 bar"), "+ 1 bar")
             val grid = scrollTo(By.descStartsWith("Step grid"), "the step grid")

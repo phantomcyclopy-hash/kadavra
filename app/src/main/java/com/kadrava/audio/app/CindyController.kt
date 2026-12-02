@@ -37,7 +37,8 @@ class CindyController(internal val h: SessionHost) {
         val s = i.sapphire ?: return i.patch
         val ins = s.instruments.getOrNull(h._ui.value.cindy.instrument) ?: return null
         if (ins.isLayered) return ins.layers.getOrNull(h._ui.value.sapphire.layer)?.takeIf { it.source == com.kadrava.audio.cindy.LayerSource.PATCH }?.patch
-        return ins.takeIf { !it.isSf2 }?.patch
+        // 0.58.0: a drum machine has no patch (no RACK, CABLES, VOICE)
+        return ins.takeIf { !it.isSf2 && !it.isDrums }?.patch
     }
     fun engine(): com.kadrava.audio.cindy.PlayableInstrument? = track()?.let { h.instruments[it.id] }
 
@@ -91,7 +92,7 @@ class CindyController(internal val h: SessionHost) {
             h.sapphire.edit(label) { s ->
                 com.kadrava.audio.cindy.SongEdits.updateInstrument(s, sel) { x ->
                     if (x.isLayered) x.copy(layers = x.layers.mapIndexed { k, l -> if (k == layer && l.source == com.kadrava.audio.cindy.LayerSource.PATCH) l.copy(patch = p) else l })
-                    else if (!x.isSf2) x.copy(patch = p, name = p.name) else x
+                    else if (!x.isSf2 && !x.isDrums) x.copy(patch = p, name = p.name) else x
                 }
             }
         }

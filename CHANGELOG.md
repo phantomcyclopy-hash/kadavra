@@ -17,6 +17,7 @@ Your request after 0.57.1 (drum machines, breakcore, synthwave…), first part. 
   work as for any note.
 - **Ratchets for every instrument**: a note's ratchet, roll pitch and roll velocity are the note's own (`SNote`), so a
   synth line can roll too (the piano roll's controls for them come with 0.59).
+- A drum machine has no patch: its box shows only its SOUND sections (no RACK, CABLES, VOICE of a modular patch).
 - Sound: rendered once per setting and kept (a kit changes only the pad that changed); the kit changes while playing
   without cutting the hits that ring; pads peak at −10 dB so a full kit hitting at once stays clear of clipping.
 - Tests: new `DrumMachineTest` (10: every sound made, finite, at its peak, the same every time; kicks low, hats bright;
