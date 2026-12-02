@@ -293,7 +293,9 @@ classes that can later run inside the mixer.
   into the entry buffers (`entL/entR`), then runs its effects, adding entry k's voices after effect k.
 - `ChannelRack.boxes` (arpeggiator, then the chain with places), `catalog` (Copied/Instrument/Preset/Note/EQ/Level/Space);
   `SapphireController.addPresetModules`, `moveModuleTo`, `copyModule`, `pasteModule`; `SapphireUiState.moduleBoard`.
-- `ui/optics/GlassName` (rim/body/fringe colours from `ThinFilm`, tinted by the channel) drawn by `Name3D`.
+- `ui/optics/GlassName` (0.52.2: the glass recipe — colours and proportions in em) and `GlassText` (Fredoka Bold from
+  `assets/fonts`, the outline as a `Path`, layers with blurred strokes into a bitmap on a software `Canvas`), drawn by
+  `Name3D` once per name, colour and width.
 
 ## Compatibility and stress (0.51.0, F9.3, F9.2)
 - `app/build.gradle.kts` `lint { checkOnly += NewApi, InlinedApi; abortOnError }`; `build.yml` runs `gradle lintDebug`.

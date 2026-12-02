@@ -1,4 +1,4 @@
-# Kadavra (v0.52.1)
+# Kadavra (v0.52.2)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
@@ -300,7 +300,8 @@ is in `docs/VELAZQUEZ.md` and covered by tests.
   while the app is in the background); with the system's "remove animations" the composition is static. Everything is drawn
   with Canvas brushes cached per size: no shader, no blur, no full-screen layer. The look is still to be judged on the real
   device; the preview used during development was a Python model, not a screen capture. Interface text is **Inter**, licence
-  in `third_party/Inter-OFL.txt`. The logo and the title `K a d a v r a 𝆯` are unchanged (the title keeps DejaVu Sans Mono).
+  in `third_party/Inter-OFL.txt`. Channel names (0.52.2) use **Fredoka Bold**, SIL OFL 1.1, licence in
+  `third_party/Fredoka-OFL.txt` (and beside the font in the app's assets). The logo and the title `K a d a v r a 𝆯` are unchanged (the title keeps DejaVu Sans Mono).
 - **Neutral waveforms.** Waveforms, track names, the playhead and the selection are white/grey (`Aero.Wave`, `Aero.TrackName`,
   `Aero.Playhead`, `Aero.SelectionFill/Edge`); the selected row is brighter than the others. Meter colours, the loop band
   (amber), mute/solo, errors and the logo keep their own colours.

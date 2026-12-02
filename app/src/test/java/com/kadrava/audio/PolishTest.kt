@@ -24,31 +24,50 @@ class PolishTest {
         assertTrue("unreachable defaults: $missing", missing.size <= all().size / 10)
     }
 
-    /** 0.52.0: a channel's glass name — iridescent, yet its colour stays evident. */
+    /** 0.52.0/0.52.2: a channel's glass name — iridescent, yet its colour stays evident; and it fits its room. */
     @Test fun theGlassNameKeepsTheChannelsColour() {
         val G = com.kadrava.audio.ui.optics.GlassName
-        val film = G.film()
-        fun dist(a: Int, b: Int) = (16 downTo 0 step 8).sumOf { sh -> kotlin.math.abs(((a shr sh) and 255) - ((b shr sh) and 255)) }
-        for (rgb in listOf(0xFFE0457B.toInt(), 0xFF3FA9F5.toInt(), 0xFF7BE05A.toInt(), 0xFFF4F8FB.toInt())) {
+        fun turn(a: Float, b: Float) = ((b - a + 540f) % 360f) - 180f
+        for (rgb in listOf(0xFFE0457B.toInt(), 0xFF3FA9F5.toInt(), 0xFF6EE09A.toInt(), 0xFFF2C14E.toInt())) {
+            val h0 = G.hsv(rgb)[0]
             val rim = G.rim(rgb)
-            assertEquals(film.size, rim.size)
-            assertTrue(rim.all { (it ushr 24) == 0xFF })                            // opaque stops
-            // nearer the channel's colour than the bare film, stop by stop …
-            val light = G.lift(rgb, 0.35f)
-            for (i in rim.indices) assertTrue(dist(rim[i], light) <= dist(film[i], light))
-            // … and still iridescent: the stops differ along the letters
-            assertTrue(rim.toSet().size >= 4)
-            // a clear body: translucent, deeper below than above
+            assertEquals(7, rim.size)
+            assertTrue(rim.all { (it ushr 24) == 0xFF })                                  // opaque stops
+            // the hues turn at most RIM_SPREAD either side of the channel's, from one end to the other
+            for (c in rim) assertTrue(kotlin.math.abs(turn(h0, G.hsv(c)[0])) <= G.RIM_SPREAD + 2f)
+            assertEquals(-G.RIM_SPREAD, turn(h0, G.hsv(rim.first())[0]), 2f)
+            assertEquals(G.RIM_SPREAD, turn(h0, G.hsv(rim.last())[0]), 2f)
+            assertTrue(rim.toSet().size >= 5)                                             // iridescent
+            // a clear body, denser below; the edges a lightened touch of the colour; the depth darker
             val body = G.body(rgb)
             assertTrue((body[0] ushr 24) < 0xFF && (body[1] ushr 24) > (body[0] ushr 24))
+            val e = G.edge(rgb)
+            for (sh in intArrayOf(16, 8, 0)) assertTrue(((e shr sh) and 255) >= ((rgb shr sh) and 255))
+            assertEquals(h0, G.hsv(e)[0], 3f)
+            assertTrue(G.hsv(G.deep(rgb))[2] < G.hsv(rgb)[2])
         }
-        // the fringes turn the hue both ways, by the same angle
-        val f = G.fringes(0xFFE0457B.toInt())
-        val h0 = G.hsv(0xFFE0457B.toInt())[0]
-        fun turn(a: Float, b: Float) = ((b - a + 540f) % 360f) - 180f
-        assertEquals(-38f, turn(h0, G.hsv(f[0])[0]), 2f)
-        assertEquals(38f, turn(h0, G.hsv(f[1])[0]), 2f)
+        // the size: as large as allowed while it fits, never under the minimum
+        assertEquals(60f, G.fit(4f, 10_000f, 60f, 40f), 0f)
+        assertEquals(40f, G.fit(40f, 300f, 60f, 40f), 0f)
+        val em = G.fit(4f, 220f, 60f, 10f)
+        assertEquals(220f, em * (4f + 2 * G.PAD), 0.01f)
+        assertEquals(40f, G.fit(0f, 300f, 60f, 40f), 0f)
         // the colour helpers agree with each other
         for (h in listOf(0f, 50f, 130f, 200f, 290f)) assertEquals(h, G.hsv(G.fromHsv(h, 0.8f, 0.9f))[0], 1.5f)
+    }
+
+    /** 0.52.2: the rounded face of the channel names is in the app, with its licence beside it (SIL OFL 1.1). */
+    @Test fun theNamesFaceShipsWithItsLicence() {
+        fun file(rel: String) = listOf(java.io.File(rel), java.io.File("app/$rel")).firstOrNull { it.exists() }
+        // the path GlassText loads (an Android class, so read from its source here)
+        val src = file("src/main/java/com/kadrava/audio/ui/optics/GlassText.kt")!!.readText()
+        val path = Regex("""const val FONT = "([^"]+)"""").find(src)!!.groupValues[1]
+        val font = file("src/main/assets/$path")
+        assertTrue("the font is bundled", font != null)
+        val head = font!!.readBytes()
+        assertTrue(head.size in 20_000..200_000)
+        assertEquals(listOf(0, 1, 0, 0), head.take(4).map { it.toInt() and 255 })        // a TrueType file
+        val ofl = file("src/main/assets/fonts/Fredoka-OFL.txt")!!.readText()
+        assertTrue(ofl.contains("SIL Open Font License") && ofl.contains("Fredoka"))
     }
 }

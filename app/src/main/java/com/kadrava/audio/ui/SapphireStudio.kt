@@ -1,6 +1,7 @@
 package com.kadrava.audio.ui
 
 import com.kadrava.audio.ui.optics.GlassName
+import com.kadrava.audio.ui.optics.GlassText
 import com.kadrava.audio.ui.optics.backdropSource
 import com.kadrava.audio.ui.optics.GlassStyle
 import com.kadrava.audio.ui.optics.liquidGlass
@@ -54,6 +55,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.semantics.contentDescription
@@ -1890,46 +1894,29 @@ private fun ScreenHeader(name: String, col: Color, onMenu: () -> Unit, onName: (
 }
 
 /**
- * 0.52.0: the channel's name in glass letters, after the sample the user sent: a clear body tinted by the channel's colour
- * (lighter above, deeper below), a thin rim whose iridescence moves along the letters while staying in the channel's colour
- * ([GlassName]), a coloured fringe either side (glass splitting light at an edge), a white sheen over the top half, light
- * gathering at the bottom edge, and a soft shadow under it all. Replaces the 0.48.0 extruded relief.
+ * The channel's name in glass letters (0.52.0; 0.52.2: the rounded Fredoka face and a real bevel, drawn by [GlassText]
+ * once per name, colour and width into a bitmap). Up to 24 dp tall, smaller to fit, shortened with "…" past 15 dp.
  */
 @Composable
 private fun Name3D(name: String, col: Color) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val tf = remember { GlassText.typeface(ctx) }
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val maxEm = with(d) { 24.dp.toPx() }; val minEm = with(d) { 15.dp.toPx() }
+    var w by remember { mutableIntStateOf(0) }
     val rgb = (0xFF shl 24) or ((col.red * 255f + 0.5f).toInt() shl 16) or ((col.green * 255f + 0.5f).toInt() shl 8) or (col.blue * 255f + 0.5f).toInt()
-    val g = remember(rgb) { Triple(GlassName.rim(rgb).map { Color(it) }, GlassName.body(rgb).map { Color(it) }, GlassName.fringes(rgb).map { Color(it) }) }
-    val (rim, body, fringe) = g
-    val px = with(androidx.compose.ui.platform.LocalDensity.current) { 1.dp.toPx() }
-    fun glass(color: Color = Color.Unspecified, brush: androidx.compose.ui.graphics.Brush? = null, stroke: Float = 0f, shadow: androidx.compose.ui.graphics.Shadow? = null) =
-        if (brush != null) androidx.compose.ui.text.TextStyle(brush = brush, fontFamily = Aero.sans, fontSize = 21.sp, fontWeight = FontWeight.Bold,
-            letterSpacing = 0.6.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, shadow = shadow,
-            drawStyle = if (stroke > 0f) androidx.compose.ui.graphics.drawscope.Stroke(stroke, join = androidx.compose.ui.graphics.StrokeJoin.Round) else null)
-        else androidx.compose.ui.text.TextStyle(color = color, fontFamily = Aero.sans, fontSize = 21.sp, fontWeight = FontWeight.Bold,
-            letterSpacing = 0.6.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, shadow = shadow,
-            drawStyle = if (stroke > 0f) androidx.compose.ui.graphics.drawscope.Stroke(stroke, join = androidx.compose.ui.graphics.StrokeJoin.Round) else null)
-    Box(contentAlignment = Alignment.Center) {
-        // the shadow on the glass under it
-        GlassLayer(name, glass(Color(0x33000000), shadow = androidx.compose.ui.graphics.Shadow(Color(0x8C000000), Offset(0f, 0f), 12f)), 1.5f, 3f)
-        // the tinted, clear body, with the channel's colour glowing around it
-        GlassLayer(name, glass(brush = androidx.compose.ui.graphics.Brush.verticalGradient(body), shadow = androidx.compose.ui.graphics.Shadow(col.copy(alpha = 0.45f), Offset(0f, 0f), 14f)))
-        // the fringes: the colour split a little either way along the edges
-        GlassLayer(name, glass(fringe[0].copy(alpha = 0.75f), stroke = 1.3f * px), -0.7f, 0.15f)
-        GlassLayer(name, glass(fringe[1].copy(alpha = 0.75f), stroke = 1.3f * px), 0.7f, -0.15f)
-        // the iridescent rim
-        GlassLayer(name, glass(brush = androidx.compose.ui.graphics.Brush.horizontalGradient(rim), stroke = 1.2f * px))
-        // the sheen over the top half, and the light gathered at the bottom edge
-        GlassLayer(name, glass(brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-            0f to Color(0xC8FFFFFF), 0.36f to Color(0x33FFFFFF), 0.44f to Color(0x00FFFFFF), 0.78f to Color(0x00FFFFFF), 1f to rim[rim.size / 2].copy(alpha = 0.55f))))
-        // a hairline of white light along the top
-        GlassLayer(name, glass(Color(0x59FFFFFF), stroke = 0.6f * px), -0.2f, -0.45f)
+    val img = remember(name, rgb, w, tf) {
+        if (w <= 0) null else {
+            val em = GlassName.fit(GlassText.widthPerEm(name, tf), w.toFloat(), maxEm, minEm)
+            val text = GlassText.shorten(name, tf, w / em - 2 * GlassName.PAD)
+            try { GlassText.render(text, rgb, em, tf)?.asImageBitmap() } catch (_: Throwable) { null }
+        }
+    }
+    Canvas(Modifier.fillMaxWidth().fillMaxHeight().onSizeChanged { w = it.width }.semantics { contentDescription = name }) {
+        val i = img ?: return@Canvas
+        drawImage(i, Offset((size.width - i.width) / 2f, (size.height - i.height) / 2f))
     }
 }
-
-/** One layer of [Name3D]'s glass letters, moved by ([dx], [dy]) dp. */
-@Composable
-private fun GlassLayer(name: String, style: androidx.compose.ui.text.TextStyle, dx: Float = 0f, dy: Float = 0f) =
-    androidx.compose.foundation.text.BasicText(name, if (dx == 0f && dy == 0f) Modifier else Modifier.offset(dx.dp, dy.dp), style = style, maxLines = 1)
 
 /** The lanes of a module, as a list: the one chosen opens drawn over the block's notes (or the song, for the master). */
 private fun automateMenu(vm: KadavraViewModel, song: SSong, ch: Int, module: String, title: String, extra: List<Pair<String, () -> Unit>> = emptyList()) {

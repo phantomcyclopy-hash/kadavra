@@ -1,4 +1,16 @@
 # Changelog
+## 0.52.2 — channel names in rounded glass letters
+- The channel's name is now drawn in **Fredoka Bold** (rounded; SIL Open Font License 1.1, bundled with its licence in
+  `assets/fonts/`) as **3D glass**: a clear body lightly tinted by the channel's colour and denser below, the colour gathering
+  at the thick edges, a bevel (light above left, shade below right), a sheen over the top, light caught at the bottom
+  edge, an iridescent rim whose hues turn a little either side of the channel's, and a soft shadow.
+- It is drawn once per name, colour and width into a bitmap with a software canvas, so it looks the same on every Android
+  version (the screen blurs strokes itself only from Android 9) and costs nothing per frame. Long names shrink to fit
+  (24 → 15 dp), then end in "…". TalkBack reads the name.
+- The recipe was tuned on a prototype of the same drawing steps before going into the app.
+- Tests: `PolishTest` — the glass colours (rim hues within ±54° of the channel's, a clear body, a lighter edge), the fit,
+  and the face shipped with its licence. Here: 770 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.52.1 — the slider's floating value shows; the Tracker's left side sharp
 - **Sliders**: while dragging, the value floating over the knob was an empty dark pill — the text, drawn above the
   slider, was refused by the text guard (it skips anything above the canvas). It now shows, and the value at the right of
