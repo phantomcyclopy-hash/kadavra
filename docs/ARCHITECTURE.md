@@ -280,6 +280,14 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The diagnostic (0.56.0)
+- `diag/BlockStats` (block times without allocation: percentiles, max), `diag/Golden` (seven cases → a 17-value signature,
+  `EXPECTED` from the JVM, tolerance 1e-4 + 0.2 %), `diag/DiagReport` (pure: the text and the conclusions),
+  `diag/DiagnosticRunner` (Android: info, Golden, `Benchmark.run(5 s)`, the silent `AudioTrack` on an urgent-audio thread
+  fed by `Benchmark.routedMixer` + `Benchmark.sapphireSongPlayer`, five-second windows read on the other side with battery
+  temperature, `PowerManager` thermal status/headroom, `Debug.getPss`). `ProjectController.runDiagnostic(seconds)`;
+  the screen kept on (`View.keepScreenOn`). `Benchmark` now times each live block (real clock).
+
 ## Device tests (0.55.0)
 - `app/src/androidTest`: `ScreensTest` (UI Automator through the accessibility tree; `screencap` as the shell into
   /data/local/tmp/kadavra-shots; `UiAutomation.clearCache` by reflection — Compose sends UI Automator no content-change

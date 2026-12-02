@@ -152,6 +152,13 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     var crashText by remember { mutableStateOf(CrashLog.pending() ?: CrashLog.pendingHandled()) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.recording.stopInternalRecording("the app went to the background"); vm.recording.stopRecording(); vm.recording.setMonitor(false); vm.transport.pause(); vm.live.stopLive(); vm.projects.saveNow() }
     val benchText by vm.bench.collectAsState()
+    // 0.56.0: the screen stays on while the diagnostic runs (a sleeping phone would measure something else)
+    val diagView = androidx.compose.ui.platform.LocalView.current
+    val diagRunning = (ui.process as? ProcessState.Running)?.stage?.startsWith("diagnostic") == true
+    androidx.compose.runtime.DisposableEffect(diagRunning) {
+        diagView.keepScreenOn = diagRunning
+        onDispose { diagView.keepScreenOn = false }
+    }
 
     val session = ui.session
     val track = session.track(session.selectedTrack ?: -1)
@@ -208,7 +215,13 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 onMic = { if (ui.rec is RecState.On) vm.recording.stopRecording() else withMic("rec") { vm.recording.startRecording() } },
                 onMon = { if (ui.monitor) vm.recording.setMonitor(false) else withMic("mon") { vm.recording.setMonitor(true) } },
                 onScope = vm.export::toggleExportScope, onExportAll = { folderPicker.launch(null) },
-                onFormat = vm.export::cycleExportFormat, onOptions = vm.export::openOptions, onTasks = vm.guide::openTasks, onNew = vm.projects::newSession, onBench = vm.projects::runBenchmark,
+                onFormat = vm.export::cycleExportFormat, onOptions = vm.export::openOptions, onTasks = vm.guide::openTasks, onNew = vm.projects::newSession, onBench = {
+                    // 0.56.0: the engines' speed alone, or the full diagnostic (sound check, engines, silent real time, heat, memory)
+                    vm.pick("Measure this phone", listOf("Engines' speed only (about 1 min)", "Full diagnostic — quick (about 4 min)",
+                        "Full diagnostic — long (about 12 min: heat, slowing down, memory)")) { i ->
+                        when (i) { 0 -> vm.projects.runBenchmark(); 1 -> vm.projects.runDiagnostic(120); else -> vm.projects.runDiagnostic(600) }
+                    }
+                },
                 onProjects = vm.library::open, onJobs = { jobsOpen = true },
                 onExportVideo = { mix -> videoMix = mix; videoExporter.launch((vm.export.videoTrack()?.name ?: "video") + if (mix) " mix.mp4" else ".mp4") },
             )
@@ -294,7 +307,11 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         else if (ui.projectsOpen) ProjectsOverlay(ui, vm, onExportZip = { id, name -> zipProject = id; zipExporter.launch(name) }, onImportZip = { zipImporter.launch(arrayOf("application/zip", "application/octet-stream")) })
         else if (jobsOpen) JobsOverlay(ui, vm) { jobsOpen = false }
         else if (ui.routing.open) RoutingSheet(ui, vm)
-        else benchText?.let { t -> TextOverlay("Benchmark (also saved as benchmark.txt)", "How fast each engine runs on this phone. Copy it and send it: the next phases are sized from these numbers.", t, vm.projects::closeBenchmark) }
+        else benchText?.let { t ->
+            if (t.lines().firstOrNull()?.contains("diagnostic") == true)
+                TextOverlay("Diagnostic (also saved as diagnostic.txt)", "The sound check, the engines, real time, heat and memory on this phone. Copy it and send it: it says what holds up and what does not.", t, vm.projects::closeBenchmark)
+            else TextOverlay("Benchmark (also saved as benchmark.txt)", "How fast each engine runs on this phone. Copy it and send it: the next phases are sized from these numbers.", t, vm.projects::closeBenchmark)
+        }
         // a list to choose from, over everything (0.34.0)
         // 0.44.0: the master's meters and the export check
         if (metersOpen) MetersSheet(vm) { }
@@ -429,7 +446,7 @@ private fun TrackBar(
                 AeroButton("Export the video (MP4) with the video track's own sound, as its audio now plays it", { onExportVideo(false) }, enabled = !busy, minHeight = 32.dp) { AeroText("Video + track", size = 11.sp, weight = FontWeight.SemiBold) }
                 AeroButton("Export the video (MP4) with the whole mix as its sound", { onExportVideo(true) }, enabled = !busy, minHeight = 32.dp) { AeroText("Video + mix", size = 11.sp, weight = FontWeight.SemiBold) }
             }
-            AeroButton("Measure how fast every engine runs on this phone", onBench, enabled = !busy, minHeight = 32.dp) { AeroText("Bench", size = 11.sp, weight = FontWeight.SemiBold) }
+            AeroButton("Measure this phone: the engines' speed, or the full diagnostic (sound check, real time, heat, memory)", onBench, enabled = !busy, minHeight = 32.dp) { AeroText("Bench", size = 11.sp, weight = FontWeight.SemiBold) }
             AeroButton("Start a new, empty project (the open one stays in Projects)", onNew, enabled = !busy, minHeight = 32.dp) { AeroText("New", size = 11.sp, weight = FontWeight.SemiBold) }
         }
     }

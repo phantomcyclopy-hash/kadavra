@@ -288,6 +288,43 @@ class ProjectController(internal val h: SessionHost) {
     fun closeBenchmark() { _bench.value = null }
 
     /**
+     * 0.56.0: the full diagnostic ([com.kadrava.audio.diag.DiagnosticRunner]) with [seconds] of silent real time: the
+     * report goes where the benchmark's does (shown, and saved as diagnostic.txt).
+     */
+    fun runDiagnostic(seconds: Int) {
+        val u = h._ui.value
+        if (u.process is ProcessState.Running || u.export is ExportState.Running || u.load is LoadState.Loading) { h.setMessage("wait for the running task to finish"); return }
+        if (u.process is ProcessState.Done) { h.setMessage("apply, export or discard the waiting result first: the diagnostic uses the processing slot"); return }
+        if (u.rec is RecState.On || u.irec !is InternalRecState.Off) { h.setMessage("stop the recording first"); return }
+        CrashLog.crumb("diagnostic $seconds s")
+        h.live.stopLive()
+        if (u.preview != PreviewState.Off) h.jobs.stopListening()
+        h.transport.pausePlayback()
+        val started = SystemClock.elapsedRealtime()
+        h._ui.update { it.copy(process = ProcessState.Running("diagnostic", 0f, started), message = null) }
+        h.procJob = h.launchSafe {
+            try {
+                val text = withContext(Dispatchers.Default) {
+                    val job = this.coroutineContext[Job]!!
+                    val appCtx = h.app
+                    val version = try { appCtx.packageManager.getPackageInfo(appCtx.packageName, 0).versionName ?: "?" } catch (_: Exception) { "?" }
+                    com.kadrava.audio.diag.DiagnosticRunner(appCtx, seconds,
+                        progress = { p, name -> h._ui.update { s -> if (s.process is ProcessState.Running) s.copy(process = ProcessState.Running("diagnostic: $name", p, started)) else s } },
+                        cancelled = { !job.isActive }).run(version)
+                }
+                try { withContext(Dispatchers.IO) { File(h.app.filesDir, "diagnostic.txt").writeText(text) } } catch (_: Exception) {}
+                _bench.value = text
+                h._ui.update { it.copy(process = ProcessState.Idle, message = "diagnostic finished") }
+            } catch (e: CancellationException) {
+                h._ui.update { it.copy(process = ProcessState.Idle, message = "diagnostic cancelled") }
+                throw e
+            } catch (e: Throwable) {
+                h.jobs.failProcess(e)
+            }
+        }
+    }
+
+    /**
      * A new, empty session (0.24: a new project in the library; the one that was open stays there, untouched — before 0.24
      * this cleared the only session after a second press).
      */

@@ -1,0 +1,1 @@
+A full diagnostic of the phone (Bench): sound check, engines, silent real-time playback with underruns, block times, heat and memory — a report to copy and send.

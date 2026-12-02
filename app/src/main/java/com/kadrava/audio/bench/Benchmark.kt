@@ -22,13 +22,19 @@ import com.kadrava.audio.session.SafoVoice
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** One measurement: [audioSeconds] of output took [wallSeconds] to compute. */
-class BenchResult(val name: String, val audioSeconds: Double, val wallSeconds: Double, val error: String? = null) {
+/**
+ * One measurement: [audioSeconds] of output took [wallSeconds] to compute. 0.56.0: a live case also gives its slowest
+ * blocks ([blockP99Ms], [blockMaxMs]) against the time a 1024-frame block lasts ([budgetMs]): an average that keeps up
+ * still clicks if single blocks run over.
+ */
+class BenchResult(val name: String, val audioSeconds: Double, val wallSeconds: Double, val error: String? = null,
+    val blockP99Ms: Double = Double.NaN, val blockMaxMs: Double = Double.NaN, val budgetMs: Double = Double.NaN) {
     /** How many times faster than real time (above 1 = it keeps up). */
     val realtime: Double get() = if (wallSeconds > 0) audioSeconds / wallSeconds else Double.POSITIVE_INFINITY
 
     fun line(): String = if (error != null) "%-28s failed: %s".format(name, error)
-    else "%-28s %7.1f s in %6.2f s  = %6.1fx real time".format(name, audioSeconds, wallSeconds, realtime)
+    else "%-28s %7.1f s in %6.2f s  = %6.1fx real time".format(name, audioSeconds, wallSeconds, realtime) +
+        if (blockP99Ms.isNaN()) "" else String.format(java.util.Locale.US, "   block p99 %.2f / max %.2f of %.1f ms", blockP99Ms, blockMaxMs, budgetMs)
 }
 
 /**
@@ -45,14 +51,15 @@ object Benchmark {
         override fun write(interleaved: FloatArray, frames: Int) { this.frames += frames }
     }
 
-    private fun signal(seconds: Double): FloatArray {
-        val n = (seconds * RATE).toInt()
+    /** The input: a 220 Hz tone with a little stereo noise (deterministic). */
+    fun signal(seconds: Double, rate: Int = RATE): FloatArray {
+        val n = (seconds * rate).toInt()
         var x = 0x9E3779B97F4A7C15uL.toLong()
         val data = FloatArray(n * 2)
         for (i in 0 until n) {
             x = x xor (x shl 13); x = x xor (x ushr 7); x = x xor (x shl 17)
             val noise = ((x ushr 40).toInt() / 16777216f - 0.5f) * 0.2f
-            val tone = (0.3 * sin(2 * PI * 220.0 * i / RATE)).toFloat()
+            val tone = (0.3 * sin(2 * PI * 220.0 * i / rate)).toFloat()
             data[2 * i] = tone + noise
             data[2 * i + 1] = tone - noise
         }
@@ -61,14 +68,20 @@ object Benchmark {
 
     private inline fun measure(name: String, clock: () -> Long, body: () -> Long): BenchResult {
         return try {
+            blockTimes.reset()
             val t0 = clock()
             val frames = body()
             val t1 = clock()
-            BenchResult(name, frames.toDouble() / RATE, (t1 - t0) / 1e9)
+            if (blockTimes.count > 0) BenchResult(name, frames.toDouble() / RATE, (t1 - t0) / 1e9, null,
+                blockTimes.percentile(0.99) / 1e6, blockTimes.max() / 1e6, BLOCK * 1000.0 / RATE)
+            else BenchResult(name, frames.toDouble() / RATE, (t1 - t0) / 1e9)
         } catch (e: Throwable) {
             BenchResult(name, 0.0, 0.0, e.message ?: e.javaClass.simpleName)
         }
     }
+
+    /** The live cases' block times (one case at a time; the real clock — the case's own may be a test's). */
+    private val blockTimes = com.kadrava.audio.diag.BlockStats(1 shl 16)
 
     /** Runs every case; [onProgress] gets the share done and the case about to run. */
     fun run(
@@ -120,7 +133,7 @@ object Benchmark {
 
     private fun mixer7(src: ArrayPcmSource, seconds: Double, cancelled: () -> Boolean): Long {
         val tracks = (1..7).map { id -> MixTrack(id, src, gain = 0.5f + id * 0.05f, pan = (id - 4) / 4f) }
-        val m = Mixer(RATE, MixerState(tracks))
+        val m = Mixer(src.sampleRate, MixerState(tracks))
         return blocks(seconds, cancelled) { out, n -> m.render(out, n) }
     }
 
@@ -129,6 +142,12 @@ object Benchmark {
      * WAGNER, a limiter on the master. Its real-time factor says whether the A55 holds that, or how many inserts it does.
      */
     private fun mixerRouted(src: ArrayPcmSource, seconds: Double, cancelled: () -> Boolean): Long {
+        val m = routedMixer(src)
+        return blocks(seconds, cancelled) { out, n -> m.render(out, n) }
+    }
+
+    /** The routed session of [mixerRouted], at [src]'s rate (0.56.0: also the diagnostic's live load and a sound check). */
+    fun routedMixer(src: ArrayPcmSource): Mixer {
         val ins = listOf(
             com.kadrava.audio.session.InsertSlot(1, com.kadrava.audio.session.InsertKind.CHARON, listOf(com.kadrava.audio.session.PValue("charon.band3Gain", 3.0))),
             com.kadrava.audio.session.InsertSlot(2, com.kadrava.audio.session.InsertKind.COMPRESSOR),
@@ -136,8 +155,7 @@ object Benchmark {
         val tracks = (1..7).map { id -> MixTrack(id, src, gain = 0.3f, pan = (id - 4) / 4f, inserts = ins, sends = listOf(com.kadrava.audio.session.Send(1, -12.0))) }
         val st = MixerState(tracks, buses = listOf(com.kadrava.audio.session.BusModel(1, inserts = listOf(com.kadrava.audio.session.InsertSlot(1, com.kadrava.audio.session.InsertKind.WAGNER, listOf(com.kadrava.audio.session.PValue("wagner.mix", 1.0)))))),
             masterInserts = listOf(com.kadrava.audio.session.InsertSlot(1, com.kadrava.audio.session.InsertKind.LIMITER)))
-        val m = Mixer(RATE, st)
-        return blocks(seconds, cancelled) { out, n -> m.render(out, n) }
+        return Mixer(src.sampleRate, st)
     }
 
     /**
@@ -157,24 +175,35 @@ object Benchmark {
      * expression and bend curves: what a dense Sapphire song costs.
      */
     private fun sapphireSong(seconds: Double, cancelled: () -> Boolean): Long {
+        val e = sapphireSongPlayer(seconds)
+        var pos = 0L
+        return blocks(seconds, cancelled) { out, n -> e.render(out, n, pos, true); pos += n }
+    }
+
+    /** The dense song of [sapphireSong], [seconds] long at [rate] (0.56.0: also the diagnostic's live load). */
+    fun sapphireSongPlayer(seconds: Double, rate: Int = RATE): com.kadrava.audio.cindy.NotePlayer {
         val ppq = com.kadrava.audio.cindy.SSong.PPQ
         val beats = (seconds * 2).toInt().coerceAtLeast(1) + 1     // 120 BPM
         val curve = com.kadrava.audio.cindy.Curve(listOf(com.kadrava.audio.cindy.CurvePoint(0, 1f), com.kadrava.audio.cindy.CurvePoint(ppq / 2, 0.5f, com.kadrava.audio.cindy.CurveShape.LINEAR), com.kadrava.audio.cindy.CurvePoint(ppq, 0.8f)))
         val notes = (0 until beats).flatMap { b -> (0 until 8).flatMap { ch -> listOf(0, 4, 7).map { k -> com.kadrava.audio.cindy.SNote(ch, b * ppq, ppq * 3 / 4, 40 + ch * 3 + k, 0.8f, expression = curve, bend = curve) } } }
         val song = com.kadrava.audio.cindy.SSong(channels = List(8) { com.kadrava.audio.cindy.SChannel() },
             patterns = listOf(com.kadrava.audio.cindy.SPattern("bench", beats * ppq, notes)), clips = listOf(com.kadrava.audio.cindy.SClip(0, 0, beats * ppq)))
-        val e = com.kadrava.audio.cindy.NotePlayer(RATE, song, com.kadrava.audio.cindy.SongRows.NONE, RATE * 0.5, com.kadrava.audio.cindy.NotePlayer.standard(RATE, RATE * 0.5) { null })
-        var pos = 0L
-        return blocks(seconds, cancelled) { out, n -> e.render(out, n, pos, true); pos += n }
+        return com.kadrava.audio.cindy.NotePlayer(rate, song, com.kadrava.audio.cindy.SongRows.NONE, rate * 0.5, com.kadrava.audio.cindy.NotePlayer.standard(rate, rate * 0.5) { null })
     }
 
     /** A layered instrument (0.31.0): the "Strings" preset (3 layers, one with 4 unison oscillators) holding 8 notes. */
     private fun layers8(seconds: Double, cancelled: () -> Boolean): Long {
-        val def = com.kadrava.audio.cindy.LayerPresets.all.indexOfFirst { it.first == "Strings" }.let { com.kadrava.audio.cindy.LayerPresets.instrument(it) }
-        val e = com.kadrava.audio.cindy.LayerSynth(RATE, def, { null }, { null })
-        for (n in 0 until 8) e.noteOn(48 + n * 3, 0.8f)
+        val e = stringsChord()
         var pos = 0L
         return blocks(seconds, cancelled) { out, n -> e.render(out, n, pos, true); pos += n }
+    }
+
+    /** The "Strings" preset holding 8 notes (0.56.0: also a sound check). */
+    fun stringsChord(rate: Int = RATE): com.kadrava.audio.cindy.LayerSynth {
+        val def = com.kadrava.audio.cindy.LayerPresets.all.indexOfFirst { it.first == "Strings" }.let { com.kadrava.audio.cindy.LayerPresets.instrument(it) }
+        val e = com.kadrava.audio.cindy.LayerSynth(rate, def, { null }, { null })
+        for (n in 0 until 8) e.noteOn(48 + n * 3, 0.8f)
+        return e
     }
 
     /** The BS.1770 meters over the input (loudness, then true peak at 4x): what a loudness analysis of a track costs. */
@@ -198,7 +227,9 @@ object Benchmark {
         val out = FloatArray(BLOCK * 2)
         var done = 0L
         while (done < total && !cancelled()) {
+            val t0 = System.nanoTime()
             render(out, BLOCK)
+            blockTimes.add(System.nanoTime() - t0)
             done += BLOCK
         }
         return done

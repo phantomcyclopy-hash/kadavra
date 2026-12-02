@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.55.0
+## 2. Real state of 0.56.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 787 of the 791 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 791 of the 795 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -129,6 +129,7 @@ a device.
 | SoundFont (.sf2) instruments in the tracker, kept in the project and its ZIP (0.28.0) | yes | not yet | no |
 | Expandable waveform/spectrogram/tracker view (⤢) and a cleaner rack (closed cards, contextual inputs) (0.28.0) | yes | not yet | no |
 | Sapphire sessions, notes as events, layered instruments, editors (0.29.0–0.32.0) | yes | not yet | no |
+| Full diagnostic on the phone (F0.3/F9.1/F9.2 numbers): sound check against the tests' reference, engines with block p99/max, silent real-time playback (underruns, blocks, battery °C, thermal status/headroom, heap/PSS), memory before/after; runs on the emulator in the device tests (0.56.0) | yes | yes (emulator: runs; sound identical) | **run it: Bench → Full diagnostic** |
 | Device tests on an Android 14 emulator at every push (UI Automator through the accessibility tree; screenshots, logcat, tree dumps as the `device-results-api34` branch); Sapphire idle when silent; Light effects option (0.55.0) | yes (Actions, emulator) | yes (emulator) | no |
 | Sampler remade: import any audio (decoded) or a track at the playhead; waveform with start/end/loop/slice markers; loop crossfade, fades, reverse, gain/normalize, note detection (ROOT/FINE), slices at transients or equal, one-shot, fixed pitch; edits on a prepared copy (0.54.0) | yes | not yet | no |
 | Bank of sounds in the app (SoundFonts, samples, kept instruments; copied into projects when used); SoundFont module remade: preset browser with search, custom envelope, transpose/fine, per-voice filter, level/pan/velocity, voices (0.53.0) | yes | not yet | no |

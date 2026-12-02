@@ -1,4 +1,27 @@
 # Changelog
+## 0.56.0 — the full diagnostic, on the phone
+**Bench → Full diagnostic** (quick: 2 min of real time, about 4 min in all; long: 10 min, about 12): what the emulator
+cannot measure, as a report to copy and send (also saved as diagnostic.txt). The screen stays on while it runs.
+- **The phone**: model, Android, processor cores and their top speeds, memory and the heap limit, the audio output
+  (its rate, frames per burst, low latency, pro audio).
+- **Sound check**: seven fixed pieces through the real engines (reverb, EQ, delay with folding, the routed mixer, a dense
+  Sapphire song, a layered instrument, an edited sampler), each reduced to a signature and compared with the unit tests'
+  reference — the same sound on the phone as in the tests. (On the emulator: identical.)
+- **Engines**: the benchmark, now with the slowest blocks of each live case against a block's time (an average that
+  keeps up still clicks if single blocks run over).
+- **Real time, silent**: a player set as the app's own (float stereo, low latency, 1024-frame blocks, the audio thread's
+  priority) at volume 0, fed with a heavy session — seven tracks with EQ and compressor, a reverb bus, a limiter, and an
+  eight-channel Sapphire song. Every five seconds: underruns (the phone's own count), block p50/p99/max against the
+  budget, battery temperature, thermal status and headroom, heap and PSS.
+- **Memory** after a collection, against before.
+- **Summary**: underruns, the worst block, how much room is left, whether it slows down as it warms (throttling), heat,
+  a growing heap, and any sound that differs.
+- Device tests: a second test runs the diagnostic on the emulator (15 s of real time) and publishes its report with the
+  screenshots; the sound check there is identical to the JVM's.
+- Tests: new `DiagnosticTest` (4: block statistics, the sound is the reference, a change of sound is seen, the report's
+  conclusions). The sound check is also a guard: a change of any engine's sound now fails `DiagnosticTest`, which prints
+  the new signature. Here: 791 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.55.0 — the app tested on an Android emulator; idle when silent; light effects
 **Device tests** (your question after 0.54.0: validate with real tests, not by eye)
 - A new workflow, **device tests**, installs the app on an Android emulator on GitHub at every push to main and uses it as
