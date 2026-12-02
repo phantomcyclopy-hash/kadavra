@@ -51,5 +51,6 @@ object Manual {
 - **Import/Export**: WAV, FLAC or Opus; sample rate, dither, mono, tags and mastering under **Options**; every rendered
   export is measured and read back.
 - **All** shows every track on the timeline with the master M; the meters are under **Meters**.
+- **Privacy**: Kadavra has no internet access and collects nothing; projects and recordings stay on the phone.
 """.trimIndent()
 }

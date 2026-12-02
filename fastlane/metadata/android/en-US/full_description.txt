@@ -1,0 +1,26 @@
+Kadavra is a free audio workstation for Android, without ads, accounts or paid features, and without internet access.
+
+<b>Transform sound</b>
+• Mouton: extreme time stretch (Paulstretch) or a phase vocoder with attacks kept, freeze and pitch.
+• Safo: granular synthesis, offline or live from the microphone.
+• Charon: parametric EQ with up to 16 bands, an analyser and mid/side.
+• Wagner: reverb with rooms, freeze and convolution. Heisenberg: synced delays and distortion.
+• Twilight: precise editing and restoration — cuts, levels, dynamics, time and pitch, noise and hum removal.
+• Slicer and Merge: cut at attacks or the beat, rearrange, merge several tracks slice by slice.
+
+<b>Make sound from nothing</b>
+• Guglielmo: drones and noise from resonant banks and oscillator walls.
+• Velazquez: a picture read as sound.
+• Sapphire: a tracker and piano roll with oscillators, layered presets, samplers, SoundFonts, modular patches,
+  arpeggiator, automation lanes and effects.
+
+<b>Mix, master, export</b>
+• Multitrack timeline, mixer, master meters (LUFS, true peak, spectrum, correlation).
+• Export as WAV, FLAC or Opus, at the rate you need, with dither, tags and an optional mastering chain to a loudness
+  target; every export is measured and read back.
+
+<b>Easy to start</b>
+• A Simple view with each module's main controls, Tasks that open the right module for what you want to do, help on
+  every control and a built-in manual.
+
+Your projects and recordings stay on your phone. Kadavra collects nothing.

@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Release (0.50.0, F9.5)
+- `app/build.gradle.kts`: `releaseSecret()` (Gradle property, else environment), `releaseKeystore` (path, or base64 decoded
+  into `build/signing/`), signing config "release" only when present; `release` build type uses nothing else.
+- `.github/workflows/release.yml`; `docs/RELEASE.md`; `PRIVACY.md`; `fastlane/metadata/android/en-US/`.
+  `ReleaseReadinessTest` finds the repository root by walking up to `settings.gradle.kts`.
+
 ## Guidance (0.49.0, F9.6, F9.4)
 - `project/AppPrefs.kt`: `AppPrefs` (welcomed, simple, flipped modules) in `filesDir/app-prefs.json` (`AppPrefsStore`,
   written through a temporary file). `app/GuideController` (`vm.guide`): loads them, `chooseView`, `toggleSimple`,

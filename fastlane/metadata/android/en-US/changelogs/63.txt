@@ -1,0 +1,1 @@
+Simple and Full views, Tasks, long-press help, a built-in manual, better contrast and TalkBack descriptions; signed release builds.

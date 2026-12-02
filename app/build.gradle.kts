@@ -26,6 +26,27 @@ val sharedDebugKeystore: File? = run {
     }
 }
 
+// F9.5 (0.50.0): the release key never lives in the repository. Its four values come from the environment (GitHub
+// secrets, see .github/workflows/release.yml) or from ~/.gradle/gradle.properties on your own machine:
+//   KADAVRA_RELEASE_KEYSTORE_B64 (the keystore as base64) or KADAVRA_RELEASE_KEYSTORE (a path to it),
+//   KADAVRA_RELEASE_STORE_PASSWORD, KADAVRA_RELEASE_KEY_ALIAS, KADAVRA_RELEASE_KEY_PASSWORD (defaults to the store password).
+// Without them a release build is left unsigned (and cannot be installed): nothing is ever signed with the debug key.
+fun releaseSecret(name: String): String? = (findProperty(name) as String?)?.takeIf { it.isNotBlank() } ?: System.getenv(name)?.takeIf { it.isNotBlank() }
+val releaseKeystore: File? = run {
+    val path = releaseSecret("KADAVRA_RELEASE_KEYSTORE")
+    val b64 = releaseSecret("KADAVRA_RELEASE_KEYSTORE_B64")
+    when {
+        path != null -> file(path).takeIf { it.isFile } ?: throw GradleException("KADAVRA_RELEASE_KEYSTORE: no file at $path")
+        b64 != null -> {
+            val out = layout.buildDirectory.file("signing/kadavra-release.keystore").get().asFile
+            out.parentFile.mkdirs()
+            out.writeBytes(Base64.getMimeDecoder().decode(b64))
+            out
+        }
+        else -> null
+    }
+}
+
 android {
     namespace = "com.kadrava.audio"
     compileSdk = 34
@@ -34,8 +55,8 @@ android {
         applicationId = "com.kadrava.audio"
         minSdk = 26
         targetSdk = 34
-        versionCode = 62
-        versionName = "0.49.0"
+        versionCode = 63
+        versionName = "0.50.0"
     }
 
     // One fixed debug key (see sharedDebugKeystore above) so every APK built on GitHub Actions has the same signature and
@@ -50,6 +71,15 @@ android {
                 keyPassword = "android"
             }
         }
+        if (releaseKeystore != null) create("release") {
+            val storePass = releaseSecret("KADAVRA_RELEASE_STORE_PASSWORD") ?: throw GradleException("KADAVRA_RELEASE_STORE_PASSWORD is missing")
+            storeFile = releaseKeystore
+            storePassword = storePass
+            keyAlias = releaseSecret("KADAVRA_RELEASE_KEY_ALIAS") ?: throw GradleException("KADAVRA_RELEASE_KEY_ALIAS is missing")
+            keyPassword = releaseSecret("KADAVRA_RELEASE_KEY_PASSWORD") ?: storePass
+            enableV1Signing = true
+            enableV2Signing = true
+        }
     }
 
     buildTypes {
@@ -57,8 +87,11 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
+            // no shrinking: projects and settings are read by reflection (ParamCodec), which R8 would break
             isMinifyEnabled = false
-            // Signing: see README ("Release build"). No keystore is bundled.
+            isDebuggable = false
+            // signed only with the release key from outside the repository (see releaseKeystore above, docs/RELEASE.md)
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {

@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.49.0)
+# Kadavra — manual (v0.50.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -15,6 +15,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
 - **Import/Export**: WAV, FLAC or Opus; sample rate, dither, mono, tags and mastering under **Options**; every rendered
   export is measured and read back.
 - **All** shows every track on the timeline with the master M; the meters are under **Meters**.
+- **Privacy**: Kadavra has no internet access and collects nothing; projects and recordings stay on the phone.
 
 ## Mouton
 

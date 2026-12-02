@@ -1,4 +1,22 @@
 # Changelog
+## 0.50.0 — F9.5 ready to release: signed builds, privacy, store texts
+- **Release signing** (`app/build.gradle.kts`): a release is signed only with **your own key**, read from the environment
+  or `~/.gradle/gradle.properties` (`KADAVRA_RELEASE_KEYSTORE_B64` or `KADAVRA_RELEASE_KEYSTORE`, `…_STORE_PASSWORD`,
+  `…_KEY_ALIAS`, `…_KEY_PASSWORD`); without them it stays unsigned — never the debug key. Not debuggable, not shrunk
+  (projects are read by reflection).
+- **Workflow `release`** (`.github/workflows/release.yml`; by hand, or a tag `v<version>`): checks the four secrets and
+  that the tag matches `versionName`, runs the unit tests, builds the release APK, verifies its signature (and that it is
+  not a debug key), uploads `Kadavra-<version>.apk` with its SHA-256 and certificate printout. It publishes nothing.
+- **`docs/RELEASE.md`**: making the key (and keeping it), the secrets, building, checking on a clean phone, moving from the
+  debug builds (export projects, uninstall, install, import), GitHub / F-Droid / Play.
+- **`PRIVACY.md`**: no internet permission, nothing collected or sent; microphone only while recording; files only when
+  picked; crash reports stay on the phone. Also in the manual.
+- **Store texts** for F-Droid (and Play): `fastlane/metadata/android/en-US/` (title, short and full description, changelog).
+- Tests: new `ReleaseReadinessTest` (4: no key file in the repository and `.gitignore` refuses them; no internet permission;
+  the release signed only from outside, the workflow verifies and publishes nothing; store texts within their limits, a
+  changelog for the current versionCode). Here: 758 ran and passed (`CrashLogTest`, 4, needs Android). The Gradle and
+  workflow changes cannot run here (no Android SDK): the first run on Actions is their test.
+
 ## 0.49.0 — F9.6 Simple and Full views, tasks, help; F9.4 manual and accessibility
 **Simple or Full**
 - Every module of Kadavra and Lambda can show a **Simple** view: its main pages only, the first group of each, and in it
