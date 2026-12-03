@@ -307,7 +307,7 @@ class Sf2Instrument(private val bank: Sf2Bank, private val preset: Sf2Preset, pr
                     s = when (shape.filter) {
                         FilterMode.LOWPASS -> v2
                         FilterMode.HIGHPASS -> s - fk * v1 - v2
-                        FilterMode.BANDPASS -> v1
+                        FilterMode.BANDPASS, FilterMode.FORMANT -> v1   // the SoundFont module offers no formant (a band-pass if one comes)
                         FilterMode.NOTCH -> s - fk * v1
                         FilterMode.OFF -> s
                     }

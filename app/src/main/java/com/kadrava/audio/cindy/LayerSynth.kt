@@ -44,9 +44,9 @@ class LayerSynth(
             LayerSource.PATCH -> whole[i] = PatchChannel(CindyEngine(rate, l.patch, framesPerBeat))
             // 0.54.0: the sampler's edits are applied to a copy here (main thread), not while playing
             LayerSource.WAV -> samples(l.sample)?.let { SampleEdit.prepare(it, l) }?.let { sample[i] = it.data; cuts[i] = it.cuts }
-            LayerSource.OSC, LayerSource.FM -> {}
+            LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK -> {}
         }
-        hasVoiceLayer = layers.indices.any { layers[it].source == LayerSource.OSC || layers[it].source == LayerSource.FM || (layers[it].source == LayerSource.WAV && sample[it] != null) }
+        hasVoiceLayer = layers.indices.any { layers[it].source == LayerSource.OSC || layers[it].source == LayerSource.FM || layers[it].source == LayerSource.PLUCK || (layers[it].source == LayerSource.WAV && sample[it] != null) }
     }
 
     override val perNote: Boolean get() = true
@@ -82,6 +82,12 @@ class LayerSynth(
     private val spos = DoubleArray(n2)
     // 0.62.0, FM: the modulator's phase, its last output (feedback) and its depth envelope, per voice × layer
     private val mph = DoubleArray(n2); private val mfb = DoubleArray(n2); private val mEnv = FloatArray(n2)
+    // 0.65.0, PLUCK: a delay line per voice × layer (only when a layer plucks), its write place and loss filter's memory
+    private val plLen = if (layers.any { it.source == LayerSource.PLUCK }) rate / 24 + 4 else 0
+    private val plBuf = FloatArray(if (plLen > 0) n2 * plLen else 0)
+    private val plW = IntArray(n2); private val plPrev = FloatArray(n2)
+    // 0.65.0, FORMANT: three band-passes per channel, two states each
+    private val fmt = DoubleArray(if (layers.any { it.filter == FilterMode.FORMANT }) n2 * 12 else 0)
     /** 0.54.0: where each voice's sample stops (the end of its slice, or of the sample). */
     private val send = IntArray(n2)
     private val noise = Rng(0x0DDBA11L)
@@ -150,8 +156,35 @@ class LayerSynth(
                 lfo1[x] = 0.0; lfo2[x] = 0.0; lfoR1[x] = rng.bi(); lfoR2[x] = rng.bi()
                 for (u in 0 until Layer.MAX_UNISON) { ph[x * Layer.MAX_UNISON + u] = if (u == 0) 0.0 else ((u * 0.618) % 1.0); tri[x * Layer.MAX_UNISON + u] = -1f }
                 mph[x] = 0.0; mfb[x] = 0.0; mEnv[x] = 1f
+                if (l.source == LayerSource.PLUCK && plLen > 0 && inZone) pluck(x, l, p + l.octave * 12 + l.semitone + l.fine / 100.0, vel)
+                if (fmt.isNotEmpty()) java.util.Arrays.fill(fmt, x * 12, x * 12 + 12, 0.0)
             }
         }
+    }
+
+    /**
+     * 0.65.0: the string at rest, then plucked: a triangle peaking at the pluck position (plus a little noise), softened by
+     * the brightness and the velocity, laid in the delay line the length of one period.
+     */
+    private fun pluck(x: Int, l: Layer, pitch: Double, vel: Float) {
+        val base = x * plLen
+        java.util.Arrays.fill(plBuf, base, base + plLen, 0f)
+        val period = (rate / hzFast(pitch)).coerceIn(2.0, plLen - 3.0)
+        val nP = period.toInt().coerceAtLeast(2)
+        val beta = l.pluckPosition.coerceIn(0.05, 0.5)
+        val soft = (0.25 + 0.6 * l.pluckBright.coerceIn(0.0, 1.0) * (0.5 + 0.5 * vel)).toFloat().coerceIn(0.05f, 1f)
+        var lp = 0f; var mean = 0f
+        val start = plLen - nP
+        for (k in 0 until nP) {
+            val pos = k.toDouble() / nP
+            val tri = if (pos < beta) pos / beta else (1 - pos) / (1 - beta)
+            val e = (tri + 0.12 * noise.bi()).toFloat()
+            lp += (e - lp) * soft
+            plBuf[base + start + k] = lp; mean += lp
+        }
+        mean /= nP
+        for (k in 0 until nP) plBuf[base + start + k] -= mean
+        plW[x] = 0; plPrev[x] = 0f
     }
 
     override fun noteOff(note: Int) {
@@ -280,6 +313,21 @@ class LayerSynth(
                     g = tan(PI * fc / rate); kq = 2.0 - 1.96 * res
                     a1 = 1.0 / (1.0 + g * (g + kq)); a2 = g * a1; a3 = g * a2
                 }
+                // 0.65.0: the formant filter's three bands, from the cutoff's place among the vowels u o a e i
+                val formant = filterOn && l.filter == FilterMode.FORMANT && fmt.isNotEmpty()
+                if (formant) {
+                    val oct = l.keyTrack * 0.25 * (vNote[v] - 60) / 12.0 + l.envAmount * fLvl[x] + mCut + auto[i * 5 + 1]
+                    val pos = ((Math.log(l.cutoff.coerceIn(20.0, 20000.0) / 200.0) / Math.log(40.0)) * 4.0 + oct).coerceIn(0.0, 4.0)
+                    val vi = pos.toInt().coerceAtMost(3); val vf = pos - vi
+                    val res = (l.resonance + mRes + auto[i * 5 + 2]).coerceIn(0.0, 0.98)
+                    val q = 2.5 + 14.0 * res
+                    for (b in 0 until 3) {
+                        val fq = (VOWELS[vi * 3 + b] * (1 - vf) + VOWELS[(vi + 1) * 3 + b] * vf).coerceIn(60.0, rate * 0.45)
+                        val gg = tan(PI * fq / rate); val kk = 1.0 / q
+                        val c1 = 1.0 / (1.0 + gg * (gg + kk))
+                        fA1[b] = c1; fA2[b] = gg * c1; fA3[b] = gg * gg * c1
+                    }
+                }
                 val levelDb = l.level + auto[i * 5 + 3]
                 val gain = (Math.pow(10.0, levelDb / 20.0) * velOf(l, vVel[v]) * vGain[v] * (1.0 + mLevel).coerceAtLeast(0.0)).toFloat() * masterGain
                 val pan = (l.pan + mPan + auto[i * 5 + 4]).coerceIn(-1.0, 1.0)
@@ -315,6 +363,32 @@ class LayerSynth(
                         if (looped && sp >= loopE) sp = loopS + (sp - loopE) % (loopE - loopS)
                     }
                     spos[x] = sp
+                } else if (l.source == LayerSource.PLUCK && plLen > 0) {
+                    // 0.65.0: Karplus–Strong — the delay line read a period back (linear), its loss filter, fed back
+                    val hz = hzFast(pitch).coerceIn(20.0, rate * 0.25)
+                    val sLoss = (0.05 + 0.45 * (1.0 - l.pluckBright.coerceIn(0.0, 1.0)))
+                    val delay = (rate / hz - sLoss).coerceIn(2.0, plLen - 3.0)
+                    val t60 = (l.pluckDecay.coerceIn(0.05, 30.0) * Math.sqrt(261.63 / hz)).coerceIn(0.03, 40.0)
+                    val gLoop = Math.pow(10.0, -3.0 / (t60 * hz)).toFloat()
+                    val a0 = (1 - sLoss).toFloat(); val a1s = sLoss.toFloat()
+                    val ang = (pan + 1) * PI / 4
+                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+                    val base = x * plLen
+                    var w = plW[x]; var prev = plPrev[x]
+                    val di = delay.toInt(); val df = (delay - di).toFloat()
+                    for (j in 0 until n) {
+                        var r0 = w - di; if (r0 < 0) r0 += plLen
+                        var r1 = r0 - 1; if (r1 < 0) r1 += plLen
+                        val o = plBuf[base + r0] * (1 - df) + plBuf[base + r1] * df
+                        val y = a0 * o + a1s * prev
+                        prev = o
+                        plBuf[base + w] = y * gLoop
+                        w++; if (w >= plLen) w = 0
+                        val out = o * 1.6f
+                        vbL[j] = out * pl; vbR[j] = out * pr
+                    }
+                    if (!prev.isFinite()) { prev = 0f; java.util.Arrays.fill(plBuf, base, base + plLen, 0f) }
+                    plW[x] = w; plPrev[x] = prev
                 } else if (l.source == LayerSource.FM) {
                     // 0.62.0: carrier sin(2π·p + I·e·m), modulator m = sin(2π·q + fb·m) at ratio × the note
                     val dt = (hzFast(pitch) * inv).coerceIn(0.0, 0.45)
@@ -361,6 +435,8 @@ class LayerSynth(
                     }
                 }
                 // ---- 2. envelopes, filter (left and right), level
+                val driveK = if (l.drive > 0.001) 1.0 + 9.0 * l.drive.coerceIn(0.0, 1.0) else 0.0
+                val driveN = if (driveK > 0.0) 1.0 / kotlin.math.tanh(driveK) else 1.0
                 val aA = rateOf(l.amp.attackMs); val aD = coefOf(l.amp.decayMs); val aR = coefOf(l.amp.releaseMs); val aS = l.amp.sustain.toFloat().coerceIn(0f, 1f)
                 val fA = rateOf(l.filterEnv.attackMs); val fD = coefOf(l.filterEnv.decayMs); val fR = coefOf(l.filterEnv.releaseMs); val fS = l.filterEnv.sustain.toFloat().coerceIn(0f, 1f)
                 var al = aLvl[x]; var ast = aStage[x]; var fl = fLvl[x]; var fst = fStage[x]
@@ -373,7 +449,20 @@ class LayerSynth(
                         3 -> { al -= al * aR; if (al < 1e-4f) { al = 0f; ast = 0 } }
                     }
                     var yl = vbL[j].toDouble(); var yr = vbR[j].toDouble()
-                    if (filterOn) {
+                    if (formant) {
+                        var sl = 0.0; var sr = 0.0
+                        val fb = x * 12
+                        for (b in 0 until 3) {
+                            val o = fb + b * 4
+                            var v3 = yl - fmt[o + 1]; var v1 = fA1[b] * fmt[o] + fA2[b] * v3; var v2 = fmt[o + 1] + fA2[b] * fmt[o] + fA3[b] * v3
+                            fmt[o] = 2 * v1 - fmt[o]; fmt[o + 1] = 2 * v2 - fmt[o + 1]
+                            sl += v1 * FORMANT_GAIN[b]
+                            v3 = yr - fmt[o + 3]; v1 = fA1[b] * fmt[o + 2] + fA2[b] * v3; v2 = fmt[o + 3] + fA2[b] * fmt[o + 2] + fA3[b] * v3
+                            fmt[o + 2] = 2 * v1 - fmt[o + 2]; fmt[o + 3] = 2 * v2 - fmt[o + 3]
+                            sr += v1 * FORMANT_GAIN[b]
+                        }
+                        yl = sl; yr = sr
+                    } else if (filterOn) {
                         var v3 = yl - s2; var v1 = a1 * s1 + a2 * v3; var v2 = s2 + a2 * s1 + a3 * v3
                         s1 = 2 * v1 - s1; s2 = 2 * v2 - s2
                         val il = yl
@@ -383,11 +472,13 @@ class LayerSynth(
                         val ir = yr
                         yr = when (l.filter) { FilterMode.LOWPASS -> v2; FilterMode.HIGHPASS -> ir - kq * v1 - v2; FilterMode.BANDPASS -> v1; else -> ir - kq * v1 }
                     }
+                    if (driveK > 0.0) { yl = kotlin.math.tanh(yl * driveK) * driveN; yr = kotlin.math.tanh(yr * driveK) * driveN }
                     val e = al * gain
                     tmp[2 * j] += (yl * e).toFloat()
                     tmp[2 * j + 1] += (yr * e).toFloat()
                 }
                 if (ended) { ast = 0; al = 0f }
+                if (formant) for (o in x * 12 until x * 12 + 12) if (!fmt[o].isFinite() || abs(fmt[o]) < 1e-20) fmt[o] = 0.0
                 if (abs(r1s) < 1e-20) r1s = 0.0; if (abs(r2s) < 1e-20) r2s = 0.0
                 if (!r1s.isFinite() || !r2s.isFinite()) { r1s = 0.0; r2s = 0.0 }
                 ic1[n2 + x] = r1s; ic2[n2 + x] = r2s
@@ -417,6 +508,7 @@ class LayerSynth(
     }
 
     private val sub = FloatArray(SUB * 2)
+    private val fA1 = DoubleArray(3); private val fA2 = DoubleArray(3); private val fA3 = DoubleArray(3)
 
     /** Per-sample attack increment for [ms]. */
     private fun rateOf(ms: Double): Float = (1.0 / maxOf(1.0, ms * 0.001 * rate)).toFloat()
@@ -434,6 +526,10 @@ class LayerSynth(
     }
 
     companion object {
+        /** 0.65.0: F1, F2, F3 of the vowels u, o, a, e, i (Hz), and the bands' gains. */
+        private val VOWELS = doubleArrayOf(325.0, 700.0, 2530.0, 450.0, 800.0, 2830.0, 800.0, 1150.0, 2900.0, 400.0, 1600.0, 2700.0, 270.0, 2300.0, 3000.0)
+        private val FORMANT_GAIN = doubleArrayOf(1.0, 0.7, 0.35)
+
         const val PARAM_LEVEL = 100
         const val PARAM_WHEEL = 101
 

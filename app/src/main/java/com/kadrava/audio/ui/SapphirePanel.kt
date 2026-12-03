@@ -218,6 +218,13 @@ private fun SoundHead(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrument,
     }
 }
 
+/** 0.65.0: the vowel a formant filter's cutoff stands on (u o a e i as it rises), with what lies between. */
+private fun vowelOf(cutoff: Double): String {
+    val pos = ((kotlin.math.ln(cutoff.coerceIn(20.0, 20000.0) / 200.0) / kotlin.math.ln(40.0)) * 4.0).coerceIn(0.0, 4.0)
+    val v = "uoaei"; val i = pos.toInt().coerceAtMost(3); val f = pos - i
+    return if (f < 0.15) "${v[i]}" else if (f > 0.85) "${v[i + 1]}" else "${v[i]}→${v[i + 1]}"
+}
+
 private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: TrackerInstrument): List<List<Cell>> {
     val sp = vm.sapphire
     val li = ui.sapphire.layer.coerceIn(0, maxOf(0, ins.layers.size - 1))
@@ -271,6 +278,13 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
             NumberCell("PRESET", "%03d:%03d".format(l.bank, l.preset), { x -> upd("preset") { it.copy(preset = x.toInt().coerceIn(0, 127)) } }, { upd("preset") { it.copy(preset = (it.preset - 1).coerceAtLeast(0)) } }, { upd("preset") { it.copy(preset = (it.preset + 1).coerceAtMost(127)) } }),
         )
         LayerSource.PATCH -> source += CustomCell { AeroText("A modular patch: RACK, CABLES and VOICE edit this layer's patch while it is selected.", size = 10.sp, color = Aero.TextDim, maxLines = 2) }
+        // 0.65.0: a plucked string — how bright, how long it rings, where it is plucked
+        LayerSource.PLUCK -> source += listOf(
+            SliderCell("BRIGHTNESS", pct(l.pluckBright), l.pluckBright.toFloat(), { f -> upd("pluck brightness") { it.copy(pluckBright = f.toDouble()) } }, { x -> upd("pluck brightness") { it.copy(pluckBright = (x / 100).coerceIn(0.0, 1.0)) } }),
+            SliderCell("RING", String.format(Locale.US, "%.2f s", l.pluckDecay), (kotlin.math.ln(l.pluckDecay.coerceIn(0.05, 30.0) / 0.05) / kotlin.math.ln(600.0)).toFloat(),
+                { f -> upd("pluck ring") { it.copy(pluckDecay = 0.05 * Math.pow(600.0, f.toDouble())) } }, { x -> upd("pluck ring") { it.copy(pluckDecay = x.coerceIn(0.05, 30.0)) } }),
+            SliderCell("POSITION", pct(l.pluckPosition), ((l.pluckPosition - 0.05) / 0.45).toFloat(), { f -> upd("pluck position") { it.copy(pluckPosition = 0.05 + f * 0.45) } }, { x -> upd("pluck position") { it.copy(pluckPosition = (x / 100).coerceIn(0.05, 0.5)) } }),
+        )
     }
 
     // ENVELOPE
@@ -279,8 +293,9 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
     // FILTER
     val filter = if (!perVoice) listOf(head(2), CustomCell { WholeNote() }) else listOf(head(2),
         ButtonCell("MODE", l.filter.name.lowercase()) { vm.pick("Filter", FilterMode.values().map { it.name.lowercase() }, l.filter.ordinal) { i -> upd("filter mode") { it.copy(filter = FilterMode.values()[i]) } } },
-        SliderCell("CUTOFF", String.format(Locale.US, "%.0f Hz", l.cutoff), hzFrac(l.cutoff), { f -> upd("cutoff") { it.copy(cutoff = fracHz(f)) } }, { x -> upd("cutoff") { it.copy(cutoff = x.coerceIn(20.0, 20000.0)) } }),
+        SliderCell(if (l.filter == FilterMode.FORMANT) "VOWEL" else "CUTOFF", if (l.filter == FilterMode.FORMANT) vowelOf(l.cutoff) else String.format(Locale.US, "%.0f Hz", l.cutoff), hzFrac(l.cutoff), { f -> upd("cutoff") { it.copy(cutoff = fracHz(f)) } }, { x -> upd("cutoff") { it.copy(cutoff = x.coerceIn(20.0, 20000.0)) } }),
         SliderCell("RESONANCE", pct(l.resonance), l.resonance.toFloat(), { f -> upd("resonance") { it.copy(resonance = f.toDouble()) } }, { x -> upd("resonance") { it.copy(resonance = (x / 100).coerceIn(0.0, 1.0)) } }),
+        SliderCell("DRIVE", pct(l.drive), l.drive.toFloat(), { f -> upd("drive") { it.copy(drive = f.toDouble()) } }, { x -> upd("drive") { it.copy(drive = (x / 100).coerceIn(0.0, 1.0)) } }),
         SliderCell("ENV AMOUNT", String.format(Locale.US, "%+.1f oct", l.envAmount), ((l.envAmount + 6) / 12).toFloat(), { f -> upd("filter envelope") { it.copy(envAmount = f * 12.0 - 6) } }, { x -> upd("filter envelope") { it.copy(envAmount = x.coerceIn(-6.0, 6.0)) } }),
         SliderCell("KEY TRACK", pct(l.keyTrack), l.keyTrack.toFloat(), { f -> upd("key track") { it.copy(keyTrack = f.toDouble()) } }, { x -> upd("key track") { it.copy(keyTrack = (x / 100).coerceIn(0.0, 1.0)) } }),
     ) + env("FILTER", l.filterEnv) { copy(filterEnv = it) }
@@ -365,7 +380,7 @@ private fun sf2Sections(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrumen
     val tone = listOf(head(2),
         NumberCell("TRANSPOSE", "%+d st".format(sh.transpose), { x -> upd("transpose") { it.copy(transpose = x.toInt().coerceIn(-24, 24)) } }, { upd("transpose") { it.copy(transpose = (it.transpose - 1).coerceAtLeast(-24)) } }, { upd("transpose") { it.copy(transpose = (it.transpose + 1).coerceAtMost(24)) } }),
         SliderCell("FINE", String.format(Locale.US, "%+.0f ct", sh.fine), ((sh.fine + 100) / 200).toFloat(), { f -> upd("fine") { it.copy(fine = f * 200.0 - 100) } }, { x -> upd("fine") { it.copy(fine = x.coerceIn(-100.0, 100.0)) } }),
-        ButtonCell("FILTER", sh.filter.name.lowercase()) { vm.pick("Filter", FilterMode.values().map { it.name.lowercase() }, sh.filter.ordinal) { i -> upd("filter mode") { it.copy(filter = FilterMode.values()[i]) } } },
+        ButtonCell("FILTER", sh.filter.name.lowercase()) { val modes = FilterMode.values().filter { it != FilterMode.FORMANT }; vm.pick("Filter", modes.map { it.name.lowercase() }, modes.indexOf(sh.filter)) { i -> upd("filter mode") { it.copy(filter = modes[i]) } } },
         SliderCell("CUTOFF", String.format(Locale.US, "%.0f Hz", sh.cutoff), hzFrac(sh.cutoff), { f -> upd("cutoff") { it.copy(cutoff = fracHz(f)) } }, { x -> upd("cutoff") { it.copy(cutoff = x.coerceIn(20.0, 20000.0)) } }, enabled = sh.filter != FilterMode.OFF),
         SliderCell("RESONANCE", pct(sh.resonance), sh.resonance.toFloat(), { f -> upd("resonance") { it.copy(resonance = f.toDouble()) } }, { x -> upd("resonance") { it.copy(resonance = (x / 100).coerceIn(0.0, 1.0)) } }, enabled = sh.filter != FilterMode.OFF),
     )

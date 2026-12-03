@@ -280,6 +280,18 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Deeper modules (0.65.0)
+- `LayerSource.PLUCK` (`Layer.pluckBright/pluckDecay/pluckPosition`): `LayerSynth` keeps a delay line per voice × layer
+  (`plBuf`, rate/24 frames, only when a layer plucks), excited at note on (`pluck`: a triangle at the position, noise,
+  a one-pole by brightness and velocity), read a period back with linear interpolation, a one-zero loss filter and a
+  loop gain from RING. `SapphireController.newPluck`, `ChannelRack.Action.PLUCK`.
+- `FilterMode.FORMANT`: three TPT band-passes per channel (`fmt`), the vowel tables `VOWELS`, the place among the
+  vowels from the cutoff (log 200 Hz..8 kHz), key tracking × 0.25, the filter envelope and modulation in vowels.
+  The SoundFont module does not offer it.
+- `Layer.drive`: tanh after the filter, normalized to its ceiling.
+- `ChannelRack.Section.PRESET` and `Action.PRESET` removed (and `addPresetModules`). `LayerPresets` stays for the
+  sampler's builder, the bench and tests.
+
 ## Automation channels (0.64.0)
 - `SongEdits.drawStroke` (one value per tick, Ramer–Douglas–Peucker within a tolerance of the range, a minimum gap,
   `CurveShape.LINEAR`, points outside the stroke kept); `SapphireController.drawStroke/toggleDrawCurve`;

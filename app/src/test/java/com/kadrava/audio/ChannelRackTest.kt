@@ -59,15 +59,15 @@ class ChannelRackTest {
         val cat = ChannelRack.catalog(s, 0)
         // 0.59.0: Breaks & dirt (stutter, crusher) after the space effects
         // 0.62.0: Movement (chorus, pump)
-        assertEquals(listOf(Section.INSTRUMENT, Section.PRESET, Section.NOTE, Section.EQ, Section.LEVEL, Section.SPACE, Section.BREAKS, Section.COLOR), cat.map { it.first })
+        // 0.65.0: no preset sounds — modules only
+        assertEquals(listOf(Section.INSTRUMENT, Section.NOTE, Section.EQ, Section.LEVEL, Section.SPACE, Section.BREAKS, Section.COLOR), cat.map { it.first })
         val ins = cat.first { it.first == Section.INSTRUMENT }.second
         // 0.52.0: new modules only — no layers, nothing "already in the song", nothing replaced
         // 0.58.0: the drum machine joins the instruments; 0.63.0: the Console Bank comes first
-        assertEquals(listOf(Action.CONSOLE, Action.SAW, Action.FM, Action.SAMPLER, Action.SOUNDFONT, Action.DRUMS, Action.MODULAR), ins.map { it.action })
+        // 0.65.0: the plucked string after FM
+        assertEquals(listOf(Action.CONSOLE, Action.SAW, Action.FM, Action.PLUCK, Action.SAMPLER, Action.SOUNDFONT, Action.DRUMS, Action.MODULAR), ins.map { it.action })
         assertTrue(cat.flatMap { it.second }.none { it.description.contains("replace") || it.label.startsWith("+") })
-        val presets = cat.first { it.first == Section.PRESET }.second
-        assertTrue(presets.isNotEmpty() && presets.all { it.action == Action.PRESET && it.enabled })
-        assertEquals(presets.indices.toList(), presets.map { it.arg })
+        assertTrue("no preset sounds offered", cat.flatMap { it.second }.none { it.description.startsWith("one module") || it.description.contains("modules, one per sound") })
         // something copied is offered first
         val withCopy = ChannelRack.catalog(s, 0, copied = "Wagner")
         assertEquals(Section.COPIED, withCopy.first().first)
@@ -99,7 +99,7 @@ class ChannelRackTest {
         // a channel holds four instrument modules at most
         var four = SongEdits.freshSong(com.kadrava.audio.cindy.CindyExamples.basic)
         repeat(SChannel.MAX_INSTRUMENTS) { four = SongEdits.addInstrumentModule(four, 0, TrackerInstrument("i$it")).first }
-        val news = ChannelRack.catalog(four, 0).flatMap { it.second }.filter { it.section == Section.INSTRUMENT || it.section == Section.PRESET }
+        val news = ChannelRack.catalog(four, 0).flatMap { it.second }.filter { it.section == Section.INSTRUMENT }
         assertTrue(news.all { !it.enabled })
         assertTrue(news.filter { it.section == Section.INSTRUMENT }.all { it.note.contains("${SChannel.MAX_INSTRUMENTS}") })
         assertEquals(-1, SongEdits.addInstrumentModule(four, 0, TrackerInstrument("x")).second)

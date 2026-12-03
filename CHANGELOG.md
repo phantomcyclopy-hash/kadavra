@@ -1,4 +1,28 @@
 # Changelog
+## 0.65.0 — deeper modules, no presets
+Your request after 0.62.0: no shallow presets; modules deep enough to shape any sound.
+- **No preset sounds**: + Add offers modules only. The Preset sounds section is gone; songs that used presets keep their
+  instruments unchanged (they were always stored whole). Your own kept instruments, the SoundFont presets and the effects'
+  presets (Charon, Safo) stay.
+- **Plucked string** (+ Add → Instrument): a Karplus–Strong string module.
+  - BRIGHTNESS goes from felt to pick: how fast the highs die.
+  - RING is the seconds to −60 dB at middle C (lower notes ring longer).
+  - POSITION is where the string is plucked: near the bridge thin, the middle round.
+  - Velocity brightens the pluck. Pitch follows bends, glides and modulation.
+  - It has the envelope, filter, LFOs and modulation of any module: guitars, harps, kotos, basses, plucked bells.
+- **Formant filter** (MODE → formant) on oscillator, FM and plucked modules: three vowel resonances, u o a e i as the
+  cutoff rises (the slider reads VOWEL), RESONANCE sharpens them. The filter envelope, LFOs and modulation move the
+  vowel: talking basses, choirs, vowel sweeps.
+- **Drive** (FILTER): saturation after the filter, clean at 0 (as before) to hard at 1.
+- Tests:
+  - new `DeepModulesTest` (4):
+    - the string is in tune from A2 to A5, rings and fades;
+    - RING and BRIGHTNESS do what they say, and the release stops the string;
+    - the formant filter goes from u to i;
+    - drive flattens the wave within its ceiling, and no drive changes nothing.
+  - `ChannelRackTest`: no preset section, the plucked string among the instruments.
+  - Here: 842 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.64.0 — automation channels, drawn as lines
 Your request after 0.62.0: automation in a channel's own space, drawn by connecting points (a zigzag), not in steps,
 with a translucent line at the default value.

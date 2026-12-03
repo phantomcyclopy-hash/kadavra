@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.64.0
+## 2. Real state of 0.65.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 838 of the 842 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 842 of the 846 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -132,6 +132,7 @@ a device.
 | Synthwave: FM layer source (ratio, depth with decay/hold, feedback), unison up to 7, presets (Synthwave lead, Juno pad, 80s bass, Arp pluck, FM piano/bass/bell), Chorus and Pump inserts (0.62.0) | yes | not yet | no |
 | Kadavra Console Bank: the app's own SoundFont (GM 128, bank 1 bossa/aero voices, Console/Bossa/Aero kits) installed into the library, + Add → Kadavra Console by family; exclusive classes; drum machine Bossa and Aero kits, water drop and shaker sounds (0.63.0) | yes | not yet | no |
 | Automation channels (as wide as a channel, AUTO head, default-value line), freehand drawing of curves as joined lines (`SongEdits.drawStroke`, Draw/Move), default line in the editor, two-finger pan and zoom (0.64.0) | yes | not yet | no |
+| No preset sounds in + Add; Plucked string module (LayerSource.PLUCK: brightness, ring, position), FORMANT filter mode (vowels u o a e i), DRIVE on synth layers (0.65.0) | yes | not yet | no |
 | Instrument formats: SF3 (Vorbis decoded), SFZ and DecentSampler (.zip / .dslibrary) → SoundFont presets via Sf2Writer (zones, tuning, loops, envelope, stereo) (0.61.0) | yes | not yet | no |
 | Audio channels (Sapphire): record at the playhead, import (bank, track, any file), clips tape or warp (stretched to the clip, follows the tempo), pitch, gain, start, fades, reverse, loop, fit to bars; effects and automation; offline renders prepare warped clips (0.60.0) | yes | yes (emulator: audio channel made, Rec/Import shown) | no |
 | Breakcore: break slicing onto pads (transients / 8 / 16, tuned to 1–4 bars, order as steps), backwards steps (keys 52–67), ratchets on the NOTE page, Stutter (beat repeat on the song's beat) and Crusher inserts everywhere (0.59.0) | yes | not yet | no |
@@ -273,6 +274,10 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.65.0**: + Add: no Preset sounds section; Plucked string → play low and high notes (in tune? rings?),
+BRIGHTNESS and RING; FILTER → MODE formant, sweep VOWEL (u→i) while holding a chord; DRIVE up on a sine. An older song
+made with a preset still sounds the same.
 
 **A55 checklist for 0.64.0**: Tracker → tap an empty place → + Automation → Volume: the automation channel is as wide
 as a channel, AUTO on its head, a faint line at the default. Make a block there → Edit: draw a zigzag with one finger —

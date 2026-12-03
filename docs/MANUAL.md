@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.64.0)
+# Kadavra — manual (v0.65.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -12,7 +12,8 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   tap on a slider puts it back to its default, and while one is dragged its value floats above it (with "fine" when the
   finger moved away from the slider for finer steps).
 - **Sapphire channels** start empty. Tap a channel's head in the Tracker for its screen and **+ Add** modules: instruments
-  (oscillator, sampler .wav, SoundFont .sf2, drum machine, modular patch, preset sounds), the arpeggiator, effects. Every module joins
+  (Kadavra Console, oscillator, FM synth, plucked string, sampler, SoundFont, drum machine, modular patch), the
+  arpeggiator, effects. Every module joins
   the sound at its place, top to bottom, and nothing is replaced: an effect works on what comes before it, so in
   oscillator → Wagner → oscillator the second oscillator is dry. Drag a box to reorder; its ≡ copies (paste on any
   channel with + Add), duplicates or removes it.
@@ -58,9 +59,15 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   CHANCE decided the same way every time. **Crusher**: drive into a shape (soft, hard, fold, rectify), sample rate, bits,
   tone, output. Both work on tracks, buses and the master too, on the song's beat.
 - **Synthwave** (0.62): + Add → **FM synth** (two operators: RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — electric
-  pianos, bells, basses), oscillators with up to 7 unison voices (a supersaw), presets Synthwave lead, Juno pad, 80s bass,
-  Arp pluck, FM piano, FM bass, FM bell; effects **Chorus** (modes I, II, I+II or free) and **Pump** (the level ducks on
-  every beat, 1/8, 1/2 or bar and comes back along a curve: sidechain pumping in time with the song).
+  pianos, bells, basses), oscillators with up to 7 unison voices (a supersaw); effects **Chorus** (modes I, II, I+II or
+  free) and **Pump** (the level ducks on every beat, 1/8, 1/2 or bar and comes back along a curve: sidechain pumping in
+  time with the song).
+- **Deeper modules, no presets** (0.65): sounds are built, not picked — + Add offers modules only.
+  **Plucked string** (Karplus–Strong): BRIGHTNESS (felt to pick), RING (seconds to fade at middle C; low notes ring
+  longer), POSITION (near the bridge thin, the middle round); with the envelope, filter, LFOs and modulation of any
+  module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
+  mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
+  modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
 - **Audio channels**: + Channel → Audio channel (or + Add on an empty channel → Audio channel). Its clips are audio, no
   notes: **● Rec** records the microphone from the playhead while the song plays (use headphones), or bring audio from the
   bank, a Kadavra track, or any file (Import…); in the Tracker, an empty place of the channel offers + Audio there. A clip

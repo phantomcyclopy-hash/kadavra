@@ -1900,7 +1900,7 @@ private fun EmptyRack(accent: Color, onAdd: () -> Unit) {
             AeroText("+", size = 34.sp, weight = FontWeight.Light, color = accent)
         }
         AeroText("Add", size = 16.sp, weight = FontWeight.SemiBold, color = SInk)
-        AeroText("An instrument (oscillator, sampler, SoundFont, drum machine, modular, a preset sound), the arpeggiator or effects — or make it an audio channel (record or import audio). Each module joins the sound at its place: an effect works on what comes before it.",
+        AeroText("An instrument (Kadavra Console, oscillator, FM, plucked string, sampler, SoundFont, drum machine, modular), the arpeggiator or effects — or make it an audio channel (record or import audio). Each module joins the sound at its place: an effect works on what comes before it.",
             size = 11.sp, color = Aero.TextDim, maxLines = 4, align = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
@@ -2040,7 +2040,7 @@ private fun InstrumentCard(
     val col = chColor(song, ch)
     val editing = ui.cindy.instrument == ii
     var page by remember { mutableStateOf("SOUND") }
-    val kind = when { ins.isDrums -> "drum machine"; ins.isSf2 -> "SoundFont"; ins.isLayered && ins.layers.any { it.source == com.kadrava.audio.cindy.LayerSource.WAV } -> "sampler"; ins.isLayered && ins.layers.all { it.source == com.kadrava.audio.cindy.LayerSource.FM } -> "FM"; ins.isLayered -> "oscillator"; else -> "modular patch" }
+    val kind = when { ins.isDrums -> "drum machine"; ins.isSf2 -> "SoundFont"; ins.isLayered && ins.layers.any { it.source == com.kadrava.audio.cindy.LayerSource.WAV } -> "sampler"; ins.isLayered && ins.layers.all { it.source == com.kadrava.audio.cindy.LayerSource.FM } -> "FM"; ins.isLayered && ins.layers.all { it.source == com.kadrava.audio.cindy.LayerSource.PLUCK } -> "plucked string"; ins.isLayered -> "oscillator"; else -> "modular patch" }
     val select = { if (!editing) sp.selectInstrument(ii) }
     ModuleCard(ins.name, col, "instrument · $kind", folded = folded || !editing,
         onFold = { if (!editing) select() else onFold?.invoke() }, drag = drag, modifier = modifier, onDetail = select, onMenu = {
@@ -2185,13 +2185,13 @@ private fun AddSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () -> 
         when (it.action) {
             ChannelRack.Action.PASTE -> sp.pasteModule(ch)
             ChannelRack.Action.SAW -> sp.newSaw(ch)
-            ChannelRack.Action.PRESET -> sp.addPresetModules(ch, it.arg)
             ChannelRack.Action.SAMPLER -> { bankKind = com.kadrava.audio.project.SoundLibrary.Kind.SAMPLE; return }
             ChannelRack.Action.SOUNDFONT -> { bankKind = com.kadrava.audio.project.SoundLibrary.Kind.SOUNDFONT; return }
             ChannelRack.Action.MODULAR -> sp.newChannelInstrument(ch, TrackerInstrument(CindyExamples.basic.name, patch = CindyExamples.basic))
             ChannelRack.Action.DRUMS -> vm.drums.add(ch)
             ChannelRack.Action.FM -> sp.newFm(ch)
             ChannelRack.Action.CONSOLE -> pickConsole(vm, ch)
+            ChannelRack.Action.PLUCK -> sp.newPluck(ch)
             ChannelRack.Action.AUDIO -> vm.audioCh.makeAudio(ch)
             ChannelRack.Action.ARP -> sp.setArp(ch, true)
             ChannelRack.Action.FX -> sp.fxAdd(ch, InsertKind.entries[it.arg])

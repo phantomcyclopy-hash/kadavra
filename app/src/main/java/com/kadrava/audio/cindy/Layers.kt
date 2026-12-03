@@ -8,11 +8,13 @@ package com.kadrava.audio.cindy
  */
 
 /** 0.62.0: FM — a sine carrier phase-modulated by a sine at [Layer.fmRatio] (two operators, with feedback). */
-enum class LayerSource { OSC, WAV, SF2, PATCH, FM }
+/** 0.65.0: PLUCK — a plucked string (Karplus–Strong): guitars, harps, kotos, basses, plucked anything. */
+enum class LayerSource { OSC, WAV, SF2, PATCH, FM, PLUCK }
 
 enum class Wave { SAW, SQUARE, TRIANGLE, SINE, NOISE }
 
-enum class FilterMode { OFF, LOWPASS, HIGHPASS, BANDPASS, NOTCH }
+/** 0.65.0: FORMANT — three vowel resonances (u o a e i as the cutoff rises): voices, talking basses, choirs. */
+enum class FilterMode { OFF, LOWPASS, HIGHPASS, BANDPASS, NOTCH, FORMANT }
 
 enum class LfoShape { SINE, TRIANGLE, SAW, SQUARE, RANDOM }
 
@@ -86,6 +88,15 @@ data class Layer(
     val fmDecayMs: Double = 400.0,
     val fmSustain: Double = 0.3,
     val fmFeedback: Double = 0.0,
+    /**
+     * 0.65.0, PLUCK: [pluckBright] 0..1 (dark felt .. bright pick: how fast the highs die), [pluckDecay] seconds to −60 dB
+     * at middle C (lower notes ring longer), [pluckPosition] 0.05..0.5 of the string (near the bridge: thin; middle: round).
+     */
+    val pluckBright: Double = 0.5,
+    val pluckDecay: Double = 3.0,
+    val pluckPosition: Double = 0.18,
+    /** 0.65.0: saturation after the filter, 0 (clean) .. 1 (hard). */
+    val drive: Double = 0.0,
     /** SF2: the file in the project's soundfonts, bank and preset. */
     val sf2: String = "",
     val bank: Int = 0,
@@ -122,7 +133,7 @@ data class Layer(
     val velLow: Int = 0,
     val velHigh: Int = 127,
 ) {
-    val perVoice: Boolean get() = source == LayerSource.OSC || source == LayerSource.WAV || source == LayerSource.FM
+    val perVoice: Boolean get() = source == LayerSource.OSC || source == LayerSource.WAV || source == LayerSource.FM || source == LayerSource.PLUCK
 
     companion object {
         /** 0.62.0: 7 (a supersaw); 4 before. */

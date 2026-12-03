@@ -728,6 +728,7 @@ class SapphireController(internal val h: SessionHost) {
             LayerSource.SF2 -> Layer("SoundFont", source = LayerSource.SF2, sf2 = firstSf2, level = 0.0)
             LayerSource.PATCH -> Layer("Patch", source = LayerSource.PATCH, level = 0.0)
             LayerSource.FM -> Layer("FM", source = LayerSource.FM, filter = com.kadrava.audio.cindy.FilterMode.OFF, amp = com.kadrava.audio.cindy.Envelope(1.0, 1500.0, 0.3, 400.0))
+            LayerSource.PLUCK -> Layer("Pluck", source = LayerSource.PLUCK, filter = com.kadrava.audio.cindy.FilterMode.OFF, amp = com.kadrava.audio.cindy.Envelope(1.0, 10.0, 1.0, 250.0))
         }
         edit("add layer") { x ->
             SongEdits.updateInstrument(x, i) { y ->
@@ -902,22 +903,6 @@ class SapphireController(internal val h: SessionHost) {
         set { it.copy(layer = 0) }
     }
 
-    /**
-     * 0.52.0: a layered preset as modules — each of its layers an instrument of its own (there are no layers in a
-     * channel: modules are added to it).
-     */
-    fun addPresetModules(ch: Int, preset: Int) {
-        val ins = LayerPresets.instrument(preset)
-        var last = -1
-        edit("add preset") { x ->
-            var t = x
-            val parts = if (ins.isLayered && ins.layers.size > 1) ins.layers.map { l -> ins.copy(name = l.name.ifBlank { ins.name }.take(24), layers = listOf(l)) } else listOf(ins)
-            for (p in parts) { val (u, i) = SongEdits.addInstrumentModule(t, ch, p); if (i >= 0) { t = u; last = i } }
-            t
-        }
-        if (last < 0) say("a channel holds ${SChannel.MAX_INSTRUMENTS} instruments at most") else selectInstrument(last)
-    }
-
     /** 0.52.0: module [pos] of channel [ch]'s chain: removed, moved to [to], duplicated, copied, and a copy pasted. */
     fun removeModule(ch: Int, pos: Int) = edit("remove module") { SongEdits.removeModule(it, ch, pos) }
     fun moveModuleTo(ch: Int, pos: Int, to: Int) = edit("move module") { SongEdits.moveModule(it, ch, pos, to) }
@@ -963,6 +948,11 @@ class SapphireController(internal val h: SessionHost) {
     fun newFm(ch: Int) = newChannelInstrument(ch, TrackerInstrument("FM", kind = "layers", voicing = Voicing(voices = 10), layers = listOf(
         Layer("FM", source = LayerSource.FM, fmRatio = 1.0, fmIndex = 3.0, fmDecayMs = 600.0, fmSustain = 0.2, filter = com.kadrava.audio.cindy.FilterMode.OFF,
             amp = com.kadrava.audio.cindy.Envelope(1.0, 1800.0, 0.25, 450.0), level = -8.0))))
+
+    /** 0.65.0: a plucked string (a nylon guitar to start from: round, ringing). */
+    fun newPluck(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Plucked string", kind = "layers", voicing = Voicing(voices = 10), layers = listOf(
+        Layer("Pluck", source = LayerSource.PLUCK, pluckBright = 0.4, pluckDecay = 3.5, pluckPosition = 0.18, filter = com.kadrava.audio.cindy.FilterMode.OFF,
+            amp = com.kadrava.audio.cindy.Envelope(1.0, 10.0, 1.0, 300.0), level = -4.0))))
 
     fun newSaw(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Saw", kind = "layers", voicing = Voicing(), layers = listOf(Layer("Saw", wave = com.kadrava.audio.cindy.Wave.SAW))))
 

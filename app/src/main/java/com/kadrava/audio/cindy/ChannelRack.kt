@@ -25,17 +25,18 @@ object ChannelRack {
     }
 
     enum class Section(val title: String) {
-        COPIED("Copied"), INSTRUMENT("Instrument"), AUDIO("Audio"), PRESET("Preset sounds"), NOTE("Note effects"), EQ("EQ"), LEVEL("Level"), SPACE("Echo & space"),
+        COPIED("Copied"), INSTRUMENT("Instrument"), AUDIO("Audio"), NOTE("Note effects"), EQ("EQ"), LEVEL("Level"), SPACE("Echo & space"),
         /** 0.59.0: stutter and crusher. */
         BREAKS("Breaks & dirt"),
         /** 0.62.0: chorus and pump. */
         COLOR("Movement");
     }
 
-    enum class Action { PASTE, SAW, PRESET, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO, FM, CONSOLE }
+    /** 0.65.0: no preset sounds any more — modules to build any sound from (PLUCK: a plucked string). */
+    enum class Action { PASTE, SAW, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO, FM, CONSOLE, PLUCK }
 
     /**
-     * Something "+ Add" offers. [arg]: the preset's index for [Action.PRESET], the [InsertKind]'s ordinal for
+     * Something "+ Add" offers. [arg]: the [InsertKind]'s ordinal for
      * [Action.FX]. [current]: it is already on the channel. [note]: why it is not available, when [enabled] is false.
      */
     data class Item(
@@ -115,17 +116,13 @@ object ChannelRack {
             val why = if (full) "a channel holds ${SChannel.MAX_INSTRUMENTS} instruments at most" else ""
             // 0.63.0: the app's own sound bank, first
             items += Item(Section.INSTRUMENT, "Kadavra Console", "the built-in sound bank: 128 round, soft instruments (General MIDI), bossa nova and Frutiger Aero voices, drum kits", Action.CONSOLE, enabled = !full, note = why)
-            items += Item(Section.INSTRUMENT, "Oscillator", "one oscillator to shape: wave, envelope, filter, LFO", Action.SAW, enabled = !full, note = why)
+            items += Item(Section.INSTRUMENT, "Oscillator", "one oscillator to shape: wave, unison, filter (formant too), drive, envelopes, LFOs, modulation", Action.SAW, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "FM synth", "two operators with feedback: electric pianos, bells, basses (the 80s)", Action.FM, enabled = !full, note = why)
+            items += Item(Section.INSTRUMENT, "Plucked string", "a string plucked and left to ring (Karplus–Strong): guitars, harps, kotos, basses — brightness, ring, position", Action.PLUCK, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Sampler", "a sample from the app's bank, or a .wav from your phone, across the keyboard", Action.SAMPLER, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "SoundFont", "from the app's bank or a file — .sf2, .sf3, SFZ or DecentSampler (.zip): pianos, strings, drums, General MIDI", Action.SOUNDFONT, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Drum machine", "16 pads — synthesized 808/909 drums or samples — and a step grid: swing, ratchets, rolls", Action.DRUMS, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Modular patch", "build a sound from modules and cables", Action.MODULAR, enabled = !full, note = why)
-            LayerPresets.all.forEachIndexed { i, (name, _) ->
-                val parts = LayerPresets.instrument(i).let { if (it.isLayered) it.layers.size else 1 }
-                items += Item(Section.PRESET, name, if (parts > 1) "$parts modules, one per sound, to shape apart" else "one module", Action.PRESET, i,
-                    enabled = !full && c.instrumentLinks.size + parts <= SChannel.MAX_INSTRUMENTS, note = if (full || c.instrumentLinks.size + parts > SChannel.MAX_INSTRUMENTS) "needs $parts free instrument places" else "")
-            }
             items += Item(Section.NOTE, "Arpeggiator", "plays held chords as patterns: up, down, random, steps", Action.ARP,
                 enabled = !c.arp.on, current = c.arp.on, note = if (c.arp.on) "already on this channel" else "")
         }
