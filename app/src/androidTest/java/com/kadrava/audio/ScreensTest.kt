@@ -30,7 +30,8 @@ class ScreensTest {
     private var n = 0
 
     /** A step that hangs fails here, with what was on screen, instead of running into the job's limit. */
-    @get:org.junit.Rule val limit: org.junit.rules.Timeout = org.junit.rules.Timeout.seconds(900)
+    // 0.66.0: the walk grew (Console, plucked string, the Tracker across); a slow emulator needs more than 15 minutes
+    @get:org.junit.Rule val limit: org.junit.rules.Timeout = org.junit.rules.Timeout.seconds(1500)
 
     @Before fun clean() {
         device.executeShellCommand("mkdir -p $SHOTS")
