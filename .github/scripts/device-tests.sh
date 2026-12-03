@@ -21,7 +21,8 @@ adb logcat -v time > "$OUT/logcat.txt" 2>&1 &
 LOGPID=$!
 ( i=0; while true; do i=$((i+1)); timeout 15 adb exec-out screencap -p > "$OUT/timeline/$(printf %03d $i).png" 2>/dev/null || true; sleep 8; done ) &
 SHOTPID=$!
-timeout 20m adb shell am instrument -w -r com.kadrava.audio.test/androidx.test.runner.AndroidJUnitRunner > "$OUT/instrument.txt" 2>&1
+# 0.66.0: 35 minutes — the runners vary (the same walk took 9 and 21 minutes)
+timeout 35m adb shell am instrument -w -r com.kadrava.audio.test/androidx.test.runner.AndroidJUnitRunner > "$OUT/instrument.txt" 2>&1
 kill $SHOTPID $LOGPID 2>/dev/null || true
 timeout 60 adb pull /data/local/tmp/kadavra-shots "$OUT/shots" || true
 timeout 20 adb shell dumpsys meminfo com.kadrava.audio > "$OUT/meminfo.txt" 2>&1 || true
