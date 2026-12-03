@@ -1,4 +1,4 @@
-# Kadavra (v0.62.0)
+# Kadavra (v0.63.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
@@ -6,6 +6,9 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v0.63.0**: the Kadavra Console Bank — the app's own SoundFont (128 General MIDI instruments, bossa nova and
+  Frutiger Aero voices, Console/Bossa/Aero kits), and Bossa and Aero kits in the drum machine. Credits: piano,
+  Salamander Grand Piano V3 by Alexander Holm (CC-BY 3.0); mallets, harp, harpsichord, sax, kalimba, percussion, VCSL (CC0).
 - **v0.62.0**: synthwave — an FM synth, 7-voice supersaw, new presets, Chorus and Pump effects.
 - **v0.61.0**: SF3, and SFZ / DecentSampler libraries (.zip, .dslibrary) imported as SoundFonts.
 - **v0.60.0**: audio channels in Sapphire — record or import audio as clips (tape or warped to the tempo, pitch,

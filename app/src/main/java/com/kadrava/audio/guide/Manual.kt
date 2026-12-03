@@ -52,6 +52,14 @@ object Manual {
   the sound at its place, top to bottom, and nothing is replaced: an effect works on what comes before it, so in
   oscillator → Wagner → oscillator the second oscillator is dry. Drag a box to reorder; its ≡ copies (paste on any
   channel with + Add), duplicates or removes it.
+- **Kadavra Console** (0.63): + Add → Kadavra Console — the app's own sound bank, round and soft, at a console's
+  32 kHz: the 128 General MIDI instruments by family (piano, chromatic percussion, organ, guitar, bass, strings,
+  ensemble, brass, reed, pipe, synth lead, pad and effects, ethnic, percussive, sound effects), its own bossa nova and
+  Frutiger Aero voices (Bossa Nylon, Bossa Upright, Breathy Flute, Glossy EP, Aqua Vibes, Aero Pad, Sky Choir, Glass
+  Bell, Water Kalimba, Bubbles, Sparkle) and three kits on the General MIDI drum map (Console, Bossa with brushes,
+  cross-stick and surdo, Aero with water drops and glass). It plays as a SoundFont module (envelope, tone, level). It
+  is in the bank's SoundFont list too. Credits: piano, Salamander Grand Piano V3 by Alexander Holm (CC-BY 3.0); mallets,
+  harp, harpsichord, sax, kalimba and percussion, VCSL (CC0); the rest synthesized by Kadavra.
 - **The bank of sounds**: SoundFonts and samples you import stay in the app for every song (+ Add → SoundFont or
   Sampler lists them, with Import). A SoundFont module shows its preset large (‹ ›, Presets… with a search) and has its
   own envelope, tone and level; "Keep in bank" keeps a module with its settings. A song copies what it uses.
@@ -63,9 +71,10 @@ object Manual {
   playhead. On SAMPLE, drag S and E to keep a moment of it, L to loop it; Normalize, Find note (ROOT in tune), Reverse,
   fades, Slices (at the transients or equal, one per key), once or held, its own pitch or the keys'.
 - **The drum machine**: + Add → Drum machine. PADS: 16 pads (tap one to hear and edit it), each a synthesized drum
-  (kick, snare, clap, hats, toms, rim, cowbell, cymbal, clave, zap, noise) or a sample (bank, a track, any audio file),
+  (kick, snare, clap, hats, toms, rim, cowbell, cymbal, clave, zap, noise, water drop, shaker) or a sample (bank, a track, any audio file),
   with tune, decay, level and pan; PAD: tone, snap, drive, choke group (the closed hat cuts the open one), reverse, a
-  sample's start and end; KIT: 808, 909, Synthwave, Crushed. STEPS: a grid of the pads over the channel's block (+ 1 bar
+  sample's start and end; KIT: 808, 909, Synthwave, Bossa (felt kick, cross-stick, brush, shaker, surdo, agogô,
+  triangle, pandeiro; a little swing), Aero (round kick, snap, water drops, bubble, glass, chime, shimmer), Crushed. STEPS: a grid of the pads over the channel's block (+ 1 bar
   makes one): tap a step on or off, hold it to edit it — velocity, chance, ratchet (the hit repeated inside the step,
   its pitch and velocity rolling), grid (1/8, 1/16, 1/32, triplets), swing, fill a pad (every step, off-beats, beats…).
   The steps are ordinary notes: the Tracker and the piano roll show them too. A step can play its pad **backwards**

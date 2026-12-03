@@ -477,6 +477,22 @@ class SapphireController(internal val h: SessionHost) {
         }
     }
 
+    /**
+     * 0.63.0: the Console Bank's presets, once it is in the sound library (copied from the APK the first time), handed
+     * to [onReady] on the main thread.
+     */
+    fun withConsole(onReady: (List<com.kadrava.audio.cindy.Sf2Preset>) -> Unit) {
+        h.launchSafe {
+            val list = try {
+                withContext(Dispatchers.IO) { h.consoleBank(); bankSf2Presets(com.kadrava.audio.project.ConsoleBank.FILE) }
+            } catch (e: Exception) { CrashLog.crumb("console bank: ${e.message}"); emptyList() }
+            if (list.isEmpty()) say("Kadavra Console could not be opened") else onReady(list)
+        }
+    }
+
+    /** 0.63.0: preset [index] of the Console Bank on channel [ch] (a SoundFont module). */
+    fun addConsole(ch: Int, index: Int) = addSf2FromBank(ch, com.kadrava.audio.project.ConsoleBank.FILE, index)
+
     /** Adds the bank's sample [name] to channel [ch] as a sampler module playing it at its own pitch on C-4. */
     fun addSampleFromBank(ch: Int, name: String) {
         if (h.cindy.track() == null) { say("select a Sapphire track"); return }

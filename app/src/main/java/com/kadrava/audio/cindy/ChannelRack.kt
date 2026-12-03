@@ -32,7 +32,7 @@ object ChannelRack {
         COLOR("Movement");
     }
 
-    enum class Action { PASTE, SAW, PRESET, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO, FM }
+    enum class Action { PASTE, SAW, PRESET, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO, FM, CONSOLE }
 
     /**
      * Something "+ Add" offers. [arg]: the preset's index for [Action.PRESET], the [InsertKind]'s ordinal for
@@ -113,6 +113,8 @@ object ChannelRack {
         if (c != null && !c.audio) {
             val full = c.instrumentLinks.size >= SChannel.MAX_INSTRUMENTS || song.instruments.size >= MAX_INSTRUMENTS
             val why = if (full) "a channel holds ${SChannel.MAX_INSTRUMENTS} instruments at most" else ""
+            // 0.63.0: the app's own sound bank, first
+            items += Item(Section.INSTRUMENT, "Kadavra Console", "the built-in sound bank: 128 round, soft instruments (General MIDI), bossa nova and Frutiger Aero voices, drum kits", Action.CONSOLE, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Oscillator", "one oscillator to shape: wave, envelope, filter, LFO", Action.SAW, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "FM synth", "two operators with feedback: electric pianos, bells, basses (the 80s)", Action.FM, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Sampler", "a sample from the app's bank, or a .wav from your phone, across the keyboard", Action.SAMPLER, enabled = !full, note = why)

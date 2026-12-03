@@ -14,7 +14,8 @@ import kotlin.math.pow
  * What a zone keeps: key and velocity ranges, sample start/end/loop (with the address offsets), loop mode, root key and
  * tuning (coarse, fine, the sample's correction, scale tuning), attenuation, pan, the volume envelope (delay, attack, hold,
  * decay, sustain, release). Preset-level generators add to the instrument's, ranges intersect (SoundFont 2.04, 9.4).
- * Not used: modulators, the modulation envelope and LFOs, filters, effects sends, exclusive classes.
+ * Not used: modulators, the modulation envelope and LFOs, filters, effects sends.
+ * 0.63.0: exclusive classes — a note of a class silences the sounding notes of the same class (the open hi-hat closing).
  */
 class Sf2Bank private constructor(val name: String, val presets: List<Sf2Preset>, private val data: ByteBuffer, private val smpl: Int, val sampleCount: Int) {
 
@@ -154,6 +155,7 @@ class Sf2Bank private constructor(val name: String, val presets: List<Sf2Preset>
                 gain = 10.0.pow(-add(48, 0).coerceIn(0, 1440) / 200.0).toFloat(), pan = (add(17, 0).coerceIn(-500, 500) / 500f),
                 delay = tc(33), attack = tc(34), hold = tc(35), decay = tc(36),
                 sustain = 10.0.pow(-add(37, 0).coerceIn(0, 1440) / 200.0).toFloat(), release = tc(38),
+                exclusive = (i[GEN_EXCLUSIVE] ?: 0).coerceIn(0, 127),
             )
         }
 
@@ -163,6 +165,7 @@ class Sf2Bank private constructor(val name: String, val presets: List<Sf2Preset>
         private const val GEN_SAMPLE = 53
         private const val GEN_SAMPLEMODES = 54
         private const val GEN_ROOTKEY = 58
+        private const val GEN_EXCLUSIVE = 57
     }
 }
 
@@ -184,6 +187,8 @@ class Sf2Zone(
     val rootKey: Int, val tuneCents: Int, val scaleTuning: Int, val sampleRate: Int,
     val gain: Float, val pan: Float,
     val delay: Double, val attack: Double, val hold: Double, val decay: Double, val sustain: Float, val release: Double,
+    /** 0.63.0: the exclusive class (0 none): a new note of the class silences the others of it, fast. */
+    val exclusive: Int = 0,
 )
 
 /**
@@ -209,6 +214,7 @@ class Sf2Instrument(private val bank: Sf2Bank, private val preset: Sf2Preset, pr
         var amp = 0f
         var gl = 1f; var gr = 1f
         var ic1 = 0f; var ic2 = 0f  // filter state
+        var choke = false         // released by its exclusive class: fades in a few milliseconds
     }
     private val limit = shape.voices.coerceIn(1, Sf2Shape.MAX_VOICES)
     private val voices = Array(limit) { Voice() }
@@ -225,11 +231,17 @@ class Sf2Instrument(private val bank: Sf2Bank, private val preset: Sf2Preset, pr
     private val fg = kotlin.math.tan(Math.PI * shape.cutoff.coerceIn(20.0, rate * 0.45) / rate).toFloat()
     private val fk = (2.0 - 1.96 * shape.resonance.coerceIn(0.0, 1.0)).toFloat()
     private val fa1 = 1f / (1f + fg * (fg + fk)); private val fa2 = fg * fa1; private val fa3 = fg * fa2
+    private val chokeCoef = Math.exp(Math.log(1e-5) / (0.008 * rate)).toFloat()
 
     override fun noteOn(note: Int, velocity: Float) {
         val vel = (velocity * 127).toInt().coerceIn(1, 127)
         val n = preset.zonesFor(note, vel, found)
         val vc = 1f - sens + sens * velocity * velocity
+        // exclusive classes: the class's sounding notes give way (before this note's own voices start)
+        for (k in 0 until n) {
+            val c = found[k]!!.exclusive
+            if (c != 0) for (v in voices) if (v.stage != 0 && v.zone?.exclusive == c) { v.stage = 6; v.held = false; v.choke = true }
+        }
         for (k in 0 until n) {
             val z = found[k]!!
             var v = voices.firstOrNull { it.stage == 0 }
@@ -240,7 +252,7 @@ class Sf2Instrument(private val bank: Sf2Bank, private val preset: Sf2Preset, pr
             v.amp = z.gain * vc * levelGain
             val a = ((z.pan + shape.pan.toFloat()).coerceIn(-1f, 1f) + 1f) * (Math.PI / 4).toFloat()
             v.gl = kotlin.math.cos(a) * 1.4142135f; v.gr = kotlin.math.sin(a) * 1.4142135f
-            v.ic1 = 0f; v.ic2 = 0f
+            v.ic1 = 0f; v.ic2 = 0f; v.choke = false
             v.env = 0f
             if (custom) { v.stage = 2; v.stageLeft = 0 } else { v.stage = 1; v.stageLeft = (z.delay * rate).toInt() }
         }
@@ -279,7 +291,7 @@ class Sf2Instrument(private val bank: Sf2Bank, private val preset: Sf2Preset, pr
                     3 -> if (v.stageLeft-- <= 0) v.stage = 4
                     4 -> { v.env = sus + (v.env - sus) * decCoef; if (v.env - sus < 1e-4f) { v.env = sus; v.stage = 5 } }
                     5 -> if (custom && sus <= 1e-5f) { v.stage = 0; break }
-                    6 -> { v.env *= relCoef; if (v.env < 1e-5f) { v.stage = 0; break } }
+                    6 -> { v.env *= if (v.choke) chokeCoef else relCoef; if (v.env < 1e-5f) { v.stage = 0; break } }
                 }
                 // sample, linear interpolation, loop
                 val ip = v.pos.toInt()

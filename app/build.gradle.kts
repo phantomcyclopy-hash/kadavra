@@ -55,8 +55,8 @@ android {
         applicationId = "com.kadrava.audio"
         minSdk = 26
         targetSdk = 34
-        versionCode = 80
-        versionName = "0.62.0"
+        versionCode = 81
+        versionName = "0.63.0"
         // 0.55.0: device tests (app/src/androidTest), run on an emulator by .github/workflows/device-tests.yml
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -104,6 +104,9 @@ android {
     buildFeatures { compose = true }
     testOptions { unitTests.isReturnDefaultValues = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    // 0.63.0: the Console Bank (assets/soundfonts) is stored as it is: PCM hardly compresses, and an uncompressed asset is
+    // copied into the sound library at full speed (its size known up front)
+    androidResources { noCompress += "sf2" }
     // F9.3 (0.51.0): compatibility. Android lint checks only the API-level rules: a call to an API newer than minSdk 26
     // without a version check fails the build (NewApi), a newer constant is reported (InlinedApi)
     lint {

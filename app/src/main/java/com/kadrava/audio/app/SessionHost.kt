@@ -353,6 +353,13 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
 
     /** 0.53.0: the app's bank of sounds, across projects (SoundFonts, samples, saved instruments). */
     internal val soundLibrary by lazy { com.kadrava.audio.project.SoundLibrary(File(app.filesDir, "library")) }
+
+    /** 0.63.0: the Console Bank in the sound library (copied from the APK once); its file. Call off the main thread. */
+    internal fun consoleBank(): File {
+        // an asset's stream knows what is left of it: the whole length, before reading
+        val size = try { app.assets.open(com.kadrava.audio.project.ConsoleBank.ASSET).use { it.available().toLong() } } catch (e: Exception) { -1L }
+        return com.kadrava.audio.project.ConsoleBank.install(soundLibrary, size) { app.assets.open(com.kadrava.audio.project.ConsoleBank.ASSET) }
+    }
     internal fun sample(name: String): com.kadrava.audio.cindy.SampleData? = samples.getOrPut(name) {
         try { com.kadrava.audio.cindy.SampleData.load(File(project.sampleDir, name)) } catch (e: Exception) { CrashLog.crumb("sample $name: ${e.message}"); null }
     }

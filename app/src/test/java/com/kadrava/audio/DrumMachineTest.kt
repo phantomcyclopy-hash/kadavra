@@ -62,6 +62,16 @@ class DrumMachineTest {
         assertTrue("never longer than the cap", DrumSynth.render(DrumPad(sound = DrumSound.CYMBAL, decay = 4.0), sr).size <= (DrumSynth.MAX_SECONDS * sr).toInt() + 1)
     }
 
+    @Test fun aWaterDropRisesAndAShakerIsBrightNoise() {
+        // 0.63.0: the drop's pitch rises (zero crossings early < late); the shaker sits high
+        val drop = DrumSynth.render(DrumPad(sound = DrumSound.DROP), sr)
+        val early = zcr(drop, 0, sr / 200); val late = zcr(drop, sr / 50, sr / 50 + sr / 200)
+        assertTrue("drop rises ($early -> $late)", late > early * 1.3)
+        val shaker = DrumSynth.render(DrumPad(sound = DrumSound.SHAKER), sr)
+        assertTrue("shaker above 3 kHz", zcr(shaker, 0, shaker.size) / 2 > 3000)
+        assertTrue("shaker is short", shaker.size < sr / 2)
+    }
+
     @Test fun kicksAreLowHatsAreBrightAndDecayAndTuneDoWhatTheySay() {
         val kick = DrumSynth.render(DrumPad(sound = DrumSound.KICK), sr)
         val hat = DrumSynth.render(DrumPad(sound = DrumSound.HAT_OPEN), sr)
@@ -137,7 +147,8 @@ class DrumMachineTest {
         assertTrue("its sample pads are bank files", SoundLibrary.filesOf(ins).contains(SoundLibrary.Kind.SAMPLE to "amen.wav"))
         val moved = SoundLibrary.remap(ins, mapOf((SoundLibrary.Kind.SAMPLE to "amen.wav") to "amen 2.wav"))
         assertEquals("amen 2.wav", moved.kit.pads[2].sample)
-        assertEquals(4, DrumKits.all.size)
+        // 0.63.0: Bossa and Aero join 808, 909, Synthwave and Crushed
+        assertEquals(listOf("808", "909", "Synthwave", "Bossa", "Aero", "Crushed"), DrumKits.all.map { it.first })
         for ((_, k) in DrumKits.all) assertEquals(DrumKit.PADS, k.pads.size)
     }
 

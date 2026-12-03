@@ -2144,6 +2144,7 @@ private fun AddSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () -> 
             ChannelRack.Action.MODULAR -> sp.newChannelInstrument(ch, TrackerInstrument(CindyExamples.basic.name, patch = CindyExamples.basic))
             ChannelRack.Action.DRUMS -> vm.drums.add(ch)
             ChannelRack.Action.FM -> sp.newFm(ch)
+            ChannelRack.Action.CONSOLE -> pickConsole(vm, ch)
             ChannelRack.Action.AUDIO -> vm.audioCh.makeAudio(ch)
             ChannelRack.Action.ARP -> sp.setArp(ch, true)
             ChannelRack.Action.FX -> sp.fxAdd(ch, InsertKind.entries[it.arg])
@@ -2188,6 +2189,17 @@ private fun AddSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () -> 
  * 0.53.0: the app's bank of [kind] for "+ Add": instruments kept from other songs, then the files (SoundFonts with their
  * presets, samples), and Import for a new file (kept in the bank too). What is chosen is copied into the project.
  */
+/** 0.63.0: a Console Bank sound for channel [ch]: its family, then the sound. */
+private fun pickConsole(vm: KadavraViewModel, ch: Int) {
+    val cb = com.kadrava.audio.project.ConsoleBank
+    vm.sapphire.withConsole { presets ->
+        vm.pick("Kadavra Console", cb.FAMILIES) { f ->
+            val items = cb.inFamily(presets, f)
+            if (items.isNotEmpty()) vm.pick(cb.FAMILIES[f], items.map { it.second }) { i -> vm.sapphire.addConsole(ch, items[i].first) }
+        }
+    }
+}
+
 @Composable
 private fun BankView(vm: KadavraViewModel, ch: Int, kind: com.kadrava.audio.project.SoundLibrary.Kind, col: Color, onBack: () -> Unit, onImport: () -> Unit, onClose: () -> Unit) {
     val sp = vm.sapphire

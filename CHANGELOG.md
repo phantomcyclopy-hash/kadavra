@@ -1,4 +1,38 @@
 # Changelog
+## 0.63.0 — Kadavra Console Bank
+Your request after 0.62.0: Kadavra's own default bank of instruments, round and soft like a console's, with bossa nova
+and Frutiger Aero drums and percussion. Studied against a console SoundFont's numbers; none of its audio is used.
+- **Kadavra Console** (+ Add → Instrument, first): the app's own SoundFont, shipped in the APK and put in the sound
+  library once (as `Kadavra_Console_1.sf2`, also in the bank's SoundFont list). Chosen by family, then sound:
+  - the 128 General MIDI instruments;
+  - the bank's own voices: Glossy EP, Aqua Vibes, Bossa Nylon, Bossa Upright, Breathy Flute, Aero Pad, Sky Choir,
+    Glass Bell, Bubbles, Water Kalimba, Sparkle;
+  - three kits on the General MIDI drum map: Console, Bossa (felt kick, cross-stick, brushes, shaker, surdo, pandeiro,
+    agogô, cuíca, triangle) and Aero (round kick, glass snap, synthetic hats, water-drop toms, shimmer, bubbles).
+  It plays as a SoundFont module (envelope, tone, level, voices).
+- **How it sounds**: 32 kHz (16 and 22.05 kHz for low zones, like the console), short seamless loops, hot level, each
+  program's brightness set to the reference's or a little rounder.
+- **Where the sounds come from**:
+  - synthesized by Kadavra: FM, plucked strings, bowed strings, voices, drawbars, bars and bells, water drops;
+  - piano: Salamander Grand Piano V3 by Alexander Holm (CC-BY 3.0, credited);
+  - mallets, harp, harpsichord, sax, kalimba and acoustic percussion: VCSL (CC0).
+  - The generator is in `tools/consolebank` (build, QA, demo).
+- **Exclusive classes** in the SoundFont player: a closed hi-hat cuts the open one, in any SoundFont that marks them.
+- **Drum machine**: two new kits, **Bossa** (a little swing) and **Aero**, and two new synthesized sounds, **water
+  drop** and **shaker**.
+- Tests:
+  - new `ConsoleBankTest` (7):
+    - every GM program, bank 1 and the kits are there;
+    - every melodic preset covers the keyboard with valid zones;
+    - every preset sounds, stays finite and releases;
+    - the closed hat chokes the open one;
+    - the families hold every preset once;
+    - the install copies once and never keeps a half copy;
+    - the catalogue offers it first.
+  - `DrumMachineTest`: the kits' list, and the drop rising and the shaker bright.
+  - `ChannelRackTest`: the instruments' order.
+  - Here: 834 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.62.0 — synthwave
 Your request after 0.57.1: synthwave and more sophisticated instruments.
 - **FM synth** (+ Add → Instrument): a layer source of two operators — a sine carrier phase-modulated by a sine at RATIO ×

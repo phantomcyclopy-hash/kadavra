@@ -280,6 +280,16 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Kadavra Console Bank (0.63.0)
+- `assets/soundfonts/kadavra-console.sf2` (stored uncompressed: `androidResources.noCompress += "sf2"`), built by
+  `tools/consolebank` (Python: engines, programs, drums, SF2 writer, QA, demo; reference profile of numbers only).
+- `project/ConsoleBank.kt`: `FILE` (versioned name in the sound library), `install` (copy beside, rename; kept when
+  complete), `FAMILIES`/`familyOf`/`inFamily` for the picker. `SessionHost.consoleBank()` installs from the asset;
+  `KadavraViewModel` does it once in the background at start; `SapphireController.withConsole/addConsole`;
+  `ChannelRack.Action.CONSOLE`; `pickConsole` in `SapphireStudio` (family → sound).
+- `Sf2Zone.exclusive` (generator 57) and `Sf2Instrument`'s choke (8 ms) of the class's sounding voices.
+- `DrumSound.DROP/SHAKER` in `DrumSynth`; `DrumKits` "Bossa" (swing 0.12) and "Aero".
+
 ## Synthwave (0.62.0)
 - `LayerSource.FM` with `Layer.fmRatio/fmIndex/fmDecayMs/fmSustain/fmFeedback`; `LayerSynth` renders it per voice
   (`mph`, `mfb`, `mEnv`); `Layer.MAX_UNISON` 7; new `LayerPresets`; `SapphireController.newFm`, `ChannelRack.Action.FM`.

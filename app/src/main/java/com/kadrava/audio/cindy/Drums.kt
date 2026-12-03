@@ -20,6 +20,8 @@ import kotlin.math.tanh
 enum class DrumSound(val label: String) {
     KICK("kick"), SNARE("snare"), CLAP("clap"), HAT_CLOSED("closed hat"), HAT_OPEN("open hat"), TOM("tom"), RIM("rim"),
     COWBELL("cowbell"), CYMBAL("cymbal"), CLAVE("clave"), ZAP("zap"), NOISE("noise"),
+    /** 0.63.0: a water drop — a round sine whose pitch rises fast (Frutiger Aero), and a shaker (ganzá, bossa nova). */
+    DROP("water drop"), SHAKER("shaker"),
 }
 
 /**
@@ -110,6 +112,44 @@ object DrumKits {
                 p("Snare", DrumSound.SNARE, tune = -1.0, decay = 2.2, tone = 0.5, snap = 0.8),
                 p("Clap", DrumSound.CLAP, decay = 2.0, tone = 0.5),
                 decay = 1.4, tone = 0.5, drive = 0.0),
+            // 0.63.0: bossa nova — a felt kick, the cross-stick, brushes, shaker, surdo, agogô, triangle
+            "Bossa" to DrumKit("Bossa", listOf(
+                p("Kick", DrumSound.KICK, tune = -3.0, decay = 0.8, tone = 0.2, snap = 0.05, level = -3.0),
+                p("Cross-stick", DrumSound.RIM, tone = 0.35, snap = 0.3, level = -1.0, pan = -0.1),
+                p("Brush", DrumSound.NOISE, decay = 0.55, tone = 0.42, snap = 0.15, level = -5.0, pan = 0.1),
+                p("Closed hat", DrumSound.HAT_CLOSED, decay = 0.8, tone = 0.3, choke = 1, level = -8.0, pan = 0.2),
+                p("Open hat", DrumSound.HAT_OPEN, decay = 0.9, tone = 0.3, choke = 1, level = -9.0, pan = 0.2),
+                p("Shaker", DrumSound.SHAKER, tone = 0.55, snap = 0.4, level = -6.0, pan = -0.25),
+                p("Surdo", DrumSound.TOM, tune = -12.0, decay = 2.4, level = -2.0),
+                p("Surdo mute", DrumSound.TOM, tune = -12.0, decay = 0.45, level = -2.0),
+                p("Tom", DrumSound.TOM, tune = -3.0, decay = 1.2, level = -3.0, pan = 0.2),
+                p("Agogô high", DrumSound.COWBELL, tune = 7.0, decay = 0.7, level = -8.0, pan = 0.3),
+                p("Agogô low", DrumSound.COWBELL, tune = 2.0, decay = 0.7, level = -8.0, pan = 0.3),
+                p("Clave", DrumSound.CLAVE, level = -6.0, pan = -0.3),
+                p("Ride", DrumSound.CYMBAL, decay = 1.6, tone = 0.3, level = -11.0, pan = -0.2),
+                p("Triangle", DrumSound.CLAVE, tune = 12.0, decay = 4.0, tone = 0.6, level = -12.0, pan = 0.35),
+                p("Pandeiro", DrumSound.NOISE, decay = 0.45, tone = 0.75, snap = 0.7, level = -7.0, pan = -0.15),
+                p("Kick 2", DrumSound.KICK, tune = -5.0, decay = 1.0, tone = 0.15, snap = 0.05, level = -3.0),
+            ), stepRes = 1, swing = 0.12),
+            // 0.63.0: Frutiger Aero — round kick, a glossy snap, crisp hats, water drops, glass and shimmer
+            "Aero" to DrumKit("Aero", listOf(
+                p("Kick", DrumSound.KICK, tune = 2.0, decay = 1.4, tone = 0.4, snap = 0.2),
+                p("Snap", DrumSound.SNARE, tune = 5.0, decay = 0.6, tone = 0.75, snap = 0.85, level = -2.0),
+                p("Clap", DrumSound.CLAP, decay = 0.8, tone = 0.7, level = -3.0),
+                p("Closed hat", DrumSound.HAT_CLOSED, decay = 0.7, tone = 0.85, choke = 1, level = -6.0, pan = 0.2),
+                p("Open hat", DrumSound.HAT_OPEN, decay = 0.9, tone = 0.85, choke = 1, level = -7.0, pan = 0.2),
+                p("Drop high", DrumSound.DROP, tune = 7.0, level = -4.0, pan = 0.3),
+                p("Drop", DrumSound.DROP, tune = 0.0, level = -4.0, pan = -0.1),
+                p("Drop low", DrumSound.DROP, tune = -7.0, decay = 1.4, level = -4.0, pan = -0.3),
+                p("Bubble", DrumSound.DROP, tune = 12.0, decay = 0.4, snap = 0.9, level = -6.0, pan = 0.4),
+                p("Glass", DrumSound.CLAVE, tune = 7.0, decay = 3.0, tone = 0.8, level = -9.0, pan = -0.35),
+                p("Chime", DrumSound.COWBELL, tune = 12.0, decay = 2.5, level = -11.0, pan = 0.35),
+                p("Shimmer", DrumSound.CYMBAL, decay = 1.4, tone = 0.9, level = -9.0),
+                p("Shaker", DrumSound.SHAKER, tone = 0.9, snap = 0.6, level = -7.0, pan = -0.2),
+                p("Rim", DrumSound.RIM, tone = 0.9, level = -5.0),
+                p("Zap", DrumSound.ZAP, decay = 0.8, tone = 0.8, level = -5.0),
+                p("Kick 2", DrumSound.KICK, tune = 4.0, decay = 1.0, tone = 0.5, snap = 0.3),
+            )),
             "Crushed" to kit("Crushed",
                 p("Kick", DrumSound.KICK, tune = 1.0, decay = 0.9, tone = 0.8, snap = 0.9, drive = 0.8),
                 p("Snare", DrumSound.SNARE, tune = 4.0, decay = 0.7, tone = 0.85, snap = 0.95, drive = 0.6),
@@ -301,6 +341,31 @@ object DrumSynth {
                     val t = i.toDouble() / r
                     ph += (55.0 * mul + 2400.0 * mul * (0.5 + k.tone) * exp(-t / (0.006 + 0.02 * k.snap))) / r
                     out[i] = (sin(2 * PI * ph) * exp(-t / tau)).toFloat()
+                }
+            }
+            DrumSound.DROP -> {
+                // the pitch rises from 55% to the note in a few milliseconds; soft start, round sine
+                val f0 = 880.0 * mul * (0.6 + 0.8 * k.tone)
+                val tau = 0.07 * d
+                out = FloatArray(frames(tau, r))
+                val rise = 0.006 + 0.03 * (1 - k.snap)
+                var ph = 0.0
+                for (i in out.indices) {
+                    val t = i.toDouble() / r
+                    ph += f0 * (1 - 0.45 * exp(-t / rise)) / r
+                    out[i] = (sin(2 * PI * ph) * exp(-t / tau) * (t / 0.002).coerceAtMost(1.0)).toFloat()
+                }
+            }
+            DrumSound.SHAKER -> {
+                // seeds in a gourd: band of noise, a short swell then a quick fall
+                val tau = 0.045 * d
+                out = FloatArray(frames(tau, r, 0.01))
+                val hp = OnePole(2500.0 + 4000 * k.tone, r); val lp = OnePole(7000.0 + 6000 * k.tone, r)
+                val swell = 0.004 + 0.012 * (1 - k.snap)
+                for (i in out.indices) {
+                    val t = i.toDouble() / r
+                    val e = (t / swell).coerceAtMost(1.0) * exp(-(t - swell).coerceAtLeast(0.0) / tau)
+                    out[i] = (lp.lp(hp.hp(noise.next())) * e).toFloat()
                 }
             }
             DrumSound.NOISE -> {
