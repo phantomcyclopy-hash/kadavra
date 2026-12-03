@@ -133,7 +133,7 @@ class ScreensTest {
             shot("channel-oscillator")
             // a SoundFont from the bank
             openAdd()
-            tap(By.text("SoundFont"), "SoundFont")
+            tap(scrollTo(By.text("SoundFont"), "SoundFont"), "SoundFont")
             find(By.text("Test.sf2"), "the bank's SoundFont")
             shot("bank-soundfonts")
             tap(By.text("Test.sf2"), "Test.sf2")
@@ -142,7 +142,7 @@ class ScreensTest {
             shot("channel-soundfont")
             // a sampler from the bank
             openAdd()
-            tap(By.text("Sampler"), "Sampler")
+            tap(scrollTo(By.text("Sampler"), "Sampler"), "Sampler")
             find(By.text("tone.wav"), "the bank's sample")
             shot("bank-samples")
             tap(By.text("tone.wav"), "tone.wav")
@@ -155,7 +155,8 @@ class ScreensTest {
             find(By.desc("Section SAMPLE"), "the sampler's SAMPLE section")
             // 0.58.0: a drum machine — its pads, a block, a step turned on in the grid
             openAdd()
-            tap(By.text("Drum machine"), "Drum machine")
+            // 0.63.0: more instruments above it (Kadavra Console, plucked string): scrolled to
+            tap(scrollTo(By.text("Drum machine"), "Drum machine"), "Drum machine")
             find(By.textContains("drum machine"), "the drum machine's box", 15_000)
             tap(scrollTo(By.descStartsWith("Pad 2:"), "the drum machine's pads"), "pad 2")
             shot("drums-pads")
