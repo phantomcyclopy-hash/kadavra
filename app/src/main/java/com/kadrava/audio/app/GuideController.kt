@@ -31,7 +31,9 @@ class GuideController(internal val h: SessionHost) {
     fun toggleLightEffects() = prefs { it.copy(lightEffects = !it.lightEffects) }
 
     /** 0.57.0: the open module with every control (Show more) or its main ones (Show less). */
-    fun setMore(on: Boolean) { val id = h._ui.value.selectedEngine ?: return; prefs { it.withMore(id, on) } }
+    /** 0.66.0: the Tracker across (time to the right) or down; remembered. */
+    fun setHorizontalTracker(on: Boolean) = prefs { it.copy(horizontalTracker = on) }
+        fun setMore(on: Boolean) { val id = h._ui.value.selectedEngine ?: return; prefs { it.withMore(id, on) } }
 
     fun openTasks() = h._ui.update { it.copy(tasksOpen = true) }
     fun closeTasks() = h._ui.update { it.copy(tasksOpen = false) }

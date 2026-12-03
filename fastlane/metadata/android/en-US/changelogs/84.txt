@@ -1,0 +1,1 @@
+The Tracker across: time left to right, channels in rows (⇅ Down / ⇆ Across, remembered).

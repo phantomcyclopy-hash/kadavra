@@ -19,6 +19,8 @@ data class AppPrefs(
      * graphics struggle, and for emulators (device tests), where it is all drawn by the processor.
      */
     val lightEffects: Boolean = false,
+    /** 0.66.0: Sapphire's Tracker across — time left to right, the channels in rows (false: time downwards). */
+    val horizontalTracker: Boolean = false,
 ) {
     /** Does [module] show every control? */
     fun showsMore(module: String?): Boolean = module != null && module in more

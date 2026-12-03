@@ -280,6 +280,14 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The Tracker across (0.66.0)
+- `AppPrefs.horizontalTracker`, `GuideController.setHorizontalTracker`, the ⇅/⇆ key in `TrackerKeys`.
+- `TrackerLanes` keeps its geometry in the vertical Tracker's axes (across = channels, along = time) and turns it onto
+  the screen: `P`/`S` for every point and size drawn, `Path.mv/ln` for curves, `L` for every pointer position (the
+  gesture code is unchanged), `vf` so values and pitches rise upwards across. `alongExt` (the length along time) for
+  following, `g.width` the length across. The heads are 96 dp across (name, then scope). `quickPills`/`blockPills` place
+  the pills; `TRACKER_SIDES_ACROSS` the dissolving edges.
+
 ## Deeper modules (0.65.0)
 - `LayerSource.PLUCK` (`Layer.pluckBright/pluckDecay/pluckPosition`): `LayerSynth` keeps a delay line per voice × layer
   (`plBuf`, rate/24 frames, only when a layer plucks), excited at note on (`pluck`: a triangle at the position, noise,

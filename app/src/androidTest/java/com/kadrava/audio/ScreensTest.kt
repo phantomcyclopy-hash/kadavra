@@ -183,6 +183,15 @@ class ScreensTest {
             find(By.descStartsWith("Record the microphone into this channel"), "the audio channel's Rec", 15_000)
             find(By.desc("Any audio file of the phone (WAV, MP3, FLAC, OGG…), at the playhead"), "Import…")
             shot("audio-channel")
+            // 0.66.0: the Tracker across (time to the right, channels in rows), and back down
+            tap(By.desc("Close: back to the Tracker"), "close the audio channel's screen")
+            find(By.descStartsWith("Tracker: "), "the Tracker", 15_000)
+            tap(By.descStartsWith("The Tracker down:"), "⇅ Down")
+            find(By.descStartsWith("The Tracker across:"), "⇆ Across")
+            SystemClock.sleep(800)
+            shot("tracker-across")
+            tap(By.descStartsWith("The Tracker across:"), "⇆ Across")
+            find(By.descStartsWith("The Tracker down:"), "⇅ Down")
         }
     }
 

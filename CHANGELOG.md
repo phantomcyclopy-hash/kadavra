@@ -1,4 +1,20 @@
 # Changelog
+## 0.66.0 — the Tracker across
+Your request after 0.62.0: a horizontal view of the tracker, for those used to it.
+- **⇅ Down / ⇆ Across** (the first key over the Tracker): the Tracker can lie across, with time running left to right
+  and the channels in rows. The heads (name, scope) make a column on the left, the bar numbers a ruler on top, and the
+  automation channels are rows under their channel. Notes rise upwards in a block, as do automation curves and their
+  default lines. Everything else works the same way, turned:
+  - tap a place for a block, paste, + Automation;
+  - drag a block in time or to another channel, and its dots to lengthen or stretch it;
+  - pinch to zoom, follow what plays;
+  - hold a head to move the channel.
+  The app remembers the choice (an older preference file reads as Down).
+- Tests:
+  - new `HorizontalTrackerTest`: the choice is saved, loaded, and older files read as Down;
+  - the device test turns the Tracker across, takes a screenshot (`tracker-across`) and turns it back.
+  - Here: 843 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.65.0 — deeper modules, no presets
 Your request after 0.62.0: no shallow presets; modules deep enough to shape any sound.
 - **No preset sounds**: + Add offers modules only. The Preset sounds section is gone; songs that used presets keep their

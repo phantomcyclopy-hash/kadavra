@@ -320,6 +320,10 @@ private fun TrackerKeys(ui: UiState, vm: KadavraViewModel, song: SSong, onScale:
     val u = ui.sapphire
     val c = song.clips.getOrNull(u.clip)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+        // 0.66.0: the Tracker down (time downwards, channels in columns) or across (time to the right, channels in rows)
+        val across = ui.prefs.horizontalTracker
+        SKey(if (across) "The Tracker across: time to the right, the channels in rows. Tap: time downwards" else "The Tracker down: time downwards, the channels in columns. Tap: time to the right",
+            if (across) "⇆ Across" else "⇅ Down", across) { vm.guide.setHorizontalTracker(!across) }
         GridScaleKeys(ui, vm, song, onScale)
         if (c != null) AeroText(" ch ${c.ch + 1} · ${beatsWord(song.clipLength(c), song.ppq)}", size = 10.sp, color = chColor(song, c.ch), maxLines = 1)
     }
@@ -416,12 +420,23 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     val m = rememberTextMeasurer(96)
     val small = remember { TextStyle(fontSize = 9.sp, fontFamily = FontFamily.Monospace) }
     val d = androidx.compose.ui.platform.LocalDensity.current
+    // 0.66.0: the Tracker across — time left to right, the channels in rows. Everything below is worked out along the
+    // two axes of the vertical Tracker (across: the channels; along: time) and turned onto the screen by [P] and [S].
+    val horiz = ui.prefs.horizontalTracker
+    fun P(a: Float, t: Float) = if (horiz) Offset(t, a) else Offset(a, t)
+    fun S(a: Float, t: Float) = if (horiz) Size(t, a) else Size(a, t)
+    fun L(o: Offset) = if (horiz) Offset(o.y, o.x) else o
+    fun Path.mv(a: Float, t: Float) = if (horiz) moveTo(t, a) else moveTo(a, t)
+    fun Path.ln(a: Float, t: Float) = if (horiz) lineTo(t, a) else lineTo(a, t)
+    /** A value's place across a lane (0..1): rising to the right down the Tracker, rising upwards across it. */
+    fun vf(x: Float) = x.coerceIn(0f, 1f).let { if (horiz) 1f - it else it }
     var zx by remember { mutableFloatStateOf(1f) }
     var zy by remember { mutableFloatStateOf(1f) }
     var scrollT by remember { mutableFloatStateOf(0f) }       // ticks at the top
     var chScroll by remember { mutableFloatStateOf(0f) }
     var viewH by remember { mutableFloatStateOf(0f) }
     var viewW by remember { mutableFloatStateOf(0f) }
+    var alongExt by remember { mutableFloatStateOf(0f) }      // 0.66.0: the view's length along time (its height, or width across)
     // the gesture under way
     var mode by remember { mutableStateOf(TMode.NONE) }
     var dT by remember { mutableFloatStateOf(0f) }
@@ -429,7 +444,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     var grabCh by remember { mutableStateOf(-1) }
     var quick by remember { mutableStateOf<QuickAt?>(null) }
     val nch = song.channels.size
-    val headH = with(d) { 46.dp.toPx() }
+    val headH = with(d) { (if (horiz) 96.dp else 46.dp).toPx() }   // across: the heads are a column on the left
     val numW = with(d) { 26.dp.toPx() }
     val stripW = with(d) { 14.dp.toPx() }
     val colW = with(d) { 70.dp.toPx() } * zx
@@ -462,12 +477,12 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     // with Solo on, the selected block plays over and over from the song's start: where in it
     // 0.43.0: read where it is used (the drawing, the follow), so the grid does not recompose on every tick
     fun playTickNow(): Long { val t = f.second; return if (u.solo && selClip != null && t >= 0) selClip.start + t % maxOf(1L, song.clipLength(selClip)) else t }
-    LaunchedEffect(viewH, u.follow, u.solo, selClip, pxT) {
+    LaunchedEffect(alongExt, u.follow, u.solo, selClip, pxT) {
         if (!u.follow) return@LaunchedEffect
         androidx.compose.runtime.snapshotFlow { playTickNow() / song.ppq }.collect {
             val playTick = playTickNow()
-            if (playTick >= 0 && viewH > headH) {
-                val visible = (viewH - headH) / pxT
+            if (playTick >= 0 && alongExt > headH) {
+                val visible = (alongExt - headH) / pxT
                 if (playTick < scrollT || playTick > scrollT + visible * 0.85f) scrollT = maxOf(0f, playTick - visible * 0.15f)
             }
         }
@@ -511,12 +526,15 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     fun ringDot(ci: Int): Offset? { val s = g.song; val c = s.clips.getOrNull(ci) ?: return null; return Offset(clipX(c) + clipW(c) - g.dot * 1.6f + 2f, yOf((c.start + s.clipLength(c)).toDouble())) }
 
     val glassBd = com.kadrava.audio.ui.optics.rememberBackdrop()   // 0.41.0: the pills refract the grid
-    Box(modifier.onSizeChanged { viewH = it.height.toFloat(); viewW = it.width.toFloat(); g.width = it.width.toFloat() }.pointerInput(Unit) {
+    Box(modifier.onSizeChanged {
+        viewH = it.height.toFloat(); viewW = it.width.toFloat()
+        alongExt = if (horiz) viewW else viewH; g.width = if (horiz) viewH else viewW
+    }.pointerInput(horiz) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             // a pill took it
             if (down.isConsumed) return@awaitEachGesture
-            val o = down.position
+            val o = L(down.position)
             val s = g.song
             val n = s.channels.size
             val (ch, autoK) = slotAt(o.x)
@@ -537,7 +555,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                     r = when {
                         pr.size >= 2 -> 2
                         pr.isEmpty() -> 0
-                        else -> { acc += pr[0].position - pr[0].previousPosition; if (acc.getDistance() > viewConfiguration.touchSlop) 1 else -1 }
+                        else -> { acc += L(pr[0].position) - L(pr[0].previousPosition); if (acc.getDistance() > viewConfiguration.touchSlop) 1 else -1 }
                     }
                 }
                 r
@@ -592,7 +610,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 if (pr.isEmpty()) break
                 if (pr.size >= 2) {
                     if (mode != TMode.PINCH) { mode = TMode.PINCH; dT = 0f }
-                    val a = pr[0].position; val b = pr[1].position
+                    val a = L(pr[0].position); val b = L(pr[1].position)
                     val sx = abs(a.x - b.x); val sy = abs(a.y - b.y)
                     val c = (a + b) / 2f
                     if (spanX >= 0f) {
@@ -607,7 +625,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                             chScroll = (contentX * (nz / zx) - (c.x - g.numW)).coerceAtLeast(0f)
                             zx = nz
                         }
-                        val pc = (pr[0].previousPosition + pr[1].previousPosition) / 2f
+                        val pc = (L(pr[0].previousPosition) + L(pr[1].previousPosition)) / 2f
                         scrollT = (scrollT - (c.y - pc.y) / pxNow()).coerceIn(0f, g.end)
                     }
                     spanX = sx; spanY = sy
@@ -616,16 +634,16 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 }
                 spanX = -1f
                 val c = pr[0]
-                val dl = c.position - c.previousPosition
+                val dl = L(c.position) - L(c.previousPosition)
                 c.consume()
                 when (mode) {
                     TMode.PAN, TMode.PINCH -> {
                         scrollT = (scrollT - dl.y / pxNow()).coerceIn(0f, g.end)
                         chScroll = (chScroll - dl.x).coerceIn(0f, maxOf(0f, g.numW + contentW() - g.width))
                     }
-                    TMode.MOVE, TMode.RESIZE, TMode.STRETCH -> { dT += dl.y / pxNow(); dragX = c.position.x }
-                    TMode.HEAD -> if (abs(c.position.x - o.x) > viewConfiguration.touchSlop) { mode = TMode.REORDER; dragX = c.position.x }
-                    TMode.REORDER -> dragX = c.position.x
+                    TMode.MOVE, TMode.RESIZE, TMode.STRETCH -> { dT += dl.y / pxNow(); dragX = L(c.position).x }
+                    TMode.HEAD -> if (abs(L(c.position).x - o.x) > viewConfiguration.touchSlop) { mode = TMode.REORDER; dragX = L(c.position).x }
+                    TMode.REORDER -> dragX = L(c.position).x
                     else -> {}
                 }
             }
@@ -655,31 +673,32 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
         }
     }) {
         // F9.8: what scrolls out under the heads, the bar numbers or the sides dissolves instead of being cut
-        Canvas(Modifier.fillMaxSize().edgeDissolve({ sz -> floatArrayOf(numW, headH, sz.width, sz.height) }, EDGE_FADE, TRACKER_SIDES).backdropSource(glassBd)
+        Canvas(Modifier.fillMaxSize().edgeDissolve({ sz -> floatArrayOf(if (horiz) headH else numW, if (horiz) numW else headH, sz.width, sz.height) }, EDGE_FADE, if (horiz) TRACKER_SIDES_ACROSS else TRACKER_SIDES).backdropSource(glassBd)
             // F9.4: what TalkBack says of the drawn Tracker
             .semantics { contentDescription = "Tracker: $nch channels, ${song.clips.size} blocks. Tap a channel's head for its screen; tap its column for a block." }) {
             f.first
-            val w = size.width; val h = size.height
+            // across (the channels) and along (time), whichever way the screen holds them
+            val w = if (horiz) size.height else size.width; val h = if (horiz) size.width else size.height
             val corner = CornerRadius(with(d) { 6.dp.toPx() })
-            clipRect(numW, headH, w, h) {
+            clipRect(if (horiz) headH else numW, if (horiz) numW else headH, if (horiz) h else w, if (horiz) w else h) {
             // channel columns in their colours, the automation strips
             for (ch in 0 until nch) {
                 val x = colX(ch)
                 if (x + colW < numW || x > w) continue
-                drawRect(chColor(song, ch).copy(alpha = if (ch == u.ch) 0.08f else 0.04f), Offset(x, headH), Size(colW, h - headH))
-                drawRect(Color(0x0EFFFFFF), Offset(x + colW - stripW, headH), Size(stripW, h - headH))
+                drawRect(chColor(song, ch).copy(alpha = if (ch == u.ch) 0.08f else 0.04f), P(x, headH), S(colW, h - headH))
+                drawRect(Color(0x0EFFFFFF), P(x + colW - stripW, headH), S(stripW, h - headH))
                 // 0.43.0: its automation rows, darker, beside it
                 for (k in song.channels[ch].autos.indices) {
                     val ax = autoX(ch, k)
                     if (ax > w || ax + autoW < numW) continue
-                    drawRect(Color(0x66000000), Offset(ax, headH), Size(autoW, h - headH))
-                    drawRect(chColor(song, ch).copy(alpha = 0.03f), Offset(ax, headH), Size(autoW, h - headH))
-                    drawLine(chColor(song, ch).copy(alpha = 0.25f), Offset(ax, headH), Offset(ax, h), 1f)
+                    drawRect(Color(0x66000000), P(ax, headH), S(autoW, h - headH))
+                    drawRect(chColor(song, ch).copy(alpha = 0.03f), P(ax, headH), S(autoW, h - headH))
+                    drawLine(chColor(song, ch).copy(alpha = 0.25f), P(ax, headH), P(ax, h), 1f)
                     // 0.64.0: the parameter's default value, a translucent line down the automation channel
                     val (alo, ahi, adef) = LaneRanges.of(song, ch, song.channels[ch].autos[k])
                     if (ahi > alo) {
-                        val xd = ax + 4f + ((adef - alo) / (ahi - alo)).coerceIn(0f, 1f) * (autoW - 8f)
-                        drawLine(SWhite.copy(alpha = 0.16f), Offset(xd, headH), Offset(xd, h), 1.5f)
+                        val xd = ax + 4f + vf((adef - alo) / (ahi - alo)) * (autoW - 8f)
+                        drawLine(SWhite.copy(alpha = 0.16f), P(xd, headH), P(xd, h), 1.5f)
                     }
                 }
             }
@@ -693,8 +712,8 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                     if (y >= headH) {
                         val isBar = t % bar == 0L
                         val isBeat = t % song.ppq == 0L
-                        drawLine(when { isBar -> Color(0x40FFFFFF); isBeat -> Color(0x1CFFFFFF); else -> Color(0x0CFFFFFF) }, Offset(numW, y), Offset(w, y), 1f)
-                        if (isBar) stxt(m, "${t / bar + 1}", Offset(2f, y + 1f), small.copy(color = SDim))
+                        drawLine(when { isBar -> Color(0x40FFFFFF); isBeat -> Color(0x1CFFFFFF); else -> Color(0x0CFFFFFF) }, P(numW, y), P(w, y), 1f)
+                        if (isBar) stxt(m, "${t / bar + 1}", P(2f, y + 1f), small.copy(color = SDim))
                     }
                     t += gs
                 }
@@ -702,12 +721,12 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 var t = (scrollT.toLong() / bar) * bar
                 while (yOf(t.toDouble()) < h) {
                     val y = yOf(t.toDouble())
-                    if (y >= headH) { drawLine(Color(0x40FFFFFF), Offset(numW, y), Offset(w, y), 1f); stxt(m, "${t / bar + 1}", Offset(2f, y + 1f), small.copy(color = SDim)) }
+                    if (y >= headH) { drawLine(Color(0x40FFFFFF), P(numW, y), P(w, y), 1f); stxt(m, "${t / bar + 1}", P(2f, y + 1f), small.copy(color = SDim)) }
                     t += bar
                 }
             }
             // F9.8: the blocks and what is drawn over them stay inside the frame (not under the bar numbers)
-            clipRect(numW, headH, w, h) {
+            clipRect(if (horiz) headH else numW, if (horiz) numW else headH, if (horiz) h else w, if (horiz) w else h) {
             // the blocks, rounded, with their notes inside
             for ((ci, c) in song.clips.withIndex()) {
                 if (c.ch !in 0 until nch) continue
@@ -721,12 +740,12 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 val col = chColor(song, c.ch)
                 val top = maxOf(headH, y0)
                 val bh = maxOf(2f, y1 - top)
-                drawRoundRect(col.copy(alpha = if (chosen) 0.40f else 0.24f), Offset(x, top), Size(bw, bh), corner)
+                drawRoundRect(col.copy(alpha = if (chosen) 0.40f else 0.24f), P(x, top), S(bw, bh), corner)
                 val p = SongEdits.pattern(song, c.pattern)
                 val plen = maxOf(1L, p.length)
                 // the pattern's repeats
                 var r = plen
-                while (r < len) { val yr = yOf((c.start + r).toDouble()); if (yr in headH..h) drawLine(col.copy(alpha = 0.7f), Offset(x + 3f, yr), Offset(x + bw - 3f, yr), 1f); r += plen }
+                while (r < len) { val yr = yOf((c.start + r).toDouble()); if (yr in headH..h) drawLine(col.copy(alpha = 0.7f), P(x + 3f, yr), P(x + bw - 3f, yr), 1f); r += plen }
                 if (c.isAutomation) {
                     // 0.43.0: an automation block: its curve, 0 % at the left of the row and 100 % at the right
                     val curve = p.lanes.firstOrNull { it.param == c.lane }?.curve ?: com.kadrava.audio.cindy.Curve()
@@ -738,12 +757,12 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                         while (true) {
                             val local = ((tOf(yy) - c.start).toLong()).coerceAtLeast(0L) % plen
                             val v = curve.at(local.toDouble(), def)
-                            val px = x + 2f + ((v - lo) / (hi - lo)).coerceIn(0f, 1f) * (bw - 4f)
-                            if (k++ == 0) { path.moveTo(px, yy); fill.moveTo(x, yy); fill.lineTo(px, yy) } else { path.lineTo(px, yy); fill.lineTo(px, yy) }
+                            val px = x + 2f + vf((v - lo) / (hi - lo)) * (bw - 4f)
+                            if (k++ == 0) { path.mv(px, yy); fill.mv(if (horiz) x + bw else x, yy); fill.ln(px, yy) } else { path.ln(px, yy); fill.ln(px, yy) }
                             if (yy >= yb) break
                             yy = minOf(yb, yy + 3f)
                         }
-                        fill.lineTo(x, yb); fill.close()
+                        fill.ln(if (horiz) x + bw else x, yb); fill.close()
                         drawPath(fill, col.copy(alpha = 0.22f))
                         drawPath(path, col, style = Stroke(1.5f))
                     }
@@ -766,7 +785,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                                 if (secs < part) {
                                     val at = if (a.reverse) a.offset + part - secs else a.offset + secs
                                     val k = ((at / total) * wave.size).toInt()
-                                    if (k in wave.indices) { val v = wave[k] * (bw / 2 - 3f); drawLine(col.copy(alpha = 0.85f), Offset(cx - v, yy), Offset(cx + v, yy), 1.5f) }
+                                    if (k in wave.indices) { val v = wave[k] * (bw / 2 - 3f); drawLine(col.copy(alpha = 0.85f), P(cx - v, yy), P(cx + v, yy), 1.5f) }
                                 }
                                 yy += 2f
                             }
@@ -783,39 +802,39 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                             if (n0.start >= plen || s0 >= c.start + len) continue
                             val ya = yOf(s0.toDouble()); val yb = yOf(minOf(s0 + maxOf(1L, n0.length), c.start + len).toDouble())
                             if (yb < headH || ya > h) continue
-                            val nx = x + (n0.pitch - lo).toFloat() / (hi - lo + 1) * bw
-                            drawRoundRect(col.copy(alpha = 0.55f + 0.45f * n0.velocity), Offset(nx, maxOf(headH, ya)), Size(nw, maxOf(2f, yb - maxOf(headH, ya) - 1f)), CornerRadius(2f))
+                            val nx = x + (if (horiz) (hi - n0.pitch) else (n0.pitch - lo)).toFloat() / (hi - lo + 1) * bw   // across: high notes up
+                            drawRoundRect(col.copy(alpha = 0.55f + 0.45f * n0.velocity), P(nx, maxOf(headH, ya)), S(nw, maxOf(2f, yb - maxOf(headH, ya) - 1f)), CornerRadius(2f))
                         }
                         base += plen
                     }
                 }
-                drawRoundRect(if (chosen) SWhite else col.copy(alpha = 0.9f), Offset(x, top), Size(bw, bh), corner, style = Stroke(if (chosen) 2f else 1f))
-                if (y0 >= headH && y1 - y0 > 14f) stxt(m, p.name.take(if (c.isAutomation) 6 else 12), Offset(x + 4f, y0 + 1f), small.copy(color = SWhite))
+                drawRoundRect(if (chosen) SWhite else col.copy(alpha = 0.9f), P(x, top), S(bw, bh), corner, style = Stroke(if (chosen) 2f else 1f))
+                if (y0 >= headH && y1 - y0 > 14f) stxt(m, p.name.take(if (c.isAutomation) 6 else 12), P(x + 4f, y0 + 1f), small.copy(color = SWhite))
                 if (chosen) {
                     // where the finger takes it
                     when (mode) {
                         TMode.MOVE -> {
                             val to = SongGrid.snap(c.start + dT.toDouble(), gs).coerceAtLeast(0L)
                             val gx = if (c.isAutomation) x else colX(chAt(dragX).coerceIn(0, nch - 1)) + 2f
-                            drawRoundRect(SWhite, Offset(gx, yOf(to.toDouble())), Size(bw, len * pxT), corner, style = Stroke(1.5f))
+                            drawRoundRect(SWhite, P(gx, yOf(to.toDouble())), S(bw, len * pxT), corner, style = Stroke(1.5f))
                         }
                         TMode.RESIZE -> {
                             val nl = maxOf(c.start + gs, SongGrid.snap(c.start + len + dT.toDouble(), gs)) - c.start
-                            drawRoundRect(SWhite, Offset(x, y0), Size(bw, nl * pxT), corner, style = Stroke(1.5f))
-                            stxt(m, beatsWord(nl, song.ppq), Offset(x + 3f, y0 + nl * pxT - 14f), small.copy(color = SWhite))
+                            drawRoundRect(SWhite, P(x, y0), S(bw, nl * pxT), corner, style = Stroke(1.5f))
+                            stxt(m, beatsWord(nl, song.ppq), P(x + 3f, y0 + nl * pxT - 14f), small.copy(color = SWhite))
                         }
                         TMode.STRETCH -> {
                             val nl = SongGrid.length(len + dT.toDouble(), gs)
-                            drawRoundRect(SWhite, Offset(x, y0), Size(bw, nl * pxT), corner, style = Stroke(1.5f))
-                            stxt(m, String.format(Locale.US, "×%.2f", nl.toDouble() / len), Offset(x + 3f, y0 + nl * pxT - 14f), small.copy(color = SWhite))
+                            drawRoundRect(SWhite, P(x, y0), S(bw, nl * pxT), corner, style = Stroke(1.5f))
+                            stxt(m, String.format(Locale.US, "×%.2f", nl.toDouble() / len), P(x + 3f, y0 + nl * pxT - 14f), small.copy(color = SWhite))
                         }
                         else -> {}
                     }
                     if (mode != TMode.MOVE) {
                         val yd = yOf((c.start + len).toDouble())
-                        drawCircle(SWhite, g.dot * 0.7f, Offset(x + bw / 2, yd))                                     // lengthen or cut
-                        drawCircle(SWhite, g.dot, Offset(x + bw - g.dot * 1.6f + 2f, yd), style = Stroke(2f))       // stretch in proportion
-                        drawCircle(SWhite, g.dot * 0.35f, Offset(x + bw - g.dot * 1.6f + 2f, yd))
+                        drawCircle(SWhite, g.dot * 0.7f, P(x + bw / 2, yd))                                     // lengthen or cut
+                        drawCircle(SWhite, g.dot, P(x + bw - g.dot * 1.6f + 2f, yd), style = Stroke(2f))       // stretch in proportion
+                        drawCircle(SWhite, g.dot * 0.35f, P(x + bw - g.dot * 1.6f + 2f, yd))
                     }
                 }
             }
@@ -838,8 +857,8 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                     while (y <= yb) {
                         val local = ((tOf(y) - c.start).toLong()).coerceAtLeast(0L) % plen
                         val v = curve.at(local.toDouble(), def)
-                        val px = sx + 2f + ((v - lo) / (hi - lo)).coerceIn(0f, 1f) * (stripW - 4f)
-                        if (k++ == 0) path.moveTo(px, y) else path.lineTo(px, y)
+                        val px = sx + 2f + vf((v - lo) / (hi - lo)) * (stripW - 4f)
+                        if (k++ == 0) path.mv(px, y) else path.ln(px, y)
                         y += 3f
                     }
                     drawPath(path, chColor(song, ch), style = Stroke(1.5f))
@@ -849,7 +868,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             run {
                 val sx = colX(nch)
                 if (sx < w) {
-                    drawRect(Color(0x14FFFFFF), Offset(sx, headH), Size(stripW * 2, h - headH))
+                    drawRect(Color(0x14FFFFFF), P(sx, headH), S(stripW * 2, h - headH))
                     val tempo = !song.tempo.isEmpty
                     val curve = if (tempo) song.tempo else SongEdits.masterLane(song, SLane.VOLUME)
                     if (!curve.isEmpty) {
@@ -858,8 +877,8 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                         var y = headH; var k = 0
                         while (y <= h) {
                             val v = curve.at(tOf(y).toDouble(), def)
-                            val px = sx + 2f + ((v - lo) / (hi - lo)).coerceIn(0f, 1f) * (stripW * 2 - 4f)
-                            if (k++ == 0) path.moveTo(px, y) else path.lineTo(px, y)
+                            val px = sx + 2f + vf((v - lo) / (hi - lo)) * (stripW * 2 - 4f)
+                            if (k++ == 0) path.mv(px, y) else path.ln(px, y)
                             y += 3f
                         }
                         drawPath(path, SWhite, style = Stroke(1.5f))
@@ -872,48 +891,58 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 val k = if (q.lane.isNotEmpty()) song.channels.getOrNull(q.ch)?.autos?.indexOf(q.lane) ?: -1 else -1
                 val x = if (k >= 0) autoX(q.ch, k) else colX(q.ch)
                 val qw = if (k >= 0) autoW else colW - stripW
-                if (y in headH..h) drawLine(SWhite.copy(alpha = 0.7f), Offset(x + 2f, y), Offset(x + qw - 2f, y), 2f)
+                if (y in headH..h) drawLine(SWhite.copy(alpha = 0.7f), P(x + 2f, y), P(x + qw - 2f, y), 2f)
             }
             // what plays
             val playTick = playTickNow()
-            if (playTick >= 0) { val yp = yOf(playTick.toDouble()); if (yp in headH..h) drawLine(SInk, Offset(numW, yp), Offset(w, yp), 1.5f) }
+            if (playTick >= 0) { val yp = yOf(playTick.toDouble()); if (yp in headH..h) drawLine(SInk, P(numW, yp), P(w, yp), 1.5f) }
             }
             // heads: colour, name, white scope
-            drawRect(Color(0xFF0E141A), Offset(0f, 0f), Size(w, headH))
+            drawRect(Color(0xFF0E141A), P(0f, 0f), S(w, headH))
             for (ch in 0 until nch) {
                 val x = if (mode == TMode.REORDER && ch == grabCh) dragX - colW / 2 else colX(ch)
                 if (x + colW < numW || x > w) continue
                 val cs = song.channels[ch]
                 val col = chColor(song, ch)
-                if (mode == TMode.REORDER && ch == grabCh) drawRect(Color(0x33FFFFFF), Offset(x, 0f), Size(colW, headH))
-                drawRoundRect(col.copy(alpha = if (cs.mute) 0.25f else 0.95f), Offset(x + 3f, 1f), Size(colW - 6f, 3f), CornerRadius(2f))
-                if (ch == u.ch) drawRoundRect(Color(0x1CFFFFFF), Offset(x + 1f, 4f), Size(colW - 2f, headH - 5f), CornerRadius(5f))
-                stxt(m, (cs.name.ifBlank { "${ch + 1}" }).take(10) + (if (cs.mute) " M" else ""), Offset(x + 3f, 5f), small.copy(color = if (cs.mute) Color(0xFFFF8080) else col))
-                whiteScope(live.l[ch], live.r[ch], x + 3f, headH * 0.38f, colW - 6f, headH * 0.58f, dim = cs.mute)
+                if (mode == TMode.REORDER && ch == grabCh) drawRect(Color(0x33FFFFFF), P(x, 0f), S(colW, headH))
+                drawRoundRect(col.copy(alpha = if (cs.mute) 0.25f else 0.95f), P(x + 3f, 1f), S(colW - 6f, 3f), CornerRadius(2f))
+                if (ch == u.ch) drawRoundRect(Color(0x1CFFFFFF), P(x + 1f, 4f), S(colW - 2f, headH - 5f), CornerRadius(5f))
+                stxt(m, (cs.name.ifBlank { "${ch + 1}" }).take(if (horiz) 9 else 10) + (if (cs.mute) " M" else ""), P(x + 3f, 5f), small.copy(color = if (cs.mute) Color(0xFFFF8080) else col))
+                if (horiz) whiteScope(live.l[ch], live.r[ch], headH * 0.6f, x + 3f, headH * 0.37f, colW - 6f, dim = cs.mute)
+                else whiteScope(live.l[ch], live.r[ch], x + 3f, headH * 0.38f, colW - 6f, headH * 0.58f, dim = cs.mute)
             }
             // 0.43.0: the automation rows' heads: what they move, in the channel's colour
             for (ch in 0 until nch) for ((k, lane) in song.channels[ch].autos.withIndex()) {
                 val ax = autoX(ch, k)
                 if (ax > w || ax + autoW < numW) continue
                 val col = chColor(song, ch)
-                drawRoundRect(col.copy(alpha = 0.45f), Offset(ax + 3f, 1f), Size(autoW - 6f, 2f), CornerRadius(1f))
+                drawRoundRect(col.copy(alpha = 0.45f), P(ax + 3f, 1f), S(autoW - 6f, 2f), CornerRadius(1f))
                 // 0.64.0: an automation channel's head: what it moves, of which channel
-                stxt(m, "AUTO ${ch + 1}", Offset(ax + 3f, 5f), small.copy(color = col))
-                stxt(m, SongEdits.autoName(lane).take(10), Offset(ax + 3f, headH * 0.45f), small.copy(color = SWhite))
+                stxt(m, "AUTO ${ch + 1}", P(ax + 3f, 5f), small.copy(color = col))
+                stxt(m, SongEdits.autoName(lane).take(10), if (horiz) P(ax + 3f + with(d) { 13.dp.toPx() }, 5f) else P(ax + 3f, headH * 0.45f), small.copy(color = SWhite))
             }
-            if (mode == TMode.REORDER) { val to = chAt(dragX).coerceIn(0, nch - 1); val xi = colX(to); drawLine(SVel, Offset(xi, 0f), Offset(xi, h), 2f) }
-            run { val sx = colX(nch); if (sx < w) { stxt(m, "MASTER", Offset(sx + 2f, 5f), small.copy(color = SWhite)); whiteScope(live.l[NotePlayer.SCOPE_MASTER], live.r[NotePlayer.SCOPE_MASTER], sx + 2f, headH * 0.38f, stripW * 2 - 4f, headH * 0.58f) } }
+            if (mode == TMode.REORDER) { val to = chAt(dragX).coerceIn(0, nch - 1); val xi = colX(to); drawLine(SVel, P(xi, 0f), P(xi, h), 2f) }
+            run { val sx = colX(nch); if (sx < w) { stxt(m, "MASTER", P(sx + 2f, 5f), small.copy(color = SWhite)); if (horiz) whiteScope(live.l[NotePlayer.SCOPE_MASTER], live.r[NotePlayer.SCOPE_MASTER], headH * 0.6f, sx + 2f, headH * 0.37f, stripW * 2 - 4f) else whiteScope(live.l[NotePlayer.SCOPE_MASTER], live.r[NotePlayer.SCOPE_MASTER], sx + 2f, headH * 0.38f, stripW * 2 - 4f, headH * 0.58f) } }
             // thin white lines between the channels
-            for (ch in 0..nch) { val x = colX(ch); if (x in numW..w) drawLine(SLine, Offset(x, 0f), Offset(x, h), 1f) }
-            drawLine(Color(0x33FFFFFF), Offset(0f, headH), Offset(w, headH), 1f)
+            for (ch in 0..nch) { val x = colX(ch); if (x in numW..w) drawLine(SLine, P(x, 0f), P(x, h), 1f) }
+            drawLine(Color(0x33FFFFFF), P(0f, headH), P(w, headH), 1f)
         }
         // F9.8: the blurred half of the dissolving edges (Android 12+)
-        if (viewW > 0f && viewH > 0f) for (side in TRACKER_SIDES) EdgeBlur(glassBd, floatArrayOf(numW, headH, viewW, viewH), side, EDGE_FADE)
+        if (viewW > 0f && viewH > 0f) for (side in if (horiz) TRACKER_SIDES_ACROSS else TRACKER_SIDES) EdgeBlur(glassBd, floatArrayOf(if (horiz) headH else numW, if (horiz) numW else headH, viewW, viewH), side, EDGE_FADE)
         // 0.52.0: the hint of an empty song, drawn over the view (inside, the left fade ate its first letters); 0.52.1: with
         // no fade on the left it sits close to the bar numbers, subtle (a little transparent, a light shadow)
         if (song.clips.isEmpty() && nch > 0) androidx.compose.foundation.text.BasicText("tap a channel's column: a new block, paste…",
-            Modifier.offset(with(d) { numW.toDp() } + 6.dp, with(d) { headH.toDp() } + EDGE_FADE),
+            Modifier.offset(with(d) { (if (horiz) headH else numW).toDp() } + 6.dp, with(d) { (if (horiz) numW else headH).toDp() } + EDGE_FADE),
             style = auroraStyle(11.sp, Color(0x8CFFFFFF), FontWeight.Normal).copy(shadow = androidx.compose.ui.graphics.Shadow(Color(0x99000000), Offset(0f, 1f), 4f)), maxLines = 1)
+        // 0.66.0: the pills where the place is, whichever way the Tracker lies: over it (down) or over the block's row (across)
+        @Composable fun quickPills(q: QuickAt, items: List<Pill>) {
+            val at = P(q.x, maxOf(headH, yOf(q.tick.toDouble())))
+            FloatingPills(at.x, at.y, viewW, viewH, items, minTop = if (horiz) numW else headH, backdrop = glassBd)
+        }
+        @Composable fun blockPills(a0: Float, a1: Float, yTop: Float, yBot: Float, xMid: Float, items: List<Pill>) {
+            if (horiz) FloatingPills((maxOf(headH, yTop) + minOf(viewW, yBot)) / 2f, maxOf(numW, a0), viewW, viewH, items, minTop = numW, below = a1.coerceAtMost(viewH), backdrop = glassBd)
+            else FloatingPills(xMid, maxOf(headH, yTop), viewW, viewH, items, minTop = headH, below = yBot.coerceAtMost(viewH), backdrop = glassBd)
+        }
         // 0.36.0: the pills — the quick menu of an empty place, or those of the selected block beside it
         val q = quick
         if (q != null && mode == TMode.NONE && q.lane.isNotEmpty()) {
@@ -924,7 +953,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 if (b != null && b.pattern.notes.isEmpty() && b.pattern.lanes.any { it.param == q.lane }) Pill("Paste", "Paste the copied automation block here") { quick = null; sp.pasteBlock(q.ch, q.tick, g.grid, q.lane) } else null,
                 Pill("Row…", "Another automation, or remove this row") { quick = null; autoRowMenu(vm, song, q.ch, q.lane) },
             )
-            FloatingPills(q.x, maxOf(headH, yOf(q.tick.toDouble())), viewW, viewH, items, minTop = headH, backdrop = glassBd)
+            quickPills(q, items)
         } else if (q != null && mode == TMode.NONE && song.channels.getOrNull(q.ch)?.audio == true) {
             // 0.60.0: an empty place of an audio channel: audio here (or the take recorded from the playhead)
             val items = listOfNotNull(
@@ -933,7 +962,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 Pill("+ Automation", "An automation channel beside this channel for one of its parameters (the wheel), where automation blocks go") { quick = null; sp.openAutoWheel(q.ch) },
                 Pill("Screen", "The channel's screen: its clips, effects, record") { quick = null; sp.openChannel(q.ch) },
             )
-            FloatingPills(q.x, maxOf(headH, yOf(q.tick.toDouble())), viewW, viewH, items, minTop = headH, backdrop = glassBd)
+            quickPills(q, items)
         } else if (q != null && mode == TMode.NONE) {
             val items = listOfNotNull(
                 Pill("+ Block", "A new block of four beats here (on the grid)") { quick = null; sp.addBlockAt(q.ch, q.tick, g.grid) },
@@ -949,26 +978,26 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                     vm.pick("Tracker", items2.map { it.first }) { i -> items2[i].second() }
                 },
             )
-            FloatingPills(q.x, maxOf(headH, yOf(q.tick.toDouble())), viewW, viewH, items, minTop = headH, backdrop = glassBd)
+            quickPills(q, items)
         } else if (selClip != null && mode == TMode.NONE && selClip.ch in 0 until nch && selClip.isAutomation) {
             // 0.43.0: an automation block's pills
             val x = clipX(selClip) + autoW / 2
             val yTop = yOf(selClip.start.toDouble())
             val yBot = yOf((selClip.start + song.clipLength(selClip)).toDouble())
-            if (yBot > headH && yTop < viewH) {
+            if (yBot > headH && yTop < alongExt) {
                 val items = listOf(
                     Pill("Edit", "Draw the automation with a finger (points joined by lines): time across, 0 to 100 % up") { sp.openBlock(sel) },
                     Pill("Copy", "Copy the automation block") { sp.copyBlock(sel) },
                     Pill("Dup", "A copy right after it") { sp.duplicateBlock(sel) },
                     Pill("Delete", "Delete the automation block", SRed) { sp.deleteBlock(sel) },
                 )
-                FloatingPills(x, maxOf(headH, yTop), viewW, viewH, items, minTop = headH, below = yBot.coerceAtMost(viewH), backdrop = glassBd)
+                blockPills(clipX(selClip), clipX(selClip) + clipW(selClip), yTop, yBot, x, items)
             }
         } else if (selClip != null && mode == TMode.NONE && selClip.ch in 0 until nch) {
             val x = colX(selClip.ch) + (colW - stripW) / 2
             val yTop = yOf(selClip.start.toDouble())
             val yBot = yOf((selClip.start + song.clipLength(selClip)).toDouble())
-            if (yBot > headH && yTop < viewH) {
+            if (yBot > headH && yTop < alongExt) {
                 val items = if (selClip.isAudio) listOf(
                     Pill("Edit", "The clip's settings: gain, pitch, warp, fades, loop") { sp.openBlock(sel) },
                     Pill("Dup", "A copy of the clip right after it") { sp.duplicateBlock(sel) },
@@ -980,7 +1009,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                     Pill("Delete", "Delete the block", SRed) { sp.deleteBlock(sel) },
                     Pill("More…", "Paste after it, an octave up or down, its own, solo") { blockMenu(vm, song, sel, full = false) },
                 )
-                FloatingPills(x, maxOf(headH, yTop), viewW, viewH, items, minTop = headH, below = yBot.coerceAtMost(viewH), backdrop = glassBd)
+                blockPills(clipX(selClip), clipX(selClip) + clipW(selClip), yTop, yBot, x, items)
             }
         }
     }
@@ -2133,6 +2162,8 @@ private val EDGE_FADE = 14.dp
  * does the piano roll, whose left side (where time starts) meets the keyboard sharply.
  */
 private val TRACKER_SIDES = setOf(Side.TOP, Side.RIGHT, Side.BOTTOM)
+/** 0.66.0: across, the heads are on the left and the bar numbers on top. */
+private val TRACKER_SIDES_ACROSS = setOf(Side.LEFT, Side.RIGHT, Side.BOTTOM)
 
 /** 0.52.0: the ≡ of every menu is neutral, never the channel's colour (the colour marks what belongs to the channel). */
 private val MENU_INK = Color(0xE6EAF2F8)

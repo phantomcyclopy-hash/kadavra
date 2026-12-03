@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.65.0)
+# Kadavra — manual (v0.66.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -32,6 +32,9 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   the finger, never steps; what it passes over is replaced), two fingers move and zoom; **✋ Move** scrolls with one
   finger as before. A tap adds a point, a drag moves one, a hold changes its shape (step, line, curves); the default
   value shows as a translucent line across.
+- **The Tracker across** (0.66): **⇅ Down** (the first key over the Tracker) turns it to **⇆ Across** — time left to
+  right, the channels in rows, their heads on the left, bar numbers on top, automation channels as rows under their
+  channel; notes and curves rise upwards. Everything works the same, turned; the choice is remembered.
 - **The bank of sounds**: SoundFonts and samples you import stay in the app for every song (+ Add → SoundFont or
   Sampler lists them, with Import). A SoundFont module shows its preset large (‹ ›, Presets… with a search) and has its
   own envelope, tone and level; "Keep in bank" keeps a module with its settings. A song copies what it uses.
