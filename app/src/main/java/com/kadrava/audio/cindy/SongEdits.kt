@@ -1,5 +1,7 @@
 package com.kadrava.audio.cindy
 
+import kotlin.math.abs
+
 /**
  * Every edit of a Sapphire song (0.32.0), as plain functions from a song to a song: what the tracker, the piano roll, the
  * curves and the arrangement do. Notes keep their place in their pattern's list (an index names a note until it is
@@ -343,6 +345,48 @@ object SongEdits {
     }
 
     fun removePoint(c: Curve, i: Int): Curve = Curve(c.points.filterIndexed { k, _ -> k != i })
+
+    /**
+     * 0.64.0: a stroke drawn with the finger, as (tick, value) in the order drawn: the points it passes over are replaced
+     * by the stroke, simplified (Ramer–Douglas–Peucker within [tolerance] of the value range [lo]..[hi], points at least
+     * [minGap] ticks apart) and joined by straight lines — a zigzag that follows the finger, never steps. The points
+     * before and after the stroke stay.
+     */
+    fun drawStroke(c: Curve, stroke: List<Pair<Long, Float>>, lo: Float, hi: Float, tolerance: Float = 0.015f, minGap: Long = 1L): Curve {
+        if (stroke.isEmpty()) return c
+        // one value per tick (the last drawn there), in time order: drawing back over a place redraws it
+        val byTick = java.util.TreeMap<Long, Float>()
+        for ((t, v) in stroke) byTick[maxOf(0L, t)] = v.coerceIn(minOf(lo, hi), maxOf(lo, hi))
+        val pts = byTick.entries.map { it.key to it.value }
+        val t0 = pts.first().first; val t1 = pts.last().first
+        val eps = abs(hi - lo) * tolerance
+        val keep = BooleanArray(pts.size); keep[0] = true; keep[pts.size - 1] = true
+        fun rdp(a: Int, b: Int) {
+            if (b <= a + 1) return
+            var best = -1; var dmax = eps
+            val (ta, va) = pts[a]; val (tb, vb) = pts[b]
+            for (i in a + 1 until b) {
+                val (t, v) = pts[i]
+                val line = if (tb == ta) va else va + (vb - va) * ((t - ta).toFloat() / (tb - ta))
+                val dd = abs(v - line)
+                if (dd > dmax) { dmax = dd; best = i }
+            }
+            if (best >= 0) { keep[best] = true; rdp(a, best); rdp(best, b) }
+        }
+        rdp(0, pts.size - 1)
+        // points closer than minGap give way (the stroke's last point always stays)
+        val chosen = ArrayList<Pair<Long, Float>>()
+        for (i in pts.indices) if (keep[i]) {
+            val near = chosen.isNotEmpty() && pts[i].first - chosen.last().first < minGap
+            when {
+                !near -> chosen += pts[i]
+                i == pts.size - 1 && chosen.size > 1 -> chosen[chosen.size - 1] = pts[i]
+                i == pts.size - 1 -> chosen += pts[i]
+            }
+        }
+        val outside = c.points.filter { it.tick < t0 || it.tick > t1 }
+        return Curve((outside + chosen.map { CurvePoint(it.first, it.second, CurveShape.LINEAR) }).sortedBy { it.tick })
+    }
 
     /** The point's segment: step → linear → curved (bending one way, then the other) → step. */
     fun cycleShape(c: Curve, i: Int): Curve = Curve(c.points.mapIndexed { k, pt ->

@@ -280,6 +280,14 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Automation channels (0.64.0)
+- `SongEdits.drawStroke` (one value per tick, Ramer–Douglas–Peucker within a tolerance of the range, a minimum gap,
+  `CurveShape.LINEAR`, points outside the stroke kept); `SapphireController.drawStroke/toggleDrawCurve`;
+  `SapphireUi.drawCurve`.
+- `AutoEditor` (SapphireStudio): a one-finger stroke on empty space draws (preview `stroke`), two fingers pan and zoom
+  around their centre; the default value line. The Tracker's automation rows are 64 dp × zoom wide (automation
+  channels), with an AUTO head and a default-value line.
+
 ## Kadavra Console Bank (0.63.0)
 - `assets/soundfonts/kadavra-console.sf2` (stored uncompressed: `androidResources.noCompress += "sf2"`), built by
   `tools/consolebank` (Python: engines, programs, drums, SF2 writer, QA, demo; reference profile of numbers only).

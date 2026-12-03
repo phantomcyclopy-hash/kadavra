@@ -1,0 +1,1 @@
+Automation channels as wide as a channel; draw automation with a finger as lines joined point to point (never steps), with the default value marked.

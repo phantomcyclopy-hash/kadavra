@@ -320,6 +320,8 @@ data class SapphireUiState(
     val exportTo: Int = 0,
     val exporting: Float = -1f,
     val keys: Boolean = false,
+    /** 0.64.0: in the automation editor, a finger drawn across draws the curve (off: it scrolls, as before). */
+    val drawCurve: Boolean = true,
     val noteProps: Boolean = false,
     /** The order of an open channel's modules: 0 instrument, 1 mix, 2 arpeggiator, 3 effects. */
     val modules: List<Int> = listOf(0, 1, 2, 3),

@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.63.0)
+# Kadavra — manual (v0.64.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -24,6 +24,13 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   cross-stick and surdo, Aero with water drops and glass). It plays as a SoundFont module (envelope, tone, level). It
   is in the bank's SoundFont list too. Credits: piano, Salamander Grand Piano V3 by Alexander Holm (CC-BY 3.0); mallets,
   harp, harpsichord, sax, kalimba and percussion, VCSL (CC0); the rest synthesized by Kadavra.
+- **Automation channels** (0.64): in the Tracker, + Automation (a tap on an empty place) adds an automation channel
+  beside the channel, as wide as a channel, for one of its parameters; its head says AUTO and what it moves, and a
+  translucent line marks the parameter's default value. Its blocks show their curve; Edit opens it to draw: with
+  **✎ Draw** on, a finger drawn across makes the curve, point joined to point by straight lines (a zigzag that follows
+  the finger, never steps; what it passes over is replaced), two fingers move and zoom; **✋ Move** scrolls with one
+  finger as before. A tap adds a point, a drag moves one, a hold changes its shape (step, line, curves); the default
+  value shows as a translucent line across.
 - **The bank of sounds**: SoundFonts and samples you import stay in the app for every song (+ Add → SoundFont or
   Sampler lists them, with Import). A SoundFont module shows its preset large (‹ ›, Presets… with a search) and has its
   own envelope, tone and level; "Keep in bank" keeps a module with its settings. A song copies what it uses.

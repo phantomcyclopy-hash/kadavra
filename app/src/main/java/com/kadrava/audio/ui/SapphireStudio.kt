@@ -433,7 +433,8 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     val numW = with(d) { 26.dp.toPx() }
     val stripW = with(d) { 14.dp.toPx() }
     val colW = with(d) { 70.dp.toPx() } * zx
-    val autoW = with(d) { 42.dp.toPx() } * zx                 // 0.43.0: an automation row beside its channel
+    // 0.43.0: an automation row beside its channel; 0.64.0: as wide as a channel — an automation channel
+    val autoW = with(d) { 64.dp.toPx() } * zx
     val pxT = with(d) { 22.dp.toPx() } / song.ppq * zy        // px per tick
     val bar = sp.barTicks(song)
     val g = remember { TrackGeo() }
@@ -674,6 +675,12 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                     drawRect(Color(0x66000000), Offset(ax, headH), Size(autoW, h - headH))
                     drawRect(chColor(song, ch).copy(alpha = 0.03f), Offset(ax, headH), Size(autoW, h - headH))
                     drawLine(chColor(song, ch).copy(alpha = 0.25f), Offset(ax, headH), Offset(ax, h), 1f)
+                    // 0.64.0: the parameter's default value, a translucent line down the automation channel
+                    val (alo, ahi, adef) = LaneRanges.of(song, ch, song.channels[ch].autos[k])
+                    if (ahi > alo) {
+                        val xd = ax + 4f + ((adef - alo) / (ahi - alo)).coerceIn(0f, 1f) * (autoW - 8f)
+                        drawLine(SWhite.copy(alpha = 0.16f), Offset(xd, headH), Offset(xd, h), 1.5f)
+                    }
                 }
             }
             }
@@ -890,8 +897,9 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 if (ax > w || ax + autoW < numW) continue
                 val col = chColor(song, ch)
                 drawRoundRect(col.copy(alpha = 0.45f), Offset(ax + 3f, 1f), Size(autoW - 6f, 2f), CornerRadius(1f))
-                stxt(m, "A", Offset(ax + 3f, 5f), small.copy(color = col))
-                stxt(m, SongEdits.autoName(lane).take(7), Offset(ax + 3f, headH * 0.45f), small.copy(color = SWhite))
+                // 0.64.0: an automation channel's head: what it moves, of which channel
+                stxt(m, "AUTO ${ch + 1}", Offset(ax + 3f, 5f), small.copy(color = col))
+                stxt(m, SongEdits.autoName(lane).take(10), Offset(ax + 3f, headH * 0.45f), small.copy(color = SWhite))
             }
             if (mode == TMode.REORDER) { val to = chAt(dragX).coerceIn(0, nch - 1); val xi = colX(to); drawLine(SVel, Offset(xi, 0f), Offset(xi, h), 2f) }
             run { val sx = colX(nch); if (sx < w) { stxt(m, "MASTER", Offset(sx + 2f, 5f), small.copy(color = SWhite)); whiteScope(live.l[NotePlayer.SCOPE_MASTER], live.r[NotePlayer.SCOPE_MASTER], sx + 2f, headH * 0.38f, stripW * 2 - 4f, headH * 0.58f) } }
@@ -922,7 +930,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             val items = listOfNotNull(
                 Pill("+ Audio", "Audio here: from the bank, a track, or any file") { quick = null; audioSourcePick(vm, q.ch, q.tick) },
                 Pill(if (vm.audioCh.recording.value == q.ch) "■ Stop" else "● Rec", "Record the microphone into this channel from the playhead") { quick = null; vm.audioCh.record(q.ch) },
-                Pill("+ Automation", "A row beside this channel for one of its parameters (the wheel), where automation blocks go") { quick = null; sp.openAutoWheel(q.ch) },
+                Pill("+ Automation", "An automation channel beside this channel for one of its parameters (the wheel), where automation blocks go") { quick = null; sp.openAutoWheel(q.ch) },
                 Pill("Screen", "The channel's screen: its clips, effects, record") { quick = null; sp.openChannel(q.ch) },
             )
             FloatingPills(q.x, maxOf(headH, yOf(q.tick.toDouble())), viewW, viewH, items, minTop = headH, backdrop = glassBd)
@@ -930,7 +938,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             val items = listOfNotNull(
                 Pill("+ Block", "A new block of four beats here (on the grid)") { quick = null; sp.addBlockAt(q.ch, q.tick, g.grid) },
                 if (u.blockBoard != null && u.blockBoard.pattern.notes.isNotEmpty()) Pill("Paste", "Paste the copied block here") { quick = null; sp.pasteBlock(q.ch, q.tick, g.grid) } else null,
-                Pill("+ Automation", "A row beside this channel for one of its parameters (the wheel), where automation blocks go") { quick = null; sp.openAutoWheel(q.ch) },
+                Pill("+ Automation", "An automation channel beside this channel for one of its parameters (the wheel), where automation blocks go") { quick = null; sp.openAutoWheel(q.ch) },
                 if (nch < SSong.MAX_CHANNELS) Pill("+ Channel", "A new channel: for instruments, or for audio") { quick = null
                     vm.pick("New channel", listOf("Instrument channel (notes)", "Audio channel (record or import audio)")) { i -> if (i == 0) sp.addChannel() else vm.audioCh.addChannel() }
                 } else null,
@@ -949,7 +957,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             val yBot = yOf((selClip.start + song.clipLength(selClip)).toDouble())
             if (yBot > headH && yTop < viewH) {
                 val items = listOf(
-                    Pill("Edit", "Draw the automation: time across, 0 to 100 % up") { sp.openBlock(sel) },
+                    Pill("Edit", "Draw the automation with a finger (points joined by lines): time across, 0 to 100 % up") { sp.openBlock(sel) },
                     Pill("Copy", "Copy the automation block") { sp.copyBlock(sel) },
                     Pill("Dup", "A copy right after it") { sp.duplicateBlock(sel) },
                     Pill("Delete", "Delete the automation block", SRed) { sp.deleteBlock(sel) },
@@ -1525,6 +1533,8 @@ private fun AutoKeys(ui: UiState, vm: KadavraViewModel, song: SSong) {
                 sp.setPointShape(u.point, SHAPES[i].second, SHAPES[i].third)
             }
         }
+        // 0.64.0: draw with the finger (points joined by lines) or move around
+        SKey(if (u.drawCurve) "Draw: a finger across draws the curve, joined point to point (two fingers move and zoom)" else "Move: a finger across scrolls (tap to add points)", if (u.drawCurve) "✎ Draw" else "✋ Move", u.drawCurve) { sp.toggleDrawCurve() }
         GridKey(ui, vm)
         SKey("Remove the selected point", "Del point", enabled = pt != null) { sp.removePoint(u.point) }
         SKey("Remove every point of this lane", "Clear", enabled = curve.points.isNotEmpty()) { sp.clearCurve() }
@@ -1576,6 +1586,9 @@ private fun AutoEditor(ui: UiState, vm: KadavraViewModel, song: SSong, f: LiveF,
     var dragV by remember { mutableFloatStateOf(0f) }
     var lastTap by remember { mutableStateOf(0L) }
     var aw by remember { mutableFloatStateOf(0f) }
+    // 0.64.0: the stroke being drawn, as (tick, value) pairs
+    val stroke = remember { androidx.compose.runtime.mutableStateListOf<Pair<Long, Float>>() }
+    val drawing = u.drawCurve
     // 0.36.0: the grid of the song at this zoom (Auto: finer as you zoom in)
     g.grid = SongGrid.ticks(u.grid, song.ppq, sp.barTicks(song), if (pxT > 0f) pxT else ((aw - g.gutter) / span.coerceAtLeast(1)).coerceAtLeast(0.00005f), with(d) { 14.dp.toPx() })
     fun fit() = ((g.width - g.gutter) / g.span.coerceAtLeast(1)).coerceAtLeast(0.00005f)
@@ -1585,10 +1598,11 @@ private fun AutoEditor(ui: UiState, vm: KadavraViewModel, song: SSong, f: LiveF,
     fun yOf(v: Float) = g.ruler + (1f - ((v - g.lo) / (g.hi - g.lo)).coerceIn(0f, 1f)) * (g.height - g.ruler - 4f)
     fun vOf(y: Float) = g.lo + (1f - ((y - g.ruler) / (g.height - g.ruler - 4f)).coerceIn(0f, 1f)) * (g.hi - g.lo)
     fun snapT(t: Float) = SongGrid.snap(t.toDouble(), g.grid).coerceIn(0L, g.span)
+    fun snapFine(t: Float) = t.toLong().coerceIn(0L, g.span)
     fun hitPoint(o: Offset): Int = g.points.indices.minByOrNull { (Offset(xOf(g.points[it].tick.toDouble()), yOf(g.points[it].value)) - o).getDistance() }
         ?.takeIf { (Offset(xOf(g.points[it].tick.toDouble()), yOf(g.points[it].value)) - o).getDistance() < g.dot * 2.6f } ?: -1
 
-    Box(modifier.onSizeChanged { g.width = it.width.toFloat(); g.height = it.height.toFloat(); aw = g.width }.pointerInput(u.clip, master) {
+    Box(modifier.onSizeChanged { g.width = it.width.toFloat(); g.height = it.height.toFloat(); aw = g.width }.pointerInput(u.clip, master, drawing) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             if (down.isConsumed) return@awaitEachGesture
@@ -1627,6 +1641,25 @@ private fun AutoEditor(ui: UiState, vm: KadavraViewModel, song: SSong, f: LiveF,
                 }
                 else -> {}
             }
+            // 0.64.0: a finger across empty space draws (Draw on): the stroke follows it, joined point to point
+            if (res == 1 && hit < 0 && drawing && o.x >= g.gutter) {
+                stroke.clear()
+                stroke += snapFine(tOf(o.x)) to vOf(o.y)
+                val p1 = o + acc
+                stroke += snapFine(tOf(p1.x)) to vOf(p1.y)
+                var cancelled = false
+                while (true) {
+                    val ev = awaitPointerEvent()
+                    val pr = ev.changes.filter { it.pressed }
+                    if (pr.isEmpty()) break
+                    if (pr.size >= 2) { cancelled = true; break }
+                    val c = pr[0]; c.consume()
+                    stroke += snapFine(tOf(c.position.x)) to vOf(c.position.y)
+                }
+                if (!cancelled) sp.drawStroke(stroke.toList(), g.lo, g.hi, maxOf(1L, g.grid / 4))
+                stroke.clear()
+                return@awaitEachGesture
+            }
             val moving = res == 1 && hit >= 0
             if (moving) { drag = hit; dragT = g.points[hit].tick.toFloat(); dragV = g.points[hit].value; sp.selectPoint(hit) }
             if (moving) { dragT += acc.x / px(); dragV = vOf(yOf(dragV) + acc.y) }
@@ -1642,7 +1675,9 @@ private fun AutoEditor(ui: UiState, vm: KadavraViewModel, song: SSong, f: LiveF,
                     val sx = abs(a.x - b.x)
                     val c = (a + b) / 2f
                     if (spanX > PINCH_MIN && sx > PINCH_MIN) {
-                        val tc = tOf(c.x)
+                        // the point under the fingers' centre stays under it (as it was before they moved): zoom and pan
+                        val c0 = (pr[0].previousPosition + pr[1].previousPosition) / 2f
+                        val tc = tOf(c0.x)
                         pxT = (px() * sx / spanX).coerceIn(fit() / 2f, 4f)
                         scrollT = (tc - (c.x - g.gutter) / px()).coerceIn(0f, g.span.toFloat())
                     }
@@ -1700,6 +1735,12 @@ private fun AutoEditor(ui: UiState, vm: KadavraViewModel, song: SSong, f: LiveF,
                 val word = if (u.lane == LaneRanges.TEMPO) String.format(Locale.US, "%.0f", v) else "${k * 25}%"
                 stxt(m, word, Offset(1f, y - 6f), small.copy(color = SDim))
             }
+            // 0.64.0: the parameter's default value, a translucent line across (where the curve rests without points)
+            run {
+                val yd = yOf(def)
+                drawLine(SWhite.copy(alpha = 0.22f), Offset(gutter, yd), Offset(w, yd), 2f)
+                stxt(m, "default", Offset(w - 46f, yd - 12f), small.copy(color = SWhite.copy(alpha = 0.45f)))
+            }
             // the curve: filled below, its line, its points (the one under the finger where it goes)
             val pts = curve.points.mapIndexed { i, p -> if (i == drag) p.copy(tick = snapT(dragT), value = dragV.coerceIn(lo, hi)) else p }.sortedBy { it.tick }
             val shown = com.kadrava.audio.cindy.Curve(pts)
@@ -1721,6 +1762,12 @@ private fun AutoEditor(ui: UiState, vm: KadavraViewModel, song: SSong, f: LiveF,
                 if (c.x < gutter - 4f || c.x > w + 4f) return@forEachIndexed
                 drawCircle(if (i == u.point) SWhite else col, if (i == u.point) g.dot * 0.85f else g.dot * 0.6f, c)
                 if (i == u.point) drawCircle(SWhite, g.dot * 1.3f, c, style = Stroke(1.5f))
+            }
+            // 0.64.0: the stroke under the finger, as it will be joined
+            if (stroke.size >= 2) {
+                val sp2 = Path()
+                stroke.sortedBy { it.first }.forEachIndexed { i, (tk, v) -> val px2 = xOf(tk.toDouble()); val py2 = yOf(v); if (i == 0) sp2.moveTo(px2, py2) else sp2.lineTo(px2, py2) }
+                drawPath(sp2, SWhite, style = Stroke(3f))
             }
             // what plays
             val tp = when {

@@ -309,6 +309,12 @@ class SapphireController(internal val h: SessionHost) {
     fun removePoint(i: Int) { editCurve("remove point") { SongEdits.removePoint(it, i) }; set { it.copy(point = -1) } }
     fun cyclePointShape(i: Int) = editCurve("curve shape") { SongEdits.cycleShape(it, i) }
     fun clearCurve() { editCurve("clear curve") { Curve() }; set { it.copy(point = -1) } }
+    /** 0.64.0: a stroke drawn across the lane ((tick, value) as drawn): it replaces what it passes over, joined by lines. */
+    fun drawStroke(stroke: List<Pair<Long, Float>>, lo: Float, hi: Float, minGap: Long) {
+        if (stroke.size < 2) return
+        editCurve("draw automation") { SongEdits.drawStroke(it, stroke, lo, hi, minGap = maxOf(1L, minGap)) }; set { it.copy(point = -1) }
+    }
+    fun toggleDrawCurve() = set { it.copy(drawCurve = !it.drawCurve) }
 
     // ------------------------------------------------------------------ channels
 

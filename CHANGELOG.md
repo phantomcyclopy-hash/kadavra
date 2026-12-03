@@ -1,4 +1,26 @@
 # Changelog
+## 0.64.0 — automation channels, drawn as lines
+Your request after 0.62.0: automation in a channel's own space, drawn by connecting points (a zigzag), not in steps,
+with a translucent line at the default value.
+- **Automation channels**: in the Tracker, + Automation adds an **automation channel** beside its channel. It is as
+  wide as a channel (it was a narrow row), its head says AUTO, the channel and what it moves, and a translucent line
+  runs down it at the parameter's default value. Its blocks show their curve.
+- **Drawing** (Edit on an automation block, or any automation lane):
+  - with **✎ Draw** on (the default), a finger drawn across makes the curve. The stroke shows as it is drawn and becomes
+    points joined by straight lines: a zigzag that follows the finger, never a step. It is simplified within 1.5 % of
+    the range, the points at least a quarter of the grid apart. What it passes over is replaced; before and after it
+    stay. Drawing back over a place redraws it.
+  - **Two fingers** move and zoom (the place under them stays under them).
+  - **✋ Move** scrolls with one finger, as before.
+  - Taps add points, a drag moves one, a hold changes its shape.
+- **The default value** shows as a translucent line across the editor, labelled.
+- Tests: new `AutomationDrawTest` (4):
+  - a stroke becomes lines that follow it;
+  - a wavy stroke keeps its shape within the tolerance with far fewer points;
+  - what the stroke passes over is replaced and the rest stays;
+  - backwards and out-of-range strokes, close points and empty strokes.
+  - Here: 838 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.63.0 — Kadavra Console Bank
 Your request after 0.62.0: Kadavra's own default bank of instruments, round and soft like a console's, with bossa nova
 and Frutiger Aero drums and percussion. Studied against a console SoundFont's numbers; none of its audio is used.
