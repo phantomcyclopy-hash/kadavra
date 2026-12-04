@@ -71,8 +71,9 @@ object Manual {
 - **The Tracker across** (0.66): **⇅ Down** (the first key over the Tracker) turns it to **⇆ Across** — time left to
   right, the channels in rows, their heads on the left, bar numbers on top, automation channels as rows under their
   channel; notes and curves rise upwards. Everything works the same, turned; the choice is remembered.
-- **Boot sound** (0.67–0.69): when the app opens, once it has loaded, Kadavra's sound plays and the logo comes alive —
-  its dots fly in from all around on the sound's hit, turn calmly into a ring and shrink as they land at the top left,
+- **Boot sound** (0.67–0.71): when the app opens, once it has loaded, Kadavra's sound plays and the logo comes alive in
+  under a second — its plump dots fly in from all around on the sound's hit, each alive on its own, turn calmly into a
+  ring and shrink as they land softly at the top left,
   where the logo is born; the screen behind sharpens from a blur. Timed by the sound itself (not when the screen
   turns). The Manual's **Boot sound** key turns it off or on.
 - **The bank of sounds**: SoundFonts and samples you import stay in the app for every song (+ Add → SoundFont or

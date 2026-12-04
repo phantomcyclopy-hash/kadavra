@@ -1,4 +1,19 @@
 # Changelog
+## 0.71.0 — the boot, under a second and alive
+Your notes on 0.70.0: plumper dots, a faster boot (all of it under a second, though the sound file runs a little
+longer), smoother, with each dot more alive.
+- **Under a second**: the boot lasts as long as the sound is heard, 0.875 s here: the hit and its tail down to −70 dB,
+  plus a breath, capped at 0.92 s. The silence at the end of the file is not waited for. The motion is still timed by
+  the sound's wave inside that length, and done at its end.
+- **Plumper**: in the large ring the dots are a quarter of its radius, almost touching. They stay plump longer, then
+  shrink to the logo's size.
+- **Smoother**: every phase uses a quintic ease (no jolt where a move starts or ends), and they overlap into one
+  flowing motion: born, gathering, home. Each dot grows in softly. The black and the blur behind ease away.
+- **Alive, each its own**: every dot drifts, breathes and pulses at its own rates and phases. It lands with a soft
+  overshoot and settles, calming as it nears home. The ring turns slowly (0.6 of a turn).
+- Tests: `BootSoundTest` (+1): the boot lasts as long as the sound is heard, under a second, and its progress and turning
+  end exactly there. Here: 850 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.70.0 — the boot, softer
 Your notes on 0.69.0: plumper dots, a calmer spin, the dots shrinking to the logo's size, the logo born from the
 animation, and a blur behind that dissolves.

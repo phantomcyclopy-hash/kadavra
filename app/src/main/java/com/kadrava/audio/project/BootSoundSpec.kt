@@ -48,10 +48,32 @@ object BootSoundSpec {
          * loudness in dB: the hit moves it fast, the fading tail slowly), partly plain time (never still); exactly 1 at
          * the sound's end.
          */
-        fun drive(t: Float): Float = if (t >= seconds) 1f else (LOUD * at(cumLoud, t) + (1 - LOUD) * (t / seconds).coerceIn(0f, 1f)).coerceIn(0f, 1f)
+        fun drive(t: Float): Float = drive(t, seconds)
+
+        /** 0.71.0: the same over the first [length] seconds (the boot lasts as long as the sound is heard, under a second). */
+        fun drive(t: Float, length: Float): Float {
+            if (t >= length) return 1f
+            val heard = at(cumLoud, length).takeIf { it > 0f } ?: 1f
+            return (LOUD * (at(cumLoud, t) / heard).coerceIn(0f, 1f) + (1 - LOUD) * (t / length).coerceIn(0f, 1f)).coerceIn(0f, 1f)
+        }
 
         /** 0.69.0: the part of the logo's turning still to come at [t] (1 → 0): fast while the sound is loud, done at its end. */
-        fun spinLeft(t: Float): Float = 1f - at(cumSpin, t)
+        fun spinLeft(t: Float): Float = spinLeft(t, seconds)
+        fun spinLeft(t: Float, length: Float): Float {
+            if (t >= length) return 0f
+            val all = at(cumSpin, length).takeIf { it > 0f } ?: 1f
+            return (1f - at(cumSpin, t) / all).coerceIn(0f, 1f)
+        }
+
+        /** 0.71.0: when the sound stops being heard: the last moment louder than [floorDb] below its peak. */
+        fun audibleEnd(floorDb: Float = 70f): Float {
+            val th = Math.pow(10.0, -floorDb / 20.0).toFloat()
+            val last = env.indexOfLast { it > th }
+            return if (last < 0) seconds else ((last + 1) / envRate).coerceAtMost(seconds)
+        }
+
+        /** 0.71.0: how long the boot lasts: as long as the sound is heard, and under a second. */
+        val bootLength: Float get() = (audibleEnd() + 0.1f).coerceIn(0.55f, 0.92f)
 
         /** The loudness at [t] seconds (between two values, joined). */
         fun envAt(t: Float): Float {

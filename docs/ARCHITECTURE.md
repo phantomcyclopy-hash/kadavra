@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The boot under a second (0.71.0)
+- `Wave.audibleEnd(70 dB)`, `Wave.bootLength` (+0.1 s, 0.55..0.92 s); `drive(t, length)` and `spinLeft(t, length)`
+  normalized to that length. `BootOverlay`: `smoother` (quintic) phases, `backOut` arrival, `BootPaths` per-dot
+  wobble/breath/pulse rates and phases, calming with (1 − u)²; dots 0.26 of the large ring, shrinking by
+  smoother(u)^1.5; `TURNS` 0.6, `SETTLE` 0.04 s.
+
 ## A softer boot (0.70.0)
 - `BootStage.veil` (1 → 0 with `Wave.drive`), read inside `WorkstationScreen`'s `graphicsLayer` as a `RenderEffect`
   blur (Android 12+) while the boot is active; dots 0.17 of the large ring, sized by `smooth(u)`; `TURNS` 0.75, the spin
