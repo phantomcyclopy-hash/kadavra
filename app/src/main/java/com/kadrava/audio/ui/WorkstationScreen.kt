@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.blur
@@ -203,7 +204,13 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             metersOpen || ui.exportReports.isNotEmpty() || ui.exportOptionsOpen || ui.tasksOpen || ui.manualOpen || !ui.prefs.welcomed
         val backdrop = com.kadrava.audio.ui.optics.rememberBackdrop()
         androidx.compose.foundation.layout.BoxWithConstraints(
-            Modifier.fillMaxSize().then(if (covered) Modifier.backdropSource(backdrop).blur(12.dp) else Modifier).systemBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
+            Modifier.fillMaxSize().then(if (covered) Modifier.backdropSource(backdrop).blur(12.dp) else Modifier)
+                // 0.70.0: behind the boot, the screen blurred, the blur dissolving as the logo comes home (Android 12+)
+                .then(if (BootStage.active && android.os.Build.VERSION.SDK_INT >= 31) Modifier.graphicsLayer {
+                    val v = BootStage.veil
+                    renderEffect = if (v > 0.01f) android.graphics.RenderEffect.createBlurEffect(v * 28.dp.toPx(), v * 28.dp.toPx(), android.graphics.Shader.TileMode.CLAMP).asComposeRenderEffect() else null
+                } else Modifier)
+                .systemBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
         ) {
             // 3. the selected module's panel, 4. the timeline (layout order of v0.17.0: the panel moved above the timeline)
             // heights: the panel and the view share it equally; expanded, the panel takes the larger share; the view expanded,

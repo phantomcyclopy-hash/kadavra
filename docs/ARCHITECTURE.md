@@ -280,6 +280,11 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## A softer boot (0.70.0)
+- `BootStage.veil` (1 → 0 with `Wave.drive`), read inside `WorkstationScreen`'s `graphicsLayer` as a `RenderEffect`
+  blur (Android 12+) while the boot is active; dots 0.17 of the large ring, sized by `smooth(u)`; `TURNS` 0.75, the spin
+  weight 0.8 + loudness.
+
 ## The boot is the logo (0.69.0)
 - `BootStage` (ui): `active` hides the header's `KadavraLogo` and holds it at angle 0 (`holdStill`); `logo` is its
   bounds in the root (`onGloballyPositioned`). `BootOverlay(dots, restIntensity)` draws the logo's twelve dots: from

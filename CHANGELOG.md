@@ -1,4 +1,17 @@
 # Changelog
+## 0.70.0 — the boot, softer
+Your notes on 0.69.0: plumper dots, a calmer spin, the dots shrinking to the logo's size, the logo born from the
+animation, and a blur behind that dissolves.
+- **Plumper dots**: in the large ring they are a sixth of the ring's radius (they were a ninth). They swell less with
+  the loudness (×1.3) and breathe more slowly.
+- **Calm turning**: three quarters of a turn in all (it was two), with a steadier speed that still follows the sound.
+- **Shrinking all the way**: the dots get smaller over the whole animation, down to the logo's own size, rather than
+  staying large and shrinking only at the end.
+- **The logo comes from the animation**: the header's logo is not there before; it appears only as the dots land on it.
+- **A blur that dissolves**: the black fades early onto the screen, blurred (28 dp). The blur dissolves as the logo
+  comes home, sharp when it lands (Android 12+). The blur is in the screen's layer, so nothing is recomposed for it.
+- Here: 849 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.69.0 — the boot is the logo
 Your correction: the animation follows the audio by mapping its wave (so it never loses the timing), but what moves is
 the logo, turning and alive, its dots coming from places of their own and coming to rest at the top left, where they

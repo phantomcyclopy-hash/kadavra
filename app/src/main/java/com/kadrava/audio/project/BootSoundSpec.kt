@@ -26,7 +26,7 @@ object BootSoundSpec {
         /** How loud each moment sounds (its level in dB over the last [FLOOR_DB], 0..1), summed so far, 0..1. */
         private val cumLoud: FloatArray = cumulative { v -> (((20 * kotlin.math.log10(v.coerceAtLeast(1e-7f))) + FLOOR_DB) / FLOOR_DB).coerceIn(0f, 1f) }
         /** How fast the logo turns at each moment (a steady part and the loudness), summed so far, 0..1. */
-        private val cumSpin: FloatArray = cumulative { v -> 0.25f + v }
+        private val cumSpin: FloatArray = cumulative { v -> 0.8f + v }
 
         private fun cumulative(weight: (Float) -> Float): FloatArray {
             val c = FloatArray(env.size); var s = 0.0

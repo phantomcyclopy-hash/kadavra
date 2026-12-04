@@ -39,6 +39,8 @@ import kotlin.math.sin
 internal object BootStage {
     var active by mutableStateOf(false)
     var logo by mutableStateOf<Rect?>(null)
+    /** 0.70.0: how blurred the screen is behind the boot, 1 → 0 (read in the screen's layer: no recomposition). */
+    var veil by mutableFloatStateOf(0f)
 }
 
 /**
@@ -52,7 +54,7 @@ internal object BootStage {
  */
 @Composable
 internal fun BootOverlay(dots: List<Color>, restIntensity: Float) {
-    var active by remember { mutableStateOf(BootSoundSpec.pending).also { if (it.value) BootStage.active = true } }
+    var active by remember { mutableStateOf(BootSoundSpec.pending).also { if (it.value) { BootStage.active = true; BootStage.veil = 1f } } }
     if (!active) return
     val context = LocalContext.current
     val reduced = LocalReducedMotion.current
@@ -64,7 +66,7 @@ internal fun BootOverlay(dots: List<Color>, restIntensity: Float) {
         // the app has loaded: the screen beneath composed and drawn, the logo placed
         var frames = 0
         while (frames < 2 || BootStage.logo == null) { withFrameNanos { }; frames++; if (frames > 600) break }
-        if (ready == null || BootStage.logo == null) { ready?.release(); BootStage.active = false; active = false; return@LaunchedEffect }
+        if (ready == null || BootStage.logo == null) { ready?.release(); BootStage.active = false; BootStage.veil = 0f; active = false; return@LaunchedEffect }
         wave = ready.wave
         ready.start()
         val t0 = withFrameNanos { it }
@@ -72,8 +74,11 @@ internal fun BootOverlay(dots: List<Color>, restIntensity: Float) {
         while (true) {
             val now = withFrameNanos { it }
             t = (now - t0) / 1e9f
+            // the blur behind dissolves as the logo comes home
+            BootStage.veil = 1f - smooth(((ready.wave.drive(t) - 0.3f) / 0.7f).coerceIn(0f, 1f))
             if (t >= end) break
         }
+        BootStage.veil = 0f
         BootStage.active = false
         active = false
     }
@@ -95,23 +100,23 @@ internal fun BootOverlay(dots: List<Color>, restIntensity: Float) {
         // the large ring in the middle, and the way to the logo
         val bigC = Offset(w / 2f, h * 0.42f)
         val bigRing = min(w, h) * 0.26f
-        val bigDot = bigRing * 0.11f
+        val bigDot = bigRing * 0.17f                        // round, plump dots
         val gather = smooth(((u - 0.02f) / 0.45f).coerceIn(0f, 1f))  // the dots come together
         val travel = smooth(((u - 0.5f) / 0.5f).coerceIn(0f, 1f))    // the ring goes home
         val c = lerpO(bigC, lc, travel)
         val ring = bigRing + (lRing - bigRing) * travel
-        val dotBase = bigDot + (lDot - bigDot) * travel
+        val dotBase = bigDot + (lDot - bigDot) * smooth(u)   // shrinking all the way to the logo's size
         // spinning: several turns that slow down and stop at the logo's own angle when the sound ends
         val spin = if (reduced) 0f else TURNS * 360f * wv.spinLeft(t)
-        // the black, fading as the ring goes home
-        val black = if (reduced) 1f - smooth(u) else 1f - smooth(((u - 0.6f) / 0.4f).coerceIn(0f, 1f))
+        // the black, fading onto the blurred screen (the blur then dissolves: BootStage.veil)
+        val black = if (reduced) 1f - smooth(u) else 1f - smooth(((u - 0.25f) / 0.45f).coerceIn(0f, 1f))
         drawRect(Aero.Bg.copy(alpha = black.coerceIn(0f, 1f)))
         for (i in 0 until 12) {
             val base = dots[i % dots.size]
             val rest = lerp(lerp(Palette.Bg, base, 0.35f), base, restIntensity.coerceIn(0f, 1f))
             val ang = ((-90.0 + 30.0 * i + spin) * PI / 180.0)
             // alive: each dot breathes on its own with the sound, calmer as it reaches home
-            val breathe = if (reduced) 0f else 0.14f * e * (1f - travel) * sin(2 * PI * (t * 1.7 + i * 0.13)).toFloat()
+            val breathe = if (reduced) 0f else 0.10f * e * (1f - travel) * sin(2 * PI * (t * 1.2 + i * 0.13)).toFloat()
             val home = Offset(c.x + ring * (1f + breathe) * cos(ang).toFloat(), c.y + ring * (1f + breathe) * sin(ang).toFloat())
             val pos: Offset
             val pop: Float
@@ -127,7 +132,7 @@ internal fun BootOverlay(dots: List<Color>, restIntensity: Float) {
                 pos = Offset(a * a * s.x + 2 * a * gi * ctrl.x + gi * gi * home.x, a * a * s.y + 2 * a * gi * ctrl.y + gi * gi * home.y)
                 // it pops in on the sound's hit (each a little after the other), then swells with the loudness
                 val born = ((t - seeds.delay[i] * 0.12f) / 0.05f).coerceIn(0f, 1f)   // born on the hit, a few ms apart
-                pop = born * (1f + 0.5f * e * (1f - travel))
+                pop = born * (1f + 0.3f * e * (1f - travel))
             }
             val glow = if (reduced) 0f else (0.6f * e * (1f - travel))
             val col = lerp(rest, base, glow.coerceIn(0f, 1f))
@@ -154,6 +159,6 @@ private class BootPaths(n: Int) {
 private fun smooth(x: Float) = x * x * (3 - 2 * x)
 private fun lerpO(a: Offset, b: Offset, f: Float) = Offset(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f)
 
-/** Turns the ring makes before it rests; the moments the overlay stays after the sound (the last frame at rest). */
-private const val TURNS = 2f
+/** Turns the ring makes before it rests (calm: three quarters of a turn); the moments the overlay stays after the sound (the last frame at rest). */
+private const val TURNS = 0.75f
 private const val SETTLE = 0.12f

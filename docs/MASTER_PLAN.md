@@ -65,7 +65,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.69.0
+## 2. Real state of 0.70.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
@@ -137,6 +137,7 @@ a device.
 | Boot sound when the app opens (assets/sounds/kadavra-boot.wav, BootSound, AppPrefs.bootSound, Manual → Boot sound) (0.67.0) | yes | not yet | no |
 | The boot drawn: BootOverlay (black while loading; sound + wave once loaded; the wave flattens and the black opens onto the screen), BootSoundSpec.wave (0.68.0) | yes | not yet | no |
 | The boot is the logo: dots from their own places into a spinning ring that lands on the header's logo (BootStage), driven by the sound (Wave.drive, spinLeft) (0.69.0) | yes | not yet | no |
+| Softer boot: plumper dots, 0.75 turn, gradual shrinking, blur behind dissolving (BootStage.veil in the screen's layer) (0.70.0) | yes | not yet | no |
 | Instrument formats: SF3 (Vorbis decoded), SFZ and DecentSampler (.zip / .dslibrary) → SoundFont presets via Sf2Writer (zones, tuning, loops, envelope, stereo) (0.61.0) | yes | not yet | no |
 | Audio channels (Sapphire): record at the playhead, import (bank, track, any file), clips tape or warp (stretched to the clip, follows the tempo), pitch, gain, start, fades, reverse, loop, fit to bars; effects and automation; offline renders prepare warped clips (0.60.0) | yes | yes (emulator: audio channel made, Rec/Import shown) | no |
 | Breakcore: break slicing onto pads (transients / 8 / 16, tuned to 1–4 bars, order as steps), backwards steps (keys 52–67), ratchets on the NOTE page, Stutter (beat repeat on the song's beat) and Crusher inserts everywhere (0.59.0) | yes | not yet | no |
@@ -278,6 +279,9 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.70.0**: open cold: round, plump dots, a calm turn, shrinking as they go; the screen shows blurred
+behind them and sharpens as the logo lands; no logo in the header before the dots arrive.
 
 **A55 checklist for 0.69.0**: open Kadavra cold: the dots pop in on the sound's hit from all around, gather into a
 spinning ring, and the ring lands on the logo at the top left as the screen appears — no jump when the real logo takes
