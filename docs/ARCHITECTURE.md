@@ -280,6 +280,11 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The dots shine (0.73.0)
+- `BootOverlay`: `shine` = 1 − smoother((u − 0.15)/0.85), lifted by loudness; a radial-gradient halo (1.9–2.5 × the
+  dot), the dot, a white radial highlight (0.52 × the dot, up-left) and a faint lower rim. The orbit's angle eases
+  out to its end at `SPIN_END` (0.7); after it only the radius closes in; the recoil is radial.
+
 ## The dots circle in (0.72.0)
 - `BootOverlay`: progress `accel(u / ARRIVE)` (0.25 x + 0.75 x³); before `ENTER` (0.45) a quadratic curve from the dot's
   start to the orbit (control point back along the orbit's direction), then `orbit(q)`: radius 5 × the logo's ring

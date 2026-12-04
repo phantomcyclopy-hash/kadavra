@@ -1,4 +1,14 @@
 # Changelog
+## 0.73.0 — the dots shine, and gather without spinning
+Your notes on 0.72.0: a shine on the dots, a subtle reflection that fades, and a settling with no extra turns: the dots
+arrive and gather in the middle.
+- **Shine**: each dot has a soft halo of its own colour (brighter on the sound's hit) and a glossy reflection of light,
+  up and to the left, with a faint rim along its lower edge. The reflection and the halo fade as the dots settle, gone
+  when they become the logo (which stays plain).
+- **No extra turns**: the circling now eases to a stop at seven tenths of the orbit. After that the dots only close in,
+  gathering towards the middle of the logo. Their very light recoil is inwards only (it no longer turns).
+- Here: 850 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.72.0 — the dots circle in
 Your notes on 0.71.0: the dots approach in circles there, on a curve that starts at an easy pace and keeps speeding up
 (never straight), then settle into the logo with a very light recoil; and the boot was a little too fast.

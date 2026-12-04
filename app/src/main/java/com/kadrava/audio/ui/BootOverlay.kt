@@ -15,6 +15,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -127,7 +128,10 @@ internal fun BootOverlay(dots: List<Color>, restIntensity: Float) {
                 fun orbit(q: Float): Offset {
                     val l = 1f - q
                     val r = (lRing + (orbitR - lRing) * l * kotlin.math.sqrt(l)) * (1f - RECOIL_R * recoil)
-                    val a = angEnd + turn * l * l - RECOIL_A * recoil
+                    // 0.73.0: the circling is done before the end (its turning eases to a stop at SPIN_END); after it the
+                    // dot only closes in, gathering towards the middle — no extra turns as it settles
+                    val sp = (q / SPIN_END).coerceIn(0f, 1f)
+                    val a = angEnd + turn * (1f - sp) * (1f - sp)
                     // the circles' centre drifts in from inside the screen onto the logo, so the circles stay in view
                     val cx = lc.x + orbitR * 1.05f * l * l; val cy = lc.y + orbitR * 0.95f * l * l
                     return Offset(cx + r * cos(a), cy + r * sin(a))
@@ -156,8 +160,21 @@ internal fun BootOverlay(dots: List<Color>, restIntensity: Float) {
             }
             val glow = if (reduced) 0f else (0.6f * e * calm)
             val col = lerp(rest, base, glow.coerceIn(0f, 1f))
-            if (glow > 0.02f) drawCircle(col.copy(alpha = 0.22f * glow), size * 2.2f, pos)
+            // 0.73.0: a shine — a soft halo around each dot and a glossy reflection of light on it, both fading away as
+            // the dots settle, so the logo they become is the plain one
+            val shine = if (reduced) 0f else (1f - smoother(((u - 0.15f) / 0.85f).coerceIn(0f, 1f))) * (0.75f + 0.25f * e)
+            if (shine > 0.01f || glow > 0.02f) {
+                val halo = size * (1.9f + 0.6f * e)
+                drawCircle(Brush.radialGradient(listOf(col.copy(alpha = (0.30f * shine + 0.22f * glow).coerceAtMost(0.6f)), Color.Transparent), pos, halo), halo, pos)
+            }
             drawCircle(col, size, pos)
+            if (shine > 0.01f && size > 1.5f) {
+                // the light's reflection, up and to the left, inside the dot
+                val hc = Offset(pos.x - size * 0.32f, pos.y - size * 0.36f); val hr = size * 0.52f
+                drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.75f * shine), Color.White.copy(alpha = 0.18f * shine), Color.Transparent), hc, hr), hr, hc)
+                // and a faint rim of light along its lower edge
+                drawCircle(Brush.radialGradient(listOf(Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.16f * shine)), Offset(pos.x + size * 0.05f, pos.y + size * 0.1f), size), size, pos)
+            }
         }
     }
 }
@@ -200,6 +217,7 @@ private const val ARRIVE = 0.9f
 private const val ORBIT = 5f
 private const val ENTER = 0.45f
 private const val RECOIL_R = 0.10f
-private const val RECOIL_A = 0.09f
+/** Where along the orbit the circling stops (the rest is the gathering). */
+private const val SPIN_END = 0.7f
 /** Starts at an easy pace and keeps speeding up to the arrival. */
 private fun accel(x: Float) = 0.25f * x + 0.75f * x * x * x
