@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.74.0
+## 2. Real state of 0.74.1
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 854 of the 858 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 855 of the 859 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -142,6 +142,7 @@ a device.
 | Boot: curve to an orbit, circles tightening into the logo (centre drifting in), accelerating, light recoil; 0.975 s (0.72.0) | yes | not yet | no |
 | Boot: halo and glossy reflection fading as the dots settle; circling stops at 0.7 of the orbit, then a radial gathering (0.73.0) | yes | not yet | no |
 | Pearly logo dots (sheen, highlight, rim; never darker than the colour), boot and logo; light fixed up-left while turning (0.74.0) | yes | not yet | no |
+| Pearls from a light sprite made once per size (no gradients per frame) (0.74.1) | yes | not yet | no |
 | Instrument formats: SF3 (Vorbis decoded), SFZ and DecentSampler (.zip / .dslibrary) → SoundFont presets via Sf2Writer (zones, tuning, loops, envelope, stereo) (0.61.0) | yes | not yet | no |
 | Audio channels (Sapphire): record at the playhead, import (bank, track, any file), clips tape or warp (stretched to the clip, follows the tempo), pitch, gain, start, fades, reverse, loop, fit to bars; effects and automation; offline renders prepare warped clips (0.60.0) | yes | yes (emulator: audio channel made, Rec/Import shown) | no |
 | Breakcore: break slicing onto pads (transients / 8 / 16, tuned to 1–4 bars, order as steps), backwards steps (keys 52–67), ratchets on the NOTE page, Stutter (beat repeat on the song's beat) and Crusher inserts everywhere (0.59.0) | yes | not yet | no |
@@ -283,6 +284,9 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.74.1**: with audio loaded (the logo turning) and while playing, the app scrolls and responds as
+smoothly as in 0.73. The pearls look as in 0.74.0, with no blocky or shimmering highlight on the small dots.
 
 **A55 checklist for 0.74.0**: the logo's dots look faintly pearly: a creamy light top left, the colour still clear, and
 no dark side or shadow. Check this in the boot and at rest. Load audio (slow turn), play, and process: the light stays

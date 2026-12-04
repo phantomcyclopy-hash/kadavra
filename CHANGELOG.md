@@ -1,4 +1,17 @@
 # Changelog
+## 0.74.1 — pearls that cost nothing
+0.74.0's pearls were made of three gradients built anew for every dot in every frame. On the test devices the turning
+logo (whenever audio is loaded) became slow: frames took more than 0.7 s and the screens walk took over 25 minutes
+instead of about 6. The look is now made once and stamped:
+- Whitening a colour towards the nacre is the nacre laid at that alpha over the colour. So the whole sheen (body,
+  highlight and rim) is one colour-free light layer over the plain dot.
+- `PearlSpec.sprite` builds that layer once per size (radius 8, 16, 32, 64 or 128 px, scaled at most 2× down).
+  `drawPearl` draws the plain circle and stamps the layer on it with a transform, so it stays sub-pixel smooth as the
+  logo turns. The look is the same as 0.74.0's.
+- `PearlTest` (+1): the layer is clear outside the dot, has only light colours inside, is brightest up-left, and leaves
+  most of the dot its plain colour.
+- Here: 855 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.74.0 — pearly dots
 Your note on 0.73.0: the dots slightly pearly, with no shadows, in the boot and in every other animation of the dots.
 - **Pearls**: each of the logo's dots is now faintly pearly. It has a creamy sheen lit from the top left, a soft

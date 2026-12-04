@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Pearls from one light layer (0.74.1)
+- c·(1−w) + nacre·w is the nacre drawn at alpha w over c. So `PearlSpec.sprite(r)` composites body, highlight and
+  rim into one colour-free ARGB layer, which `Pearl.kt` caches per radius (8–128 px).
+- `drawPearl` draws the plain circle, then the layer under `withTransform(translate, scale)`. That is sub-pixel, never
+  more than 2× down, and makes no gradient shaders per frame.
+
 ## Pearly dots (0.74.0)
 - `PearlSpec` (Android-free, tested) and `DrawScope.drawPearl` paint one dot in three layers:
   - a body gradient from up-left, whitened towards a creamy nacre and plain across the middle;

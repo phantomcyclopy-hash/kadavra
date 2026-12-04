@@ -45,4 +45,26 @@ class PearlTest {
             assertTrue(g.zipWithNext().all { (a, b) -> a.first < b.first })
         }
     }
+
+    /** The light layer: clear outside the dot, only light colours inside, brightest up-left, most of the dot plain. */
+    @Test fun spriteIsLightOnly() {
+        for (r in PearlSpec.SPRITE_RADII) {
+            val px = PearlSpec.sprite(r); val n = 2 * r
+            assertEquals(n * n, px.size)
+            assertEquals(0, px[0]); assertEquals(0, px[n - 1]); assertEquals(0, px[n * n - 1])
+            var peak = 0; var plain = 0; var inside = 0
+            for (y in 0 until n) for (x in 0 until n) {
+                val p = px[y * n + x]; val a = (p ushr 24) and 0xFF
+                if (a > 12) assertTrue("r=$r ($x,$y) light", PearlSpec.luma(p) > 0.85f)
+                if (a > ((px[peak] ushr 24) and 0xFF)) peak = y * n + x
+                val dx = x + 0.5f - r; val dy = y + 0.5f - r
+                if (dx * dx + dy * dy < 0.8f * r * r) { inside++; if (a < 40) plain++ }
+            }
+            assertTrue("peak up-left", peak % n < r && peak / n < r)
+            assertTrue("r=$r most of the dot its plain colour: $plain/$inside", plain > inside * 0.4f)
+            assertTrue((px[peak] ushr 24) and 0xFF in 100..200)
+        }
+        assertEquals(8, PearlSpec.spriteRadiusFor(3f)); assertEquals(16, PearlSpec.spriteRadiusFor(8.5f))
+        assertEquals(128, PearlSpec.spriteRadiusFor(400f))
+    }
 }
