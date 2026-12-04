@@ -72,4 +72,20 @@ class BootSoundTest {
         assertEquals(0f, w.envAt(0.2f), 1e-6f); assertTrue(w.envAt(0.75f) > 0.9f)
         assertEquals("not a wave", null, BootSound.wave(ByteArray(100)))
     }
+
+    @Test fun theBootFollowsTheSoundsEnergyAndRestsWhenItEnds() {
+        // 0.69.0: the motion's progress: from 0 to exactly 1 at the sound's end, never back, fast on the hit
+        val w = BootSound.wave(asset.readBytes())!!
+        assertEquals(0f, w.drive(0f), 0f); assertEquals(1f, w.drive(w.seconds), 0f); assertEquals(1f, w.drive(w.seconds + 1f), 0f)
+        var last = 0f
+        for (k in 0..200) { val d = w.drive(w.seconds * k / 200f); assertTrue("never back ($k)", d >= last - 1e-6f); last = d }
+        // the sound hits at its start: a fifth of the way in, the boot is past a fifth
+        assertTrue("faster on the hit (${w.drive(w.seconds / 5)})", w.drive(w.seconds / 5) > 0.25f)
+        // the turning: all of it to come at the start, none at the end, faster while loud than in the silent tail
+        assertEquals(1f, w.spinLeft(0f), 0f); assertEquals(0f, w.spinLeft(w.seconds), 0f)
+        val early = w.spinLeft(0f) - w.spinLeft(0.1f); val late = w.spinLeft(w.seconds - 0.2f) - w.spinLeft(w.seconds - 0.1f)
+        assertTrue("faster while loud ($early vs $late)", early > late * 2)
+        // but never stands still in the tail
+        assertTrue(w.drive(w.seconds * 0.9f) < w.drive(w.seconds * 0.95f))
+    }
 }

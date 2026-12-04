@@ -52,11 +52,14 @@ fun KadavraLogo(
     /** The 12 dot colours (0.29.0: each session has its own) and the name read by accessibility. */
     dots: List<Color> = Iridescence.logoDots,
     name: String = "Kadavra",
+    /** 0.69.0: still at its resting angle (the boot lands on it). */
+    holdStill: Boolean = false,
 ) {
     val hasAudioS by rememberUpdatedState(hasAudio)
     val playingS by rememberUpdatedState(playing)
     val processingS by rememberUpdatedState(processing)
     val levelS by rememberUpdatedState(level)
+    val holdS by rememberUpdatedState(holdStill)
     var angle by remember { mutableFloatStateOf(0f) }
     var bobPhase by remember { mutableFloatStateOf(0f) }
     var bobAmp by remember { mutableFloatStateOf(0f) }
@@ -69,6 +72,7 @@ fun KadavraLogo(
         var lvl = 0f
         var last = 0L
         while (true) {
+            if (holdS) { omega = 0f; angle = 0f; last = 0L; delay(50); continue }
             val targetOmega = if (processingS) 100f else if (hasAudioS) -14f else 0f
             val lv = if (playingS) levelS() else 0f
             val bobT = if (processingS) 0.07f else if (playingS) 0.015f + 0.09f * lvl else 0f

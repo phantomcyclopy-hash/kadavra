@@ -1,4 +1,24 @@
 # Changelog
+## 0.69.0 — the boot is the logo
+Your correction: the animation follows the audio by mapping its wave (so it never loses the timing), but what moves is
+the logo, turning and alive, its dots coming from places of their own and coming to rest at the top left, where they
+stay.
+- **The boot animation is the logo**: the 0.68 wave drawing is gone. Once the app has loaded, the sound starts and:
+  - the twelve dots pop in on the sound's hit, each somewhere of its own across the screen (some just off it), each a
+    few milliseconds after the other;
+  - each flies on its own curve into a large ring;
+  - the ring spins (two turns) and breathes with the sound, its dots swelling and glowing with the loudness;
+  - it shrinks and travels to the top left, while the black fades onto the screen, and stops exactly as the header's
+    logo, which takes over from there (it was hidden and held still while the dots flew).
+- **Timed by the sound's wave, not a clock**: how far the dots have gone follows how much of the sound has been heard
+  (its loudness in dB, plus a little plain time so they never stop). The ring turns fast while the sound is loud and
+  slowly in its fading tail. Everything is at rest exactly when the sound ends.
+- Reduced motion: the dots stay in the logo, the black fades with the sound.
+- Tests:
+  - `BootSoundTest` (+1): the boot's progress goes 0 → exactly 1 at the sound's end, never back and faster on the hit;
+    the turning is all to come at the start, none at the end, faster while loud.
+  - Here: 849 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.68.0 — the boot, drawn
 Your request: the sound only once the app has loaded, and an animation that follows its wave, as a transition into the
 screen.

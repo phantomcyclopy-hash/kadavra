@@ -47,6 +47,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -347,7 +350,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         // 0.57.0: over everything, a slider's value while it is dragged
         FloatLayerHost(floatLayer, Modifier.fillMaxSize())
         // 0.68.0: the boot — the sound once the app has loaded, its wave opening onto the screen
-        BootOverlay()
+        BootOverlay(Iridescence.dots(studio), if (hasAudioAnywhere) 0.55f else 0.85f)
     }
     }
     }
@@ -372,7 +375,10 @@ private fun Header(
         withStyle(SpanStyle(color = Palette.Fg)) { append(" 𝆯") }
     }
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-        KadavraLogo(hasAudio, playing, processing, error, progress, level, Modifier.size(34.dp), dots = Iridescence.dots(studio), name = studio.title)
+        // 0.69.0: the boot's dots land here: the logo tells where it is, and stays hidden and still while they fly
+        KadavraLogo(hasAudio, playing, processing, error, progress, level,
+            Modifier.size(34.dp).onGloballyPositioned { BootStage.logo = it.boundsInRoot() }.graphicsLayer { alpha = if (BootStage.active) 0f else 1f },
+            dots = Iridescence.dots(studio), name = studio.title, holdStill = BootStage.active)
         Spacer(Modifier.width(12.dp))
         BasicText(title, style = TextStyle(fontFamily = Term.font, fontSize = 18.sp))
         Spacer(Modifier.weight(1f))

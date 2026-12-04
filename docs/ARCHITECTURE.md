@@ -280,6 +280,15 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The boot is the logo (0.69.0)
+- `BootStage` (ui): `active` hides the header's `KadavraLogo` and holds it at angle 0 (`holdStill`); `logo` is its
+  bounds in the root (`onGloballyPositioned`). `BootOverlay(dots, restIntensity)` draws the logo's twelve dots: from
+  `BootPaths` (seeded starts, delays, curves) along quadratic curves to a ring whose centre, radius and dot size go from
+  a large ring mid-screen to the logo's own geometry (ring 0.74 of the half side, dots 0.19 of the ring), turned by
+  `TURNS × 360° × Wave.spinLeft(t)`, ending at the logo's resting colours.
+- `BootSoundSpec.Wave.drive` (0.4 × the loudness heard so far, by dB over a 70 dB floor, + 0.6 × time) and `spinLeft`
+  (0.25 + loudness, summed): both from the sound, both done at its end.
+
 ## The boot, drawn (0.68.0)
 - `BootSoundSpec.pending` (set by `MainActivity` on a fresh start with the sound on, taken once), `BootSoundSpec.wave`
   (16-bit PCM .wav → 240 peaks and a loudness at 120 values a second, normalized), `BootSound.prepare` (off the main

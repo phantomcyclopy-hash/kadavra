@@ -13,34 +13,46 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import com.kadrava.audio.audio.BootSound
 import com.kadrava.audio.project.BootSoundSpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.min
+import kotlin.math.sin
 
 /**
- * 0.68.0: Kadavra's boot. Over the screen while the app loads (black); once it has loaded — the player ready and the
- * screen drawn beneath — the boot sound starts and its wave is drawn as it plays: the bars light up behind a glowing
- * play point that swells with the sound's loudness, KADAVRA fades in under it. As the sound ends the wave flattens into
- * a line of light, and the black opens from that line, up and down, onto the screen. With reduced motion: the sound,
- * and the black simply fading. Touches wait until it is over (two seconds and a half).
+ * 0.69.0: what the boot shares with the header: while it runs the header's logo is hidden (and holds still) and tells
+ * where it is, so the boot's dots land exactly on it and hand over to it.
+ */
+internal object BootStage {
+    var active by mutableStateOf(false)
+    var logo by mutableStateOf<Rect?>(null)
+}
+
+/**
+ * 0.68.0, 0.69.0: Kadavra's boot. Black while the app loads; once it has loaded (the player ready, the screen drawn and
+ * the header's logo placed) the boot sound starts, and the logo's twelve dots come alive: each pops in somewhere of its
+ * own across the screen as the sound hits, flies on its own curve into a large ring that spins and breathes with the
+ * sound, and the spinning ring shrinks and travels to the top left — the logo's place — where it comes to rest exactly
+ * as the logo, while the black fades onto the screen. Every movement is driven by the sound's wave
+ * ([BootSoundSpec.Wave.drive]: the energy spent so far), so it never drifts from it: fast on the hit, slow in the tail,
+ * at rest when the sound ends. Reduced motion: the dots stay in the logo, the black fades with the sound.
  */
 @Composable
-internal fun BootOverlay() {
-    var active by remember { mutableStateOf(BootSoundSpec.pending) }
+internal fun BootOverlay(dots: List<Color>, restIntensity: Float) {
+    var active by remember { mutableStateOf(BootSoundSpec.pending).also { if (it.value) BootStage.active = true } }
     if (!active) return
     val context = LocalContext.current
     val reduced = LocalReducedMotion.current
@@ -49,76 +61,99 @@ internal fun BootOverlay() {
     LaunchedEffect(Unit) {
         BootSoundSpec.pending = false                      // taken: a turned screen does not boot again
         val ready = withContext(Dispatchers.IO) { BootSound.prepare(context) }
-        // the app has loaded: the screen beneath has been composed and drawn (two frames)
-        withFrameNanos { }; withFrameNanos { }
-        if (ready == null) { active = false; return@LaunchedEffect }
+        // the app has loaded: the screen beneath composed and drawn, the logo placed
+        var frames = 0
+        while (frames < 2 || BootStage.logo == null) { withFrameNanos { }; frames++; if (frames > 600) break }
+        if (ready == null || BootStage.logo == null) { ready?.release(); BootStage.active = false; active = false; return@LaunchedEffect }
         wave = ready.wave
         ready.start()
         val t0 = withFrameNanos { it }
-        val end = ready.wave.seconds - LEAD + OPEN
+        val end = ready.wave.seconds + SETTLE
         while (true) {
             val now = withFrameNanos { it }
             t = (now - t0) / 1e9f
             if (t >= end) break
         }
+        BootStage.active = false
         active = false
     }
-    val m = rememberTextMeasurer()
-    val mark = remember { TextStyle(color = Color.White, fontSize = 20.sp, letterSpacing = 0.55.em, fontFamily = Aero.sans) }
+    val seeds = remember { BootPaths(12) }
     Canvas(
         Modifier.fillMaxSize()
             .semantics { contentDescription = "Kadavra is opening" }
-            .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial).consume() } },
+            .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(pass = PointerEventPass.Initial).consume() } },
     ) {
         val w = size.width; val h = size.height
-        val wv = wave
-        if (wv == null || t < 0f) { drawRect(Aero.Bg); return@Canvas }
-        val d = wv.seconds
-        val tOpen = d - LEAD                                // the black starts opening as the sound's tail fades
-        val q = ((t - tOpen) / OPEN).coerceIn(0f, 1f)       // 0 → 1: the opening
-        val e = wv.envAt(t)
-        if (reduced) { drawRect(Aero.Bg.copy(alpha = 1f - q)); return@Canvas }
-        val cy = h * 0.46f
-        val ease = q * q * (3 - 2 * q)
-        // the black, opening from the wave's line
-        val top = cy * (1f - ease); val bottom = cy + (h - cy) * ease
-        drawRect(Aero.Bg, Offset.Zero, Size(w, top))
-        drawRect(Aero.Bg, Offset(0f, bottom), Size(w, h - bottom))
-        val inside = (1f - ease).coerceIn(0f, 1f)           // what is drawn on the black fades as it opens
-        if (bottom > top + 1f) drawRect(Aero.Bg.copy(alpha = 0.55f * inside), Offset(0f, top), Size(w, bottom - top))
-        val waveW = w * 0.84f; val x0 = (w - waveW) / 2f
-        val amp = h * 0.11f * (1f - ease)                  // the wave flattens into a line
-        val p = (t / d).coerceIn(0f, 1f)
-        val px = x0 + p * waveW
-        // the glow at the play point, as loud as the sound
-        val glowR = h * 0.24f * (0.55f + 0.9f * e)
-        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.20f * e * inside + 0.04f), Color.Transparent), Offset(px, cy), glowR), glowR, Offset(px, cy))
-        // the line the wave stands on; at the end, the line of light the screen opens from
-        drawLine(Color.White.copy(alpha = 0.14f + 0.7f * ease * (1f - q)), Offset(x0 * (1f - ease), cy), Offset(w - x0 * (1f - ease), cy), 1.5f + 2f * ease)
-        // the bars: lit behind the play point (those near it lifted by the loudness), dim ahead of it
-        val n = wv.peaks.size; val step = waveW / n; val bw = (step * 0.55f).coerceAtLeast(1.5f)
-        val zone = waveW * 0.07f
-        for (i in 0 until n) {
-            val x = x0 + (i + 0.5f) * step
-            val lit = x <= px
-            val near = if (lit) (1f - (px - x) / zone).coerceIn(0f, 1f) else 0f
-            val a = wv.peaks[i]
-            val hh = (a * amp * (1f + 0.35f * e * near)).coerceAtLeast(1f)
-            val alpha = (if (lit) 0.55f + 0.45f * near else 0.13f) * inside
-            drawRoundRect(Color.White.copy(alpha = alpha), Offset(x - bw / 2, cy - hh), Size(bw, hh * 2), CornerRadius(bw / 2))
-        }
-        // the play point
-        drawCircle(Color.White.copy(alpha = inside), 3f + 7f * e, Offset(px, cy))
-        // KADAVRA, fading in under the wave, breathing with the sound, gone as the black opens
-        val ma = ((t / 0.45f).coerceIn(0f, 1f) * (0.75f + 0.25f * e) * (1f - (q * 2f).coerceAtMost(1f)))
-        if (ma > 0.01f) {
-            val st = mark.copy(color = Color.White.copy(alpha = ma))
-            val tw = m.measure("KADAVRA", st).size.width
-            stxtFree(m, "KADAVRA", Offset((w - tw) / 2f, cy + h * 0.16f), st)
+        val wv = wave; val logo = BootStage.logo
+        if (wv == null || logo == null || t < 0f) { drawRect(Aero.Bg); return@Canvas }
+        val u = wv.drive(t)                                 // 0..1, the sound's progress
+        val e = wv.envAt(t)                                 // its loudness now
+        // the logo's own geometry (KadavraLogo: ring at 0.74 of the half side, dots at 0.19 of the ring)
+        val lc = logo.center
+        val lRing = min(logo.width, logo.height) / 2f * 0.74f
+        val lDot = lRing * 0.19f
+        // the large ring in the middle, and the way to the logo
+        val bigC = Offset(w / 2f, h * 0.42f)
+        val bigRing = min(w, h) * 0.26f
+        val bigDot = bigRing * 0.11f
+        val gather = smooth(((u - 0.02f) / 0.45f).coerceIn(0f, 1f))  // the dots come together
+        val travel = smooth(((u - 0.5f) / 0.5f).coerceIn(0f, 1f))    // the ring goes home
+        val c = lerpO(bigC, lc, travel)
+        val ring = bigRing + (lRing - bigRing) * travel
+        val dotBase = bigDot + (lDot - bigDot) * travel
+        // spinning: several turns that slow down and stop at the logo's own angle when the sound ends
+        val spin = if (reduced) 0f else TURNS * 360f * wv.spinLeft(t)
+        // the black, fading as the ring goes home
+        val black = if (reduced) 1f - smooth(u) else 1f - smooth(((u - 0.6f) / 0.4f).coerceIn(0f, 1f))
+        drawRect(Aero.Bg.copy(alpha = black.coerceIn(0f, 1f)))
+        for (i in 0 until 12) {
+            val base = dots[i % dots.size]
+            val rest = lerp(lerp(Palette.Bg, base, 0.35f), base, restIntensity.coerceIn(0f, 1f))
+            val ang = ((-90.0 + 30.0 * i + spin) * PI / 180.0)
+            // alive: each dot breathes on its own with the sound, calmer as it reaches home
+            val breathe = if (reduced) 0f else 0.14f * e * (1f - travel) * sin(2 * PI * (t * 1.7 + i * 0.13)).toFloat()
+            val home = Offset(c.x + ring * (1f + breathe) * cos(ang).toFloat(), c.y + ring * (1f + breathe) * sin(ang).toFloat())
+            val pos: Offset
+            val pop: Float
+            if (reduced) { pos = Offset(lc.x + lRing * cos((-90.0 + 30.0 * i) * PI / 180.0).toFloat(), lc.y + lRing * sin((-90.0 + 30.0 * i) * PI / 180.0).toFloat()); pop = 1f }
+            else {
+                // its own start, its own delay, its own curve
+                val s = seeds.start(i, w, h)
+                val gi = smooth(((gather - seeds.delay[i]) / (1f - seeds.delay[i])).coerceIn(0f, 1f))
+                val mid = lerpO(s, home, 0.5f)
+                val dx = home.x - s.x; val dy = home.y - s.y; val len = hypot(dx, dy).coerceAtLeast(1f)
+                val ctrl = Offset(mid.x - dy / len * len * seeds.curve[i], mid.y + dx / len * len * seeds.curve[i])
+                val a = 1f - gi
+                pos = Offset(a * a * s.x + 2 * a * gi * ctrl.x + gi * gi * home.x, a * a * s.y + 2 * a * gi * ctrl.y + gi * gi * home.y)
+                // it pops in on the sound's hit (each a little after the other), then swells with the loudness
+                val born = ((t - seeds.delay[i] * 0.12f) / 0.05f).coerceIn(0f, 1f)   // born on the hit, a few ms apart
+                pop = born * (1f + 0.5f * e * (1f - travel))
+            }
+            val glow = if (reduced) 0f else (0.6f * e * (1f - travel))
+            val col = lerp(rest, base, glow.coerceIn(0f, 1f))
+            val r = dotBase * pop
+            if (glow > 0.02f) drawCircle(col.copy(alpha = 0.22f * glow), r * 2.2f, pos)
+            drawCircle(col, r, pos)
         }
     }
 }
 
-/** The black starts opening [LEAD] seconds before the sound ends, and is open [OPEN] seconds later. */
-private const val LEAD = 0.30f
-private const val OPEN = 0.60f
+/** Where each dot starts (scattered all around, some just off the screen), how late it leaves, how much its path bends. */
+private class BootPaths(n: Int) {
+    private val rnd = java.util.Random(0x6B616476)            // "kadv": the same boot every time
+    private val angle = FloatArray(n) { (it * 2.39996f + rnd.nextFloat() * 0.6f) }   // golden-angle spread, jittered
+    private val dist = FloatArray(n) { 0.45f + rnd.nextFloat() * 0.55f }
+    val delay = FloatArray(n) { rnd.nextFloat() * 0.3f }
+    val curve = FloatArray(n) { (if (rnd.nextBoolean()) 1f else -1f) * (0.15f + rnd.nextFloat() * 0.35f) }
+    fun start(i: Int, w: Float, h: Float): Offset {
+        val r = hypot(w, h) / 2f * dist[i]
+        return Offset(w / 2f + r * cos(angle[i]), h * 0.45f + r * sin(angle[i]))
+    }
+}
+
+private fun smooth(x: Float) = x * x * (3 - 2 * x)
+private fun lerpO(a: Offset, b: Offset, f: Float) = Offset(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f)
+
+/** Turns the ring makes before it rests; the moments the overlay stays after the sound (the last frame at rest). */
+private const val TURNS = 2f
+private const val SETTLE = 0.12f

@@ -11,6 +11,10 @@ import kotlin.math.sqrt
 object BootSoundSpec {
     const val ASSET = "sounds/kadavra-boot.wav"
 
+    /** 0.69.0: how much of the boot's motion follows the sound's loudness (the rest follows plain time), and its floor. */
+    const val LOUD = 0.4f
+    const val FLOOR_DB = 70f
+
     /** Set by the activity on a fresh start with the sound on; the boot overlay takes it (once). */
     @Volatile var pending = false
 
@@ -19,6 +23,36 @@ object BootSoundSpec {
 
     /** The sound's shape: [peaks] across its length (0..1), its loudness [env] at [envRate] values a second (0..1). */
     class Wave(val seconds: Float, val peaks: FloatArray, val env: FloatArray, val envRate: Float) {
+        /** How loud each moment sounds (its level in dB over the last [FLOOR_DB], 0..1), summed so far, 0..1. */
+        private val cumLoud: FloatArray = cumulative { v -> (((20 * kotlin.math.log10(v.coerceAtLeast(1e-7f))) + FLOOR_DB) / FLOOR_DB).coerceIn(0f, 1f) }
+        /** How fast the logo turns at each moment (a steady part and the loudness), summed so far, 0..1. */
+        private val cumSpin: FloatArray = cumulative { v -> 0.25f + v }
+
+        private fun cumulative(weight: (Float) -> Float): FloatArray {
+            val c = FloatArray(env.size); var s = 0.0
+            for (i in env.indices) { s += weight(env[i]); c[i] = s.toFloat() }
+            val total = c.lastOrNull()?.takeIf { it > 0f } ?: 1f
+            for (i in c.indices) c[i] /= total
+            return c
+        }
+
+        private fun at(c: FloatArray, t: Float): Float {
+            if (t <= 0f || c.isEmpty()) return 0f
+            if (t >= seconds) return 1f
+            val x = t * envRate; val i = x.toInt().coerceAtMost(c.size - 1)
+            return if (i >= c.size - 1) 1f else c[i] + (c[i + 1] - c[i]) * (x - i)
+        }
+
+        /**
+         * 0.69.0: how far the boot has gone at [t] seconds, 0..1 — partly how much of the sound has been heard (by its
+         * loudness in dB: the hit moves it fast, the fading tail slowly), partly plain time (never still); exactly 1 at
+         * the sound's end.
+         */
+        fun drive(t: Float): Float = if (t >= seconds) 1f else (LOUD * at(cumLoud, t) + (1 - LOUD) * (t / seconds).coerceIn(0f, 1f)).coerceIn(0f, 1f)
+
+        /** 0.69.0: the part of the logo's turning still to come at [t] (1 → 0): fast while the sound is loud, done at its end. */
+        fun spinLeft(t: Float): Float = 1f - at(cumSpin, t)
+
         /** The loudness at [t] seconds (between two values, joined). */
         fun envAt(t: Float): Float {
             if (env.isEmpty() || t < 0f) return 0f

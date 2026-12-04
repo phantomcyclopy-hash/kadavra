@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.68.0)
+# Kadavra — manual (v0.69.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -35,9 +35,9 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
 - **The Tracker across** (0.66): **⇅ Down** (the first key over the Tracker) turns it to **⇆ Across** — time left to
   right, the channels in rows, their heads on the left, bar numbers on top, automation channels as rows under their
   channel; notes and curves rise upwards. Everything works the same, turned; the choice is remembered.
-- **Boot sound** (0.67, 0.68): when the app opens, once it has loaded, Kadavra's sound plays with its wave drawn as it
-  plays, then the screen opens from the wave's line (not when the screen turns). The Manual's **Boot sound** key turns
-  it off or on.
+- **Boot sound** (0.67–0.69): when the app opens, once it has loaded, Kadavra's sound plays and the logo comes alive —
+  its dots fly in from all around on the sound's hit, spin into a ring and land at the top left, where the logo stays,
+  timed by the sound itself (not when the screen turns). The Manual's **Boot sound** key turns it off or on.
 - **The bank of sounds**: SoundFonts and samples you import stay in the app for every song (+ Add → SoundFont or
   Sampler lists them, with Import). A SoundFont module shows its preset large (‹ ›, Presets… with a search) and has its
   own envelope, tone and level; "Keep in bank" keeps a module with its settings. A song copies what it uses.
