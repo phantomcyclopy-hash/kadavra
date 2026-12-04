@@ -65,11 +65,11 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.67.0
+## 2. Real state of 0.68.0
 
 Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 846 of the 850 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 848 of the 852 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -135,6 +135,7 @@ a device.
 | No preset sounds in + Add; Plucked string module (LayerSource.PLUCK: brightness, ring, position), FORMANT filter mode (vowels u o a e i), DRIVE on synth layers (0.65.0) | yes | not yet | no |
 | The Tracker across (AppPrefs.horizontalTracker; ⇅ Down / ⇆ Across): time left to right, channels and automation channels in rows, heads on the left (0.66.0) | yes | not yet | no |
 | Boot sound when the app opens (assets/sounds/kadavra-boot.wav, BootSound, AppPrefs.bootSound, Manual → Boot sound) (0.67.0) | yes | not yet | no |
+| The boot drawn: BootOverlay (black while loading; sound + wave once loaded; the wave flattens and the black opens onto the screen), BootSoundSpec.wave (0.68.0) | yes | not yet | no |
 | Instrument formats: SF3 (Vorbis decoded), SFZ and DecentSampler (.zip / .dslibrary) → SoundFont presets via Sf2Writer (zones, tuning, loops, envelope, stereo) (0.61.0) | yes | not yet | no |
 | Audio channels (Sapphire): record at the playhead, import (bank, track, any file), clips tape or warp (stretched to the clip, follows the tempo), pitch, gain, start, fades, reverse, loop, fit to bars; effects and automation; offline renders prepare warped clips (0.60.0) | yes | yes (emulator: audio channel made, Rec/Import shown) | no |
 | Breakcore: break slicing onto pads (transients / 8 / 16, tuned to 1–4 bars, order as steps), backwards steps (keys 52–67), ratchets on the NOTE page, Stutter (beat repeat on the song's beat) and Crusher inserts everywhere (0.59.0) | yes | not yet | no |
@@ -276,6 +277,11 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.68.0**: close Kadavra fully and open it: black, then the sound with its wave lighting up and
+KADAVRA under it, then the line opening onto the screen — smooth at 120 Hz? In sync with the sound (the burst at the
+start lines up with the first bars)? Taps wait until it is over. Turn the phone mid-way: no second boot. Reduced motion
+(Android's remove animations): sound and a fade.
 
 **A55 checklist for 0.67.0**: close Kadavra fully and open it: the boot sound plays once? Turn the phone: it does not
 play again. Manual → Boot sound off, reopen: silence. With the phone on silent (media volume at 0): nothing.

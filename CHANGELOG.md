@@ -1,4 +1,21 @@
 # Changelog
+## 0.68.0 — the boot, drawn
+Your request: the sound only once the app has loaded, and an animation that follows its wave, as a transition into the
+screen.
+- **The boot sound waits for the app**: while the app loads, the screen stays black. Once the player is ready and the
+  screen beneath has been drawn, the sound starts. It no longer starts at the very first moment.
+- **The boot animation**: the sound's own wave (read from the file) is drawn as it plays.
+  - The bars light up behind a glowing play point that swells with the sound's loudness, and those near it lift with
+    it. KADAVRA fades in under the wave, breathing with it.
+  - As the sound ends, the wave flattens into a line of light, and the black opens from that line, up and down, onto the
+    screen (0.6 s). About 2.3 s in all, the same moment every time.
+  - With reduced motion: the sound and a plain fade.
+  - Touches wait until it is over; a turned screen does not boot again. Manual → Boot sound turns both off.
+- Tests:
+  - `BootSoundTest` (+2): the boot sound's wave (length, peaks, loudness in time), and a synthetic wave read back.
+  - The device walk waits for the boot to end and captures it (`boot`).
+  - Here: 848 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.67.0 — the boot sound
 Your request: your "Kadavra Console" sound as Kadavra's boot.
 - **Boot sound**: your "Kadavra Console" sound (1.7 s, 48 kHz stereo, in the APK as `assets/sounds/kadavra-boot.wav`)

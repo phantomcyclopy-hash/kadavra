@@ -106,6 +106,12 @@ class ScreensTest {
 
     @Test fun fromACleanInstallToAChannelWithThreeModules() {
         ActivityScenario.launch(MainActivity::class.java).use {
+            // 0.68.0: the boot — its wave caught mid-way if the emulator is quick enough, then over before any tap
+            if (device.wait(Until.hasObject(By.desc("Kadavra is opening")), 20_000) == true) {
+                SystemClock.sleep(900)
+                shot("boot")
+                device.wait(Until.gone(By.desc("Kadavra is opening")), 30_000)
+            }
             // the welcome (first start)
             find(By.desc("Start: close the welcome"), "the welcome", 20_000)
             shot("welcome")

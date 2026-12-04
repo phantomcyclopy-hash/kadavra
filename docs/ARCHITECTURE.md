@@ -280,6 +280,13 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The boot, drawn (0.68.0)
+- `BootSoundSpec.pending` (set by `MainActivity` on a fresh start with the sound on, taken once), `BootSoundSpec.wave`
+  (16-bit PCM .wav → 240 peaks and a loudness at 120 values a second, normalized), `BootSound.prepare` (off the main
+  thread: the wave, the cached file, a prepared `MediaPlayer`), `ui/BootOverlay` (over everything in
+  `WorkstationScreen`: black until prepared and two frames drawn, then the sound and the frame clock drive the drawing;
+  the opening from `d − 0.30 s` for `0.60 s`; touches consumed; reduced motion fades).
+
 ## The boot sound (0.67.0)
 - `assets/sounds/kadavra-boot.wav`; `project/BootSoundSpec` (asset, `shouldPlay(fresh, on)`); `audio/BootSound.play`
   (a thread copies the asset to the cache once, a `MediaPlayer` plays it and releases itself); `MainActivity.onCreate`

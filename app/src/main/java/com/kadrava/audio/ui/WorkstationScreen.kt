@@ -346,6 +346,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         }
         // 0.57.0: over everything, a slider's value while it is dragged
         FloatLayerHost(floatLayer, Modifier.fillMaxSize())
+        // 0.68.0: the boot — the sound once the app has loaded, its wave opening onto the screen
+        BootOverlay()
     }
     }
     }

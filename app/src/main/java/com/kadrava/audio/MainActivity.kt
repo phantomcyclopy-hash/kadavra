@@ -17,9 +17,10 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         preferFastestRefresh()
-        // 0.67.0: the boot sound, once, when the app opens (not when the screen turns)
+        // 0.67.0: the boot sound, once, when the app opens (not when the screen turns); 0.68.0: the boot overlay plays it
+        // once the app has loaded, its wave drawn into the screen
         val prefs = try { com.kadrava.audio.project.AppPrefsStore(java.io.File(filesDir, "app-prefs.json")).load() } catch (_: Exception) { null }
-        if (com.kadrava.audio.project.BootSoundSpec.shouldPlay(savedInstanceState == null, prefs?.bootSound ?: true)) com.kadrava.audio.audio.BootSound.play(this)
+        com.kadrava.audio.project.BootSoundSpec.pending = com.kadrava.audio.project.BootSoundSpec.shouldPlay(savedInstanceState == null, prefs?.bootSound ?: true)
         setContent { WorkstationScreen() }
     }
 

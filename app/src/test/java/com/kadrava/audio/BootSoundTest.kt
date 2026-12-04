@@ -42,4 +42,34 @@ class BootSoundTest {
             assertTrue(AppPrefsStore(f).load().bootSound)
         } finally { dir.deleteRecursively() }
     }
+
+    @Test fun theWaveFollowsTheSound() {
+        // 0.68.0: the boot sound's shape, for the animation
+        val w = BootSound.wave(asset.readBytes())!!
+        assertEquals(1.71f, w.seconds, 0.02f)
+        assertEquals(240, w.peaks.size)
+        assertEquals(1f, w.peaks.maxOrNull()!!, 1e-6f)
+        assertTrue(w.peaks.all { it in 0f..1f } && w.env.all { it in 0f..1f })
+        assertEquals(1f, w.env.maxOrNull()!!, 1e-6f)
+        // loudness: somewhere loud while it plays, nothing before it starts or after it ends
+        assertTrue((0 until 170).any { w.envAt(it / 100f) > 0.5f })
+        assertEquals(0f, w.envAt(-0.1f), 0f); assertEquals(0f, w.envAt(5f), 0f)
+    }
+
+    @Test fun aSyntheticWaveReadsBackItsShape() {
+        // one second at 8 kHz, mono: silent, then a full-scale square in the second half
+        val rate = 8000; val n = rate
+        val data = java.io.ByteArrayOutputStream()
+        fun le(v: Int, bytes: Int) { for (i in 0 until bytes) data.write((v shr (8 * i)) and 0xFF) }
+        data.write("RIFF".toByteArray()); le(36 + n * 2, 4); data.write("WAVE".toByteArray())
+        data.write("fmt ".toByteArray()); le(16, 4); le(1, 2); le(1, 2); le(rate, 4); le(rate * 2, 4); le(2, 2); le(16, 2)
+        data.write("data".toByteArray()); le(n * 2, 4)
+        for (i in 0 until n) le(if (i < n / 2) 0 else if ((i / 20) % 2 == 0) 30000 else -30000, 2)
+        val w = BootSound.wave(data.toByteArray(), bins = 10, envRate = 10f)!!
+        assertEquals(1f, w.seconds, 1e-6f)
+        assertTrue("first half silent", (0 until 5).all { w.peaks[it] == 0f })
+        assertTrue("second half full", (5 until 10).all { it -> w.peaks[it] == 1f })
+        assertEquals(0f, w.envAt(0.2f), 1e-6f); assertTrue(w.envAt(0.75f) > 0.9f)
+        assertEquals("not a wave", null, BootSound.wave(ByteArray(100)))
+    }
 }
