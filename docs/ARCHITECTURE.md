@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The boot sound (0.67.0)
+- `assets/sounds/kadavra-boot.wav`; `project/BootSoundSpec` (asset, `shouldPlay(fresh, on)`); `audio/BootSound.play`
+  (a thread copies the asset to the cache once, a `MediaPlayer` plays it and releases itself); `MainActivity.onCreate`
+  plays it when `savedInstanceState == null` and `AppPrefs.bootSound`; `GuideController.toggleBootSound`, the key in
+  the Manual sheet.
+
 ## The Tracker across (0.66.0)
 - `AppPrefs.horizontalTracker`, `GuideController.setHorizontalTracker`, the ⇅/⇆ key in `TrackerKeys`.
 - `TrackerLanes` keeps its geometry in the vertical Tracker's axes (across = channels, along = time) and turns it onto

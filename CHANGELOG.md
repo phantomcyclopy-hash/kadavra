@@ -1,4 +1,18 @@
 # Changelog
+## 0.67.0 — the boot sound
+Your request: your "Kadavra Console" sound as Kadavra's boot.
+- **Boot sound**: your "Kadavra Console" sound (1.7 s, 48 kHz stereo, in the APK as `assets/sounds/kadavra-boot.wav`)
+  plays once when the app opens. It does not play when the screen turns or the activity is made again. It plays at
+  media volume, off the main thread, and the app opens the same if it cannot play.
+- **Manual → Boot sound** turns it off or on (heard the next time the app opens). It is on by default, and an older
+  preference file reads as on.
+- Tests:
+  - new `BootSoundTest` (3):
+    - the asset is a short 16-bit PCM wave;
+    - it plays on a fresh start when on, not on a turned screen or when off;
+    - on by default and remembered.
+  - Here: 846 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.66.0 — the Tracker across
 Your request after 0.62.0: a horizontal view of the tracker, for those used to it.
 - **⇅ Down / ⇆ Across** (the first key over the Tracker): the Tracker can lie across, with time running left to right

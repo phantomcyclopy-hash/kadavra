@@ -1,0 +1,1 @@
+Boot sound: Kadavra's sound when the app opens (Manual → Boot sound to turn it off).

@@ -29,6 +29,8 @@ class GuideController(internal val h: SessionHost) {
 
     /** 0.55.0: light effects on or off. */
     fun toggleLightEffects() = prefs { it.copy(lightEffects = !it.lightEffects) }
+    /** 0.67.0: the boot sound on or off (heard the next time the app opens). */
+    fun toggleBootSound() = prefs { it.copy(bootSound = !it.bootSound) }
 
     /** 0.57.0: the open module with every control (Show more) or its main ones (Show less). */
     /** 0.66.0: the Tracker across (time to the right) or down; remembered. */
