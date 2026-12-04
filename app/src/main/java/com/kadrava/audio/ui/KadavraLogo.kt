@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -107,9 +106,11 @@ fun KadavraLogo(
         val dotR = ring * 0.19f
         val c = Offset(size.width / 2f, size.height / 2f)
         val inten = if (reducedMotion) staticIntensity else intensity
-        rotate(degrees = if (reducedMotion) 0f else angle, pivot = c) {
+        // 0.74.0: the turn is added to each dot's place (not a rotated canvas), so the pearls' light stays up-left
+        val turn = if (reducedMotion) 0f else angle
+        run {
             for (i in 0 until 12) {
-                val ang = (-90.0 + 30.0 * i) * PI / 180.0
+                val ang = (-90.0 + 30.0 * i + turn) * PI / 180.0
                 val bob = if (reducedMotion) 0f else bobAmp * sin(2 * PI * (bobPhase + i * 0.13)).toFloat() +
                     trembleAmp * sin(2 * PI * (bobPhase * 7 + i * 0.41)).toFloat()
                 val r = ring * (1f + bob)
@@ -118,7 +119,7 @@ fun KadavraLogo(
                 var color = lerp(lerp(Palette.Bg, base, 0.35f), base, inten.coerceIn(0f, 1f))
                 var alpha = if (i < lit) 1f else 0.18f
                 if (error) { if (i == 0) color = base else { color = Color(0xFF555555); alpha = 0.7f } }
-                drawCircle(color.copy(alpha = alpha), dotR, p)
+                drawPearl(color.copy(alpha = alpha), dotR, p)
             }
         }
     }

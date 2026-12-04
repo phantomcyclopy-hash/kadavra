@@ -280,6 +280,15 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Pearly dots (0.74.0)
+- `PearlSpec` (Android-free, tested) and `DrawScope.drawPearl` paint one dot in three layers:
+  - a body gradient from up-left, whitened towards a creamy nacre and plain across the middle;
+  - a soft white highlight;
+  - a faint orient rim.
+- Nothing in a dot goes below its own colour. `KadavraLogo` and `BootOverlay` both paint with it, so the boot lands
+  without a jump.
+- The logo's turn is added to each dot's angle instead of rotating the canvas, so the light stays at the top left.
+
 ## The dots shine (0.73.0)
 - `BootOverlay`: `shine` = 1 − smoother((u − 0.15)/0.85), lifted by loudness; a radial-gradient halo (1.9–2.5 × the
   dot), the dot, a white radial highlight (0.52 × the dot, up-left) and a faint lower rim. The orbit's angle eases

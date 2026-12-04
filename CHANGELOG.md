@@ -1,4 +1,16 @@
 # Changelog
+## 0.74.0 — pearly dots
+Your note on 0.73.0: the dots slightly pearly, with no shadows, in the boot and in every other animation of the dots.
+- **Pearls**: each of the logo's dots is now faintly pearly. It has a creamy sheen lit from the top left, a soft
+  highlight, and a faint lavender-white rim, a little stronger at the lower right. It is all light, with no shadow: no
+  part of a dot is darker than its own colour, and most of it stays its plain colour.
+- **Everywhere the dots move**: the boot (its own shine still fades into the pearl's), and the logo while it turns,
+  plays, processes (the dots not yet lit stay faint pearls) and shows an error. The light stays at the top left while
+  the logo turns: the turn now moves each dot rather than rotating the drawing.
+- `PearlSpec` holds the numbers. `PearlTest` (4) checks that nothing darkens, the colour stays the dot's own, and the
+  gradients are well formed.
+- Here: 854 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.73.0 — the dots shine, and gather without spinning
 Your notes on 0.72.0: a shine on the dots, a subtle reflection that fades, and a settling with no extra turns: the dots
 arrive and gather in the middle.

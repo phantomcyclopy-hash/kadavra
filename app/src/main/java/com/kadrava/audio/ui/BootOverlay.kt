@@ -167,13 +167,12 @@ internal fun BootOverlay(dots: List<Color>, restIntensity: Float) {
                 val halo = size * (1.9f + 0.6f * e)
                 drawCircle(Brush.radialGradient(listOf(col.copy(alpha = (0.30f * shine + 0.22f * glow).coerceAtMost(0.6f)), Color.Transparent), pos, halo), halo, pos)
             }
-            drawCircle(col, size, pos)
+            // 0.74.0: pearly, like the logo it becomes (the same painting, so the landing has no jump)
+            drawPearl(col, size, pos)
             if (shine > 0.01f && size > 1.5f) {
-                // the light's reflection, up and to the left, inside the dot
-                val hc = Offset(pos.x - size * 0.32f, pos.y - size * 0.36f); val hr = size * 0.52f
-                drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.75f * shine), Color.White.copy(alpha = 0.18f * shine), Color.Transparent), hc, hr), hr, hc)
-                // and a faint rim of light along its lower edge
-                drawCircle(Brush.radialGradient(listOf(Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.16f * shine)), Offset(pos.x + size * 0.05f, pos.y + size * 0.1f), size), size, pos)
+                // the extra reflection of light, up and to the left, fading into the pearl's own
+                val hc = Offset(pos.x - size * 0.30f, pos.y - size * 0.36f); val hr = size * 0.52f
+                drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f * shine), Color.White.copy(alpha = 0.12f * shine), Color.Transparent), hc, hr), hr, hc)
             }
         }
     }
