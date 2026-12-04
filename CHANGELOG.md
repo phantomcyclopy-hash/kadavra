@@ -1,4 +1,18 @@
 # Changelog
+## 0.72.0 — the dots circle in
+Your notes on 0.71.0: the dots approach in circles there, on a curve that starts at an easy pace and keeps speeding up
+(never straight), then settle into the logo with a very light recoil; and the boot was a little too fast.
+- **Circling in**: each dot comes from its own place on a curve that meets an orbit around the logo, then circles it a
+  turn and a little more (each its own). The circles tighten into the dot's place. Their centre drifts in from inside
+  the screen onto the logo, so the circles stay in view.
+- **Easy, then faster**: the way in starts at an easy pace and keeps speeding up to the arrival. Nothing moves in a
+  straight line.
+- **A very light recoil**: at the arrival the dots go on a little (inwards, along their turn) and come back to rest:
+  10 % of the ring, 5°, easing out.
+- **A little slower**: 0.975 s, as long as the sound is heard plus a breath, under a second. The motion follows more of
+  the clock and less of the hit (a quarter loudness, three quarters time), so the dots arrive at about nine tenths.
+- Here: 850 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.71.0 — the boot, under a second and alive
 Your notes on 0.70.0: plumper dots, a faster boot (all of it under a second, though the sound file runs a little
 longer), smoother, with each dot more alive.

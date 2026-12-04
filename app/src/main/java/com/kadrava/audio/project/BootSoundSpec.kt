@@ -12,7 +12,7 @@ object BootSoundSpec {
     const val ASSET = "sounds/kadavra-boot.wav"
 
     /** 0.69.0: how much of the boot's motion follows the sound's loudness (the rest follows plain time), and its floor. */
-    const val LOUD = 0.4f
+    const val LOUD = 0.25f
     const val FLOOR_DB = 70f
 
     /** Set by the activity on a fresh start with the sound on; the boot overlay takes it (once). */
@@ -73,7 +73,7 @@ object BootSoundSpec {
         }
 
         /** 0.71.0: how long the boot lasts: as long as the sound is heard, and under a second. */
-        val bootLength: Float get() = (audibleEnd() + 0.1f).coerceIn(0.55f, 0.92f)
+        val bootLength: Float get() = (audibleEnd() + 0.2f).coerceIn(0.6f, 0.98f)
 
         /** The loudness at [t] seconds (between two values, joined). */
         fun envAt(t: Float): Float {

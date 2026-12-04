@@ -280,6 +280,13 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The dots circle in (0.72.0)
+- `BootOverlay`: progress `accel(u / ARRIVE)` (0.25 x + 0.75 x³); before `ENTER` (0.45) a quadratic curve from the dot's
+  start to the orbit (control point back along the orbit's direction), then `orbit(q)`: radius 5 × the logo's ring
+  closing as l^1.5, angle `turn × l²` (a turn plus 0..35 %), centre drifting from inside the screen onto the logo as l²;
+  after `ARRIVE` (0.9) the recoil `sin(π τ)(1 − τ)²` (10 % radius, 0.09 rad). `Wave.bootLength` +0.2 s, 0.6..0.98 s;
+  `LOUD` 0.25.
+
 ## The boot under a second (0.71.0)
 - `Wave.audibleEnd(70 dB)`, `Wave.bootLength` (+0.1 s, 0.55..0.92 s); `drive(t, length)` and `spinLeft(t, length)`
   normalized to that length. `BootOverlay`: `smoother` (quintic) phases, `backOut` arrival, `BootPaths` per-dot

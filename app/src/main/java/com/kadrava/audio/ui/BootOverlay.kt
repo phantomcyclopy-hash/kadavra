@@ -99,54 +99,65 @@ internal fun BootOverlay(dots: List<Color>, restIntensity: Float) {
         val lc = logo.center
         val lRing = min(logo.width, logo.height) / 2f * 0.74f
         val lDot = lRing * 0.19f
-        // the large ring in the middle, and the way to the logo
-        val bigC = Offset(w / 2f, h * 0.42f)
-        val bigRing = min(w, h) * 0.26f
-        val bigDot = bigRing * 0.26f                        // round, plump dots (almost touching in the ring)
-        val gather = smoother((u / 0.5f).coerceIn(0f, 1f))           // the dots come together
-        val travel = smoother(((u - 0.35f) / 0.65f).coerceIn(0f, 1f)) // the ring goes home (overlapping: one flowing motion)
-        val c = lerpO(bigC, lc, travel)
-        val ring = bigRing + (lRing - bigRing) * travel
-        val shrink = smoother(u).let { it * kotlin.math.sqrt(it) }   // plump for longer, then shrinking down to the logo's size
-        val dotBase = bigDot + (lDot - bigDot) * shrink
-        // spinning: several turns that slow down and stop at the logo's own angle when the sound ends
-        val spin = if (reduced) 0f else TURNS * 360f * wv.spinLeft(t, len)
-        // the black, fading onto the blurred screen (the blur then dissolves: BootStage.veil)
-        val black = if (reduced) 1f - smoother(u) else 1f - smoother(((u - 0.1f) / 0.5f).coerceIn(0f, 1f))
+        val plump = min(w, h) * 0.065f
+        // 0.72.0: the way in — a spiral around the logo that starts at an easy pace and keeps speeding up (never straight),
+        // then a very light recoil as the dots settle into it
+        val p = accel((u / ARRIVE).coerceIn(0f, 1f))       // 0..1 along the spiral
+        val tau = ((u - ARRIVE) / (1f - ARRIVE)).coerceIn(0f, 1f)   // 0..1 of the settling
+        val recoil = if (reduced) 0f else (sin(PI * tau).toFloat() * (1f - tau) * (1f - tau)).let { if (u < ARRIVE) 0f else it }
+        val calm = (1f - p) * (1f - p)
+        // the black fades onto the blurred screen (the blur then dissolves: BootStage.veil)
+        val black = if (reduced) 1f - smoother(u) else 1f - smoother(((u - 0.1f) / 0.45f).coerceIn(0f, 1f))
         drawRect(Aero.Bg.copy(alpha = black.coerceIn(0f, 1f)))
         for (i in 0 until 12) {
             val base = dots[i % dots.size]
             val rest = lerp(lerp(Palette.Bg, base, 0.35f), base, restIntensity.coerceIn(0f, 1f))
-            val ang = ((-90.0 + 30.0 * i + spin) * PI / 180.0)
-            // alive: each dot drifts, breathes and pulses on its own (its own rates and phases), calmer as it nears home
-            val calm = (1f - u) * (1f - u)
-            val wob = if (reduced) Offset.Zero else Offset(
-                seeds.wobble[i] * bigDot * calm * sin(2 * PI * (seeds.fx[i] * t + seeds.phase[i])).toFloat(),
-                seeds.wobble[i] * bigDot * calm * cos(2 * PI * (seeds.fy[i] * t + seeds.phase[i] * 1.7)).toFloat())
-            val breathe = if (reduced) 0f else 0.08f * (0.4f + e) * calm * sin(2 * PI * (seeds.fb[i] * t + seeds.phase[i])).toFloat()
-            val home = Offset(c.x + ring * (1f + breathe) * cos(ang).toFloat(), c.y + ring * (1f + breathe) * sin(ang).toFloat())
+            val angEnd = ((-90.0 + 30.0 * i) * PI / 180.0).toFloat()
             val pos: Offset
-            val pop: Float
-            if (reduced) { pos = Offset(lc.x + lRing * cos((-90.0 + 30.0 * i) * PI / 180.0).toFloat(), lc.y + lRing * sin((-90.0 + 30.0 * i) * PI / 180.0).toFloat()); pop = 1f }
-            else {
-                // its own start, its own delay, its own curve; it arrives with a soft overshoot, like something alive settling
-                val s = seeds.start(i, w, h)
-                val gi = backOut(((gather - seeds.delay[i]) / (1f - seeds.delay[i])).coerceIn(0f, 1f))
-                val mid = lerpO(s, home, 0.5f)
-                val dx = home.x - s.x; val dy = home.y - s.y
-                val ctrl = Offset(mid.x - dy * seeds.curve[i], mid.y + dx * seeds.curve[i])
-                val a = 1f - gi
-                pos = Offset(a * a * s.x + 2 * a * gi * ctrl.x + gi * gi * home.x + wob.x, a * a * s.y + 2 * a * gi * ctrl.y + gi * gi * home.y + wob.y)
-                // it grows in softly on the sound's hit (each a moment after the other), pulses on its own, swells with the sound
-                val born = smoother(((t - seeds.delay[i] * 0.08f) / 0.09f).coerceIn(0f, 1f))
+            val size: Float
+            if (reduced) {
+                pos = Offset(lc.x + lRing * cos(angEnd), lc.y + lRing * sin(angEnd)); size = lDot
+            } else {
+                // each leaves a moment after the other, all arrive together
+                val pi = (p - seeds.delay[i] * 0.35f * (1f - p)).coerceIn(0f, 1f)
+                // two parts, one motion: a curve from its own start to the orbit around the logo, then circles that
+                // tighten into its place (more than a turn), ever faster
+                val orbitR = lRing * ORBIT
+                val turn = seeds.turn(i)
+                fun orbit(q: Float): Offset {
+                    val l = 1f - q
+                    val r = (lRing + (orbitR - lRing) * l * kotlin.math.sqrt(l)) * (1f - RECOIL_R * recoil)
+                    val a = angEnd + turn * l * l - RECOIL_A * recoil
+                    // the circles' centre drifts in from inside the screen onto the logo, so the circles stay in view
+                    val cx = lc.x + orbitR * 1.05f * l * l; val cy = lc.y + orbitR * 0.95f * l * l
+                    return Offset(cx + r * cos(a), cy + r * sin(a))
+                }
+                val base0 = if (pi < ENTER) {
+                    // the approach: a curve that arrives along the orbit (its last stretch already circling)
+                    val q = smoother(pi / ENTER)
+                    val st = seeds.start(i, w, h)
+                    val o0 = orbit(0f)
+                    val a0 = angEnd + turn
+                    // the orbit's direction there (the angle shrinking), reversed, sets the control point
+                    val tx = sin(a0); val ty = -cos(a0)
+                    val ctrl = Offset(o0.x - tx * orbitR * 2.2f, o0.y - ty * orbitR * 2.2f)
+                    val k = 1f - q
+                    Offset(k * k * st.x + 2 * k * q * ctrl.x + q * q * o0.x, k * k * st.y + 2 * k * q * ctrl.y + q * q * o0.y)
+                } else orbit((pi - ENTER) / (1f - ENTER))
+                // alive: its own drift, breath and pulse, calming as it nears home
+                val wob = plump * seeds.wobble[i] * calm
+                val wx = wob * sin(2 * PI * (seeds.fx[i] * t + seeds.phase[i])).toFloat()
+                val wy = wob * cos(2 * PI * (seeds.fy[i] * t + seeds.phase[i] * 1.7)).toFloat()
+                pos = Offset(base0.x + wx, base0.y + wy)
+                val born = smoother(((t - seeds.delay[i] * 0.08f) / 0.12f).coerceIn(0f, 1f))
                 val pulse = 1f + 0.10f * calm * sin(2 * PI * (seeds.fp[i] * t + seeds.phase[i] * 0.6)).toFloat()
-                pop = born * pulse * (1f + 0.22f * e * (1f - travel))
+                val shrink = smoother(pi)
+                size = (plump + (lDot - plump) * shrink) * born * pulse * (1f + 0.2f * e * calm) * (1f + 0.15f * recoil)
             }
-            val glow = if (reduced) 0f else (0.6f * e * (1f - travel))
+            val glow = if (reduced) 0f else (0.6f * e * calm)
             val col = lerp(rest, base, glow.coerceIn(0f, 1f))
-            val r = dotBase * pop
-            if (glow > 0.02f) drawCircle(col.copy(alpha = 0.22f * glow), r * 2.2f, pos)
-            drawCircle(col, r, pos)
+            if (glow > 0.02f) drawCircle(col.copy(alpha = 0.22f * glow), size * 2.2f, pos)
+            drawCircle(col, size, pos)
         }
     }
 }
@@ -165,6 +176,10 @@ private class BootPaths(n: Int) {
     val fb = FloatArray(n) { 1.3f + rnd.nextFloat() * 1.2f }
     val fp = FloatArray(n) { 1.8f + rnd.nextFloat() * 1.6f }
     val phase = FloatArray(n) { rnd.nextFloat() }
+    /** 0.72.0: how far dot [i] circles the logo before it rests: a turn and a little more, each its own. */
+    fun turn(i: Int): Float = (2 * PI).toFloat() * (1f + extra[i])
+    private val extra = FloatArray(n) { rnd.nextFloat() * 0.35f }
+
     fun start(i: Int, w: Float, h: Float): Offset {
         val r = hypot(w, h) / 2f * dist[i]
         return Offset(w / 2f + r * cos(angle[i]), h * 0.45f + r * sin(angle[i]))
@@ -177,6 +192,14 @@ private fun smoother(x: Float) = x * x * x * (x * (x * 6 - 15) + 10)
 private fun backOut(x: Float): Float { val k = 1.25f; val y = x - 1; return 1 + (k + 1) * y * y * y + k * y * y }
 private fun lerpO(a: Offset, b: Offset, f: Float) = Offset(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f)
 
-/** Turns the ring makes before it rests (calm: three quarters of a turn); the moments the overlay stays after the sound (the last frame at rest). */
-private const val TURNS = 0.6f
+/** The moments the overlay stays after the sound (the last frame at rest). */
 private const val SETTLE = 0.04f
+/** Where along the boot the dots arrive (the rest is their settling), and how deep the recoil goes (radius, angle). */
+private const val ARRIVE = 0.9f
+/** How wide the dots circle the logo (× its ring) and where along their way they reach that orbit. */
+private const val ORBIT = 5f
+private const val ENTER = 0.45f
+private const val RECOIL_R = 0.10f
+private const val RECOIL_A = 0.09f
+/** Starts at an easy pace and keeps speeding up to the arrival. */
+private fun accel(x: Float) = 0.25f * x + 0.75f * x * x * x
