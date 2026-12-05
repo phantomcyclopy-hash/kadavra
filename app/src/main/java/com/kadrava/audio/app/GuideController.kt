@@ -39,7 +39,9 @@ class GuideController(internal val h: SessionHost) {
 
     fun openTasks() = h._ui.update { it.copy(tasksOpen = true) }
     fun closeTasks() = h._ui.update { it.copy(tasksOpen = false) }
-    fun openManual() = h._ui.update { it.copy(manualOpen = true) }
+    fun openManual() = h._ui.update { it.copy(manualOpen = true, manualWhole = false) }
+    /** 0.75.0: the manual on everything — getting around, Sapphire, then every module (Sapphire's ?). */
+    fun openWholeManual() = h._ui.update { it.copy(manualOpen = true, manualWhole = true) }
     fun closeManual() = h._ui.update { it.copy(manualOpen = false) }
 
     /** The panel found (or not) the page asked for. */

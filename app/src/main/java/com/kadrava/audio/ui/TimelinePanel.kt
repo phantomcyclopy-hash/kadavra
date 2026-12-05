@@ -461,9 +461,9 @@ private fun DrawScope.drawTimeline(
         }
         else if (sm != null) drawSamples(sm, v, vZoom, w, gutter, top, rowH, color, px)
         else if (pyr != null && t.hasAudio) drawWave(pyr, scratch, t, v, rate, vZoom, w, gutter, top, rowH, color)
-        else if (t.instrument?.song != null) drawLabel(m, "Sapphire — nothing exported yet (Sapphire → /general → Export)", gutter + 8.dp.toPx(), top + rowH / 2 - 6.dp.toPx(), small)
+        else if (t.instrument?.song != null) drawLabel(m, "Sapphire — nothing exported yet", gutter + 8.dp.toPx(), top + rowH / 2 - 6.dp.toPx(), small)
         else if (t.instrument != null) drawNotes(m, t.instrument, v, w, gutter, top, rowH, px, sel, small, framesPerBeat)
-        else drawLabel(m, "empty — import audio or generate a sound", gutter + 8.dp.toPx(), top + rowH / 2 - 6.dp.toPx(), small)
+        else drawLabel(m, "empty", gutter + 8.dp.toPx(), top + rowH / 2 - 6.dp.toPx(), small)
         if (t.hasAudio) drawRegions(t, sel, if (sel) selectedRegion else null, v, rate, w, gutter, top, rowH, px)
         if (sel && rowH >= 48.dp.toPx()) {
             // dB gridlines per lane (stereo rows have two), spaced so the labels never overlap, whatever V+ does

@@ -201,14 +201,17 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         // of what floats over it refracts it (while covered, the screen records itself as the glass's backdrop)
         val metersOpen by vm.analysis.open.collectAsState()
         val covered = vm.picker.value != null || crashText != null || ui.projectsOpen || jobsOpen || ui.routing.open || benchText != null ||
-            metersOpen || ui.exportReports.isNotEmpty() || ui.exportOptionsOpen || ui.tasksOpen || ui.manualOpen || !ui.prefs.welcomed
+            metersOpen || ui.exportReports.isNotEmpty() || ui.exportOptionsOpen || ui.tasksOpen || ui.manualOpen
         val backdrop = com.kadrava.audio.ui.optics.rememberBackdrop()
+        val bootBlurs = remember { arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(BOOT_BLUR_DP + 1) }
         androidx.compose.foundation.layout.BoxWithConstraints(
             Modifier.fillMaxSize().then(if (covered) Modifier.backdropSource(backdrop).blur(12.dp) else Modifier)
                 // 0.70.0: behind the boot, the screen blurred, the blur dissolving as the logo comes home (Android 12+)
                 .then(if (BootStage.active && android.os.Build.VERSION.SDK_INT >= 31) Modifier.graphicsLayer {
-                    val v = BootStage.veil
-                    renderEffect = if (v > 0.01f) android.graphics.RenderEffect.createBlurEffect(v * 28.dp.toPx(), v * 28.dp.toPx(), android.graphics.Shader.TileMode.CLAMP).asComposeRenderEffect() else null
+                    // 0.75.0: none while the black hides the screen; in whole-dp steps, each effect made once
+                    val step = if (BootStage.hidden) 0 else Math.round(BootStage.veil * BOOT_BLUR_DP).coerceIn(0, BOOT_BLUR_DP)
+                    renderEffect = if (step == 0) null else bootBlurs[step] ?: android.graphics.RenderEffect.createBlurEffect(step.dp.toPx(), step.dp.toPx(),
+                        android.graphics.Shader.TileMode.CLAMP).asComposeRenderEffect().also { bootBlurs[step] = it }
                 } else Modifier)
                 .systemBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
         ) {
@@ -350,7 +353,6 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         // 0.49.0 (F9.6, F9.4): tasks, the manual, and the welcome the first time
         if (ui.tasksOpen) TasksSheet(vm)
         if (ui.manualOpen) ManualSheet(ui, vm)
-        if (!ui.prefs.welcomed) WelcomeSheet(vm)
         if (ui.exportReports.isNotEmpty()) ExportReportSheet(ui.exportReports) { vm.export.closeReport() }
         vm.picker.value?.let { p -> PickerOverlay(p) { vm.picker.value = null } }
         }
@@ -611,10 +613,6 @@ private fun EnginePanel(
         Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
         if (!implemented) AeroText("This engine is not available yet.", size = 10.sp, color = Aero.TextDim)
         spec.header?.let { header -> header(); Spacer(Modifier.height(4.dp)) }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            AeroText(com.kadrava.audio.guide.ModuleGuides.of(ui.selectedEngine)?.role ?: "", Modifier.weight(1f), size = 9.sp, color = Aero.TextDim, maxLines = 3)
-        }
-        Spacer(Modifier.height(4.dp))
         key(ui.selectedEngine) {
             val more = ui.prefs.showsMore(ui.selectedEngine)
             // F9.6 (0.49.0): a task may ask for a page by name; the panel knows where it is (0.57.0: behind Show more, it opens it)
@@ -925,3 +923,6 @@ private fun MasterStrip(ui: UiState, vm: KadavraViewModel, meters: State<Meters>
         }, enabled = !busy, minHeight = 26.dp) { AeroText("→ Track", size = 9.sp, weight = FontWeight.SemiBold) }
     }
 }
+
+/** 0.70.0, 0.75.0: the boot's blur behind, at its widest (dp). */
+private const val BOOT_BLUR_DP = 28

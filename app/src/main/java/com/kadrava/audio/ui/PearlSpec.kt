@@ -73,6 +73,22 @@ object PearlSpec {
         return out
     }
 
+    /** 0.75.0: the boot's soft lights, as alpha masks (white): the halo round a dot, and its extra reflection. */
+    val HALO = listOf(0f to 1f, 1f to 0f)
+    val SPOT = listOf(0f to 1f, 0.5f to 0.12f / 0.55f, 1f to 0f)
+
+    /** A round soft light of radius [r] in a 2r × 2r image: white, its alpha [stops] from the middle (0) to the edge (1). */
+    fun radial(r: Int, stops: List<Pair<Float, Float>>): IntArray {
+        val n = 2 * r
+        val out = IntArray(n * n)
+        for (y in 0 until n) for (x in 0 until n) {
+            val d = kotlin.math.hypot(x + 0.5f - r, y + 0.5f - r)
+            val a = at(stops, d / r) * (r - d + 0.5f).coerceIn(0f, 1f)
+            if (a > 0f) out[y * n + x] = (Math.round(a.coerceIn(0f, 1f) * 255f) shl 24) or 0xFFFFFF
+        }
+        return out
+    }
+
     /** A gradient's value at [d] (0..1 across it, clamped at both ends), linear between its stops. */
     fun at(stops: List<Pair<Float, Float>>, d: Float): Float {
         if (d <= stops.first().first) return stops.first().second

@@ -80,7 +80,6 @@ internal fun AudioChannelCard(ui: UiState, vm: KadavraViewModel, song: SSong, ch
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 AeroText("Audio", size = 15.sp, weight = FontWeight.Bold, color = col)
-                AeroText("recorded or imported — clips on the grid, no notes; effects and automation below", size = 9.sp, color = Aero.TextDim, maxLines = 2)
             }
             AeroButton(if (rec == ch) "Stop recording: the take becomes a clip where it started" else "Record the microphone into this channel from the playhead (the song plays)",
                 { a.record(ch) }, active = rec == ch, accent = SRed, minHeight = 44.dp, minWidth = 80.dp) {
@@ -95,7 +94,7 @@ internal fun AudioChannelCard(ui: UiState, vm: KadavraViewModel, song: SSong, ch
                 if (tracks.isEmpty()) vm.pick("No Kadavra track has audio", listOf("OK")) {} else vm.pick("From a track", tracks.map { it.second }) { i -> a.fromTrack(ch, tracks[i].first, a.tickNow()) }
             }
         }
-        if (clips.isEmpty()) AeroText("No clips yet: record, or bring audio in. In the Tracker, tap an empty place of this channel for + Audio there.", size = 10.sp, color = Aero.TextDim, maxLines = 3)
+        if (clips.isEmpty()) AeroText("No clips yet", size = 10.sp, color = Aero.TextDim, maxLines = 1)
         else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             val bar = sp.barTicks(song)
             for (ci in clips) {
@@ -151,6 +150,5 @@ private fun ClipEditor(vm: KadavraViewModel, song: SSong, ci: Int, a: SAudio, co
             ButtonCell("DUPLICATE", "after it") { vm.sapphire.duplicateBlock(ci) },
             ButtonCell("DELETE", "the clip") { vm.sapphire.deleteBlock(ci) },
         ))
-        AeroText("Move or resize the clip in the Tracker (drag it, or its end). Warp: its length sets the stretch; tape: it is cut.", size = 9.sp, color = Aero.TextDim, maxLines = 2)
     }
 }

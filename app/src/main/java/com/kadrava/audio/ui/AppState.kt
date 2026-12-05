@@ -157,6 +157,8 @@ data class UiState(
     val prefs: com.kadrava.audio.project.AppPrefs = com.kadrava.audio.project.AppPrefs(welcomed = true),
     val tasksOpen: Boolean = false,
     val manualOpen: Boolean = false,
+    /** 0.75.0: the manual opened on everything (from Sapphire's ?), not on the open module. */
+    val manualWhole: Boolean = false,
     /** A page to open once the module's panel shows (by name: the panel knows the indices). */
     val pendingPage: String? = null,
     val live: LiveState = LiveState.Off,

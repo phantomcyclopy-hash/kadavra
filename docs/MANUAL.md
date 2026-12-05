@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.74.1)
+# Kadavra — manual (v0.75.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -8,8 +8,8 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   pictures), Sapphire (composition). The selected track's session decides which modules the panel offers.
 - **Modules** are chosen with ‹ › at the top. Each has pages (tabs) and shows its main controls first; **Show more**,
   under them, opens every page, group and control (**Show less** closes them; kept per module). The panel scrolls when
-  it is taller than the screen. A tap on a control says what it does; a long press opens its full description; a double
-  tap on a slider puts it back to its default, and while one is dragged its value floats above it (with "fine" when the
+  it is taller than the screen. No tips cover the screen (0.75): when in doubt, the **?** — at the top of each module,
+  and in Sapphire's top row — opens this manual. A double tap on a slider puts it back to its default, and while one is dragged its value floats above it (with "fine" when the
   finger moved away from the slider for finer steps).
 - **Sapphire channels** start empty. Tap a channel's head in the Tracker for its screen and **+ Add** modules: instruments
   (Kadavra Console, oscillator, FM synth, plucked string, sampler, SoundFont, drum machine, modular patch), the
@@ -35,7 +35,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
 - **The Tracker across** (0.66): **⇅ Down** (the first key over the Tracker) turns it to **⇆ Across** — time left to
   right, the channels in rows, their heads on the left, bar numbers on top, automation channels as rows under their
   channel; notes and curves rise upwards. Everything works the same, turned; the choice is remembered.
-- **Boot sound** (0.67–0.74): when the app opens, once it has loaded, Kadavra's sound plays and the logo comes alive in
+- **Boot sound** (0.67–0.75): when the app opens, once it has loaded, Kadavra's sound plays and the logo comes alive in
   under a second — its plump, shining dots come from all around on the sound's hit, each alive on its own, circle in
   around the top left faster and faster, then gather into the logo with a light recoil, their shine fading,
   where the logo is born; the screen behind sharpens from a blur. Timed by the sound itself (not when the screen

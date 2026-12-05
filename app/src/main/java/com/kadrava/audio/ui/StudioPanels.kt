@@ -157,7 +157,6 @@ fun ProjectsOverlay(ui: UiState, vm: KadavraViewModel, onExportZip: (String, Str
     val fmt = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
     Sheet("Projects", vm.library::close) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            AeroText("Each project keeps its own tracks and audio. The open one is saved before another opens.", size = 10.sp, color = Aero.TextDim, maxLines = 3)
             AeroText("New project from a template", size = 11.sp, weight = FontWeight.SemiBold)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (t in ui.templates) EditKey("New project from the template ${t.name}", "+ ${t.name}", { vm.library.create(t.id) })
@@ -206,7 +205,6 @@ private fun ProjectRow(
 fun JobsOverlay(ui: UiState, vm: KadavraViewModel, onClose: () -> Unit) {
     Sheet("Jobs", onClose) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            AeroText("Renders wait their turn (previews first). Finished results stay here: use one to listen to it, apply or export it.", size = 10.sp, color = Aero.TextDim, maxLines = 3)
             if (ui.jobs.isEmpty()) AeroText("No jobs yet.", size = 11.sp, color = Aero.TextDim)
             for (j in ui.jobs.reversed()) AeroPanel(Modifier.fillMaxWidth()) {
                 AeroText(j.label, size = 12.sp, weight = FontWeight.SemiBold)

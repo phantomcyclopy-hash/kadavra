@@ -102,12 +102,7 @@ fun ModuleView(
     LaunchedEffect(compact, asked, moduleId) { if (asked != pi) onPage(pi) }
     val pg = pages[pi]
     val si = if (compact) 0 else sub.coerceIn(0, pg.subs.size - 1)
-    // the control last touched: its label and, for a parameter, its id
-    val focused = remember(moduleId, pi, si) { mutableStateOf<Pair<String, String?>?>(null) }
-    val onFocus: (String, String?) -> Unit = remember(focused) { { label, id -> focused.value = label to id } }
-    // F9.4: a long press opens the control's whole description
-    val help = remember(moduleId) { mutableStateOf<Pair<String, String?>?>(null) }
-    val onHelp: (String, String?) -> Unit = remember(help) { { label, id -> help.value = label to id } }
+    // 0.75.0: no line describing the touched control and no card on a long press — help lives behind the ? (the manual)
     // what Show more adds: the other pages, the other groups of this page, the rest of this group
     val all = pg.subs[si]
     val free = all.map { it is CustomCell }
@@ -137,18 +132,12 @@ fun ModuleView(
             }
             if (onManual != null) AeroButton("Manual: this module's pages and controls", onManual, Modifier.width(36.dp), minHeight = 32.dp) { AeroText("?", weight = FontWeight.Bold, align = TextAlign.Center) }
         }
-        Spacer(Modifier.height(2.dp))
-        ContextLine(focused.value?.first, guide?.let { g -> focused.value?.let { (l, id) -> g.param(l, id) } }, guide?.page(pg.name)?.summary)
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(4.dp))
         Box(Modifier.fillMaxWidth()) {
-            CompositionLocalProvider(LocalParamFocus provides onFocus, LocalParamHelp provides onHelp) {
-                // 0.57.1: under an open description the controls blur (Android 12+) and darken, so the card reads clearly
-                Column(Modifier.then(if (help.value != null) Modifier.blur(10.dp) else Modifier), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    key(pi, si, compact) { FadeIn { CellGrid(keep.map { all[it] }) } }
-                    if (onMore != null && anyMore) ShowMoreKey(more, morePages, moreControls) { onMore(!more) }
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                key(pi, si, compact) { FadeIn { CellGrid(keep.map { all[it] }) } }
+                if (onMore != null && anyMore) ShowMoreKey(more, morePages, moreControls) { onMore(!more) }
             }
-            help.value?.let { (label, id) -> HelpCard(label, id, guide) { help.value = null } }
         }
     }
 }
@@ -162,45 +151,6 @@ private fun ShowMoreKey(more: Boolean, pages: Int, controls: Int, onClick: () ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             AeroText(if (more) "Show less" else "Show more", size = 12.sp, weight = FontWeight.Bold)
             if (!more && what.isNotEmpty()) AeroText("  ·  $what", size = 10.sp, color = Aero.TextDim, maxLines = 1)
-        }
-    }
-}
-
-/**
- * F9.4: a control's whole description over the panel: what it does, its range and default; tap anywhere to close.
- * 0.57.1: on a dark scrim over the (blurred) controls, and on its own nearly opaque dark glass — the glass alone let the
- * controls show through the text where there is nothing behind it to refract.
- */
-@Composable
-private fun androidx.compose.foundation.layout.BoxScope.HelpCard(label: String, id: String?, guide: com.kadrava.audio.guide.ModuleGuide?, onClose: () -> Unit) {
-    val text = guide?.param(label, id) ?: id?.let { com.kadrava.audio.param.ParamHelp.of(it) } ?: "No description for this control yet."
-    val spec = id?.let { com.kadrava.audio.param.ParamRegistry.spec(it) }
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
-    Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Color(0xB3000000)).clickable(onClick = onClose))
-    Box(Modifier.align(Alignment.Center).fillMaxWidth().clickable(onClick = onClose), contentAlignment = Alignment.Center) {
-        Column(Modifier.fillMaxWidth().padding(8.dp).background(androidx.compose.ui.graphics.Color(0xF2101317), shape).frost(shape, 0.92f).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            AeroText(label, size = 14.sp, weight = FontWeight.Bold)
-            AeroText(text, size = 12.sp, color = Aero.Text, maxLines = 8)
-            if (spec != null && spec.choices == null && !spec.toggle) AeroText("From ${spec.format(spec.sliderMin)} to ${spec.format(spec.sliderMax)} · default ${spec.format(spec.default)}",
-                size = 11.sp, color = Aero.TextDim, maxLines = 2)
-            AeroText("Tap to close · double tap a slider for its default", size = 10.sp, color = Aero.TextDim)
-        }
-    }
-}
-
-/** Two lines that explain the panel: what the touched control does, or else what the open page is for. */
-@Composable
-private fun ContextLine(label: String?, description: String?, pageSummary: String?) {
-    Box(Modifier.fillMaxWidth().heightIn(min = 26.dp), contentAlignment = Alignment.CenterStart) {
-        if (label != null && description != null) {
-            Row(verticalAlignment = Alignment.Top) {
-                AeroText(label, size = 9.sp, weight = FontWeight.Bold, color = Aero.Text)
-                Spacer(Modifier.width(6.dp))
-                AeroText(description, size = 9.sp, color = Aero.TextDim, maxLines = 2)
-            }
-        } else if (pageSummary != null) {
-            AeroText(pageSummary, size = 9.sp, color = Aero.TextDim, maxLines = 2)
         }
     }
 }

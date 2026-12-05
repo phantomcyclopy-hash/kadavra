@@ -280,6 +280,20 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## A boot that flows, no tips (0.75.0)
+- `PearlSprites` (Pearl.kt) caches every layer in `ConcurrentHashMap`s:
+  - the pearl;
+  - `PearlSpec.radial` soft lights (`HALO`, `SPOT`, white alpha masks, tinted with `ColorFilter.tint`).
+- `warm()` runs on `Dispatchers.Default` while `BootSound.prepare` runs on IO.
+- `BootOverlay` waits for `CALM_FRAMES` (8) frames under `CALM_NS` (22 ms), or `WAIT_NS` (3 s), before starting. It
+  skips dots of size ≤ 0.5.
+- `BootStage.hidden` (u < 0.1, the black still opaque) turns the screen's blur off. The blur steps by whole dp
+  (`BOOT_BLUR_DP` 28), each `RenderEffect` cached.
+- Help:
+  - `ModuleView` has no ContextLine or HelpCard and provides no `LocalParamHelp`.
+  - `WelcomeSheet` is gone (the `welcomed` pref stays, unused).
+  - `GuideController.openWholeManual` (`UiState.manualWhole`) backs Sapphire's ?.
+
 ## Pearls from one light layer (0.74.1)
 - c·(1−w) + nacre·w is the nacre drawn at alpha w over c. So `PearlSpec.sprite(r)` composites body, highlight and
   rim into one colour-free ARGB layer, which `Pearl.kt` caches per radius (8–128 px).

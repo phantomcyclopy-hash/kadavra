@@ -24,7 +24,6 @@ import com.kadrava.audio.guide.Tasks
 internal fun TasksSheet(vm: KadavraViewModel) {
     Sheet("Tasks", vm.guide::closeTasks) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            AeroText("What do you want to do? The right module opens, on the right page.", size = 11.sp, color = Aero.TextDim, maxLines = 2)
             for (t in Tasks.all) Column(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { vm.runTask(t.id) }.padding(horizontal = 8.dp, vertical = 8.dp)) {
                 AeroText(t.title, size = 14.sp, weight = FontWeight.SemiBold)
                 AeroText(t.description, size = 11.sp, color = Aero.TextDim, maxLines = 2)
@@ -39,7 +38,7 @@ internal fun TasksSheet(vm: KadavraViewModel) {
  */
 @Composable
 internal fun ManualSheet(ui: UiState, vm: KadavraViewModel) {
-    var whole by remember { mutableStateOf(false) }
+    var whole by remember { mutableStateOf(ui.manualWhole) }
     val text = remember(whole, ui.selectedEngine) { if (whole) Manual.all("") else Manual.module(ui.selectedEngine ?: "").ifEmpty { Manual.all("") } }
     Sheet("Manual", vm.guide::closeManual) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -80,27 +79,3 @@ private fun ManualLine(line: String) {
     }
 }
 
-/**
- * F9.6 (0.49.0): the first time Kadavra opens (and once after updating to 0.49): what is where. 0.57.0: no view to choose —
- * every module shows its main controls, and Show more, under them, opens the rest.
- */
-@Composable
-internal fun WelcomeSheet(vm: KadavraViewModel) {
-    Sheet("Welcome to Kadavra", vm.guide::welcomeSeen) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AeroText("A free audio workstation, without ads: record, transform, compose, master and export.", size = 13.sp, maxLines = 3)
-            for ((head, body) in listOf(
-                "Tracks" to "Along the top. Kadavra tracks hold audio and its modules, Lambda tracks make noise and drones, Sapphire tracks compose.",
-                "Modules" to "Chosen with ‹ ›. Each shows its main controls, and Show more, under them, opens the rest. Tap a control to see what it does, hold it for its whole description, double tap a slider for its default.",
-                "Tasks" to "Not sure which module? Tasks lists what you can do — stretch, clean, master, share — and opens the right one.",
-                "Export" to "WAV, FLAC or Opus, mastered if you like; every export is measured and checked.",
-            )) Column {
-                AeroText(head, size = 13.sp, weight = FontWeight.SemiBold)
-                AeroText(body, size = 11.sp, color = Aero.TextDim, maxLines = 6)
-            }
-            AeroButton("Start: close the welcome", vm.guide::welcomeSeen, Modifier.fillMaxWidth(), prominent = true, minHeight = 48.dp) {
-                AeroText("Start", size = 14.sp, weight = FontWeight.Bold)
-            }
-        }
-    }
-}

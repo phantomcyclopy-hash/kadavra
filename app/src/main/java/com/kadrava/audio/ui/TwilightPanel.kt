@@ -203,7 +203,7 @@ fun androidx.compose.foundation.layout.BoxScope.TwilightOverlay(ui: UiState, vm:
     if (tw.view == TwilightView.SPECTRUM) {
         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.matchParentSize().padding(start = 34.dp, top = 22.dp)
             .background(Color(0xD9060812))) {
-            if (tw.spectrum.isEmpty()) AeroText("Spectrum of the selection: select on the timeline, then ANALYSE (page ANALYSIS).",
+            if (tw.spectrum.isEmpty()) AeroText("No spectrum yet",
                 androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.Center).padding(8.dp), size = 10.sp, color = Aero.TextDim)
             else {
                 SpectrumCurves(listOf(tw.spectrum to Aero.Wave), androidx.compose.ui.Modifier.fillMaxSize(), axis = true)

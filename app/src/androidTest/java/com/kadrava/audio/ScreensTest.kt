@@ -17,7 +17,7 @@ import java.io.File
 
 /**
  * 0.55.0: the app used as a person uses it, on an emulator (GitHub Actions) or a phone: from a clean install through the
- * welcome, a Sapphire track, a channel with an oscillator, a SoundFont and a sampler. Each screen is captured (screencap, as
+ * start screen, a Sapphire track, a channel with an oscillator, a SoundFont and a sampler. Each screen is captured (screencap, as
  * the shell, into /data/local/tmp/kadavra-shots — the workflow collects them) and each step checks what must be on screen.
  * Driven through the accessibility tree (UI Automator), like TalkBack: the app's continuous drawing never has to settle.
  */
@@ -112,10 +112,8 @@ class ScreensTest {
                 shot("boot")
                 device.wait(Until.gone(By.desc("Kadavra is opening")), 30_000)
             }
-            // the welcome (first start)
-            find(By.desc("Start: close the welcome"), "the welcome", 20_000)
-            shot("welcome")
-            tap(By.desc("Start: close the welcome"), "Start")
+            // 0.75.0: no welcome — the app opens straight onto its screen (help is behind the ?)
+            find(By.desc("Add a track: audio, Lambda or Sapphire"), "the screen", 20_000)
             shot("start")
             // 0.57.0: every Kadavra module, one after another — Process keeps its whole height (nothing squeezed into a line)
             everyModuleKeepsItsActions()

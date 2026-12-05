@@ -122,14 +122,19 @@ class WorkstationLayoutTest {
     }
 
     // 0.57.1, at your request: the long-press description read badly — the glass alone let the controls show through
-    @Test fun theDescriptionCardIsReadableOverTheControls() {
+    // 0.75.0, at your request: no tip messages on screen — no welcome, no line describing the touched control, no card on
+    // a long press, no hint over an empty song; help is behind the ? (each module, and Sapphire's top row)
+    @Test fun noTipsHelpBehindTheQuestionMark() {
         val view = source("src/main/java/com/kadrava/audio/ui/ModuleView.kt")
-        assumeTrue(view != null)
-        val card = view!!.substring(view.indexOf("BoxScope.HelpCard("))
-        assertTrue("a dark scrim over the controls", card.contains("matchParentSize().background("))
-        val col = card.substring(card.indexOf("Column(Modifier"), card.indexOf("verticalArrangement"))
-        assertTrue("an opaque dark fill under the glass", col.indexOf(".background(") in 0 until col.indexOf(".frost("))
-        assertTrue("the controls blur while it is open", view.contains("if (help.value != null) Modifier.blur("))
+        val sheets = source("src/main/java/com/kadrava/audio/ui/GuideSheets.kt")
+        val screen = source("src/main/java/com/kadrava/audio/ui/WorkstationScreen.kt")
+        val sapphire = source("src/main/java/com/kadrava/audio/ui/SapphireStudio.kt")
+        assumeTrue(listOf(view, sheets, screen, sapphire).all { it != null })
+        for (w in listOf("HelpCard", "ContextLine", "LocalParamHelp provides")) assertFalse(w, view!!.contains(w))
+        assertFalse(sheets!!.contains("WelcomeSheet")); assertFalse(screen!!.contains("WelcomeSheet"))
+        assertFalse(sapphire!!.contains("tap a channel's column"))
+        assertTrue("the module's ?", view!!.contains("AeroText(\"?\""))
+        assertTrue("Sapphire's ?", sapphire.contains("vm.guide::openWholeManual") && sapphire.contains("AeroText(\"?\""))
     }
 
     // 0.57.0, at your request: no Simple / Full view to choose — Show more, under the controls

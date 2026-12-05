@@ -67,4 +67,16 @@ class PearlTest {
         assertEquals(8, PearlSpec.spriteRadiusFor(3f)); assertEquals(16, PearlSpec.spriteRadiusFor(8.5f))
         assertEquals(128, PearlSpec.spriteRadiusFor(400f))
     }
+
+    /** 0.75.0: the boot's soft lights — clear outside, strongest in the middle, fading outwards, white. */
+    @Test fun softLightsFadeOut() {
+        for (stops in listOf(PearlSpec.HALO, PearlSpec.SPOT)) for (r in PearlSpec.SPRITE_RADII) {
+            val px = PearlSpec.radial(r, stops); val n = 2 * r
+            assertEquals(0, px[0])
+            val row = (0 until r).map { x -> (px[(r) * n + r + x] ushr 24) and 0xFF }
+            assertTrue("r=$r fades out: $row", row.zipWithNext().all { (a, b) -> b <= a })
+            assertTrue(row.first() >= 200)
+            assertTrue(px.all { it == 0 || it and 0xFFFFFF == 0xFFFFFF })
+        }
+    }
 }

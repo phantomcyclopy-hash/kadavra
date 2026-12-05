@@ -1,4 +1,4 @@
-# Kadavra (v0.74.1)
+# Kadavra (v0.75.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
@@ -6,6 +6,7 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v0.75.0**: the boot no longer crashes or stutters (light layers made ahead, starts when the app is calm); no tip messages, help behind the ?.
 - **v0.74.1**: the pearls' light is made once and stamped (the turning logo is fast again).
 - **v0.74.0**: the logo's dots are faintly pearly (no shadows), in the boot and in every logo animation.
 - **v0.73.0**: the boot's dots shine (a halo and a glossy reflection that fade) and gather without extra turns.

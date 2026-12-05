@@ -211,7 +211,6 @@ private fun KitChooser(vm: KadavraViewModel, kit: DrumKit, ch: Int) {
         }, Modifier.fillMaxWidth(), minHeight = 44.dp) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 AeroText("Slice a break…", size = 12.sp, weight = FontWeight.Bold)
-                AeroText("chopped onto the pads, tuned to the tempo, its order as steps", size = 9.sp, color = Aero.TextDim, maxLines = 1)
             }
         }
     }
@@ -229,7 +228,7 @@ private fun DrumStepGrid(ui: UiState, vm: KadavraViewModel, song: SSong, ch: Int
     val col = chColor(song, ch)
     if (ci < 0) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            AeroText("This channel has no block yet: the grid writes its steps into one.", size = 11.sp, color = Aero.TextDim, maxLines = 2)
+            AeroText("No block yet", size = 11.sp, color = Aero.TextDim, maxLines = 1)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (bars in listOf(1, 2, 4)) AeroButton("A new block of $bars bar${if (bars > 1) "s" else ""} on this channel", { d.newBlock(ch, bars) }, Modifier.weight(1f), minHeight = 44.dp) {
                     AeroText("+ $bars bar${if (bars > 1) "s" else ""}", size = 12.sp, weight = FontWeight.SemiBold)
@@ -312,6 +311,5 @@ private fun DrumStepGrid(ui: UiState, vm: KadavraViewModel, song: SSong, ch: Int
                 }
             }
         }
-        AeroText("Tap a step: on / off · hold it: edit it below · a pad's name plays it", size = 9.sp, color = Aero.TextDim, maxLines = 1)
     }
 }

@@ -152,7 +152,7 @@ class TransportController(internal val h: SessionHost) {
     // ---------------------------------------------------------------- transport
 
     fun play() {
-        if (h.durationFrames() <= 0L) { h.setMessage("nothing to play: import audio or generate a sound"); return }
+        if (h.durationFrames() <= 0L) { h.setMessage("nothing to play"); return }
         CrashLog.crumb("play (preview=${h._ui.value.preview}, tracks=${h._ui.value.session.tracks.count { it.hasAudio }})")
         h.rebuildMixer()
         val here = h.mixer.currentPosition()

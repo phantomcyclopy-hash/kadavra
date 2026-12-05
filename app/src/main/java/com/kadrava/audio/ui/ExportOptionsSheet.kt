@@ -34,7 +34,6 @@ internal fun ExportOptionsSheet(ui: UiState, vm: KadavraViewModel) {
     Sheet("Export options", vm.export::closeOptions) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AeroText(o.summary(ui.exportFormat, ui.session.sampleRate), size = 11.sp, weight = FontWeight.SemiBold, maxLines = 3)
-            AeroText("For Export track, mix, all and result. The checked report after each export shows what was written.", size = 10.sp, color = Aero.TextDim, maxLines = 3)
 
             val opus = o.container == ExportContainer.OPUS
             Label("File")
@@ -45,8 +44,7 @@ internal fun ExportOptionsSheet(ui: UiState, vm: KadavraViewModel) {
                 else EditKey("Bits per sample: 16, 24 or 32-bit float (FLAC has no float: 32f is written as 24)", o.formatLabel(ui.exportFormat), vm.export::cycleExportFormat)
                 EditKey("Stereo, or mono as the average of the two channels", if (o.mono) "Mono" else "Stereo", vm.export::toggleMono, active = o.mono)
             }
-            if (opus) AeroText("Opus is always 48 kHz from 16-bit samples. Keep the true peak at −1 dBTP or lower: encoding raises it a little.", size = 10.sp, color = Aero.TextDim, maxLines = 3)
-            else {
+            if (!opus) {
                 Label("Sample rate")
                 Keys {
                     EditKey("The session's rate, or a fixed one: converted with the high-quality resampler", o.rate.label, vm.export::cycleRate, active = o.rate != ExportRate.SESSION)
@@ -74,8 +72,6 @@ internal fun ExportOptionsSheet(ui: UiState, vm: KadavraViewModel) {
                     EditKey("Charon's present curve first (set it in the Charon module)", if (m.eq) "EQ: Charon" else "EQ: off", vm.export::toggleMasterEq, active = m.eq)
                 }
             }
-            if (m.on) AeroText("The target is reached by measuring the limited result and correcting it (two or three passes); the check after the export shows what came out.",
-                size = 10.sp, color = Aero.TextDim, maxLines = 3)
 
             Label("Tags (empty: none written)")
             TagFields(o.tags, vm.export::setTags)

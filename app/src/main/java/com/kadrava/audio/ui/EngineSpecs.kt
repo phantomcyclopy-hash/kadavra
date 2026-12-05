@@ -619,7 +619,7 @@ private fun VelazquezHeader(ui: UiState, vm: KadavraViewModel, preview: ImageBit
             AeroText(info?.name ?: "Pick a picture to turn into sound", size = 11.sp, weight = FontWeight.SemiBold, maxLines = 1)
             if (info != null) {
                 AeroText("${info.originalWidth}×${info.originalHeight} · read at ${info.width}×${info.height}", size = 10.sp, color = Aero.TextDim, maxLines = 1)
-                AeroText("${ui.vel.mode.label} · scan ${ui.vel.scan.label} · tap the picture: feature maps", size = 10.sp, color = Aero.TextDim, maxLines = 2)
+                AeroText("${ui.vel.mode.label} · scan ${ui.vel.scan.label}", size = 10.sp, color = Aero.TextDim, maxLines = 2)
             }
         }
         AeroButton("Pick an image", onPick, enabled = !ui.velLoading, minHeight = 34.dp) {

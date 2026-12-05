@@ -1,4 +1,38 @@
 # Changelog
+## 0.75.0 — a boot that flows, and no tips
+Your report from the A55 (0.74.1): the boot stuttered as the app opened, sometimes froze, and once closed. The log said
+`ending radius must be > 0`. You also asked for no tip messages, with everything behind the **?**.
+- **The crash**: a dot not yet born (size 0) still drew its halo, a gradient of radius 0, which Android refuses. Unborn
+  dots are now skipped, and no light is drawn at radius 0. It happened only when the first frame came early enough,
+  hence "sometimes".
+- **Smooth**:
+  - The halo and the extra reflection are now stamped from soft-light layers made once, like the pearls. No gradient
+    is built for any dot in any frame.
+  - All the layers are made before the boot, off the main thread, alongside the sound's player, so no frame stops to
+    build one.
+  - The boot now starts only when the app's frames are calm: eight in a row on time, at most 3 s of waiting under the
+    black. It no longer starts while the app is still busy opening.
+  - The blur behind is not computed while the black still hides the screen. It changes in whole-dp steps, each blur
+    made once.
+- **No tips**: help is only behind the **?**.
+  - Gone:
+    - the welcome;
+    - the line under a module's tabs describing the touched control or page;
+    - the card that opened on a long press;
+    - the module's role line;
+    - the hint over an empty song;
+    - the long text under an empty channel's + Add;
+    - the explanations in Export options, Projects, Jobs, Tasks, Sapphire's Import/Export, the audio channel, the drum
+      machine, the modular and the layers.
+  - Empty states now say only what they are ("No clips yet", "No cables yet", "No block yet", "empty").
+  - Sapphire gains its own **?** in its top row. It opens the whole manual.
+- Tests:
+  - `PearlTest` +1 checks the soft lights.
+  - `WorkstationLayoutTest`'s check of the old description card becomes a check that the tips are gone and the ? is
+    there.
+  - The screens walk no longer meets a welcome.
+- Here: 856 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.74.1 — pearls that cost nothing
 0.74.0's pearls were made of three gradients built anew for every dot in every frame. On the test devices the turning
 logo (whenever audio is loaded) became slow: frames took more than 0.7 s and the screens walk took over 25 minutes

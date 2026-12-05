@@ -229,6 +229,10 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
                     if (u.exporting >= 0f) AeroText(String.format(Locale.US, "  exporting %.0f %%", u.exporting * 100), size = 10.sp, color = SVel, maxLines = 1)
                 }
                 TempoCluster(vm, song, u) { sheet = "tempo" }
+                // 0.75.0: help lives behind the ? — the manual
+                AeroButton("Manual: Sapphire, its Tracker and every module", vm.guide::openWholeManual, Modifier.width(32.dp), minHeight = 30.dp) {
+                    AeroText("?", weight = FontWeight.Bold, align = androidx.compose.ui.text.style.TextAlign.Center)
+                }
             }
             val body = Modifier.weight(1f).fillMaxWidth()
             when (u.tab) {
@@ -929,11 +933,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
         }
         // F9.8: the blurred half of the dissolving edges (Android 12+)
         if (viewW > 0f && viewH > 0f) for (side in if (horiz) TRACKER_SIDES_ACROSS else TRACKER_SIDES) EdgeBlur(glassBd, floatArrayOf(if (horiz) headH else numW, if (horiz) numW else headH, viewW, viewH), side, EDGE_FADE)
-        // 0.52.0: the hint of an empty song, drawn over the view (inside, the left fade ate its first letters); 0.52.1: with
-        // no fade on the left it sits close to the bar numbers, subtle (a little transparent, a light shadow)
-        if (song.clips.isEmpty() && nch > 0) androidx.compose.foundation.text.BasicText("tap a channel's column: a new block, paste…",
-            Modifier.offset(with(d) { (if (horiz) headH else numW).toDp() } + 6.dp, with(d) { (if (horiz) numW else headH).toDp() } + EDGE_FADE),
-            style = auroraStyle(11.sp, Color(0x8CFFFFFF), FontWeight.Normal).copy(shadow = androidx.compose.ui.graphics.Shadow(Color(0x99000000), Offset(0f, 1f), 4f)), maxLines = 1)
+        // 0.75.0: no hint over an empty song (help is behind the ?)
         // 0.66.0: the pills where the place is, whichever way the Tracker lies: over it (down) or over the block's row (across)
         @Composable fun quickPills(q: QuickAt, items: List<Pill>) {
             val at = P(q.x, maxOf(headH, yOf(q.tick.toDouble())))
@@ -1900,7 +1900,7 @@ private fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: In
         } else if (ChannelRack.isEmpty(song, ch)) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { EmptyRack(col, onAdd) }
         } else {
-            if (c.instrument == -1 && c.instrumentLinks.isEmpty()) AeroText("An older channel without instruments: each note plays the one written on it. + Add an instrument to give it its own.", size = 10.sp, color = Aero.TextDim, maxLines = 2)
+            if (c.instrument == -1 && c.instrumentLinks.isEmpty()) AeroText("An older channel without instruments", size = 10.sp, color = Aero.TextDim, maxLines = 1)
             Rack(vm, song, ch, col, Modifier.weight(1f).fillMaxWidth(), onAdd) { b, folded, fold, drag, mod ->
                 when (b.kind) {
                     com.kadrava.audio.cindy.ChannelRack.BoxKind.INSTRUMENT -> InstrumentCard(ui, vm, song, ch, b.index, b.pos, folded, fold, drag, mod)
@@ -1929,8 +1929,6 @@ private fun EmptyRack(accent: Color, onAdd: () -> Unit) {
             AeroText("+", size = 34.sp, weight = FontWeight.Light, color = accent)
         }
         AeroText("Add", size = 16.sp, weight = FontWeight.SemiBold, color = SInk)
-        AeroText("An instrument (Kadavra Console, oscillator, FM, plucked string, sampler, SoundFont, drum machine, modular), the arpeggiator or effects — or make it an audio channel (record or import audio). Each module joins the sound at its place: an effect works on what comes before it.",
-            size = 11.sp, color = Aero.TextDim, maxLines = 4, align = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -2377,8 +2375,6 @@ private fun IoTab(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Modi
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(Modifier.fillMaxWidth().frost(ModuleShape, 0.5f).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             AeroText("EXPORT", size = 10.sp, weight = FontWeight.SemiBold, color = SVel)
-            AeroText("Kadavra's modules and the mix hear this track only as the audio exported here: the whole song, some bars, or each channel as its own track.",
-                size = 9.sp, color = Aero.TextDim, maxLines = 3)
             AeroText(if (track?.hasAudio == true) String.format(Locale.US, "In the track now: %.1f s of audio", track.frames.toDouble() / maxOf(1, track.sampleRate)) else "Nothing exported yet",
                 size = 10.sp, color = SInk)
             CellGrid(listOf(
@@ -2391,8 +2387,6 @@ private fun IoTab(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Modi
         }
         Column(Modifier.fillMaxWidth().frost(ModuleShape, 0.5f).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             AeroText("IMPORT", size = 10.sp, weight = FontWeight.SemiBold, color = SVel)
-            AeroText("Sounds become instruments of the song (kept in the project); give one to a channel from its screen (tap its head in the Tracker).",
-                size = 9.sp, color = Aero.TextDim, maxLines = 3)
             CellGrid(listOf(
                 ButtonCell("WAV", "a sampler") { wav.launch(arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave", "*/*")) },
                 ButtonCell("SF2", "a SoundFont") { sf2.launch(arrayOf("audio/x-soundfont", "audio/sf2", "application/x-soundfont", "application/octet-stream", "*/*")) },

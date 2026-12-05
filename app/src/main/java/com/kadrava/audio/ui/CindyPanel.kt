@@ -238,7 +238,7 @@ internal fun Cables(vm: KadavraViewModel, p: CindyPatch) {
     val poly = remember(p) { PatchRules.poly(p) }
     val late = remember(p) { PatchRules.delayed(p) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (p.cables.isEmpty()) AeroText("No cables yet: in RACK tap an output, then an input.", size = 10.sp, color = Aero.TextDim)
+        if (p.cables.isEmpty()) AeroText("No cables yet", size = 10.sp, color = Aero.TextDim)
         for (cb in p.cables) CableRow(vm, p, cb, cb.from in poly, cb in late)
     }
 }
@@ -263,7 +263,6 @@ private fun Presets(ui: UiState, vm: KadavraViewModel, canLoad: Boolean) {
             Chip("Load ${pr.name} on the selected instrument track (or a new one)", "Load") { vm.cindy.loadPreset(i) }
             Chip("Delete the preset", "✕") { vm.cindy.deletePreset(i) }
         }
-        if (!canLoad && l.isNotEmpty()) AeroText("Load makes the selected track an instrument.", size = 9.sp, color = Aero.TextDim)
     }
 }
 

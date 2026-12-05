@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import com.kadrava.audio.audio.BootSound
 import com.kadrava.audio.project.BootSoundSpec
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.cos
@@ -42,6 +43,8 @@ internal object BootStage {
     var logo by mutableStateOf<Rect?>(null)
     /** 0.70.0: how blurred the screen is behind the boot, 1 → 0 (read in the screen's layer: no recomposition). */
     var veil by mutableFloatStateOf(0f)
+    /** 0.75.0: the black still covers the whole screen (the blur behind it would not be seen). */
+    var hidden by mutableStateOf(true)
 }
 
 /**
@@ -55,7 +58,7 @@ internal object BootStage {
  */
 @Composable
 internal fun BootOverlay(dots: List<Color>, restIntensity: Float) {
-    var active by remember { mutableStateOf(BootSoundSpec.pending).also { if (it.value) { BootStage.active = true; BootStage.veil = 1f } } }
+    var active by remember { mutableStateOf(BootSoundSpec.pending).also { if (it.value) { BootStage.active = true; BootStage.veil = 1f; BootStage.hidden = true } } }
     if (!active) return
     val context = LocalContext.current
     val reduced = LocalReducedMotion.current
@@ -63,10 +66,23 @@ internal fun BootOverlay(dots: List<Color>, restIntensity: Float) {
     var t by remember { mutableFloatStateOf(-1f) }          // seconds since the sound started (−1: still loading)
     LaunchedEffect(Unit) {
         BootSoundSpec.pending = false                      // taken: a turned screen does not boot again
-        val ready = withContext(Dispatchers.IO) { BootSound.prepare(context) }
-        // the app has loaded: the screen beneath composed and drawn, the logo placed
-        var frames = 0
-        while (frames < 2 || BootStage.logo == null) { withFrameNanos { }; frames++; if (frames > 600) break }
+        // 0.75.0: the player and every light layer of the dots made at once, off the main thread
+        val ready = kotlinx.coroutines.coroutineScope {
+            val sprites = async(Dispatchers.Default) { try { PearlSprites.warm() } catch (_: Throwable) {} }
+            val player = async(Dispatchers.IO) { BootSound.prepare(context) }
+            sprites.await(); player.await()
+        }
+        // the app has loaded: the screen beneath composed and drawn, the logo placed — and (0.75.0) the frames calm:
+        // eight in a row on time, so the boot does not start while the app is still busy opening (at most 3 s)
+        var calm = 0
+        var last = withFrameNanos { it }
+        val begin = last
+        while (calm < CALM_FRAMES || BootStage.logo == null) {
+            val now = withFrameNanos { it }
+            calm = if (now - last < CALM_NS) calm + 1 else 0
+            last = now
+            if (now - begin > WAIT_NS) break
+        }
         if (ready == null || BootStage.logo == null) { ready?.release(); BootStage.active = false; BootStage.veil = 0f; active = false; return@LaunchedEffect }
         wave = ready.wave
         ready.start()
@@ -77,7 +93,10 @@ internal fun BootOverlay(dots: List<Color>, restIntensity: Float) {
             val now = withFrameNanos { it }
             t = (now - t0) / 1e9f
             // the blur behind dissolves as the logo comes home
-            BootStage.veil = 1f - smoother(((ready.wave.drive(t, len) - 0.2f) / 0.8f).coerceIn(0f, 1f))
+            val du = ready.wave.drive(t, len)
+            BootStage.veil = 1f - smoother(((du - 0.2f) / 0.8f).coerceIn(0f, 1f))
+            // 0.75.0: no blur to compute while the black still hides the screen
+            BootStage.hidden = !reduced && du < 0.1f
             if (t >= end) break
         }
         BootStage.veil = 0f
@@ -163,17 +182,13 @@ internal fun BootOverlay(dots: List<Color>, restIntensity: Float) {
             // 0.73.0: a shine — a soft halo around each dot and a glossy reflection of light on it, both fading away as
             // the dots settle, so the logo they become is the plain one
             val shine = if (reduced) 0f else (1f - smoother(((u - 0.15f) / 0.85f).coerceIn(0f, 1f))) * (0.75f + 0.25f * e)
-            if (shine > 0.01f || glow > 0.02f) {
-                val halo = size * (1.9f + 0.6f * e)
-                drawCircle(Brush.radialGradient(listOf(col.copy(alpha = (0.30f * shine + 0.22f * glow).coerceAtMost(0.6f)), Color.Transparent), pos, halo), halo, pos)
-            }
+            if (size <= 0.5f) continue                     // not born yet
+            // 0.75.0: the halo and the reflection stamped from layers made once (no gradient built per dot per frame)
+            if (shine > 0.01f || glow > 0.02f) drawHalo(col, size * (1.9f + 0.6f * e), pos, (0.30f * shine + 0.22f * glow).coerceAtMost(0.6f))
             // 0.74.0: pearly, like the logo it becomes (the same painting, so the landing has no jump)
             drawPearl(col, size, pos)
-            if (shine > 0.01f && size > 1.5f) {
-                // the extra reflection of light, up and to the left, fading into the pearl's own
-                val hc = Offset(pos.x - size * 0.30f, pos.y - size * 0.36f); val hr = size * 0.52f
-                drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f * shine), Color.White.copy(alpha = 0.12f * shine), Color.Transparent), hc, hr), hr, hc)
-            }
+            // the extra reflection of light, up and to the left, fading into the pearl's own
+            if (shine > 0.01f && size > 1.5f) drawSpot(size * 0.52f, Offset(pos.x - size * 0.30f, pos.y - size * 0.36f), 0.55f * shine)
         }
     }
 }
@@ -209,6 +224,10 @@ private fun backOut(x: Float): Float { val k = 1.25f; val y = x - 1; return 1 + 
 private fun lerpO(a: Offset, b: Offset, f: Float) = Offset(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f)
 
 /** The moments the overlay stays after the sound (the last frame at rest). */
+/** 0.75.0: the boot starts after this many frames in a row on time (under [CALM_NS] apart), or after [WAIT_NS]. */
+private const val CALM_FRAMES = 8
+private const val CALM_NS = 22_000_000L
+private const val WAIT_NS = 3_000_000_000L
 private const val SETTLE = 0.04f
 /** Where along the boot the dots arrive (the rest is their settling), and how deep the recoil goes (radius, angle). */
 private const val ARRIVE = 0.9f

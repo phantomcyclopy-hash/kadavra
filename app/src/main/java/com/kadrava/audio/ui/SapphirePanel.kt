@@ -150,7 +150,6 @@ fun sapphirePages(ui: UiState, vm: KadavraViewModel, song: SSong): List<ModulePa
     else if (ins.isSf2) pages.add(ModulePage("SOUND", sf2Sections(ui, vm, ins)))
     else pages.add(ModulePage("SOUND", listOf(listOf(CustomCell {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            AeroText("${ins.name} is a modular patch: RACK, CABLES and VOICE shape it.", size = 10.sp, color = Aero.TextDim, maxLines = 3)
             InstrumentScope(vm, null)
         }
     }))))
@@ -169,7 +168,7 @@ private fun SongInstruments(ui: UiState, vm: KadavraViewModel, song: SSong) {
     val sel = ui.cindy.instrument
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (mods.isEmpty()) AeroText("Channel ${ch + 1} is empty: open it (its head in the Tracker) and + Add an instrument.", size = 10.sp, color = Aero.TextDim, maxLines = 2)
+            if (mods.isEmpty()) AeroText("Channel ${ch + 1} is empty", size = 10.sp, color = Aero.TextDim, maxLines = 1)
             for (i in mods) {
                 val ins = song.instruments[i]
                 PChip("${ins.name}: tap to play it and edit it on SOUND", ins.name.take(14), active = i == sel) { sp.selectInstrument(i) }
@@ -277,7 +276,7 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
             CustomCell { Sf2Pick(vm, l, song) },
             NumberCell("PRESET", "%03d:%03d".format(l.bank, l.preset), { x -> upd("preset") { it.copy(preset = x.toInt().coerceIn(0, 127)) } }, { upd("preset") { it.copy(preset = (it.preset - 1).coerceAtLeast(0)) } }, { upd("preset") { it.copy(preset = (it.preset + 1).coerceAtMost(127)) } }),
         )
-        LayerSource.PATCH -> source += CustomCell { AeroText("A modular patch: RACK, CABLES and VOICE edit this layer's patch while it is selected.", size = 10.sp, color = Aero.TextDim, maxLines = 2) }
+        LayerSource.PATCH -> source += CustomCell { AeroText("A modular patch", size = 10.sp, color = Aero.TextDim, maxLines = 1) }
         // 0.65.0: a plucked string — how bright, how long it rings, where it is plucked
         LayerSource.PLUCK -> source += listOf(
             SliderCell("BRIGHTNESS", pct(l.pluckBright), l.pluckBright.toFloat(), { f -> upd("pluck brightness") { it.copy(pluckBright = f.toDouble()) } }, { x -> upd("pluck brightness") { it.copy(pluckBright = (x / 100).coerceIn(0.0, 1.0)) } }),
@@ -438,8 +437,7 @@ internal fun bankSize(b: Long): String = when {
 }
 
 @Composable
-private fun WholeNote() = AeroText("This layer is a SoundFont preset or a modular patch: it keeps its own envelope, filter and modulation. LEVEL and SOURCE (pitch) still act on it.",
-    size = 10.sp, color = Aero.TextDim, maxLines = 3)
+private fun WholeNote() = AeroText("Its own (SoundFont or patch)", size = 10.sp, color = Aero.TextDim, maxLines = 1)
 
 /** The SoundFont of a SoundFont layer: one already in the project (the next on each tap) or a new one. */
 @Composable
