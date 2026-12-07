@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.81.0)
+# Kadavra — manual (v0.82.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -39,12 +39,18 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   channel with + Add), duplicates or removes it.
 - **Kadavra Console** (0.63): + Add → Kadavra Console — the app's own sound bank, round and soft, at a console's
   32 kHz: the 128 General MIDI instruments by family (piano, chromatic percussion, organ, guitar, bass, strings,
-  ensemble, brass, reed, pipe, synth lead, pad and effects, ethnic, percussive, sound effects), its own bossa nova and
-  Frutiger Aero voices (Bossa Nylon, Bossa Upright, Breathy Flute, Glossy EP, Aqua Vibes, Aero Pad, Sky Choir, Glass
-  Bell, Water Kalimba, Bubbles, Sparkle) and three kits on the General MIDI drum map (Console, Bossa with brushes,
-  cross-stick and surdo, Aero with water drops and glass). It plays as a SoundFont module (envelope, tone, level). It
-  is in the bank's SoundFont list too. Credits: piano, Salamander Grand Piano V3 by Alexander Holm (CC-BY 3.0); mallets,
-  harp, harpsichord, sax, kalimba and percussion, VCSL (CC0); the rest synthesized by Kadavra.
+  ensemble, brass, reed, pipe, synth lead, pad and effects, ethnic, percussive, sound effects), the Kadavra voices
+  (Upright Piano, Glossy EP, Aqua Vibes, Bossa Nylon, Bossa Upright, Spiccato Strings, Breathy Flute, Aero Pad, Sky
+  Choir, Glass Bell, Bubbles, Water Kalimba, Sparkle, Console Chirp) and three kits on the General MIDI drum map
+  (Console, Bossa with brushes, cross-stick and surdo, Aero with water drops and glass). It plays as a SoundFont module
+  (envelope, tone, level). It is in the bank's SoundFont list too. Credits: piano, Salamander Grand Piano V3 by
+  Alexander Holm (CC-BY 3.0); strings, brass, woodwinds and upright piano, VSCO 2 Community Edition by Versilian Studios
+  (CC0); mallets, harp, harpsichord, sax, kalimba and percussion, VCSL (CC0); the rest synthesized by Kadavra.
+- **Console Bank 2** (0.82): the instruments answer the touch. The piano has four recorded dynamics, the struck and
+  plucked instruments a softer, darker strike, the recordings their soft and loud takes: play softly and the sound
+  changes, not only its level. Strings, brass and woodwinds are recordings now. Telephone rings while held; the old
+  one is Console Chirp. At full velocity every other instrument sounds as before, and songs made with the first bank
+  keep it.
 - **Automation channels** (0.64): in the Tracker, + Automation (a tap on an empty place) adds an automation channel
   beside the channel, as wide as a channel, for one of its parameters; its head says AUTO and what it moves, and a
   translucent line marks the parameter's default value. Its blocks show their curve; Edit opens it to draw: with

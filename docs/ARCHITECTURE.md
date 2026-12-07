@@ -280,6 +280,23 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Kadavra Console Bank 2 (0.82.0)
+- The asset path is unchanged (`assets/soundfonts/kadavra-console.sf2`). `ConsoleBank.VERSION = 2` installs it in the
+  bank as `Kadavra_Console_2.sf2`; a library's `Kadavra_Console_1.sf2` is left as it is, and projects keep their own copy.
+- Velocity layers are plain SoundFont zones with `velRange` (generator 44), which `Sf2Preset.zonesFor(key, vel)` already
+  honoured; the player is unchanged. Splits: four layers at 44 / 74 / 100, two at 84. A softer layer sits 1.5 dB under
+  the next before the player's velocity curve.
+- Generator (`tools/consolebank`):
+  - `programs.py`: `VL()` builds a program's layers; `PIANO4`, `REC2` (a recording's dynamics), `STRIKE2` (an engine
+    struck at 0.55 of its velocity, low-passed to 0.8 of the loud layer's brightness); `O()` declares a VSCO source.
+  - `vsco.py`: VSCO 2 CE folders as sources: names parsed, each folder's octave measured (autocorrelation), each file's
+    tuning measured on its strongest partials, a file a semitone off moved to its note.
+  - `build.py`: renders the loudest layer first, then the softer ones. It starts each program from its recorded random
+    state (`rng_console1.json`), so programs not changed are sample-identical to Bank 1 (`identity.py` checks).
+  - `drums.py`: `bell_ring` (Telephone) and `phone_chirp` (Console Chirp), both loopable.
+  - `sf2play.py` (demos) honours `velRange`; `inventory.py` adds `tune_partials_worst_cents`.
+- `ConsoleBankTest`: layers, orchestra dynamics, Telephone held, coverage at seven velocities, size ≤ 50 MB, inventory 2.
+
 ## Forward / Loop, channel solo, head keys (0.81.0)
 - `AppPrefs.playLoop`: `GuideController.togglePlayMode`.
   - Loop: `SessionHost.rebuildMixer` sets the mixer's loop to `TransportRules.loopFromPlay(TransportController.playFrom,

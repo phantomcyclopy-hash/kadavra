@@ -66,7 +66,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.81.0
+## 2. Real state of 0.82.0
 
 Separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there; since 0.55.0 this includes the screens walk on an Android 14 emulator), **A55** (checked on the phone).
@@ -80,6 +80,7 @@ tests pass there; since 0.55.0 this includes the screens walk on an Android 14 e
 | C — length control, Undo/Redo, channel keyboard (0.78.0, 0.79.1) | yes | yes | yes: the keyboard opened and shot (`28-channel-keys`), Sapphire's top row with ↶ ↷ | not yet |
 | D — no late allocation; latency measured (0.79.0) | yes | yes | yes: the diagnostic ran, with no underrun in 15 s (0.79.1). Latency: 167.7 ms of output (median), 90.8 ms buffer, a key up to 189 ms; this emulator has no low-latency path | not yet (the latency number is the point) |
 | E — Console Bank inventory and criteria (0.80.0) | tool and documents | yes | — | — (your listening is C10) |
+| E — Console Bank 2 built (0.82.0): velocity layers, VSCO orchestra, Telephone | yes (`docs/CONSOLE_BANK.md` §6) | see the run of 0.82.0 | screens only: the walk does not listen | not yet (C10: your ears, demo sent) |
 
 **Limits that remain after F10**:
 - B9: effect-parameter automation still allocates on the audio thread.
@@ -89,7 +90,9 @@ tests pass there; since 0.55.0 this includes the screens walk on an Android 14 e
 - Sapphire's top row is crowded on a phone-sized screen: its tabs scroll in a narrow strip beside tempo, Undo/Redo and
   ?. Its keys are 28–30 dp tall, under the 48 dp target, as before 0.78.0.
 - The keyboard's keys are one picture to TalkBack (it describes the keyboard, not each key).
-- The Console Bank's families wait for your decisions (`docs/CONSOLE_BANK.md`, section 4).
+- The Console Bank: your decisions (one bank, inside the app, no families) were built as Bank 2 in 0.82.0. Left for
+  later: round robin and release samples (the player has neither), the VSCO organ and percussion, Tremolo's soft layer
+  (brighter than its loud one), and C7 (noise floor) measured on the recordings.
 
 **Waiting for the A55** (by checklist, below): 0.63.0 to 0.76.0 — the Console Bank, automation channels, deeper modules, the
 Tracker across, the boot (sound, animation, pearls, no crash), no tips. **Bench numbers from the A55** (F9.1) have never been
@@ -97,7 +100,7 @@ collected. **Optimisations confirmed in code and CI**: tracks streamed by a disk
 when silent; the turning logo's pearls and the boot's lights stamped from sprites made once (0.74.1, 0.75.0: the emulator's
 screens walk back from over 25 to about 6.5 minutes); the boot waits for calm frames. Known late allocations on the audio
 thread: two (section 3.3, B6), fixed in 0.79.0; one more found then (B9, effect-parameter automation), planned. What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 873 of the 877 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 876 of the 880 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -320,6 +323,15 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.82.0** (the first open copies 46 MB into the bank: a few seconds):
+- + Add → Kadavra Console → Piano → 1. Grand Piano: play the channel keyboard softly, then hard. Four colours, from
+  soft and round to full. A note at full velocity should sound like before.
+- Strings → Violin, Cello, Strings; Brass → Trumpet, French Horn; Reed → Oboe, Clarinet; Pipe → Flute: recorded now,
+  soft and loud differ. Any out of tune, clicking at the loop, or too loud or quiet beside the others?
+- Sound effects → 125. Telephone: hold a key, it rings until you let go. Kadavra voices → Console Chirp (the old one),
+  Upright Piano, Spiccato Strings.
+- Open a song made before 0.82.0 with a Console instrument: it sounds as it did.
 
 **A55 checklist for 0.81.0**:
 - Select several notes and drag from an empty place inside their box: they all move.

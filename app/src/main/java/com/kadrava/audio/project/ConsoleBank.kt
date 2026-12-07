@@ -6,19 +6,25 @@ import java.io.InputStream
 
 /**
  * 0.63.0: the Kadavra Console Bank — the app's own SoundFont, shipped in the APK (assets/[ASSET]) and kept in the sound
- * library as [FILE]: the 128 General MIDI programs (bank 0), the bank's own bossa nova and Frutiger Aero voices (bank 1)
- * and three drum kits (128:0 Console, 128:1 Bossa, 128:2 Aero). Round, soft and warm, at the console rate (32 kHz).
+ * library as [FILE]: the 128 General MIDI programs (bank 0), the bank's own voices (bank 1: bossa nova, Frutiger Aero, an
+ * upright piano, spiccato strings, the old telephone as Console Chirp) and three drum kits (128:0 Console, 128:1 Bossa,
+ * 128:2 Aero). Round, soft and warm, at the console rate (32 kHz).
  *
  * Built by tools/consolebank from Kadavra's synthesis (FM, plucked and bowed strings, voices, bars and bells), the
- * Salamander Grand Piano (Alexander Holm, CC-BY 3.0) and the VCSL (CC0). The file name carries the bank's version: a new
- * version is a new file, so songs made with an older one keep playing their own copy unchanged.
+ * Salamander Grand Piano (Alexander Holm, CC-BY 3.0), the VSCO 2 Community Edition and the VCSL (both CC0). The file name
+ * carries the bank's version: a new version is a new file, so songs made with an older one keep playing their own copy
+ * unchanged (a project keeps its SoundFonts in its own folder).
+ *
+ * 0.82.0, Bank 2: velocity layers (the piano four, struck and plucked engines two, recordings their two dynamics),
+ * strings, brass and woodwinds recorded (VSCO 2 CE), a Telephone that rings. Every program not replaced plays, at full
+ * velocity, exactly the samples of Bank 1.
  */
 object ConsoleBank {
-    const val VERSION = 1
+    const val VERSION = 2
     const val FILE = "Kadavra_Console_$VERSION.sf2"
     const val ASSET = "soundfonts/kadavra-console.sf2"
     const val NAME = "Kadavra Console"
-    const val CREDIT = "Kadavra Console Bank — piano: Salamander Grand Piano V3 by Alexander Holm (CC-BY 3.0); mallets, harp, harpsichord, sax, kalimba and percussion: VCSL (CC0); everything else synthesized by Kadavra."
+    const val CREDIT = "Kadavra Console Bank — piano: Salamander Grand Piano V3 by Alexander Holm (CC-BY 3.0); strings, brass, woodwinds and upright piano: VSCO 2 Community Edition by Versilian Studios (CC0); mallets, harp, harpsichord, sax, kalimba and percussion: VCSL (CC0); everything else synthesized by Kadavra."
 
     /**
      * Puts the bank in [lib] (once: an existing complete copy is kept) from [open], the asset's stream; returns its file.
@@ -39,7 +45,7 @@ object ConsoleBank {
     val FAMILIES = listOf(
         "Piano", "Chromatic percussion", "Organ", "Guitar", "Bass", "Strings", "Ensemble", "Brass",
         "Reed", "Pipe", "Synth lead", "Synth pad", "Synth effects", "Ethnic", "Percussive", "Sound effects",
-        "Bossa nova & Frutiger Aero", "Drum kits",
+        "Kadavra voices", "Drum kits",
     )
 
     fun familyOf(p: Sf2Preset): Int = when {

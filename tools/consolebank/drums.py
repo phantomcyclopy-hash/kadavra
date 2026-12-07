@@ -161,6 +161,33 @@ def fx(kind, f=440.0):
             fr = f * 4 * (1 + 0.4 * np.sin(2 * np.pi * 26 * tt)) * (1 + 0.3 * tt / 0.11)
             x[_n(o):_n(o) + m] += np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.sin(np.pi * tt / 0.11)
         return x
+    if kind == 'bell_ring':
+        # 0.82.0: a telephone's ring — two small steel gongs struck in turn by the ringer's clapper, each 20 times a second;
+        # inharmonic bell partials ring between the strikes. Periodic after its start: it loops over whole strikes.
+        from scipy.signal import lfilter
+        n = _n(0.84); x = np.zeros(n)
+        for g, (base, phase) in enumerate(((1.45, 0.0), (1.71, 0.025))):
+            imp = np.zeros(n)
+            for k in range(int(0.84 * 20) + 1):
+                o = _n(phase + k / 20)
+                if o < n: imp[o] = 1.0 if k else 0.7
+            for ratio, amp, t60 in ((1, 1.0, 0.7), (2.32, 0.55, 0.4), (4.25, 0.28, 0.25), (6.63, 0.12, 0.15)):
+                fr = f * base * ratio
+                if fr > SR * 0.45: continue
+                r = np.exp(-6.9 / (t60 * SR)); w = 2 * np.pi * fr / SR
+                x += amp * lfilter([np.sin(w)], [1, -2 * r * np.cos(w), r * r], imp)
+            # the clapper's tick
+            tick = hp(noise(_n(0.004)), 2500) * exp_decay(_n(0.004), 0.001) * 0.6
+            for k in range(int(0.84 * 20) + 1):
+                o = _n(phase + k / 20)
+                if o + len(tick) < n: x[o:o + len(tick)] += tick
+        return x
+    if kind == 'phone_chirp':
+        # the Console Bank 1's "Telephone", kept as Console Chirp: two tones under a 20 Hz warble, now smooth and held
+        # (no cadence), so it loops
+        n = _n(0.84); tt = t(n)
+        gate = 0.5 - 0.5 * np.cos(2 * np.pi * 20 * tt)
+        return (np.sin(2 * np.pi * 440 * tt) + np.sin(2 * np.pi * 480 * tt)) * gate
     if kind == 'phone':
         n = _n(2.2); tt = t(n)
         ring = (np.sin(2 * np.pi * 440 * tt) + np.sin(2 * np.pi * 480 * tt)) * (np.sin(2 * np.pi * 20 * tt) > 0)

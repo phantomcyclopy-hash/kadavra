@@ -4,7 +4,7 @@ import os, sys, json, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np
 from dsp import SR, mtof, lp, hp, norm, centroid_rel, find_loop, crossfade_loop, fade_out
-import engines as E, sources as S, drums as D
+import engines as E, sources as S, drums as D, vsco as V
 from programs import GM, EXTRA
 from sf2write import Bank, GEN, tc
 
@@ -49,6 +49,10 @@ def moving(p):
 def sized(spec, prog=None, bank=0):
     """The sample budget: render only what the loop needs (the bank stays small, like the console's)."""
     spec = dict(spec); p = spec['p']
+    if spec['eng'] == 'vsco' or p.get('keep'):
+        # 0.82.0: recorded orchestral notes (and the rings) keep their natural start; a held one loops over [loop] s
+        if spec['kind'] == 'sus': spec['L'] = spec['ls'] + p.get('loop', 0.6) + 0.02
+        return spec
     if spec['kind'] == 'sus' and not spec.get('sweep') and not spec.get('aqua'):
         # how long the sound keeps changing before it can loop
         need = 0.12
@@ -77,15 +81,18 @@ def render(spec, root):
     f = mtof(root); eng = spec['eng']; p = spec['p']; v = spec['vel']; L = spec['L']
     if eng == 'piano':
         L = float(np.interp(root, [21, 60, 108], [2.2, 1.5, 0.8]))
-        return S.piano_note(root, L)
+        return S.piano_note(root, L, layer=spec.get('sal', 10))
     n = int(L * SR)
     if eng == 'vcsl': return S.vcsl_note(p['src'], root, L)
+    if eng == 'vsco': return V.note(p['src'], root, L, layer=spec.get('layer', 0), n=spec.get('nl', 2))
     if eng in ('drops', 'bubbles'): return D.fx(eng, f)[:n]
     if eng == 'fx': return D.fx(p['kind'], f)[:n]
     return getattr(E, eng)(f, n, v, p)
 
 
 def roots_of(spec):
+    if spec['roots'] == 'src':      # 0.82.0: every recorded note of the source
+        return V.roots(spec['p']['src']) if spec['eng'] == 'vsco' else list(range(21, 109, 3))
     lo, hi, every = spec['roots']
     rs = list(range(lo, hi + 1, every)) or [lo]
     if rs[-1] < hi - every // 2: rs.append(rs[-1] + every)
@@ -193,27 +200,50 @@ def program(bank, sf, prog, spec, name, shared, report):
         target = None
         if spec['bright'] is not None and ref:
             target = max(1.05, ref['centroid_rel'] * spec['bright'])
-        probe = render(spec, mid)
+        # 0.82.0: velocity layers — each a full set of zones over its velocity range, rendered with its own settings (a
+        # softer dynamic of a recording, a softer strike of an engine); the console low-pass is set on the loudest
+        layers = spec.get('vlayers') or [dict(lo=1, hi=127, set={})]
+        probe = render(dict(spec, **layers[-1]['set']), mid)
         cut = cutoff_for(hp(probe, 18), f_mid, target)
         zones_src = []
-        for r, (a, b) in zip(rs, key_ranges(rs)):
-            x, plan, env = make_zone(spec, r, cut, f_mid)
-            rate = zone_rate(b, cut, f_mid, r)
-            if rate != SR: x = downsample(x, 0, 0, rate)[0]
-            y, ls, le = loop_at(x, plan, rate)
-            sid = sf.add_sample(f'{bank}{prog:03d}{name[:9]}{r}', y, ls, le, rate, r)
-            zones_src.append(dict(root=r, keys=(a, b), sid=sid, env=env, y=y, looped=le > ls))
+        # the loudest layer first: it is the program as it was, drawing the same random numbers (see REPLAY)
+        for li in reversed(range(len(layers))):
+            lay = layers[li]
+            spl = dict(spec, **{k: v for k, v in lay['set'].items() if k not in ('vel_scale', 'dark')})
+            if 'vel_scale' in lay['set']: spl['vel'] = spec['vel'] * lay['set']['vel_scale']
+            cut_l = cut
+            if 'dark' in lay['set']:
+                # a softer strike is darker too: its own low-pass brings it to [dark] × the loud layer's brightness
+                loud = centroid_rel(lp(hp(probe, 18), cut) if cut else hp(probe, 18), f_mid)
+                cut_l = cutoff_for(hp(render(spl, mid), 18), f_mid, loud * lay['set']['dark']) or cut
+            for r, (a, b) in zip(rs, key_ranges(rs)):
+                x, plan, env = make_zone(spl, r, cut_l, f_mid)
+                rate = zone_rate(b, cut, f_mid, r)
+                if rate != SR: x = downsample(x, 0, 0, rate)[0]
+                y, ls, le = loop_at(x, plan, rate)
+                tag = f'{bank}{prog:03d}{name[:9]}{r}' if len(layers) == 1 else f'{bank}{prog:03d}{name[:7]}{r}v{li}'
+                sid = sf.add_sample(tag, y, ls, le, rate, r)
+                zones_src.append(dict(root=r, keys=(a, b), vel=(lay['lo'], lay['hi']), layer=li, sid=sid, env=env, y=y, looped=le > ls))
         shared[prog if bank == 0 else 1000 + prog] = zones_src
-    mz = min(zones_src, key=lambda z: abs(z['root'] - 60))
-    loud = st_peak_db(mz['y'], sf.samples[mz['sid']][4])
-    atten_db = max(0.0, loud - TARGET_DB - spec['gain_db'])
+    # each layer balanced on its own middle note (the player's velocity curve does the rest), a softer layer 1.5 dB under
+    # the next, so the step from layer to layer is small
+    nl = 1 + max(z.get('layer', 0) for z in zones_src)
+    atten = {}
+    for li in range(nl):
+        lz = [z for z in zones_src if z.get('layer', 0) == li]
+        mzl = min(lz, key=lambda z: abs(z['root'] - 60))
+        atten[li] = max(0.0, st_peak_db(mzl['y'], sf.samples[mzl['sid']][4]) - TARGET_DB - spec['gain_db'] + 1.5 * (nl - 1 - li))
+    mz = min([z for z in zones_src if z.get('layer', 0) == nl - 1], key=lambda z: abs(z['root'] - 60))
+    atten_db = atten[nl - 1]
     tunes = spec['tunes'] or (0,)
     zones = []
     for z in zones_src:
         for tu in tunes:
             env = dict(z['env'], attack=spec['attack'], release=spec['release'])
-            g = [(GEN['keyRange'], z['keys']), (GEN['attack'], tc(env['attack'])), (GEN['release'], tc(env['release'])),
-                 (GEN['attenuation'], int(round((atten_db + (3 if len(tunes) > 1 else 0)) * 10)))]
+            g = [(GEN['keyRange'], z['keys'])]
+            if nl > 1: g.append((GEN['velRange'], z['vel']))
+            g += [(GEN['attack'], tc(env['attack'])), (GEN['release'], tc(env['release'])),
+                 (GEN['attenuation'], int(round((atten[z.get('layer', 0)] + (3 if len(tunes) > 1 else 0)) * 10)))]
             if env['hold'] > 0: g.append((GEN['hold'], tc(env['hold'])))
             if env['decay'] > 0: g += [(GEN['decay'], tc(env['decay'])), (GEN['sustain'], env['sustain_cb'])]
             if tu: g.append((GEN['fineTune'], tu))
@@ -225,7 +255,7 @@ def program(bank, sf, prog, spec, name, shared, report):
     if spec['share'] is None:
         rr = sf.samples[mz['sid']][4]
         crel = centroid_rel(mz['y'] if rr == SR else __import__('dsp').resample_to(mz['y'], rr, SR), mtof(mz['root']))
-        report.append(dict(bank=bank, prog=prog, name=name, zones=len(zones_src), centroid_rel=round(crel, 2),
+        report.append(dict(bank=bank, prog=prog, name=name, zones=len(zones_src), layers=nl, centroid_rel=round(crel, 2),
                            ref_centroid_rel=ref['centroid_rel'] if ref else None, atten_db=round(atten_db, 1),
                            kb=round(sum(sf.samples[z['sid']][1].size for z in zones_src) * 2 / 1024)))
 
@@ -261,8 +291,22 @@ def kits(sf, report):
             if target == prog: sf.add_preset('Brushes', 128, alias, ii)
 
 
+# 0.82.0: the random numbers each program starts from, recorded while building the Console Bank 1. The generator draws
+# phases and noise from one stream, so a program added or changed would shift every program after it; starting each
+# from its recorded state keeps the unchanged programs exactly as they were (new ones continue the stream).
+REPLAY_FILE = os.path.join(HERE, 'rng_console1.json')
+REPLAY = {}
+
+
+def at_start(key):
+    st = REPLAY.get(key)
+    if st is not None: __import__('dsp').rng.bit_generator.state = st
+
+
 def main():
     out = sys.argv[1]
+    if os.path.exists(REPLAY_FILE) and '--no-replay' not in sys.argv:
+        REPLAY.update(json.load(open(REPLAY_FILE)))
     rep_path = sys.argv[2] if len(sys.argv) > 2 and not sys.argv[2].startswith('--') else None
     only = None
     if '--only' in sys.argv: only = {int(x) for x in sys.argv[sys.argv.index('--only') + 1].split(',')}
@@ -271,20 +315,24 @@ def main():
         if only is not None and prog not in only and GM[prog]['share'] not in (only or ()): continue
         spec = GM[prog]
         if spec['share'] is not None and spec['share'] not in shared:
+            at_start(f"0:{spec['share']}")
             program(0, sf, spec['share'], GM[spec['share']], GM_NAMES[spec['share']], shared, report)
+        at_start(f'0:{prog}')
         program(0, sf, prog, spec, GM_NAMES[prog], shared, report)
         print(f'{prog:3d} {GM_NAMES[prog]:16s} {time.time() - t0:6.1f}s', flush=True)
     for prog, (name, spec) in EXTRA.items():
         if only is not None and prog not in only: continue
+        at_start(f'1:{prog}')
         program(1, sf, prog, spec, name, shared, report)
         print(f'1:{prog:3d} {name:16s} {time.time() - t0:6.1f}s', flush=True)
     if only is None or 128 in only:
+        at_start('kits')
         kits(sf, report)
     # keep the report's program list readable: the shared program 0 may have been added twice in --only runs
     info = dict(INAM='Kadavra Console Bank', IENG='Kadavra', IPRD='Kadavra', ISFT='Kadavra consolebank',
                 ICRD=time.strftime('%Y-%m-%d'),
-                ICOP='Synthesized sounds: CC0. Piano: Salamander Grand Piano V3 (c) Alexander Holm, CC-BY 3.0. Mallets, harp, harpsichord, sax, kalimba, percussion: VCSL (CC0).',
-                ICMT='Round, soft General MIDI bank with bossa nova and Frutiger Aero voices (bank 1) and kits (128:0 Console, 128:1 Bossa, 128:2 Aero). Built by tools/consolebank.')
+                ICOP='Synthesized sounds: CC0. Piano: Salamander Grand Piano V3 (c) Alexander Holm, CC-BY 3.0. Strings, brass, woodwinds, upright piano: VSCO 2 Community Edition (CC0). Mallets, harp, harpsichord, sax, kalimba, percussion: VCSL (CC0).',
+                ICMT='Kadavra Console Bank 2: round, soft General MIDI bank with velocity layers, orchestral recordings, Kadavra voices (bank 1) and kits (128:0 Console, 128:1 Bossa, 128:2 Aero). Built by tools/consolebank.')
     size = sf.write(out, info)
     print('samples', len(sf.samples), 'smpl MB', round(size / 1e6, 2), 'file MB', round(os.path.getsize(out) / 1e6, 2))
     if rep_path: json.dump(report, open(rep_path, 'w'), indent=1)

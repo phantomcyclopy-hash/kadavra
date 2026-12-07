@@ -115,7 +115,7 @@ object ChannelRack {
             val full = c.instrumentLinks.size >= SChannel.MAX_INSTRUMENTS || song.instruments.size >= MAX_INSTRUMENTS
             val why = if (full) "a channel holds ${SChannel.MAX_INSTRUMENTS} instruments at most" else ""
             // 0.63.0: the app's own sound bank, first
-            items += Item(Section.INSTRUMENT, "Kadavra Console", "the built-in sound bank: 128 round, soft instruments (General MIDI), bossa nova and Frutiger Aero voices, drum kits", Action.CONSOLE, enabled = !full, note = why)
+            items += Item(Section.INSTRUMENT, "Kadavra Console", "the built-in sound bank: 128 round, soft instruments (General MIDI) that answer the touch, recorded strings, brass and woodwinds, bossa nova and Frutiger Aero voices, drum kits", Action.CONSOLE, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Oscillator", "one oscillator to shape: wave, unison, filter (formant too), drive, envelopes, LFOs, modulation", Action.SAW, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "FM synth", "two operators with feedback: electric pianos, bells, basses (the 80s)", Action.FM, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Plucked string", "a string plucked and left to ring (Karplus–Strong): guitars, harps, kotos, basses — brightness, ring, position", Action.PLUCK, enabled = !full, note = why)

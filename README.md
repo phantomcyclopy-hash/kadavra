@@ -1,4 +1,4 @@
-# Kadavra (v0.81.0)
+# Kadavra (v0.82.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
@@ -6,6 +6,7 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v0.82.0**: Kadavra Console Bank 2 — velocity layers (piano four), recorded strings, brass and woodwinds (VSCO 2 CE, CC0), a Telephone that rings, Upright Piano, Spiccato Strings, Console Chirp; unchanged programs identical to Bank 1 at full velocity.
 - **v0.81.0**: Forward / Loop playback; Tracker heads with S, M, ▶ and the scope below; no fade at the start across; drag a selection's box in the piano roll.
 - **v0.80.0**: the Console Bank inventoried and measured, quality criteria and three families planned (`docs/CONSOLE_BANK.md`); F10 consolidated.
 - **v0.79.1**: the channel keyboard folds to a remembered bar; status messages without instructions.

@@ -31,6 +31,7 @@ def origin(bank, prog):
     e = p['eng']
     if e == 'piano': return ('Salamander Grand Piano V3 (recorded)', 'CC-BY 3.0, Alexander Holm (credited)')
     if e == 'vcsl': return ('VCSL %s (recorded)' % p['p'].get('src', '?'), 'CC0 1.0, Versilian Studios')
+    if e == 'vsco': return ('VSCO 2 CE %s (recorded)' % p['p'].get('src', '?'), 'CC0 1.0, Versilian Studios')
     return ('synthesized: %s' % e, 'CC0 (own synthesis)')
 
 
@@ -51,6 +52,30 @@ def cents(x, rate, root):
     m = (fr > g * 2 ** (-1 / 12)) & (fr < g * 2 ** (1 / 12))
     if not m.any() or X[m].max() < 1e-6: return None
     return float(1200 * np.log2(fr[np.argmax(np.where(m, X, 0))] / g))
+
+
+def cents_partials(x, rate, root):
+    """0.82.0: the same question asked of the first six partials — the median of the strongest three, each found within
+    ±60 cents of where it belongs and placed between FFT bins. A weak fundamental (a low piano or string note) or a lone
+    noisy peak no longer decides: [cents] reads those as ±99, this reads the note."""
+    a = int(0.08 * rate); seg = x[a:a + 32768]
+    if len(seg) < 8192: seg = x[:32768]
+    if len(seg) < 4096: return None
+    g = mtof(root); N = 1 << 19; hz = rate / N
+    seg = (seg - seg.mean()) * np.hanning(len(seg)); X = np.abs(np.fft.rfft(seg, N))
+    got = []
+    for k in range(1, 7):
+        t = g * k
+        if t > rate * 0.45: break
+        lo, hi = int(t * 2 ** (-0.6 / 12) / hz), int(t * 2 ** (0.6 / 12) / hz) + 1
+        i = lo + int(np.argmax(X[lo:hi])); fi = float(i)
+        if 0 < i < len(X) - 1:
+            y0, y1, y2 = np.log(X[i - 1] + 1e-12), np.log(X[i] + 1e-12), np.log(X[i + 1] + 1e-12)
+            fi = i + 0.5 * (y0 - y2) / (y0 - 2 * y1 + y2 - 1e-12)
+        got.append((X[i], 1200 * np.log2(fi * hz / t)))
+    if not got or max(g_[0] for g_ in got) < 1e-6: return None
+    got.sort(key=lambda g_: -g_[0])
+    return float(np.median([g_[1] for g_ in got[:3]]))
 
 
 def centroid(x, rate, root):
@@ -75,6 +100,7 @@ for k, s in enumerate(samples):
         bytes=2 * (s['end'] - s['start']), rate=s['rate'], looped=looped,
         seam=seam(x, s['ls'] - s['start'], s['le'] - s['start'], s['rate']) if looped else None,
         cents=cents(x, s['rate'], s['root']) if s['root'] < 128 else None,
+        cents_p=cents_partials(x, s['rate'], s['root']) if s['root'] < 128 else None,
         bright=centroid(x, s['rate'], s['root']) if s['root'] < 128 else None,
         level=rms_db(x, s['rate']))
 
@@ -95,6 +121,7 @@ for p in d['presets']:
     si = [sinfo[k] for k in ks]
     seams = [x['seam'] for x in si if x['seam'] is not None]
     cs = [abs(x['cents']) for x in si if x['cents'] is not None]
+    cp = [abs(x['cents_p']) for x in si if x['cents_p'] is not None]
     br = [x['bright'] for x in si if x['bright'] is not None]
     lv = [x['level'] for x in si if x['level'] is not None]
     src_, lic = origin(p['bank'], p['prog'])
@@ -106,6 +133,7 @@ for p in d['presets']:
         kb=round(sum(x['bytes'] for x in si) / 1024, 1),
         seam_worst_db=round(max(seams), 1) if seams else None,
         tune_worst_cents=round(max(cs), 1) if cs else None,
+        tune_partials_worst_cents=round(max(cp), 1) if cp else None,
         bright_median=round(float(np.median(br)), 2) if br else None,
         level_median_db=round(float(np.median(lv)), 1) if lv else None))
 rows.sort(key=lambda r: (r['bank'], r['prog']))
@@ -133,15 +161,17 @@ summary['flagged_seam'] = ['%d:%d %s (%s dB)' % (r['bank'], r['prog'], r['name']
 UNPITCHED = {(0, 14), (0, 47), (1, 102)}
 def pitched(r): return r['bank'] != 128 and r['family'] not in ('Percussive', 'Sound effects', 'Synth effects') and (r['bank'], r['prog']) not in UNPITCHED
 summary['flagged_tune'] = ['%d:%d %s (%s cents)' % (r['bank'], r['prog'], r['name'], r['tune_worst_cents']) for r in rows if pitched(r) and (r['tune_worst_cents'] or 0) > 20]
+summary['flagged_tune_partials'] = ['%d:%d %s (%s cents)' % (r['bank'], r['prog'], r['name'], r['tune_partials_worst_cents']) for r in rows if pitched(r) and (r['tune_partials_worst_cents'] or 0) > 20]
+summary['pitched_tune_partials_median_cents'] = round(float(np.median([r['tune_partials_worst_cents'] for r in rows if pitched(r) and r['tune_partials_worst_cents'] is not None])), 1)
 summary['pitched_tune_median_cents'] = round(float(np.median([r['tune_worst_cents'] for r in rows if pitched(r) and r['tune_worst_cents'] is not None])), 1)
 json.dump(dict(summary=summary, presets=rows), open(out_json, 'w'), indent=1)
 
 def f(v): return '—' if v is None else str(v)
 with open(out_md, 'w') as o:
-    o.write('| Bank:prog | Name | Family | Source | Licence | Samples | Vel. layers | Looped | Rates (Hz) | KB | Worst seam dB | Worst tune ¢ | Brightness ×f0 | Level dB |\n')
-    o.write('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n')
+    o.write('| Bank:prog | Name | Family | Source | Licence | Samples | Vel. layers | Looped | Rates (Hz) | KB | Worst seam dB | Worst tune ¢ | Worst tune ¢ (partials) | Brightness ×f0 | Level dB |\n')
+    o.write('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n')
     for r in rows:
-        o.write('| %d:%d | %s | %s | %s | %s | %d | %d | %d | %s | %s | %s | %s | %s | %s |\n' % (
+        o.write('| %d:%d | %s | %s | %s | %s | %d | %d | %d | %s | %s | %s | %s | %s | %s | %s |\n' % (
             r['bank'], r['prog'], r['name'], r['family'], r['source'], r['licence'], r['samples'], r['velocity_layers'], r['looped'],
-            ', '.join(str(x) for x in r['rates']), r['kb'], f(r['seam_worst_db']), f(r['tune_worst_cents']), f(r['bright_median']), f(r['level_median_db'])))
+            ', '.join(str(x) for x in r['rates']), r['kb'], f(r['seam_worst_db']), f(r['tune_worst_cents']), f(r['tune_partials_worst_cents']), f(r['bright_median']), f(r['level_median_db'])))
 print(json.dumps(summary, indent=1))

@@ -1,4 +1,47 @@
 # Changelog
+## 0.82.0 — Kadavra Console Bank 2: the same instruments, answering the touch
+Your answer to 0.80.0: one bank, inside the app, no new families; the current instruments with more quality and
+depth; and a Telephone that sounds like one.
+- **One file, `Kadavra_Console_2.sf2`** (`ConsoleBank.VERSION = 2`), 46.3 MB (was 18.0), 146 presets. The picker is
+  the same: + Add → Kadavra Console → family → sound. Bank 1's own family is now called **Kadavra voices**.
+- **Velocity layers** (none before; 55 presets now):
+  - the piano (Grand, Bright, Honky-tonk) has four recorded dynamics, Salamander layers 4, 6, 8 and 10, sampled every
+    minor third (every sixth before), so each note is shifted less;
+  - electric pianos, clavinet, guitars, basses, sitar, koto, bells and the other struck or plucked engines have a
+    second, softer and darker strike for velocities up to 84;
+  - the recordings have their softest and loudest dynamics.
+- **Recorded orchestra** from VSCO 2 Community Edition (Versilian Studios, CC0), two dynamics each where recorded:
+  Violin, Viola, Cello, Contrabass, Tremolo, Pizzicato, Strings and Slow Strings, Trumpet, Trombone, Tuba, Muted
+  Trumpet, French Horn, Brass, Oboe and English Horn, Bassoon, Clarinet, Piccolo, Flute.
+  - Each recording's tuning is measured on its strongest partials and corrected.
+  - A file named a semitone off is moved to the note it plays: the clarinet's "F#5" plays F5.
+- **0:124 Telephone** is now a bell telephone. Two bells are struck by a clapper twenty times a second, and it rings
+  for as long as the key is held. Bank 1's warble is kept, smooth and held, as **1:124 Console Chirp**.
+- **New voices in bank 1**: Upright Piano (VSCO, two dynamics), Spiccato Strings, Console Chirp.
+- **What did not change**: at full velocity (the default for a new note), every program not listed above plays
+  exactly Bank 1's samples, checked zone by zone with `identity.py`. The generator draws phases and noise from one
+  random stream, so each program now starts from the state it had when Bank 1 was built (`rng_console1.json`).
+  - Two of the piano's zones are kept at a lower sample rate, because they now cover fewer keys.
+- **Old songs**: a project keeps its SoundFonts in its own folder, so a song made with Bank 1 keeps playing Bank 1.
+  On a phone that had 0.81.0, `Kadavra_Console_1.sf2` stays in the bank (18 MB beside the new 46 MB). Nothing is
+  deleted.
+- **Measured (C1–C10 in `docs/CONSOLE_BANK.md`)**:
+  - loops: worst seam 5.8 dB (Bank 1's Telephone was 20.1);
+  - tuning: median 2.9 cents (partials measure) and 2.4 (`qa.py`);
+  - brightness rises with each layer in 51 of 52 layered presets. The exception is Tremolo, whose soft recording has
+    more bow noise.
+  - `inventory_console2.json` describes the shipped file, with a second tuning measure that a weak fundamental cannot
+    pull off.
+- **APK**: the bank is stored uncompressed, so the APK grows by about 28 MB.
+- **The demo player** (`sf2play.py`) now honours velocity ranges, as the app's player always did.
+- Tests: `ConsoleBankTest` (3 new):
+  - the piano's four layers, the soft one quieter and darker, and the engines' second strike;
+  - the orchestra's two dynamics;
+  - Telephone and Console Chirp ring while held, and the new voices exist.
+  - Every preset is checked for a sounding zone at every key and at seven velocities.
+  - The size bound is now 50 MB. The inventory test points at Bank 2.
+- Here: 880 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.81.0 — Forward / Loop, the Tracker's heads, a selection moved from anywhere
 Your notes from the A55 on 0.80.0.
 - **Piano roll**: a drag anywhere in a selection's box (the whitish area) moves every selected note, as a drag on one of

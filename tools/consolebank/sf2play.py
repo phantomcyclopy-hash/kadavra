@@ -20,8 +20,8 @@ class Bank:
         for pz in p['zones']:
             if '41' not in pz: continue
             for z in self.d['instruments'][pz['41']]['zones']:
-                kr = z.get('43', [0, 127])
-                if kr[0] <= key <= kr[1] and '53' in z: out.append(z)
+                kr = z.get('43', [0, 127]); vr = z.get('44', [0, 127])
+                if kr[0] <= key <= kr[1] and vr[0] <= vel <= vr[1] and '53' in z: out.append(z)
         return out
 
 
