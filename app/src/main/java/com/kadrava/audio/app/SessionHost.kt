@@ -378,6 +378,8 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
         }
         return com.kadrava.audio.cindy.Instruments.create(sessionRate, model, fpb, ::soundfont, ::sample).also {
             instruments[t.id] = it; instrumentHanded[t.id] = model
+            // B9 (0.83.0): the live player's effect automation is applied off the audio thread
+            (it as? com.kadrava.audio.cindy.NotePlayer)?.liveParams = true
             // 0.36.0: the metronome of Sapphire's clock carries over to a new player
             (it as? com.kadrava.audio.cindy.SongPlayback)?.let { p -> if (this::sapphire.isInitialized) { val u = _ui.value.sapphire; p.metronome = u.metronome; p.metronomeBeats = sapphire.beatsPerBar(); p.metronomeUnit = sapphire.beatUnit() } }
         }

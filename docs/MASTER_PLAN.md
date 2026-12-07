@@ -66,7 +66,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.82.0
+## 2. Real state of 0.83.0
 
 Separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there; since 0.55.0 this includes the screens walk on an Android 14 emulator), **A55** (checked on the phone).
@@ -80,10 +80,11 @@ tests pass there; since 0.55.0 this includes the screens walk on an Android 14 e
 | C — length control, Undo/Redo, channel keyboard (0.78.0, 0.79.1) | yes | yes | yes: the keyboard opened and shot (`28-channel-keys`), Sapphire's top row with ↶ ↷ | not yet |
 | D — no late allocation; latency measured (0.79.0) | yes | yes | yes: the diagnostic ran, with no underrun in 15 s (0.79.1). Latency: 167.7 ms of output (median), 90.8 ms buffer, a key up to 189 ms; this emulator has no low-latency path | not yet (the latency number is the point) |
 | E — Console Bank inventory and criteria (0.80.0) | tool and documents | yes | — | — (your listening is C10) |
+| D — B9: effect automation off the audio thread (0.83.0) | yes | see the run of 0.83.0 | the walk does not automate effects | not yet |
 | E — Console Bank 2 built (0.82.0): velocity layers, VSCO orchestra, Telephone | yes (`docs/CONSOLE_BANK.md` §6) | see the run of 0.82.0 | screens only: the walk does not listen | not yet (C10: your ears, demo sent) |
 
 **Limits that remain after F10**:
-- B9: effect-parameter automation still allocates on the audio thread.
+- B9 (effect-parameter automation allocating on the audio thread) was fixed in 0.83.0 (`FxParamWorker`).
 - The keyboard's latency on the phone is unmeasured. The emulator's 189 ms would be too slow to play, so if the A55 is
   near it, smaller blocks or buffers come first, then Oboe/AAudio, with evidence.
 - The waveform gestures need a device walk with a prepared Kadavra track.
@@ -99,8 +100,8 @@ Tracker across, the boot (sound, animation, pearls, no crash), no tips. **Bench 
 collected. **Optimisations confirmed in code and CI**: tracks streamed by a disk thread; pre-roll after seeks; Sapphire idle
 when silent; the turning logo's pearls and the boot's lights stamped from sprites made once (0.74.1, 0.75.0: the emulator's
 screens walk back from over 25 to about 6.5 minutes); the boot waits for calm frames. Known late allocations on the audio
-thread: two (section 3.3, B6), fixed in 0.79.0; one more found then (B9, effect-parameter automation), planned. What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 876 of the 880 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+thread: two (section 3.3, B6), fixed in 0.79.0; one more found then (B9, effect-parameter automation), fixed in 0.83.0 by a worker thread. What was run in this environment is listed separately: the Android-free
+code compiles here with Kotlin 2.0.21 and 878 of the 882 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -323,6 +324,10 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.83.0**: in a Sapphire song, draw an automation lane on a channel's delay or reverb setting
+(Heisenberg TIME or FEEDBACK, Wagner SIZE or LOW DECAY) that moves through the whole song, and play it: the setting
+follows the lane, with no clicks or dropouts. Export it: it sounds the same.
 
 **A55 checklist for 0.82.0** (the first open copies 46 MB into the bank: a few seconds):
 - + Add → Kadavra Console → Piano → 1. Grand Piano: play the channel keyboard softly, then hard. Four colours, from
@@ -805,7 +810,7 @@ screen, one session, no undo, unmeasured live budget, fixed 44.1 kHz) are all re
 | B5 | A channel's screen has no keyboard | a sound cannot be heard while it is built | F10.C: a multitouch preview keyboard at the bottom, through the channel's real chain (`audition`/`route`, `NotePlayer`) |
 | B6 | Two late allocations on the audio thread: `Mixer.clickBuf` (grows in `render()` once the metronome is used) and `NotePlayer.fpLast` (grows in `renderSub()` with effect-parameter automation) | a GC pause on the audio thread is an underrun | F10.D: sized off the audio thread; the rest of the path audited |
 | B7 | The Console Bank is one family (≈ 17.2 MB, 128 GM programs, 3 kits) | acoustic realism and Kadavra's own textures need room without losing the console's identity | F10.E: inventory and quality criteria first; then Console Original / Acoustic Natural / Experimental Signature |
-| B9 (found in 0.79.0) | Sapphire's effect-parameter automation rebuilds the effect's parameter object on the audio thread (`InsertSlot.with` → `InsertSpecs.update`), at most once per 1024 frames per changed parameter | allocation while such a lane moves | per-parameter setters on the effects (a later F10.D delivery) |
+| B9 (found in 0.79.0) | Sapphire's effect-parameter automation rebuilt the effect's parameter object on the audio thread (`InsertSlot.with` → `InsertSpecs.update`), at most once per 1024 frames per changed parameter | allocation while such a lane moves | **done in 0.83.0**: the live player hands the values to `FxParamWorker`, which builds the settings off the audio thread; Wagner's shelves and Heisenberg's oversampling no longer allocate when new settings arrive |
 | B8 | This plan mixed eras (introduction and audit of 0.18.2, state of 0.75.0) | a plan that does not describe the code misleads | this delivery (0.76.0) |
 
 ## 4. The eleven modules: responsibilities and boundaries

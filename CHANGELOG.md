@@ -1,4 +1,29 @@
 # Changelog
+## 0.83.0 — effect automation off the audio thread (B9)
+The last known allocation on the audio thread, found in 0.79.0, is gone.
+- **What it was**: in Sapphire, a lane on a delay (Heisenberg) or reverb (Wagner) setting rebuilt the effect's settings
+  on the audio thread, every 1024 frames while the lane moved. That meant the settings object, a map of values, a
+  filter design. Allocation there can stall the audio and click on a phone.
+- **Now**:
+  - The audio thread still works out each lane's value at the control rate. It leaves the value in the song's plan,
+    marks it, and posts the plan to a small worker thread (`FxParamWorker`). Posting is a slot in a fixed array and a
+    wake-up, so nothing is allocated.
+  - The worker builds the settings and hands them to the effect. Effects already took new settings from another thread
+    (an edit while playing), the same way.
+  - Only the session's live player does this. Renders (export, Render to audio) apply each change in place, so a render
+    is the same every time.
+- **What the effects did on the audio thread when new settings arrived, also fixed**:
+  - Wagner's low and high decay shelves were new filters at each change. They are now set in place, keeping the signal
+    in flight, so a moving decay no longer restarts them. Switched on, they still start from rest.
+  - Heisenberg's oversampling made new oversamplers and delay lines when its quality changed. One pair per factor
+    (1×, 2×, 4×) is made with the effect; a change switches to it and clears it.
+- **Measured** (`FxAutomationWorkerTest`, five lanes moving across a delay with 2×→4× oversampling and a reverb with
+  shelves):
+  - 200 blocks of 512 frames allocate about 500 KB on the rendering thread when applied in place, and under 2 KB live
+    (the counter's and the JIT's own, as in `TrackerTest`);
+  - live, with the worker caught up after each sub-block, plays exactly what the render plays.
+- Here: 878 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.82.0 — Kadavra Console Bank 2: the same instruments, answering the touch
 Your answer to 0.80.0: one bank, inside the app, no new families; the current instruments with more quality and
 depth; and a Telephone that sounds like one.

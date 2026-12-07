@@ -280,6 +280,22 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Effect automation off the audio thread (0.83.0, B9)
+- `NotePlan` holds, per effect-parameter lane, the lane's own value (`fpOwn`), the value asked for (`fpWant`) and a
+  mark (`fpDirty`, an `AtomicIntegerArray`), all made with the plan. `applyParam(j, v)` builds the settings
+  (`InsertSlot.with` → `InsertSpecs.update`); `applyMarked()` applies every marked lane.
+- `NotePlayer.liveParams` (set by `SessionHost.instrumentFor` on the live player): `renderSub` marks the lanes that
+  changed and calls `FxParamWorker.post(plan)`. With `liveParams` off (renders), it applies in place, as before.
+- `FxParamWorker`: one daemon thread. `post` takes a slot in a fixed `AtomicReferenceArray` (or finds the plan already
+  there) and `LockSupport.unpark`s the thread, allocating nothing. The worker frees the slot before reading the marks,
+  so a lane marked meanwhile is posted again. If no slot is free, the audio thread applies the lanes itself (the old
+  path, as a fallback).
+- Effects: `Biquad.set` (coefficients in place); `WagnerFx.shelf` sets its filters (reset only when the shelves switch
+  on); `HeisenbergFx` keeps an oversampler pair per factor and dry lines at the longest latency, switching and
+  clearing them.
+- `FxAutomationWorkerTest`: live equals render (the worker caught up per sub-block); allocation on the rendering thread
+  under 2 KB live against about 500 KB in place.
+
 ## Kadavra Console Bank 2 (0.82.0)
 - The asset path is unchanged (`assets/soundfonts/kadavra-console.sf2`). `ConsoleBank.VERSION = 2` installs it in the
   bank as `Kadavra_Console_2.sf2`; a library's `Kadavra_Console_1.sf2` is left as it is, and projects keep their own copy.

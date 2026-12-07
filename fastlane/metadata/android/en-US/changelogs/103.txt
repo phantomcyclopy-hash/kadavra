@@ -1,0 +1,1 @@
+Moving delay and reverb settings no longer allocate on the audio thread: their automation is applied beside the playback.

@@ -58,7 +58,7 @@ data class EqParams(val bands: List<BandParam>) {
 }
 
 /** Second-order IIR section (RBJ cookbook), transposed direct form II in double precision. */
-class Biquad(private val b0: Double, private val b1: Double, private val b2: Double, private val a1: Double, private val a2: Double) {
+class Biquad(private var b0: Double, private var b1: Double, private var b2: Double, private var a1: Double, private var a2: Double) {
     private var z1 = 0.0
     private var z2 = 0.0
 
@@ -70,6 +70,9 @@ class Biquad(private val b0: Double, private val b1: Double, private val b2: Dou
     }
 
     fun reset() { z1 = 0.0; z2 = 0.0 }
+
+    /** B9 (0.83.0): new coefficients in place, the signal in flight kept (nothing allocated: the audio thread may call it). */
+    fun set(b0: Double, b1: Double, b2: Double, a1: Double, a2: Double) { this.b0 = b0; this.b1 = b1; this.b2 = b2; this.a1 = a1; this.a2 = a2 }
 
     /** 0.37.0: carries [o]'s state over (new coefficients, same signal in flight: no restart from rest). */
     fun takeState(o: Biquad) { z1 = o.z1; z2 = o.z2 }

@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.82.0)
+# Kadavra — manual (v0.83.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -58,6 +58,8 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   the finger, never steps; what it passes over is replaced), two fingers move and zoom; **✋ Move** scrolls with one
   finger as before. A tap adds a point, a drag moves one, a hold changes its shape (step, line, curves); the default
   value shows as a translucent line across.
+  Since 0.83, an automated delay or reverb setting is worked out beside the playback, not inside it, so a moving
+  lane does not risk a click; a render still applies it in place, the same every time.
 - **The Tracker across** (0.66): **⇅ Down** (the first key over the Tracker) turns it to **⇆ Across** — time left to
   right, the channels in rows, their heads on the left, bar numbers on top, automation channels as rows under their
   channel; notes and curves rise upwards. Everything works the same, turned; the choice is remembered.

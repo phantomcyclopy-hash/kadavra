@@ -81,6 +81,24 @@ class NotePlan(
      */
     val fpLast = FloatArray(fpCh.size).also { java.util.Arrays.fill(it, Float.NaN) }
 
+    /** B9 (0.83.0): each lane's own setting when its curve has no point yet (read here, not by the audio thread). */
+    val fpOwn = FloatArray(fpCh.size) { fpBase[it].value(fpId[it]).toFloat() }
+
+    /** B9 (0.83.0): the value each lane asks for, and which lanes have a change waiting for [FxParamWorker]. */
+    internal val fpWant = FloatArray(fpCh.size)
+    internal val fpDirty = java.util.concurrent.atomic.AtomicIntegerArray(fpCh.size)
+
+    /** Gives lane [j]'s effect the value [v] (allocates: the worker's thread, or an offline render). */
+    internal fun applyParam(j: Int, v: Float) {
+        val proc = if (fpCh[j] < 0) masterFx.getOrNull(fpSlot[j]) else fx.getOrNull(fpCh[j])?.getOrNull(fpSlot[j])
+        if (proc != null) com.kadrava.audio.session.InsertSpecs.update(proc, fpBase[j].with(fpId[j], v.toDouble()))
+    }
+
+    /** The worker's side: every marked lane, with the latest value asked for. */
+    internal fun applyMarked() {
+        for (j in fpCh.indices) if (fpDirty.getAndSet(j, 0) == 1) applyParam(j, fpWant[j])
+    }
+
     /** Which notes started since the transport started (the audio thread's; made here so playing allocates nothing). */
     internal val started = BooleanArray(nCh.size)
 
@@ -138,6 +156,13 @@ class NotePlayer(
 
 
     @Volatile var framesPerBeat: Double = framesPerBeat
+
+    /**
+     * B9 (0.83.0): true for the session's live player. Effect-parameter automation is then applied by [FxParamWorker],
+     * off the audio thread; false (renders, previews) applies it in place, the same every time.
+     */
+    @Volatile var liveParams: Boolean = false
+        set(v) { if (v) FxParamWorker.start(); field = v }
     @Volatile private var pending: NotePlan? = null
     private var plan: NotePlan
     @Volatile override var previewInstrument: Int = 0
@@ -749,16 +774,18 @@ class NotePlayer(
             scopeAt[m] = (w0 + SUB) and (SCOPE - 1)
         }
         // effect parameters move at a control rate (every 1024 frames): the delay and the reverb take new settings while they play
+        // B9 (0.83.0): live, the new settings are built by FxParamWorker; this thread only leaves the values in the plan
         if (playing && tick >= 0 && p.fpCh.isNotEmpty() && (++fxClock and 31) == 0) {
             val fpLast = p.fpLast
+            val live = liveParams
+            var marked = false
             for (j in p.fpCh.indices) {
-                val base = p.fpBase[j]
-                val v = p.fpCurve[j].at(tick.toDouble(), base.value(p.fpId[j]).toFloat())
+                val v = p.fpCurve[j].at(tick.toDouble(), p.fpOwn[j])
                 if (v == fpLast[j]) continue
                 fpLast[j] = v
-                val proc = if (p.fpCh[j] < 0) p.masterFx.getOrNull(p.fpSlot[j]) else p.fx.getOrNull(p.fpCh[j])?.getOrNull(p.fpSlot[j])
-                if (proc != null) com.kadrava.audio.session.InsertSpecs.update(proc, base.with(p.fpId[j], v.toDouble()))
+                if (live) { p.fpWant[j] = v; p.fpDirty.set(j, 1); marked = true } else p.applyParam(j, v)
             }
+            if (marked && !FxParamWorker.post(p)) p.applyMarked()
         }
         if (pch < 0) pv?.let {
             it.render(tmp, SUB, subFrame, playing); mix(1f, 1f)

@@ -26,6 +26,9 @@ class DelayLine(size: Int) {
 
     fun write(x: Float) { buf[pos] = x; pos = (pos + 1) % buf.size }
 
+    /** Silence, as a new line would hold (nothing allocated). */
+    fun clear() { buf.fill(0f); pos = 0 }
+
     fun read(delaySamples: Float): Float {
         val d = delaySamples.coerceIn(0f, (buf.size - 2).toFloat())
         val rp = pos - 1 - d

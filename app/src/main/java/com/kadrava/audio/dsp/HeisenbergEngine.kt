@@ -172,9 +172,12 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
     private val dcX = FloatArray(2)
     private val dcY = FloatArray(2)
     // oversampling of the distortion (per channel), and the dry path delayed to match it
-    private var os = arrayOf(Oversampler(1), Oversampler(1))
-    private var dryLat = DelayLine(4)
-    private var dryLatR = DelayLine(4)
+    // B9 (0.83.0): one pair per factor (1, 2, 4) and the dry lines at the longest latency, made here, so a change of
+    // oversampling arriving on the audio thread only switches (and clears) what exists
+    private val osBy = arrayOf(arrayOf(Oversampler(1), Oversampler(1)), arrayOf(Oversampler(2), Oversampler(2)), arrayOf(Oversampler(4), Oversampler(4)))
+    private var os = osBy[0]
+    private val dryLat = DelayLine(osBy[2][0].latency + 4)
+    private val dryLatR = DelayLine(osBy[2][0].latency + 4)
     private var lat = 0
     private var shapeCh = 0
     private val shaper = Oversampler.Shaper { v -> shapeAt(v, shapeCh) }
@@ -188,9 +191,10 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
         val crushOrOff = np.shape == DistShape.CRUSH || np.shape == DistShape.OFF
         val f = if (crushOrOff) 1 else np.oversample
         if (f != os[0].factor) {
-            os = arrayOf(Oversampler(f), Oversampler(f))
+            os = osBy[if (f >= 4) 2 else if (f == 2) 1 else 0]
+            os[0].reset(); os[1].reset()
             lat = os[0].latency
-            dryLat = DelayLine(lat + 4); dryLatR = DelayLine(lat + 4)
+            dryLat.clear(); dryLatR.clear()
         }
         p = np
         lpL.setCutoff(np.fbLowHz, sr); lpR.setCutoff(np.fbLowHz, sr)

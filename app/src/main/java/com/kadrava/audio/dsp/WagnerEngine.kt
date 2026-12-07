@@ -175,7 +175,10 @@ class WagnerFx(private val sr: Int, initial: WagnerParams) {
     fun setParams(np: WagnerParams) {
         p = np
         val base = np.room.baseMs
+        val had = shelves
         shelves = np.lowRatio != 1.0 || np.highRatio != 1.0
+        // shelves switched on start from rest, as new filters did; while on they keep their signal through changes
+        if (shelves && !had) for (i in 0 until n) { lowShelf[i].reset(); highShelf[i].reset() }
         for (i in 0 until n) {
             val len = max(8.0, Math.round(base[i] * sr / 1000.0 * np.size).toDouble())
             lens[i] = len.toFloat()
@@ -185,8 +188,8 @@ class WagnerFx(private val sr: Int, initial: WagnerParams) {
                 val mid = -60.0 * len / sr / np.rt60
                 val lo = -60.0 * len / sr / (np.rt60 * np.lowRatio)
                 val hi = -60.0 * len / sr / (np.rt60 * np.highRatio)
-                lowShelf[i] = shelf(true, WagnerParams.LOW_HZ, lo - mid)
-                highShelf[i] = shelf(false, WagnerParams.HIGH_HZ, hi - mid)
+                shelf(lowShelf[i], true, WagnerParams.LOW_HZ, lo - mid)
+                shelf(highShelf[i], false, WagnerParams.HIGH_HZ, hi - mid)
             }
         }
         damp = np.damp.toFloat()
@@ -209,20 +212,21 @@ class WagnerFx(private val sr: Int, initial: WagnerParams) {
         }
     }
 
-    private fun shelf(low: Boolean, hz: Double, db: Double): Biquad {
+    /** Sets [q] to a shelf (B9, 0.83.0: in place — `setParams` runs on the audio thread when a pending change arrives). */
+    private fun shelf(q: Biquad, low: Boolean, hz: Double, db: Double) {
         val a = 10.0.pow(db / 40.0)
         val w0 = 2.0 * PI * hz / sr
         val c = kotlin.math.cos(w0)
         val al = sin(w0) / (2.0 * 0.7071067811865476)
         val sa = kotlin.math.sqrt(a)
-        return if (low) {
+        if (low) {
             val b0 = a * ((a + 1) - (a - 1) * c + 2 * sa * al); val b1 = 2 * a * ((a - 1) - (a + 1) * c); val b2 = a * ((a + 1) - (a - 1) * c - 2 * sa * al)
             val a0 = (a + 1) + (a - 1) * c + 2 * sa * al; val a1 = -2 * ((a - 1) + (a + 1) * c); val a2 = (a + 1) + (a - 1) * c - 2 * sa * al
-            Biquad(b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0)
+            q.set(b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0)
         } else {
             val b0 = a * ((a + 1) + (a - 1) * c + 2 * sa * al); val b1 = -2 * a * ((a - 1) + (a + 1) * c); val b2 = a * ((a + 1) + (a - 1) * c - 2 * sa * al)
             val a0 = (a + 1) - (a - 1) * c + 2 * sa * al; val a1 = 2 * ((a - 1) - (a + 1) * c); val a2 = (a + 1) - (a - 1) * c - 2 * sa * al
-            Biquad(b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0)
+            q.set(b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0)
         }
     }
 
