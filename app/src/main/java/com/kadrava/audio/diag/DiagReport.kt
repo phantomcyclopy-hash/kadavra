@@ -25,7 +25,18 @@ object DiagReport {
         val windows: List<Window>,
         val memBefore: Memory?, val memAfter: Memory?,
         val stoppedEarly: String? = null,
+        /** F10.D (0.79.0): the output latency measured during the real-time run (null: not measured). */
+        val latency: Latency? = null,
     )
+
+    /**
+     * F10.D (0.79.0): what stands between a key and its sound — [outputMs] measured from the track's timestamps (median:
+     * frames written and not yet heard), the device buffer asked for ([bufferMs]) and one render block ([blockMs]), which a
+     * key waits for at most before its note is rendered.
+     */
+    data class Latency(val outputMs: Double, val bufferMs: Double, val blockMs: Double) {
+        val keyMs: Double get() = outputMs + blockMs
+    }
 
     private fun f(x: Double, d: Int = 1) = if (x.isNaN()) "—" else String.format(Locale.US, "%.${d}f", x)
     private fun clock(s: Double): String { val r = Math.round(s); return "%d:%02d".format(r / 60, r % 60) }
@@ -53,6 +64,12 @@ object DiagReport {
             for (x in w) appendLine("  %5s  %5d  %6s  %6s  %6s  %3d%%  %7s  %-8s  %8s  %7s  %6s".format(
                 clock(x.atSec), x.underruns, f(x.p50Ms, 2), f(x.p99Ms, 2), f(x.maxMs, 2), (100 * x.p99Ms / x.budgetMs).toInt(),
                 x.batteryC?.let { f(it) } ?: "—", thermalName(x.thermal), x.headroom?.let { f(it.toDouble(), 2) } ?: "—", f(x.heapMb, 0), x.pssMb?.let { f(it, 0) } ?: "—"))
+        }
+
+        d.latency?.let { l ->
+            appendLine(); appendLine("LATENCY (measured on the output)")
+            appendLine("  output ${f(l.outputMs)} ms (median), device buffer ${f(l.bufferMs)} ms, render block ${f(l.blockMs)} ms")
+            appendLine("  a key to its sound: at most ${f(l.keyMs)} ms")
         }
 
         appendLine(); appendLine("SUMMARY")

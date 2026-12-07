@@ -72,6 +72,12 @@ class NotePlan(
     val audio: Array<AudioClips.Play> = emptyArray(),
     val audioOf: Array<IntArray> = emptyArray(),
 ) {
+    /**
+     * F10.D (0.79.0): the last value each effect-parameter lane gave, sized here, when the plan is built (off the audio
+     * thread), so the audio thread never allocates it (before: grown inside `renderSub` the first time automation ran).
+     */
+    val fpLast = FloatArray(fpCh.size).also { java.util.Arrays.fill(it, Float.NaN) }
+
     /** Which notes started since the transport started (the audio thread's; made here so playing allocates nothing). */
     internal val started = BooleanArray(nCh.size)
 
@@ -561,7 +567,7 @@ class NotePlayer(
             cur[ch] = nc; prevInst[ch] = npv
         }
         cursor = np.firstEventAt(t + 1)
-        java.util.Arrays.fill(fpLast, Float.NaN)
+        java.util.Arrays.fill(np.fpLast, Float.NaN)
         plan = np
     }
 
@@ -741,7 +747,7 @@ class NotePlayer(
         }
         // effect parameters move at a control rate (every 1024 frames): the delay and the reverb take new settings while they play
         if (playing && tick >= 0 && p.fpCh.isNotEmpty() && (++fxClock and 31) == 0) {
-            if (fpLast.size < p.fpCh.size) fpLast = FloatArray(p.fpCh.size) { Float.NaN }
+            val fpLast = p.fpLast
             for (j in p.fpCh.indices) {
                 val base = p.fpBase[j]
                 val v = p.fpCurve[j].at(tick.toDouble(), base.value(p.fpId[j]).toFloat())
@@ -843,7 +849,6 @@ class NotePlayer(
     private val scopeL = FloatArray((SSong.MAX_CHANNELS + 2) * SCOPE); private val scopeR = FloatArray((SSong.MAX_CHANNELS + 2) * SCOPE)
     private val scopeAt = IntArray(SSong.MAX_CHANNELS + 2)
     private var fxClock = 0
-    private var fpLast = FloatArray(0)
     private val fxBuf = FloatArray(SUB * 2); private val dryBuf = FloatArray(SUB * 2)
 
     private fun mixInto(l: FloatArray, r: FloatArray, gl: Float, gr: Float) {

@@ -46,7 +46,7 @@ class DiagnosticRunner(
         progress(0.99f, "memory")
         val memAfter = memory(collect = true)
         val date = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(java.util.Date())
-        return DiagReport.text(DiagReport.Data(version, date, info, golden, bench, load, windows, memBefore, memAfter, stopped))
+        return DiagReport.text(DiagReport.Data(version, date, info, golden, bench, load, windows, memBefore, memAfter, stopped, latency))
     }
 
     // ------------------------------------------------------------------ the phone
@@ -101,6 +101,9 @@ class DiagnosticRunner(
 
     private class Raw(val atSec: Double, val underruns: Int, val p50: Long, val p99: Long, val max: Long)
 
+    /** F10.D (0.79.0): the output latency measured during the real-time run (median ms), the buffer and the block. */
+    private var latency: DiagReport.Latency? = null
+
     /** The silent real-time run: fills [windows]; returns a description of the load. */
     private fun realtime(windows: MutableList<DiagReport.Window>): String {
         val au = ctx.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
@@ -142,18 +145,32 @@ class DiagnosticRunner(
                     songPos += block
                 }
                 repeat(2) { render(); t.write(a, 0, a.size, AudioTrack.WRITE_BLOCKING) }
+                var written = 2L * block
+                // F10.D: the output latency, measured from the track's timestamps (frames written but not yet heard)
+                val ts = android.media.AudioTimestamp()
+                val lat = DoubleArray(64); var latN = 0
                 t.play()
                 val u0 = t.underrunCount
                 var uLast = u0
                 while (pos < total && !cancelled()) {
                     render()
                     t.write(a, 0, a.size, AudioTrack.WRITE_BLOCKING)
+                    written += block
                     pos += block
+                    if (latN < lat.size && (pos / block) % 16 == 0L && t.getTimestamp(ts)) {
+                        val heard = ts.framePosition + (System.nanoTime() - ts.nanoTime) * sr / 1_000_000_000L
+                        val ms = (written - heard) * 1000.0 / sr
+                        if (ms in 0.0..2000.0) lat[latN++] = ms
+                    }
                     if (pos >= nextWindow) {
                         val u = t.underrunCount
                         queue.add(Raw(pos.toDouble() / sr, u - uLast, stats.percentile(0.5), stats.percentile(0.99), stats.max()))
                         uLast = u; stats.reset(); nextWindow += window
                     }
+                }
+                if (latN > 0) {
+                    java.util.Arrays.sort(lat, 0, latN)
+                    latency = DiagReport.Latency(lat[latN / 2], t.bufferSizeInFrames * 1000.0 / sr, block * 1000.0 / sr)
                 }
             } catch (e: Throwable) { failure.set(e) }
             finally {

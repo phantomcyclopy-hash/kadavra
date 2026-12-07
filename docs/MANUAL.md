@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.78.0)
+# Kadavra — manual (v0.79.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 

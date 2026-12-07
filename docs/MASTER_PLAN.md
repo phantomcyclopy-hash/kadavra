@@ -66,7 +66,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.78.0
+## 2. Real state of 0.79.0
 
 Separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there; since 0.55.0 this includes the screens walk on an Android 14 emulator), **A55** (checked on the phone).
@@ -76,8 +76,8 @@ Tracker across, the boot (sound, animation, pearls, no crash), no tips. **Bench 
 collected. **Optimisations confirmed in code and CI**: tracks streamed by a disk thread; pre-roll after seeks; Sapphire idle
 when silent; the turning logo's pearls and the boot's lights stamped from sprites made once (0.74.1, 0.75.0: the emulator's
 screens walk back from over 25 to about 6.5 minutes); the boot waits for calm frames. Known late allocations on the audio
-thread: two (section 3.3, B6), fixed by F10.D. What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 865 of the 869 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+thread: two (section 3.3, B6), fixed in 0.79.0; one more found then (B9, effect-parameter automation), planned. What was run in this environment is listed separately: the Android-free
+code compiles here with Kotlin 2.0.21 and 869 of the 873 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -155,6 +155,7 @@ a device.
 | F10.A: plan re-audited against the code, the 0.18.2 audit archived, phase F10, governance (0.76.0; documents only) | yes | — | — |
 | F10.B: waveform gesture grammar (`WaveGrammar`), region select/trim/fades/move, selection handles, snapping and fine drags, keys by context, fade across a selection (0.77.0) | yes | not yet | no |
 | F10.C: piano roll one length control (common or mixed), Undo/Redo in Sapphire's top row, multitouch preview keyboard on a channel's screen through its real chain (0.78.0) | yes | not yet | no |
+| F10.D: `Mixer.clickBuf` and `NotePlayer.fpLast` made off the audio thread, render path audited (B9 found), output latency measured by the diagnostic (0.79.0) | yes | not yet | no (latency number to come) |
 | Instrument formats: SF3 (Vorbis decoded), SFZ and DecentSampler (.zip / .dslibrary) → SoundFont presets via Sf2Writer (zones, tuning, loops, envelope, stereo) (0.61.0) | yes | not yet | no |
 | Audio channels (Sapphire): record at the playhead, import (bank, track, any file), clips tape or warp (stretched to the clip, follows the tempo), pitch, gain, start, fades, reverse, loop, fit to bars; effects and automation; offline renders prepare warped clips (0.60.0) | yes | yes (emulator: audio channel made, Rec/Import shown) | no |
 | Breakcore: break slicing onto pads (transients / 8 / 16, tuned to 1–4 bars, order as steps), backwards steps (keys 52–67), ratchets on the NOTE page, Stutter (beat repeat on the song's beat) and Crusher inserts everywhere (0.59.0) | yes | not yet | no |
@@ -296,6 +297,10 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.79.0**: Manual → Diagnostic (15 s or more). Send the report: the new LATENCY section gives the
+A55's output latency and what a key waits for. Play with the metronome on, and a Sapphire song with effect automation:
+no clicks.
 
 **A55 checklist for 0.78.0**:
 - Open a channel with an instrument. Play the keyboard with three fingers (a chord); slide a finger across keys.
@@ -755,6 +760,7 @@ screen, one session, no undo, unmeasured live budget, fixed 44.1 kHz) are all re
 | B5 | A channel's screen has no keyboard | a sound cannot be heard while it is built | F10.C: a multitouch preview keyboard at the bottom, through the channel's real chain (`audition`/`route`, `NotePlayer`) |
 | B6 | Two late allocations on the audio thread: `Mixer.clickBuf` (grows in `render()` once the metronome is used) and `NotePlayer.fpLast` (grows in `renderSub()` with effect-parameter automation) | a GC pause on the audio thread is an underrun | F10.D: sized off the audio thread; the rest of the path audited |
 | B7 | The Console Bank is one family (≈ 17.2 MB, 128 GM programs, 3 kits) | acoustic realism and Kadavra's own textures need room without losing the console's identity | F10.E: inventory and quality criteria first; then Console Original / Acoustic Natural / Experimental Signature |
+| B9 (found in 0.79.0) | Sapphire's effect-parameter automation rebuilds the effect's parameter object on the audio thread (`InsertSlot.with` → `InsertSpecs.update`), at most once per 1024 frames per changed parameter | allocation while such a lane moves | per-parameter setters on the effects (a later F10.D delivery) |
 | B8 | This plan mixed eras (introduction and audit of 0.18.2, state of 0.75.0) | a plan that does not describe the code misleads | this delivery (0.76.0) |
 
 ## 4. The eleven modules: responsibilities and boundaries

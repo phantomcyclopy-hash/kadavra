@@ -280,6 +280,15 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The audio thread allocates nothing late (0.79.0)
+- `Mixer.clickBuf` is final and sized `MAX_CLICK_FRAMES` (8192) × 2 at construction. `render` uses the click only for
+  blocks that fit.
+- `NotePlan.fpLast` is sized with the plan; `swap` refills it with NaN.
+- `AudioThreadTest` scans the bodies of `Mixer.render`, `MixGraph.mix`, `NotePlayer.render`, `renderSub` and `swap`
+  for allocating constructions.
+- The diagnostic's real-time run samples `AudioTrack.getTimestamp` every 16 blocks: written minus heard frames, as a
+  median. It also reports `bufferSizeInFrames` and the block (`DiagReport.Latency`).
+
 ## Sapphire: length control, undo, keyboard (0.78.0)
 - `cindy/PreviewKeys.kt`:
   - `PreviewKeys` (layout, `keyAt`);

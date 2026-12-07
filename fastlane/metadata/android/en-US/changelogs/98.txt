@@ -1,0 +1,1 @@
+A steadier audio engine (nothing allocated while it plays) and the diagnostic now measures the output latency.

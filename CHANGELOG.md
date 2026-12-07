@@ -1,4 +1,37 @@
 # Changelog
+## 0.79.0 — nothing allocates late on the audio thread; latency measured (F10.D)
+From your audit, phase D. No C++ rewrite and no Oboe/AAudio: nothing yet shows the engine cannot meet the need.
+- **The two late allocations are gone**:
+  - `Mixer.clickBuf` is made with the mixer (off the audio thread) for blocks of up to 8192 frames. Live blocks are 1024
+    and bounces carry no click; a longer block simply has no click. Before, it grew inside `render()` the first time the
+    metronome was used.
+  - `NotePlayer.fpLast` now belongs to the play plan (`NotePlan.fpLast`), sized when the plan is built off the audio
+    thread. A plan swap only refills it. Before, it grew inside `renderSub()` the first time effect-parameter
+    automation ran.
+- **The render path audited** (`Mixer.render`, `MixGraph.mix`, `NotePlayer.render`, `renderSub`, `swap`): no disk
+  I/O, no locks, no blocking calls. The note-on queue is a lock-free ring; its `@Synchronized` push is on the caller's
+  thread. Only error paths allocate (their messages).
+  - **One more finding (B9)**: Sapphire's effect-parameter automation rebuilds the effect's parameter object on the
+    audio thread (`InsertSlot.with` → `InsertSpecs.update`), at most once per 1024 frames per automated parameter that
+    changed.
+  - Fixing B9 needs per-parameter setters on the effects. It is planned, not done here, so as not to refactor every
+    effect at once. It runs only while such a lane moves.
+- **Measurements**: the on-phone diagnostic (Manual → Diagnostic, and the emulator test) now measures the **output
+  latency** from the track's timestamps. It reports the median, the device buffer and the render block, and what a key
+  waits for at most.
+  - By the code: a 1024-frame block (21.3 ms at 48 kHz) plus the device buffer asked for (4 blocks, 85 ms) makes up to
+    about 106 ms from a key to its sound, before the device's own path.
+  - The A55's real figure is to come from the diagnostic.
+  - On the CI emulator (2 slow cores, no low-latency path, a 20-voice load), the last run gave: the mixer with 7 tracks
+    at 31×, 2 underruns in 15 s, a p99 block of 37.7 ms against a 21.3 ms budget, and Sapphire's 16-voice pad at 1.7×.
+    These are emulator numbers, not the phone's.
+- Tests: `AudioThreadTest` (4):
+  - the click buffer is ready before the first block and never replaced, and the click is still heard;
+  - the lane values belong to the plan;
+  - the render functions contain no allocating construction (checked as source);
+  - the latency report.
+- Here: 869 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.78.0 — Sapphire: one length control, undo everywhere, a keyboard on every channel (F10.C)
 From your audit, phase C.
 - **Piano roll**:

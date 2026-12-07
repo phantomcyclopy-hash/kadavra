@@ -180,7 +180,12 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         return max(0L, p)
     }
 
-    private var clickBuf = FloatArray(0)
+    /**
+     * F10.D (0.79.0): the metronome's own buffer, made with the mixer (off the audio thread) for blocks of up to
+     * [MAX_CLICK_FRAMES] (live blocks are 1024 frames; bounces carry no click). Before, it grew inside [render] the first
+     * time the metronome was used. A longer block simply has no click.
+     */
+    private val clickBuf = FloatArray(MAX_CLICK_FRAMES * 2)
 
     /** Fills [out] (interleaved stereo) with [frames] frames and advances the transport. */
     fun render(out: FloatArray, frames: Int) {
@@ -197,11 +202,8 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         lastTransportOn = on
         prefetch(st, position)
         var play = on
-        val click = st.metronome
-        if (click != null) {
-            if (clickBuf.size < frames * 2) clickBuf = FloatArray(frames * 2)
-            java.util.Arrays.fill(clickBuf, 0, frames * 2, 0f)
-        }
+        val click = st.metronome?.takeIf { frames <= MAX_CLICK_FRAMES }
+        if (click != null) java.util.Arrays.fill(clickBuf, 0, frames * 2, 0f)
         if (on && needPreroll) {
             if (allReady(st, position, frames) || prerollWaited >= MAX_PREROLL_BLOCKS) { needPreroll = false; prerollWaited = 0 }
             else { prerollWaited++; prerollBlocks++; play = false }
@@ -315,6 +317,8 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
     }
 
     companion object {
+        /** F10.D (0.79.0): the longest block the metronome is mixed into (its buffer is made with the mixer). */
+        const val MAX_CLICK_FRAMES = 8192
         /** How far ahead streamed tracks are loaded (session frames; about 2 s at 44.1 kHz). */
         const val PREFETCH_FRAMES = 88_200L
         /** How much of the loop start is kept loaded while looping (about 1 s). */
