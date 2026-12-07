@@ -126,4 +126,18 @@ class ConsoleBankTest {
         assertEquals(ChannelRack.Action.CONSOLE, inst.first().action)
         assertTrue(ChannelRack.catalog(song, 0, "bossa").flatMap { it.second }.any { it.action == ChannelRack.Action.CONSOLE })
     }
+
+    /**
+     * F10.E (0.80.0): the inventory (`tools/consolebank/inventory_console1.json`, made by `inventory.py`) describes the
+     * bank shipped — the Console Original's fingerprint, which its quality criteria are checked against. A new bank file
+     * needs a new inventory.
+     */
+    @Test fun theInventoryDescribesTheShippedBank() {
+        val inv = listOf(File("../tools/consolebank/inventory_console1.json"), File("tools/consolebank/inventory_console1.json")).firstOrNull { it.exists() } ?: return
+        val text = inv.readText()
+        fun num(key: String) = Regex("\"$key\": ([0-9.]+)").find(text)!!.groupValues[1]
+        assertEquals(bank.presets.size, num("presets").toInt())
+        assertEquals(asset.length() / 1e6, num("mb").toDouble(), 0.01)
+        assertTrue(text.contains("\"file\": \"kadavra-console.sf2\""))
+    }
 }

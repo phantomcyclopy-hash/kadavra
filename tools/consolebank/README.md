@@ -45,9 +45,21 @@ export SALAMANDER_DIR=/path/to/f32  VCSL_DIR=/path/to/VCSL
 python3 -I build.py out.sf2 report.json     # ~20 s; prints the size
 python3 -I qa.py out.sf2                    # loop seams (clicks) and tuning, without listening
 python3 -I demo.py out.sf2 demo             # demo.f32: bossa nova, Frutiger Aero, a tour of the families
+python3 -I inventory.py out.sf2 inv.json inv.md   # every preset: source, licence, zones, layers, loops, size, measured quality
 ```
 Needs Python 3 with numpy and scipy. `sf2play.py` plays the bank the way Kadavra's SoundFont player does: zones,
 linear interpolation, loops, envelope, attenuation.
 
 A new version of the bank is a new file name in the app: `ConsoleBank.VERSION`. Songs keep the copy they were made
 with.
+
+## Inventory and quality criteria (0.80.0)
+`inventory.py` reads a built bank and writes, per preset:
+- where its sound comes from, and its licence;
+- its zones, velocity layers, loops, rates and size;
+- its quality measured without listening: worst loop seam, worst tuning, brightness, level.
+
+`inventory_console1.json` is the shipped bank's baseline. `docs/CONSOLE_BANK.md` holds the inventory, the quality
+criteria (C1–C10) every new sound must meet, and the plan of three families (Console Original, Acoustic Natural,
+Experimental Signature).
+

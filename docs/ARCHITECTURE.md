@@ -280,6 +280,14 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The Console Bank's inventory (0.80.0)
+- `tools/consolebank/inventory.py` parses a built SF2 (via `sf2read.py`) and maps each preset to its source and licence
+  through `programs.py` and `drums.py`.
+- It measures every sample: seam excess, f0 against the root, centroid ×f0, level. It writes the JSON baseline and a
+  Markdown table.
+- `ConsoleBankTest.theInventoryDescribesTheShippedBank` ties the baseline to the asset.
+- Criteria and families: `docs/CONSOLE_BANK.md`.
+
 ## The audio thread allocates nothing late (0.79.0)
 - `Mixer.clickBuf` is final and sized `MAX_CLICK_FRAMES` (8192) × 2 at construction. `render` uses the click only for
   blocks that fit.

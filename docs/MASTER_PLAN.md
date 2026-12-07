@@ -66,10 +66,30 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.79.1
+## 2. Real state of 0.80.0
 
 Separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there; since 0.55.0 this includes the screens walk on an Android 14 emulator), **A55** (checked on the phone).
+
+**Phase F10 at 0.80.0** (consolidation, F10.F):
+
+| Phase | Code | CI build + unit tests | Emulator walk | A55 |
+|---|---|---|---|---|
+| A — plan re-audited (0.76.0) | documents | yes | — | — |
+| B — waveform as the editing surface (0.77.0) | yes | yes | screens only: the walk has no Kadavra track with audio, so the gestures are not exercised there | not yet |
+| C — length control, Undo/Redo, channel keyboard (0.78.0, 0.79.1) | yes | yes | yes: the keyboard opened and shot (`28-channel-keys`), Sapphire's top row with ↶ ↷ | not yet |
+| D — no late allocation; latency measured (0.79.0) | yes | yes | yes: the diagnostic ran, with no underrun in 15 s (0.79.1). Latency: 167.7 ms of output (median), 90.8 ms buffer, a key up to 189 ms; this emulator has no low-latency path | not yet (the latency number is the point) |
+| E — Console Bank inventory and criteria (0.80.0) | tool and documents | yes | — | — (your listening is C10) |
+
+**Limits that remain after F10**:
+- B9: effect-parameter automation still allocates on the audio thread.
+- The keyboard's latency on the phone is unmeasured. The emulator's 189 ms would be too slow to play, so if the A55 is
+  near it, smaller blocks or buffers come first, then Oboe/AAudio, with evidence.
+- The waveform gestures need a device walk with a prepared Kadavra track.
+- Sapphire's top row is crowded on a phone-sized screen: its tabs scroll in a narrow strip beside tempo, Undo/Redo and
+  ?. Its keys are 28–30 dp tall, under the 48 dp target, as before 0.78.0.
+- The keyboard's keys are one picture to TalkBack (it describes the keyboard, not each key).
+- The Console Bank's families wait for your decisions (`docs/CONSOLE_BANK.md`, section 4).
 
 **Waiting for the A55** (by checklist, below): 0.63.0 to 0.76.0 — the Console Bank, automation channels, deeper modules, the
 Tracker across, the boot (sound, animation, pearls, no crash), no tips. **Bench numbers from the A55** (F9.1) have never been
@@ -77,7 +97,7 @@ collected. **Optimisations confirmed in code and CI**: tracks streamed by a disk
 when silent; the turning logo's pearls and the boot's lights stamped from sprites made once (0.74.1, 0.75.0: the emulator's
 screens walk back from over 25 to about 6.5 minutes); the boot waits for calm frames. Known late allocations on the audio
 thread: two (section 3.3, B6), fixed in 0.79.0; one more found then (B9, effect-parameter automation), planned. What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 869 of the 873 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 870 of the 874 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -157,6 +177,7 @@ a device.
 | F10.C: piano roll one length control (common or mixed), Undo/Redo in Sapphire's top row, multitouch preview keyboard on a channel's screen through its real chain (0.78.0) | yes | not yet | no |
 | F10.D: `Mixer.clickBuf` and `NotePlayer.fpLast` made off the audio thread, render path audited (B9 found), output latency measured by the diagnostic (0.79.0) | yes | not yet | no (latency number to come) |
 | Channel keyboard folds to a remembered bar (the 0.78.0 emulator walk showed the rack squeezed); status messages without instructions (0.79.1) | yes | not yet | no |
+| F10.E: Console Bank inventory (`inventory.py`, baseline JSON), quality criteria C1–C10, three families planned; nothing built yet (0.80.0) | yes | — | — |
 | Instrument formats: SF3 (Vorbis decoded), SFZ and DecentSampler (.zip / .dslibrary) → SoundFont presets via Sf2Writer (zones, tuning, loops, envelope, stereo) (0.61.0) | yes | not yet | no |
 | Audio channels (Sapphire): record at the playhead, import (bank, track, any file), clips tape or warp (stretched to the clip, follows the tempo), pitch, gain, start, fades, reverse, loop, fit to bars; effects and automation; offline renders prepare warped clips (0.60.0) | yes | yes (emulator: audio channel made, Rec/Import shown) | no |
 | Breakcore: break slicing onto pads (transients / 8 / 16, tuned to 1–4 bars, order as steps), backwards steps (keys 52–67), ratchets on the NOTE page, Stutter (beat repeat on the song's beat) and Crusher inserts everywhere (0.59.0) | yes | not yet | no |
@@ -298,6 +319,9 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.80.0**: listen to 0:0 Grand Piano at its top notes (A7 and above), 0:6 Harpsichord and 0:46
+Harp at their lowest notes, and 0:124 Telephone's loop. Are any out of tune or clicking? (`docs/CONSOLE_BANK.md` §1)
 
 **A55 checklist for 0.79.0**: Manual → Diagnostic (15 s or more). Send the report: the new LATENCY section gives the
 A55's output latency and what a key waits for. Play with the metronome on, and a Sapphire song with effect automation:

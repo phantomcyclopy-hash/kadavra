@@ -1,4 +1,39 @@
 # Changelog
+## 0.80.0 — the Console Bank measured, with criteria before building (F10.E, F10.F)
+From your audit, phase E, then the consolidation of F10 (phase F). The bank itself is unchanged.
+- **Inventory** (`tools/consolebank/inventory.py`, data in `inventory_console1.json`, report in
+  `docs/CONSOLE_BANK.md`). It reads the shipped SoundFont itself. For every one of its 143 presets it gives:
+  - source and licence;
+  - zones, velocity layers, loops, rates and size;
+  - quality measured without listening: worst loop seam, worst tuning, brightness, level.
+- **What it found**:
+  - 18 presets are recorded (Salamander piano; VCSL harpsichord, mallets, tubular bells, harp, timpani, saxophones,
+    kalimba, agogô, woodblock); the rest is synthesized. Every licence is CC0 or CC-BY (credited).
+  - **No preset has more than one velocity layer**; no round robin, no release samples.
+  - Loops are clean (median seam 0.0 dB). The one outlier, 0:124 Telephone at 20.1 dB, is to be checked by ear.
+  - Tuning: median 1.3 cents. Eight flags, all at the range's ends or on sounds detuned by design, are to be checked by
+    ear before any fix.
+  - The player maps the file (`Sf2.load`), so a song reads only the samples it plays: on-demand loading already exists.
+- **Quality criteria C1–C10**: provenance and licence, loop seams ≤ 6 dB, tuning ≤ 10 cents, level within ±3 dB of the
+  family, the Console Original's identity held to its baseline (±10 % brightness, ±1 dB), velocity layers for acoustic
+  instruments, noise ≤ −60 dBFS, size per family, keyboard coverage, and your listening.
+- **Three families**:
+  - **Console Original**: today's file, unchanged and fingerprinted.
+  - **Acoustic Natural**: Salamander with more layers; VSCO 2 Community Edition (CC0) for strings, brass, woodwinds
+    and orchestral percussion; VCSL.
+  - **Experimental Signature**: Kadavra's own engines and modules, CC0.
+  - Each family is its own file.
+  - Nothing is built until you decide where Acoustic Natural lives (inside the app, about +40 MB, or a file you import:
+    Kadavra has no internet to download it) and which family comes first.
+- **Consolidation of F10** (`docs/MASTER_PLAN.md`, section 2): each phase is listed with its state in code, CI,
+  emulator and A55, and the limits that remain.
+  - New: the emulator's first measured latency: about 168 ms of output and up to 189 ms from a key to its sound.
+    That emulator has no low-latency path; the A55's figure comes from its diagnostic.
+  - Not covered by the emulator walk: the waveform gestures of 0.77.0. The walk has no Kadavra track with audio.
+- `ConsoleBankTest` +1: the inventory describes the shipped bank (presets, size, file).
+- Here: 870 ran and passed (`CrashLogTest`, 4, needs Android). CI of 0.79.1: the build passed, and the emulator walk
+  passed, including the channel keyboard (`28-channel-keys`).
+
 ## 0.79.1 — the keyboard folds to a bar; no instructions in status messages
 - **The emulator walk of 0.78.0 failed for a real reason.** With the keyboard always open, a channel's modules were left
   with about one row on a phone-sized screen, and the walk could no longer see the sampler it had just added.
