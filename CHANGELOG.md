@@ -1,4 +1,33 @@
 # Changelog
+## 0.78.0 — Sapphire: one length control, undo everywhere, a keyboard on every channel (F10.C)
+From your audit, phase C.
+- **Piano roll**:
+  - One selected note keeps its own length dot.
+  - With several, the dots on every note are gone: **one length control** (a filled dot at the selection's lower
+    right) shows their common length as a note value ("1/16", "3/8", "1") or **"mixed"**. Dragging it changes them all
+    by as much, the note that ends last landing on the grid.
+  - The ring at the upper right still stretches in proportion; the two are told apart by shape and place.
+  - Unchanged: rectangle selection, collective move, resize and stretch, quantise, scale, legato, undo, direct note
+    drawing with its sound (`addNote`).
+  - The Tracker keeps single-block selection; nothing was added there.
+- **Undo ↶ and Redo ↷ always in Sapphire's top row**, on every screen (Tracker, piano roll, a channel, the master).
+  They use the one session history (`HistoryController`), so gestures stay grouped as before, the labels say what will
+  be undone, and nothing parallel was created.
+- **A preview keyboard at the bottom of a channel's screen** (channels with an instrument):
+  - true multitouch: each finger a note, chords, glissando as a finger slides;
+  - − / + octave (C1–C7), velocity soft / medium / hard;
+  - it plays through the channel's own instrument, effects and the master on the song's engine
+    (`SapphireController.keyDown` → `route` → `NotePlayer`). No second engine: a parameter or an effect changed is
+    heard at once.
+  - Notes are counted per key (`HeldKeys`): two fingers on one key start it once, and it ends with the last.
+  - Every held note ends when a finger lifts or slides off, when the touch is cancelled, when the octave changes and
+    when the screen closes.
+- Tests: `SapphireKeysTest` (4): which key is under a finger (white, black, edges), held notes never stuck or ended
+  twice, the common length or "mixed", and that the keyboard, its releases and Undo/Redo are wired where they should
+  be.
+- Here: 865 ran and passed (`CrashLogTest`, 4, needs Android). Not yet seen on the emulator or the A55; the latency of
+  the keys is to be measured (phase D).
+
 ## 0.77.0 — the waveform is the editing surface (F10.B)
 From your audit: common edits made on the sound itself, with one gesture grammar and no conflicts. Twilight's engines are
 untouched; its nine pages stay for the advanced tools.

@@ -66,7 +66,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.77.0
+## 2. Real state of 0.78.0
 
 Separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there; since 0.55.0 this includes the screens walk on an Android 14 emulator), **A55** (checked on the phone).
@@ -77,7 +77,7 @@ collected. **Optimisations confirmed in code and CI**: tracks streamed by a disk
 when silent; the turning logo's pearls and the boot's lights stamped from sprites made once (0.74.1, 0.75.0: the emulator's
 screens walk back from over 25 to about 6.5 minutes); the boot waits for calm frames. Known late allocations on the audio
 thread: two (section 3.3, B6), fixed by F10.D. What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 861 of the 865 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 865 of the 869 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -154,6 +154,7 @@ a device.
 | Boot: no zero-radius light (crash), soft lights from sprites warmed off-thread, starts on calm frames, blur only when seen; no tips on screen, ? in Sapphire (0.75.0) | yes | not yet | no |
 | F10.A: plan re-audited against the code, the 0.18.2 audit archived, phase F10, governance (0.76.0; documents only) | yes | — | — |
 | F10.B: waveform gesture grammar (`WaveGrammar`), region select/trim/fades/move, selection handles, snapping and fine drags, keys by context, fade across a selection (0.77.0) | yes | not yet | no |
+| F10.C: piano roll one length control (common or mixed), Undo/Redo in Sapphire's top row, multitouch preview keyboard on a channel's screen through its real chain (0.78.0) | yes | not yet | no |
 | Instrument formats: SF3 (Vorbis decoded), SFZ and DecentSampler (.zip / .dslibrary) → SoundFont presets via Sf2Writer (zones, tuning, loops, envelope, stereo) (0.61.0) | yes | not yet | no |
 | Audio channels (Sapphire): record at the playhead, import (bank, track, any file), clips tape or warp (stretched to the clip, follows the tempo), pitch, gain, start, fades, reverse, loop, fit to bars; effects and automation; offline renders prepare warped clips (0.60.0) | yes | yes (emulator: audio channel made, Rec/Import shown) | no |
 | Breakcore: break slicing onto pads (transients / 8 / 16, tuned to 1–4 bars, order as steps), backwards steps (keys 52–67), ratchets on the NOTE page, Stutter (beat repeat on the song's beat) and Crusher inserts everywhere (0.59.0) | yes | not yet | no |
@@ -295,6 +296,14 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.78.0**:
+- Open a channel with an instrument. Play the keyboard with three fingers (a chord); slide a finger across keys.
+- Change an effect's setting while holding a key: it changes at once.
+- Leave the screen while holding keys: nothing keeps sounding. − / + while holding: nothing sticks.
+- Note how long a key takes to sound (latency).
+- Undo/Redo in the piano roll and on the channel screen.
+- Select several notes: one length dot with "mixed" or the length; drag it.
 
 **A55 checklist for 0.77.0**: on a Kadavra track with audio:
 - A tap moves the playhead and selects nothing.

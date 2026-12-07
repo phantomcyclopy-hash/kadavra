@@ -229,6 +229,17 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
                     if (u.exporting >= 0f) AeroText(String.format(Locale.US, "  exporting %.0f %%", u.exporting * 100), size = 10.sp, color = SVel, maxLines = 1)
                 }
                 TempoCluster(vm, song, u) { sheet = "tempo" }
+                // F10.C (0.78.0): Undo and Redo on every Sapphire screen (the tracker, the piano roll, a channel, the master),
+                // on the one history of the session
+                val hist = ui.history
+                Row(Modifier.frost(PillShape, 0.9f).padding(horizontal = 3.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    AeroButton("Undo" + (hist.undoLabel?.let { ": $it" } ?: ""), vm.history::undo, enabled = hist.canUndo, minWidth = 34.dp, minHeight = 28.dp) {
+                        AeroText("↶", size = 14.sp, weight = FontWeight.Bold, color = if (hist.canUndo) SInk else Aero.TextDim)
+                    }
+                    AeroButton("Redo" + (hist.redoLabel?.let { ": $it" } ?: ""), vm.history::redo, enabled = hist.canRedo, minWidth = 34.dp, minHeight = 28.dp) {
+                        AeroText("↷", size = 14.sp, weight = FontWeight.Bold, color = if (hist.canRedo) SInk else Aero.TextDim)
+                    }
+                }
                 // 0.75.0: help lives behind the ? — the manual
                 AeroButton("Manual: Sapphire, its Tracker and every module", vm.guide::openWholeManual, Modifier.width(32.dp), minHeight = 30.dp) {
                     AeroText("?", weight = FontWeight.Bold, align = androidx.compose.ui.text.style.TextAlign.Center)
@@ -1080,7 +1091,8 @@ private class RollGeo {
  * the other channels' as shadows, the notes outside the scale on darker rows. Everything lands on the grid (Auto: finer as
  * you zoom in). Tap empty space to draw a note one grid step long (with notes selected, the first tap only clears the
  * selection); tap a note to select it; the selection's pills (copy, delete, snap, more) float by it. Drag a note to move the
- * selection, the dot after a selected note to lengthen or shorten every selected note, the ring after a selection to stretch
+ * selection, the dot after a note selected alone to lengthen or shorten it (several selected: the one dot at the
+ * selection's lower right, with their common length or "mixed", changes all of them by as much), the ring after a selection to stretch
  * it in time keeping its proportions; hold, then drag, to mark notes; drag the bars at the bottom for velocity; drag
  * elsewhere to scroll; pinch to zoom time, pitch or both. Tap or drag the numbered ruler to move the needle (pastes land
  * there); tap the keys at the left to hear them. The white area is the block's pattern (4, 8, 16 … beats): past it, darker;
@@ -1142,11 +1154,23 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
         val t = tOf(o.x); val p = pOf(o.y)
         return mine().lastOrNull { (_, n) -> n.pitch == p && t >= n.start && t < n.start + maxOf(n.length.toDouble(), (g.edge / px()).toDouble()) }?.index
     }
-    fun durDot(o: Offset): Int? = g.sel.firstOrNull { i ->
-        val n = g.notes.getOrNull(i) ?: return@firstOrNull false
-        if (n.ch != g.ch) return@firstOrNull false
-        val c = Offset(xOf((n.start + n.length).toDouble()) + g.dot * 1.2f, yOf(n.pitch) + keyH / 2)
-        (c - o).getDistance() < g.dot * 2.6f
+    // F10.C (0.78.0): one note selected — its own length dot; several — one length control for all of them, at the
+    // selection's lower right (the ring at its upper right stretches in proportion)
+    fun selMine() = g.sel.filter { g.notes.getOrNull(it)?.ch == g.ch }
+    fun lenAt(b: FloatArray) = Offset(xOf(b[1].toDouble()) + g.dot * 2.4f, yOf(b[2].toInt()) + keyH + g.dot * 0.2f)
+    fun durDot(o: Offset): Int? {
+        val mineSel = selMine()
+        if (mineSel.size >= 2) {
+            val b = selBox() ?: return null
+            if ((lenAt(b) - o).getDistance() >= g.dot * 2.8f) return null
+            // the note that ends last leads: its end lands on the grid, the others change by as much
+            return mineSel.maxByOrNull { g.notes[it].start + g.notes[it].length }
+        }
+        return mineSel.firstOrNull { i ->
+            val n = g.notes[i]
+            val c = Offset(xOf((n.start + n.length).toDouble()) + g.dot * 1.2f, yOf(n.pitch) + keyH / 2)
+            (c - o).getDistance() < g.dot * 2.6f
+        }
     }
     fun pxClamp(v: Float) = v.coerceIn(fit() / 4f, 2f)
     // 0.36.0: on the grid, not by grid steps: the note under the finger lands on a line, the others keep their distance
@@ -1420,8 +1444,8 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                     drawRoundRect(if (chosen) SWhite else col, Offset(l, y + 1f), Size(maxOf(2f, x1 - l), keyH - 3f), nr, style = Stroke(if (chosen) 2f else 1f))
                     if (keyH >= 12f && x1 - l > 26f) stxt(m, noteText(pit), Offset(l + 3f, y + 1f), small.copy(color = Color(0xFF0B0F12)))
                     if (n.probability < 1f) drawCircle(SRed, 2.5f, Offset(x0 + 4f, y + keyH / 2))
-                    // the duration dot of a selected note
-                    if (chosen && mode != Roll.STRETCH) drawCircle(SWhite, g.dot * 0.6f, Offset(x1 + g.dot * 1.2f, y + keyH / 2))
+                    // the length dot of a note selected alone (several share one control, below)
+                    if (chosen && mode != Roll.STRETCH && box == null) drawCircle(SWhite, g.dot * 0.6f, Offset(x1 + g.dot * 1.2f, y + keyH / 2))
                 }
                 if (x0 >= gutter && x0 <= w) {
                     velX[velN] = x0; velV[velN] = if (chosen && mode == Roll.VELOCITY && vel >= 0f) vel else n.velocity; velOn[velN] = chosen; velN++
@@ -1433,6 +1457,14 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                 val c = Offset(xOf((box[0] + span * kSt).toDouble()) + g.dot * 2.4f, yOf(box[3].toInt()) - g.dot * 0.2f)
                 drawCircle(SWhite, g.dot, c, style = Stroke(2f))
                 drawCircle(SWhite, g.dot * 0.35f, c)
+                // F10.C: the one length control of the selection — a filled dot with the common length, or "mixed"
+                if (mode != Roll.STRETCH) {
+                    val lc = Offset(xOf((box[1] + rT).toDouble()) + g.dot * 2.4f, yOf(box[2].toInt()) + keyH + g.dot * 0.2f)
+                    drawCircle(SWhite, g.dot * 0.75f, lc)
+                    val lens = sel.mapNotNull { pat.notes.getOrNull(it)?.takeIf { n -> n.ch == ch }?.let { n -> maxOf(1L, n.length + rT) } }
+                    stxtFree(m, com.kadrava.audio.cindy.SelectionLength.label(com.kadrava.audio.cindy.SelectionLength.common(lens), song.ppq.toInt()),
+                        Offset(lc.x + g.dot * 1.2f, lc.y - 6f), small.copy(color = SWhite))
+                }
             }
             }
             for (k in 0 until velN) drawLine(if (velOn[k]) SWhite else col, Offset(velX[k] + 1f, h - 2f), Offset(velX[k] + 1f, h - 2f - velV[k] * (g.velH - 6f)), 3f)
@@ -1908,6 +1940,8 @@ private fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: In
                     com.kadrava.audio.cindy.ChannelRack.BoxKind.FX -> c.fx.getOrNull(b.index)?.let { FxCard(vm, song, ch, b.index, it, folded, fold, drag, mod, pos = b.pos) }
                 }
             }
+            // F10.C (0.78.0): the channel heard as it is built — a keyboard through its instrument, effects and the master
+            PreviewKeyboard(vm, ch, col, Modifier.fillMaxWidth())
         }
     }
 }

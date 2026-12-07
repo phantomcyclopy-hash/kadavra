@@ -1220,10 +1220,10 @@ class SapphireController(internal val h: SessionHost) {
         h.launchSafe { kotlinx.coroutines.delay(260); e.noteOff(pitch.coerceIn(0, 127)); kotlinx.coroutines.delay(1500); h.transport.releasePlayerIfIdle() }
     }
 
-    /** The keys play the edited channel's instrument through that channel. */
-    internal fun route(p: com.kadrava.audio.cindy.SongPlayback) {
+    /** The keys play the edited channel's instrument (or channel [chan]'s) through that channel. */
+    internal fun route(p: com.kadrava.audio.cindy.SongPlayback, chan: Int = st().ch) {
         val s = song() ?: return
-        val ch = st().ch.coerceIn(0, s.channels.size - 1)
+        val ch = chan.coerceIn(0, s.channels.size - 1)
         // 0.52.0: the keys play the channel's instrument module being edited (or its first); nothing on an empty channel
         val mods = s.channels.getOrNull(ch)?.instrumentLinks.orEmpty()
         p.previewInstrument = when {
@@ -1232,6 +1232,47 @@ class SapphireController(internal val h: SessionHost) {
             else -> s.instrumentOf(SNote(ch = ch, instrument = instrumentIndex())).let { if (it < 0) -1 else it.coerceIn(0, maxOf(0, s.instruments.size - 1)) }
         }
         p.previewChannel = ch
+    }
+
+    // ------------------------------------------------------------------ F10.C (0.78.0): the preview keyboard of a channel
+
+    private val held = com.kadrava.audio.cindy.HeldKeys()
+    private var keysEngine: com.kadrava.audio.cindy.PlayableInstrument? = null
+    private var keysIdle: kotlinx.coroutines.Job? = null
+
+    /**
+     * A key of channel [ch]'s keyboard pressed: [pitch] starts through that channel's instrument, effects and the master
+     * — the same engine and path as the song ([audition], [route]); nothing on a channel without an instrument.
+     */
+    fun keyDown(ch: Int, pitch: Int, velocity: Float) {
+        val t = h.cindy.track() ?: return
+        val e = h.instruments[t.id] ?: return
+        val p = e as? com.kadrava.audio.cindy.SongPlayback ?: return
+        // a different engine (the track or the song was rebuilt): what the old one held is ended first
+        if (keysEngine !== e) { keysEngine?.let { old -> held.releaseAll().forEach { old.noteOff(it) } }; keysEngine = e }
+        route(p, ch)
+        keysIdle?.cancel()
+        h.transport.ensurePlayer()
+        if (held.down(pitch)) e.noteOn(pitch.coerceIn(0, 127), velocity.coerceIn(0.05f, 1f))
+    }
+
+    /** A key let go: its note ends when no other finger holds it. */
+    fun keyUp(pitch: Int) {
+        val e = keysEngine ?: return
+        if (held.up(pitch)) e.noteOff(pitch)
+        if (held.isEmpty()) idleLater()
+    }
+
+    /** Every held note ends: the screen closed, the touch cancelled, playback stopped. */
+    fun keysUp() {
+        val e = keysEngine ?: return
+        for (n in held.releaseAll()) e.noteOff(n)
+        idleLater()
+    }
+
+    private fun idleLater() {
+        keysIdle?.cancel()
+        keysIdle = h.launchSafe { kotlinx.coroutines.delay(2000); h.transport.releasePlayerIfIdle() }
     }
 
     // ------------------------------------------------------------------ a channel as a whole (its ≡ menu, its head held)

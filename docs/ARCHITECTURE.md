@@ -280,6 +280,19 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Sapphire: length control, undo, keyboard (0.78.0)
+- `cindy/PreviewKeys.kt`:
+  - `PreviewKeys` (layout, `keyAt`);
+  - `HeldKeys` (per-pitch counts; `releaseAll`);
+  - `SelectionLength` (common length or "mixed").
+- `ui/PreviewKeyboard.kt` maps each pointer to a key. Its `finally` and `onDispose` end every note.
+- `SapphireController.keyDown/keyUp/keysUp`:
+  - push note-on/off into the track's `SongPlayback` (the `NotePlayer` queue) after `route(p, ch)`;
+  - wake the output (`ensurePlayer`) and let it sleep 2 s after the last key.
+- The piano roll's `durDot` returns the last-ending selected note for the collective dot when two or more are
+  selected.
+- Sapphire's top row holds Undo/Redo bound to `HistoryController`.
+
 ## The waveform as the editing surface (0.77.0)
 - `waveform/WaveGrammar` (Android-free, tested) is the grammar.
   - `grabAt` gives the priority: marker strip, ruler, fade band, nearest edge (the selection wins ties), playhead line.
