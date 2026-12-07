@@ -151,9 +151,14 @@ class TransportController(internal val h: SessionHost) {
 
     // ---------------------------------------------------------------- transport
 
+    /** 0.81.0: where play last started — Loop mode goes back here when the content ends. */
+    internal var playFrom = 0L
+
     fun play() {
         if (h.durationFrames() <= 0L) { h.setMessage("nothing to play"); return }
         CrashLog.crumb("play (preview=${h._ui.value.preview}, tracks=${h._ui.value.session.tracks.count { it.hasAudio }})")
+        val here0 = h.mixer.currentPosition()
+        playFrom = if (markersSet()) TransportRules.startFrame(here0, markers()) else TransportRules.startFrame(here0, h.durationFrames())
         h.rebuildMixer()
         val here = h.mixer.currentPosition()
         val start = if (markersSet()) TransportRules.startFrame(here, markers()) else TransportRules.startFrame(here, h.durationFrames())
@@ -275,7 +280,10 @@ class TransportController(internal val h: SessionHost) {
                         val end = h.durationFrames()
                         val st = h.mixer.state
                         val atMarker = !st.loopActive && st.stopAt >= 0 && h.player.soundingPosition() >= st.stopAt
-                        if (atMarker || TransportRules.reachedEnd(h.mixer.currentPosition(), end, st.loopActive)) { stop(); h._meters.value = Meters() }
+                        // 0.81.0: Forward keeps going past the end of the content (until stopped); Loop wraps in the mixer.
+                        // The result being listened to still stops at its end.
+                        val stops = TransportRules.stopsAtEnd(u.preview != PreviewState.Off, u.prefs.playLoop)
+                        if (atMarker || (stops && TransportRules.reachedEnd(h.mixer.currentPosition(), end, st.loopActive))) { stop(); h._meters.value = Meters() }
                     }
                     h.voice?.let { h._liveStats.value = LiveStats(it.load, it.peakL, it.peakR, it.readFraction) }
                     if (u.irec is InternalRecState.On) h.recording.watchInternalRecording()

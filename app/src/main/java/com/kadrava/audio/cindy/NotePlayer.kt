@@ -72,6 +72,9 @@ class NotePlan(
     val audio: Array<AudioClips.Play> = emptyArray(),
     val audioOf: Array<IntArray> = emptyArray(),
 ) {
+    /** 0.81.0: some channel is soloed (worked out with the plan, off the audio thread): the others are silent. */
+    val anySolo: Boolean = song.channels.any { it.solo }
+
     /**
      * F10.D (0.79.0): the last value each effect-parameter lane gave, sized here, when the plan is built (off the audio
      * thread), so the audio thread never allocates it (before: grown inside `renderSub` the first time automation ran).
@@ -643,7 +646,7 @@ class NotePlayer(
         var count = 0
         for (ch in 0 until minOf(nch, p.channels)) {
             val cs = p.song.channels.getOrNull(ch)
-            val muted = cs?.mute == true
+            val muted = cs?.mute == true || (p.anySolo && cs?.solo != true)
             val t = tick.toDouble()
             var pos = if (tick >= 0) p.panLane[ch].at(t, cs?.pan ?: (128f / 255f)) else (cs?.pan ?: (128f / 255f))
             val ln = chLatest[ch]

@@ -415,8 +415,15 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
             if (mixer.currentPosition() < m.end) m.end else -1L
         } else -1L
         val click = if (s.metronome && !previewOn) try { com.kadrava.audio.session.Metronome(s.tempo) } catch (_: Exception) { null } else null
+        // 0.81.0: Loop mode — when the content (or the end marker) is reached, back to where play started, in the mixer
+        // itself (sample-exact); the marker loop (⟳), when on, comes first
+        var loopOn = s.loop; var ls = s.loopStart; var le = s.loopEnd; var stopAtF = stopAt
+        if (!previewOn && !s.loop && _ui.value.prefs.playLoop && this::transport.isInitialized && dur > 0) {
+            val end = if (TransportRules.markersSet(s.loopStart, s.loopEnd, dur)) TransportRules.markers(s.loopStart, s.loopEnd, dur).end else dur
+            TransportRules.loopFromPlay(transport.playFrom, end, sessionRate)?.let { r -> loopOn = true; ls = r[0]; le = r[1]; stopAtF = -1L }
+        }
         mixer.state = if (previewOn) MixerState(tracks, s.masterGain, false, s.loopStart, s.loopEnd, stopAt, click)
-            else MixerState(tracks, s.masterGain, s.loop, s.loopStart, s.loopEnd, stopAt, click, s.buses, s.masterInserts,
+            else MixerState(tracks, s.masterGain, loopOn, ls, le, stopAtF, click, s.buses, s.masterInserts,
                 // a lane whose control is being moved (a recording pass) lets the control be heard instead of the old curve
                 if (this::routing.isInitialized) s.automation.filter { !routing.holds(it.target) } else s.automation)
     }

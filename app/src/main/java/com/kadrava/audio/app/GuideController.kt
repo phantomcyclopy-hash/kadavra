@@ -27,6 +27,12 @@ class GuideController(internal val h: SessionHost) {
     /** The welcome closed (0.57.0: no view to choose any more). */
     fun welcomeSeen() = prefs { it.welcome() }
 
+    /** 0.81.0: Forward (keep going until stopped) or Loop (back to where play started when the content ends). */
+    fun togglePlayMode() {
+        prefs { it.copy(playLoop = !it.playLoop) }
+        h.rebuildMixer()
+    }
+
     /** 0.55.0: light effects on or off. */
     fun toggleLightEffects() = prefs { it.copy(lightEffects = !it.lightEffects) }
     /** 0.67.0: the boot sound on or off (heard the next time the app opens). */

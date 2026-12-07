@@ -459,7 +459,8 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     var grabCh by remember { mutableStateOf(-1) }
     var quick by remember { mutableStateOf<QuickAt?>(null) }
     val nch = song.channels.size
-    val headH = with(d) { (if (horiz) 96.dp else 46.dp).toPx() }   // across: the heads are a column on the left
+    // across: the heads are a column on the left; 0.81.0: down, taller, for the head's keys between the name and the scope
+    val headH = with(d) { (if (horiz) 96.dp else 64.dp).toPx() }
     val numW = with(d) { 26.dp.toPx() }
     val stripW = with(d) { 14.dp.toPx() }
     val colW = with(d) { 70.dp.toPx() } * zx
@@ -510,6 +511,27 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     // 0.43.0: each channel's column is followed by its automation rows; [slotAt] tells which column a point is in
     fun chStart(ch: Int): Float { val cs = g.song.channels; var x = 0f; for (k in 0 until minOf(ch, cs.size)) x += g.colW + cs[k].autos.size * g.autoW; return x }
     fun colX(ch: Int) = g.numW + chStart(ch) - chScroll
+    // 0.81.0: a channel's head keys — S (only soloed channels sound), M (the channel muted), ▶ (only its block, looping).
+    // Worked out along the two axes ([a] across the channels, [t] along time) like everything here. Across, a row under
+    // the name in the head's upper half (the scope fills the lower half); down, a row under the name, over the scope.
+    val headKeyPx = with(d) { 18.dp.toPx() }
+    val nameBand = with(d) { 15.dp.toPx() }
+    fun headKeys(x: Float): List<androidx.compose.ui.geometry.Rect> {
+        val gap = 3f
+        return if (horiz) {
+            if (colW < nameBand + headKeyPx + 6f) emptyList() else (0 until 3).map { k ->
+                val t0 = 4f + k * (headKeyPx + gap + 2f)
+                androidx.compose.ui.geometry.Rect(x + nameBand, t0, x + nameBand + headKeyPx, t0 + headKeyPx)
+            }
+        } else {
+            val bs = minOf(headKeyPx, (colW - 4 * gap) / 3f)
+            if (bs < 10f) emptyList() else (0 until 3).map { k ->
+                val a0 = x + gap + k * (bs + gap); val t0 = g.headH * 0.34f
+                androidx.compose.ui.geometry.Rect(a0, t0, a0 + bs, t0 + bs)
+            }
+        }
+    }
+    fun headKeyAt(ch: Int, o: Offset): Int = headKeys(colX(ch)).indexOfFirst { r -> o.x in r.left..r.right && o.y in r.top..r.bottom }
     fun autoX(ch: Int, k: Int) = colX(ch) + g.colW + k * g.autoW
     fun contentW() = chStart(g.song.channels.size) + g.stripW * 2
     /** (channel, automation row: −1 = the channel's own column); the master's column is channel = the channel count. */
@@ -584,6 +606,11 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                         o.x < g.numW -> {}
                         head && isMaster -> sp.openMaster()
                         head && autoLane.isNotEmpty() -> autoRowMenu(vm, s, ch, autoLane)
+                        head && ch in 0 until n && headKeyAt(ch, o) >= 0 -> when (headKeyAt(ch, o)) {
+                            0 -> sp.toggleChannelSolo(ch)
+                            1 -> sp.toggleMute(ch)
+                            else -> sp.playChannelBlock(ch)
+                        }
                         head && ch in 0 until n -> sp.openChannel(ch)
                         isMaster -> sp.openMasterAutomation(if (s.tempo.isEmpty) SLane.VOLUME else LaneRanges.TEMPO)
                         strip -> { val b = SongEdits.blockAt(s, ch, tick); if (b >= 0) sp.selectBlock(b); sp.openAutomation(ch, g.laneOf(ch) ?: SLane.VOLUME) }
@@ -922,9 +949,22 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 if (mode == TMode.REORDER && ch == grabCh) drawRect(Color(0x33FFFFFF), P(x, 0f), S(colW, headH))
                 drawRoundRect(col.copy(alpha = if (cs.mute) 0.25f else 0.95f), P(x + 3f, 1f), S(colW - 6f, 3f), CornerRadius(2f))
                 if (ch == u.ch) drawRoundRect(Color(0x1CFFFFFF), P(x + 1f, 4f), S(colW - 2f, headH - 5f), CornerRadius(5f))
-                stxt(m, (cs.name.ifBlank { "${ch + 1}" }).take(if (horiz) 9 else 10) + (if (cs.mute) " M" else ""), P(x + 3f, 5f), small.copy(color = if (cs.mute) Color(0xFFFF8080) else col))
-                if (horiz) whiteScope(live.l[ch], live.r[ch], headH * 0.6f, x + 3f, headH * 0.37f, colW - 6f, dim = cs.mute)
-                else whiteScope(live.l[ch], live.r[ch], x + 3f, headH * 0.38f, colW - 6f, headH * 0.58f, dim = cs.mute)
+                val silent = cs.mute || (song.channels.any { it.solo } && !cs.solo)
+                stxt(m, (cs.name.ifBlank { "${ch + 1}" }).take(if (horiz) 7 else 10), P(x + 3f, 5f), small.copy(color = if (silent) Color(0xFFFF8080) else col))
+                // 0.81.0: the scope across the head's lower half, left to right (across); under the keys (down)
+                if (horiz) { val top = maxOf(colW * 0.5f, nameBand + headKeyPx + 5f); whiteScope(live.l[ch], live.r[ch], 4f, x + top, headH - 8f, colW - top - 3f, dim = silent) }
+                else whiteScope(live.l[ch], live.r[ch], x + 3f, headH * 0.66f, colW - 6f, headH * 0.32f, dim = silent)
+                // the head's keys: S, M, ▶
+                val soloBlock = u.solo && song.clips.getOrNull(u.clip)?.ch == ch
+                for ((k, r) in headKeys(x).withIndex()) {
+                    val on = when (k) { 0 -> cs.solo; 1 -> cs.mute; else -> soloBlock }
+                    val tint = when (k) { 0 -> Color(0xFFFFC857); 1 -> SRed; else -> col }
+                    drawRoundRect(if (on) tint.copy(alpha = 0.85f) else Color(0x22FFFFFF), P(r.left, r.top), S(r.width, r.height), CornerRadius(4f))
+                    drawRoundRect(if (on) tint else Color(0x55FFFFFF), P(r.left, r.top), S(r.width, r.height), CornerRadius(4f), style = Stroke(1f))
+                    val word = when (k) { 0 -> "S"; 1 -> "M"; else -> "▶" }
+                    val c = P(r.left + r.width / 2, r.top + r.height / 2)
+                    stxt(m, word, Offset(c.x - r.width * 0.22f, c.y - r.height * 0.32f), small.copy(color = if (on) Color.Black else SWhite, fontWeight = FontWeight.Bold))
+                }
             }
             // 0.43.0: the automation rows' heads: what they move, in the channel's colour
             for (ch in 0 until nch) for ((k, lane) in song.channels[ch].autos.withIndex()) {
@@ -1218,7 +1258,11 @@ private fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                 val box = selBox()
                 val grabStretch = box != null && (ringAt(box) - o).getDistance() < g.dot * 3f
                 val grabDur = if (grabStretch || inVel) null else durDot(o)
-                val grabNote = if (grabStretch || grabDur != null || inVel) null else hit(o)
+                // 0.81.0: a drag anywhere in the selection's box (the whitish area) moves every selected note, as a drag on one
+                // of them does; the earliest selected note leads (its start lands on the grid)
+                val inBox = box?.let { b -> o.x >= xOf(b[0].toDouble()) && o.x <= xOf(b[1].toDouble()) && o.y >= yOf(b[3].toInt()) && o.y <= yOf(b[2].toInt()) + keyH }
+                    ?.takeIf { it }?.let { selMine().minByOrNull { g.notes[it].start } }
+                val grabNote = if (grabStretch || grabDur != null || inVel) null else (hit(o) ?: inBox)
                 val velNote = if (inVel) mine().minByOrNull { (_, n) -> abs(xOf(n.start.toDouble()) - o.x) }?.takeIf { abs(xOf(it.value.start.toDouble()) - o.x) < g.edge }?.index else null
                 // until the finger moves, lifts, a second one lands, or it has been held
                 var acc = Offset.Zero
@@ -1920,6 +1964,10 @@ private fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: In
         StripRow(col, onMenu = { automateMenu(vm, song, ch, "mix", "Channel ${ch + 1}", listOf("Render: channel → new track" to { sp.renderChannel() })) }) {
             AeroSlider("VOLUME", String.format(Locale.US, "%.0f %%", c.volume * 100), c.volume / 1.5f, { sp.setChannelVolume(it * 1.5f) }, { sp.setChannelVolume((it / 100).toFloat()) }, Modifier.weight(1f), default = 1f / 1.5f)
             AeroSlider("PAN", String.format(Locale.US, "%+.2f", c.pan * 2 - 1), c.pan, { sp.setChannelPan(it) }, { sp.setChannelPan(((it + 1) / 2).toFloat()) }, Modifier.weight(1f), default = 128f / 255f)
+            // 0.81.0: solo the channel (only soloed channels sound), beside its mute
+            AeroButton(if (c.solo) "Soloed: tap so the other channels sound again" else "Solo the channel: only soloed channels sound", { sp.toggleChannelSolo(ch) }, active = c.solo, minWidth = 40.dp, minHeight = 40.dp) {
+                AeroText("S", size = 13.sp, weight = FontWeight.Bold, color = if (c.solo) Color(0xFFFFC857) else Aero.TextDim)
+            }
             AeroButton(if (c.mute) "Muted: tap to hear the channel" else "Mute the channel", { sp.toggleMute(ch) }, active = c.mute, minWidth = 40.dp, minHeight = 40.dp) {
                 AeroText("M", size = 13.sp, weight = FontWeight.Bold, color = if (c.mute) SRed else Aero.TextDim)
             }
@@ -2195,7 +2243,8 @@ private val EDGE_FADE = 14.dp
  */
 private val TRACKER_SIDES = setOf(Side.TOP, Side.RIGHT, Side.BOTTOM)
 /** 0.66.0: across, the heads are on the left and the bar numbers on top. */
-private val TRACKER_SIDES_ACROSS = setOf(Side.LEFT, Side.RIGHT, Side.BOTTOM)
+// 0.81.0: across, no dissolving edge on the left — it hid where the song starts, beside the heads
+private val TRACKER_SIDES_ACROSS = setOf(Side.RIGHT, Side.BOTTOM)
 
 /** 0.52.0: the ≡ of every menu is neutral, never the channel's colour (the colour marks what belongs to the channel). */
 private val MENU_INK = Color(0xE6EAF2F8)

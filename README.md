@@ -1,4 +1,4 @@
-# Kadavra (v0.80.0)
+# Kadavra (v0.81.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
@@ -6,6 +6,7 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v0.81.0**: Forward / Loop playback; Tracker heads with S, M, ▶ and the scope below; no fade at the start across; drag a selection's box in the piano roll.
 - **v0.80.0**: the Console Bank inventoried and measured, quality criteria and three families planned (`docs/CONSOLE_BANK.md`); F10 consolidated.
 - **v0.79.1**: the channel keyboard folds to a remembered bar; status messages without instructions.
 - **v0.79.0**: no late allocation on the audio thread (metronome, effect automation); the diagnostic measures output latency.
@@ -233,7 +234,7 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
   storage; after a seek the transport waits silently (at most about 0.3 s) until the new position is loaded, and the audio
   still queued in the device from the old position is dropped, so the jump is heard at once.
   Loop repeats what lies between them. **Range: markers** exports only that part (track, mix, all tracks). Markers covering the
-  whole session are "unset" and follow it as it grows. Sel → Loop moves the markers to the selection and loops it.
+  whole session are "unset" and follow it as it grows. Loop (a time selection's key) moves the markers to the selection and loops it.
 - **Amplitude grid:** labels in dB (0, -3, -6, -12 …), per channel on stereo rows, spaced so they never overlap at any V+
   zoom.
 

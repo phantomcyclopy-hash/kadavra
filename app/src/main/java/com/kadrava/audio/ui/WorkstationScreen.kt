@@ -330,7 +330,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             }
             }
 
-            fixed.Slot(2) { TransportPanel(ui, vm, canLoopSel = track?.hasSelection == true) }
+            fixed.Slot(2) { TransportPanel(ui, vm) }
 
             fixed.Slot(3) { MixerPanel(session, meters, vm, mixerOpen) { mixerOpen = !mixerOpen } }
 
@@ -495,7 +495,7 @@ private fun TrackBar(
 }
 
 @Composable
-private fun TransportPanel(ui: UiState, vm: KadavraViewModel, canLoopSel: Boolean) {
+private fun TransportPanel(ui: UiState, vm: KadavraViewModel) {
     AeroPanel(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             AeroIconButton(AeroIcon.REWIND, if (ui.sapphire.solo) "Back to the start of the soloed block, looping it" else "Back to the start marker; twice: to the very start", vm.transport::rewindTap)
@@ -516,7 +516,12 @@ private fun TransportPanel(ui: UiState, vm: KadavraViewModel, canLoopSel: Boolea
                 }
             }
             Spacer(Modifier.weight(1f))
-            AeroButton("Move the start and end markers to the selected region and loop it", vm.transport::loopToSelection, enabled = canLoopSel, minHeight = 36.dp) { AeroText("Sel → Loop", size = 11.sp, weight = FontWeight.SemiBold) }
+            // 0.81.0: how playback reads (Sel → Loop lives on as Loop among a time selection's keys on the waveform)
+            val looping = ui.prefs.playLoop
+            AeroButton(if (looping) "Playback loops: when the content ends it goes back to where play started (tap: forward)"
+                else "Playback goes forward: it keeps playing past the end until stopped (tap: loop)", vm.guide::togglePlayMode, active = looping, minHeight = 36.dp) {
+                AeroText(if (looping) "↺ Loop" else "→ Forward", size = 11.sp, weight = FontWeight.SemiBold)
+            }
             if (ui.preview != PreviewState.Off) {
                 AeroButton("Back to the session", vm.jobs::stopListening, active = true, minHeight = 36.dp) { AeroText("Result", size = 11.sp, weight = FontWeight.SemiBold) }
             }

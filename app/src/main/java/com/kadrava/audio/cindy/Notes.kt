@@ -177,6 +177,8 @@ data class SChannel(
     val chain: List<SLink> = emptyList(),
     /** 0.60.0: an **audio channel**: its clips are audio (recorded or imported), no instruments; effects and automation as any. */
     val audio: Boolean = false,
+    /** 0.81.0: soloed — while any channel is soloed, only soloed channels sound (mute still wins on its own channel). */
+    val solo: Boolean = false,
 ) {
     /** The instruments of the chain, in order (indices of the song's store). */
     val instrumentLinks: List<Int> get() = chain.filter { it.isInstrument }.map { it.instrument }

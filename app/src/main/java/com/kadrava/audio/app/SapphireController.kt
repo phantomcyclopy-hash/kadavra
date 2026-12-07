@@ -321,6 +321,28 @@ class SapphireController(internal val h: SessionHost) {
     private fun channel(label: String, f: (SChannel) -> SChannel) { val ch = st().ch; edit(label) { SongEdits.updateChannel(it, ch, f) } }
 
     fun toggleMute(ch: Int) = edit("mute channel") { SongEdits.updateChannel(it, ch) { c -> c.copy(mute = !c.mute) } }
+
+    /** 0.81.0: solo channel [ch]: while any channel is soloed only the soloed ones sound. */
+    fun toggleChannelSolo(ch: Int) = edit("solo channel") { SongEdits.updateChannel(it, ch) { c -> c.copy(solo = !c.solo) } }
+
+    /**
+     * 0.81.0: the ▶ of a channel's head — only that channel's block, looping (the block under the playhead in that channel,
+     * else its first): the block Solo, aimed at one channel. Again on the same channel: off.
+     */
+    fun playChannelBlock(ch: Int) {
+        val s = song() ?: return
+        val u = st()
+        if (u.solo && s.clips.getOrNull(u.clip)?.ch == ch) { toggleSolo(); return }
+        val fpb = h._ui.value.session.tempo.framesPerBeat
+        val clock = com.kadrava.audio.cindy.SongClock.of(s, h.sessionRate, fpb)
+        val tick = clock.tickAt(h.mixer.currentPosition())
+        val mine = s.clips.withIndex().filter { it.value.ch == ch && !it.value.isAutomation }
+        val pick = mine.firstOrNull { tick >= it.value.start && tick < it.value.start + it.value.length } ?: mine.minByOrNull { it.value.start }
+        if (pick == null) { say("channel ${ch + 1} has no block"); return }
+        set { it.copy(ch = ch, clip = pick.index, solo = false) }
+        toggleSolo()
+        if (!h._ui.value.playing) h.transport.play()
+    }
     fun setChannelVolume(v: Float) = channel("channel volume") { it.copy(volume = v.coerceIn(0f, 1.5f)) }
     fun setChannelPan(v: Float) = channel("channel pan") { it.copy(pan = v.coerceIn(0f, 1f)) }
     fun setChannels(n: Int) = edit("channels") { SongEdits.setChannels(it, n) }

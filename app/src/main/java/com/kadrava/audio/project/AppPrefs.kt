@@ -25,6 +25,11 @@ data class AppPrefs(
     val bootSound: Boolean = true,
     /** F10.C (0.79.1): a Sapphire channel's keyboard open (false: the slim bar that opens it). */
     val channelKeys: Boolean = false,
+    /**
+     * 0.81.0: how playback reads when the content ends — false: **forward** (it keeps going until stopped); true: **loop**
+     * (it goes back to where play started).
+     */
+    val playLoop: Boolean = false,
 ) {
     /** Does [module] show every control? */
     fun showsMore(module: String?): Boolean = module != null && module in more

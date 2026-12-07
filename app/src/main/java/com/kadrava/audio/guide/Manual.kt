@@ -61,6 +61,12 @@ object Manual {
   effects and the master, so a change is heard at once. In the piano roll, one selected note has its own length dot; with
   several, one dot at the selection's lower right shows their common length (or "mixed") and changes them all; the ring
   at its upper right stretches them in proportion.
+- **Playing** (0.81): the key beside the transport says how playback reads — **→ Forward** keeps going past the end
+  until you stop, **↺ Loop** goes back to where play started when the content (or the end marker) ends. ⟳ still loops
+  between the markers.
+- **The Tracker's heads** (0.81) have **S** (solo: only soloed channels sound), **M** (mute) and **▶** (only that
+  channel's block, looping — again to stop); across, the scope fills the head's lower half. A channel's screen has S
+  beside M. In the piano roll, a drag anywhere in a selection's box moves every selected note.
 - **Sapphire channels** start empty. Tap a channel's head in the Tracker for its screen and **+ Add** modules: instruments
   (Kadavra Console, oscillator, FM synth, plucked string, sampler, SoundFont, drum machine, modular patch), the
   arpeggiator, effects. Every module joins

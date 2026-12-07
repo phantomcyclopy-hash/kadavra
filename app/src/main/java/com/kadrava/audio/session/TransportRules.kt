@@ -65,4 +65,18 @@ object TransportRules {
     /** How the markers are stored in the session: covering the whole session they are "unset" (0, 0), so they follow it. */
     fun storedMarkers(m: FrameRange, duration: Long): Pair<Long, Long> =
         if (m.start <= 0L && m.end >= duration) 0L to 0L else m.start to m.end
+
+    /**
+     * 0.81.0: Loop mode — the range playback wraps in when the content (or the end marker, [end]) is reached: from where
+     * play started ([playFrom]), or from the start when that is (all but) at the end. Null: nothing long enough to loop
+     * (a tenth of a second at [rate]).
+     */
+    fun loopFromPlay(playFrom: Long, end: Long, rate: Int): LongArray? {
+        val min = maxOf(1L, rate / 10L)
+        val from = if (playFrom >= 0 && end - playFrom > min) playFrom else 0L
+        return if (end - from > min) longArrayOf(from, end) else null
+    }
+
+    /** 0.81.0: whether playback stops by itself at the end of the content — only a result being listened to, or neither mode. */
+    fun stopsAtEnd(previewing: Boolean, playLoop: Boolean): Boolean = previewing || playLoop
 }

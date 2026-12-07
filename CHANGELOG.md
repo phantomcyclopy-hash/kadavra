@@ -1,4 +1,35 @@
 # Changelog
+## 0.81.0 — Forward / Loop, the Tracker's heads, a selection moved from anywhere
+Your notes from the A55 on 0.80.0.
+- **Piano roll**: a drag anywhere in a selection's box (the whitish area) moves every selected note, as a drag on one of
+  them does. The earliest note leads and lands on the grid. A tap there still lets go of the selection; a long press
+  still marks.
+- **The Tracker across**:
+  - The dissolving edge on the left is gone. It darkened where the song starts, beside the heads; right and bottom
+    keep theirs.
+  - Each head has its name at the top, a row of keys under it, and the channel's scope across the lower half, left
+    to right.
+- **Every channel's head (across and down) has S, M and ▶**:
+  - **S** solos the channel. While any channel is soloed only soloed channels sound; mute still wins on its own
+    channel. The new `SChannel.solo` is worked out with the play plan (off the audio thread).
+  - **M** mutes it.
+  - **▶** plays only that channel's block, looping: the block under the playhead in that channel, or its first. It uses
+    the block Solo, aimed at one channel; ▶ again stops it.
+  - Down, the heads are taller (64 dp) to fit the keys. A channel's screen gains **S** beside its **M**.
+- **Forward / Loop** replaces Sel → Loop in the transport:
+  - **→ Forward** keeps playing past the end of the content until you stop. Before, playback stopped at the end.
+  - **↺ Loop** goes back to where play started when the content (or the end marker) ends. It wraps inside the mixer,
+    sample-exact. If play started at the end, it goes back to the start.
+  - The marker loop ⟳ still comes first. A result being listened to still stops at its end. The choice is remembered.
+  - Sel → Loop was not lost: since 0.77.0 a time selection's keys on the waveform have **Loop**, which does the same
+    (markers to the selection, looping).
+- Tests: `SapphireTransportTest` (3):
+  - a soloed channel is the only one heard (equal to muting the other), all soloed equals none, mute wins;
+  - the Loop range and when playback stops by itself;
+  - the touches wired.
+  - The device walk taps channel heads on their names (the keys are under them).
+- Here: 873 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.80.0 — the Console Bank measured, with criteria before building (F10.E, F10.F)
 From your audit, phase E, then the consolidation of F10 (phase F). The bank itself is unchanged.
 - **Inventory** (`tools/consolebank/inventory.py`, data in `inventory_console1.json`, report in

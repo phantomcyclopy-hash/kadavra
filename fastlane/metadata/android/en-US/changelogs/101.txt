@@ -1,0 +1,1 @@
+Forward or Loop playback; Tracker heads with solo, mute and play-this-block; move a selection of notes by dragging anywhere in it.

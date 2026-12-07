@@ -280,6 +280,16 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Forward / Loop, channel solo, head keys (0.81.0)
+- `AppPrefs.playLoop`: `GuideController.togglePlayMode`.
+  - Loop: `SessionHost.rebuildMixer` sets the mixer's loop to `TransportRules.loopFromPlay(TransportController.playFrom,
+    end)` when the marker loop is off.
+  - Forward: the ticker stops by itself only when `TransportRules.stopsAtEnd` (a result being previewed).
+- `SChannel.solo`: `NotePlan.anySolo` (with the plan), and `renderSub` treats non-soloed channels as muted.
+- Tracker heads: `headKeys(x)` (logical axes) lays out S, M, ▶ for drawing and tapping. ▶ →
+  `SapphireController.playChannelBlock` (selects the channel's block at the playhead, then `toggleSolo`).
+- Piano roll: `inBox` makes a press inside the selection box grab the earliest selected note for MOVE.
+
 ## The Console Bank's inventory (0.80.0)
 - `tools/consolebank/inventory.py` parses a built SF2 (via `sf2read.py`) and maps each preset to its source and licence
   through `programs.py` and `drums.py`.
