@@ -57,6 +57,8 @@ import com.kadrava.audio.session.FrameRange
 import com.kadrava.audio.session.TrackModel
 import com.kadrava.audio.session.TransportRules
 import com.kadrava.audio.waveform.TimelineGrab
+import com.kadrava.audio.waveform.WaveGrab
+import com.kadrava.audio.waveform.WaveGrammar
 import com.kadrava.audio.util.formatPrecise
 import com.kadrava.audio.waveform.PeakPyramid
 import com.kadrava.audio.waveform.TimelineMath
@@ -127,12 +129,22 @@ fun TimelinePanel(
      */
     arrange: Boolean = false,
     onPlaceRegion: ((Int, Int, Long, Long) -> Unit)? = null,
+    /**
+     * F10.B (0.77.0): the work view's waveform is the editing surface ([WaveGrammar]): a long press selects a region
+     * ([onSelectRegion]); the selected region's edges trim it ([onPlaceRegion]), its fade handles set its fades
+     * ([onRegionFades]: track, region, fade-in, fade-out in frames of its track), a long press on its body moves it; the
+     * time selection's edges move ([onSelectRange]).
+     */
+    editSurface: Boolean = false,
+    onSelectRegion: ((Int?) -> Unit)? = null,
+    onRegionFades: ((Int, Int, Long, Long) -> Unit)? = null,
 ) {
     var viewport by remember { mutableStateOf(Viewport(0, max(durationFrames, minSpan))) }
     var vZoom by remember { mutableFloatStateOf(1f) }
     var canvasW by remember { mutableIntStateOf(1) }
     var canvasH by remember { mutableIntStateOf(1) }
     var drag by remember { mutableStateOf<LongArray?>(null) }
+    var pressRegion by remember { mutableStateOf<Int?>(null) }
     var grip by remember { mutableStateOf<RegionGrip?>(null) }
     val arrangeS by rememberUpdatedState(arrange)
     val placeS by rememberUpdatedState(onPlaceRegion)
@@ -148,6 +160,16 @@ fun TimelinePanel(
     val scrubStartS by rememberUpdatedState(onScrubStart)
     val scrubS by rememberUpdatedState(onScrub)
     val scrubEndS by rememberUpdatedState(onScrubEnd)
+    val editS by rememberUpdatedState(editSurface && !arrange)
+    val selectRegionS by rememberUpdatedState(onSelectRegion)
+    val fadesS by rememberUpdatedState(onRegionFades)
+    val selectedIdS by rememberUpdatedState(selectedId)
+    val selRegionS by rememberUpdatedState(selectedRegion)
+    val namedS by rememberUpdatedState(namedMarkers)
+    // F10.B: what a handle drag shows until the finger lifts — the time selection, the region's fades — and the line snapped to
+    var liveSel by remember { mutableStateOf<LongArray?>(null) }
+    var liveFades by remember { mutableStateOf<LongArray?>(null) }
+    var snapAt by remember { mutableStateOf<Long?>(null) }
     // while a marker is dragged it is drawn from here and sent once, when the finger lifts
     var markDrag by remember { mutableStateOf<FrameRange?>(null) }
     // while the playhead is dragged during playback it is drawn here and the transport jumps once, when the finger lifts
@@ -160,7 +182,10 @@ fun TimelinePanel(
     val minRowPx = with(density) { 22.dp.toPx() }
     val maxRowPx = with(density) { maxRowDp.dp.toPx() }
     val handlePx = with(density) { 22.dp.toPx() }
-    val slopPx = with(density) { 22.dp.toPx() }
+    val slopPx = with(density) { WaveGrammar.SLOP_DP.dp.toPx() }
+    val fadeBandPx = with(density) { WaveGrammar.FADE_BAND_DP.dp.toPx() }
+    val finePx = with(density) { WaveGrammar.FINE_DP.dp.toPx() }
+    val snapPx = with(density) { WaveGrammar.SNAP_DP.dp.toPx() }
     LaunchedEffect(durationFrames) { viewport = TimelineMath.whole(durationFrames, minSpan) }
     // at sample zoom the waveform comes from the samples themselves (the peak pyramid stops at 128 frames)
     var shownSamples by remember { mutableStateOf<TimelineSamples?>(null) }
@@ -177,6 +202,40 @@ fun TimelinePanel(
     fun waveWidth() = (canvasW - gutterPx).coerceAtLeast(1f)
     fun rowHeight(): Float = ((canvasH - rulerPx) / max(1, tracksS.size)).coerceIn(minRowPx, maxRowPx)
     fun rowAt(y: Float): Int = if (y < rulerPx) -1 else ((y - rulerPx) / rowHeight()).toInt()
+    fun xAt(v: Viewport, f: Long, w: Float) = gutterPx + TimelineMath.xOf(v, f, w)
+
+    /** F10.B: where the playhead, markers and (editing) the selected track's selection and selected region are, on screen. */
+    fun targets(v: Viewport, w: Float): WaveGrammar.Targets {
+        val m = markersS
+        val phX = xAt(v, position.value, w).takeIf { it in gutterPx..(gutterPx + w) }
+        val base = WaveGrammar.Targets(playheadX = phX, markerStartX = xAt(v, m.start, w), markerEndX = xAt(v, m.end, w))
+        if (!editS) return base
+        val row = tracksS.indexOfFirst { it.id == selectedIdS }
+        val tr = tracksS.getOrNull(row)?.takeIf { it.hasAudio } ?: return base
+        val top = rulerPx + row * rowHeight()
+        val bottom = top + rowHeight()
+        var t = base
+        if (tr.hasSelection) t = t.copy(
+            selStartX = xAt(v, ArrangeMath.sessionFrame(tr, tr.selStart, sessionRate), w), selEndX = xAt(v, ArrangeMath.sessionFrame(tr, tr.selEnd, sessionRate), w),
+            selTop = top, selBottom = bottom)
+        val r = selRegionS?.let { tr.region(it) }
+        if (r != null) t = t.copy(
+            regionX0 = xAt(v, ArrangeMath.sessionFrame(tr, r.offset, sessionRate), w), regionX1 = xAt(v, ArrangeMath.sessionFrame(tr, r.end, sessionRate), w),
+            regionTop = top, regionBottom = bottom,
+            fadeInX = xAt(v, ArrangeMath.sessionFrame(tr, r.offset + r.fadeIn, sessionRate), w),
+            fadeOutX = xAt(v, ArrangeMath.sessionFrame(tr, r.end - r.fadeOut, sessionRate), w))
+        return t
+    }
+
+    /** The grip on region [hit] of track [tr] (row [row]) taken by [kind] at session frame [f] (overview and work view). */
+    fun gripOf(row: Int, tr: TrackModel, hit: com.kadrava.audio.session.Region, kind: ArrangeMath.Grip, f: Long, tol: Long): RegionGrip {
+        val a = ArrangeMath.sessionFrame(tr, hit.offset, sessionRate); val b = ArrangeMath.sessionFrame(tr, hit.end, sessionRate)
+        val room = com.kadrava.audio.session.RegionEdits.room(hit)
+        val toSession = sessionRate.toDouble() / tr.sampleRate
+        val m = markersS
+        val cands = ArrangeMath.edges(tracksS, sessionRate, tr.id, hit.id) + longArrayOf(position.value, m.start, m.end)
+        return RegionGrip(row, tr.id, hit.id, kind, a, b, a - Math.round(room.first * toSession), b + Math.round(room.second * toSession), cands, tol, f, longArrayOf(a, b))
+    }
 
     Column(modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -194,7 +253,7 @@ fun TimelinePanel(
                 .fillMaxWidth()
                 .clipToBounds()
                 .onSizeChanged { canvasW = it.width; canvasH = it.height }
-                .semantics { contentDescription = "Timeline with the waveform of every track, the playhead and the start and end markers" }
+                .semantics { contentDescription = "Timeline with the waveform of every track, the playhead and the start and end markers. Tap: move the playhead. Long press a region: select it, then drag its edges, its fade handles, or long press and drag it. Long press and drag: select a stretch of time" }
                 // first, and on the Initial pass: a drag that starts on the playhead or on a marker handle belongs to it, and
                 // consuming it keeps pan, tap and long-press selection out of the way
                 .pointerInput(Unit) {
@@ -204,16 +263,77 @@ fun TimelinePanel(
                         val v0 = viewport
                         val x = down.position.x
                         if (x < gutterPx) return@awaitEachGesture
-                        val phX = gutterPx + TimelineMath.xOf(v0, position.value, w)
                         val m0 = markersS
-                        val grab = TimelineMath.grabAt(
-                            x, down.position.y, canvasH.toFloat(), rulerPx, handlePx, slopPx,
-                            phX.takeIf { it in gutterPx..(gutterPx + w) },
-                            gutterPx + TimelineMath.xOf(v0, m0.start, w), gutterPx + TimelineMath.xOf(v0, m0.end, w),
-                        )
-                        if (grab == TimelineGrab.NONE) return@awaitEachGesture
+                        val tg = targets(v0, w)
+                        val wg = WaveGrammar.grabAt(x, down.position.y, canvasH.toFloat(), rulerPx, handlePx, slopPx, fadeBandPx, tg)
+                        if (wg == WaveGrab.NONE) return@awaitEachGesture
                         down.consume()
                         fun frameAtX(px: Float) = TimelineMath.frameAt(viewport, px - gutterPx, waveWidth())
+                        if (wg != WaveGrab.PLAYHEAD && wg != WaveGrab.MARKER_START && wg != WaveGrab.MARKER_END) {
+                            // F10.B: an edge of the time selection or of the selected region, or a fade handle
+                            val row = tracksS.indexOfFirst { it.id == selectedIdS }
+                            val tr = tracksS.getOrNull(row) ?: return@awaitEachGesture
+                            val top = rulerPx + row * rowHeight(); val bottom = top + rowHeight()
+                            val region = selRegionS?.let { tr.region(it) }
+                            val fromF = frameAtX(x)
+                            var acc = 0f
+                            var lastX = x
+                            val sel0 = if (tr.hasSelection) longArrayOf(ArrangeMath.sessionFrame(tr, tr.selStart, sessionRate), ArrangeMath.sessionFrame(tr, tr.selEnd, sessionRate)) else null
+                            val edgeF = when (wg) {
+                                WaveGrab.SEL_START -> sel0?.get(0); WaveGrab.SEL_END -> sel0?.get(1)
+                                WaveGrab.REGION_START -> region?.let { ArrangeMath.sessionFrame(tr, it.offset, sessionRate) }
+                                WaveGrab.REGION_END -> region?.let { ArrangeMath.sessionFrame(tr, it.end, sessionRate) }
+                                WaveGrab.FADE_IN -> region?.let { ArrangeMath.sessionFrame(tr, it.offset + it.fadeIn, sessionRate) }
+                                WaveGrab.FADE_OUT -> region?.let { ArrangeMath.sessionFrame(tr, it.end - it.fadeOut, sessionRate) }
+                                else -> null
+                            } ?: return@awaitEachGesture
+                            // what an edge snaps to: the track's region edges, the playhead, the markers, named markers, the other kind of edge
+                            val cands = ArrayList<Long>()
+                            for (o in tr.regions) { cands += ArrangeMath.sessionFrame(tr, o.offset, sessionRate); cands += ArrangeMath.sessionFrame(tr, o.end, sessionRate) }
+                            cands += position.value; cands += m0.start; cands += m0.end
+                            for (k in namedS) cands += k.frame
+                            if (sel0 != null && wg != WaveGrab.SEL_START && wg != WaveGrab.SEL_END) { cands += sel0[0]; cands += sel0[1] }
+                            val candArr = cands.toLongArray()
+                            val tolPx = (snapPx / waveWidth() * viewport.span).toLong()
+                            if (wg == WaveGrab.REGION_START || wg == WaveGrab.REGION_END) {
+                                grip = gripOf(row, tr, region!!, if (wg == WaveGrab.REGION_START) ArrangeMath.Grip.START else ArrangeMath.Grip.END, edgeF, tolPx)
+                            }
+                            while (true) {
+                                val ev = awaitPointerEvent(PointerEventPass.Initial)
+                                val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!ch.pressed) { ch.consume(); break }
+                                ch.consume()
+                                // fine: the finger moved above or below the row
+                                val away = max(0f, max(top - ch.position.y, ch.position.y - bottom))
+                                val k = WaveGrammar.fineFactor(away, finePx)
+                                acc += (ch.position.x - lastX) * k
+                                lastX = ch.position.x
+                                val f = edgeF + (frameAtX(x + acc) - fromF)
+                                val tol = if (k < 1f) 0L else tolPx
+                                when (wg) {
+                                    WaveGrab.SEL_START, WaveGrab.SEL_END -> {
+                                        val sf = WaveGrammar.snap(f, candArr, tol)
+                                        snapAt = sf.takeIf { tol > 0 && it != f }
+                                        liveSel = WaveGrammar.selEdge(wg == WaveGrab.SEL_START, sel0!![0], sel0[1], sf, max(1L, sessionRate / 100L), dur)
+                                    }
+                                    WaveGrab.REGION_START, WaveGrab.REGION_END -> grip?.let { g ->
+                                        grip = g.copy(tol = tol, cur = ArrangeMath.drag(g.kind, g.s0, g.e0, f - edgeF, g.cands, tol, g.lo, g.hi, maxOf(1L, sessionRate / 100L)))
+                                    }
+                                    WaveGrab.FADE_IN, WaveGrab.FADE_OUT -> region?.let { r ->
+                                        val tf = ArrangeMath.trackFrame(tr, f, sessionRate)
+                                        liveFades = WaveGrammar.fades(wg == WaveGrab.FADE_IN, r.offset, r.end, r.fadeIn, r.fadeOut, tf)
+                                    }
+                                    else -> Unit
+                                }
+                            }
+                            // the finger lifted: the edit is made once, as one undoable step
+                            liveSel?.let { sel -> selectRangeS(tr.id, sel[0], sel[1]) }
+                            grip?.let { g -> if (g.cur[0] != g.s0 || g.cur[1] != g.e0) placeS?.invoke(g.trackId, g.regionId, g.cur[0], g.cur[1]) }
+                            liveFades?.let { fd -> region?.let { r -> if (fd[0] != r.fadeIn || fd[1] != r.fadeOut) fadesS?.invoke(tr.id, r.id, fd[0], fd[1]) } }
+                            liveSel = null; liveFades = null; grip = null; snapAt = null
+                            return@awaitEachGesture
+                        }
+                        val grab = when (wg) { WaveGrab.MARKER_START -> TimelineGrab.START; WaveGrab.MARKER_END -> TimelineGrab.END; else -> TimelineGrab.PLAYHEAD }
                         // the playhead taken: it scrubs (the audio follows the finger) when scrubbing is on
                         var scrubbing = false
                         var lastScrub = 0L
@@ -262,6 +382,8 @@ fun TimelinePanel(
                 }
                 .pointerInput(Unit) {
                     detectTapGestures(onTap = { o ->
+                        // F10.B: a tap outside the selected region lets go of it (checked before the track may change)
+                        if (editS && selRegionS != null && !WaveGrammar.onRegionBody(o.x, o.y, targets(viewport, waveWidth()))) selectRegionS?.invoke(null)
                         tracksS.getOrNull(rowAt(o.y))?.let { selectTrackS(it.id) }
                         seekS(TimelineMath.frameAt(viewport, o.x - gutterPx, waveWidth()))
                     })
@@ -273,6 +395,18 @@ fun TimelinePanel(
                             // 0.42.0: in the overview a region under the finger is taken (moved or resized)
                             val row = rowAt(o.y)
                             val tr = tracksS.getOrNull(row)
+                            pressRegion = null
+                            if (editS && tr != null && tr.hasAudio) {
+                                val tol = (slopPx / waveWidth() * viewport.span).toLong()
+                                // F10.B: a long press on the selected region's body takes it to move it
+                                val selR = selRegionS?.let { tr.region(it) }
+                                if (tr.id == selectedIdS && selR != null && placeS != null && WaveGrammar.onRegionBody(o.x, o.y, targets(viewport, waveWidth()))) {
+                                    grip = gripOf(row, tr, selR, ArrangeMath.Grip.MOVE, f, tol)
+                                    return@detectDragGesturesAfterLongPress
+                                }
+                                // otherwise it may select the region under it (if the finger lifts without moving)
+                                pressRegion = com.kadrava.audio.session.RegionEdits.regionAt(tr, ArrangeMath.trackFrame(tr, f, sessionRate))?.id
+                            }
                             if (arrangeS && placeS != null && tr != null && tr.hasAudio) {
                                 val tol = (slopPx / waveWidth() * viewport.span).toLong()
                                 val hit = tr.regions.lastOrNull { r ->
@@ -286,11 +420,7 @@ fun TimelinePanel(
                                         b - a > 3 * tol && abs(f - b) <= tol -> ArrangeMath.Grip.END
                                         else -> ArrangeMath.Grip.MOVE
                                     }
-                                    val room = com.kadrava.audio.session.RegionEdits.room(hit)
-                                    val toSession = sessionRate.toDouble() / tr.sampleRate
-                                    val m = markersS
-                                    val cands = ArrangeMath.edges(tracksS, sessionRate, tr.id, hit.id) + longArrayOf(position.value, m.start, m.end)
-                                    grip = RegionGrip(row, tr.id, hit.id, kind, a, b, a - Math.round(room.first * toSession), b + Math.round(room.second * toSession), cands, tol, f, longArrayOf(a, b))
+                                    grip = gripOf(row, tr, hit, kind, f, tol)
                                     selectTrackS(tr.id)
                                     return@detectDragGesturesAfterLongPress
                                 }
@@ -318,9 +448,16 @@ fun TimelinePanel(
                             val t = tracksS.getOrNull(dragTrack)
                             if (d != null && t != null) {
                                 val a = min(d[0], d[1]); val b = max(d[0], d[1])
-                                if (b - a < viewport.span / 150) selectRangeS(t.id, 0, 0) else selectRangeS(t.id, a, b)
+                                if (b - a < viewport.span / 150) {
+                                    selectRangeS(t.id, 0, 0)
+                                    // F10.B: a long press that did not move selects the region under it
+                                    if (editS) selectRegionS?.invoke(pressRegion)
+                                } else {
+                                    selectRangeS(t.id, a, b)
+                                    if (editS && selRegionS != null) selectRegionS?.invoke(null)
+                                }
                             }
-                            drag = null
+                            drag = null; pressRegion = null
                         },
                         onDragCancel = { drag = null; grip = null },
                     )
@@ -333,7 +470,41 @@ fun TimelinePanel(
                     measurer, scratch, tracks, selectedId, sessionRate, viewport, vZoom, pyramidOf, waveVersion,
                     drag, dragTrack, gutterPx, rulerPx, minRowPx, maxRowPx, selectedRegion, if (showGrid) tempo else null,
                     spectrogram, shownSamples, namedMarkers, automation, tempo?.framesPerBeat ?: sessionRate * 0.5,
+                    liveSel, liveFades,
                 )
+            }
+            // F10.B: the handles of the selected region (edges, fades) and of the time selection, and the line an edge snapped to
+            if (editS) Canvas(Modifier.fillMaxSize()) {
+                val w = waveWidth()
+                val tg = targets(viewport, w)
+                val gw = 4.dp.toPx(); val gh = min(28.dp.toPx(), (tg.regionBottom - tg.regionTop).takeIf { it > 0f } ?: 28.dp.toPx())
+                fun handle(x: Float, top: Float, bottom: Float, c: Color) {
+                    if (x < gutterPx - 1f || x > gutterPx + w + 1f) return
+                    val cy = (top + bottom) / 2
+                    drawRoundRect(c, Offset(x - gw / 2, cy - gh / 2), androidx.compose.ui.geometry.Size(gw, gh), androidx.compose.ui.geometry.CornerRadius(gw / 2))
+                }
+                if (grip == null && tg.regionX0 != null) {
+                    handle(tg.regionX0, tg.regionTop, tg.regionBottom, MarkerStart)
+                    handle(tg.regionX1!!, tg.regionTop, tg.regionBottom, MarkerStart)
+                    val fy = tg.regionTop + 12.dp.toPx()
+                    val fr = 6.dp.toPx()
+                    val tr = tracksS.firstOrNull { it.id == selectedIdS }
+                    val fdIn = liveFades?.let { tr?.let { t -> selRegionS?.let { id -> t.region(id) } }?.let { r -> xAt(viewport, ArrangeMath.sessionFrame(tr, r.offset + it[0], sessionRate), w) } } ?: tg.fadeInX!!
+                    val fdOut = liveFades?.let { tr?.let { t -> selRegionS?.let { id -> t.region(id) } }?.let { r -> xAt(viewport, ArrangeMath.sessionFrame(tr, r.end - it[1], sessionRate), w) } } ?: tg.fadeOutX!!
+                    for (fx in listOf(fdIn, fdOut)) if (fx in gutterPx..(gutterPx + w)) {
+                        drawCircle(Aero.Warn.copy(alpha = 0.9f), fr, Offset(fx, fy))
+                        drawCircle(Color.Black.copy(alpha = 0.55f), fr * 0.45f, Offset(fx, fy))
+                    }
+                }
+                val ls = liveSel
+                if (ls != null) {
+                    handle(xAt(viewport, ls[0], w), tg.selTop, tg.selBottom, Aero.SelectionEdge)
+                    handle(xAt(viewport, ls[1], w), tg.selTop, tg.selBottom, Aero.SelectionEdge)
+                } else if (tg.selStartX != null) {
+                    handle(tg.selStartX, tg.selTop, tg.selBottom, Aero.SelectionEdge)
+                    handle(tg.selEndX!!, tg.selTop, tg.selBottom, Aero.SelectionEdge)
+                }
+                snapAt?.let { sf -> val xs = xAt(viewport, sf, w); drawLine(Color(0xAAFFC857), Offset(xs, rulerPx), Offset(xs, size.height), 1.dp.toPx()) }
             }
             // loop band and playhead: the only layer that follows the position
             Canvas(Modifier.fillMaxSize().graphicsLayer { }) {
@@ -410,6 +581,10 @@ private fun DrawScope.drawTimeline(
     image: TimelineImage? = null, smp: TimelineSamples? = null, named: List<com.kadrava.audio.session.Marker> = emptyList(),
     automation: List<com.kadrava.audio.session.AutomationLane> = emptyList(),
     framesPerBeat: Double = rate * 0.5,
+    /** F10.B: the selected track's time selection while one of its edges is dragged (session frames). */
+    liveSel: LongArray? = null,
+    /** F10.B: the selected region's fades while a fade handle is dragged (frames of its track). */
+    liveFades: LongArray? = null,
 ) {
     val w = size.width - gutter
     val h = size.height
@@ -464,7 +639,7 @@ private fun DrawScope.drawTimeline(
         else if (t.instrument?.song != null) drawLabel(m, "Sapphire — nothing exported yet", gutter + 8.dp.toPx(), top + rowH / 2 - 6.dp.toPx(), small)
         else if (t.instrument != null) drawNotes(m, t.instrument, v, w, gutter, top, rowH, px, sel, small, framesPerBeat)
         else drawLabel(m, "empty", gutter + 8.dp.toPx(), top + rowH / 2 - 6.dp.toPx(), small)
-        if (t.hasAudio) drawRegions(t, sel, if (sel) selectedRegion else null, v, rate, w, gutter, top, rowH, px)
+        if (t.hasAudio) drawRegions(t, sel, if (sel) selectedRegion else null, v, rate, w, gutter, top, rowH, px, if (sel) liveFades else null)
         if (sel && rowH >= 48.dp.toPx()) {
             // dB gridlines per lane (stereo rows have two), spaced so the labels never overlap, whatever V+ does
             val lanes = if (pyr != null && pyr.channels == 2 && rowH >= 56.dp.toPx()) 2 else 1
@@ -489,9 +664,10 @@ private fun DrawScope.drawTimeline(
             }
         }
         drawLabel(m, "${t.id} ${t.name}", gutter + 6.dp.toPx(), top + 3.dp.toPx(), if (sel) NameStyle else NameDimStyle)
-        if (t.hasSelection) {
-            val a = t.offsetFrames + t.selStart * rate / max(1, t.sampleRate)
-            val b = t.offsetFrames + t.selEnd * rate / max(1, t.sampleRate)
+        val ls = if (sel) liveSel else null
+        if (t.hasSelection || ls != null) {
+            val a = ls?.get(0) ?: (t.offsetFrames + t.selStart * rate / max(1, t.sampleRate))
+            val b = ls?.get(1) ?: (t.offsetFrames + t.selEnd * rate / max(1, t.sampleRate))
             val x0 = gutter + TimelineMath.xOf(v, a, w).coerceIn(0f, w)
             val x1 = gutter + TimelineMath.xOf(v, b, w).coerceIn(0f, w)
             if (x1 > x0) {
@@ -748,6 +924,7 @@ private fun DrawScope.drawMarkerHandle(m: TextMeasurer, letter: String, color: C
  */
 private fun DrawScope.drawRegions(
     t: TrackModel, sel: Boolean, selectedRegion: Int?, v: Viewport, rate: Int, w: Float, gutter: Float, top: Float, rowH: Float, px: Float,
+    liveFades: LongArray? = null,
 ) {
     if (t.isSingleFile && selectedRegion == null) return
     fun xOfTrack(f: Long) = gutter + TimelineMath.xOf(v, t.offsetFrames + f * rate / max(1, t.sampleRate), w)
@@ -764,8 +941,10 @@ private fun DrawScope.drawRegions(
         val edge = if (sel) Color(0x8CFFFFFF) else Color(0x4DFFFFFF)
         if (x0 in gutter..(gutter + w)) drawLine(edge, Offset(x0, top + 2f), Offset(x0, top + rowH - 2f), px)
         if (x1 in gutter..(gutter + w)) drawLine(edge, Offset(x1, top + 2f), Offset(x1, top + rowH - 2f), px)
-        if (r.fadeIn > 0) drawLine(Aero.Warn.copy(alpha = 0.8f), Offset(x0, top + rowH - 2f), Offset(xOfTrack(r.offset + r.fadeIn), top + 2f), px)
-        if (r.fadeOut > 0) drawLine(Aero.Warn.copy(alpha = 0.8f), Offset(xOfTrack(r.end - r.fadeOut), top + 2f), Offset(x1, top + rowH - 2f), px)
+        val fin = if (r.id == selectedRegion && liveFades != null) liveFades[0] else r.fadeIn
+        val fout = if (r.id == selectedRegion && liveFades != null) liveFades[1] else r.fadeOut
+        if (fin > 0) drawLine(Aero.Warn.copy(alpha = 0.8f), Offset(x0, top + rowH - 2f), Offset(xOfTrack(r.offset + fin), top + 2f), px)
+        if (fout > 0) drawLine(Aero.Warn.copy(alpha = 0.8f), Offset(xOfTrack(r.end - fout), top + 2f), Offset(x1, top + rowH - 2f), px)
     }
 }
 

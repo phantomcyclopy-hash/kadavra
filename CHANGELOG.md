@@ -1,4 +1,36 @@
 # Changelog
+## 0.77.0 — the waveform is the editing surface (F10.B)
+From your audit: common edits made on the sound itself, with one gesture grammar and no conflicts. Twilight's engines are
+untouched; its nine pages stay for the advanced tools.
+- **The grammar** (`waveform/WaveGrammar.kt`, written down in full before any gesture changed):
+  - **tap**: the playhead (as before). In the work view a tap no longer selects a region; outside the selected region it
+    lets go of it.
+  - **one-finger drag**: pan; **two fingers**: zoom (as before).
+  - **ruler, playhead, S/E handles**: as before, and first.
+  - **long press a region** without moving: selects it. Its handles appear and the time selection goes.
+  - **its edges**: trim. **Its fade handles** (round, at its top corners): the fade-in and fade-out lengths, drawn as
+    they change. **Long press and drag its body**: move it.
+  - **long press and drag elsewhere**: a time selection (as before). **Its edges** now have handles and can be dragged.
+  - Handles are taken at once, before pan, tap and long press. Only the selected region has them, so an unselected
+    waveform pans and seeks exactly as before, and a quick drag over a selected region still pans.
+  - **Snapping is predictable**: an edge lands on another region's edge, the playhead, a marker or a named marker only
+    within 10 dp, and the line it holds to is drawn.
+  - **Fine**: with the finger moved 40 dp above or below the row, a drag follows ×0.2 (×0.04 at twice that) and does
+    not snap — the sliders' fine control.
+  - Every edit is made once, when the finger lifts, as one undoable step. Originals are never written.
+- **Keys by context** (the edit bar):
+  - nothing selected: Split, To module, Scrub, Tools… (Kadavra) or To Kadavra (Lambda), and Paste when the clipboard
+    holds something;
+  - a region: Split, Dup, Rev, −dB, +dB, To ▏, Delete, To module, ✕;
+  - a time selection: Fade in and Fade out *across* the selection (new: `TwilightController.fadeAcross`, with Twilight's
+    shapes), Silence, Crop, Trim, Copy, Cut, Paste, Delete, Loop, Normalize, To module, Tools…, ✕;
+  - **⋯** shows every key of before (nudges, step, magnet, freeze, rate…);
+  - Undo and Redo stay fixed. Sapphire's bar is unchanged.
+- Tests: `WaveGrammarTest` (9): the press priorities, the conflicts settled (marker over edge, edge over playhead line,
+  selection over region on a tie, fade handles only in their band), the region body, fine factors, snapping, selection
+  edges never crossing, fades inside the region, the keys per context.
+- Here: 861 ran and passed (`CrashLogTest`, 4, needs Android). Not yet seen on the emulator or the A55.
+
 ## 0.76.0 — the plan describes the code (F10.A)
 From your audit of 0.75.0. This is the first delivery of phase F10, the core experience. It changes documents only; the app
 is unchanged.

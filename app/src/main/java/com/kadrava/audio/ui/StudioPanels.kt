@@ -68,12 +68,37 @@ fun EditBar(ui: UiState, vm: KadavraViewModel, modifier: Modifier = Modifier) {
         EditKey("Undo" + (hist.undoLabel?.let { ": $it" } ?: ""), "Undo", vm.history::undo, enabled = hist.canUndo)
         EditKey("Redo" + (hist.redoLabel?.let { ": $it" } ?: ""), "Redo", vm.history::redo, enabled = hist.canRedo)
         Spacer(Modifier.width(2.dp))
+        // F10.B (0.77.0): by context — the keys for what is selected on the waveform, every key under ⋯
+        val ctx = when {
+            t?.hasAudio == true && t.hasSelection -> StudioKeys.Context.SELECTION
+            r != null -> StudioKeys.Context.REGION
+            else -> StudioKeys.Context.NONE
+        }
+        val clip = ui.twilight.clipboard != null
+        var more by remember(studio) { mutableStateOf(false) }
+        val keys = if (more || studio == com.kadrava.audio.engine.Studio.SAPPHIRE) StudioKeys.of(studio) + (if (studio == com.kadrava.audio.engine.Studio.KADAVRA) listOf(StudioKeys.TOOLS) else emptyList())
+            else StudioKeys.shown(studio, ctx, clip)
+        val canSel = ctx == StudioKeys.Context.SELECTION && ui.preview == PreviewState.Off
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            for (k in StudioKeys.of(studio)) when (k) {
+            for (k in keys) when (k) {
+                StudioKeys.SEL_FADE_IN -> EditKey("Fade in across the selection (from silence), with Twilight's fade-in shape", "Fade in", { vm.twilight.fadeAcross(true) }, enabled = canSel)
+                StudioKeys.SEL_FADE_OUT -> EditKey("Fade out across the selection (to silence), with Twilight's fade-out shape", "Fade out", { vm.twilight.fadeAcross(false) }, enabled = canSel)
+                StudioKeys.SILENCE -> EditKey("Silence the selection (nothing moves)", "Silence", vm.twilight::silence, enabled = canSel)
+                StudioKeys.CROP -> EditKey("Keep only the selection of the whole track", "Crop", vm.twilight::crop, enabled = canSel)
+                StudioKeys.COPY -> EditKey("Copy the selection", "Copy", vm.twilight::copy, enabled = canSel)
+                StudioKeys.CUT -> EditKey("Cut the selection (with ripple, what follows closes the gap)", "Cut", vm.twilight::cut, enabled = canSel)
+                StudioKeys.PASTE -> EditKey("Paste at the selection's start or the playhead" + (ui.twilight.clipboard?.let { ": $it" } ?: ""), "Paste", vm.twilight::paste, enabled = clip && t?.hasAudio == true)
+                StudioKeys.SEL_DELETE -> EditKey("Delete the selection" + if (ui.twilight.ripple) " (what follows closes the gap)" else " (the rest stays in place)", "Delete", vm.twilight::delete, enabled = canSel)
+                StudioKeys.LOOP_SEL -> EditKey("Loop the selection", "Loop", vm.twilight::loopSelection, enabled = canSel)
+                StudioKeys.NORMALIZE -> EditKey("Normalise the selection (Twilight's target, on its LEVEL page)", "Normalize", vm.twilight::normalize, enabled = canSel)
+                StudioKeys.TOOLS -> EditKey("Twilight: every editing, level, dynamics, time, restoration and analysis tool", "Tools…", { vm.modules.selectEngine("twilight") }, active = ui.selectedEngine == "twilight")
+                StudioKeys.CLEAR -> EditKey(if (ctx == StudioKeys.Context.SELECTION) "Let go of the time selection" else "Let go of the selected region", "✕", {
+                    if (ctx == StudioKeys.Context.SELECTION) t?.let { vm.tracks.setSelection(it.id, 0, 0) } else vm.regions.select(null)
+                })
                 StudioKeys.TO_KADAVRA -> EditKey("Move this Lambda track, with its audio, to the Kadavra session so the processing modules can work on it", "To Kadavra", vm.tracks::toKadavra, enabled = t?.hasAudio == true)
                 StudioKeys.TO_MODULE -> EditKey("Copy the TWILIGHT selection (or the selected region) to a new Kadavra track and open a module on it; the result can be put back in place", "To module", vm.flows::sendToModule, enabled = t?.hasAudio == true && ui.preview == PreviewState.Off)
                 StudioKeys.SPLIT -> EditKey("Split the region under the playhead at the playhead", "Split", vm.regions::split, enabled = canRegion)
-                StudioKeys.DELETE -> EditKey("Delete the selected region (tap a region on the timeline to select it)", "Delete", vm.regions::delete, enabled = canRegion)
+                StudioKeys.DELETE -> EditKey("Delete the selected region (long press a region on the waveform to select it)", "Delete", vm.regions::delete, enabled = canRegion)
                 StudioKeys.DUP -> EditKey("Copy the selected region right after itself", "Dup", vm.regions::duplicate, enabled = canRegion)
                 StudioKeys.FADE_IN -> EditKey("Fade-in of the selected region: none, 10 ms, 50 ms, 200 ms, 1 s, 3 s", "Fade in" + (r?.takeIf { it.fadeIn > 0 }?.let { " ${it.fadeIn * 1000 / it.sampleRate}ms" } ?: ""), vm.regions::cycleFadeIn, enabled = canRegion)
                 StudioKeys.FADE_OUT -> EditKey("Fade-out of the selected region: none, 10 ms, 50 ms, 200 ms, 1 s, 3 s", "Fade out" + (r?.takeIf { it.fadeOut > 0 }?.let { " ${it.fadeOut * 1000 / it.sampleRate}ms" } ?: ""), vm.regions::cycleFadeOut, enabled = canRegion)
@@ -103,6 +128,7 @@ fun EditBar(ui: UiState, vm: KadavraViewModel, modifier: Modifier = Modifier) {
                 StudioKeys.RATE -> EditKey("Session rate: 44.1 or 48 kHz (tracks keep their own)", "${s.sampleRate / 1000.0} kHz", vm.tempo::cycleSessionRate)
             }
         }
+        if (studio != com.kadrava.audio.engine.Studio.SAPPHIRE) EditKey(if (more) "Back to the keys for what is selected" else "Every edit key: regions, nudges, step, magnet, scrub, rate", if (more) "‹" else "⋯", { more = !more }, active = more)
     }
 }
 

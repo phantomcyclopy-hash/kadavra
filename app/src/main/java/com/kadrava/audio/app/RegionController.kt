@@ -40,6 +40,26 @@ class RegionController(internal val h: SessionHost) {
         h._ui.update { it.copy(selectedRegion = r?.id) }
     }
 
+    /**
+     * F10.B (0.77.0): selects region [id] of the selected track (null: none) — a long press on it in the waveform. A
+     * selected region and a time selection do not coexist: selecting one lets go of the time selection.
+     */
+    fun select(id: Int?) {
+        val t = h.selectedTrack()
+        h._ui.update { u ->
+            val keep = id?.takeIf { t?.region(it) != null }
+            val s = if (keep != null && t != null && t.hasSelection) u.session.withTrack(t.id) { it.copy(selStart = -1L, selEnd = -1L) } else u.session
+            u.copy(session = s, selectedRegion = keep)
+        }
+    }
+
+    /** F10.B (0.77.0): the fades of region [regionId] of track [trackId] (frames of its track), from its fade handles. */
+    fun setFades(trackId: Int, regionId: Int, fadeIn: Long, fadeOut: Long) {
+        if (h._ui.value.session.selectedTrack != trackId) h.tracks.selectTrack(trackId)
+        h._ui.update { it.copy(selectedRegion = regionId) }
+        edit("fades") { t, r -> RegionEdits.setFades(t, r.id, fadeIn.coerceIn(0L, r.length), fadeOut.coerceIn(0L, r.length - fadeIn.coerceIn(0L, r.length))) }
+    }
+
     private fun canEdit(): Boolean {
         val u = h._ui.value
         val busy = u.process is ProcessState.Running || u.export is ExportState.Running || u.load is LoadState.Loading || u.rec is RecState.On

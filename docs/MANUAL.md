@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.76.0)
+# Kadavra — manual (v0.77.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -11,6 +11,14 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   it is taller than the screen. No tips cover the screen (0.75): when in doubt, the **?** — at the top of each module,
   and in Sapphire's top row — opens this manual. A double tap on a slider puts it back to its default, and while one is dragged its value floats above it (with "fine" when the
   finger moved away from the slider for finer steps).
+- **The waveform** (0.77) is where audio is edited. **Tap**: the playhead goes there. **Drag** with one finger: pan;
+  two fingers: zoom. **Long press a region**: it is selected — drag its **edges** to trim it, its round **fade handles**
+  (top corners) to set its fades, or **long press and drag** its body to move it; edges snap to other edges, the
+  playhead and the markers. **Long press and drag** anywhere else: a time selection, whose **edges** can be dragged too.
+  Dragging an edge or a fade with the finger moved above or below the row is finer (and does not snap). The keys above
+  the waveform follow what is selected — a region (split, duplicate, reverse, gain, delete…), a time selection (fade in,
+  fade out, silence, crop, trim, copy, cut, paste, delete, loop, normalise, **Tools…** for all of Twilight) — and **⋯**
+  shows every key. Undo and Redo are always there.
 - **Sapphire channels** start empty. Tap a channel's head in the Tracker for its screen and **+ Add** modules: instruments
   (Kadavra Console, oscillator, FM synth, plucked string, sampler, SoundFont, drum machine, modular patch), the
   arpeggiator, effects. Every module joins

@@ -1,0 +1,1 @@
+Edit on the waveform itself: long press a region, drag its edges and fade handles, move it; selection edges with handles; keys that follow what is selected.

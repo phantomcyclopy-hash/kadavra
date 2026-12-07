@@ -66,7 +66,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.76.0
+## 2. Real state of 0.77.0
 
 Separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there; since 0.55.0 this includes the screens walk on an Android 14 emulator), **A55** (checked on the phone).
@@ -77,7 +77,7 @@ collected. **Optimisations confirmed in code and CI**: tracks streamed by a disk
 when silent; the turning logo's pearls and the boot's lights stamped from sprites made once (0.74.1, 0.75.0: the emulator's
 screens walk back from over 25 to about 6.5 minutes); the boot waits for calm frames. Known late allocations on the audio
 thread: two (section 3.3, B6), fixed by F10.D. What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 856 of the 860 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 861 of the 865 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -153,6 +153,7 @@ a device.
 | Pearls from a light sprite made once per size (no gradients per frame) (0.74.1) | yes | not yet | no |
 | Boot: no zero-radius light (crash), soft lights from sprites warmed off-thread, starts on calm frames, blur only when seen; no tips on screen, ? in Sapphire (0.75.0) | yes | not yet | no |
 | F10.A: plan re-audited against the code, the 0.18.2 audit archived, phase F10, governance (0.76.0; documents only) | yes | — | — |
+| F10.B: waveform gesture grammar (`WaveGrammar`), region select/trim/fades/move, selection handles, snapping and fine drags, keys by context, fade across a selection (0.77.0) | yes | not yet | no |
 | Instrument formats: SF3 (Vorbis decoded), SFZ and DecentSampler (.zip / .dslibrary) → SoundFont presets via Sf2Writer (zones, tuning, loops, envelope, stereo) (0.61.0) | yes | not yet | no |
 | Audio channels (Sapphire): record at the playhead, import (bank, track, any file), clips tape or warp (stretched to the clip, follows the tempo), pitch, gain, start, fades, reverse, loop, fit to bars; effects and automation; offline renders prepare warped clips (0.60.0) | yes | yes (emulator: audio channel made, Rec/Import shown) | no |
 | Breakcore: break slicing onto pads (transients / 8 / 16, tuned to 1–4 bars, order as steps), backwards steps (keys 52–67), ratchets on the NOTE page, Stutter (beat repeat on the song's beat) and Crusher inserts everywhere (0.59.0) | yes | not yet | no |
@@ -294,6 +295,16 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.77.0**: on a Kadavra track with audio:
+- A tap moves the playhead and selects nothing.
+- A long press on the audio selects its region: two edge grips and two round fade handles appear.
+- Drag an edge: it trims, snaps near the playhead or markers (an amber line), and is finer with the finger above the
+  row. Drag a fade handle: the fade line follows. Long press and drag the body: it moves.
+- A quick drag over the region still pans.
+- Long press and drag elsewhere: a selection with grips; drag its edges.
+- The keys change for a region and for a selection. Fade in, fade out, silence, crop and trim act on the selection.
+- ⋯ shows every key. Undo reverses each edit in one step.
 
 **A55 checklist for 0.75.0**:
 - Open cold ten times. It never closes, and the dots move smoothly with no jumps (a short black first, while the app

@@ -300,7 +300,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                     selectedRegion = ui.selectedRegion, tempo = remember(session.bpm, session.beatsPerBar, session.beatUnit, session.sampleRate) { session.tempo },
                     // bars and beats are Sapphire's: Kadavra and Lambda read seconds (0.29.0)
                     showGrid = studio.musicalTime,
-                    onSelectTrack = vm.tracks::selectTrack, onSeek = { f -> vm.transport.seek(f); vm.regions.selectAt(f) },
+                    // F10.B: in the work view a tap only moves the playhead; a long press selects a region (the overview as before)
+                    onSelectTrack = vm.tracks::selectTrack, onSeek = { f -> vm.transport.seek(f); if (ui.overview) vm.regions.selectAt(f) },
                     onSelectRange = vm.tracks::setSelection, onMarkers = vm.transport::setMarkers,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     namedMarkers = session.markers,
@@ -319,6 +320,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                     onScrubStart = vm.transport::scrubStart, onScrub = vm.transport::scrubTo, onScrubEnd = vm.transport::scrubEnd,
                     maxRowDp = if (ui.overview) 220 else 640,
                     arrange = ui.overview, onPlaceRegion = vm.regions::place,
+                    editSurface = !ui.overview, onSelectRegion = vm.regions::select, onRegionFades = vm.regions::setFades,
                 )
                 if (ui.overview) {
                     Spacer(Modifier.height(4.dp))

@@ -280,6 +280,17 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The waveform as the editing surface (0.77.0)
+- `waveform/WaveGrammar` (Android-free, tested) is the grammar.
+  - `grabAt` gives the priority: marker strip, ruler, fade band, nearest edge (the selection wins ties), playhead line.
+  - Also: `onRegionBody`, `fineFactor`, `snap`, `selEdge`, `fades`.
+- `TimelinePanel(editSurface = true)` (the work view) tests a press with `targets()` on the Initial pass.
+  - Edge and fade drags show `liveSel`, `liveFades` or the region `grip`, plus `snapAt`.
+  - They commit once on release: `onSelectRange`, `onPlaceRegion` (the overview's `RegionEdits.place`), or
+    `onRegionFades` → `RegionController.setFades`.
+  - A still long press → `RegionController.select`, which clears the time selection.
+- `StudioKeys.shown(studio, context, clip)` drives the `EditBar`; `of(studio)` is the ⋯ list.
+
 ## The plan and the code (0.76.0)
 - `docs/MASTER_PLAN.md` section 3 is the current audit (0.75.0); `docs/archive/MASTER_PLAN_AUDIT_0.18.2.md` the old one.
   Phase F10 (section 8) is the roadmap in force. Nothing in the app changed.

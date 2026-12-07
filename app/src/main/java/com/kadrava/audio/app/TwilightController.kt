@@ -369,6 +369,15 @@ class TwilightController(internal val h: SessionHost) {
         }
     }
 
+    /**
+     * F10.B (0.77.0): a fade across the whole time selection — in (from silence) or out (to silence) — with the fade
+     * shape chosen on Twilight's LEVEL page. From the waveform's contextual keys.
+     */
+    fun fadeAcross(fadeIn: Boolean) {
+        val shape = FadeShape.values()[value(if (fadeIn) "twilight.fade.inshape" else "twilight.fade.outshape").toInt()]
+        eachSelection(if (fadeIn) "fade in" else "fade out") { t, r -> TrackEdits.fade(t, r, fadeIn, shape, rateOf()) }
+    }
+
     fun envelopePoint() {
         val t = track() ?: return
         if (!canEdit()) return
