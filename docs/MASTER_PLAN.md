@@ -2,8 +2,9 @@
 
 One plan for the whole project. It merges the eight-phase roadmap of 0.17.0 (kept as `docs/archive/MASTER_PLAN_0.17.md`) with
 the eleven-module expansion (MOUTON, SAFO, CHARON, WAGNER, HEISENBERG, GUGLIELMO, VELAZQUEZ, SLICER, MERGE, CINDY, TWILIGHT).
-Written against the code of **0.18.2** (read file by file for this plan, not taken from the README). Nothing here is implemented
-by this document; the only changes in this delivery are documents.
+First written against the code of **0.18.2**; **re-audited against 0.75.0 in 0.76.0** (section 3; the old audit is in
+`docs/archive/MASTER_PLAN_AUDIT_0.18.2.md`). Section 2 keeps, row by row, what each version added and where it was verified;
+section 8 is the one roadmap, now with phase F10 (the core experience).
 
 Kadavra stays free, without ads and without locked premium tools.
 
@@ -11,8 +12,8 @@ Kadavra stays free, without ads and without locked premium tools.
 
 ## Contents
 1. Overview and principles
-2. Real state of 0.18.2 (three states: implemented / build-and-tests / device)
-3. Audit: what the code is today, and the architecture problems that block the expansion
+2. Real state (four states: code / Actions build and tests / emulator walk / A55)
+3. Audit: the code as it is (0.75.0), and what phase F10 fixes
 4. The eleven modules: responsibilities, boundaries and overlaps to avoid
 5. Shared architecture: how the engines integrate
 6. CINDY — architecture
@@ -65,10 +66,17 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.75.0
+## 2. Real state of 0.76.0
 
-Three separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
-tests pass there), **A55** (checked on the phone). What was run in this environment is listed separately: the Android-free
+Separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
+tests pass there; since 0.55.0 this includes the screens walk on an Android 14 emulator), **A55** (checked on the phone).
+
+**Waiting for the A55** (by checklist, below): 0.63.0 to 0.76.0 — the Console Bank, automation channels, deeper modules, the
+Tracker across, the boot (sound, animation, pearls, no crash), no tips. **Bench numbers from the A55** (F9.1) have never been
+collected. **Optimisations confirmed in code and CI**: tracks streamed by a disk thread; pre-roll after seeks; Sapphire idle
+when silent; the turning logo's pearls and the boot's lights stamped from sprites made once (0.74.1, 0.75.0: the emulator's
+screens walk back from over 25 to about 6.5 minutes); the boot waits for calm frames. Known late allocations on the audio
+thread: two (section 3.3, B6), fixed by F10.D. What was run in this environment is listed separately: the Android-free
 code compiles here with Kotlin 2.0.21 and 856 of the 860 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
@@ -144,6 +152,7 @@ a device.
 | Pearly logo dots (sheen, highlight, rim; never darker than the colour), boot and logo; light fixed up-left while turning (0.74.0) | yes | not yet | no |
 | Pearls from a light sprite made once per size (no gradients per frame) (0.74.1) | yes | not yet | no |
 | Boot: no zero-radius light (crash), soft lights from sprites warmed off-thread, starts on calm frames, blur only when seen; no tips on screen, ? in Sapphire (0.75.0) | yes | not yet | no |
+| F10.A: plan re-audited against the code, the 0.18.2 audit archived, phase F10, governance (0.76.0; documents only) | yes | — | — |
 | Instrument formats: SF3 (Vorbis decoded), SFZ and DecentSampler (.zip / .dslibrary) → SoundFont presets via Sf2Writer (zones, tuning, loops, envelope, stereo) (0.61.0) | yes | not yet | no |
 | Audio channels (Sapphire): record at the playhead, import (bank, track, any file), clips tape or warp (stretched to the clip, follows the tempo), pitch, gain, start, fades, reverse, loop, fit to bars; effects and automation; offline renders prepare warped clips (0.60.0) | yes | yes (emulator: audio channel made, Rec/Import shown) | no |
 | Breakcore: break slicing onto pads (transients / 8 / 16, tuned to 1–4 bars, order as steps), backwards steps (keys 52–67), ratchets on the NOTE page, Stutter (beat repeat on the song's beat) and Crusher inserts everywhere (0.59.0) | yes | not yet | no |
@@ -683,66 +692,50 @@ checked on the A55.
 
 ---
 
-## 3. Audit: what the code is today
+## 3. Audit: the code as it is (0.75.0)
 
-### 3.1 Size and shape (0.18.2, lines of Kotlin)
-| Area | Files (lines) | Notes |
+Re-read for 0.76.0 (December 2026) against the repository at `3eecb62` (0.75.0, versionCode 94). The audit of 0.18.2 that
+shaped phases F1–F2 is kept in `docs/archive/MASTER_PLAN_AUDIT_0.18.2.md`; its twelve problems (monolithic ViewModel,
+controls without identity, one file per track, no processor contract, no tempo, linear resampling, no spectral core, one
+screen, one session, no undo, unmeasured live budget, fixed 44.1 kHz) are all resolved in code.
+
+### 3.1 Size and shape (0.75.0, lines of Kotlin)
+| Area | Files (lines) | What lives there |
 |---|---|---|
-| ViewModel | `ui/KadavraViewModel.kt` (1856) | transport, tracks, every engine's start function, recording, export, sessions, benchmark: one class |
-| Screen and panels | `WorkstationScreen.kt` (548), `EngineSpecs.kt` (662), `ModuleView.kt` (190), `TimelinePanel.kt` (417), `Aero.kt` (541), `ui/optics/*` (777) | the panel of each engine is a hand-written spec (labels are the only identity of a control) |
-| Engines | `dsp/*` (2700), `velazquez/*` (710), `tools/*` (323) | offline engines; streaming classes exist for Safo (`SafoSynth`), Heisenberg (`HeisenbergFx`), Wagner (`WagnerFx`) |
-| Session and mixer | `session/*` (870) | 7 tracks; a track = one audio file (no regions); mixer: block render, linear resampling, constant-power pan, soft limiter |
-| Live input / recording | `record/*` (560) | 16-bit capture, monitor, internal recording of the master, one-minute ring |
-| Sessions on disk | `project/*` (573) | JSON v1, field-name codec, atomic save, recovery |
-| Tests | 45 files, 358 tests | pure-Kotlin engines and rules are well covered; the Compose screens only by source-level layout tests |
+| `ui/` | 48 (13 111) | Compose screens: `WorkstationScreen`, `TimelinePanel`, `SapphireStudio` (2 641), module panels, sheets, optics (liquid glass), boot, logo |
+| `app/` | 26 (8 269) | controllers split out of the ViewModel (transport, tracks, regions, history, jobs, export, recording, project, Twilight, Sapphire, drums, audio channels, routing, tempo, MIDI, guide…); `KadavraViewModel` is 96 lines |
+| `cindy/` | 38 (8 607) | Sapphire's engine: modular graph and modules, `NotePlayer` (notes → instruments → channel chains), SoundFont reader, layered synth, drums, sampler, channel rack |
+| `dsp/` | 38 (7 775) | the shared core: filters, delay lines, resampler, spectral and stretch cores, dynamics, shapers, oscillators, noise, onsets, FDN, convolver, the engines |
+| `session/` | 26 (3 753) | session model (tracks → regions → sources), mixer, `MixGraph` (inserts, sends, buses, latency), automation, history, tempo |
+| `project/` | 8 (1 286) | `ProjectStore` (session format 3, migrations, atomic saves, recovery), library, Console Bank install, boot spec |
+| `param/` | 5 (1 133) | parameter model (stable ids, ranges, units, descriptions) — panels, automation, presets and the manual come from it |
+| `tools/`, `twilight/`, `velazquez/`, `video/`, `analysis/`, `record/`, `audio/`, `diag/`, `bench/`, `waveform/`, `guide/`, … | 50 (≈ 8 400) | Slicer/Merge, Twilight operations and renderer, image to sound, video, meters and loudness, capture, playback, diagnostics |
+| Tests | 112 files (≈ 16 000), 860 tests | 856 run on the JVM here and on Actions; `CrashLogTest` (4) needs Android. Device: `ScreensTest` (the screens walk) and `DiagnosticDeviceTest` on an API 34 emulator on every push |
 
-### 3.2 Modules as they are (proven in code)
-| Module (today's name) | What the code does | Main limits |
-|---|---|---|
-| Mouton | Paulstretch: Hann analysis, all phases randomised, sine-window OLA at 50 %, RMS matching; stretch 1–100x, window 0.05–1 s | phases discarded (transients smear by design), fixed overlap, no pitch/formant/freeze controls |
-| Safo | granular synthesis offline and **live**: 3 read modes (cloud/prob/field), 3 loop modes, 4 envelopes, bursts, S&H, spread, jitter, Magic FX (chorus, tremolo, Haas, phased delay, vibrato), reverb + freeze; live from a track or the microphone ring | one envelope, no LFO/mod matrix, one source, no per-grain filter, no presets |
-| Mose → **CHARON** | 6 RBJ biquads (low shelf, 4 peaks, high shelf), gains ±18 dB, offline | frequency/Q fixed in the UI, no HP/LP/notch, no curve or analyser, not live, no M/S, no dynamics |
-| Wagner | FDN, 8 lines, Householder, damping, 4 diffusers, modulation, pre-delay, width, tail; offline (`WagnerFx` streams) | no early reflections, no convolution, no room types |
-| Heisenberg | delay 1–2000 ms, feedback ≤ 0.95 with LP/HP, ping-pong, pitch shift in the loop; distortion soft/hard/asym/fold/crush pre or post | no tempo sync, one tap, no modulation, **no oversampling** (aliasing), two-tap shifter |
-| Guglielmo | resonant bank (≤ 16 modes, stiffness, Q), noise (colour, level), micro-oscillator wall (≤ 128), Lorenz chaos, cross-feedback; offline | one noise colour control, one attractor, no physical models, no per-partial control |
-| Velazquez | image to sound: SPECTRAL, GRAIN, STEP, HARMONY; 4 scans; lightness, hue, saturation, Sobel contrast; deterministic | EXIF orientation ignored, fixed mapping per mode, fixed resolution |
-| Slicer | 2–512 slices, size variation, order ORIG/SHUFFLE/BACKWARD, reverse chance, equal-power crossfade, gaps, silence drop; plus a slices pre-stage for Mouton/Mose/Heisenberg/Wagner | cuts are not musical (no onsets, no grid), no per-slice edits |
-| Merge | two sources, slices per source, pieces, ratio, 4 patterns, 3 shuffles, reverse, crossfade, gap, seed; never a sum | two sources only, no tempo alignment, crossfades only |
-| CINDY | — | does not exist |
-| TWILIGHT | — (the timeline has selection, markers, Sel → Loop; exports by range) | does not exist |
+### 3.2 Architecture as it is
+- **One playback engine**: `MixPlayer` (one high-priority worker thread, one float stereo `AudioTrack` in low-latency mode,
+  device buffer prefilled) renders `Mixer` blocks. `Mixer` reads tracks streamed into memory by a disk feeder thread, runs
+  `MixGraph` (inserts, sends, buses, sidechain, latency compensation) and the master, and adds the metronome.
+- **Sapphire** lives in a track's instrument: the song (`SSong`) is part of the session, so the **one history**
+  (`session/History.kt`, `HistoryController`) records its edits with everything else. `NotePlayer` turns notes into voices
+  (32-frame sub-blocks) through each channel's chain of modules; the same code renders offline (export, Render channel).
+- **Twilight** is a module panel (nine pages) and an editing infrastructure: `TwilightController`, `TwilightOps`,
+  `TwilightRender`, `TrackEdits`, `OpContext`. Its separate full-screen window was removed (`TwilightScreen.kt` is empty);
+  its operations work on regions over immutable files, render to new files, preview, A/B and undo.
+- **Parameters** have stable ids; panels, automation targets, presets, descriptions (the manual) come from the model.
+- **Contracts**: `Processor` (streaming, live == offline) and `Transform` (whole material, on the job queue).
 
-Shared pieces that already exist and will be reused: `Fft` (radix-2, double, complex), `XorShift64`, `PcmSource` family
-(`RawPcmFileSource` in any format, `ResampledPcmSource` linear, `TruncatedPcmSource`), `OfflineRenderer` (float scratch, peak
-ceiling, any format), `Arrangement` renderer (equal-power crossfades), `PeakPyramid`, `RecordingRing`, `ProjectStore`,
-`SampleEncoder`/`Decoder` (TPDF dither), `Benchmark`.
-
-### 3.3 Architecture problems that block the expansion (and the fix)
-| # | Problem (where) | Why it blocks | Fix (phase) |
+### 3.3 What the 0.75.0 audit found (the work of phase F10)
+| # | Found in the code | Why it matters | Fix |
 |---|---|---|---|
-| A1 | **Monolithic ViewModel** (1856 lines; one `startX` per engine; `when (engine)` in the screen) | two large modules (CINDY, TWILIGHT) and nine expanded ones cannot be added safely; every change risks transport/recording | split into controllers and a **module registry** (F2.1) |
-| A2 | **Controls have no identity** — a control is its label; `ParamSpec` exists only for Mouton | automation, presets, modulation, MIDI learn, undo of parameter changes, CINDY all need stable ids, ranges, units, curves | **parameter model** (F2.2); `ModuleGuide` texts move into it |
-| A3 | **A track is one file**; edits are destructive renders | TWILIGHT, non-destructive editing, undo, fades, moving regions | **region (clip) model** over immutable source files + session format v2 (F2.4) |
-| A4 | **No processor contract**: offline engines have bespoke `run()` signatures; only Safo plays live | inserts per track, buses, CINDY, live CHARON/WAGNER/HEISENBERG | `Processor` interface for streaming DSP, `Transform` for whole-material jobs (F2.3) |
-| A5 | **No tempo, meter or note events** in the session | BPM sync (HEISENBERG, SAFO, SLICER, MERGE), CINDY sequencing, grid editing in TWILIGHT | session **tempo/meter**, `NoteEvent`/gate/clock types (F2.6) |
-| A6 | **Linear resampling** in the mixer and `ResampledPcmSource` (fixed in 0.21.0) | audible aliasing/dulling for speed changes, sample-rate conversion, oversampling | shared **windowed-sinc polyphase resampler** (F2.3) |
-| A7 | **FFT is double, complex-only, no STFT framework** | MOUTON, TWILIGHT spectral tools, CHARON analyser, convolution, restoration all need a fast float real FFT with frames, windows and overlap | shared **spectral core** (F2.3) |
-| A8 | **One screen, panels only** | CINDY needs a patching canvas, TWILIGHT a full editor | **workspaces** (full-screen module views with the transport kept) (F1.3) |
-| A9 | **One session only** (`projects/current`) | saving, naming, duplicating projects; templates | project library (F2.5) |
-| A10 | **Undo does not exist** | every destructive tool needs it; CINDY patch editing needs it | command history (F2.4) |
-| A11 | **Live engine set in one mixer thread, Kotlin** | many CINDY voices + inserts may exceed a single core; GC pauses | allocation-free processors, CPU gating, measured budget; C++/NDK only if the benchmark proves it necessary (F0, F9) |
-| A12 | Session rate fixed at **44.1 kHz**; many phones run at 48 kHz natively | the system resamples the output (latency, quality) | session-rate choice (44.1/48) after F2.3 (F2.6) |
-
-### 3.4 MOSE → CHARON: compatibility assessment
-`"mose"` is a stored identifier: it is the `engineId` of tracks and the `selectedEngine` saved in `session.json` (format v1), and
-appears in `EngineCatalog`, `EngineCaps`, `ModuleGuide`, `EngineSpecs`, the screen's `when`, the ViewModel (`startMose`,
-`PREVIEW_IN_MOSE_S`), the benchmark and `ModuleGuideTest`. Plan (F1.2):
-- every **visible** name becomes CHARON (title, catalog, guide, docs, benchmark line, result file names `*_charon.wav`);
-- the **internal id** becomes `"charon"` too, with a **session migration**: `ProjectStore` format v1 → v2 maps `"mose"` to
-  `"charon"` (tracks' `engineId`, `selectedEngine`); a test opens a v1 file containing `"mose"`; older files still open;
-- the parameter class `EqParams` keeps its fields (their names are what the session stores), so saved gains survive.
-Risk: low, once the migration test exists. Doing it early (before sessions accumulate and before CHARON grows) is cheapest.
-
----
+| B1 | The waveform is a picture, not an editing surface: a tap seeks, a long press and drag selects; regions move and resize only in the overview; split, fades, trim, duplicate, gain and reverse are keys of the `EditBar`, which scrolls sideways | common edits take several steps away from the sound | F10.B: one gesture grammar on the waveform, contextual actions |
+| B2 | Twilight's nine pages are the only way to its common operations | the everyday tools are buried | F10.B: common operations from the waveform's context; the pages stay for the advanced ones (engines untouched) |
+| B3 | In the piano roll every selected note shows its own length handle | a multi-selection is visually loaded | F10.C: one note → its handle; several → one collective length control (and the proportional stretch, distinct) |
+| B4 | Undo/Redo are in the `EditBar`, which Sapphire's studio replaces | no undo in the piano roll, the channel screens | F10.C: Undo/Redo always present in Sapphire, on the same history |
+| B5 | A channel's screen has no keyboard | a sound cannot be heard while it is built | F10.C: a multitouch preview keyboard at the bottom, through the channel's real chain (`audition`/`route`, `NotePlayer`) |
+| B6 | Two late allocations on the audio thread: `Mixer.clickBuf` (grows in `render()` once the metronome is used) and `NotePlayer.fpLast` (grows in `renderSub()` with effect-parameter automation) | a GC pause on the audio thread is an underrun | F10.D: sized off the audio thread; the rest of the path audited |
+| B7 | The Console Bank is one family (≈ 17.2 MB, 128 GM programs, 3 kits) | acoustic realism and Kadavra's own textures need room without losing the console's identity | F10.E: inventory and quality criteria first; then Console Original / Acoustic Natural / Experimental Signature |
+| B8 | This plan mixed eras (introduction and audit of 0.18.2, state of 0.75.0) | a plan that does not describe the code misleads | this delivery (0.76.0) |
 
 ## 4. The eleven modules: responsibilities and boundaries
 
@@ -1120,6 +1113,21 @@ section 9; here the deliveries and what "done" means.
 | F9.7 (your request after 0.45.0; 0.47.0) | **Sapphire channel area**: starts empty (a slim channel strip and one "+ Add"); "+" asks what to add, in sections with search — instrument (oscillator, sampler .wav, SoundFont .sf2, modular patch, a preset sound; 0.52.0: each its own module, nothing replaced, no layers or song-level list), note effects (arpeggiator; later echo, scale, transpose…), audio effects by category; modules as boxes stacked in signal order (instrument → note effects → audio effects), each with a clean head (on/off, name, preset, ≡), section tabs inside and only that section's knobs/sliders; boxes collapse and effects reorder by drag. Kadavra's look kept (glass, channel colours) | a channel set up without hunting; no crowded rows |
 | F9.8 (your request after 0.45.0; 0.48.0 except further optimisation, which waits for F9.1's A55 profile) | **Polish**: the channel name in real 3D (light, shade, glow in its colour); a blur fade at the edges of the Tracker and piano roll where content leaves the frame; knobs/sliders with fine drag, double tap to default, a large floating value while dragging; light, sophisticated motion (short springs, soft highlights), off with reduced motion; further Tracker/piano roll optimisation | smooth at 120 Hz on the A55 |
 | F9.5 (0.50.0: signing, workflow, guide, privacy, store texts; the licence and the first signed run are yours) | Distribution: release key kept out of the repository, release build, F-Droid/GitHub releases (and Play if you want), privacy statement (no data collected), free and without ads | a signed release installs on a clean phone |
+
+### F10 — The core experience (from the 0.75.0 audit, December 2026)
+- **Objective**: make Kadavra look and work as one coherent professional instrument — fewer redundant commands, more contextual
+  interaction, immediate sound, safe editing, a reliable audio engine — before widening it further. Section 3.3 lists what the
+  audit found (B1–B8). Small, tested, integrated deliveries; no giant refactor; identity and module depth kept.
+- **Order**: A → B → C → D → E → F, each delivery built on Actions and walked on the emulator; the A55 closes each phase.
+
+| Delivery | Content | Accepted when |
+|---|---|---|
+| F10.A (0.76.0) | Baseline (branch, commit, tree, tests per subsystem) and this plan re-audited against the code | the plan describes the code; one roadmap |
+| F10.B | **The waveform as the editing surface.** First the whole gesture grammar, checked against `TimelinePanel`'s gestures; then, step by step: a tap seeks; a region is selected by touching it; its body drags to move it, its edges to trim it; a press-and-drag on the audio makes a time selection with handles, predictable snapping and fine adjustment; split at the playhead; fade-in/out handles drawn on the region; silence, fades, trim and the like on the selection from a contextual row shown only when relevant. Twilight's pages stay for the advanced tools; its engines (`TwilightController`, `TwilightOps`, `TwilightRender`, `TrackEdits`, `OpContext`, restoration, analysis, dynamics, time) and their tests are not touched | common edits on the sound itself; no gesture conflicts (tested on the gesture rules); every edit undoable; originals never written |
+| F10.C | **Sapphire**: in the piano roll, one note keeps its length handle, several show one collective length control (mixed values shown as such) and a distinct proportional stretch; rectangle selection, collective move/resize/stretch, quantise, scale, legato, direct note drawing and hearing (`addNote`) kept; the Tracker keeps single-block selection. **Undo/Redo always present** in Sapphire on the one history (gestures grouped as today). **A preview keyboard** at the bottom of a channel's screen: true multitouch, chords, octave and velocity, reliable note-on/off, every note released on leaving, stopping or cancelling, through the channel's real chain and the master (no second engine) | one collective control for many notes; undo everywhere in Sapphire; the keyboard plays chords through the channel's effects; no stuck notes |
+| F10.D | **Audio thread**: `Mixer.clickBuf` and `NotePlayer.fpLast` sized off the audio thread (when the mixer is prepared / a play plan is made or replaced); the whole render path audited for I/O, locks, allocation and blocking calls; tests that fail on a late allocation. Then measurements (underruns, output and preview latency, CPU per module and channel, allocations and GC pauses, many voices/effects/automation, heat over long sessions) — on the emulator here, real numbers on the A55. No C++ rewrite and no Oboe/AAudio without evidence | no late allocation at the two points; no underrun regression; numbers documented |
+| F10.E | **Console Bank**: inventory of every timbre, quality and provenance of samples, articulations and velocity layers, round robin where viable, loops and envelopes, memory and on-demand loading, app size, licences. Then three families — **Console Original** (today's timbres, kept recognisable), **Acoustic Natural** (more detailed acoustic instruments), **Experimental Signature** (Kadavra's textures, synths, drones, pads) — implemented only after objective quality criteria exist | originals kept; every new sound with documented provenance and licence; criteria verifiable; memory and size controlled |
+| F10.F | Consolidation: regressions, manual and plan, accessibility and reduced motion, emulator walk, A55 check, remaining limits written down | documentation matches the code; CI and A55 results reported separately |
 
 ---
 
@@ -1517,6 +1525,10 @@ Priorities, in order: stability of what exists (F0) → infrastructure (F1.2, F2
 
 ## 15. Recommended execution sequence
 
+**Now (from 0.76.0)**: phase F10 (section 8), A → F; then F9.1 (A55 profiling, with F10.D's numbers), F9.5 (licence and the
+first signed release, yours) and 1.0.0. The table below is the sequence proposed in 0.17.0, kept as the record of how
+F0–F9 were planned (their real versions are in section 2 and the changelog).
+
 | Step | Work | Version (proposal) | You can test on the A55 |
 |---|---|---|---|
 | 1 | F0.1–F0.3 (green build, checklist, benchmark) | 0.18.x | everything of 0.17–0.18 |
@@ -1549,7 +1561,12 @@ forward into gaps between infrastructure steps if a delivery is waiting for a de
 - New modules and features come with their tests; no test removed, no tolerance loosened to pass.
 - Sessions of earlier versions always open (migration tests per format version).
 - No dependency without checking licence, size, maintenance and Android support; platform APIs first.
-- No feature announced before it exists; the three states of section 2 are kept for every phase.
+- No feature announced before it exists. Kept apart for every change: **implemented** (code), **CI** (the Actions build and
+  unit tests), **emulator** (the screens walk on Android 14) and **A55** (checked by you on the phone). Nothing is said to
+  have been tested on the A55 unless you did it.
 - Visual identity kept (typography, optical materials, logo); no imitation of other software.
-- No commits, pushes, releases or version changes without your authorisation.
+- **Governance (December 2026)**: you gave Claude autonomy to lead development — technical decisions, tests, branches,
+  commits and pushes — without asking for each. Pre-existing changes and unrelated files are preserved, no work discarded
+  without need, every commit coherent and its hash reported. Signed public releases and the licence stay your decisions.
+- No existing feature removed without a reason and an alternative.
 - Kadavra stays free, without ads, without locked tools.

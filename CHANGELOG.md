@@ -1,4 +1,34 @@
 # Changelog
+## 0.76.0 — the plan describes the code (F10.A)
+From your audit of 0.75.0. This is the first delivery of phase F10, the core experience. It changes documents only; the app
+is unchanged.
+- **Baseline**:
+  - branch `main` at `3eecb62` (0.75.0, versionCode 94), equal to `origin/main`, clean tree;
+  - here 856 of the 860 JVM tests ran and passed (`CrashLogTest`, 4, needs Android);
+  - the whole app type-checks against the Android/Compose stand-ins;
+  - CI of 0.75.0: the build and the emulator screens walk passed (6 min 13 s).
+- **`docs/MASTER_PLAN.md` re-audited against the code**:
+  - The 0.18.2 audit moves to `docs/archive/MASTER_PLAN_AUDIT_0.18.2.md`. Its twelve problems are all resolved.
+  - Section 3 now describes 0.75.0:
+    - sizes by package;
+    - the one playback engine;
+    - Sapphire on the one history;
+    - Twilight as panel plus infrastructure;
+    - the parameter model and the contracts;
+    - what the audit found (B1–B8), each confirmed in the code. The two late allocations on the audio thread are
+      `Mixer.clickBuf` and `NotePlayer.fpLast`.
+  - Section 2 now lists:
+    - what waits for the A55 (0.63–0.76);
+    - that the A55 Bench numbers were never collected;
+    - the optimisations confirmed in code and CI.
+  - Section 8 gains **phase F10** (A baseline, B waveform as the editing surface, C Sapphire, D audio thread, E Console
+    Bank, F consolidation) with acceptance criteria. Section 15 points to it as the one sequence.
+  - Section 16's rules:
+    - the four states are kept apart (code, CI, emulator, A55), and nothing is called tested on the A55 unless you did it;
+    - the governance you gave: autonomy for decisions, tests, branches, commits and pushes, with hashes reported. Signed
+      public releases and the licence stay yours.
+- The changelog's history is untouched. Older versions are not rewritten as if they had the current architecture.
+
 ## 0.75.0 — a boot that flows, and no tips
 Your report from the A55 (0.74.1): the boot stuttered as the app opened, sometimes froze, and once closed. The log said
 `ending radius must be > 0`. You also asked for no tip messages, with everything behind the **?**.

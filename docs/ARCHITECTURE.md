@@ -280,6 +280,10 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The plan and the code (0.76.0)
+- `docs/MASTER_PLAN.md` section 3 is the current audit (0.75.0); `docs/archive/MASTER_PLAN_AUDIT_0.18.2.md` the old one.
+  Phase F10 (section 8) is the roadmap in force. Nothing in the app changed.
+
 ## A boot that flows, no tips (0.75.0)
 - `PearlSprites` (Pearl.kt) caches every layer in `ConcurrentHashMap`s:
   - the pearl;
