@@ -1941,7 +1941,7 @@ private fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: In
                 }
             }
             // F10.C (0.78.0): the channel heard as it is built — a keyboard through its instrument, effects and the master
-            PreviewKeyboard(vm, ch, col, Modifier.fillMaxWidth())
+            PreviewKeyboard(vm, ch, col, ui.prefs.channelKeys, Modifier.fillMaxWidth())
         }
     }
 }

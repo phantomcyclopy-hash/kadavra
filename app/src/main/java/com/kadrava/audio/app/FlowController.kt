@@ -71,7 +71,7 @@ class FlowController(internal val h: SessionHost) {
                 committed = true
                 h._ui.update { it.copy(flow = FlowOrigin(t.id, range.start, range.end, id)) }
                 h.modules.selectEngine(h._ui.value.lastModule)
-                say("sent ${TimeText.format(range.length, rt)} to track $id: process it, then Put back")
+                say("sent ${TimeText.format(range.length, rt)} to track $id")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

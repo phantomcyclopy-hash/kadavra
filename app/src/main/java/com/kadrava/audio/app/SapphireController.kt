@@ -508,7 +508,7 @@ class SapphireController(internal val h: SessionHost) {
                     fromBank(com.kadrava.audio.project.SoundLibrary.Kind.SAMPLE, name).also { h.sample(it) ?: throw IllegalArgumentException("unreadable sample") }
                 }
                 newChannelInstrument(ch, LayerPresets.sampler(file.removeSuffix(".wav").take(24), file))
-                say("$file — drag its edges on SAMPLE to keep a part")
+                say("$file")
             } catch (e: Exception) { say("not loaded: ${e.message ?: e.javaClass.simpleName}") }
         }
     }
@@ -658,7 +658,7 @@ class SapphireController(internal val h: SessionHost) {
                 // 0.58.0: or onto a drum machine's pad
                 if (into != null) into(name) else useSample(name, replace)
                 val d = h.sample(name)
-                say(if (d == null) name else String.format(java.util.Locale.US, "%s: %.1f s — drag its edges on SAMPLE to keep a part", name, d.frames.toDouble() / d.rate))
+                say(if (d == null) name else String.format(java.util.Locale.US, "%s: %.1f s", name, d.frames.toDouble() / d.rate))
             } catch (e: kotlinx.coroutines.CancellationException) { throw e
             } catch (e: Exception) { say("not loaded: ${e.message ?: e.javaClass.simpleName}")
             } finally { raw.delete(); pcm.delete() }
@@ -698,7 +698,7 @@ class SapphireController(internal val h: SessionHost) {
                 h.samples.remove(name)
                 // 0.58.0: or onto a drum machine's pad
                 if (into != null) into(name) else useSample(name, replace)
-                say("$name from ${t.name} — drag its edges on SAMPLE to keep a part")
+                say("$name from ${t.name}")
             } catch (e: kotlinx.coroutines.CancellationException) { throw e
             } catch (e: Exception) { say("not taken: ${e.message ?: e.javaClass.simpleName}") }
         }
@@ -1117,7 +1117,7 @@ class SapphireController(internal val h: SessionHost) {
         val s = song() ?: return
         if (param in (s.channels.getOrNull(ch)?.autos ?: return)) { say("channel ${ch + 1} already has that row"); return }
         edit("automation row") { SongEdits.addAutoRow(it, ch, param) }
-        say("${SongEdits.autoName(param)}: tap its row beside channel ${ch + 1} for a block")
+        say("${SongEdits.autoName(param)}: automation beside channel ${ch + 1}")
     }
 
     fun removeAutoRow(ch: Int, param: String) {
@@ -1152,7 +1152,7 @@ class SapphireController(internal val h: SessionHost) {
         val s = song() ?: return
         val c = s.clips.getOrNull(ci) ?: return
         set { it.copy(blockBoard = com.kadrava.audio.ui.BlockBoard(SongEdits.pattern(s, c.pattern), c.length, c.transpose)) }
-        say("block copied: hold an empty place in the Tracker to paste it")
+        say("block copied")
     }
     fun pasteBlock(ch: Int, tick: Long, g: Long = 1L, lane: String = "") {
         val b = st().blockBoard ?: run { say("copy a block first"); return }
@@ -1167,7 +1167,7 @@ class SapphireController(internal val h: SessionHost) {
         val s = song() ?: return
         val u = st()
         val ci = if (s.clips.getOrNull(u.clip)?.let { it.ch == ch && !it.isAutomation } == true) u.clip else SongEdits.blocksOf(s, ch).firstOrNull { !s.clips[it].isAutomation } ?: -1
-        if (ci < 0) { say("channel ${ch + 1} has no block yet: tap its column in the Tracker to make one, then automate it"); return }
+        if (ci < 0) { say("channel ${ch + 1} has no block yet"); return }
         selectBlock(ci)
         set { it.copy(editing = true, auto = true, curveOwner = "ch", lane = lane, point = -1, openChannel = -1) }
     }

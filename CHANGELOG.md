@@ -1,4 +1,17 @@
 # Changelog
+## 0.79.1 — the keyboard folds to a bar; no instructions in status messages
+- **The emulator walk of 0.78.0 failed for a real reason.** With the keyboard always open, a channel's modules were left
+  with about one row on a phone-sized screen, and the walk could no longer see the sampler it had just added.
+  - The keyboard now sits at the bottom as a slim **⌨ Keys** bar, opened or folded with one tap, the choice remembered
+    (`AppPrefs.channelKeys`).
+  - Access stays permanent, the modules keep their room, and every held note ends when it folds.
+  - The walk now opens the keyboard, takes its picture (`channel-keys`) and folds it.
+- Following your rule of no tips, the status messages no longer carry instructions. They say what happened:
+  - "tone.wav" instead of "… — drag its edges on SAMPLE to keep a part";
+  - "block copied", "channel 2 has no block yet", "LFO added", "recording into channel 1", "sent 3.2 s to track 4",
+    "select some audio first".
+- Here: 869 ran and passed (`CrashLogTest`, 4, needs Android). 0.79.0's walk ran into the same keyboard problem.
+
 ## 0.79.0 — nothing allocates late on the audio thread; latency measured (F10.D)
 From your audit, phase D. No C++ rewrite and no Oboe/AAudio: nothing yet shows the engine cannot meet the need.
 - **The two late allocations are gone**:

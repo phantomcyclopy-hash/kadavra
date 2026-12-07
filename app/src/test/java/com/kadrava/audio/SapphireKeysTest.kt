@@ -61,8 +61,8 @@ class SapphireKeysTest {
     @Test fun wiredWhereItShouldBe() {
         val studio = src("SapphireStudio.kt") ?: return
         val kb = src("PreviewKeyboard.kt") ?: return
-        assertTrue(studio.contains("PreviewKeyboard(vm, ch, col"))
-        assertTrue(kb.contains("onDispose { pressed.clear(); sp.keysUp() }"))
+        assertTrue(studio.contains("PreviewKeyboard(vm, ch, col, ui.prefs.channelKeys"))
+        assertTrue(kb.contains("DisposableEffect(ch, open) { onDispose { pressed.clear(); sp.keysUp() } }"))
         assertTrue(kb.contains("finally {"))
         assertTrue(studio.contains("vm.history::undo") && studio.contains("vm.history::redo"))
         // the Tracker keeps single blocks: no rectangle selection of blocks was added

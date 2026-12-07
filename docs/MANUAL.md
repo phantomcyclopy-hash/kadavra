@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.79.0)
+# Kadavra — manual (v0.79.1)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -20,7 +20,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   fade out, silence, crop, trim, copy, cut, paste, delete, loop, normalise, **Tools…** for all of Twilight) — and **⋯**
   shows every key. Undo and Redo are always there.
 - **In Sapphire** (0.78) **Undo** ↶ and **Redo** ↷ are always in the top row: in the Tracker, the piano roll, a channel,
-  the master. A channel's screen has a **keyboard** at the bottom: several fingers play chords, a finger sliding across
+  the master. A channel's screen has a **keyboard** at the bottom (**⌨ Keys** opens or folds it; remembered): several fingers play chords, a finger sliding across
   plays each key it passes; − and + change the octave, Vel how hard it plays. It plays through the channel's instrument,
   effects and the master, so a change is heard at once. In the piano roll, one selected note has its own length dot; with
   several, one dot at the selection's lower right shows their common length (or "mixed") and changes them all; the ring

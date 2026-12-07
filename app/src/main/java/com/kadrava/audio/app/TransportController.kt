@@ -251,7 +251,7 @@ class TransportController(internal val h: SessionHost) {
     }
 
     fun loopToSelection() {
-        val sel = h.tracks.selectionRangeInSession() ?: run { h.setMessage("select a region first (long press and drag on a track)"); return }
+        val sel = h.tracks.selectionRangeInSession() ?: run { h.setMessage("select a region first"); return }
         h._ui.update { it.copy(session = it.session.copy(loop = true, loopStart = sel.first, loopEnd = sel.second)) }
         h.rebuildMixer()
         keepPlayheadInMarkers()

@@ -23,6 +23,8 @@ data class AppPrefs(
     val horizontalTracker: Boolean = false,
     /** 0.67.0: the boot sound when the app opens. */
     val bootSound: Boolean = true,
+    /** F10.C (0.79.1): a Sapphire channel's keyboard open (false: the slim bar that opens it). */
+    val channelKeys: Boolean = false,
 ) {
     /** Does [module] show every control? */
     fun showsMore(module: String?): Boolean = module != null && module in more

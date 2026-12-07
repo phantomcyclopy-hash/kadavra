@@ -132,7 +132,7 @@ class AudioChannelController(internal val h: SessionHost) {
         recRaw = raw; recRate = inp.sampleRate; recStart = tickNow()
         recording.value = ch
         if (!h._ui.value.playing && h.durationFrames() > 0) h.transport.play()
-        say("recording into channel ${ch + 1} — tap ■ to stop (headphones: the microphone hears the speakers)")
+        say("recording into channel ${ch + 1}")
     }
 
     /** Stops: the take becomes a WAV in the project (and the bank) and a clip where it started. */

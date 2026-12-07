@@ -109,7 +109,7 @@ class CindyController(internal val h: SessionHost) {
         val id = p.nextId
         if (update("add ${d.label}") { it.copy(modules = it.modules + PatchModule(id, kind)) }) {
             h._ui.update { it.copy(cindy = it.cindy.copy(expanded = id)) }
-            say("${d.label} added: tap an output jack, then an input")
+            say("${d.label} added")
         }
     }
 

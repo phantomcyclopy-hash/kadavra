@@ -66,7 +66,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.79.0
+## 2. Real state of 0.79.1
 
 Separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there; since 0.55.0 this includes the screens walk on an Android 14 emulator), **A55** (checked on the phone).
@@ -156,6 +156,7 @@ a device.
 | F10.B: waveform gesture grammar (`WaveGrammar`), region select/trim/fades/move, selection handles, snapping and fine drags, keys by context, fade across a selection (0.77.0) | yes | not yet | no |
 | F10.C: piano roll one length control (common or mixed), Undo/Redo in Sapphire's top row, multitouch preview keyboard on a channel's screen through its real chain (0.78.0) | yes | not yet | no |
 | F10.D: `Mixer.clickBuf` and `NotePlayer.fpLast` made off the audio thread, render path audited (B9 found), output latency measured by the diagnostic (0.79.0) | yes | not yet | no (latency number to come) |
+| Channel keyboard folds to a remembered bar (the 0.78.0 emulator walk showed the rack squeezed); status messages without instructions (0.79.1) | yes | not yet | no |
 | Instrument formats: SF3 (Vorbis decoded), SFZ and DecentSampler (.zip / .dslibrary) → SoundFont presets via Sf2Writer (zones, tuning, loops, envelope, stereo) (0.61.0) | yes | not yet | no |
 | Audio channels (Sapphire): record at the playhead, import (bank, track, any file), clips tape or warp (stretched to the clip, follows the tempo), pitch, gain, start, fades, reverse, loop, fit to bars; effects and automation; offline renders prepare warped clips (0.60.0) | yes | yes (emulator: audio channel made, Rec/Import shown) | no |
 | Breakcore: break slicing onto pads (transients / 8 / 16, tuned to 1–4 bars, order as steps), backwards steps (keys 52–67), ratchets on the NOTE page, Stutter (beat repeat on the song's beat) and Crusher inserts everywhere (0.59.0) | yes | not yet | no |
@@ -303,7 +304,7 @@ A55's output latency and what a key waits for. Play with the metronome on, and a
 no clicks.
 
 **A55 checklist for 0.78.0**:
-- Open a channel with an instrument. Play the keyboard with three fingers (a chord); slide a finger across keys.
+- Open a channel with an instrument and its keyboard (⌨ Keys, 0.79.1). Play the keyboard with three fingers (a chord); slide a finger across keys.
 - Change an effect's setting while holding a key: it changes at once.
 - Leave the screen while holding keys: nothing keeps sounding. − / + while holding: nothing sticks.
 - Note how long a key takes to sound (latency).

@@ -1,0 +1,1 @@
+The channel keyboard folds to a bar (remembered), so the modules keep their room; status messages without instructions.

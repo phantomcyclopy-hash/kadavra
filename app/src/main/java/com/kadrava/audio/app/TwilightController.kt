@@ -208,7 +208,7 @@ class TwilightController(internal val h: SessionHost) {
     private fun eachSelection(label: String, needSel: Boolean = true, f: (TrackModel, FrameRange) -> TrackModel) {
         if (!canEdit()) return
         val t = track() ?: return
-        val r = selection() ?: run { if (needSel) say("$label: select some audio on the timeline first (long press and drag)"); return }
+        val r = selection() ?: run { if (needSel) say("$label: select some audio first"); return }
         try { commit(label, t, f(t, r)) } catch (e: InvalidParamException) { say("$label: ${e.message}") }
     }
 
