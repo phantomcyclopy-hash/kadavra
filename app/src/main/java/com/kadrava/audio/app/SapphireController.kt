@@ -1217,8 +1217,33 @@ class SapphireController(internal val h: SessionHost) {
     fun copyBlock(ci: Int) {
         val s = song() ?: return
         val c = s.clips.getOrNull(ci) ?: return
-        set { it.copy(blockBoard = com.kadrava.audio.ui.BlockBoard(SongEdits.pattern(s, c.pattern), c.length, c.transpose)) }
+        set { it.copy(blockBoard = com.kadrava.audio.ui.BlockBoard(SongEdits.pattern(s, c.pattern), c.length, c.transpose), groupBoard = null) }
         say("block copied")
+    }
+
+    // 0.86.0: the marked blocks copied, deleted and pasted together
+
+    fun copyBlocks() {
+        val s = song() ?: return
+        val items = SongEdits.copyBlocks(s, markedBlocks())
+        if (items.isEmpty()) return
+        set { it.copy(groupBoard = com.kadrava.audio.ui.GroupBoard(items), blockBoard = null) }
+        say("${items.size} blocks copied")
+    }
+    fun deleteBlocks() {
+        val ids = markedBlocks()
+        if (ids.isEmpty()) return
+        edit("delete ${ids.size} blocks") { SongEdits.removeBlocks(it, ids) }
+        set { it.copy(blocks = emptyList(), clip = -1, selected = emptyList(), editing = false, auto = false) }
+        if (st().solo) h.rebuildMixer()
+    }
+    /** The copied group, its first block at [tick] (on the grid [g]) and its lowest channel at [ch]; the pasted blocks marked. */
+    fun pasteBlocks(ch: Int, tick: Long, g: Long = 1L) {
+        val b = st().groupBoard ?: run { say("copy blocks first"); return }
+        var made: List<Int> = emptyList()
+        edit("paste blocks") { x -> val (y, idx) = SongEdits.pasteBlocks(x, ch, maxOf(0L, tick) / g * g, b.items); made = idx; y }
+        if (made.size < b.items.size) say("${b.items.size - made.size} of the blocks had no channel to land on")
+        if (made.size >= 2) set { it.copy(blocks = made, clip = -1) } else if (made.size == 1) selectBlock(made[0])
     }
     fun pasteBlock(ch: Int, tick: Long, g: Long = 1L, lane: String = "") {
         val b = st().blockBoard ?: run { say("copy a block first"); return }

@@ -1,4 +1,26 @@
 # Changelog
+## 0.86.0 — the master's own blocks, round S and M, a group copied and deleted
+- **The master's volume (the mix) is automated in the master's own column**, without a row of its own.
+  - A tap on an empty place of the column: + Block here, or + Automation row for the tempo or the master's effects. The
+    tempo and effects stay as rows beside it (AUTO M).
+  - The column's blocks work like the rows': tap to select, tap again to draw, drag to move, hold for Edit, Length and
+    Delete.
+  - A 0.85.0 song with a Volume row has it folded into the column, blocks and sound unchanged.
+- **The heads' S and M** are two round keys of light frosted glass: a faint white with a soft sheen from the top, lit
+  in their colour (amber, red) when on, and wider than before.
+  - The ▶ key is gone: S already plays the channel alone.
+- **Blocks marked together**: their pills, by the group's box, are **Copy**, **Delete** and **Done**. Moving them is
+  still a drag in the box.
+  - After Copy, an empty place's quick menu has **Paste**. The first block goes there and the lowest channel becomes
+    that one; the others keep where they sat. Blocks that would fall past the last channel, or audio clips that would
+    land on an instrument channel (or the reverse), are left out, and you are told how many.
+  - The pasted blocks come marked.
+- Tests:
+  - `SapphireMarkBlocksTest` (+1): copy, paste as placed, the edge, delete together;
+  - `SapphireMasterBlocksTest` (+1): a Volume row from before goes to the column;
+  - the heads' two keys.
+- Here: 889 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.85.0 — the master's automation in blocks, whole channels, channels beside, quieter notes
 - **The master's automation is in blocks**, in rows beside its column (AUTO M), as a channel's automation:
   - A tap on the master's column chooses what to automate: volume, tempo, or its effects' mix and settings.

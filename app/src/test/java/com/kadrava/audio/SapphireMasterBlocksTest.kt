@@ -30,7 +30,8 @@ class SapphireMasterBlocksTest {
         val volume = Curve(listOf(CurvePoint(beat * 4, 0.5f)))
         val s = SSong(tempo = tempo, master = SMaster(lanes = listOf(SLane(0, vol, volume))))
         val n = SongEdits.normalize(s)
-        assertEquals(listOf(LaneRanges.TEMPO, vol), n.master.autos)
+        // 0.86.0: the tempo gets a row; the volume's block is in the master's own column (no row)
+        assertEquals(listOf(LaneRanges.TEMPO), n.master.autos)
         assertEquals(SMasterBlock(LaneRanges.TEMPO, beat * 2, beat * 8), n.master.blocks[0])
         // a single point: a block of four beats from it
         assertEquals(SMasterBlock(vol, beat * 4, beat * 4), n.master.blocks[1])
@@ -44,6 +45,7 @@ class SapphireMasterBlocksTest {
 
     @Test fun blocksHoldTheirPointsAndCannotOverlap() {
         var s = SongEdits.addMasterRow(SSong(), vol)
+        assertTrue("the volume has no row", s.master.autos.isEmpty())
         val (a, i) = SongEdits.addMasterBlock(s, vol, beat * 4, beat * 4, 1f)
         assertEquals(0, i); s = a
         // its curve: flat at the level there, from its start to its end
@@ -63,7 +65,7 @@ class SapphireMasterBlocksTest {
         assertEquals(listOf(beat * 4, beat * 6), SongEdits.masterLane(r, vol).points.map { it.tick })
         // removed: its points go, the row stays
         val d = SongEdits.removeMasterBlock(s, 0)
-        assertTrue(SongEdits.masterLane(d, vol).isEmpty); assertEquals(listOf(vol), d.master.autos)
+        assertTrue(SongEdits.masterLane(d, vol).isEmpty); assertTrue(d.master.blocks.isEmpty())
         // a second block after it, then a move onto the first: refused
         val (two, j) = SongEdits.addMasterBlock(s, vol, beat * 12, beat * 4, 1f)
         assertEquals(1, j)
@@ -71,6 +73,12 @@ class SapphireMasterBlocksTest {
         // the row removed: its blocks and its curve with it
         val gone = SongEdits.removeMasterRow(two, vol)
         assertTrue(gone.master.autos.isEmpty() && gone.master.blocks.isEmpty() && SongEdits.masterLane(gone, vol).isEmpty)
+    }
+
+    @Test fun aVolumeRowFromBeforeGoesToTheColumn() {
+        val s = SSong(master = SMaster(autos = listOf(vol, LaneRanges.TEMPO), blocks = listOf(SMasterBlock(vol, 0L, beat))))
+        val n = SongEdits.normalize(s)
+        assertEquals(listOf(LaneRanges.TEMPO), n.master.autos); assertEquals(s.master.blocks, n.master.blocks)
     }
 
     @Test fun theTempoRowWritesTheSongsTempo() {
@@ -107,8 +115,9 @@ class SapphireMasterBlocksTest {
         // the channel's column is all its blocks': no volume strip
         assertTrue(studio.contains("fun clipW(c: com.kadrava.audio.cindy.SClip): Float = if (c.isAutomation) g.autoW else g.colW\n"))
         assertFalse(studio.contains("inStrip("))
-        // the master's rows beside it; its column offers a row; its blocks are selected, edited, moved, held
-        assertTrue(studio.contains("isMaster && masterLane.isEmpty() -> masterAddRow(vm, s)"))
+        // the master's column holds its volume's blocks (0.86.0); rows beside it for the tempo and effects
+        assertTrue(studio.contains("val masterLane = if (isMaster) (if (autoK >= 0) s.master.autos.getOrNull(autoK) ?: \"\" else SLane.VOLUME) else \"\""))
+        assertTrue(studio.contains("it !in song.master.autos && it != SLane.VOLUME"))
         assertTrue(studio.contains("mBlk >= 0 -> if (mBlk == g.msel) sp.openMasterBlock(mBlk) else sp.selectMasterBlock(mBlk)"))
         assertTrue(studio.contains("TMode.MMOVE -> g.song.master.blocks.getOrNull(g.msel)"))
         // a channel added forward or backward, from both menus

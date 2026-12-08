@@ -47,6 +47,26 @@ class SapphireMarkBlocksTest {
         assertSame(s, SongEdits.moveBlocks(s, listOf(7, 9), beat, 1))
     }
 
+    /** 0.86.0: marked blocks copied, pasted as they were placed, and deleted together. */
+    @Test fun markedBlocksAreCopiedPastedAndDeletedTogether() {
+        val s = song()
+        val items = SongEdits.copyBlocks(s, listOf(1, 2))
+        assertEquals(listOf(0L, beat * 4), items.map { it.dt }); assertEquals(listOf(0, 1), items.map { it.dch })
+        // pasted with the first at beat 16 on channel 2: the second lands a beat 20, channel 3
+        val (p, made) = SongEdits.pasteBlocks(s, 2, beat * 16, items)
+        assertEquals(listOf(3, 4), made)
+        assertEquals(beat * 16 to 2, p.clips[3].start to p.clips[3].ch)
+        assertEquals(beat * 20 to 3, p.clips[4].start to p.clips[4].ch)
+        // on the last channel: the one that would land past it is left out
+        val (q, made2) = SongEdits.pasteBlocks(s, 3, 0L, items)
+        assertEquals(1, made2.size); assertEquals(3, q.clips[made2[0]].ch)
+        // deleted together: the others stay
+        val d = SongEdits.removeBlocks(p, listOf(0, 3))
+        assertEquals(3, d.clips.size)
+        assertEquals(listOf(1, 2, 3), d.clips.map { it.ch })
+        assertSame(s, SongEdits.removeBlocks(s, listOf(9)))
+    }
+
     private fun src(path: String): String? =
         listOf(File("src/main/java/com/kadrava/audio/$path"), File("app/src/main/java/com/kadrava/audio/$path")).firstOrNull { it.exists() }?.readText()
 
@@ -56,6 +76,8 @@ class SapphireMarkBlocksTest {
         // marking: held then moved; a drag in the box moves the group; a tap elsewhere lets go
         assertTrue(studio.contains("TMode.MARQUEE -> sp.markBlocks(") && studio.contains("TMode.GROUP -> { val (t, c) = groupMove(); if (t != 0L || c != 0) sp.moveBlocks(t, c) }"))
         assertTrue(studio.contains("-> sp.unmarkBlocks()"))
+        // 0.86.0: the group's pills (copy, delete), its paste in the quick menu
+        assertTrue(studio.contains("sp.copyBlocks()") && studio.contains("sp.deleteBlocks()") && studio.contains("sp.pasteBlocks(q.ch, q.tick, g.grid)"))
         // the master: the first column, as wide as a channel
         // (0.85.0: its automation rows beside it, before the channels)
         assertTrue(studio.contains("var x = g.colW + g.song.master.autos.size * g.autoW; for (k in 0 until minOf(ch, cs.size))") && studio.contains("fun masterX() = g.numW - chScroll"))

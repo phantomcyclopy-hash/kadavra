@@ -49,7 +49,9 @@ object SongEdits {
      * becomes a row with one block from its first point to its last (four beats for a single point). The points do not
      * move, so it sounds the same.
      */
-    fun masterToBlocks(s: SSong): SSong {
+    fun masterToBlocks(s0: SSong): SSong {
+        // 0.86.0: the volume's blocks are in the master's own column, never a row
+        val s = if (SLane.VOLUME in s0.master.autos) s0.copy(master = s0.master.copy(autos = s0.master.autos - SLane.VOLUME)) else s0
         if (s.master.blocks.isNotEmpty()) return s
         val curves = (listOf(LaneRanges.TEMPO to s.tempo) + s.master.lanes.map { it.param to it.curve }).filter { !it.second.isEmpty }
         if (curves.isEmpty()) return s
@@ -57,11 +59,12 @@ object SongEdits {
             val a = c.points.minOf { it.tick }; val b = c.points.maxOf { it.tick }
             SMasterBlock(param, a, if (b > a) b - a else s.ppq * 4)
         }
-        return s.copy(master = s.master.copy(autos = (s.master.autos + curves.map { it.first }).distinct(), blocks = blocks))
+        return s.copy(master = s.master.copy(autos = (s.master.autos + curves.map { it.first }).distinct() - SLane.VOLUME, blocks = blocks))
     }
 
+    /** A row for [param] beside the master's column (0.86.0: the volume has none — its blocks are in the column). */
     fun addMasterRow(s: SSong, param: String): SSong =
-        if (param in s.master.autos) s else s.copy(master = s.master.copy(autos = s.master.autos + param))
+        if (param in s.master.autos || param == SLane.VOLUME) s else s.copy(master = s.master.copy(autos = s.master.autos + param))
 
     /** Row [param] removed with its blocks and its curve. */
     fun removeMasterRow(s: SSong, param: String): SSong =
@@ -720,6 +723,41 @@ object SongEdits {
         var r = s
         for (ci in ids) { val k = r.clips[ci]; r = moveBlock(r, ci, k.start + t, if (k.isAutomation || k.ch < 0) k.ch else k.ch + c) }
         return r
+    }
+
+    /** 0.86.0: a block copied with others: its pattern and settings, and where it sat in the group. */
+    data class GroupItem(val pattern: SPattern, val length: Long, val transpose: Int, val dt: Long, val dch: Int, val lane: String, val audio: SAudio?)
+
+    /** Blocks [idx] as a group to copy: times from the earliest, channels from the lowest. */
+    fun copyBlocks(s: SSong, idx: List<Int>): List<GroupItem> {
+        val cs = idx.distinct().filter { it in s.clips.indices }.map { s.clips[it] }.filter { it.ch >= 0 }
+        if (cs.isEmpty()) return emptyList()
+        val t0 = cs.minOf { it.start }; val c0 = cs.minOf { it.ch }
+        return cs.map { c -> GroupItem(pattern(s, c.pattern), s.clipLength(c), c.transpose, c.start - t0, c.ch - c0, c.lane, c.audio) }
+    }
+
+    /**
+     * A copied group pasted with its first block at [start] and its lowest channel at [ch], each block where it sat. A
+     * block that would land past the last channel, or an audio clip on an instrument channel (or the reverse), is left
+     * out. Returns the song and the new blocks' indices.
+     */
+    fun pasteBlocks(s: SSong, ch: Int, start: Long, items: List<GroupItem>): Pair<SSong, List<Int>> {
+        var t = s; val made = ArrayList<Int>()
+        for (it in items) {
+            val c = ch + it.dch
+            val chan = t.channels.getOrNull(c) ?: continue
+            if ((it.audio != null) != (chan.audio == true)) continue
+            val (u, i) = pasteBlock(t, c, maxOf(0L, start) + it.dt, it.pattern, it.length, it.transpose, it.lane, it.audio)
+            if (i >= 0) { t = u; made += i }
+        }
+        return t to made
+    }
+
+    /** Blocks [idx] removed together (and the patterns no block uses any more). */
+    fun removeBlocks(s: SSong, idx: List<Int>): SSong {
+        var t = s
+        for (ci in idx.distinct().filter { it in s.clips.indices }.sortedDescending()) t = removeClip(t, ci)
+        return if (t === s) s else prune(t)
     }
 
     /** Block [ci] plays [length] ticks: longer repeats its pattern, shorter cuts it. */

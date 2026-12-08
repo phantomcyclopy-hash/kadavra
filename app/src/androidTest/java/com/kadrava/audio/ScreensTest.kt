@@ -125,7 +125,7 @@ class ScreensTest {
             shot("tracker")
             // every channel of a new song is empty: channel 1's head opens its screen
             val b = tracker.visibleBounds
-            // (0.81.0: on its name — the head's S, M, ▶ keys are under it; 0.84.0: after the master's column, the first)
+            // (0.81.0: on its name — the head's S and M keys are under it; 0.84.0: after the master's column, the first)
             device.click(b.left + dp(26f) + dp(70f) + dp(24f), b.top + dp(9f))
             SystemClock.sleep(800)
             find(By.text("Add"), "the empty channel's + Add")

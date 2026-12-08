@@ -280,6 +280,16 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The master's own column, round keys, group clipboard (0.86.0)
+- Tracker: `masterLane` is `SLane.VOLUME` in the master's own column, or a row's parameter beside it. The column and
+  rows are drawn by one loop (column first).
+- `SongEdits.addMasterRow` refuses the volume. `masterToBlocks` drops a volume row from 0.85.0, keeping its blocks.
+- `headKeys`: two keys (S, M), pill-round. They are drawn with a faint fill, a vertical sheen (`Brush.linearGradient`)
+  and a thin rim. The ▶ key and its `playChannelBlock` call are gone from the heads.
+- `SongEdits.GroupItem` / `copyBlocks` / `pasteBlocks` / `removeBlocks`. `SapphireState.groupBoard` (`GroupBoard`) is
+  exclusive with `blockBoard`. `SapphireController.copyBlocks` / `pasteBlocks` / `deleteBlocks`. The Tracker shows the
+  group's pills by `groupBox()` and Paste in the quick menu.
+
 ## Master automation blocks, whole channel columns, channels beside, note pills (0.85.0)
 - `SMaster.autos` (rows) and `SMaster.blocks` (`SMasterBlock(param, start, length)`). The points stay in
   `SMaster.lanes` and `SSong.tempo`, so `NotePlayer` and `SongClock` are unchanged.

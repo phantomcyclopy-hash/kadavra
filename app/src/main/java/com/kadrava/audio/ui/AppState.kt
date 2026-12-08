@@ -346,6 +346,8 @@ data class SapphireUiState(
     val clip: Int = -1,
     /** 0.84.0: blocks marked together in the Tracker (two or more; empty: none), moved as one by a drag in their box. */
     val blocks: List<Int> = emptyList(),
+    /** 0.86.0: the blocks copied together (pasted as a group), or null. */
+    val groupBoard: GroupBoard? = null,
     /** 0.85.0: the master's selected automation block (its index in `SMaster.blocks`), or −1. */
     val mblock: Int = -1,
     val layer: Int = 0,
@@ -366,6 +368,9 @@ const val MASTER_SCREEN = -2
 
 /** A copied block: its pattern, how long it played and its transposition. */
 data class BlockBoard(val pattern: com.kadrava.audio.cindy.SPattern, val length: Long, val transpose: Int)
+
+/** 0.86.0: blocks copied together — each with where it sat from the group's first (ticks) and lowest channel. */
+data class GroupBoard(val items: List<com.kadrava.audio.cindy.SongEdits.GroupItem>)
 
 /** A copied channel: its settings and its instrument, and which part is pasted. */
 data class ChannelBoard(val channel: com.kadrava.audio.cindy.SChannel, val instruments: List<com.kadrava.audio.cindy.TrackerInstrument>, val part: com.kadrava.audio.cindy.SongEdits.ChannelPart)
