@@ -268,6 +268,16 @@ data class SessionModel(
             // 0.33.0: an instrument (Sapphire) track counts while it is the track being edited; outside it is its exported audio
             tracks.filter { it.id == selectedTrack }.mapNotNull { t -> t.instrument?.let { i -> (if (i.song != null || i.tracker != null) i.songFrames(tempo.framesPerBeat, sampleRate) + 2L * sampleRate else null) ?: i.notes.maxOfOrNull { it.frame }?.let { it + 2L * sampleRate } } }.maxOrNull() ?: 0L)
 
+    /**
+     * 0.84.0: where the content ends — the last audio, or the edited instrument track's last block or note — without the
+     * two seconds of release [durationFrames] adds. Loop mode goes back here.
+     */
+    val contentFrames: Long
+        get() = maxOf(tracks.filter { it.hasAudio }.maxOfOrNull {
+            it.offsetFrames + Math.ceil(it.frames.toDouble() * sampleRate / it.sampleRate).toLong()
+        } ?: 0L,
+            tracks.filter { it.id == selectedTrack }.mapNotNull { t -> t.instrument?.let { i -> (if (i.song != null || i.tracker != null) i.songFrames(tempo.framesPerBeat, sampleRate) else null) ?: i.notes.maxOfOrNull { it.frame } } }.maxOrNull() ?: 0L)
+
     val durationSeconds: Double get() = durationFrames.toDouble() / sampleRate
 
     companion object {

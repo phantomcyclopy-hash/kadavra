@@ -125,8 +125,8 @@ class ScreensTest {
             shot("tracker")
             // every channel of a new song is empty: channel 1's head opens its screen
             val b = tracker.visibleBounds
-            // (0.81.0: on its name — the head's S, M, ▶ keys are under it)
-            device.click(b.left + dp(26f) + dp(24f), b.top + dp(9f))
+            // (0.81.0: on its name — the head's S, M, ▶ keys are under it; 0.84.0: after the master's column, the first)
+            device.click(b.left + dp(26f) + dp(70f) + dp(24f), b.top + dp(9f))
             SystemClock.sleep(800)
             find(By.text("Add"), "the empty channel's + Add")
             shot("channel-empty")
@@ -187,7 +187,7 @@ class ScreensTest {
             // 0.60.0: channel 2 made an audio channel: its screen offers recording and importing
             tap(By.desc("Close: back to the Tracker"), "close the channel's screen")
             val tr = find(By.descStartsWith("Tracker: "), "the Tracker again", 15_000).visibleBounds
-            device.click(tr.left + dp(26f) + dp(70f) + dp(24f), tr.top + dp(9f))
+            device.click(tr.left + dp(26f) + dp(70f) + dp(70f) + dp(24f), tr.top + dp(9f))
             SystemClock.sleep(800)
             tap(By.text("Add"), "+ Add on channel 2")
             tap(scrollTo(By.text("Audio channel"), "Audio channel"), "Audio channel")

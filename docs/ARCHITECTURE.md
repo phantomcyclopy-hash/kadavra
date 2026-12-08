@@ -280,6 +280,22 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The master first, marked blocks, the guide note, Loop to the content (0.84.0)
+- Tracker (`SapphireStudio.TrackerLanes`):
+  - `chStart` begins after the master's column (`masterX()`, `colW` wide). `slotAt` returns the channel count for the
+    master and −2 past the last channel. `dropCh` maps both to a channel for moves and reorders.
+  - `TRACKER_EDGES` (right, bottom) for both directions.
+- Marking blocks: `SapphireState.blocks` holds clip indices.
+  - `TMode.HELD` → `MARQUEE` (`blocksIn`) → `SapphireController.markBlocks`. `groupBox` / `TMode.GROUP` → `groupMove`
+    → `moveBlocks` → `SongEdits.moveBlocks`, clamped as a group.
+  - The marking is cleared by `selectBlock`, by any edit that changes the clip count, and by undo/redo.
+- `SapphireController.audition(pitch, whilePlaying)`: silent while playing unless asked. One guide note
+  (`guideEngine`/`guidePitch`) and one timer (`guideOff`) that ends it and lets the output sleep.
+  `moveSelected(…, hear = false)` after a drag.
+- `SessionModel.contentFrames` (no release tail). `TransportRules.loopToContent` gives (from, to, silence).
+  `TransportController.silencePass` holds the wrap count; the ticker narrows the loop after the first wrap
+  (`playFrom = 0`, `rebuildMixer`).
+
 ## Effect automation off the audio thread (0.83.0, B9)
 - `NotePlan` holds, per effect-parameter lane, the lane's own value (`fpOwn`), the value asked for (`fpWant`) and a
   mark (`fpDirty`, an `AtomicIntegerArray`), all made with the plan. `applyParam(j, v)` builds the settings

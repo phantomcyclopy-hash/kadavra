@@ -420,9 +420,14 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
         // 0.81.0: Loop mode — when the content (or the end marker) is reached, back to where play started, in the mixer
         // itself (sample-exact); the marker loop (⟳), when on, comes first
         var loopOn = s.loop; var ls = s.loopStart; var le = s.loopEnd; var stopAtF = stopAt
+        if (this::transport.isInitialized) transport.silencePass = -1L
         if (!previewOn && !s.loop && _ui.value.prefs.playLoop && this::transport.isInitialized && dur > 0) {
-            val end = if (TransportRules.markersSet(s.loopStart, s.loopEnd, dur)) TransportRules.markers(s.loopStart, s.loopEnd, dur).end else dur
-            TransportRules.loopFromPlay(transport.playFrom, end, sessionRate)?.let { r -> loopOn = true; ls = r[0]; le = r[1]; stopAtF = -1L }
+            // 0.84.0: without markers, back as soon as the last block ends (not after the release tail), unless play
+            // started in the silence after it: that is played out once, then the loop narrows to the content
+            val r = if (TransportRules.markersSet(s.loopStart, s.loopEnd, dur)) TransportRules.loopFromPlay(transport.playFrom, TransportRules.markers(s.loopStart, s.loopEnd, dur).end, sessionRate)
+                else if (_ui.value.sapphire.solo) TransportRules.loopFromPlay(transport.playFrom, dur, sessionRate)
+                else TransportRules.loopToContent(transport.playFrom, s.contentFrames, dur, sessionRate)
+            r?.let { loopOn = true; ls = it[0]; le = it[1]; stopAtF = -1L; if (it.size > 2 && it[2] == 1L) transport.silencePass = mixer.wrapCount }
         }
         mixer.state = if (previewOn) MixerState(tracks, s.masterGain, false, s.loopStart, s.loopEnd, stopAt, click)
             else MixerState(tracks, s.masterGain, loopOn, ls, le, stopAtF, click, s.buses, s.masterInserts,

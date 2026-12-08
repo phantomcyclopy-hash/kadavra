@@ -68,6 +68,15 @@ class SapphireTransportTest {
         assertArrayEquals(longArrayOf(0, 441000), TransportRules.loopFromPlay(-1, 441000, sr))
         // nothing long enough to loop
         assertNull(TransportRules.loopFromPlay(0, 1000, sr))
+        // 0.84.0, no markers: back as soon as the last block ends (441000), not after the release tail (529200)
+        assertArrayEquals(longArrayOf(44100, 441000, 0), TransportRules.loopToContent(44100, 441000, 529200, sr))
+        // started in the silence after the content: played out to the end, then from the start (narrowed after the wrap)
+        assertArrayEquals(longArrayOf(0, 529200, 1), TransportRules.loopToContent(470000, 441000, 529200, sr))
+        // started at the very end: from the start, to the content's end
+        assertArrayEquals(longArrayOf(0, 441000, 0), TransportRules.loopToContent(529200, 441000, 529200, sr))
+        assertArrayEquals(longArrayOf(0, 441000, 0), TransportRules.loopToContent(-1, 441000, 529200, sr))
+        // no content (only a tail): as before
+        assertArrayEquals(longArrayOf(0, 529200, 0), TransportRules.loopToContent(0, 0, 529200, sr))
         // Forward never stops by itself; Loop wraps in the mixer; a result being listened to stops at its end
         assertFalse(TransportRules.stopsAtEnd(previewing = false, playLoop = false))
         assertTrue(TransportRules.stopsAtEnd(previewing = true, playLoop = false))
@@ -79,8 +88,9 @@ class SapphireTransportTest {
     @Test fun theTouchesAreWired() {
         val studio = src("SapphireStudio.kt") ?: return
         val screen = src("WorkstationScreen.kt") ?: return
-        // across: no dissolving edge on the left, where the song starts
-        assertTrue(studio.contains("private val TRACKER_SIDES_ACROSS = setOf(Side.RIGHT, Side.BOTTOM)"))
+        // no dissolving edge beside the heads, across (left) or down (top, 0.84.0): only the far sides
+        assertTrue(studio.contains("private val TRACKER_EDGES = setOf(Side.RIGHT, Side.BOTTOM)"))
+        assertTrue(studio.contains("EDGE_FADE, TRACKER_EDGES)") && studio.contains("for (side in TRACKER_EDGES) EdgeBlur("))
         // the heads' S, M, ▶ and the channel screen's S
         assertTrue(studio.contains("0 -> sp.toggleChannelSolo(ch)") && studio.contains("1 -> sp.toggleMute(ch)") && studio.contains("else -> sp.playChannelBlock(ch)"))
         assertTrue(studio.contains("{ sp.toggleChannelSolo(ch) }"))

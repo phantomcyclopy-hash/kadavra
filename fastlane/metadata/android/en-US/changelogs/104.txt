@@ -1,0 +1,1 @@
+Master as the first Tracker column; mark several blocks and move them together; silent, smooth note drawing while playing; Loop returns right after the last block.

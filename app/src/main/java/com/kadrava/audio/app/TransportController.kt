@@ -154,6 +154,12 @@ class TransportController(internal val h: SessionHost) {
     /** 0.81.0: where play last started — Loop mode goes back here when the content ends. */
     internal var playFrom = 0L
 
+    /**
+     * 0.84.0: Loop mode started in the silence after the content — the mixer's wrap count then (−1: not in that pass).
+     * At the first wrap the loop narrows to the content, from the start.
+     */
+    @Volatile internal var silencePass = -1L
+
     fun play() {
         if (h.durationFrames() <= 0L) { h.setMessage("nothing to play"); return }
         CrashLog.crumb("play (preview=${h._ui.value.preview}, tracks=${h._ui.value.session.tracks.count { it.hasAudio }})")
@@ -276,6 +282,7 @@ class TransportController(internal val h: SessionHost) {
                         for (id in 1..SessionModel.MAX_TRACKS) { tp[id * 2] = h.mixer.trackPeak(id, 0); tp[id * 2 + 1] = h.mixer.trackPeak(id, 1) }
                         h._meters.value = Meters(h.mixer.masterPeakL, h.mixer.masterPeakR, tp, h.player.load)
                     }
+                    if (u.playing && silencePass >= 0 && h.mixer.wrapCount > silencePass) { playFrom = 0L; h.rebuildMixer() }
                     if (u.playing) {
                         val end = h.durationFrames()
                         val st = h.mixer.state

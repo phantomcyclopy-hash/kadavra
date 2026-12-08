@@ -596,6 +596,25 @@ object SongEdits {
         return t
     }
 
+    /**
+     * 0.84.0: blocks [idx] moved together by [dt] ticks and [dch] channels, as one. The earliest cannot go before the
+     * song's start, nor a note block past the first or last channel: the whole group stops there. Automation blocks stay in
+     * their channel's row (they move in time only).
+     */
+    fun moveBlocks(s: SSong, idx: List<Int>, dt: Long, dch: Int): SSong {
+        val ids = idx.distinct().filter { it in s.clips.indices }
+        if (ids.isEmpty()) return s
+        val cs = ids.map { s.clips[it] }
+        val t = maxOf(dt, -cs.minOf { it.start })
+        val notes = cs.filter { !it.isAutomation && it.ch >= 0 }
+        val n = s.channels.size
+        val c = if (notes.isEmpty()) 0 else dch.coerceIn(-notes.minOf { it.ch }, n - 1 - notes.maxOf { it.ch })
+        if (t == 0L && c == 0) return s
+        var r = s
+        for (ci in ids) { val k = r.clips[ci]; r = moveBlock(r, ci, k.start + t, if (k.isAutomation || k.ch < 0) k.ch else k.ch + c) }
+        return r
+    }
+
     /** Block [ci] plays [length] ticks: longer repeats its pattern, shorter cuts it. */
     fun resizeBlock(s: SSong, ci: Int, length: Long): SSong = fitBlock(updateClip(s, ci) { it.copy(length = maxOf(1L, length)) }, ci)
 

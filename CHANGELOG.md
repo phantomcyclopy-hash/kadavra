@@ -1,4 +1,39 @@
 # Changelog
+## 0.84.0 — the master first, blocks marked together, quiet drawing, a tighter Loop
+Your notes from the A55 on 0.83.0.
+- **The Tracker down** no longer darkens its top edge, under the heads, where the song starts. Only the far sides
+  dissolve, as across since 0.81.0.
+- **Drawing notes**:
+  - While the song plays, notes drawn or moved in the piano roll are silent. They sound when the needle reaches them.
+    The keys at the piano roll's left still sound when touched.
+  - Stopped, dragging a note up or down plays one guide note at a time: each new pitch ends the one before (its
+    release, no cut).
+  - **The cause of the stutter and clicks**: every step of a drag started its own timer, and an older timer could put
+    the audio output to sleep in the middle of the drag. There is now one timer.
+  - The note's final pitch is no longer played a second time when the finger lifts.
+- **The master's column** is the Tracker's first: at the left down, at the top across.
+  - It is as wide as a channel, with its name, its scope and the tempo or volume curve.
+  - It is not a channel, so it cannot be removed or moved. A channel or block dragged onto it lands on the first
+    channel.
+  - It used to be a narrow strip after the last channel.
+- **Marking blocks** (as notes in the piano roll):
+  - Hold on the grid, then move: the blocks the marking touches are marked together, with the held block and the one
+    already selected. A light box surrounds them.
+  - A drag anywhere in the box moves them all on the grid, in time and across channels. The earliest leads. The group
+    stops at the song's start and at the first and last channels. Automation blocks keep their row.
+  - A tap on an empty place lets them go; a tap on a block selects it alone.
+  - A hold lifted without moving still opens the block's menu, or the empty place's quick menu. They now open when the
+    finger lifts.
+  - Undo, redo, or any edit that adds or removes blocks lets go of the marking.
+- **↺ Loop** goes back as soon as the last block (or audio) ends. Before, it waited out the two seconds of release the
+  session adds after the content.
+  - Started in the silence after the content: that silence is played out once, so you hear that time is left, then
+    from the start, now looping on the content.
+  - End marker set: as before.
+- Tests: `SapphireMarkBlocksTest` (3: a group moved as one, its limits, the touches wired); the Loop range
+  (`loopToContent`); the edge test covers both directions. The device walk taps channel heads after the master's column.
+- Here: 881 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.83.0 — effect automation off the audio thread (B9)
 The last known allocation on the audio thread, found in 0.79.0, is gone.
 - **What it was**: in Sapphire, a lane on a delay (Heisenberg) or reverb (Wagner) setting rebuilt the effect's settings

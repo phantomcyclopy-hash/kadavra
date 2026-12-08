@@ -67,6 +67,16 @@ object Manual {
 - **The Tracker's heads** (0.81) have **S** (solo: only soloed channels sound), **M** (mute) and **▶** (only that
   channel's block, looping — again to stop); across, the scope fills the head's lower half. A channel's screen has S
   beside M. In the piano roll, a drag anywhere in a selection's box moves every selected note.
+- **The master's column** (0.84) is the Tracker's first — at the left (down) or the top (across), as wide as a channel:
+  its name, its scope and the tempo or volume along the song; tap its head for its screen. It is not a channel, so it
+  cannot be moved or removed, and channels dragged onto it land first after it.
+- **Marking blocks** (0.84): hold on the Tracker's grid and move the finger: the blocks it passes over are marked
+  together (a block already selected joins them) and a light box surrounds them. A drag anywhere in that box moves them
+  all, in time and across channels (automation blocks keep their row). A tap on an empty place lets them go; a tap on a
+  block selects it alone. Held still and lifted, a block still opens its menu, an empty place its quick menu.
+- **Drawing while playing** (0.84): while the song plays, notes drawn or moved in the piano roll are silent (they sound
+  when the needle reaches them); stopped, one guide note sounds at a time as a note is dragged up or down. **↺ Loop**
+  goes back as soon as the last block ends; started in the silence after it, that silence is played out once first.
 - **Sapphire channels** start empty. Tap a channel's head in the Tracker for its screen and **+ Add** modules: instruments
   (Kadavra Console, oscillator, FM synth, plucked string, sampler, SoundFont, drum machine, modular patch), the
   arpeggiator, effects. Every module joins

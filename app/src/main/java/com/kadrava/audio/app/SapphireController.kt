@@ -67,6 +67,8 @@ class SapphireController(internal val h: SessionHost) {
             SongEdits.fitBlock(n0, u0.clip, followNotes = after > before)
         } else n0
         if (n == i.song) return
+        // 0.84.0: blocks marked together are marked by index: when blocks come or go, the marking is let go
+        if (n.clips.size != base.clips.size && st().blocks.isNotEmpty()) set { it.copy(blocks = emptyList()) }
         h.history.nextLabel = if (i.song == null) "$label (song made of notes)" else label
         h._ui.update { u -> u.copy(session = u.session.withTrack(t.id) { it.copy(instrument = it.instrument!!.copy(song = n, tracker = null)) }) }
         h.rebuildMixer()
@@ -183,13 +185,14 @@ class SapphireController(internal val h: SessionHost) {
 
     private fun sel() = st().selected
     fun deleteSelected() { val u = st(); edit("delete notes") { SongEdits.remove(it, u.pattern, u.selected) }; set { it.copy(selected = emptyList()) } }
-    fun moveSelected(dt: Long, dp: Int) {
+    /** [hear]: the moved note sounds at its new pitch (false after a drag, which was heard step by step). */
+    fun moveSelected(dt: Long, dp: Int, hear: Boolean = true) {
         val u = st()
         edit("move notes") { x ->
             val last = u.selected.mapNotNull { SongEdits.pattern(x, u.pattern).notes.getOrNull(it)?.start }.maxOrNull() ?: 0L
             SongEdits.move(SongEdits.growTo(x, u.pattern, last + dt + 1), u.pattern, u.selected, dt, dp)
         }
-        if (dp != 0) selectedNote()?.let { audition(it.pitch) }
+        if (dp != 0 && hear) selectedNote()?.let { audition(it.pitch) }
     }
     fun transpose(d: Int) = moveSelected(0, d)
     fun resizeSelected(len: Long) { val u = st(); edit("note length") { SongEdits.update(it, u.pattern, u.selected) { n -> n.copy(length = len) } }; keepLength() }
@@ -1112,7 +1115,7 @@ class SapphireController(internal val h: SessionHost) {
         val s = song() ?: return
         val c = s.clips.getOrNull(ci)
         set { u -> u.copy(clip = if (c != null) ci else -1, pattern = c?.pattern ?: u.pattern, ch = if (c != null && c.ch >= 0) c.ch else u.ch,
-            selected = if (c != null && c.pattern == u.pattern) u.selected else emptyList(), cursor = 0L, point = -1) }
+            selected = if (c != null && c.pattern == u.pattern) u.selected else emptyList(), cursor = 0L, point = -1, blocks = emptyList()) }
         if (st().solo) h.rebuildMixer()
     }
 
@@ -1162,6 +1165,26 @@ class SapphireController(internal val h: SessionHost) {
         edit("new block") { x -> val (y, i) = SongEdits.addBlock(x, ch, maxOf(0L, tick) / g * g, x.ppq * 4); made = i; y }
         if (made >= 0) selectBlock(made)
     }
+
+    /**
+     * 0.84.0: blocks marked together (the Tracker's marking, as the piano roll's for notes). [add] keeps those already
+     * marked (and the selected block). Fewer than two: an ordinary selection of one, or none.
+     */
+    fun markBlocks(idx: List<Int>, add: Boolean) {
+        val s = song() ?: return
+        val u = st()
+        val all = ((if (add) u.blocks + listOfNotNull(u.clip.takeIf { it in s.clips.indices }) else emptyList()) + idx).distinct().filter { it in s.clips.indices }.sorted()
+        when {
+            all.size >= 2 -> set { it.copy(blocks = all, clip = -1) }
+            all.size == 1 -> selectBlock(all[0])
+            else -> set { it.copy(blocks = emptyList()) }
+        }
+    }
+    /** The marked blocks, still in the song. */
+    fun markedBlocks(): List<Int> { val n = song()?.clips?.size ?: 0; return st().blocks.filter { it in 0 until n } }
+    fun unmarkBlocks() { if (st().blocks.isNotEmpty()) set { it.copy(blocks = emptyList()) } }
+    /** The marked blocks moved as one ([dt] ticks, [dch] channels); they stay marked. */
+    fun moveBlocks(dt: Long, dch: Int) { val ids = markedBlocks(); if (ids.isNotEmpty()) edit("move blocks") { SongEdits.moveBlocks(it, ids, dt, dch) } }
 
     fun moveBlock(ci: Int, start: Long, ch: Int) { edit("move block") { SongEdits.moveBlock(it, ci, start, ch) }; selectBlock(ci) }
     fun resizeBlock(ci: Int, length: Long) = edit("block length") { SongEdits.resizeBlock(it, ci, length) }
@@ -1230,16 +1253,39 @@ class SapphireController(internal val h: SessionHost) {
         audition(if (s != null && s.scaleLock) com.kadrava.audio.cindy.Scales.snap(p, s.scale, s.scaleRoot, s.customScales) else p)
     }
 
-    /** A note heard at once, through the channel being edited (its instrument, effects and the master). */
-    fun audition(pitch: Int) {
+    private var guideEngine: com.kadrava.audio.cindy.PlayableInstrument? = null
+    private var guidePitch = -1
+    private var guideOff: kotlinx.coroutines.Job? = null
+
+    /**
+     * A note heard at once, through the channel being edited (its instrument, effects and the master).
+     *
+     * 0.84.0: one guide note at a time — a new one ends the one before (its release, no cut), and one timer ends the last
+     * and lets the output sleep. Before, every step of a drag started its own timer, and an older one could put the output
+     * to sleep in the middle of the drag: the notes stuttered and clicked. While the song plays, drawing is silent
+     * ([whilePlaying] false): the notes are heard when the needle reaches them. The keys at the piano roll's left still
+     * sound ([whilePlaying] true).
+     */
+    fun audition(pitch: Int, whilePlaying: Boolean = false) {
+        if (!whilePlaying && h._ui.value.playing) return
         val t = h.cindy.track() ?: return
         val e = h.instruments[t.id] ?: return
         val p = e as? com.kadrava.audio.cindy.SongPlayback ?: return
         route(p)
         // 0.36.0: the output runs while the note sounds (it may be asleep with the transport stopped)
         h.transport.ensurePlayer()
-        e.noteOn(pitch.coerceIn(0, 127), h._ui.value.cindy.velocity)
-        h.launchSafe { kotlinx.coroutines.delay(260); e.noteOff(pitch.coerceIn(0, 127)); kotlinx.coroutines.delay(1500); h.transport.releasePlayerIfIdle() }
+        guideOff?.cancel()
+        guideEngine?.let { g -> if (guidePitch >= 0) g.noteOff(guidePitch) }
+        val k = pitch.coerceIn(0, 127)
+        e.noteOn(k, h._ui.value.cindy.velocity)
+        guideEngine = e; guidePitch = k
+        guideOff = h.launchSafe {
+            kotlinx.coroutines.delay(260)
+            e.noteOff(k)
+            if (guidePitch == k && guideEngine === e) guidePitch = -1
+            kotlinx.coroutines.delay(1500)
+            h.transport.releasePlayerIfIdle()
+        }
     }
 
     /** The keys play the edited channel's instrument (or channel [chan]'s) through that channel. */
