@@ -208,7 +208,20 @@ data class SMaster(
     val volume: Float = 1f,
     val fx: List<com.kadrava.audio.session.InsertSlot> = emptyList(),
     val lanes: List<SLane> = emptyList(),
+    /** 0.85.0: the master's automation rows in the Tracker ("volume", "tempo", "fx<slot>.mix", "fx<slot>.<parameter>"). */
+    val autos: List<String> = emptyList(),
+    /**
+     * 0.85.0: the master's automation blocks — where along the song each row's curve is drawn. The points themselves stay
+     * in [lanes] (and the song's tempo curve), in ticks of the arrangement, so the sound is read as before; outside its
+     * blocks a curve holds, as a channel's automation does.
+     */
+    val blocks: List<SMasterBlock> = emptyList(),
 )
+
+/** 0.85.0: an automation block of the master: row [param], from [start] for [length] ticks. */
+data class SMasterBlock(val param: String = "", val start: Long = 0L, val length: Long = 0L) {
+    val end: Long get() = start + length
+}
 
 /**
  * A Sapphire song: [instruments] (patches or SoundFont presets for now), [channels], [patterns] and the [clips] of the

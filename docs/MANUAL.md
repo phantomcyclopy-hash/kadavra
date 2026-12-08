@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.84.0)
+# Kadavra — manual (v0.85.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -32,8 +32,19 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   channel's block, looping — again to stop); across, the scope fills the head's lower half. A channel's screen has S
   beside M. In the piano roll, a drag anywhere in a selection's box moves every selected note.
 - **The master's column** (0.84) is the Tracker's first — at the left (down) or the top (across), as wide as a channel:
-  its name, its scope and the tempo or volume along the song; tap its head for its screen. It is not a channel, so it
-  cannot be moved or removed, and channels dragged onto it land first after it.
+  its name and its scope; tap its head for its screen. It is not a channel, so it cannot be moved or removed, and
+  channels dragged onto it land first after it.
+- **The master's automation, in blocks** (0.85): a tap on the master's column chooses what to automate (volume, tempo,
+  its effects); a row (AUTO M) opens beside it, as a channel's. A tap on an empty place of a row: + Block here (four
+  beats, at the level there); tap a block to select it, again to draw it; drag it along; hold it for Edit, Length,
+  Delete. Blocks of a row cannot overlap; outside them the curve holds. A song with master curves from before gets one
+  block per curve, over its points (the same sound).
+- **A channel's column is all its blocks'** (0.85): the narrow volume strip at its right is gone. A channel's volume is
+  automated as anything else: + Automation → Mix → Volume, in its own row.
+- **Add forward / Add backward** (0.85): a channel's menu (hold its head, or its screen's ≡) adds an empty channel right
+  after it (to its right, or under it across) or right before it.
+- **A note's options** (0.85): Copy, Delete, Snap, More… show when a note is held, or for a group of two or more notes —
+  not when a note is drawn or tapped. They float clear of the group's stretch ring and length dot.
 - **Marking blocks** (0.84): hold on the Tracker's grid and move the finger: the blocks it passes over are marked
   together (a block already selected joins them) and a light box surrounds them. A drag anywhere in that box moves them
   all, in time and across channels (automation blocks keep their row). A tap on an empty place lets them go; a tap on a

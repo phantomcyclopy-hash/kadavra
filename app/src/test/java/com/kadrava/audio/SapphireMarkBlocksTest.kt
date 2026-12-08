@@ -57,7 +57,8 @@ class SapphireMarkBlocksTest {
         assertTrue(studio.contains("TMode.MARQUEE -> sp.markBlocks(") && studio.contains("TMode.GROUP -> { val (t, c) = groupMove(); if (t != 0L || c != 0) sp.moveBlocks(t, c) }"))
         assertTrue(studio.contains("-> sp.unmarkBlocks()"))
         // the master: the first column, as wide as a channel
-        assertTrue(studio.contains("var x = g.colW; for (k in 0 until minOf(ch, cs.size))") && studio.contains("fun masterX() = g.numW - chScroll"))
+        // (0.85.0: its automation rows beside it, before the channels)
+        assertTrue(studio.contains("var x = g.colW + g.song.master.autos.size * g.autoW; for (k in 0 until minOf(ch, cs.size))") && studio.contains("fun masterX() = g.numW - chScroll"))
         assertTrue(studio.contains("if (x < masterX() + g.colW) return cs.size to -1"))
         // drawing is silent while the song plays; one guide note at a time; a drag is not heard twice
         assertTrue(ctl.contains("if (!whilePlaying && h._ui.value.playing) return") && ctl.contains("guideOff?.cancel()"))

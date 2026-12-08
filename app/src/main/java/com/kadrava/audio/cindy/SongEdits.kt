@@ -30,10 +30,108 @@ object SongEdits {
      * plays only its modules: [SChannel.NONE]); every effect appears once, in the order of [SChannel.fx]; links to
      * nothing go. Sound is unchanged: an instrument before all the effects is what a channel was before 0.52.
      */
-    fun normalize(s: SSong): SSong {
+    fun normalize(s0: SSong): SSong {
+        val s = masterToBlocks(s0)
         var changed = false
         val chs = s.channels.map { c -> normalizeChannel(c, s.instruments.size).also { if (it !== c) changed = true } }
         return if (changed) s.copy(channels = chs) else s
+    }
+
+    // ------------------------------------------------------------------ 0.85.0: the master's automation blocks
+
+    /** The master's curve [param]: the song's tempo, or one of the master's lanes. */
+    fun masterCurve(s: SSong, param: String): Curve = if (param == LaneRanges.TEMPO) s.tempo else masterLane(s, param)
+    fun setMasterCurve(s: SSong, param: String, c: Curve): SSong =
+        if (param == LaneRanges.TEMPO) s.copy(tempo = Curve(c.points.sortedBy { it.tick })) else setMasterLane(s, param, c)
+
+    /**
+     * A song from before 0.85.0 whose master has curves (the tempo, its volume, its effects) and no blocks: each curve
+     * becomes a row with one block from its first point to its last (four beats for a single point). The points do not
+     * move, so it sounds the same.
+     */
+    fun masterToBlocks(s: SSong): SSong {
+        if (s.master.blocks.isNotEmpty()) return s
+        val curves = (listOf(LaneRanges.TEMPO to s.tempo) + s.master.lanes.map { it.param to it.curve }).filter { !it.second.isEmpty }
+        if (curves.isEmpty()) return s
+        val blocks = curves.map { (param, c) ->
+            val a = c.points.minOf { it.tick }; val b = c.points.maxOf { it.tick }
+            SMasterBlock(param, a, if (b > a) b - a else s.ppq * 4)
+        }
+        return s.copy(master = s.master.copy(autos = (s.master.autos + curves.map { it.first }).distinct(), blocks = blocks))
+    }
+
+    fun addMasterRow(s: SSong, param: String): SSong =
+        if (param in s.master.autos) s else s.copy(master = s.master.copy(autos = s.master.autos + param))
+
+    /** Row [param] removed with its blocks and its curve. */
+    fun removeMasterRow(s: SSong, param: String): SSong =
+        setMasterCurve(s.copy(master = s.master.copy(autos = s.master.autos - param, blocks = s.master.blocks.filter { it.param != param })), param, Curve())
+
+    /** Whether a block of row [param] over [start]..[end] would overlap another of the row (not [except]). */
+    fun masterOverlaps(s: SSong, param: String, start: Long, end: Long, except: Int = -1): Boolean =
+        s.master.blocks.withIndex().any { (i, b) -> i != except && b.param == param && start < b.end && end > b.start }
+
+    /**
+     * A block of row [param] from [start] for [length] ticks, its curve starting where the row stands there ([def] when
+     * nothing is drawn yet). Returns the song and the block's index (−1: it would overlap another block of the row).
+     */
+    fun addMasterBlock(s: SSong, param: String, start: Long, length: Long, def: Float): Pair<SSong, Int> {
+        val a = maxOf(0L, start); val len = maxOf(1L, length)
+        if (masterOverlaps(s, param, a, a + len)) return s to -1
+        val c = masterCurve(s, param)
+        val v = c.at(a.toDouble(), def)
+        val pts = c.points.filter { it.tick < a || it.tick > a + len } + CurvePoint(a, v, CurveShape.LINEAR) + CurvePoint(a + len, v)
+        val t = setMasterCurve(s, param, Curve(pts.sortedBy { it.tick }))
+        return addMasterRow(t, param).let { it.copy(master = it.master.copy(blocks = it.master.blocks + SMasterBlock(param, a, len))) } to t.master.blocks.size
+    }
+
+    /** Master block [i] to [start] (its points with it); refused (the same song) where it would overlap. */
+    fun moveMasterBlock(s: SSong, i: Int, start: Long): SSong {
+        val b = s.master.blocks.getOrNull(i) ?: return s
+        val a = maxOf(0L, start)
+        if (a == b.start || masterOverlaps(s, b.param, a, a + b.length, except = i)) return s
+        val dt = a - b.start
+        val c = masterCurve(s, b.param)
+        val mine = c.points.filter { it.tick in b.start..b.end }.map { it.copy(tick = it.tick + dt) }
+        val rest = c.points.filter { it.tick !in b.start..b.end && it.tick !in a..(a + b.length) }
+        val t = setMasterCurve(s, b.param, Curve((rest + mine).sortedBy { it.tick }))
+        return t.copy(master = t.master.copy(blocks = t.master.blocks.mapIndexed { k, x -> if (k == i) x.copy(start = a) else x }))
+    }
+
+    /** Master block [i] made [length] ticks long: shorter drops the points past its new end (ending where it stood). */
+    fun resizeMasterBlock(s: SSong, i: Int, length: Long, def: Float): SSong {
+        val b = s.master.blocks.getOrNull(i) ?: return s
+        val len = maxOf(1L, length)
+        if (len == b.length || masterOverlaps(s, b.param, b.start, b.start + len, except = i)) return s
+        val c = masterCurve(s, b.param)
+        val end = b.start + len
+        val v = c.at(end.toDouble(), def)
+        val kept = c.points.filter { it.tick !in (end + 1)..b.end }
+        val pts = if (kept.any { it.tick == end }) kept else kept + CurvePoint(end, v)
+        val t = setMasterCurve(s, b.param, Curve(pts.sortedBy { it.tick }))
+        return t.copy(master = t.master.copy(blocks = t.master.blocks.mapIndexed { k, x -> if (k == i) x.copy(length = len) else x }))
+    }
+
+    /** Master block [i] removed with its points (the row stays). */
+    fun removeMasterBlock(s: SSong, i: Int): SSong {
+        val b = s.master.blocks.getOrNull(i) ?: return s
+        val c = masterCurve(s, b.param)
+        val t = setMasterCurve(s, b.param, Curve(c.points.filter { it.tick !in b.start..b.end }))
+        return t.copy(master = t.master.copy(blocks = t.master.blocks.filterIndexed { k, _ -> k != i }))
+    }
+
+    /** Master block [i]'s points, from its start (0) to its end ([SMasterBlock.length]). */
+    fun masterBlockCurve(s: SSong, i: Int): Curve {
+        val b = s.master.blocks.getOrNull(i) ?: return Curve()
+        return Curve(masterCurve(s, b.param).points.filter { it.tick in b.start..b.end }.map { it.copy(tick = it.tick - b.start) })
+    }
+
+    /** Master block [i]'s points replaced by [c] (from its start; kept inside the block). */
+    fun setMasterBlockCurve(s: SSong, i: Int, c: Curve): SSong {
+        val b = s.master.blocks.getOrNull(i) ?: return s
+        val all = masterCurve(s, b.param)
+        val mine = c.points.filter { it.tick in 0..b.length }.map { it.copy(tick = it.tick + b.start) }
+        return setMasterCurve(s, b.param, Curve((all.points.filter { it.tick !in b.start..b.end } + mine).sortedBy { it.tick }))
     }
 
     private fun normalizeChannel(c: SChannel, nIns: Int): SChannel {
@@ -478,6 +576,15 @@ object SongEdits {
 
     fun addChannel(s: SSong, instrument: Int = -1): SSong =
         if (s.channels.size >= SSong.MAX_CHANNELS) s else s.copy(channels = s.channels + SChannel(instrument = instrument))
+
+    /** 0.85.0: a new, empty channel at place [at] (0 = first); those from [at] on move one along, with their blocks. */
+    fun insertChannel(s: SSong, at: Int): SSong {
+        if (s.channels.size >= SSong.MAX_CHANNELS) return s
+        val t = addChannel(s, instrument = SChannel.NONE)
+        val last = t.channels.size - 1
+        val to = at.coerceIn(0, last)
+        return if (to == last) t else moveChannel(t, last, to - last)
+    }
 
     /** Removes channel [ch] with its notes, pedals and lanes; the channels after it move up. A song keeps one channel. */
     fun removeChannel(s: SSong, ch: Int): SSong {

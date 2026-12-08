@@ -280,6 +280,24 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Master automation blocks, whole channel columns, channels beside, note pills (0.85.0)
+- `SMaster.autos` (rows) and `SMaster.blocks` (`SMasterBlock(param, start, length)`). The points stay in
+  `SMaster.lanes` and `SSong.tempo`, so `NotePlayer` and `SongClock` are unchanged.
+- `SongEdits`:
+  - `masterCurve`/`setMasterCurve` (tempo or a lane);
+  - `masterToBlocks`, run by `normalize`: old curves become one block each, over their points;
+  - `addMasterRow`, `removeMasterRow`, `addMasterBlock`, `moveMasterBlock`, `resizeMasterBlock`, `removeMasterBlock`,
+    and `masterBlockCurve`/`setMasterBlockCurve` (block-relative);
+  - `masterOverlaps`.
+- `SapphireState.mblock`. `SapphireController.curve()`/`editCurve` work on the block when the master's editor is opened
+  from one. `openMasterAutomation` makes or opens a block.
+- Tracker: `masterAutoX`, `chStart` after the master's rows, `slotAt` → (channel count, row). `masterBlockAt`,
+  `TMode.MMOVE`, and the menus `masterAddRow` / `masterRowMenu` / `masterBlockMenu`.
+- The channel volume strip is removed (`inStrip`, the lane cache and its drawing). `clipW` is the full column.
+- `SongEdits.insertChannel(at)` and `SapphireController.addChannelBeside(ch, forward)`.
+- Piano roll: `notePills` is set by a hold on a note and cleared by a tap. The pills show for it or for a group of two
+  or more, placed `3.2 × dot` clear of the box.
+
 ## The master first, marked blocks, the guide note, Loop to the content (0.84.0)
 - Tracker (`SapphireStudio.TrackerLanes`):
   - `chStart` begins after the master's column (`masterX()`, `colW` wide). `slotAt` returns the channel count for the

@@ -282,6 +282,8 @@ class SapphireController(internal val h: SessionHost) {
     fun curve(): Curve {
         val s = song() ?: return Curve()
         val u = st()
+        // 0.85.0: a master block: its points, from its start
+        masterBlockEdited(s)?.let { return SongEdits.masterBlockCurve(s, it) }
         return when {
             u.curveOwner == "tempo" || (u.curveOwner == "master" && u.lane == LaneRanges.TEMPO) -> s.tempo
             u.curveOwner == "master" -> SongEdits.masterLane(s, u.lane)
@@ -296,8 +298,16 @@ class SapphireController(internal val h: SessionHost) {
         return st().selected.firstOrNull()?.let { SongEdits.pattern(x, st().pattern).notes.getOrNull(it) }
     }
 
+    /** The master block being edited (the master's curve editor opened from a block), or null. */
+    private fun masterBlockEdited(s: SSong): Int? {
+        val u = st()
+        if (u.curveOwner != "master") return null
+        return u.mblock.takeIf { it in s.master.blocks.indices && s.master.blocks[it].param == u.lane }
+    }
+
     fun editCurve(label: String, f: (Curve) -> Curve) {
         val u = st()
+        song()?.let { s -> masterBlockEdited(s)?.let { i -> edit(label) { x -> SongEdits.setMasterBlockCurve(x, i, f(SongEdits.masterBlockCurve(x, i))) }; return } }
         if (u.curveOwner == "tempo" || (u.curveOwner == "master" && u.lane == LaneRanges.TEMPO)) { edit(label) { x -> x.copy(tempo = f(x.tempo)) }; return }
         if (u.curveOwner == "master") { edit(label) { x -> SongEdits.setMasterLane(x, u.lane, f(SongEdits.masterLane(x, u.lane))) }; return }
         when (u.lane) {
@@ -912,6 +922,17 @@ class SapphireController(internal val h: SessionHost) {
         // 0.52.0: and plays nothing until an instrument module is added to it
         edit("add channel") { SongEdits.addChannel(it, instrument = SChannel.NONE) }
     }
+    /**
+     * 0.85.0: a new, empty channel beside [ch] — [forward]: right after it (to its right down, under it across), else right
+     * before it. The channels from there on move one along, their blocks with them.
+     */
+    fun addChannelBeside(ch: Int, forward: Boolean) {
+        val s = song() ?: return
+        if (s.channels.size >= SSong.MAX_CHANNELS) { say("at most ${SSong.MAX_CHANNELS} channels"); return }
+        val at = (if (forward) ch + 1 else ch).coerceIn(0, s.channels.size)
+        edit("add channel") { SongEdits.insertChannel(it, at) }
+        set { it.copy(ch = at, clip = -1, blocks = emptyList()) }
+    }
     fun removeChannel(ch: Int) { edit("remove channel") { SongEdits.removeChannel(it, ch) }; set { it.copy(openChannel = -1) } }
     fun moveChannel(ch: Int, d: Int) { edit("move channel") { SongEdits.moveChannel(it, ch, d) }; set { u -> u.copy(ch = (ch + d).coerceAtLeast(0), openChannel = if (u.openChannel == ch) ch + d else u.openChannel) } }
     fun setChannelColor(ch: Int, c: Int) = edit("channel colour") { SongEdits.updateChannel(it, ch) { x -> x.copy(color = Math.floorMod(c, 12)) } }
@@ -1115,7 +1136,7 @@ class SapphireController(internal val h: SessionHost) {
         val s = song() ?: return
         val c = s.clips.getOrNull(ci)
         set { u -> u.copy(clip = if (c != null) ci else -1, pattern = c?.pattern ?: u.pattern, ch = if (c != null && c.ch >= 0) c.ch else u.ch,
-            selected = if (c != null && c.pattern == u.pattern) u.selected else emptyList(), cursor = 0L, point = -1, blocks = emptyList()) }
+            selected = if (c != null && c.pattern == u.pattern) u.selected else emptyList(), cursor = 0L, point = -1, blocks = emptyList(), mblock = -1) }
         if (st().solo) h.rebuildMixer()
     }
 
@@ -1216,8 +1237,49 @@ class SapphireController(internal val h: SessionHost) {
         selectBlock(ci)
         set { it.copy(editing = true, auto = true, curveOwner = "ch", lane = lane, point = -1, openChannel = -1) }
     }
-    /** The master's lane [lane] (its volume, the tempo, its effects), along the whole song. */
-    fun openMasterAutomation(lane: String) = set { it.copy(editing = true, auto = true, curveOwner = "master", lane = lane, point = -1, openChannel = -1) }
+    /**
+     * The master's lane [lane] (its volume, the tempo, its effects). 0.85.0: in blocks — its row is made if needed, and its
+     * first block opened (one is made over the song when the row has none).
+     */
+    fun openMasterAutomation(lane: String) {
+        val s = song() ?: return
+        var i = s.master.blocks.indexOfFirst { it.param == lane }
+        if (i < 0) {
+            edit("master automation") { x -> SongEdits.addMasterRow(x, lane).let { y -> SongEdits.addMasterBlock(y, lane, 0L, maxOf(y.length, barTicks(y) * 4), LaneRanges.of(y, -1, lane).third).also { (_, k) -> i = k }.first } }
+        }
+        if (i >= 0) openMasterBlock(i)
+    }
+
+    // ------------------------------------------------------------------ 0.85.0: the master's automation, in blocks
+
+    fun addMasterRow(param: String) { edit("master automation row") { SongEdits.addMasterRow(it, param) } }
+    fun removeMasterRow(param: String) { edit("remove master automation row") { SongEdits.removeMasterRow(it, param) }; set { it.copy(mblock = -1) } }
+    fun selectMasterBlock(i: Int) = set { it.copy(mblock = i, clip = if (i >= 0) -1 else it.clip, blocks = emptyList()) }
+    fun openMasterBlock(i: Int) {
+        val b = song()?.master?.blocks?.getOrNull(i) ?: return
+        set { it.copy(mblock = i, clip = -1, blocks = emptyList(), editing = true, auto = true, curveOwner = "master", lane = b.param, point = -1, openChannel = -1) }
+    }
+    /** A block of the master's row [param] at [tick], four beats, where the row stands there; refused over another block. */
+    fun addMasterBlockAt(param: String, tick: Long) {
+        val s = song() ?: return
+        var made = -1
+        edit("master automation block") { x -> SongEdits.addMasterBlock(x, param, tick, x.ppq * 4, LaneRanges.of(x, -1, param).third).also { made = it.second }.first }
+        if (made < 0 && SongEdits.masterOverlaps(s, param, tick, tick + s.ppq * 4)) say("another block of this row is there")
+        else if (made >= 0) selectMasterBlock(made)
+    }
+    fun moveMasterBlock(i: Int, start: Long) {
+        val s = song() ?: return
+        val b = s.master.blocks.getOrNull(i) ?: return
+        if (SongEdits.masterOverlaps(s, b.param, start, start + b.length, except = i)) { say("another block of this row is there"); return }
+        edit("move master block") { SongEdits.moveMasterBlock(it, i, start) }
+    }
+    fun resizeMasterBlock(i: Int, length: Long) {
+        val s = song() ?: return
+        val b = s.master.blocks.getOrNull(i) ?: return
+        if (SongEdits.masterOverlaps(s, b.param, b.start, b.start + length, except = i)) { say("another block of this row is there"); return }
+        edit("master block length") { SongEdits.resizeMasterBlock(it, i, length, LaneRanges.of(it, -1, b.param).third) }
+    }
+    fun deleteMasterBlock(i: Int) { edit("delete master block") { SongEdits.removeMasterBlock(it, i) }; set { it.copy(mblock = -1, editing = if (it.curveOwner == "master") false else it.editing, auto = if (it.curveOwner == "master") false else it.auto) } }
     /** From the automation back to the block's notes. */
     fun showNotes() = set { it.copy(auto = false, curveOwner = "", point = -1) }
 

@@ -346,6 +346,8 @@ data class SapphireUiState(
     val clip: Int = -1,
     /** 0.84.0: blocks marked together in the Tracker (two or more; empty: none), moved as one by a drag in their box. */
     val blocks: List<Int> = emptyList(),
+    /** 0.85.0: the master's selected automation block (its index in `SMaster.blocks`), or −1. */
+    val mblock: Int = -1,
     val layer: Int = 0,
     /** 0.58.0: the drum machine's selected pad. */
     val pad: Int = 0,

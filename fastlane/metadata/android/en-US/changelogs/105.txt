@@ -1,0 +1,1 @@
+Master automation in blocks; a channel's column is all its blocks (volume automated in a row); Add forward/backward; a note's options only on hold or for a group.

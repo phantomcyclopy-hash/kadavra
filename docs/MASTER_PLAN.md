@@ -66,7 +66,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.84.0
+## 2. Real state of 0.85.0
 
 Separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there; since 0.55.0 this includes the screens walk on an Android 14 emulator), **A55** (checked on the phone).
@@ -101,7 +101,7 @@ collected. **Optimisations confirmed in code and CI**: tracks streamed by a disk
 when silent; the turning logo's pearls and the boot's lights stamped from sprites made once (0.74.1, 0.75.0: the emulator's
 screens walk back from over 25 to about 6.5 minutes); the boot waits for calm frames. Known late allocations on the audio
 thread: two (section 3.3, B6), fixed in 0.79.0; one more found then (B9, effect-parameter automation), fixed in 0.83.0 by a worker thread. What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 881 of the 885 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 887 of the 891 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -324,6 +324,15 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.85.0**:
+- Tap the MASTER column: choose Volume (or Tempo): an AUTO M row appears beside it. Tap an empty place of the row →
+  + Block here; tap the block twice to draw it; drag it; hold it (Edit, Length, Delete). Play: the master follows it.
+- A song with a master tempo or volume curve from before: it shows as a block and sounds the same.
+- Channels: no narrow strip at the right of each column; blocks fill it. + Automation → Mix → Volume for its volume.
+- Hold a channel's head → Add forward / Add backward: an empty channel after / before it.
+- Piano roll: draw and tap notes — no pills. Hold a note — its pills. Mark several — pills above the group, and the
+  ring and length dot still work.
 
 **A55 checklist for 0.84.0**:
 - Tracker down: the top under the heads is clear. The first column is MASTER, as wide as a channel; tap its head for

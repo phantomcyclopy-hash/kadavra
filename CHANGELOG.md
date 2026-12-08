@@ -1,4 +1,32 @@
 # Changelog
+## 0.85.0 — the master's automation in blocks, whole channels, channels beside, quieter notes
+- **The master's automation is in blocks**, in rows beside its column (AUTO M), as a channel's automation:
+  - A tap on the master's column chooses what to automate: volume, tempo, or its effects' mix and settings.
+  - In a row: a tap on an empty place offers + Block here (four beats, starting at the level there). Tap a block to
+    select it, and again to draw it in the curve editor, from its start to its end. Drag a block along. Hold it for
+    Edit, Length (1–16 bars) and Delete.
+  - Blocks of one row cannot overlap. Outside them the curve holds, as a channel's automation does.
+  - The points stay in the master's curves (and the song's tempo), so playback reads them as before; the blocks say
+    where each curve is drawn.
+  - The master screen's "Automate …" and "Tempo curve…" open the row's first block, or make one over the song.
+  - Songs from before: each master curve becomes one block over its points, so they sound the same.
+- **A channel's column is all its blocks'**: the narrow volume strip at its right, and the tap on it, are gone. A
+  channel's volume is automated like anything else, in a row (+ Automation → Mix → Volume). Lanes drawn inside blocks
+  before still play.
+- **Add forward / Add backward**: in a channel's menus (its head held, its screen's ≡). They add an empty channel right
+  after it (to its right; under it across) or right before it. The channels after it move along with their blocks.
+- **A note's options** (Copy, Delete, Snap, More…) no longer appear when a note is drawn or tapped. They appear when a
+  note is held, or for a group of two or more. For a group they float clear of its stretch ring and length dot, so
+  moving and stretching stay in reach.
+- Tests: `SapphireMasterBlocksTest` (6):
+  - old curves become blocks with the points unmoved;
+  - blocks keep their points through edits, moves and length changes, and do not overlap;
+  - the tempo row writes the song's tempo;
+  - blocks are saved and read back;
+  - a channel is added beside another;
+  - the touches are wired.
+- Here: 887 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.84.0 — the master first, blocks marked together, quiet drawing, a tighter Loop
 Your notes from the A55 on 0.83.0.
 - **The Tracker down** no longer darkens its top edge, under the heads, where the song starts. Only the far sides

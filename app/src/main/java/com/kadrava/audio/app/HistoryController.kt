@@ -86,7 +86,7 @@ class HistoryController(internal val h: SessionHost) {
         val next = target.copy(selectedTrack = sel)
         last = next                                    // the collector must not record this as an edit
         // 0.84.0: Sapphire's blocks marked together are let go (they are marked by index)
-        h._ui.update { it.copy(session = next, selectedRegion = null, message = (if (back) "undone: " else "redone: ") + label, waveVersion = it.waveVersion + 1, sapphire = it.sapphire.copy(blocks = emptyList())) }
+        h._ui.update { it.copy(session = next, selectedRegion = null, message = (if (back) "undone: " else "redone: ") + label, waveVersion = it.waveVersion + 1, sapphire = it.sapphire.copy(blocks = emptyList(), mblock = -1)) }
         h.ensureRate(next.sampleRate)
         h.launchSafe {
             for (t in next.tracks) if (t.hasAudio) h.ensurePyramids(t)
