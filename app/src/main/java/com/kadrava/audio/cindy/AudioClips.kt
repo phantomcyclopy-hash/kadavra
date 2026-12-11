@@ -30,7 +30,7 @@ object AudioClips {
 
     /** The part of [d] a clip reads: first and last frame (exclusive). */
     fun part(d: SampleData, a: SAudio): Pair<Int, Int> {
-        val n = d.frames
+        val n = d.length
         val s = (a.offset.coerceAtLeast(0.0) * d.rate).toInt().coerceIn(0, maxOf(0, n - 1))
         val e = if (a.span > 0) (s + a.span * d.rate).toInt().coerceIn(s + 1, n) else n
         return s to maxOf(s + 1, e)
@@ -57,7 +57,8 @@ object AudioClips {
             val ch = d.channels
             val n = e - s
             val raw = FloatArray(n * ch)
-            System.arraycopy(d.data, s * ch, raw, 0, n * ch)
+            if (d.isLong) for (i in 0 until n) for (c in 0 until ch) raw[i * ch + c] = d.sample(s + i, c)
+            else System.arraycopy(d.data, s * ch, raw, 0, n * ch)
             if (a.reverse) for (i in 0 until n / 2) for (c in 0 until ch) { val x = raw[i * ch + c]; raw[i * ch + c] = raw[(n - 1 - i) * ch + c]; raw[(n - 1 - i) * ch + c] = x }
             var src: PcmSource = ArrayPcmSource(d.rate, ch, raw)
             if (d.rate != rate) src = ResampledPcmSource(src, rate)
@@ -139,8 +140,10 @@ object AudioClips {
                     val fr = (x - ip).toFloat()
                     val i0 = ps + ip; val i1 = minOf(pe - 1, i0 + 1)
                     val c = d.channels
-                    l = d.data[i0 * c] + (d.data[i1 * c] - d.data[i0 * c]) * fr
-                    r = if (c == 2) d.data[i0 * c + 1] + (d.data[i1 * c + 1] - d.data[i0 * c + 1]) * fr else l
+                    // 0.92.0: in memory, or from the storage (a long clip)
+                    val l0 = d.sample(i0, 0); val l1 = d.sample(i1, 0)
+                    l = l0 + (l1 - l0) * fr
+                    r = if (c == 2) { val r0 = d.sample(i0, 1); val r1 = d.sample(i1, 1); r0 + (r1 - r0) * fr } else l
                 }
                 out[2 * j] += l * g; out[2 * j + 1] += r * g
             }

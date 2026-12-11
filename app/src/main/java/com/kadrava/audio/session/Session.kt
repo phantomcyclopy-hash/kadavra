@@ -111,6 +111,11 @@ data class TrackModel(
     val lambda: Boolean = false,
     /** 0.35.0: the video that goes with the track's audio (see [VideoLink], [VideoTime]); null = none. */
     val video: VideoLink? = null,
+    /**
+     * 0.92.0: a Sapphire song's project folder on the phone (its document id under Kadavra/Projects), "" when it has none:
+     * saving writes there, and edits are saved there a few seconds after they are made.
+     */
+    val projectFolder: String = "",
 ) {
     val isInstrument: Boolean get() = instrument != null
 

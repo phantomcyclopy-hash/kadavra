@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.91.0)
+# Kadavra — manual (v0.92.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,9 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Projects** (0.92): Sapphire's songs live in folders on the phone (Kadavra/Projects): **Save** (into its folder; it
+  also saves itself a few seconds after each change), **Save as new…**, **Open**, **Rename** (the folder too), **Colour**,
+  **+ New song**. Audio clips can be up to twenty minutes: past two they are read from the storage as they play.
 - **Sapphire's mixer** (0.91): up to 64 channels at the bottom while Sapphire is open — each lit with its level, **M**
   and **S**; seven at once, the others sliding under the master. Hold a strip: **Mute all** or **Reset**. The column on
   the right is the selected channel's volume (or the master's, with M chosen); **Gain · Pan · Volume** opens its sliders.

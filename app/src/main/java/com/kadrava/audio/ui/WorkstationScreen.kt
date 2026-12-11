@@ -112,6 +112,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) vm.export.exportAllTo(uri) }
     var exportKind by remember { mutableStateOf("result") }
     var jobsOpen by rememberSaveable { mutableStateOf(false) }
+    /** 0.92.0: Sapphire's projects (folders on the phone). */
+    var projectsSheet by rememberSaveable { mutableStateOf(false) }
     // projects as ZIP files (F2.5): the id waits here while the user picks where to save
     var zipProject by remember { mutableStateOf<String?>(null) }
     val zipExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
@@ -202,7 +204,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         // 0.36.0: what is behind a list, a sheet or a report is blurred (Android 12 and later); 0.41.0: and the liquid glass
         // of what floats over it refracts it (while covered, the screen records itself as the glass's backdrop)
         val metersOpen by vm.analysis.open.collectAsState()
-        val covered = vm.picker.value != null || crashText != null || ui.projectsOpen || jobsOpen || ui.routing.open || benchText != null ||
+        val covered = vm.picker.value != null || crashText != null || ui.projectsOpen || jobsOpen || projectsSheet || ui.routing.open || benchText != null ||
             metersOpen || ui.exportReports.isNotEmpty() || ui.exportOptionsOpen || ui.tasksOpen || ui.manualOpen
         val backdrop = com.kadrava.audio.ui.optics.rememberBackdrop()
         val bootBlurs = remember { arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(BOOT_BLUR_DP + 1) }
@@ -270,6 +272,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 onProjects = vm.library::open, onJobs = { jobsOpen = true },
                 onExportVideo = { mix -> videoMix = mix; videoExporter.launch((vm.export.videoTrack()?.name ?: "video") + if (mix) " mix.mp4" else ".mp4") },
                 onStudio = { vm.tracks.openStudio(it) },
+                onSapphireProjects = { projectsSheet = true },
+                onNewSong = { vm.tracks.addTrack(com.kadrava.audio.engine.Studio.SAPPHIRE) },
                 onExportMenu = {
                     exportMenu(vm, ui, launchExport, { folderPicker.launch(null) }) { mix -> videoMix = mix; videoExporter.launch((vm.export.videoTrack()?.name ?: "video") + if (mix) " mix.mp4" else ".mp4") }
                 },
@@ -347,11 +351,14 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             fixed.Slot(4) { StatusBar(ui, spec, track, meters, liveStats, inputStats, internalStats, designVersion(versionName)) }
         }
         }
+        // 0.92.0: the file and folder pickers the banks, projects and exports ask for — answered here, in every studio
+        BankAsks(vm)
         CompositionLocalProvider(com.kadrava.audio.ui.optics.LocalBackdrop provides backdrop) {
         val shownCrash = crashText
         if (shownCrash != null) CrashOverlay(shownCrash, onDismiss = { CrashLog.clear(); crashText = null })
         else if (ui.projectsOpen) ProjectsOverlay(ui, vm, onExportZip = { id, name -> zipProject = id; zipExporter.launch(name) }, onImportZip = { zipImporter.launch(arrayOf("application/zip", "application/octet-stream")) })
         else if (jobsOpen) JobsOverlay(ui, vm) { jobsOpen = false }
+        else if (projectsSheet) SapphireProjectsSheet(ui, vm, onLibrary = { projectsSheet = false; vm.library.open() }) { projectsSheet = false }
         else if (ui.routing.open) RoutingSheet(ui, vm)
         else benchText?.let { t ->
             if (t.lines().firstOrNull()?.contains("diagnostic") == true)
@@ -431,6 +438,9 @@ private fun TrackBar(
     onExportMenu: () -> Unit = {},
     /** 0.91.0: a studio's key (Kadavra, Sapphire, Lambda). */
     onStudio: (com.kadrava.audio.engine.Studio) -> Unit = {},
+    /** 0.92.0: Sapphire's projects; a new song. */
+    onSapphireProjects: () -> Unit = {},
+    onNewSong: () -> Unit = {},
 ) {
     // 0.90.0: no list of tracks any more — each studio's seven are the mixer's numbers; this bar holds what the open
     // studio does: Kadavra imports, records, ejects, exports; Lambda ejects and exports; Sapphire keeps the projects
@@ -462,8 +472,8 @@ private fun TrackBar(
             val waiting = ui.jobs.count { it.state == "queued" || it.state == "running" }
             when (studio) {
                 com.kadrava.audio.engine.Studio.SAPPHIRE -> {
-                    key("Projects: open, create, duplicate, export and import projects", "Projects", onClick = onProjects)
-                    key("Start a new, empty project (the open one stays in Projects)", "New", enabled = !busy, onClick = onNew)
+                    key("Projects: Sapphire's songs kept in folders on the phone — save, open, rename, colour", "Projects", onClick = onSapphireProjects)
+                    key("A new, empty song in a free place of Sapphire", "New", enabled = !busy, onClick = onNewSong)
                     key("Jobs: queued renders and the last results", if (waiting > 0) "Jobs $waiting" else "Jobs", active = waiting > 0, onClick = onJobs)
                 }
                 else -> {

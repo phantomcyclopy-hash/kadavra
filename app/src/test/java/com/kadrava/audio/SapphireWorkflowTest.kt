@@ -150,3 +150,53 @@ class SapphireMixerTest {
     }
 }
 
+
+class SapphireProjectsTest {
+    @Test fun `a project's song goes out and comes back, with the files it plays`() {
+        val s = com.kadrava.audio.cindy.SongEdits.updateChannel(
+            com.kadrava.audio.cindy.SongEdits.insertChannelOf(SSong.fresh(), 0, SongEdits.NewChannel.AUDIO, 0).first, 0) { it.copy(name = "Voice") }
+        val withClip = s.copy(clips = s.clips + com.kadrava.audio.cindy.SClip(ch = 0, start = 0, pattern = -1, audio = com.kadrava.audio.cindy.SAudio(file = "take \"1\".wav")))
+        val model = com.kadrava.audio.cindy.InstrumentModel(song = withClip)
+        val text = com.kadrava.audio.project.SapphireProjects.encode("My song", model)
+        val (name, back) = com.kadrava.audio.project.SapphireProjects.decode(text)
+        assertEquals("My song", name)
+        assertEquals(model, back)
+        // which files it plays: whole names only
+        assertEquals(listOf("take \"1\".wav"), com.kadrava.audio.project.SapphireProjects.referenced(text, listOf("take \"1\".wav", "take", "other.wav")))
+        // a file renamed on the way in: the song follows
+        val moved = com.kadrava.audio.project.SapphireProjects.remap(back, mapOf("take \"1\".wav" to "take 2.wav"))
+        assertEquals("take 2.wav", moved.song!!.clips.last().audio!!.file)
+        try { com.kadrava.audio.project.SapphireProjects.decode("{\"format\":\"x\"}"); throw AssertionError("accepted") } catch (_: com.kadrava.audio.project.Json.ParseException) {}
+    }
+}
+
+class LongSoundTest {
+    @Test fun `a long 16-bit WAV is read from the storage, whole, sample by sample`() {
+        val f = java.io.File.createTempFile("long", ".wav")
+        try {
+            val frames = com.kadrava.audio.cindy.SampleData.MAX_FRAMES + 48000      // two minutes and a second
+            java.io.BufferedOutputStream(java.io.FileOutputStream(f), 1 shl 16).use { o ->
+                o.write(com.kadrava.audio.dsp.WavFormat.pcm16Header(48000, 2, frames.toLong()))
+                val b = java.nio.ByteBuffer.allocate(4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                for (i in 0 until frames) { b.clear(); b.putShort((i % 30000).toShort()); b.putShort(((i % 30000) / 2).toShort()); o.write(b.array()) }
+            }
+            val d = com.kadrava.audio.cindy.SampleData.load(f)
+            assertTrue(d.isLong)
+            assertEquals(frames, d.length); assertEquals(0, d.frames)          // nothing in memory: notes see silence
+            val last = frames - 1
+            assertEquals((last % 30000) / 32768f, d.sample(last, 0), 1e-6f)
+            assertEquals(((last % 30000) / 2) / 32768f, d.sample(last, 1), 1e-6f)
+            // a clip plays it to its end (its part is the whole file)
+            assertEquals(0 to frames, com.kadrava.audio.cindy.AudioClips.part(d, com.kadrava.audio.cindy.SAudio(file = "x")))
+            val e = com.kadrava.audio.cindy.WaveEnvelope.of(d, 64)
+            assertEquals(1f, e.peak.maxOrNull()!!, 1e-3f)
+            // a short WAV stays in memory, as before
+            val g = java.io.File.createTempFile("short", ".wav")
+            try {
+                com.kadrava.audio.cindy.SampleEdit.writeWav16(g, 48000, 1, FloatArray(4800) { 0.5f })
+                val s = com.kadrava.audio.cindy.SampleData.load(g)
+                assertFalse(s.isLong); assertEquals(4800, s.frames); assertEquals(4800, s.length)
+            } finally { g.delete() }
+        } finally { f.delete() }
+    }
+}

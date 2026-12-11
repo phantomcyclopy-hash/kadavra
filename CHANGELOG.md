@@ -1,4 +1,19 @@
 # Changelog
+## 0.92.0 — Sapphire's projects in folders, long audio clips
+- **Projects** (Sapphire's bar):
+  - Sapphire's songs are kept in folders on the phone, in the Kadavra folder under "Projects". Each holds the song, the
+    samples and SoundFonts it plays, and its colour.
+  - **Save** writes into the song's own folder; **Save as new…** makes a new one.
+  - A song with a folder saves itself there a few seconds after each change.
+  - **Open** brings a project in (its files too) in an empty place of Sapphire.
+  - **Rename** (the folder too) and **Colour** work as for the sample banks; **+ New song** gives an empty place.
+  - **In the app…** opens the projects older versions kept inside the app, to save them as folders.
+- **Long audio clips**:
+  - An audio clip can be up to twenty minutes (was two). Past two minutes it is read from the phone's storage as it plays,
+    never copied into memory.
+  - Kadavra's (or Lambda's) Export → Sapphire sends a whole song, and importing audio into an audio channel keeps it whole.
+- The file and folder pickers the banks and exports ask for now answer in every studio (Kadavra's Export → a sample bank
+  waited for a picker that only Sapphire's screen had).
 ## 0.91.0 — Sapphire's mixer, 64 channels
 - **Studio keys** under the header, as the tracks' numbers once were: **KADAVRA**, **SAPPHIRE**, **LAMBDA** in white
   capitals, each over a line of its colour (Kadavra's the rainbow). The header shows the open studio's name again, with

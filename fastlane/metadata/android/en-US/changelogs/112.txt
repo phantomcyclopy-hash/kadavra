@@ -1,0 +1,1 @@
+Sapphire's projects live in folders on your phone (Kadavra/Projects): save, open, rename (the folder too), colour; a saved song keeps saving itself. Audio clips can now be up to 20 minutes, read from storage as they play: send whole songs from Kadavra to Sapphire.

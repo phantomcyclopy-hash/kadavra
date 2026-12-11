@@ -245,7 +245,6 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
             val body = Modifier.weight(1f).fillMaxWidth()
             TrackerTab(ui, vm, song, live, f, body, onName = { sheet = "name" }, onScale = { sheet = "scale" }, onAdd = { sheet = "add" }, onGeneral = { sheet = "general" })
         }
-        BankAsks(vm)
         androidx.compose.runtime.CompositionLocalProvider(com.kadrava.audio.ui.optics.LocalBackdrop provides backdrop) {
             if (u.autoWheel in song.channels.indices) AutoWheel(vm, song, u.autoWheel) { sp.closeAutoWheel() }
             when (sheet) {
@@ -560,7 +559,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     val audioFiles = remember(song) { song.clips.mapNotNull { it.audio?.file }.toSet() }
     // 0.89.0: an outline (peak and body) of 4096 bins, read over each pixel's real span when drawn: clean at any zoom
     val audioWaves = remember(audioFiles) { audioFiles.associateWith { f -> sp.sampleData(f)?.let { com.kadrava.audio.cindy.WaveEnvelope.of(it, 4096) } } }
-    val audioSecs = remember(audioFiles) { audioFiles.associateWith { f -> sp.sampleData(f)?.let { it.frames.toDouble() / it.rate } ?: 0.0 } }
+    val audioSecs = remember(audioFiles) { audioFiles.associateWith { f -> sp.sampleData(f)?.let { it.length.toDouble() / it.rate } ?: 0.0 } }
     val sel = g.sel
     val selClip = song.clips.getOrNull(sel)
     val end = maxOf(song.length, bar * 4) + bar * 8

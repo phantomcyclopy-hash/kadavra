@@ -83,7 +83,7 @@ class AudioChannelController(internal val h: SessionHost) {
         h.launchSafe {
             val d = withContext(Dispatchers.IO) { h.sample(file) } ?: run { say("not loaded: $file"); return@launchSafe }
             val s = sp.song() ?: return@launchSafe
-            val len = ticksFor(s, at, d.frames.toDouble() / d.rate)
+            val len = ticksFor(s, at, d.length.toDouble() / d.rate)
             var made = -1
             sp.edit("audio clip") { x ->
                 val (y, ci) = SongEdits.addBlock(x, ch, maxOf(0L, at), len)
@@ -93,7 +93,7 @@ class AudioChannelController(internal val h: SessionHost) {
                 }
             }
             if (made >= 0) sp.selectBlock(made)
-            say(String.format(java.util.Locale.US, "%s: %.1f s on channel %d", file, d.frames.toDouble() / d.rate, ch + 1))
+            say(String.format(java.util.Locale.US, "%s: %.1f s on channel %d", file, d.length.toDouble() / d.rate, ch + 1))
         }
     }
 
@@ -109,7 +109,7 @@ class AudioChannelController(internal val h: SessionHost) {
     fun fromTrack(ch: Int, trackId: Int, at: Long) = sp.sampleFromTrack(trackId, into = { n -> place(ch, n, at) })
 
     /** 0.89.0: [keep] false — brought in directly, kept in this song only (not in the app's bank). */
-    fun import(ch: Int, uri: Uri, at: Long, keep: Boolean = false) = sp.importAudio(uri, into = { n -> place(ch, n, at) }, keep = keep)
+    fun import(ch: Int, uri: Uri, at: Long, keep: Boolean = false) = sp.importAudio(uri, into = { n -> place(ch, n, at) }, keep = keep, long = true)
 
     // ------------------------------------------------------------------ recording into a channel
 
@@ -180,7 +180,7 @@ class AudioChannelController(internal val h: SessionHost) {
         val d = h.sample(a.file) ?: return 0.0
         val f = framer(s)
         val clipS = (f(c.start + s.clipLength(c)) - f(c.start)).toDouble() / h.sessionRate
-        val rest = d.frames.toDouble() / d.rate - a.offset
+        val rest = d.length.toDouble() / d.rate - a.offset
         return if (a.warp) (if (a.span > 0) a.span else rest) else minOf(rest, clipS * 2.0.pow(a.pitch / 12))
     }
 
@@ -205,7 +205,7 @@ class AudioChannelController(internal val h: SessionHost) {
         val c = s.clips.getOrNull(ci) ?: return
         val a = c.audio ?: return
         val d = h.sample(a.file) ?: return
-        val rest = d.frames.toDouble() / d.rate - a.offset
+        val rest = d.length.toDouble() / d.rate - a.offset
         val secs = if (a.warp) (if (a.span > 0) a.span else rest) else rest / 2.0.pow(a.pitch / 12)
         val len = ticksFor(s, c.start, secs)
         sp.edit("natural length") { x -> SongEdits.updateClip(x, ci) { it.copy(length = len) } }
@@ -215,5 +215,5 @@ class AudioChannelController(internal val h: SessionHost) {
     fun clips(s: SSong, ch: Int): List<Int> = s.clips.indices.filter { s.clips[it].ch == ch && s.clips[it].isAudio }.sortedBy { s.clips[it].start }
 
     /** The file's length in seconds (for the trims), or 0. */
-    fun fileSeconds(name: String): Double = h.sample(name)?.let { it.frames.toDouble() / it.rate } ?: 0.0
+    fun fileSeconds(name: String): Double = h.sample(name)?.let { it.length.toDouble() / it.rate } ?: 0.0
 }

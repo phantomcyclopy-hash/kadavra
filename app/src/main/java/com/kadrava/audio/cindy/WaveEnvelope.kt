@@ -36,19 +36,23 @@ class WaveEnvelope(val peak: FloatArray, val rms: FloatArray) {
     companion object {
         /** The outline of [d] in [bins] bins (at most one per frame), every sample read once. */
         fun of(d: SampleData, bins: Int): WaveEnvelope {
-            val f = d.frames; val ch = maxOf(1, d.channels)
+            val f = d.length; val ch = maxOf(1, d.channels)
+            // a long sound (0.92.0) is read every few frames: the outline, not every sample
+            val stride = if (d.isLong) maxOf(1, f / 2_000_000) else 1
             val n = bins.coerceIn(1, maxOf(1, f))
             val pk = FloatArray(n); val rm = FloatArray(n)
             for (b in 0 until n) {
                 val a = (b.toLong() * f / n).toInt(); val e = maxOf(a + 1, ((b + 1).toLong() * f / n).toInt()).coerceAtMost(f)
                 var p = 0f; var s = 0.0
-                for (i in a until e) {
+                var i = a
+                while (i < e) {
                     var m = 0f
-                    for (k in 0 until ch) m += d.data[i * ch + k]
+                    for (k in 0 until ch) m += d.sample(i, k)
                     m /= ch
                     val v = abs(m); if (v > p) p = v; s += (m * m).toDouble()
+                    i += stride
                 }
-                pk[b] = p; rm[b] = sqrt(s / maxOf(1, e - a)).toFloat()
+                pk[b] = p; rm[b] = sqrt(s / maxOf(1, (e - a + stride - 1) / stride)).toFloat()
             }
             val top = pk.maxOrNull() ?: 0f
             if (top > 1e-6f) for (i in 0 until n) { pk[i] /= top; rm[i] = (rm[i] / top).coerceAtMost(pk[i]) }

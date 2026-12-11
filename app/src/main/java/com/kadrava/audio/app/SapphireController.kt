@@ -73,6 +73,8 @@ class SapphireController(internal val h: SessionHost) {
         h._ui.update { u -> u.copy(session = u.session.withTrack(t.id) { it.copy(instrument = it.instrument!!.copy(song = n, tracker = null)) }) }
         h.rebuildMixer()
         clamp()
+        // 0.92.0: a song with its project folder is saved there a few seconds after the last edit
+        h.banks.touched()
     }
 
     private fun clamp() {
@@ -666,7 +668,7 @@ class SapphireController(internal val h: SessionHost) {
      * as it is, anything else is decoded to a 16-bit WAV; at most [com.kadrava.audio.cindy.SampleData.MAX_FRAMES] frames.
      * Kept in the project and in the bank.
      */
-    fun importAudio(uri: Uri, replace: Boolean = false, into: ((String) -> Unit)? = null, keep: Boolean = true) {
+    fun importAudio(uri: Uri, replace: Boolean = false, into: ((String) -> Unit)? = null, keep: Boolean = true, long: Boolean = false) {
         if (h.cindy.track() == null) { say("select a Sapphire track"); return }
         h.launchSafe {
             val raw = File(h.cacheRoot, "import-${System.nanoTime()}.bin")
@@ -678,13 +680,14 @@ class SapphireController(internal val h: SessionHost) {
                     val base = seg.substringBeforeLast('.').ifBlank { "sample" }
                     val out = com.kadrava.audio.project.SoundLibrary.free(dir, com.kadrava.audio.project.SoundLibrary.safeName(base, ".wav"))
                     h.app.contentResolver.openInputStream(uri)!!.use { inp -> raw.outputStream().use { inp.copyTo(it) } }
-                    val isWav = try { com.kadrava.audio.cindy.SampleData.load(raw); true } catch (_: Exception) { false }
+                    // 0.92.0: a long WAV is kept as it is only when it is 16-bit (read from the storage); others are decoded to it
+                    val isWav = try { com.kadrava.audio.cindy.SampleData.load(raw); raw.length() <= 44L + com.kadrava.audio.cindy.SampleData.MAX_FRAMES * 4L || !long || com.kadrava.audio.cindy.SampleData.loadLong(raw) != null } catch (_: Exception) { false }
                     if (isWav) raw.copyTo(out) else {
                         say("decoding $seg…")
                         val info = pcm.outputStream().buffered().use { com.kadrava.audio.audio.WaveformDecoder.decode(h.app, uri, 16, pcmSink = it) }
                         val ch = info.channels
                         if (ch !in 1..2) throw IllegalArgumentException("$ch channels: only mono or stereo")
-                        val frames = minOf(pcm.length() / (2 * ch), com.kadrava.audio.cindy.SampleData.MAX_FRAMES.toLong())
+                        val frames = minOf(pcm.length() / (2 * ch), (if (long) com.kadrava.audio.cindy.SampleData.MAX_LONG_FRAMES else com.kadrava.audio.cindy.SampleData.MAX_FRAMES).toLong())
                         out.outputStream().buffered().use { o ->
                             o.write(com.kadrava.audio.dsp.WavFormat.pcm16Header(info.sampleRate, ch, frames))
                             pcm.inputStream().buffered().use { inp ->
@@ -702,7 +705,7 @@ class SapphireController(internal val h: SessionHost) {
                 // 0.58.0: or onto a drum machine's pad
                 if (into != null) into(name) else useSample(name, replace)
                 val d = h.sample(name)
-                say(if (d == null) name else String.format(java.util.Locale.US, "%s: %.1f s", name, d.frames.toDouble() / d.rate))
+                say(if (d == null) name else String.format(java.util.Locale.US, "%s: %.1f s", name, d.length.toDouble() / d.rate))
             } catch (e: kotlinx.coroutines.CancellationException) { throw e
             } catch (e: Exception) { say("not loaded: ${e.message ?: e.javaClass.simpleName}")
             } finally { raw.delete(); pcm.delete() }
@@ -722,20 +725,26 @@ class SapphireController(internal val h: SessionHost) {
                     val ch = minOf(src.channels, 2)
                     val atSession = h.positionFrames.value - t.offsetFrames
                     val from = if (fromStart) 0L else (atSession.toDouble() * src.sampleRate / h.sessionRate).toLong().let { if (it in 0 until src.frames - src.sampleRate / 10) it else 0L }
-                    val n = minOf(src.frames - from, com.kadrava.audio.cindy.SampleData.MAX_FRAMES.toLong(), src.sampleRate * 120L).toInt()
+                    // 0.92.0: sent whole to Sapphire (fromStart), up to twenty minutes — written as it is read, never all in memory
+                    val cap = if (fromStart) com.kadrava.audio.cindy.SampleData.MAX_LONG_FRAMES.toLong() else minOf(com.kadrava.audio.cindy.SampleData.MAX_FRAMES.toLong(), src.sampleRate * 120L)
+                    val n = minOf(src.frames - from, cap).toInt()
                     require(n > 1) { "nothing to take" }
-                    val out = FloatArray(n * ch)
-                    val buf = FloatArray(4096 * src.channels)
-                    var at = 0
-                    while (at < n) {
-                        val k = minOf(4096, n - at)
-                        src.read(from + at, k, buf)
-                        for (i in 0 until k) for (c in 0 until ch) out[(at + i) * ch + c] = buf[i * src.channels + c]
-                        at += k
-                    }
                     val dir = h.project.sampleDir; dir.mkdirs()
                     val f = com.kadrava.audio.project.SoundLibrary.free(dir, com.kadrava.audio.project.SoundLibrary.safeName(t.name, ".wav"))
-                    com.kadrava.audio.cindy.SampleEdit.writeWav16(f, src.sampleRate, ch, out)
+                    java.io.BufferedOutputStream(java.io.FileOutputStream(f), 1 shl 16).use { o ->
+                        o.write(com.kadrava.audio.dsp.WavFormat.pcm16Header(src.sampleRate, ch, n.toLong()))
+                        val buf = FloatArray(4096 * src.channels)
+                        val bytes = java.nio.ByteBuffer.allocate(4096 * ch * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                        var at = 0
+                        while (at < n) {
+                            val k = minOf(4096, n - at)
+                            src.read(from + at, k, buf)
+                            bytes.clear()
+                            for (i in 0 until k) for (c in 0 until ch) bytes.putShort((buf[i * src.channels + c].let { if (it.isFinite()) it else 0f }.coerceIn(-1f, 1f) * 32767f).toInt().toShort())
+                            o.write(bytes.array(), 0, k * ch * 2)
+                            at += k
+                        }
+                    }
                     if (keep) try { h.soundLibrary.add(com.kadrava.audio.project.SoundLibrary.Kind.SAMPLE, f) } catch (e: Exception) { CrashLog.crumb("bank: ${e.message}") }
                     f.name
                 }
@@ -750,7 +759,8 @@ class SapphireController(internal val h: SessionHost) {
 
     /**
      * 0.90.0: Kadavra's (or Lambda's) audio [trackId] sent to Sapphire — Sapphire opens, a new audio channel named after it
-     * gets its audio from the start as a clip at the song's start (up to two minutes: Sapphire's clips are held in memory).
+     * gets its audio from the start as a clip at the song's start (0.92.0: up to twenty minutes, read from the storage as it
+     * plays when longer than two).
      */
     fun sendToSapphire(trackId: Int) {
         val t = h._ui.value.session.track(trackId)?.takeIf { it.hasAudio && !it.isInstrument } ?: run { say("that audio is empty"); return }

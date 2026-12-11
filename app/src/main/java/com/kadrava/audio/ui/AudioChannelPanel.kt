@@ -38,6 +38,8 @@ import java.util.Locale
 
 /** Peaks (0..1 of the loudest) of [d] in [n] columns, for drawing. */
 internal fun audioPeaks(d: SampleData, n: Int): FloatArray {
+    // 0.92.0: a long clip (read from the storage) by its outline
+    if (d.isLong) return com.kadrava.audio.cindy.WaveEnvelope.of(d, n).peak
     val c = SampleEdit.columns(d, n)
     val out = FloatArray(n) { maxOf(-c[2 * it], c[2 * it + 1]) }
     val top = out.maxOrNull() ?: 0f
@@ -115,7 +117,7 @@ private fun ClipEditor(vm: KadavraViewModel, song: SSong, ci: Int, a: SAudio, co
     val ac = vm.audioCh
     val d = remember(a.file) { vm.sapphire.sampleData(a.file) }
     val peaks = remember(d) { d?.let { audioPeaks(it, 200) } }
-    val total = remember(d) { d?.let { it.frames.toDouble() / it.rate } ?: 0.0 }
+    val total = remember(d) { d?.let { it.length.toDouble() / it.rate } ?: 0.0 }
     val covered = ac.covered(song, ci)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Canvas(Modifier.fillMaxWidth().height(56.dp).semantics { contentDescription = "Waveform of ${a.file}: the part the clip plays is lit" }) {

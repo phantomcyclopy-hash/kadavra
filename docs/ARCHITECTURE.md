@@ -280,6 +280,23 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Sapphire's projects in folders, long audio clips (0.92.0)
+- `project/SapphireProjects`: the song file (`encode`/`decode` an `InstrumentModel` with `ParamCodec` and `Json`), the files
+  a song refers to (`referenced`) and renames on the way in (`remap`).
+- `SampleBankController` (the Kadavra folder):
+  - `projects`, `refreshProjects`;
+  - `saveProject(name, asNew)` writes song.json plus the samples and SoundFonts the folder lacks, and links the track;
+  - `touched()` (called from `SapphireController.edit`) autosaves a linked song after `AUTOSAVE_MS`;
+  - `openProject`, `renameProject`, `recolorProject`.
+- `TrackModel.projectFolder` links a Sapphire song to its folder. `BankAsks` now lives in `WorkstationScreen`.
+- `SampleData`:
+  - `load` maps a 16-bit WAV longer than `MAX_FRAMES` (`loadLong`: a read-only `MappedByteBuffer`, read ahead on a low-
+    priority thread) up to `MAX_LONG_FRAMES`;
+  - `length`, `isLong`, `sample(i, c)`; `frames`/`data` stay the in-memory ones (empty for long sounds, which notes
+    therefore treat as silence).
+- `AudioClips` (part, warp copy, tape read), `WaveEnvelope.of` (with a stride for long sounds) and the clip durations
+  read through `length`/`sample`. `importAudio(long)` and `sampleFromTrack(fromStart)` write long WAVs as they read.
+
 ## Sapphire's mixer, 64 channels (0.91.0)
 - `TrackerSong.MAX_CHANNELS` (and `SSong.MAX_CHANNELS`) is 64. The player's per-channel arrays grow with it; the loops over
   every voice run on edits and stops only.

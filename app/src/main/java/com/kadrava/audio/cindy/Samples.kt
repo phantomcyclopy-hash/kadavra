@@ -4,15 +4,68 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** A sample in memory: [frames] frames of [channels] (1 or 2) interleaved floats at [rate]; its own loop when the file has one. */
-class SampleData(val rate: Int, val channels: Int, val data: FloatArray, val loopStart: Long = 0L, val loopEnd: Long = 0L) {
+/**
+ * A sample in memory: [frames] frames of [channels] (1 or 2) interleaved floats at [rate]; its own loop when the file has one.
+ * 0.92.0: or a **long** sound (an audio clip of Sapphire, longer than [MAX_FRAMES]): a 16-bit WAV read from the phone's
+ * storage as it plays (mapped, never copied into memory) — [length] frames, read with [sample]; [frames] and [data] are
+ * then empty, so what plays samples as notes (layers, pads) treats it as silence.
+ */
+class SampleData(
+    val rate: Int, val channels: Int, val data: FloatArray, val loopStart: Long = 0L, val loopEnd: Long = 0L,
+    private val pcm16: java.nio.ShortBuffer? = null, private val longFrames: Int = 0,
+) {
     val frames: Int get() = data.size / channels
+    /** 0.92.0: its whole length, a long sound's included. */
+    val length: Int get() = if (pcm16 != null) longFrames else frames
+    val isLong: Boolean get() = pcm16 != null
+
+    /** 0.92.0: frame [i]'s channel [c] (0..channels−1), in memory or from the storage. */
+    fun sample(i: Int, c: Int): Float = if (pcm16 != null) pcm16.get(i * channels + c) / 32768f else data[i * channels + c]
 
     companion object {
         /** Samples longer than this (frames) are refused: they are meant to be notes, not whole tracks. */
         const val MAX_FRAMES = 48000 * 60 * 2
+        /** 0.92.0: the longest audio clip (frames): twenty minutes at 48 kHz, read from the storage. */
+        const val MAX_LONG_FRAMES = 48000 * 60 * 20
 
-        fun load(f: File): SampleData = parse(ByteBuffer.wrap(f.readBytes()).order(ByteOrder.LITTLE_ENDIAN))
+        /** A WAV: in memory, or (16-bit, longer than [MAX_FRAMES]) mapped from the storage as a long sound. */
+        fun load(f: File): SampleData {
+            if (f.length() > 44L + MAX_FRAMES.toLong() * 4) loadLong(f)?.let { return it }
+            return parse(ByteBuffer.wrap(f.readBytes()).order(ByteOrder.LITTLE_ENDIAN))
+        }
+
+        /** 0.92.0: a 16-bit PCM WAV mapped from [f] (null when it is not one); the storage is read ahead in the background. */
+        fun loadLong(f: File): SampleData? {
+            java.io.RandomAccessFile(f, "r").use { raf ->
+                val head = ByteArray(minOf(f.length(), 65536L).toInt())
+                raf.readFully(head)
+                val b = ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN)
+                fun id(): String { val a = ByteArray(4); b.get(a); return String(a, Charsets.US_ASCII) }
+                if (b.remaining() < 12 || id() != "RIFF") return null
+                b.int
+                if (id() != "WAVE") return null
+                var fmt = -1; var chans = 0; var rate = 0; var bits = 0
+                var dataPos = -1L; var dataLen = 0L
+                while (b.remaining() >= 8) {
+                    val cid = id(); val len = b.int.toLong() and 0xFFFFFFFFL
+                    val at = b.position()
+                    if (cid == "fmt ") { fmt = b.short.toInt() and 0xFFFF; chans = b.short.toInt(); rate = b.int; b.int; b.short; bits = b.short.toInt()
+                        if (fmt == 0xFFFE && len >= 26) { b.short; b.short; b.int; fmt = b.short.toInt() and 0xFFFF } }
+                    if (cid == "data") { dataPos = at.toLong(); dataLen = minOf(len, f.length() - at); break }
+                    val next = at + len + (len and 1)
+                    if (next > b.limit()) return null
+                    b.position(next.toInt())
+                }
+                if (fmt != 1 || bits != 16 || chans !in 1..2 || rate !in 1000..384000 || dataPos < 0) return null
+                val frames = minOf(dataLen / (2 * chans), MAX_LONG_FRAMES.toLong()).toInt()
+                if (frames <= 0) return null
+                val map = raf.channel.map(java.nio.channels.FileChannel.MapMode.READ_ONLY, dataPos, frames.toLong() * 2 * chans)
+                map.order(ByteOrder.LITTLE_ENDIAN)
+                // read ahead into the system's cache, so playing does not wait for the storage
+                Thread({ try { map.load() } catch (_: Throwable) {} }, "kadavra-long-sound").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+                return SampleData(rate, chans, FloatArray(0), pcm16 = map.asShortBuffer(), longFrames = frames)
+            }
+        }
 
         /**
          * Reads a RIFF WAVE: PCM 8, 16, 24 or 32 bits or IEEE float 32 bits (also as WAVE_FORMAT_EXTENSIBLE), mono or stereo
