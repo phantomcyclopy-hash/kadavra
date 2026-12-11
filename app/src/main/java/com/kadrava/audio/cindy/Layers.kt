@@ -16,7 +16,8 @@ enum class Wave { SAW, SQUARE, TRIANGLE, SINE, NOISE }
 /** 0.65.0: FORMANT — three vowel resonances (u o a e i as the cutoff rises): voices, talking basses, choirs. */
 enum class FilterMode { OFF, LOWPASS, HIGHPASS, BANDPASS, NOTCH, FORMANT }
 
-enum class LfoShape { SINE, TRIANGLE, SAW, SQUARE, RANDOM }
+/** 0.88.0: DRIFT — a random value glided to from the last (an unsteady, organic wander); RAMP — a saw falling. */
+enum class LfoShape { SINE, TRIANGLE, SAW, SQUARE, RANDOM, DRIFT, RAMP }
 
 /** Where a modulation comes from: per voice (envelopes, LFOs, velocity, key, random), per note (expression), or the wheel. */
 enum class ModSource { AMP_ENV, FILTER_ENV, LFO1, LFO2, VELOCITY, KEY, EXPRESSION, MOD_WHEEL, RANDOM }
@@ -25,13 +26,58 @@ enum class ModSource { AMP_ENV, FILTER_ENV, LFO1, LFO2, VELOCITY, KEY, EXPRESSIO
  * Where it goes, and what an amount of 1 means there: PITCH 24 semitones, CUTOFF 6 octaves, RESONANCE the whole range,
  * LEVEL ×2, PAN all the way, PULSE_WIDTH half the range, LFO rates 4 octaves, SAMPLE_START the whole sample.
  */
-enum class ModDest { PITCH, CUTOFF, RESONANCE, LEVEL, PAN, PULSE_WIDTH, LFO1_RATE, LFO2_RATE, SAMPLE_START }
+/** 0.88.0: RESONATOR — the resonator's mix (1: the whole range). */
+enum class ModDest { PITCH, CUTOFF, RESONANCE, LEVEL, PAN, PULSE_WIDTH, LFO1_RATE, LFO2_RATE, SAMPLE_START, RESONATOR }
 
 /** An envelope in milliseconds; [sustain] 0..1. */
 data class Envelope(val attackMs: Double = 3.0, val decayMs: Double = 250.0, val sustain: Double = 0.8, val releaseMs: Double = 250.0)
 
 /** An LFO: [rateHz], or locked to the tempo when [sync] > 0 (index of [LFO_SYNC]); it fades in over [delayMs]. */
 data class LayerLfo(val shape: LfoShape = LfoShape.SINE, val rateHz: Double = 5.0, val sync: Int = 0, val delayMs: Double = 0.0)
+
+/**
+ * 0.88.0: a destination's own motion — an LFO and an envelope moving one of the layer's parameters (pitch, cutoff,
+ * resonance, level, pan, pulse width, the resonator), in the units of the modulation matrix ([ModDest]).
+ *
+ * The LFO waits [LayerLfo.delayMs], then fades in over [lfoAttackMs], by [lfoAmount] (−1..1); [global]: one phase for
+ * every voice (all notes move together) instead of each note's own from its start. The envelope is DAHDSR: [envDelayMs],
+ * attack, [envHoldMs], decay, sustain, release ([env]), by [envAmount] (−1..1). The level's and the cutoff's envelopes
+ * are the layer's own (amp, filter), so for those two only the LFO is used.
+ */
+data class Motion(
+    val dest: ModDest = ModDest.PITCH,
+    val lfo: LayerLfo = LayerLfo(),
+    val lfoAmount: Double = 0.0,
+    val lfoAttackMs: Double = 0.0,
+    val global: Boolean = false,
+    val env: Envelope = Envelope(0.0, 300.0, 0.0, 300.0),
+    val envDelayMs: Double = 0.0,
+    val envHoldMs: Double = 0.0,
+    val envAmount: Double = 0.0,
+) {
+    val inert: Boolean get() = lfoAmount == 0.0 && envAmount == 0.0
+
+    companion object {
+        /** At most this many motions per layer (one per destination is the rule; the engine keeps arrays this size). */
+        const val MAX = 8
+    }
+}
+
+/**
+ * 0.88.0: another wave under the layer's own scheme — its envelopes, filter, motions and level — at its own interval
+ * ([octave], [semitone], [fine] cents) and [level] (dB, against the layer's source); [pulseWidth] for a square.
+ */
+data class SubWave(val wave: Wave = Wave.SINE, val octave: Int = -1, val semitone: Int = 0, val fine: Double = 0.0, val level: Double = -6.0, val pulseWidth: Double = 0.5) {
+    companion object { const val MAX = 3 }
+}
+
+/**
+ * 0.88.0: a resonator after the source — a tuned comb ringing at [ratio] × the note ([semitones] more), [feedback] 0..0.99
+ * (how long it rings), [damp] 0..1 (how fast its highs die), [mix] 0 (off) .. 1 (only the resonance).
+ */
+data class Resonator(val mix: Double = 0.0, val ratio: Double = 1.0, val semitones: Double = 0.0, val feedback: Double = 0.85, val damp: Double = 0.3) {
+    val on: Boolean get() = mix > 0.0
+}
 
 /** One route of the modulation matrix: [amount] −1..1 of [source] into [dest]. */
 data class ModRoute(val source: ModSource = ModSource.LFO1, val dest: ModDest = ModDest.PITCH, val amount: Double = 0.0)
@@ -105,6 +151,9 @@ data class Layer(
     val patch: CindyPatch = CindyExamples.basic,
     // ENVELOPE
     val amp: Envelope = Envelope(),
+    /** 0.88.0: the amp envelope's delay before its attack and hold at the top (ms): DAHDSR. */
+    val ampDelayMs: Double = 0.0,
+    val ampHoldMs: Double = 0.0,
     // FILTER
     val filter: FilterMode = FilterMode.LOWPASS,
     val cutoff: Double = 12000.0,
@@ -113,6 +162,9 @@ data class Layer(
     val filterEnv: Envelope = Envelope(1.0, 400.0, 0.0, 300.0),
     /** Octaves the filter envelope opens the cutoff. */
     val envAmount: Double = 0.0,
+    /** 0.88.0: the filter envelope's delay and hold (ms). */
+    val filterDelayMs: Double = 0.0,
+    val filterHoldMs: Double = 0.0,
     /** 0..1: how much the cutoff follows the key (1 = an octave per octave, from C4). */
     val keyTrack: Double = 0.5,
     // LFO
@@ -120,6 +172,12 @@ data class Layer(
     val lfo2: LayerLfo = LayerLfo(LfoShape.TRIANGLE, 0.3),
     // MODULATION
     val mods: List<ModRoute> = emptyList(),
+    /** 0.88.0: each destination's own LFO and envelope (MOTION). */
+    val motions: List<Motion> = emptyList(),
+    /** 0.88.0: more waves under this layer's scheme (per-voice layers). */
+    val subs: List<SubWave> = emptyList(),
+    /** 0.88.0: a tuned resonator after the source (per-voice layers). */
+    val resonator: Resonator = Resonator(),
     // LEVEL
     /** dB. */
     val level: Double = -6.0,
@@ -134,6 +192,15 @@ data class Layer(
     val velHigh: Int = 127,
 ) {
     val perVoice: Boolean get() = source == LayerSource.OSC || source == LayerSource.WAV || source == LayerSource.FM || source == LayerSource.PLUCK
+
+    /** 0.88.0: the motion of [dest] (an inert one when it has none). */
+    fun motion(dest: ModDest): Motion = motions.firstOrNull { it.dest == dest } ?: Motion(dest)
+
+    /** 0.88.0: [m] in place of [m.dest]'s motion (added if new; at most [Motion.MAX]). */
+    fun withMotion(m: Motion): Layer {
+        val i = motions.indexOfFirst { it.dest == m.dest }
+        return copy(motions = if (i >= 0) motions.mapIndexed { k, o -> if (k == i) m else o } else (motions + m).take(Motion.MAX))
+    }
 
     companion object {
         /** 0.62.0: 7 (a supersaw); 4 before. */

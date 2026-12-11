@@ -37,6 +37,9 @@ class LayerSynth(
     private val modSrc: Array<Array<ModSource>> = Array(nl) { i -> layers[i].mods.map { it.source }.toTypedArray() }
     private val modDst: Array<Array<ModDest>> = Array(nl) { i -> layers[i].mods.map { it.dest }.toTypedArray() }
     private val modAmt: Array<DoubleArray> = Array(nl) { i -> layers[i].mods.map { it.amount }.toDoubleArray() }
+    /** 0.88.0: each layer's motions that move something, and its sub waves, as arrays. */
+    private val motions: Array<Array<Motion>> = Array(nl) { i -> layers[i].motions.filter { !it.inert }.take(Motion.MAX).toTypedArray() }
+    private val subs: Array<Array<SubWave>> = Array(nl) { i -> layers[i].subs.take(SubWave.MAX).toTypedArray() }
 
     init {
         for ((i, l) in layers.withIndex()) when (l.source) {
@@ -77,6 +80,23 @@ class LayerSynth(
     private val ic1 = DoubleArray(n2 * 2); private val ic2 = DoubleArray(n2 * 2)   // filter states: left at x, right at n2 + x
     private val lfo1 = DoubleArray(n2); private val lfo2 = DoubleArray(n2)
     private val lfoR1 = FloatArray(n2); private val lfoR2 = FloatArray(n2)
+    // 0.88.0: the previous random value (DRIFT glides from it), per LFO
+    private val lfoQ1 = FloatArray(n2); private val lfoQ2 = FloatArray(n2)
+    // 0.88.0, MOTION: per voice × layer × motion — the LFO's phase, its random values, the envelope's level, stage, frames
+    private val nm = if (motions.any { it.isNotEmpty() }) n2 * Motion.MAX else 0
+    private val moPh = DoubleArray(nm); private val moR = FloatArray(nm); private val moQ = FloatArray(nm)
+    private val moEl = FloatArray(nm); private val moSt = IntArray(nm); private val moT = IntArray(nm)
+    // global motion LFOs: one phase per layer × motion, moved once per block
+    private val gPh = DoubleArray(nl * Motion.MAX); private val gR = FloatArray(nl * Motion.MAX); private val gQ = FloatArray(nl * Motion.MAX)
+    // 0.88.0: DAHDSR — frames spent in the amp's / filter's delay or hold
+    private val aT = IntArray(n2); private val fT = IntArray(n2)
+    // 0.88.0: sub waves' phases (and triangle integrators), per voice × layer × sub
+    private val subPh = DoubleArray(if (subs.any { it.isNotEmpty() }) n2 * SubWave.MAX else 0)
+    private val subTri = FloatArray(subPh.size)
+    // 0.88.0: the resonator's comb, per voice × layer (only when a layer resonates): its line, write place, damping memory
+    private val rsLen = if (layers.any { it.resonator.on && it.perVoice }) rate / 16 + 4 else 0
+    private val rsBuf = FloatArray(if (rsLen > 0) n2 * rsLen else 0)
+    private val rsW = IntArray(n2); private val rsLp = FloatArray(n2)
     private val ph = DoubleArray(n2 * Layer.MAX_UNISON)
     private val tri = FloatArray(n2 * Layer.MAX_UNISON)
     private val spos = DoubleArray(n2)
@@ -150,10 +170,19 @@ class LayerSynth(
                     val sl = k - l.root
                     if (c == null || sl !in 0 until c.size - 1) inZone = false else { spos[x] = c[sl].toDouble(); send[x] = c[sl + 1] }
                 } else { spos[x] = 0.0; send[x] = sample[i]?.frames ?: 0 }
-                aStage[x] = if (inZone && l.perVoice) 1 else 0
+                // 0.88.0: with a delay the envelopes wait in stage 4 first (DAHDSR); without, as before
+                aStage[x] = if (inZone && l.perVoice) (if (l.ampDelayMs > 0) 4 else 1) else 0
                 if (!inZone) aLvl[x] = 0f
-                fStage[x] = 1; fLvl[x] = 0f
-                lfo1[x] = 0.0; lfo2[x] = 0.0; lfoR1[x] = rng.bi(); lfoR2[x] = rng.bi()
+                fStage[x] = if (l.filterDelayMs > 0) 4 else 1; fLvl[x] = 0f
+                aT[x] = 0; fT[x] = 0
+                lfo1[x] = 0.0; lfo2[x] = 0.0; lfoR1[x] = rng.bi(); lfoR2[x] = rng.bi(); lfoQ1[x] = lfoR1[x]; lfoQ2[x] = lfoR2[x]
+                if (nm > 0) for (k in motions[i].indices) {
+                    val o = x * Motion.MAX + k; val mo = motions[i][k]
+                    moPh[o] = 0.0; moR[o] = rng.bi(); moQ[o] = moR[o]; moEl[o] = 0f; moT[o] = 0
+                    moSt[o] = if (mo.envAmount == 0.0) 0 else if (mo.envDelayMs > 0) 4 else 1
+                }
+                if (subPh.isNotEmpty()) for (k in 0 until SubWave.MAX) { subPh[x * SubWave.MAX + k] = 0.0; subTri[x * SubWave.MAX + k] = -1f }
+                if (rsLen > 0) { java.util.Arrays.fill(rsBuf, x * rsLen, x * rsLen + rsLen, 0f); rsW[x] = 0; rsLp[x] = 0f }
                 for (u in 0 until Layer.MAX_UNISON) { ph[x * Layer.MAX_UNISON + u] = if (u == 0) 0.0 else ((u * 0.618) % 1.0); tri[x * Layer.MAX_UNISON + u] = -1f }
                 mph[x] = 0.0; mfb[x] = 0.0; mEnv[x] = 1f
                 if (l.source == LayerSource.PLUCK && plLen > 0 && inZone) pluck(x, l, p + l.octave * 12 + l.semitone + l.fine / 100.0, vel)
@@ -209,6 +238,7 @@ class LayerSynth(
             // 0.54.0: a one-shot sample plays to its end whatever the key does
             if (layers[i].oneShot && layers[i].source == LayerSource.WAV) continue
             val x = v * nl + i; if (aStage[x] != 0) aStage[x] = 3; if (fStage[x] != 0) fStage[x] = 3
+            if (nm > 0) for (k in motions[i].indices) { val o = x * Motion.MAX + k; if (moSt[o] != 0) moSt[o] = 3 }
         }
         if (!hasVoiceLayer) vActive[v] = false
     }
@@ -282,9 +312,9 @@ class LayerSynth(
                 val d1 = lfoDepth(l.lfo1, vTime[v]); val d2 = lfoDepth(l.lfo2, vTime[v])
                 var r1 = lfoRate(l.lfo1); var r2 = lfoRate(l.lfo2)
                 // ---- modulation matrix
-                var mPitch = 0.0; var mCut = 0.0; var mRes = 0.0; var mLevel = 0.0; var mPan = 0.0; var mPw = 0.0; var mR1 = 0.0; var mR2 = 0.0
-                val lv1 = lfoValue(l.lfo1.shape, lfo1[x], lfoR1[x]) * d1
-                val lv2 = lfoValue(l.lfo2.shape, lfo2[x], lfoR2[x]) * d2
+                var mPitch = 0.0; var mCut = 0.0; var mRes = 0.0; var mLevel = 0.0; var mPan = 0.0; var mPw = 0.0; var mR1 = 0.0; var mR2 = 0.0; var mRs = 0.0
+                val lv1 = lfoValue(l.lfo1.shape, lfo1[x], lfoR1[x], lfoQ1[x]) * d1
+                val lv2 = lfoValue(l.lfo2.shape, lfo2[x], lfoR2[x], lfoQ2[x]) * d2
                 val ms = modSrc[i]; val md = modDst[i]; val ma = modAmt[i]
                 for (q in ms.indices) {
                     val s = when (ms[q]) {
@@ -297,11 +327,46 @@ class LayerSynth(
                         ModDest.PITCH -> mPitch += s * 24; ModDest.CUTOFF -> mCut += s * 6; ModDest.RESONANCE -> mRes += s
                         ModDest.LEVEL -> mLevel += s; ModDest.PAN -> mPan += s; ModDest.PULSE_WIDTH -> mPw += s * 0.5
                         ModDest.LFO1_RATE -> mR1 += s * 4; ModDest.LFO2_RATE -> mR2 += s * 4; ModDest.SAMPLE_START -> {}
+                        ModDest.RESONATOR -> mRs += s
+                    }
+                }
+                // ---- 0.88.0, MOTION: each destination's own LFO and DAHDSR envelope, at block rate
+                if (nm > 0) {
+                    val mos = motions[i]
+                    for (k in mos.indices) {
+                        val mo = mos[k]; val o = x * Motion.MAX + k
+                        var s = 0.0
+                        if (mo.lfoAmount != 0.0) {
+                            val t = vTime[v] * inv * 1000.0 - mo.lfo.delayMs
+                            val depth = if (t < 0) 0.0 else if (mo.lfoAttackMs <= 0) 1.0 else (t / mo.lfoAttackMs).coerceAtMost(1.0)
+                            val lv = if (mo.global) { val g = i * Motion.MAX + k; lfoValue(mo.lfo.shape, gPh[g], gR[g], gQ[g]) }
+                                else lfoValue(mo.lfo.shape, moPh[o], moR[o], moQ[o])
+                            s += lv * depth * mo.lfoAmount
+                            if (!mo.global) moPh[o] = (moPh[o] + lfoRate(mo.lfo) * n * inv).let { if (it >= 1.0) { moQ[o] = moR[o]; moR[o] = noise.bi(); it - Math.floor(it) } else it }
+                        }
+                        if (mo.envAmount != 0.0) {
+                            var el = moEl[o]; var st = moSt[o]
+                            when (st) {
+                                4 -> { moT[o] += n; if (moT[o] >= mo.envDelayMs * 0.001 * rate) { st = 1; moT[o] = 0 } }
+                                1 -> { el += rateOf(mo.env.attackMs) * n; if (el >= 1f) { el = 1f; st = if (mo.envHoldMs > 0) 5 else 2; moT[o] = 0 } }
+                                5 -> { moT[o] += n; if (moT[o] >= mo.envHoldMs * 0.001 * rate) st = 2 }
+                                2 -> el += (mo.env.sustain.toFloat().coerceIn(0f, 1f) - el) * blockCoef(mo.env.decayMs, n)
+                                3 -> { el -= el * blockCoef(mo.env.releaseMs, n); if (el < 1e-4f) { el = 0f; st = 0 } }
+                            }
+                            moEl[o] = el; moSt[o] = st
+                            s += el * mo.envAmount
+                        }
+                        when (mo.dest) {
+                            ModDest.PITCH -> mPitch += s * 24; ModDest.CUTOFF -> mCut += s * 6; ModDest.RESONANCE -> mRes += s
+                            ModDest.LEVEL -> mLevel += s; ModDest.PAN -> mPan += s; ModDest.PULSE_WIDTH -> mPw += s * 0.5
+                            ModDest.LFO1_RATE -> mR1 += s * 4; ModDest.LFO2_RATE -> mR2 += s * 4; ModDest.SAMPLE_START -> {}
+                            ModDest.RESONATOR -> mRs += s
+                        }
                     }
                 }
                 if (mR1 != 0.0) r1 *= exp2(mR1); if (mR2 != 0.0) r2 *= exp2(mR2)
-                lfo1[x] = (lfo1[x] + r1 * n * inv).let { if (it >= 1.0) { lfoR1[x] = noise.bi(); it - Math.floor(it) } else it }
-                lfo2[x] = (lfo2[x] + r2 * n * inv).let { if (it >= 1.0) { lfoR2[x] = noise.bi(); it - Math.floor(it) } else it }
+                lfo1[x] = (lfo1[x] + r1 * n * inv).let { if (it >= 1.0) { lfoQ1[x] = lfoR1[x]; lfoR1[x] = noise.bi(); it - Math.floor(it) } else it }
+                lfo2[x] = (lfo2[x] + r2 * n * inv).let { if (it >= 1.0) { lfoQ2[x] = lfoR2[x]; lfoR2[x] = noise.bi(); it - Math.floor(it) } else it }
                 // ---- pitch and filter at block rate
                 val pitch = vPitch[v] + l.octave * 12 + l.semitone + l.fine / 100.0 + bend + vBend[v] + mPitch + auto[i * 5]
                 val filterOn = l.filter != FilterMode.OFF
@@ -434,6 +499,58 @@ class LayerSynth(
                         ph[base + u] = p; tri[base + u] = tr
                     }
                 }
+                // ---- 1b. 0.88.0: the sub waves, under the same envelopes and filter
+                val sw = subs[i]
+                if (sw.isNotEmpty() && subPh.isNotEmpty()) {
+                    val ang = (pan + 1) * PI / 4
+                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+                    for (k in sw.indices) {
+                        val w = sw[k]; val o = x * SubWave.MAX + k
+                        val dt = (hzFast(pitch + w.octave * 12 + w.semitone + w.fine / 100.0) * inv).coerceIn(0.0, 0.45)
+                        val g = Math.pow(10.0, w.level / 20.0).toFloat()
+                        val pws = w.pulseWidth.coerceIn(0.05, 0.95)
+                        var p = subPh[o]; var tr = subTri[o]
+                        for (j in 0 until n) {
+                            p += dt; if (p >= 1.0) p -= 1.0
+                            val q = when (w.wave) {
+                                Wave.SAW -> 2.0 * p - 1.0 - Vco.blep(p, dt)
+                                Wave.SQUARE -> { var q = if (p < pws) 1.0 else -1.0; q += Vco.blep(p, dt); var t = p - pws; if (t < 0) t += 1.0; q - Vco.blep(t, dt) }
+                                Wave.TRIANGLE -> { var q = if (p < 0.5) 1.0 else -1.0; q += Vco.blep(p, dt); var t = p - 0.5; if (t < 0) t += 1.0; q -= Vco.blep(t, dt); tr = (tr + 4f * dt.toFloat() * q.toFloat()) * 0.9995f; tr.toDouble() }
+                                Wave.SINE -> sin(2 * PI * p)
+                                Wave.NOISE -> noise.bi().toDouble()
+                            }.toFloat() * g
+                            vbL[j] += q * pl; vbR[j] += q * pr
+                        }
+                        subPh[o] = p; subTri[o] = tr
+                    }
+                }
+                // ---- 1c. 0.88.0: the resonator — a comb tuned to the note, damped, mixed in
+                val rsn = l.resonator
+                val rsMix = if (rsLen > 0 && (rsn.on || mRs != 0.0)) (rsn.mix + mRs).coerceIn(0.0, 1.0).toFloat() else 0f
+                if (rsMix > 0f) {
+                    val hz = (hzFast(pitch + rsn.semitones) * rsn.ratio.coerceIn(0.25, 8.0)).coerceIn(16.0, rate * 0.25)
+                    val delay = (rate / hz).coerceIn(2.0, rsLen - 3.0)
+                    val di = delay.toInt(); val df = (delay - di).toFloat()
+                    val fb = rsn.feedback.coerceIn(0.0, 0.99).toFloat()
+                    val dmp = rsn.damp.coerceIn(0.0, 1.0).toFloat() * 0.9f
+                    val base = x * rsLen
+                    var w = rsW[x]; var lp = rsLp[x]
+                    for (j in 0 until n) {
+                        var r0 = w - di; if (r0 < 0) r0 += rsLen
+                        var r1 = r0 - 1; if (r1 < 0) r1 += rsLen
+                        val d = rsBuf[base + r0] * (1 - df) + rsBuf[base + r1] * df
+                        lp = d + (lp - d) * dmp
+                        val inp = (vbL[j] + vbR[j]) * 0.5f
+                        val y = inp + lp * fb
+                        rsBuf[base + w] = y
+                        w++; if (w >= rsLen) w = 0
+                        val wet = d * (1f - fb * 0.5f)
+                        vbL[j] = vbL[j] * (1 - rsMix) + wet * rsMix
+                        vbR[j] = vbR[j] * (1 - rsMix) + wet * rsMix
+                    }
+                    if (!lp.isFinite()) { lp = 0f; java.util.Arrays.fill(rsBuf, base, base + rsLen, 0f) }
+                    rsW[x] = w; rsLp[x] = lp
+                }
                 // ---- 2. envelopes, filter (left and right), level
                 val driveK = if (l.drive > 0.001) 1.0 + 9.0 * l.drive.coerceIn(0.0, 1.0) else 0.0
                 val driveN = if (driveK > 0.0) 1.0 / kotlin.math.tanh(driveK) else 1.0
@@ -441,10 +558,21 @@ class LayerSynth(
                 val fA = rateOf(l.filterEnv.attackMs); val fD = coefOf(l.filterEnv.decayMs); val fR = coefOf(l.filterEnv.releaseMs); val fS = l.filterEnv.sustain.toFloat().coerceIn(0f, 1f)
                 var al = aLvl[x]; var ast = aStage[x]; var fl = fLvl[x]; var fst = fStage[x]
                 var s1 = ic1[x]; var s2 = ic2[x]; var r1s = ic1[n2 + x]; var r2s = ic2[n2 + x]
+                // 0.88.0, DAHDSR: delay (stage 4) and hold (stage 5), in frames; 0 ms: never entered
+                val aDel = (l.ampDelayMs * 0.001 * rate).toInt(); val aHold = (l.ampHoldMs * 0.001 * rate).toInt()
+                val fDel = (l.filterDelayMs * 0.001 * rate).toInt(); val fHold = (l.filterHoldMs * 0.001 * rate).toInt()
+                var at = aT[x]; var ft = fT[x]
                 for (j in 0 until n) {
-                    when (fst) { 1 -> { fl += fA; if (fl >= 1f) { fl = 1f; fst = 2 } }; 2 -> fl += (fS - fl) * fD; 3 -> fl -= fl * fR }
+                    when (fst) {
+                        4 -> { if (++ft >= fDel) { fst = 1; ft = 0 } }
+                        1 -> { fl += fA; if (fl >= 1f) { fl = 1f; fst = if (fHold > 0) 5 else 2; ft = 0 } }
+                        5 -> { if (++ft >= fHold) fst = 2 }
+                        2 -> fl += (fS - fl) * fD; 3 -> fl -= fl * fR
+                    }
                     when (ast) {
-                        1 -> { al += aA; if (al >= 1f) { al = 1f; ast = 2 } }
+                        4 -> { if (++at >= aDel) { ast = 1; at = 0 } }
+                        1 -> { al += aA; if (al >= 1f) { al = 1f; ast = if (aHold > 0) 5 else 2; at = 0 } }
+                        5 -> { if (++at >= aHold) ast = 2 }
                         2 -> al += (aS - al) * aD
                         3 -> { al -= al * aR; if (al < 1e-4f) { al = 0f; ast = 0 } }
                     }
@@ -484,7 +612,7 @@ class LayerSynth(
                 ic1[n2 + x] = r1s; ic2[n2 + x] = r2s
                 if (abs(s1) < 1e-20) s1 = 0.0; if (abs(s2) < 1e-20) s2 = 0.0
                 if (!s1.isFinite() || !s2.isFinite()) { s1 = 0.0; s2 = 0.0 }
-                aLvl[x] = al; aStage[x] = ast; fLvl[x] = fl; fStage[x] = fst; ic1[x] = s1; ic2[x] = s2
+                aLvl[x] = al; aStage[x] = ast; fLvl[x] = fl; fStage[x] = fst; ic1[x] = s1; ic2[x] = s2; aT[x] = at; fT[x] = ft
             }
             vTime[v] += n
             if (hasVoiceLayer) {
@@ -492,6 +620,12 @@ class LayerSynth(
                 for (i in 0 until nl) if (aStage[v * nl + i] != 0) any = true
                 if (!any && (!vGate[v] || !alive)) vActive[v] = false
             }
+        }
+        // 0.88.0: the global motion LFOs move once per block (every voice reads the same phase)
+        if (nm > 0) for (i in 0 until nl) for (k in motions[i].indices) {
+            val mo = motions[i][k]; if (!mo.global || mo.lfoAmount == 0.0) continue
+            val g = i * Motion.MAX + k
+            gPh[g] = (gPh[g] + lfoRate(mo.lfo) * n * inv).let { if (it >= 1.0) { gQ[g] = gR[g]; gR[g] = noise.bi(); it - Math.floor(it) } else it }
         }
         // whole layers: their own instruments, levelled and panned
         for (i in 0 until nl) {
@@ -517,13 +651,19 @@ class LayerSynth(
 
     private fun lfoRate(l: LayerLfo): Double = if (l.sync in 1 until LFO_SYNC.size) rate / (framesPerBeat * LFO_SYNC[l.sync].second) else l.rateHz.coerceIn(0.01, 60.0)
     private fun lfoDepth(l: LayerLfo, frames: Long): Double = if (l.delayMs <= 0) 1.0 else (frames / (l.delayMs * 0.001 * rate)).coerceIn(0.0, 1.0)
-    private fun lfoValue(s: LfoShape, p: Double, r: Float): Double = when (s) {
+    private fun lfoValue(s: LfoShape, p: Double, r: Float, q: Float): Double = when (s) {
         LfoShape.SINE -> sin(2 * PI * p)
         LfoShape.TRIANGLE -> 1 - 4 * abs(p - 0.5)
         LfoShape.SAW -> 2 * p - 1
         LfoShape.SQUARE -> if (p < 0.5) 1.0 else -1.0
         LfoShape.RANDOM -> r.toDouble()
+        // 0.88.0: from the last random value to this one, eased (a smooth wander); a falling saw
+        LfoShape.DRIFT -> { val e = p * p * (3 - 2 * p); q + (r - q) * e }
+        LfoShape.RAMP -> 1 - 2 * p
     }
+
+    /** 0.88.0: an exponential segment's step over [n] frames at once (block rate): 1 − (1 − c)ⁿ. */
+    private fun blockCoef(ms: Double, n: Int): Float = (1.0 - Math.pow(1.0 - coefOf(ms), n.toDouble())).toFloat()
 
     companion object {
         /** 0.65.0: F1, F2, F3 of the vowels u, o, a, e, i (Hz), and the bands' gains. */

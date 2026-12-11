@@ -353,6 +353,9 @@ data class SapphireUiState(
     /** 0.85.0: the master's selected automation block (its index in `SMaster.blocks`), or −1. */
     val mblock: Int = -1,
     val layer: Int = 0,
+    /** 0.88.0: MOTION — which parameter's tab (see MOTION_TABS) and whether its LFO (else its envelope) is shown. */
+    val motionTab: Int = 0,
+    val motionLfo: Boolean = false,
     /** 0.58.0: the drum machine's selected pad. */
     val pad: Int = 0,
     val fxSlot: Int = 0,

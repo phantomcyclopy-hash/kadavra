@@ -1,0 +1,1 @@
+Oscillator MOTION: every parameter (volume, cutoff, resonance, pitch, pan, pulse width, resonator) has its own envelope (delay, attack, hold, decay, sustain, release) and LFO (shape, speed or tempo, delay, attack, global), drawn live. Up to 3 more waves under a layer, a tuned resonator, + Layer, two new LFO shapes (drift, ramp).

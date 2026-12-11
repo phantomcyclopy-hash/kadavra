@@ -1,4 +1,4 @@
-# Kadavra (v0.87.0)
+# Kadavra (v0.88.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
@@ -6,6 +6,7 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v0.88.0**: the oscillator in motion — MOTION gives volume, cutoff, resonance, pitch, pan, pulse width and the new resonator their own DAHDSR envelope and LFO, drawn live; + Wave (three more waves per layer); a tuned resonator; + Layer; drift and ramp LFOs.
 - **v0.87.0**: a new song starts with no channels (the Tracker's + adds them); the master works as a channel; the view follows the needle only while playing; brief channel names; labels on one line.
 - **v0.86.0**: the master's volume in its own column's blocks; round frosted S and M (no ▶); marked blocks copied, pasted and deleted together.
 - **v0.85.0**: the master's automation in blocks (rows beside its column); a channel's column is all its blocks (volume automated in a row); Add forward/backward; a note's options only on hold or for a group.

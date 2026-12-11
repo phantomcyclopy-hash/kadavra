@@ -750,6 +750,11 @@ class SapphireController(internal val h: SessionHost) {
     }
 
     fun selectLayer(l: Int) = set { it.copy(layer = l) }
+    // 0.88.0, MOTION
+    fun setMotionTab(i: Int) = set { it.copy(motionTab = i) }
+    fun setMotionLfo(on: Boolean) = set { it.copy(motionLfo = on) }
+    /** The selected layer's motion of [dest], changed by [f]. */
+    fun motion(label: String, dest: com.kadrava.audio.cindy.ModDest, f: (com.kadrava.audio.cindy.Motion) -> com.kadrava.audio.cindy.Motion) = layer(label) { it.withMotion(f(it.motion(dest))) }
 
     /** A new layer on the selected instrument (a patch or SoundFont instrument becomes a layered one, keeping it as layer 1). */
     fun addLayer(source: LayerSource) {

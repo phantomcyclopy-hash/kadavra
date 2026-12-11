@@ -1,4 +1,21 @@
 # Changelog
+## 0.88.0 — the oscillator in motion
+- **MOTION** (a new section of an oscillator, FM or plucked layer, between FILTER and LFO): tabs **VOL, CUT, RES, PITCH,
+  PAN, PW, RESO**, each with an **Envelope** and an **LFO**.
+  - Envelopes are DAHDSR: delay, attack, hold, decay, sustain, release, and an amount in the parameter's own units
+    (± 24 semitones of pitch, ± 6 octaves of cutoff, % for the rest). VOL's and CUT's are the layer's own amp and
+    filter envelopes, now with delay and hold.
+  - LFOs: shape (sine, triangle, saw, square, random, and new **drift**, a smooth wander, and **ramp**), speed in Hz or
+    to the tempo, delay, attack (fade in), amount, and **global** (every note on one shared LFO, or each note its own).
+  - The graph draws what is chosen: the curve in white on glass, its area faintly blue, and a dot running along it at
+    its real speed (still with reduced motion). Tabs that move something are marked with •.
+- **+ Wave** (SOURCE): up to three more waves under the same layer, with its envelopes, filter and motion — each its own
+  shape, interval (± 48 semitones), fine tune and level.
+- **Resonator** (FILTER): a comb tuned to the note (ratio, ± 24 semitones), with ring and damping — metallic, plucked,
+  bowed colours. Its mix can move (RESO).
+- **+ Layer** on the sound's head: a layer of its own scheme (oscillator, FM or plucked string) beside the others.
+- Older sounds are unchanged: every new value defaults to off, and the engine's output with the defaults is the same,
+  sample for sample (tested).
 ## 0.87.0 — a song that starts empty, a master like any channel, a view that stays put
 - **The view**: More… → **View: follows the needle** or **View: stays where you leave it**.
   - Following happens only while the song plays. A finger on the grid pauses it for 2.5 seconds, so you can work while

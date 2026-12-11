@@ -280,6 +280,27 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The oscillator in motion (0.88.0)
+- `cindy/Layers.kt`: `Motion(dest, lfo, lfoAmount, lfoAttackMs, global, env, envDelayMs, envHoldMs, envAmount)`, up to
+  `Motion.MAX` per layer (`Layer.motions`, `motion(dest)`, `withMotion`). `SubWave` (≤ 3, `Layer.subs`). `Resonator`
+  (`Layer.resonator`, `on` when its mix is above 0). The amp and filter envelopes gain delay and hold
+  (`ampDelayMs`…`filterHoldMs`). `LfoShape.DRIFT`, `RAMP`; `ModDest.RESONATOR`. All default to inert, so `ParamCodec`
+  reads older sessions unchanged.
+- `cindy/LayerSynth.kt`:
+  - Motion state (`moPh`, `moR`, `moQ`, `moEl`, `moSt`, `moT`) is allocated at build only when a layer has a motion; the
+    global LFOs advance once per block.
+  - The motion sums join the matrix's, in its units.
+  - The amp and filter envelopes have stages 4 (delay) and 5 (hold).
+  - Sub waves are summed into the source before the filter. The resonator is a damped feedback comb tuned to the
+    voice's pitch; its buffers are allocated only when a layer resonates.
+  - With every default the output is bit-identical to 0.87.0's (`MotionTest`).
+- `ui/MotionView.kt`: `MOTION_TABS`, `motionUnits`, `envViewOf`/`envPoints` (the DAHDSR the graph draws), `lfoAt`,
+  `MotionPanel` (tabs, Envelope/LFO, `EnvGraph`/`LfoGraph` on Canvas, the running dot from `rememberInfiniteTransition`,
+  still under `LocalReducedMotion`).
+- `ui/SapphirePanel.kt`: SECTIONS gains MOTION (index 3), with `motionCells`; + Wave cells in SOURCE; resonator cells in
+  FILTER; + Layer on the head. `SapphireState.motionTab`/`motionLfo`; `SapphireController.setMotionTab`,
+  `setMotionLfo`, `motion(label, dest, f)`.
+
 ## Empty songs, the master as a channel, the view (0.87.0)
 - `SongEdits.freshSong`/`SSong.fresh()` have no channels and no clips. `removeChannel` may remove the last one. The
   channel clamps are written `coerceIn(0, maxOf(0, size − 1))`. `EditorKeys`, `NoteEditor` and `PianoRoll` draw

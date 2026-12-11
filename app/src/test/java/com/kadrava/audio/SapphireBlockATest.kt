@@ -143,7 +143,8 @@ class SapphireBlockATest {
         val windows = (0 until 40).map { rms(t, it * 1102, it * 1102 + 1102) }
         assertTrue("the level moves", windows.maxOrNull()!! > windows.minOrNull()!! * 3)
         // the key moves the cutoff
-        assertTrue(ModDest.values().size == 9 && ModSource.values().size == 9)
+        // (0.88.0: a tenth destination, the resonator's mix)
+        assertTrue(ModDest.values().size == 10 && ModSource.values().size == 9)
     }
 
     @Test fun monoLegatoGlidesWithoutRestartingTheEnvelope() {

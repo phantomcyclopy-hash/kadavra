@@ -172,6 +172,13 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Motion** (0.88): an oscillator, FM or plucked layer's **MOTION** section has a tab per parameter — VOL, CUT, RES,
+  PITCH, PAN, PW, RESO — each with an **Envelope** (delay, attack, hold, decay, sustain, release, amount in the
+  parameter's units) and an **LFO** (shape — sine, triangle, saw, square, random, drift, ramp — speed or tempo, delay,
+  attack, amount, global: all notes on one LFO, or each its own). The graph draws it moving; a • marks tabs that move.
+  SOURCE → **+ Wave** puts up to three more waves under the layer (shape, interval, fine, level), all under its
+  envelopes and filter. FILTER → **RESONATOR**: a comb tuned to the note (ratio, semitones, ring, damp). The sound's
+  head has **+ Layer** for a layer of its own scheme.
 - **Audio channels**: + Channel → Audio channel (or + Add on an empty channel → Audio channel). Its clips are audio, no
   notes: **● Rec** records the microphone from the playhead while the song plays (use headphones), or bring audio from the
   bank, a Kadavra track, or any file (Import…); in the Tracker, an empty place of the channel offers + Audio there. A clip
