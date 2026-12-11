@@ -45,19 +45,21 @@ internal fun audioPeaks(d: SampleData, n: Int): FloatArray {
     return out
 }
 
-/** Where a clip of channel [ch] at [at] ticks comes from: the bank, a track, or (with the screen's launcher) any file. */
-internal fun audioSourcePick(vm: KadavraViewModel, ch: Int, at: Long, import: (() -> Unit)? = null) {
+/**
+ * Where a clip of channel [ch] at [at] ticks comes from. 0.89.0: **Import audio** (any file, straight in: kept in this song
+ * only), **Import to sample bank** (kept in a bank too), **Import from sample bank** (a sound of a bank, or New: a file
+ * brought into the bank and used at once), or a Kadavra audio from its playhead.
+ */
+internal fun audioSourcePick(vm: KadavraViewModel, ch: Int, at: Long) {
     val a = vm.audioCh
-    val bank = vm.sapphire.bank(SoundLibrary.Kind.SAMPLE)
+    val b = vm.banks
     val tracks = vm.sapphire.audioTracks()
-    vm.pick("Audio for channel ${ch + 1}", bank.map { it.name } + tracks.map { "From track ${it.second} (at its playhead)" } + (if (import != null) listOf("Import a file…") else listOf("Import a file… (on the channel's screen)"))) { i ->
-        when {
-            i < bank.size -> a.fromBank(ch, bank[i].name, at)
-            i < bank.size + tracks.size -> a.fromTrack(ch, tracks[i - bank.size].first, at)
-            import != null -> import()
-            else -> vm.sapphire.openChannel(ch)
-        }
-    }
+    val items = listOf<Pair<String, () -> Unit>>(
+        "Import audio" to { b.pickAudio { uri -> a.import(ch, uri, at) } },
+        "Import to sample bank" to { chooseBank(vm, "Keep it in which bank?") { bank -> b.pickAudio { uri -> b.importInto(bank, uri) { doc -> a.import(ch, doc, at) } } } },
+        "Import from sample bank" to { chooseBank(vm, "From which bank?") { bank -> pickFromBank(vm, bank) { doc -> a.import(ch, doc, at) } } },
+    ) + tracks.map { (id, name) -> "From Kadavra: $name (at its playhead)" to { a.fromTrack(ch, id, at) } }
+    vm.pick("Audio for channel ${ch + 1}", items.map { it.first }) { i -> items[i].second() }
 }
 
 private fun pct(v: Double) = String.format(Locale.US, "%.0f %%", v * 100)
@@ -87,8 +89,8 @@ internal fun AudioChannelCard(ui: UiState, vm: KadavraViewModel, song: SSong, ch
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            PChip("Audio from the app's bank, at the playhead", "Bank…") { audioSourcePick(vm, ch, a.tickNow(), ::launchImport) }
-            PChip("Any audio file of the phone (WAV, MP3, FLAC, OGG…), at the playhead", "Import…") { launchImport() }
+            PChip("Audio at the playhead: import it, keep it in a sample bank, or take it from one", "Audio…") { audioSourcePick(vm, ch, a.tickNow()) }
+            PChip("Any audio file of the phone (WAV, MP3, FLAC, OGG…), straight in at the playhead", "Import…") { launchImport() }
             PChip("A Kadavra track's audio from its playhead, here at the song's playhead", "Track…") {
                 val tracks = sp.audioTracks()
                 if (tracks.isEmpty()) vm.pick("No Kadavra track has audio", listOf("OK")) {} else vm.pick("From a track", tracks.map { it.second }) { i -> a.fromTrack(ch, tracks[i].first, a.tickNow()) }

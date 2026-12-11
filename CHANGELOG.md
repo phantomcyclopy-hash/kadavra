@@ -1,4 +1,29 @@
 # Changelog
+## 0.89.0 — Sapphire's General, sample banks, one export
+- **Drags carry the view**: a block, a group, a length or a note dragged to an edge of the Tracker or the piano roll scrolls
+  the view that way, faster the nearer the edge, and what is dragged goes with it. It works with the finger held still,
+  so anything can be taken anywhere in one gesture.
+- **New channels from the +'s by the channels**:
+  - one after the last channel, in the heads;
+  - with two channels or more, one on the line between the selected channel and the next (the line a little brighter).
+  - Each offers Instrument (with a block at the playhead), Audio or Empty.
+- **The gear (⚙) is General**, where the + was. It holds the song's tempo, metre, rows per beat and scale, then Export…,
+  Import… and Sample banks…. The General and Import/Export tabs are gone, and so is the quick menu's + Channel.
+- **Sample banks**: folders of sounds on the phone, in a Kadavra folder you choose once (under "Sample Banks").
+  - Each has a name and one of the channels' colours, shown in the channels' type.
+  - Renaming a bank renames its folder.
+  - They are how sounds travel between Kadavra, Lambda and Sapphire.
+- **An audio channel's + Audio**:
+  - **Import audio**: straight in, kept in this song only.
+  - **Import to sample bank**: kept in a bank too.
+  - **Import from sample bank**: a sound of a bank, or New, which brings a file into the bank and uses it at once.
+- **Export**, one sheet:
+  - what: the song's mix, each channel (a file each), or MIDI (the notes as they play);
+  - which bars;
+  - where: a folder of the phone, Kadavra (new audio), or a sample bank;
+  - quality: WAV 16 or 24 (dithered), or 32-bit float.
+- **Audio blocks' waveforms** are smooth outlines, with the peak as a soft halo and the body (RMS) solid. Each is read
+  over the stretch of the file each step really covers, so it is clean at any zoom, with no steps or gaps.
 ## 0.88.0 — the oscillator in motion
 - **MOTION** (a new section of an oscillator, FM or plucked layer, between FILTER and LFO): tabs **VOL, CUT, RES, PITCH,
   PAN, PW, RESO**, each with an **Envelope** and an **LFO**.

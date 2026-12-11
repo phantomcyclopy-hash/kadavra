@@ -98,8 +98,11 @@ class SapphireViewAndMasterTest {
         assertTrue(studio.contains("!hadQuick -> quick = QuickAt(o.x, o.y, n, tick, masterLane)"))
         assertTrue(studio.contains("!head && masterLane.isNotEmpty() -> { mode = TMode.HELD; heldBlk = -1; heldMBlk = mBlk; mA = o; mB = o }"))
         assertTrue(studio.contains("grabMResize -> TMode.MRESIZE"))
-        // the +, and labels never wrapped
-        assertTrue(studio.contains("\"+\") { addToSong(vm, song) }"))
+        // 0.89.0: the gear opens General; the +'s by the channels add them (after the last, after the selected), and
+        // TalkBack finds them; labels never wrapped
+        assertTrue(studio.contains("\"⚙\") { onGeneral() }"))
+        assertTrue(studio.contains("plus >= 0 -> addChannelPick(vm, s, plus)"))
+        assertTrue(studio.contains("\"New channel: after the last one\""))
         assertTrue(view.contains("softWrap = false, maxLines = 1"))
     }
 }

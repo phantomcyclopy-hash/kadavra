@@ -172,6 +172,13 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **General** (0.89): the ⚙ by the Tracker — the song's tempo, metre, rows per beat and scale; **Export…** (the song's mix,
+  each channel, or MIDI; the bars; to a folder of the phone, to Kadavra, or to a sample bank; WAV 16, 24 or 32-bit
+  float), **Import…**, **Sample banks…**. New channels come from the **+** after the last channel and the **+** on the line
+  after the selected one. A block, a group or a note dragged to an edge carries the view along.
+- **Sample banks** (0.89): folders of sounds on the phone, in a Kadavra folder chosen once. Each has a name (its folder's:
+  renaming one renames the folder) and a colour. An audio channel's + Audio: **Import audio** (straight in), **Import to
+  sample bank**, **Import from sample bank** (New brings a file in and keeps it there).
 - **Motion** (0.88): an oscillator, FM or plucked layer's **MOTION** section has a tab per parameter — VOL, CUT, RES,
   PITCH, PAN, PW, RESO — each with an **Envelope** (delay, attack, hold, decay, sustain, release, amount in the
   parameter's units) and an **LFO** (shape — sine, triangle, saw, square, random, drift, ramp — speed or tempo, delay,

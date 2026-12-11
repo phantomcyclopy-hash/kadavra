@@ -108,7 +108,8 @@ class AudioChannelController(internal val h: SessionHost) {
 
     fun fromTrack(ch: Int, trackId: Int, at: Long) = sp.sampleFromTrack(trackId, into = { n -> place(ch, n, at) })
 
-    fun import(ch: Int, uri: Uri, at: Long) = sp.importAudio(uri, into = { n -> place(ch, n, at) })
+    /** 0.89.0: [keep] false — brought in directly, kept in this song only (not in the app's bank). */
+    fun import(ch: Int, uri: Uri, at: Long, keep: Boolean = false) = sp.importAudio(uri, into = { n -> place(ch, n, at) }, keep = keep)
 
     // ------------------------------------------------------------------ recording into a channel
 

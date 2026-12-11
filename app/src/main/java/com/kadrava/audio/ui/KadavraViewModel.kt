@@ -55,11 +55,15 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     val analysis = com.kadrava.audio.app.AnalysisController(host)
     /** 0.49.0: the welcome, simple/full views, tasks, the manual (F9.6, F9.4). */
     val guide = com.kadrava.audio.app.GuideController(host)
+    /** 0.89.0: the sample banks (folders on the phone) and the user's Kadavra folder. */
+    val banks = com.kadrava.audio.app.SampleBankController(host) { guide.setKadavraFolder(it) }
     fun runTask(id: String) = guide.runTask(id, export, modules, analysis)
 
     /** 0.34.0: a list to choose from (or a menu of actions), shown over the screen until one is chosen or it is closed. */
     val picker = androidx.compose.runtime.mutableStateOf<Picker?>(null)
     fun pick(title: String, options: List<String>, current: Int = -1, onPick: (Int) -> Unit) { picker.value = Picker(title, options, current, onPick) }
+    /** 0.89.0: a list whose entries carry a colour (ARGB; 0 = none), drawn in the channels' names' type — the sample banks. */
+    fun pickColored(title: String, options: List<Pair<String, Int>>, onPick: (Int) -> Unit) { picker.value = Picker(title, options.map { it.first }, -1, onPick, options.map { it.second }) }
     init {
         host.asker = { t, o, f -> pick(t, o, -1, f) }
         // 0.63.0: the Console Bank into the sound library, in the background (once; a few hundred milliseconds)
@@ -83,7 +87,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     init {
         host.transport = transport; host.tracks = tracks; host.modules = modules; host.jobs = jobs
         host.live = live; host.recording = recording; host.export = export; host.projects = projects
-        host.history = history; host.regions = regions; host.tempo = tempo; host.library = library; host.queue = queue; host.twilight = twilight; host.routing = routing; host.flows = flows; host.cindy = cindy; host.sapphire = sapphire
+        host.history = history; host.regions = regions; host.tempo = tempo; host.library = library; host.queue = queue; host.twilight = twilight; host.routing = routing; host.flows = flows; host.cindy = cindy; host.sapphire = sapphire; host.banks = banks
         host.start()
         midi.start(app)
     }
@@ -92,5 +96,5 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 /** A list shown over the screen: [options] (the [current] one marked; −1 = a menu of actions); [onPick] gets the index chosen. */
-class Picker(val title: String, val options: List<String>, val current: Int, val onPick: (Int) -> Unit)
+class Picker(val title: String, val options: List<String>, val current: Int, val onPick: (Int) -> Unit, val colors: List<Int>? = null)
 

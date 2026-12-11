@@ -41,6 +41,8 @@ class GuideController(internal val h: SessionHost) {
     /** 0.57.0: the open module with every control (Show more) or its main ones (Show less). */
     /** 0.66.0: the Tracker across (time to the right) or down; remembered. */
     fun setHorizontalTracker(on: Boolean) = prefs { it.copy(horizontalTracker = on) }
+    /** 0.89.0: the Kadavra folder chosen (a document tree's address). */
+    fun setKadavraFolder(uri: String) = prefs { it.copy(kadavraFolder = uri) }
     /** F10.C (0.79.1): a channel's keyboard open or folded to its bar (remembered). */
     fun setChannelKeys(on: Boolean) = prefs { it.copy(channelKeys = on) }
         fun setMore(on: Boolean) { val id = h._ui.value.selectedEngine ?: return; prefs { it.withMore(id, on) } }

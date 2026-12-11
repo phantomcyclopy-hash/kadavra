@@ -1,0 +1,1 @@
+Sapphire: drags carry the view at the edges; a + after the last channel and on the line after the selected one; the gear opens General (song settings, Export, Import, Sample banks). Sample banks: named, coloured folders on your phone. Export the song, each channel or MIDI to the phone, Kadavra or a bank, as WAV 16/24/32f. Cleaner audio waveforms.

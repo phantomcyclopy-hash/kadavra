@@ -590,6 +590,24 @@ object SongEdits {
         return if (to == last) t else moveChannel(t, last, to - last)
     }
 
+    /** 0.89.0: what the Tracker's + makes: a channel with a block (four beats at [blockAt]), an audio channel, an empty one. */
+    enum class NewChannel { BLOCK, AUDIO, EMPTY }
+
+    /**
+     * 0.89.0: a new channel of [kind] at place [at] (the + at the end of the channels, or on the line after the selected
+     * one). Returns the song and the new block's index (−1 when none was made).
+     */
+    fun insertChannelOf(s: SSong, at: Int, kind: NewChannel, blockAt: Long): Pair<SSong, Int> {
+        if (s.channels.size >= SSong.MAX_CHANNELS) return s to -1
+        val to = at.coerceIn(0, s.channels.size)
+        val y = insertChannel(s, to)
+        return when (kind) {
+            NewChannel.EMPTY -> y to -1
+            NewChannel.AUDIO -> updateChannel(y, to) { it.copy(audio = true, instrument = SChannel.NONE, name = "Audio ${s.channels.count { c -> c.audio } + 1}") } to -1
+            NewChannel.BLOCK -> addBlock(y, to, maxOf(0L, blockAt), y.ppq * 4)
+        }
+    }
+
     /** Removes channel [ch] with its notes, pedals and lanes; the channels after it move up. A song keeps one channel. */
     fun removeChannel(s: SSong, ch: Int): SSong {
         // 0.87.0: a song may go back to no channels (it starts with none)

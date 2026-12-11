@@ -146,6 +146,8 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
     lateinit var flows: FlowController
     lateinit var cindy: CindyController
     lateinit var sapphire: SapphireController
+    /** 0.89.0: the sample banks on the phone. */
+    lateinit var banks: SampleBankController
 
     internal val _ui = MutableStateFlow(UiState())
     val ui: StateFlow<UiState> = _ui.asStateFlow()

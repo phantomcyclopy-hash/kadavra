@@ -834,7 +834,14 @@ internal fun PickerOverlay(p: Picker, onClose: () -> Unit) {
                 p.options.forEachIndexed { i, o ->
                     if (words.isNotEmpty() && !words.all { o.lowercase().contains(it) }) return@forEachIndexed
                     AeroButton(o, { onClose(); p.onPick(i) }, Modifier.fillMaxWidth(), active = i == p.current, minHeight = 38.dp) {
-                        AeroText(o, Modifier.fillMaxWidth().padding(horizontal = 10.dp), size = 12.sp, weight = if (i == p.current) FontWeight.SemiBold else FontWeight.Normal, maxLines = 2)
+                        // 0.89.0: a coloured entry (a sample bank): a dot of its colour, its name in the channels' type
+                        val c = p.colors?.getOrNull(i) ?: 0
+                        if (c != 0) Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(9.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(c)))
+                            Spacer(Modifier.width(8.dp))
+                            androidx.compose.foundation.text.BasicText(o, style = androidx.compose.ui.text.TextStyle(color = Color(c), fontSize = 13.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), maxLines = 2)
+                        }
+                        else AeroText(o, Modifier.fillMaxWidth().padding(horizontal = 10.dp), size = 12.sp, weight = if (i == p.current) FontWeight.SemiBold else FontWeight.Normal, maxLines = 2)
                     }
                 }
             }

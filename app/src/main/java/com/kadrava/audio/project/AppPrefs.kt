@@ -30,6 +30,11 @@ data class AppPrefs(
      * (it goes back to where play started).
      */
     val playLoop: Boolean = false,
+    /**
+     * 0.89.0: the user's **Kadavra folder** on the phone (a document tree Android lets the app keep writing to), where the
+     * sample banks (and, from 0.90.0, Sapphire's projects) are kept. Empty until it is chosen.
+     */
+    val kadavraFolder: String = "",
 ) {
     /** Does [module] show every control? */
     fun showsMore(module: String?): Boolean = module != null && module in more

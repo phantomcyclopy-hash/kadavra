@@ -123,9 +123,10 @@ class ScreensTest {
             tap(By.descStartsWith("A Sapphire track"), "Sapphire")
             find(By.descStartsWith("Tracker: "), "the Tracker", 15_000)
             // 0.87.0: a new song has no channels — two empty ones added with the Tracker's +
+            // 0.89.0: the + after the last channel (in the heads)
             repeat(2) {
-                tap(By.desc("Add: a block on a new channel, an audio channel, or the master's automation"), "the Tracker's +")
-                tap(By.text("Empty channel"), "Empty channel")
+                tap(By.desc("New channel: after the last one"), "the Tracker's +")
+                tap(By.text("Empty"), "Empty")
                 SystemClock.sleep(500)
             }
             clearCache()

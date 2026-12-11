@@ -280,6 +280,30 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## General, sample banks, one export (0.89.0)
+- `cindy/DragScroll`: how hard a drag pushes at an edge, and the step per frame. While dragging, the Tracker's and the
+  piano roll's gesture loops wait for events at most 16 ms (`withTimeoutOrNull`), then carry the view, moving `dT` (and
+  `dP`) by as much as the view scrolled.
+- `SongEdits.NewChannel`, `insertChannelOf`, `SapphireController.insertChannelAt`. The Tracker's `plusSpots`/`plusAt` sit
+  in `TrackGeo.selCh`/`plusR`/`plusSlot`, and the room after the last channel joins the scroll limit. Semantics nodes
+  over the +'s carry their names.
+- `project/SampleBanks`: names, colours (`.kadavra-bank.json`), sound detection, MIME types.
+- `app/SampleBankController` (`vm.banks`, `h.banks`):
+  - The Kadavra folder lives in `AppPrefs.kadavraFolder` (a persisted document tree).
+  - Banks are subfolders of "Sample Banks"; `rename` is `DocumentsContract.renameDocument`.
+  - `ask` (Open, Folder) is answered on screen by `BankAsks`.
+- `cindy/MidiWriter`: an SMF type 1 from the song. Notes are placed as `NotePlan` places them (repeats, transpose, gate,
+  delay, ratchets, probability).
+- `SapphireController`:
+  - `renderRaw` (split from `runExport`);
+  - `exportAs(what, where, format, bank, tree)`, with `writeWav` (`WavFormat.header` + `SampleEncoder`, dithered for
+    integers);
+  - `exportSongAsNew`;
+  - `importAudio(keep)`: direct imports skip the app's bank.
+- `ui/SapphireGeneral.kt`: `GeneralSheet`, `ExportSheet`, `BanksSheet`, `chooseBank`, `pickFromBank`. `Picker.colors`
+  (`vm.pickColored`). The tabs' bodies (`GeneralTab`, `IoTab`) are removed.
+- `cindy/WaveEnvelope`: peak and RMS bins, read over a span (or between bins). Audio blocks draw two antialiased shapes.
+
 ## The oscillator in motion (0.88.0)
 - `cindy/Layers.kt`: `Motion(dest, lfo, lfoAmount, lfoAttackMs, global, env, envDelayMs, envHoldMs, envAmount)`, up to
   `Motion.MAX` per layer (`Layer.motions`, `motion(dest)`, `withMotion`). `SubWave` (≤ 3, `Layer.subs`). `Resonator`

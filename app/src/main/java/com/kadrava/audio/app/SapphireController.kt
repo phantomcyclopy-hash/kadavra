@@ -658,7 +658,7 @@ class SapphireController(internal val h: SessionHost) {
      * as it is, anything else is decoded to a 16-bit WAV; at most [com.kadrava.audio.cindy.SampleData.MAX_FRAMES] frames.
      * Kept in the project and in the bank.
      */
-    fun importAudio(uri: Uri, replace: Boolean = false, into: ((String) -> Unit)? = null) {
+    fun importAudio(uri: Uri, replace: Boolean = false, into: ((String) -> Unit)? = null, keep: Boolean = true) {
         if (h.cindy.track() == null) { say("select a Sapphire track"); return }
         h.launchSafe {
             val raw = File(h.cacheRoot, "import-${System.nanoTime()}.bin")
@@ -666,7 +666,7 @@ class SapphireController(internal val h: SessionHost) {
             try {
                 val name = withContext(Dispatchers.IO) {
                     val dir = h.project.sampleDir; dir.mkdirs()
-                    val seg = (uri.lastPathSegment ?: "sample").substringAfterLast('/').substringAfterLast(':')
+                    val seg = h.banks.displayName(uri)
                     val base = seg.substringBeforeLast('.').ifBlank { "sample" }
                     val out = com.kadrava.audio.project.SoundLibrary.free(dir, com.kadrava.audio.project.SoundLibrary.safeName(base, ".wav"))
                     h.app.contentResolver.openInputStream(uri)!!.use { inp -> raw.outputStream().use { inp.copyTo(it) } }
@@ -686,7 +686,8 @@ class SapphireController(internal val h: SessionHost) {
                         }
                     }
                     try { com.kadrava.audio.cindy.SampleData.load(out) } catch (e: Exception) { out.delete(); throw e }
-                    try { h.soundLibrary.add(com.kadrava.audio.project.SoundLibrary.Kind.SAMPLE, out) } catch (e: Exception) { CrashLog.crumb("bank: ${e.message}") }
+                    // 0.89.0: brought in directly (keep = false) it stays in this song only
+                    if (keep) try { h.soundLibrary.add(com.kadrava.audio.project.SoundLibrary.Kind.SAMPLE, out) } catch (e: Exception) { CrashLog.crumb("bank: ${e.message}") }
                     out.name
                 }
                 h.samples.remove(name)
@@ -1094,25 +1095,7 @@ class SapphireController(internal val h: SessionHost) {
                     val out = h.trackFiles.newFile(id, com.kadrava.audio.dsp.SampleFormat.FLOAT32)
                     var committed = false
                     try {
-                        withContext(Dispatchers.Default) {
-                            // 0.60.0: warped audio clips stretched before the render starts
-                            model.song?.let { com.kadrava.audio.cindy.AudioClips.prepareSong(it, rate, fpb, h::sample) }
-                            val e = com.kadrava.audio.cindy.Instruments.create(rate, model, fpb, h::soundfont, h::sample)
-                            val buf = FloatArray(4096 * 2)
-                            val bytes = java.nio.ByteBuffer.allocate(4096 * 2 * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-                            java.io.BufferedOutputStream(java.io.FileOutputStream(out), 1 shl 16).use { os ->
-                                var done = 0L
-                                while (done < frames) {
-                                    val n = minOf(4096L, frames - done).toInt()
-                                    e.render(buf, n, start + done, true)
-                                    bytes.clear()
-                                    for (i in 0 until n * 2) bytes.putFloat(if (buf[i].isFinite()) buf[i] else 0f)
-                                    os.write(bytes.array(), 0, n * 8)
-                                    done += n
-                                    if (done % (4096L * 16) == 0L) { val f = (k + done.toFloat() / frames) / jobs.size; set { it.copy(exporting = f) } }
-                                }
-                            }
-                        }
+                        renderRaw(model, start, frames, out) { f -> set { it.copy(exporting = (k + f) / jobs.size) } }
                         h.tracks.commitTrackAudio(id, SourceKind.GENERATED, "sapphire.wav", name.take(28), out, rate, 2, frames, "cindy",
                             format = com.kadrava.audio.dsp.SampleFormat.FLOAT32, keepInstrument = keep)
                         committed = true
@@ -1129,6 +1112,158 @@ class SapphireController(internal val h: SessionHost) {
                 set { it.copy(exporting = -1f) }
             }
         }
+    }
+
+    /**
+     * Renders [model] from frame [start] for [frames] frames into [out] as raw stereo float32 (little-endian), off the main
+     * thread; [progress] gets 0..1 now and then.
+     */
+    private suspend fun renderRaw(model: InstrumentModel, start: Long, frames: Long, out: File, progress: (Float) -> Unit) {
+        val rate = h.sessionRate
+        val fpb = h._ui.value.session.tempo.framesPerBeat
+        withContext(Dispatchers.Default) {
+            // 0.60.0: warped audio clips stretched before the render starts
+            model.song?.let { com.kadrava.audio.cindy.AudioClips.prepareSong(it, rate, fpb, h::sample) }
+            val e = com.kadrava.audio.cindy.Instruments.create(rate, model, fpb, h::soundfont, h::sample)
+            val buf = FloatArray(4096 * 2)
+            val bytes = java.nio.ByteBuffer.allocate(4096 * 2 * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            java.io.BufferedOutputStream(java.io.FileOutputStream(out), 1 shl 16).use { os ->
+                var done = 0L
+                while (done < frames) {
+                    val n = minOf(4096L, frames - done).toInt()
+                    e.render(buf, n, start + done, true)
+                    bytes.clear()
+                    for (i in 0 until n * 2) bytes.putFloat(if (buf[i].isFinite()) buf[i] else 0f)
+                    os.write(bytes.array(), 0, n * 8)
+                    done += n
+                    if (done % (4096L * 16) == 0L) progress(done.toFloat() / frames)
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ 0.89.0: one export, its choices
+
+    /** What goes out: the song (its mix), each channel apart, or the notes as MIDI. */
+    enum class ExportWhat(val label: String) { SONG("The song (its mix)"), CHANNELS("Each channel (a file each)"), MIDI("MIDI (the notes)") }
+    /** Where to: a folder on the phone, Kadavra (new audio), or a sample bank. */
+    enum class ExportWhere(val label: String) { DEVICE("The phone (a folder)"), KADAVRA("Kadavra (new audio)"), BANK("A sample bank") }
+
+    /** The song's name for files ("Song mix.wav", "Song 02 Grand.wav", "Song.mid"). */
+    private fun songName(): String = com.kadrava.audio.project.SampleBanks.safeName(h.cindy.track()?.name ?: "Sapphire", "Sapphire")
+
+    /** The channels that have something to play (notes, or audio). */
+    private fun playing(s: SSong): List<Int> = s.channels.indices.filter { ch ->
+        s.clips.any { c -> c.ch == ch && (c.isAudio || (!c.isAutomation && SongEdits.pattern(s, c.pattern).notes.isNotEmpty())) }
+    }
+
+    /**
+     * 0.89.0: the export: [what] to [where] — Kadavra makes new audio there; the phone ([tree]: the folder chosen) and a
+     * bank ([bank]) get files in [format] (WAV 16 and 24 dithered, or 32-bit float). The bars chosen apply to all.
+     */
+    fun exportAs(what: ExportWhat, where: ExportWhere, format: com.kadrava.audio.dsp.SampleFormat, bank: com.kadrava.audio.project.SampleBanks.Bank? = null, tree: Uri? = null) {
+        val t = h.cindy.track() ?: return
+        val s = song() ?: return
+        if (where == ExportWhere.KADAVRA) {
+            when (what) {
+                ExportWhat.CHANNELS -> exportChannels()
+                ExportWhat.SONG -> exportSongAsNew()
+                ExportWhat.MIDI -> say("MIDI goes to the phone or a bank")
+            }
+            return
+        }
+        if (st().exporting >= 0f) return
+        val cr = h.app.contentResolver
+        val name = songName()
+        /** A new file [file] where it is going, written by [write]. */
+        fun sink(file: String, write: (java.io.OutputStream) -> Unit) {
+            when (where) {
+                ExportWhere.BANK -> h.banks.writeInto((bank ?: throw java.io.IOException("no bank chosen")).id, file, write)
+                else -> {
+                    val tr = tree ?: throw java.io.IOException("no folder chosen")
+                    val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tr, android.provider.DocumentsContract.getTreeDocumentId(tr))
+                    val doc = android.provider.DocumentsContract.createDocument(cr, parent, com.kadrava.audio.project.SampleBanks.mimeOf(file), file) ?: throw java.io.IOException("cannot make $file")
+                    (cr.openOutputStream(doc, "w") ?: throw java.io.IOException("cannot write $file")).use(write)
+                }
+            }
+        }
+        if (what == ExportWhat.MIDI) {
+            h.launchSafe {
+                try {
+                    val bar = barTicks(s)
+                    val u = st()
+                    val from = if (u.exportFrom > 0) (u.exportFrom - 1) * bar else 0L
+                    val to = if (u.exportTo > 0) u.exportTo * bar else Long.MAX_VALUE
+                    val bytes = com.kadrava.audio.cindy.MidiWriter.write(s, bpm(), beatsPerBar(), beatUnit(), name, from, to)
+                    withContext(Dispatchers.IO) { sink("$name.mid") { it.write(bytes) } }
+                    say("exported $name.mid")
+                } catch (e: Exception) { say("export failed: ${e.message ?: e.javaClass.simpleName}") }
+            }
+            return
+        }
+        val jobs: List<Pair<InstrumentModel, String>> = if (what == ExportWhat.SONG) listOf(t.instrument!!.copy(song = s, tracker = null) to "$name mix.wav")
+        else playing(s).map { ch ->
+            val solo = s.copy(channels = s.channels.mapIndexed { i, c -> c.copy(mute = i != ch, solo = false) }, master = com.kadrava.audio.cindy.SMaster())
+            InstrumentModel(song = solo) to "%s %02d %s.wav".format(name, ch + 1, com.kadrava.audio.project.SampleBanks.safeName(SongEdits.chShortName(s, ch), "ch"))
+        }
+        if (jobs.isEmpty()) { say("no channel has anything to play"); return }
+        val (start, frames) = range(s)
+        if (frames <= 0) { say("nothing to export"); return }
+        val rate = h.sessionRate
+        set { it.copy(exporting = 0f) }
+        h.launchSafe {
+            val raw = File(h.cacheRoot, "sapphire-export-${System.nanoTime()}.f32")
+            try {
+                for ((k, job) in jobs.withIndex()) {
+                    renderRaw(job.first, start, frames, raw) { f -> set { it.copy(exporting = (k + f * 0.9f) / jobs.size) } }
+                    withContext(Dispatchers.IO) {
+                        sink(job.second) { os -> writeWav(raw, frames, rate, format, os) }
+                    }
+                }
+                say(if (jobs.size == 1) "exported ${jobs[0].second}" else "exported ${jobs.size} files")
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e
+            } catch (e: Exception) { say("export failed: ${e.message ?: e.javaClass.simpleName}")
+            } finally { raw.delete(); set { it.copy(exporting = -1f) } }
+        }
+    }
+
+    /** Raw stereo float32 [raw] ([frames] frames) as a WAV of [format] into [os]; integer formats get TPDF dither. */
+    private fun writeWav(raw: File, frames: Long, rate: Int, format: com.kadrava.audio.dsp.SampleFormat, os: java.io.OutputStream) {
+        val o = java.io.BufferedOutputStream(os, 1 shl 16)
+        o.write(com.kadrava.audio.dsp.WavFormat.header(rate, 2, frames, format))
+        val enc = com.kadrava.audio.dsp.SampleEncoder(format, dither = !format.isFloat)
+        val n = 4096 * 2
+        val inBytes = ByteArray(n * 4); val f = FloatArray(n); val outBytes = ByteArray(n * format.bytes)
+        java.io.BufferedInputStream(java.io.FileInputStream(raw), 1 shl 16).use { inp ->
+            var left = frames * 2
+            val bb = java.nio.ByteBuffer.wrap(inBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            while (left > 0) {
+                val want = minOf(n.toLong(), left).toInt()
+                var got = 0
+                while (got < want * 4) { val r = inp.read(inBytes, got, want * 4 - got); if (r < 0) break; got += r }
+                val count = got / 4
+                if (count == 0) break
+                bb.clear(); for (i in 0 until count) f[i] = bb.getFloat(i * 4)
+                o.write(outBytes, 0, enc.encode(f, 0, count, 1f, outBytes, 0))
+                left -= count
+            }
+        }
+        o.flush()
+    }
+
+    /** 0.89.0: the song (or the bars chosen) as a new audio track in Kadavra, this Sapphire track left as it is. */
+    fun exportSongAsNew() {
+        val t = h.cindy.track() ?: return
+        val s = song() ?: return
+        val room = SessionModel.MAX_TRACKS - h._ui.value.session.tracks.size
+        if (room <= 0) { say("Kadavra is full (at most ${SessionModel.MAX_TRACKS} audios): eject one first"); return }
+        val before = h._ui.value.session.tracks.map { it.id }.toSet()
+        val sess = h._ui.value.session.addTrack("${t.name} mix")
+        val id = sess.tracks.first { it.id !in before }.id
+        h.history.nextLabel = "export to Kadavra"
+        h._ui.update { u -> u.copy(session = sess.copy(selectedTrack = u.session.selectedTrack)) }
+        val (start, frames) = range(s)
+        runExport(listOf(Triple(id, t.instrument!!.copy(song = s, tracker = null), "${t.name} mix")), start, frames, keep = false)
     }
 
     // ================================================================== 0.34.0: blocks, the channel's screen, menus, solo
@@ -1265,6 +1400,21 @@ class SapphireController(internal val h: SessionHost) {
         return clock.tickAt(h.mixer.currentPosition()).coerceAtLeast(0L)
     }
     /** 0.87.0: + Block — a new instrument channel with a block of four beats at the playhead (on the bar). */
+    /** 0.89.0: the Tracker's + — a channel of [kind] at place [at], selected (its block too, when one was made). */
+    fun insertChannelAt(at: Int, kind: SongEdits.NewChannel) {
+        val s = song() ?: return
+        if (s.channels.size >= SSong.MAX_CHANNELS) { say("at most ${SSong.MAX_CHANNELS} channels"); return }
+        val bar = barTicks(s)
+        val tick = playheadTick() / bar * bar
+        val to = at.coerceIn(0, s.channels.size)
+        var made = -1
+        edit(when (kind) { SongEdits.NewChannel.BLOCK -> "new channel with a block"; SongEdits.NewChannel.AUDIO -> "new audio channel"; else -> "add channel" }) { x ->
+            val (y, i) = SongEdits.insertChannelOf(x, to, kind, tick); made = i; y
+        }
+        set { it.copy(ch = to, clip = -1, blocks = emptyList(), mblocks = emptyList()) }
+        if (made >= 0) selectBlock(made)
+    }
+
     fun addChannelWithBlock() {
         val s = song() ?: return
         if (s.channels.size >= SSong.MAX_CHANNELS) { say("at most ${SSong.MAX_CHANNELS} channels"); return }
