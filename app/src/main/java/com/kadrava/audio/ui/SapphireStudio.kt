@@ -1265,7 +1265,9 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
         // 0.89.0: the +'s as TalkBack (and the device walk) finds them: a node over each, placed as they are drawn; a touch
         // there reaches the grid's own gesture, which opens the choice of channel
         val plusCount = if (nch > 1 && u.ch in 0 until nch - 1) 2 else 1
-        for (k in 0 until plusCount) {
+        // keyed by the song and the selection: their place is read from the geometry (not a state), so a new node is made
+        // when they change; the scroll (a state) moves them by itself
+        for (k in 0 until plusCount) androidx.compose.runtime.key(song, u.ch, k, zx) {
             val desc = if (k == 0) "New channel: after the last one" else "New channel: after ${SongEdits.chShortName(song, u.ch)}"
             Box(Modifier.offset {
                 val c = plusSpots().getOrNull(k)?.second ?: Offset(-999f, -999f)
