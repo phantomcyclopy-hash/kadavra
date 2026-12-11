@@ -47,16 +47,17 @@ class CindyController(internal val h: SessionHost) {
     /** Makes the selected track an instrument with [patch] (an empty track), or adds a track for it (a track with audio). */
     fun newInstrument(patch: CindyPatch = CindyExamples.basic) {
         val t0 = h.selectedTrack()
-        if (t0 == null || t0.hasAudio) {
-            if (h._ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { say("a session holds at most ${SessionModel.MAX_TRACKS} tracks"); return }
-            h.tracks.addTrack()
+        // 0.90.0: an instrument lives in Sapphire's places: a new Sapphire track when the selected one is not one
+        if (t0 == null || !t0.isInstrument) {
+            if (h._ui.value.session.tracksOf(com.kadrava.audio.engine.Studio.SAPPHIRE).size >= com.kadrava.audio.engine.Studio.PER_STUDIO) { say("Sapphire works with at most ${com.kadrava.audio.engine.Studio.PER_STUDIO} songs at once"); return }
+            h.tracks.addTrack(com.kadrava.audio.engine.Studio.SAPPHIRE)
         }
         val id = h._ui.value.session.selectedTrack ?: return
         CrashLog.crumb("cindy new instrument t$id ${patch.name}")
         h.history.nextLabel = "new instrument"
         h._ui.update { u ->
             u.copy(session = u.session.withTrack(id) { t ->
-                val name = if (t.name.startsWith("Track ")) "Sapphire $id" else t.name
+                val name = if (t.name.startsWith("Track ")) "Sapphire ${t.slot}" else t.name
                 t.copy(instrument = InstrumentModel(patch, t.instrument?.notes.orEmpty()), name = name)
             }, cindy = u.cindy.copy(pendingOut = null, expanded = -1))
         }
@@ -69,7 +70,9 @@ class CindyController(internal val h: SessionHost) {
         val t = track() ?: return
         allNotesOff()
         h.history.nextLabel = "remove instrument"
-        h._ui.update { u -> u.copy(session = u.session.withTrack(t.id) { it.copy(instrument = null) }) }
+        // 0.90.0: without its instrument it is Kadavra audio: into a free place of Kadavra
+        try { h._ui.update { u -> u.copy(session = u.session.moveTo(t.id, com.kadrava.audio.engine.Studio.KADAVRA) { it.copy(instrument = null, lambda = false) }) } }
+        catch (e: com.kadrava.audio.dsp.LimitException) { say(e.message ?: "Kadavra is full"); return }
         h.rebuildMixer()
         h.modules.followStudio()
     }

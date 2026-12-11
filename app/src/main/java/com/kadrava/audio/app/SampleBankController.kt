@@ -214,6 +214,21 @@ class SampleBankController(internal val h: SessionHost, private val saveFolder: 
         }
     }
 
+    /** 0.90.0: an empty file [name] (made unique) in bank [b], to be written by an export; then [then] with it. */
+    fun newFileIn(b: Bank, name: String, then: (Uri) -> Unit) {
+        val tree = folder() ?: return
+        h.launchSafe {
+            try {
+                val doc = withContext(Dispatchers.IO) {
+                    val taken = children(tree, b.id).map { it.name }
+                    val n = SampleBanks.unique(SampleBanks.safeName(name, "sound"), taken)
+                    DocumentsContract.createDocument(cr, DocumentsContract.buildDocumentUriUsingTree(tree, b.id), SampleBanks.mimeOf(n), n) ?: throw IOException("cannot make $n")
+                }
+                then(doc)
+            } catch (e: Exception) { say("not made in the bank: ${e.message ?: e.javaClass.simpleName}") }
+        }
+    }
+
     /** [file] (made in the app) copied into bank [b] as [name]. Off the main thread. */
     fun saveFile(b: Bank, file: File, name: String): Uri = writeInto(b.id, name) { o -> file.inputStream().use { it.copyTo(o) } }
 }

@@ -172,6 +172,10 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Three studios** (0.90): the header is fixed — Kadavra, Sapphire, Lambda — and a tap opens one where it was left.
+  Each has its own seven places: the mixer's **1–7** (a tap opens a place; empty ones are darker) and **M**, the
+  studio's mix with its own master. Kadavra and Lambda's **Export…** sends this audio, the mix or every audio to the
+  phone, to Sapphire (a new audio channel) or to a sample bank. Sapphire keeps the projects.
 - **General** (0.89): the ⚙ by the Tracker — the song's tempo, metre, rows per beat and scale; **Export…** (the song's mix,
   each channel, or MIDI; the bars; to a folder of the phone, to Kadavra, or to a sample bank; WAV 16, 24 or 32-bit
   float), **Import…**, **Sample banks…**. New channels come from the **+** after the last channel and the **+** on the line

@@ -188,7 +188,8 @@ class SapphireEditingTest {
         store.save(com.kadrava.audio.project.ProjectSnapshot(SessionModel(listOf(t)), com.kadrava.audio.project.UiParams()))
         val r = store.load()
         assertTrue("${r.problems}", r.problems.isEmpty())
-        assertEquals(song, r.snapshot!!.session.track(1)!!.instrument!!.song)
+        // 0.90.0: in Sapphire's first place (ids 15..21)
+        assertEquals(song, r.snapshot!!.session.track(com.kadrava.audio.engine.Studio.SAPPHIRE.base + 1)!!.instrument!!.song)
         // a 0.28 project: its tracker song is shown (and played) as notes, stored only when edited
         val old = InstrumentModel(tracker = TrackerSong(patterns = listOf(Pattern(16, listOf(TCell(0, 0, note = 60, instr = 1))))))
         assertNull(old.song)

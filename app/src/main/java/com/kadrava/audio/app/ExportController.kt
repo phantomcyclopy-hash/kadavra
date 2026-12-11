@@ -502,7 +502,7 @@ class ExportController(internal val h: SessionHost) {
         if (s.export is ExportState.Running || s.process is ProcessState.Running) { h.setMessage("wait for the running task first"); return }
         if (h.recording.recordingBusy("bounce the mix")) return
         val ss = s.session
-        if (replaceId == null && ss.tracks.size >= SessionModel.MAX_TRACKS) { h.setMessage("the session is full: choose a track for the mix"); return }
+        if (replaceId == null && ss.tracksOf(com.kadrava.audio.engine.Studio.KADAVRA).size >= com.kadrava.audio.engine.Studio.PER_STUDIO) { h.setMessage("Kadavra is full: choose a track for the mix"); return }
         val heard = ss.tracks.filter { (it.hasAudio || it.isInstrument) && it.id != replaceId && !it.mute }
         if (heard.isEmpty()) { h.setMessage("nothing sounds in the mix"); return }
         val range = ExportPlan.mixRange(ss, ExportScope.WHOLE) ?: run { h.setMessage("nothing to mix"); return }

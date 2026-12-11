@@ -148,6 +148,8 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
     lateinit var sapphire: SapphireController
     /** 0.89.0: the sample banks on the phone. */
     lateinit var banks: SampleBankController
+    /** 0.90.0: Sapphire's audio channels (to send Kadavra's audio there). */
+    lateinit var audioCh: AudioChannelController
 
     internal val _ui = MutableStateFlow(UiState())
     val ui: StateFlow<UiState> = _ui.asStateFlow()
@@ -400,7 +402,8 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
             fun live(t: com.kadrava.audio.session.TrackModel) = t.isInstrument && t.id == s.selectedTrack
             val soloing = this::sapphire.isInitialized && s.track(s.selectedTrack ?: -1)?.isInstrument == true && sapphire.soloing()
             // 0.42.0: the work view plays the track being worked on; the overview plays them all
-            fun heard(t: com.kadrava.audio.session.TrackModel) = u.overview || t.id == s.selectedTrack
+            // 0.90.0: M plays the open studio's tracks together (each studio its own); a number plays its one audio
+            fun heard(t: com.kadrava.audio.session.TrackModel) = if (u.overview) t.studio == s.studio else t.id == s.selectedTrack
             val audio = s.tracks.filter { it.hasAudio && !live(it) && !soloing && heard(it) }.mapNotNull { t -> sourceFor(t)?.let { MixTrack(t.id, it, t.gain, t.pan, t.mute, t.solo, t.offsetFrames, t.inserts, t.sends, t.output) } }
                 .also { releaseUnusedSources(s) }
             // the live instrument track: its engine plays, through the same inserts, sends and buses

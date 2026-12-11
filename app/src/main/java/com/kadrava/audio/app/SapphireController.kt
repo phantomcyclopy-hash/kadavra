@@ -705,7 +705,7 @@ class SapphireController(internal val h: SessionHost) {
      * 0.54.0: the audio of Kadavra track [trackId] as a sample, from the playhead (or the track's start, when the playhead
      * is outside it), at most two minutes; trimmed afterwards on SAMPLE.
      */
-    fun sampleFromTrack(trackId: Int, replace: Boolean = false, into: ((String) -> Unit)? = null) {
+    fun sampleFromTrack(trackId: Int, replace: Boolean = false, into: ((String) -> Unit)? = null, fromStart: Boolean = false, keep: Boolean = true) {
         val t = h._ui.value.session.track(trackId)?.takeIf { it.hasAudio } ?: run { say("that track has no audio"); return }
         val src = h.sourceFor(t) ?: run { say("the track's audio is missing"); return }
         h.launchSafe {
@@ -713,7 +713,7 @@ class SapphireController(internal val h: SessionHost) {
                 val name = withContext(Dispatchers.IO) {
                     val ch = minOf(src.channels, 2)
                     val atSession = h.positionFrames.value - t.offsetFrames
-                    val from = (atSession.toDouble() * src.sampleRate / h.sessionRate).toLong().let { if (it in 0 until src.frames - src.sampleRate / 10) it else 0L }
+                    val from = if (fromStart) 0L else (atSession.toDouble() * src.sampleRate / h.sessionRate).toLong().let { if (it in 0 until src.frames - src.sampleRate / 10) it else 0L }
                     val n = minOf(src.frames - from, com.kadrava.audio.cindy.SampleData.MAX_FRAMES.toLong(), src.sampleRate * 120L).toInt()
                     require(n > 1) { "nothing to take" }
                     val out = FloatArray(n * ch)
@@ -728,7 +728,7 @@ class SapphireController(internal val h: SessionHost) {
                     val dir = h.project.sampleDir; dir.mkdirs()
                     val f = com.kadrava.audio.project.SoundLibrary.free(dir, com.kadrava.audio.project.SoundLibrary.safeName(t.name, ".wav"))
                     com.kadrava.audio.cindy.SampleEdit.writeWav16(f, src.sampleRate, ch, out)
-                    try { h.soundLibrary.add(com.kadrava.audio.project.SoundLibrary.Kind.SAMPLE, f) } catch (e: Exception) { CrashLog.crumb("bank: ${e.message}") }
+                    if (keep) try { h.soundLibrary.add(com.kadrava.audio.project.SoundLibrary.Kind.SAMPLE, f) } catch (e: Exception) { CrashLog.crumb("bank: ${e.message}") }
                     f.name
                 }
                 h.samples.remove(name)
@@ -738,6 +738,21 @@ class SapphireController(internal val h: SessionHost) {
             } catch (e: kotlinx.coroutines.CancellationException) { throw e
             } catch (e: Exception) { say("not taken: ${e.message ?: e.javaClass.simpleName}") }
         }
+    }
+
+    /**
+     * 0.90.0: Kadavra's (or Lambda's) audio [trackId] sent to Sapphire — Sapphire opens, a new audio channel named after it
+     * gets its audio from the start as a clip at the song's start (up to two minutes: Sapphire's clips are held in memory).
+     */
+    fun sendToSapphire(trackId: Int) {
+        val t = h._ui.value.session.track(trackId)?.takeIf { it.hasAudio && !it.isInstrument } ?: run { say("that audio is empty"); return }
+        h.tracks.openStudio(com.kadrava.audio.engine.Studio.SAPPHIRE)
+        val s = song() ?: run { say("Sapphire could not open"); return }
+        if (s.channels.size >= SSong.MAX_CHANNELS) { say("Sapphire's song has all its ${SSong.MAX_CHANNELS} channels"); return }
+        val ch = s.channels.size
+        insertChannelAt(ch, SongEdits.NewChannel.AUDIO)
+        edit("channel name") { x -> SongEdits.updateChannel(x, ch) { it.copy(name = t.name.take(24)) } }
+        sampleFromTrack(trackId, into = { name -> h.audioCh.place(ch, name, 0L) }, fromStart = true, keep = false)
     }
 
     /** Tracks with audio a sample can be taken from: id and name. */
@@ -1063,8 +1078,9 @@ class SapphireController(internal val h: SessionHost) {
         val s = song() ?: return
         val used = s.channels.indices.filter { ch -> s.clips.any { c -> c.ch == ch && SongEdits.pattern(s, c.pattern).notes.isNotEmpty() } }
         if (used.isEmpty()) { say("no channel has notes"); return }
-        val room = SessionModel.MAX_TRACKS - h._ui.value.session.tracks.size
-        if (room <= 0) { say("no room for new tracks (at most ${SessionModel.MAX_TRACKS})"); return }
+        // 0.90.0: new audio in Kadavra's places
+        val room = com.kadrava.audio.engine.Studio.PER_STUDIO - h._ui.value.session.tracksOf(com.kadrava.audio.engine.Studio.KADAVRA).size
+        if (room <= 0) { say("Kadavra is full (at most ${com.kadrava.audio.engine.Studio.PER_STUDIO} audios): eject one first"); return }
         val take = used.take(room)
         var sess = h._ui.value.session
         val jobs = ArrayList<Triple<Int, InstrumentModel, String>>()
@@ -1255,8 +1271,8 @@ class SapphireController(internal val h: SessionHost) {
     fun exportSongAsNew() {
         val t = h.cindy.track() ?: return
         val s = song() ?: return
-        val room = SessionModel.MAX_TRACKS - h._ui.value.session.tracks.size
-        if (room <= 0) { say("Kadavra is full (at most ${SessionModel.MAX_TRACKS} audios): eject one first"); return }
+        val room = com.kadrava.audio.engine.Studio.PER_STUDIO - h._ui.value.session.tracksOf(com.kadrava.audio.engine.Studio.KADAVRA).size
+        if (room <= 0) { say("Kadavra is full (at most ${com.kadrava.audio.engine.Studio.PER_STUDIO} audios): eject one first"); return }
         val before = h._ui.value.session.tracks.map { it.id }.toSet()
         val sess = h._ui.value.session.addTrack("${t.name} mix")
         val id = sess.tracks.first { it.id !in before }.id

@@ -57,18 +57,55 @@ class StudioTest {
         assertEquals(Studio.SAPPHIRE, TrackModel(1, "a", lambda = true, instrument = InstrumentModel()).studio)
     }
 
-    @Test fun theThreeTypesShareTheSevenTracks() {
+    // 0.90.0: each studio has its own seven places (Kadavra 1–7, Lambda 8–14, Sapphire 15–21)
+    @Test fun eachStudioHasItsOwnSevenPlaces() {
         var s = SessionModel()
         s = s.addTrack(studio = Studio.KADAVRA).addTrack(studio = Studio.LAMBDA).addTrack(studio = Studio.SAPPHIRE)
         assertEquals(listOf(Studio.KADAVRA, Studio.LAMBDA, Studio.SAPPHIRE), s.tracks.map { it.studio })
-        assertEquals(listOf("Track 1", "Lambda 2", "Sapphire 3"), s.tracks.map { it.name })
-        assertNotNull("a Sapphire track starts with an instrument", s.track(3)!!.instrument)
-        assertFalse(s.track(3)!!.hasAudio)
-        repeat(4) { s = s.addTrack(studio = Studio.SAPPHIRE) }
+        assertEquals(listOf(1, 8, 15), s.tracks.map { it.id })
+        assertEquals(listOf(1, 1, 1), s.tracks.map { it.slot })
+        assertEquals(listOf("Track 1", "Lambda 1", "Sapphire 1"), s.tracks.map { it.name })
+        assertNotNull("a Sapphire track starts with an instrument", s.track(15)!!.instrument)
+        assertFalse(s.track(15)!!.hasAudio)
+        // a place chosen (the mixer's number): place 5 of Lambda is id 12
+        s = s.addTrack(studio = Studio.LAMBDA, slot = 5)
+        assertEquals(Studio.LAMBDA, s.track(12)!!.studio)
+        try { s.addTrack(studio = Studio.LAMBDA, slot = 5); throw AssertionError("a taken place was given twice") } catch (_: LimitException) {}
+        for (kind in Studio.values()) while (s.tracksOf(kind).size < Studio.PER_STUDIO) s = s.addTrack(studio = kind)
         assertEquals(SessionModel.MAX_TRACKS, s.tracks.size)
         for (kind in Studio.values()) {
             try { s.addTrack(studio = kind); throw AssertionError("an 8th ${kind.title} track was accepted") } catch (_: LimitException) {}
         }
+        for (t in s.tracks) assertEquals(t.studio, Studio.ofId(t.id))
+    }
+
+    @Test fun oldSessionsMoveEachTrackToItsStudiosPlaces() {
+        // before 0.90.0: 1 Kadavra, 2 Lambda, 3 Sapphire, 4 Kadavra — with automation and a sidechain on track 2
+        val old = SessionModel(listOf(
+            TrackModel(1, "a"), TrackModel(2, "l", lambda = true, inserts = listOf(com.kadrava.audio.session.InsertSlot(1, com.kadrava.audio.session.InsertKind.HEISENBERG, key = 4))),
+            TrackModel(3, "s", instrument = InstrumentModel()), TrackModel(4, "b", inserts = listOf(com.kadrava.audio.session.InsertSlot(1, com.kadrava.audio.session.InsertKind.HEISENBERG, key = 2))),
+        ), selectedTrack = 3, automation = listOf(com.kadrava.audio.session.AutomationLane("track:2:gain"), com.kadrava.audio.session.AutomationLane("insert:t3:1:mix"), com.kadrava.audio.session.AutomationLane("track:1:pan")))
+        val s = old.withStudioIds()
+        assertEquals(listOf(1, 4, 8, 15), s.tracks.map { it.id })
+        assertEquals(listOf("a", "b", "l", "s"), s.tracks.map { it.name })
+        assertEquals(15, s.selectedTrack)
+        assertEquals(listOf("track:8:gain", "insert:t15:1:mix", "track:1:pan"), s.automation.map { it.target })
+        assertEquals(8, s.track(4)!!.inserts[0].key)      // the sidechain still listens to the Lambda track
+        assertEquals(4, s.track(8)!!.inserts[0].key)
+        assertEquals(s, s.withStudioIds())                 // once is enough
+    }
+
+    @Test fun eachStudioKeepsItsMasterAndItsSelection() {
+        var s = SessionModel().addTrack(studio = Studio.KADAVRA).addTrack(studio = Studio.LAMBDA)
+        s = s.select(1).copy(masterGain = 0.5f)
+        s = s.select(8)
+        assertEquals(1f, s.masterGain, 0f)                  // Lambda's own master
+        s = s.copy(masterGain = 1.5f).select(1)
+        assertEquals(0.5f, s.masterGain, 0f)                // Kadavra's came back
+        assertEquals(1.5f, s.studioGain(Studio.LAMBDA), 0f)
+        assertEquals(8, s.returnTo(Studio.LAMBDA)); assertEquals(1, s.returnTo(Studio.KADAVRA)); assertNull(s.returnTo(Studio.SAPPHIRE))
+        // each studio plays (and lasts) by its own tracks
+        assertEquals(Studio.KADAVRA, s.studio)
     }
 
     @Test fun theTrackTypeIsSavedAndOldProjectsOpenAsKadavra() {
@@ -119,9 +156,11 @@ class StudioTest {
         val src = source("src/main/java/com/kadrava/audio/ui/WorkstationScreen.kt")
         assumeTrue("WorkstationScreen.kt not reachable", src != null)
         assertTrue(src!!.contains("val studio = track?.studio"))
-        assertTrue("the header spells the session", src.contains("val letters = studio.title"))
+        // 0.90.0: the header is fixed — the three studios in order, the open one spelled in its colours
+        assertTrue("the header names the three studios", src.contains("for (st in com.kadrava.audio.engine.Studio.HEADER)") && src.contains("Palette.letters(st)"))
         assertTrue("the logo takes the session's dots", src.contains("dots = Iridescence.dots(studio)"))
-        assertTrue("+ offers the three types", src.contains("onAdd(kind)"))
+        assertTrue("a studio is opened from the header", src.contains("onStudio = { vm.tracks.openStudio(it) }"))
+        assertTrue("the mixer's numbers are the studio's places", src.contains("vm.tracks.selectSlot(k)"))
         assertTrue("bars only in Sapphire", src.contains("showGrid = studio.musicalTime"))
     }
 
@@ -167,7 +206,8 @@ class StudioTest {
     @Test fun stepAndMagnetAreNotEditsButTheTrackTypeIs() {
         val a = SessionModel().addTrack(studio = Studio.LAMBDA)
         assertNull(SessionDiff.describe(a, a.copy(magnet = false, nudgeMs = 1000)))
-        assertEquals("track 1 to Kadavra", SessionDiff.describe(a, a.withTrack(1) { it.copy(lambda = false) }))
+        // 0.90.0: the Lambda track is in Lambda's first place (8)
+        assertEquals("track 8 to Kadavra", SessionDiff.describe(a, a.withTrack(8) { it.copy(lambda = false) }))
     }
 
     @Test fun kadavraCodeNoLongerReadsMusicalTime() {

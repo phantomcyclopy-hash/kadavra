@@ -344,7 +344,8 @@ class SapphireBlockATest {
         store.save(com.kadrava.audio.project.ProjectSnapshot(com.kadrava.audio.session.SessionModel(listOf(t)), com.kadrava.audio.project.UiParams()))
         val r = store.load()
         assertTrue("${r.problems}", r.problems.isEmpty())
-        assertEquals(song, r.snapshot!!.session.track(1)!!.instrument!!.tracker)
+        // 0.90.0: in Sapphire's first place (ids 15..21)
+        assertEquals(song, r.snapshot!!.session.track(com.kadrava.audio.engine.Studio.SAPPHIRE.base + 1)!!.instrument!!.tracker)
         // the conversion carries them into the notes' song
         val x = LegacyTracker.convert(song)
         assertEquals(song.channels[2].arp, x.channels[2].arp)

@@ -179,7 +179,7 @@ class ProjectLibrary(val root: File) {
     fun template(id: String): ProjectSnapshot {
         when (id) {
             "empty" -> return ProjectSnapshot(SessionModel().addTrack())
-            "seven" -> { var s = SessionModel(); repeat(SessionModel.MAX_TRACKS) { s = s.addTrack() }; return ProjectSnapshot(s) }
+            "seven" -> { var s = SessionModel(); repeat(com.kadrava.audio.engine.Studio.PER_STUDIO) { s = s.addTrack() }; return ProjectSnapshot(s) }
             // 0.29.0: the beat grid lives in Sapphire, so the grid template became a Sapphire one ("grid" still opens it)
             "sapphire", "grid" -> return ProjectSnapshot(SessionModel(snap = true, metronome = true).addTrack(studio = com.kadrava.audio.engine.Studio.SAPPHIRE),
                 UiParams(selectedEngine = "cindy"))

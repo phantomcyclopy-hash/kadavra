@@ -144,6 +144,9 @@ data class TrackModel(
 
     fun withoutAudio(): TrackModel = copy(kind = SourceKind.EMPTY, sourceLabel = null, regions = emptyList(), selStart = -1L, selEnd = -1L, video = null)
 
+    /** 0.90.0: the track's place in its studio, 1..7 (its id less the studio's base). */
+    val slot: Int get() = id - studio.base
+
     fun validate() {
         if (id !in 1..SessionModel.MAX_TRACKS) throw InvalidParamException("track id must be 1..${SessionModel.MAX_TRACKS} (got $id).")
         if (!gain.isFinite() || gain < 0f || gain > 4f) throw InvalidParamException("track gain must be between 0 and 4 (got $gain).")
@@ -189,6 +192,13 @@ data class SessionModel(
     val nudgeMs: Int = 100,
     /** Region moves stop at the edges of the other regions, the playhead and the markers instead of passing them. */
     val magnet: Boolean = true,
+    /**
+     * 0.90.0: each studio's own master level (by [com.kadrava.audio.engine.Studio.ordinal]); [masterGain] is the open
+     * studio's, swapped in and out as the studio changes (see [select]). Empty in older sessions: every studio at 1.
+     */
+    val studioGains: List<Float> = emptyList(),
+    /** 0.90.0: the track last selected in each studio (by ordinal; 0 = none), to come back to it. */
+    val studioSelected: List<Int> = emptyList(),
 ) {
     /** Throws when the routing is inconsistent (see [Routing.validate]); the routing controller checks every change with it. */
     fun validateRouting() = Routing.validate(this)
@@ -213,18 +223,22 @@ data class SessionModel(
     fun track(id: Int): TrackModel? = tracks.firstOrNull { it.id == id }
 
     /**
-     * Adds an empty track of [studio] using the smallest free id (1..7); every type counts towards the same limit. A Sapphire
-     * track starts with the basic instrument; a Lambda track is an audio track of the Lambda session.
+     * Adds an empty track of [studio] in place [slot] (1..7; 0 = the first free one) of that studio. 0.90.0: each studio has
+     * its own seven places (ids [com.kadrava.audio.engine.Studio.ids]). A Sapphire track starts with the basic instrument; a
+     * Lambda track is an audio track of the Lambda session.
      */
-    fun addTrack(name: String? = null, studio: com.kadrava.audio.engine.Studio = com.kadrava.audio.engine.Studio.KADAVRA): SessionModel {
-        if (tracks.size >= MAX_TRACKS) throw LimitException("a session holds at most $MAX_TRACKS tracks.")
-        val id = (1..MAX_TRACKS).first { free -> tracks.none { it.id == free } }
+    fun addTrack(name: String? = null, studio: com.kadrava.audio.engine.Studio = com.kadrava.audio.engine.Studio.KADAVRA, slot: Int = 0): SessionModel {
+        val wanted = if (slot in 1..com.kadrava.audio.engine.Studio.PER_STUDIO) studio.base + slot else 0
+        if (wanted > 0 && track(wanted) != null) throw LimitException("place $slot of ${studio.title} is taken.")
+        val id = if (wanted > 0) wanted else studio.ids.firstOrNull { free -> tracks.none { it.id == free } }
+            ?: throw LimitException("${studio.title} works with at most ${com.kadrava.audio.engine.Studio.PER_STUDIO} at once.")
+        val slotNo = id - studio.base
         val t = when (studio) {
-            com.kadrava.audio.engine.Studio.KADAVRA -> TrackModel(id = id, name = name ?: "Track $id")
-            com.kadrava.audio.engine.Studio.LAMBDA -> TrackModel(id = id, name = name ?: "Lambda $id", lambda = true)
+            com.kadrava.audio.engine.Studio.KADAVRA -> TrackModel(id = id, name = name ?: "Track $slotNo")
+            com.kadrava.audio.engine.Studio.LAMBDA -> TrackModel(id = id, name = name ?: "Lambda $slotNo", lambda = true)
             // 0.32.0: a Sapphire track starts with a song (the basic voice as instrument 01); 0.34.0: made of blocks (none
             // yet: a tap in the Tracker makes one), every channel playing instrument 01
-            com.kadrava.audio.engine.Studio.SAPPHIRE -> TrackModel(id = id, name = name ?: "Sapphire $id",
+            com.kadrava.audio.engine.Studio.SAPPHIRE -> TrackModel(id = id, name = name ?: "Sapphire $slotNo",
                 instrument = com.kadrava.audio.cindy.InstrumentModel(com.kadrava.audio.cindy.CindyExamples.basic,
                     // 0.52.0: its channels empty — each plays nothing until a module is added on its screen
                     song = com.kadrava.audio.cindy.SongEdits.toBlocks(com.kadrava.audio.cindy.SongEdits.freshSong(com.kadrava.audio.cindy.CindyExamples.basic))))
@@ -250,6 +264,88 @@ data class SessionModel(
         return copy(tracks = tracks.map { if (it.id == id) new else it })
     }
 
+    /** 0.90.0: the studio open — the selected track's (Kadavra when none is). */
+    val studio: com.kadrava.audio.engine.Studio get() = track(selectedTrack ?: -1)?.studio ?: com.kadrava.audio.engine.Studio.KADAVRA
+
+    /** 0.90.0: the tracks of [s], by place. */
+    fun tracksOf(s: com.kadrava.audio.engine.Studio): List<TrackModel> = tracks.filter { it.studio == s }.sortedBy { it.id }
+
+    /** 0.90.0: studio [s]'s master level (1 when never set). */
+    fun studioGain(s: com.kadrava.audio.engine.Studio): Float = if (s == studio) masterGain else studioGains.getOrNull(s.ordinal) ?: 1f
+
+    /**
+     * 0.90.0: track [id] selected. Crossing into another studio, the open studio's master level is kept as its own and the
+     * new studio's comes in ([masterGain] is always the open studio's); each studio remembers its selection.
+     */
+    fun select(id: Int): SessionModel {
+        val t = track(id) ?: return this
+        val from = studio; val to = t.studio
+        val gains = MutableList(com.kadrava.audio.engine.Studio.values().size) { studioGains.getOrNull(it) ?: 1f }
+        val sels = MutableList(com.kadrava.audio.engine.Studio.values().size) { studioSelected.getOrNull(it) ?: 0 }
+        sels[to.ordinal] = id
+        if (from == to || track(selectedTrack ?: -1) == null) return copy(selectedTrack = id, studioSelected = sels)
+        gains[from.ordinal] = masterGain
+        return copy(selectedTrack = id, masterGain = gains[to.ordinal], studioGains = gains, studioSelected = sels)
+    }
+
+    /** 0.90.0: the track to open in studio [s] — the one last selected there, else its first, else none (null). */
+    fun returnTo(s: com.kadrava.audio.engine.Studio): Int? =
+        studioSelected.getOrNull(s.ordinal)?.takeIf { it != 0 && track(it)?.studio == s } ?: tracksOf(s).firstOrNull()?.id
+
+    /**
+     * 0.90.0: every track in its studio's places. Sessions before 0.90.0 numbered all tracks 1..7 together; a Lambda or
+     * Sapphire track there moves to the first free place of its studio, and everything that named it by its id follows
+     * (the selection, its automation, sidechain keys). Its audio files are named in its regions, so they stay as they are.
+     */
+    fun withStudioIds(): SessionModel {
+        val misplaced = tracks.filter { it.id !in it.studio.ids }
+        if (misplaced.isEmpty()) return this
+        val taken = tracks.filter { it.id in it.studio.ids }.map { it.id }.toMutableSet()
+        val map = HashMap<Int, Int>()
+        for (t in misplaced.sortedBy { it.id }) {
+            val to = t.studio.ids.firstOrNull { it !in taken } ?: continue   // more than seven of one studio: cannot happen (seven in all)
+            taken += to; map[t.id] = to
+        }
+        return renumbered(map)
+    }
+
+    /**
+     * 0.90.0: track [id] made a track of [to] by [change] (its type: Lambda to Kadavra, an instrument added or removed) and
+     * moved to the first free place there, with everything that names it. Throws when [to] has no free place.
+     */
+    fun moveTo(id: Int, to: com.kadrava.audio.engine.Studio, change: (TrackModel) -> TrackModel): SessionModel {
+        val t = track(id) ?: return this
+        val changed = change(t)
+        if (changed.studio != to) throw InvalidParamException("the change does not make a ${to.title} track.")
+        if (t.studio == to) return withTrack(id) { changed }
+        val free = to.ids.firstOrNull { f -> tracks.none { it.id == f } }
+            ?: throw LimitException("${to.title} works with at most ${com.kadrava.audio.engine.Studio.PER_STUDIO} at once.")
+        return copy(tracks = tracks.map { if (it.id == id) changed else it }).renumbered(mapOf(id to free))
+    }
+
+    /** Tracks renumbered by [map] (old id → new id), with the selection, automation and sidechain keys that named them. */
+    private fun renumbered(map: Map<Int, Int>): SessionModel {
+        if (map.isEmpty()) return this
+        fun m(id: Int) = map[id] ?: id
+        fun key(k: Int) = if (k == 0) 0 else m(k)
+        fun target(s: String): String {
+            for ((a, b) in map) {
+                if (s.startsWith("track:$a:")) return "track:$b:" + s.removePrefix("track:$a:")
+                if (s.startsWith("insert:t$a:")) return "insert:t$b:" + s.removePrefix("insert:t$a:")
+            }
+            return s
+        }
+        val sels = studioSelected.map { m(it) }
+        return copy(
+            tracks = tracks.map { t -> t.copy(id = m(t.id), inserts = t.inserts.map { it.copy(key = key(it.key)) }) }.sortedBy { it.id },
+            selectedTrack = selectedTrack?.let { m(it) },
+            studioSelected = sels,
+            automation = automation.map { it.copy(target = target(it.target)) },
+            buses = buses.map { b -> b.copy(inserts = b.inserts.map { it.copy(key = key(it.key)) }) },
+            masterInserts = masterInserts.map { it.copy(key = key(it.key)) },
+        )
+    }
+
     private val anySolo: Boolean get() = tracks.any { it.solo }
 
     /**
@@ -261,7 +357,8 @@ data class SessionModel(
 
     /** End of the last track on the timeline, in session frames. */
     val durationFrames: Long
-        get() = maxOf(tracks.filter { it.hasAudio }.maxOfOrNull {
+        // 0.90.0: the open studio's tracks (each studio plays its own)
+        get() = maxOf(tracks.filter { it.hasAudio && it.studio == studio }.maxOfOrNull {
             it.offsetFrames + Math.ceil(it.frames.toDouble() * sampleRate / it.sampleRate).toLong()
         } ?: 0L,
             // an instrument track lasts until its last recorded note, plus two seconds of release
@@ -273,7 +370,7 @@ data class SessionModel(
      * two seconds of release [durationFrames] adds. Loop mode goes back here.
      */
     val contentFrames: Long
-        get() = maxOf(tracks.filter { it.hasAudio }.maxOfOrNull {
+        get() = maxOf(tracks.filter { it.hasAudio && it.studio == studio }.maxOfOrNull {
             it.offsetFrames + Math.ceil(it.frames.toDouble() * sampleRate / it.sampleRate).toLong()
         } ?: 0L,
             tracks.filter { it.id == selectedTrack }.mapNotNull { t -> t.instrument?.let { i -> (if (i.song != null || i.tracker != null) i.songFrames(tempo.framesPerBeat, sampleRate) else null) ?: i.notes.maxOfOrNull { it.frame } } }.maxOrNull() ?: 0L)
@@ -283,7 +380,8 @@ data class SessionModel(
     companion object {
         /** Region step sizes offered in Kadavra and Lambda, in milliseconds. */
         val NUDGE_STEPS = listOf(10, 100, 1000)
-        const val MAX_TRACKS = 7
+        /** 0.90.0: three studios of seven places each (ids 1..21; see [com.kadrava.audio.engine.Studio.ids]). */
+        const val MAX_TRACKS = 21
         const val DEFAULT_RATE = 44100
         /** Session rates offered (F2.6). */
         val RATES = listOf(44100, 48000)

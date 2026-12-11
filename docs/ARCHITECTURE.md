@@ -280,6 +280,23 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Three studios, seven places each (0.90.0)
+- `Studio.PER_STUDIO`, `base`, `ids`, `ofId`, `HEADER`. `SessionModel.MAX_TRACKS = 21`; a track's `slot` is its id less
+  its studio's base.
+- `SessionModel`:
+  - `addTrack(name, studio, slot)` takes a place of that studio; `tracksOf`, `studio` (the selected track's).
+  - `select(id)` swaps `masterGain` with `studioGains` across studios and remembers `studioSelected`; `returnTo`.
+  - `moveTo(id, studio, change)` moves a track to another studio's places (Lambda to Kadavra, an instrument removed).
+  - `withStudioIds()` (applied in `ProjectStore.decode`) moves the tracks of older sessions into their studios' places;
+    the private `renumbered` makes the selection, automation targets (`track:N:`, `insert:tN:`) and sidechain keys follow.
+  - `durationFrames`/`contentFrames` count the open studio's tracks.
+- `SessionHost.rebuildMixer`: in the overview (M) the open studio's tracks play; otherwise the selected one.
+- `TrackController`: `openStudio` (the header) and `selectSlot` (the mixer's numbers) make an empty track when a place is
+  free; `removeTrack` stays in the studio. Controllers that added tracks check that studio's room.
+- `WorkstationScreen`: the header lists `Studio.HEADER`; the track bar holds the open studio's actions, with `exportMenu`
+  (`SampleBankController.newFileIn` for banks, `SapphireController.sendToSapphire` for Sapphire). `MixerPanel` shows the
+  studio's places, M as its overview, and its master as "<STUDIO> M".
+
 ## General, sample banks, one export (0.89.0)
 - `cindy/DragScroll`: how hard a drag pushes at an edge, and the step per frame. While dragging, the Tracker's and the
   piano roll's gesture loops wait for events at most 16 ms (`withTimeoutOrNull`), then carry the view, moving `dT` (and

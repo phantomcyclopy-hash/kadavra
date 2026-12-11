@@ -140,7 +140,8 @@ class ProjectStore(val root: File) {
             }
             tracks.add(t)
         }
-        val session = base.copy(tracks = tracks.sortedBy { it.id })
+        // 0.90.0: every track in its studio's places (sessions before numbered them all 1..7 together)
+        val session = base.copy(tracks = tracks.sortedBy { it.id }).withStudioIds()
         val ui = c.decode(migrated["ui"], UiParams::class.java, UiParams())
         @Suppress("UNCHECKED_CAST")
         val recs = (migrated["recordings"] as? List<Any?>).orEmpty().map { c.decode(it, RecordingMark::class.java, RecordingMark()) }

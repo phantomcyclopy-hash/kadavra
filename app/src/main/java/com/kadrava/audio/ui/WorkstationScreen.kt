@@ -73,6 +73,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kadrava.audio.ui.optics.ProvideOptics
 import com.kadrava.audio.ui.optics.opticalRoot
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import com.kadrava.audio.diag.CrashLog
@@ -244,6 +246,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 engineName = engine.name, engineIndex = studioModules.indexOf(engine).coerceAtLeast(0), engineCount = studioModules.size,
                 implemented = engine.implemented, busy = running != null || liveOn, reduced = reduced, studio = studio,
                 onPrev = { vm.modules.moveEngine(-1) }, onNext = { vm.modules.moveEngine(1) },
+                onStudio = { vm.tracks.openStudio(it) },
             )
             }
 
@@ -267,6 +270,9 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 },
                 onProjects = vm.library::open, onJobs = { jobsOpen = true },
                 onExportVideo = { mix -> videoMix = mix; videoExporter.launch((vm.export.videoTrack()?.name ?: "video") + if (mix) " mix.mp4" else ".mp4") },
+                onExportMenu = {
+                    exportMenu(vm, ui, launchExport, { folderPicker.launch(null) }) { mix -> videoMix = mix; videoExporter.launch((vm.export.videoTrack()?.name ?: "video") + if (mix) " mix.mp4" else ".mp4") }
+                },
             )
             }
             // the picture of the playhead, for a track with video (0.35.0)
@@ -332,7 +338,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
 
             fixed.Slot(2) { TransportPanel(ui, vm) }
 
-            fixed.Slot(3) { MixerPanel(session, meters, vm, mixerOpen) { mixerOpen = !mixerOpen } }
+            fixed.Slot(3) { MixerPanel(session, meters, vm, mixerOpen, overview = ui.overview, preview = ui.preview != PreviewState.Off) { mixerOpen = !mixerOpen } }
 
             fixed.Slot(4) { StatusBar(ui, spec, track, meters, liveStats, inputStats, internalStats, designVersion(versionName)) }
         }
@@ -374,25 +380,33 @@ private fun Header(
     level: () -> Float, engineName: String, engineIndex: Int, engineCount: Int, implemented: Boolean,
     busy: Boolean, reduced: Boolean, onPrev: () -> Unit, onNext: () -> Unit,
     studio: com.kadrava.audio.engine.Studio = com.kadrava.audio.engine.Studio.KADAVRA,
+    onStudio: (com.kadrava.audio.engine.Studio) -> Unit = {},
 ) {
-    // each session spells its own name in its own colours (0.29.0): K a d a v r a, L a m b d a, S a p p h i r e
-    val letters = studio.title
-    val colours = Palette.letters(studio)
-    val title = buildAnnotatedString {
-        letters.forEachIndexed { i, c ->
-            if (i > 0) append(" ")
-            withStyle(SpanStyle(color = colours[i % colours.size])) { append(c) }
-        }
-        withStyle(SpanStyle(color = Palette.Fg)) { append(" 𝆯") }
-    }
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
         // 0.69.0: the boot's dots land here: the logo tells where it is, and stays hidden and still while they fly
         KadavraLogo(hasAudio, playing, processing, error, progress, level,
             Modifier.size(34.dp).onGloballyPositioned { BootStage.logo = it.boundsInRoot() }.graphicsLayer { alpha = if (BootStage.active) 0f else 1f },
             dots = Iridescence.dots(studio), name = studio.title, holdStill = BootStage.active)
-        Spacer(Modifier.width(12.dp))
-        BasicText(title, style = TextStyle(fontFamily = Term.font, fontSize = 18.sp))
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        // 0.90.0: the header is fixed — Kadavra, Sapphire, Lambda, always in this order: the open one spelled out in its
+        // colours (0.29.0: K a d a v r a …), the others plainly, a tap away
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (st in com.kadrava.audio.engine.Studio.HEADER) {
+                val open = st == studio
+                val colours = Palette.letters(st)
+                val word = buildAnnotatedString {
+                    if (open) st.title.forEachIndexed { i, c ->
+                        if (i > 0) append(" ")
+                        withStyle(SpanStyle(color = colours[i % colours.size])) { append(c) }
+                    } else withStyle(SpanStyle(color = Palette.mark(st).copy(alpha = 0.62f))) { append(st.title) }
+                }
+                Box(Modifier.clip(RoundedCornerShape(10.dp)).clickable(enabled = !open) { onStudio(st) }
+                    .semantics { contentDescription = if (open) "${st.title}: open" else "Open ${st.title}" }
+                    .padding(horizontal = 5.dp, vertical = 6.dp)) {
+                    BasicText(word, style = TextStyle(fontFamily = Term.font, fontSize = if (open) 17.sp else 12.sp))
+                }
+            }
+        }
         // navigation: the selected module and the arrows that move through the open session's modules (a session with a
         // single module, Sapphire, needs none)
         if (engineCount > 1) {
@@ -416,82 +430,78 @@ private fun TrackBar(
     onProjects: () -> Unit, onJobs: () -> Unit,
     /** 0.35.0: a video with the track's sound (false) or the mix's (true). */
     onExportVideo: (Boolean) -> Unit = {},
+    /** 0.90.0: Export… (where to, what, at what quality — one list). */
+    onExportMenu: () -> Unit = {},
 ) {
+    // 0.90.0: no list of tracks any more — each studio's seven are the mixer's numbers; this bar holds what the open
+    // studio does: Kadavra imports, records, ejects, exports; Lambda ejects and exports; Sapphire keeps the projects
     val busy = ui.process is ProcessState.Running || ui.export is ExportState.Running || ui.load is LoadState.Loading
     val sel = session.track(session.selectedTrack ?: -1)
-    // "+" asks which type of track (0.29.0): its three choices take the place of the action row until one is picked
-    var adding by remember { mutableStateOf(false) }
-    val canAdd = session.tracks.size < SessionModel.MAX_TRACKS && !busy
+    val studio = session.studio
     AeroPanel(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            for (t in session.tracks) {
-                val selected = t.id == session.selectedTrack
-                AeroButton("Track ${t.id} ${t.name} (${t.studio.title})", { onSelect(t.id) }, Modifier.weight(1f), active = selected, minHeight = 38.dp) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        AeroText("${t.id}", size = 13.sp, weight = FontWeight.Bold, align = TextAlign.Center)
-                        // the mark under the number: the session's colour, lit when the track has something to play
-                        val full = t.hasAudio || t.isInstrument
-                        Box(Modifier.size(width = 14.dp, height = 2.dp).clip(CircleShape).background(Palette.mark(t.studio).copy(alpha = if (full) 0.9f else 0.35f)))
-                    }
-                }
-            }
-            repeat(SessionModel.MAX_TRACKS - session.tracks.size) { Spacer(Modifier.weight(1f)) }
-            AeroButton(if (adding) "Do not add a track" else "Add a track: audio, Lambda or Sapphire", { adding = !adding }, Modifier.width(40.dp), enabled = canAdd || adding, active = adding, minHeight = 38.dp) {
-                AeroText(if (adding) "×" else "+", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center)
-            }
-        }
-        Spacer(Modifier.height(4.dp))
-        if (adding && canAdd) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (kind in com.kadrava.audio.engine.Studio.values()) {
-                val what = when (kind) {
-                    com.kadrava.audio.engine.Studio.KADAVRA -> "Audio" to "An audio track for the Kadavra modules: import, record, process and edit audio"
-                    com.kadrava.audio.engine.Studio.LAMBDA -> "Lambda" to "A Lambda track: generate experimental audio (Velazquez, Guglielmo) into it"
-                    com.kadrava.audio.engine.Studio.SAPPHIRE -> "Sapphire" to "A Sapphire track: compose with notes (tracker, modular synth, SoundFonts)"
-                }
-                AeroButton(what.second, { adding = false; onAdd(kind) }, Modifier.weight(1f), minHeight = 32.dp) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(Palette.mark(kind)))
-                        Spacer(Modifier.width(5.dp))
-                        AeroText(what.first, size = 11.sp, weight = FontWeight.SemiBold)
-                    }
-                }
-            }
-        } else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            AeroButton("Tasks: what do you want to do? Opens the module that does it", onTasks, minHeight = 32.dp) { AeroText("Tasks", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Projects: open, create, duplicate, export and import projects", onProjects, minHeight = 32.dp) { AeroText("Projects", size = 11.sp, weight = FontWeight.SemiBold) }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            @Composable fun key(desc: String, word: String, enabled: Boolean = true, active: Boolean = false, accent: Color? = null, onClick: () -> Unit) =
+                if (accent != null) AeroButton(desc, onClick, enabled = enabled, active = active, accent = accent, minHeight = 32.dp) { AeroText(word, size = 11.sp, weight = FontWeight.SemiBold) }
+                else AeroButton(desc, onClick, enabled = enabled, active = active, minHeight = 32.dp) { AeroText(word, size = 11.sp, weight = FontWeight.SemiBold) }
             val waiting = ui.jobs.count { it.state == "queued" || it.state == "running" }
-            AeroButton("Jobs: queued renders and the last results", onJobs, active = waiting > 0, minHeight = 32.dp) { AeroText(if (waiting > 0) "Jobs $waiting" else "Jobs", size = 11.sp, weight = FontWeight.SemiBold) }
-            // audio goes into audio tracks: a Sapphire track keeps its instrument (0.29.0)
-            val audioTrack = sel?.studio != com.kadrava.audio.engine.Studio.SAPPHIRE
-            AeroButton("Import audio into the selected track", onImport, enabled = !busy && audioTrack, minHeight = 32.dp) { AeroText("Import", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Record the microphone into a track", onMic, enabled = ui.rec is RecState.On || (!busy && ui.irec is InternalRecState.Off && audioTrack), active = ui.rec is RecState.On, accent = Aero.Danger, minHeight = 32.dp) {
-                AeroText(if (ui.rec is RecState.On) "Stop mic" else "Mic", size = 11.sp, weight = FontWeight.SemiBold)
+            when (studio) {
+                com.kadrava.audio.engine.Studio.SAPPHIRE -> {
+                    key("Projects: open, create, duplicate, export and import projects", "Projects", onClick = onProjects)
+                    key("Start a new, empty project (the open one stays in Projects)", "New", enabled = !busy, onClick = onNew)
+                    key("Jobs: queued renders and the last results", if (waiting > 0) "Jobs $waiting" else "Jobs", active = waiting > 0, onClick = onJobs)
+                }
+                else -> {
+                    val kad = studio == com.kadrava.audio.engine.Studio.KADAVRA
+                    if (kad) {
+                        key("Import audio into the selected place", "Import", enabled = !busy, onClick = onImport)
+                        key("Record the microphone into the selected place", if (ui.rec is RecState.On) "Stop mic" else "Mic",
+                            enabled = ui.rec is RecState.On || (!busy && ui.irec is InternalRecState.Off), active = ui.rec is RecState.On, accent = Aero.Danger, onClick = onMic)
+                        key("Hear the microphone through the output (use headphones)", "Mon", active = ui.monitor, onClick = onMon)
+                    }
+                    key("Export: this audio, the mix (M), every audio, the result, video — to the phone, to Sapphire or to a sample bank", "Export…", enabled = !busy, onClick = onExportMenu)
+                    key("Eject the selected place's audio", "Eject", enabled = sel?.hasAudio == true || ui.process is ProcessState.Done, onClick = onEject)
+                    key("Clear the selected place (its settings too)", "Remove", enabled = !busy && sel != null, onClick = onRemove)
+                    key("Jobs: queued renders and the last results", if (waiting > 0) "Jobs $waiting" else "Jobs", active = waiting > 0, onClick = onJobs)
+                    if (kad) {
+                        key("Tasks: what do you want to do? Opens the module that does it", "Tasks", onClick = onTasks)
+                        key("Measure this phone: the engines' speed, or the full diagnostic (sound check, real time, heat, memory)", "Bench", enabled = !busy, onClick = onBench)
+                    }
+                }
             }
-            AeroButton("Hear the microphone through the output (use headphones)", onMon, active = ui.monitor, minHeight = 32.dp) { AeroText("Mon", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Eject the selected track's audio", onEject, enabled = sel?.hasAudio == true || ui.process is ProcessState.Done, minHeight = 32.dp) { AeroText("Eject", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Remove the selected track", onRemove, enabled = !busy, minHeight = 32.dp) { AeroText("Remove", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Export the selected track (WAV or FLAC: see Options)", { onExport("track", "${trackName}.wav") }, enabled = sel?.hasAudio == true && !busy, minHeight = 32.dp) { AeroText("Export track", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("What the exports cover: everything, or only what lies between the start and end markers", onScope, active = ui.exportScope == com.kadrava.audio.session.ExportScope.LOOP, minHeight = 32.dp) {
-                AeroText(if (ui.exportScope == com.kadrava.audio.session.ExportScope.LOOP) "Range: markers" else "Range: all", size = 11.sp, weight = FontWeight.SemiBold)
-            }
-            AeroButton("Bits of every export: 16, 24 or 32-bit float (FLAC: 16 or 24)", onFormat, minHeight = 32.dp) {
-                AeroText(ui.exportOptions.formatLabel(ui.exportFormat), size = 11.sp, weight = FontWeight.SemiBold)
-            }
-            AeroButton("Export options: WAV or FLAC, sample rate, dither, mono, tags", onOptions, active = ui.exportOptions != com.kadrava.audio.session.ExportOptions(), minHeight = 32.dp) {
-                AeroText("Options", size = 11.sp, weight = FontWeight.SemiBold)
-            }
-            AeroButton("Export every track into a folder, one file each", onExportAll, enabled = session.tracks.any { it.hasAudio } && !busy, minHeight = 32.dp) { AeroText("Export all", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Export the whole mix", { onExport("mix", "mix.wav") }, enabled = session.durationFrames > 0 && !busy, minHeight = 32.dp) { AeroText("Export mix", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Export the finished result", { onExport("result", resultName) }, enabled = hasResult && !busy, minHeight = 32.dp) { AeroText("Export result", size = 11.sp, weight = FontWeight.SemiBold) }
-            val hasVideo = session.tracks.any { it.video != null && it.hasAudio }
-            if (hasVideo) {
-                AeroButton("Export the video (MP4) with the video track's own sound, as its audio now plays it", { onExportVideo(false) }, enabled = !busy, minHeight = 32.dp) { AeroText("Video + track", size = 11.sp, weight = FontWeight.SemiBold) }
-                AeroButton("Export the video (MP4) with the whole mix as its sound", { onExportVideo(true) }, enabled = !busy, minHeight = 32.dp) { AeroText("Video + mix", size = 11.sp, weight = FontWeight.SemiBold) }
-            }
-            AeroButton("Measure this phone: the engines' speed, or the full diagnostic (sound check, real time, heat, memory)", onBench, enabled = !busy, minHeight = 32.dp) { AeroText("Bench", size = 11.sp, weight = FontWeight.SemiBold) }
-            AeroButton("Start a new, empty project (the open one stays in Projects)", onNew, enabled = !busy, minHeight = 32.dp) { AeroText("New", size = 11.sp, weight = FontWeight.SemiBold) }
         }
     }
+}
+
+/**
+ * 0.90.0: Kadavra's and Lambda's one Export… — what (this audio, the studio's mix, every audio, the result, a video), where
+ * (the phone, Sapphire, a sample bank), and the quality and range (the export options), in one list.
+ */
+private fun exportMenu(vm: KadavraViewModel, ui: UiState, launch: (String, String) -> Unit, onAll: () -> Unit, onVideo: (Boolean) -> Unit) {
+    val s = ui.session
+    val sel = s.track(s.selectedTrack ?: -1)
+    val has = sel?.hasAudio == true
+    val name = sel?.name ?: "audio"
+    val done = ui.process as? ProcessState.Done
+    val items = ArrayList<Pair<String, () -> Unit>>()
+    if (has) items += "This audio → the phone" to { launch("track", "$name.wav") }
+    if (s.durationFrames > 0) items += "The mix (M) → the phone" to { launch("mix", "${s.studio.title} mix.wav") }
+    if (s.tracksOf(s.studio).count { it.hasAudio } > 1) items += "Every audio → a folder of the phone" to onAll
+    if (done != null) items += "The result → the phone" to { launch("result", done.suggestedName) }
+    if (has) items += "This audio → Sapphire (a new audio channel)" to { vm.sapphire.sendToSapphire(sel!!.id) }
+    if (has) items += "This audio → a sample bank" to {
+        chooseBank(vm, "Into which bank?") { b -> vm.banks.newFileIn(b, "$name.${ui.exportOptions.container.ext}") { uri -> vm.export.exportTrackTo(uri) } }
+    }
+    if (s.durationFrames > 0) items += "The mix (M) → a sample bank" to {
+        chooseBank(vm, "Into which bank?") { b -> vm.banks.newFileIn(b, "${s.studio.title} mix.${ui.exportOptions.container.ext}") { uri -> vm.export.exportMixTo(uri) } }
+    }
+    if (s.tracks.any { it.video != null && it.hasAudio }) {
+        items += "Video with this audio (MP4)" to { onVideo(false) }
+        items += "Video with the mix (MP4)" to { onVideo(true) }
+    }
+    items += ("Range: " + if (ui.exportScope == com.kadrava.audio.session.ExportScope.LOOP) "between the markers" else "all") to vm.export::toggleExportScope
+    items += ("Quality: " + ui.exportOptions.formatLabel(ui.exportFormat) + " (tap to change)") to vm.export::cycleExportFormat
+    items += "More: WAV or FLAC, rate, dither, mono, tags…" to vm.export::openOptions
+    vm.pick("Export", items.map { it.first }) { i -> items[i].second() }
 }
 
 @Composable
@@ -533,8 +543,11 @@ private fun gainText(g: Float) = if (g <= 0.0001f) "-inf" else "%.1f dB".format(
 private fun panText(p: Float) = if (kotlin.math.abs(p) < 0.005f) "C" else if (p < 0) "L %d".format((-p * 100).toInt()) else "R %d".format((p * 100).toInt())
 
 @Composable
-private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: KadavraViewModel, open: Boolean, onToggle: () -> Unit) {
+private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: KadavraViewModel, open: Boolean, overview: Boolean = false, preview: Boolean = false, onToggle: () -> Unit) {
     val sel = session.track(session.selectedTrack ?: -1)
+    // 0.90.0: the numbers are the open studio's seven places (each studio has its own): a tap opens that place (an empty
+    // one is darker); M is that studio's mix — all its places together, its own master level
+    val st = session.studio
     AeroPanel(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AeroText("MIXER", Modifier.weight(1f), size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
@@ -553,13 +566,21 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
         }
         Spacer(Modifier.height(2.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            for (id in 1..SessionModel.MAX_TRACKS) {
+            for (k in 1..com.kadrava.audio.engine.Studio.PER_STUDIO) {
+                val id = st.base + k
                 val t = session.track(id)
+                val here = !overview && id == session.selectedTrack
+                val full = t != null && (t.hasAudio || t.isInstrument)
                 Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (t != null && id == session.selectedTrack) Color(0x14FFFFFF) else Color.Transparent).padding(vertical = 2.dp),
+                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (here) Color(0x14FFFFFF) else Color.Transparent)
+                        .clickable { vm.tracks.selectSlot(k) }
+                        .semantics { contentDescription = "Place $k of ${st.title}" + (t?.let { ": ${it.name}" + if (!full) " (empty)" else "" } ?: " (empty)") }
+                        .padding(vertical = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    AeroText("$id", size = 10.sp, color = if (t != null) Aero.Text else Aero.TextDim.copy(alpha = 0.4f), weight = FontWeight.Bold)
+                    AeroText("$k", size = 10.sp, color = if (full) Aero.Text else Aero.TextDim.copy(alpha = 0.4f), weight = FontWeight.Bold)
+                    // a preview (a result heard before it is applied) plays here without touching the place
+                    if (here && preview) AeroText("preview", size = 7.sp, color = Aero.Warn)
                     StripMeters(id, meters, active = t != null)
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         AeroButton("Mute track $id", { vm.tracks.toggleMute(id) }, Modifier.width(21.dp), enabled = t != null, active = t?.mute == true, accent = Aero.Warn, minHeight = 24.dp) { AeroText("M", size = 9.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
@@ -567,7 +588,10 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
                     }
                 }
             }
-            Column(Modifier.weight(1f).padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (overview) Color(0x14FFFFFF) else Color.Transparent)
+                .clickable { if (!overview) vm.tracks.toggleOverview() }
+                .semantics { contentDescription = "M: the ${st.title} mix, its places together" }
+                .padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 AeroText("M", size = 10.sp, color = Aero.Text, weight = FontWeight.Bold)
                 StripMeters(0, meters, active = true)
                 Spacer(Modifier.height(24.dp))
@@ -577,13 +601,13 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
         Spacer(Modifier.height(2.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val g = sel?.gain ?: 1f
-            AeroSlider("GAIN ${sel?.id ?: "-"}", gainText(g), g / 2f, { f -> sel?.let { vm.tracks.setGain(it.id, f * 2f) } },
+            if (!overview) AeroSlider("GAIN ${sel?.slot ?: "-"}", gainText(g), g / 2f, { f -> sel?.let { vm.tracks.setGain(it.id, f * 2f) } },
                 { db -> sel?.let { vm.tracks.setGain(it.id, 10.0.pow(db / 20.0).toFloat()) } }, Modifier.weight(1f), enabled = sel != null)
             val p = sel?.pan ?: 0f
-            AeroSlider("PAN ${sel?.id ?: "-"}", panText(p), (p + 1f) / 2f, { f -> sel?.let { vm.tracks.setPan(it.id, f * 2f - 1f) } },
+            if (!overview) AeroSlider("PAN ${sel?.slot ?: "-"}", panText(p), (p + 1f) / 2f, { f -> sel?.let { vm.tracks.setPan(it.id, f * 2f - 1f) } },
                 { v -> sel?.let { vm.tracks.setPan(it.id, (v / 100.0).toFloat()) } }, Modifier.weight(1f), enabled = sel != null)
             val m = session.masterGain
-            AeroSlider("MASTER", gainText(m), m / 2f, { f -> vm.tracks.setMasterGain(f * 2f) },
+            AeroSlider("${st.title.uppercase()} M", gainText(m), m / 2f, { f -> vm.tracks.setMasterGain(f * 2f) },
                 { db -> vm.tracks.setMasterGain(10.0.pow(db / 20.0).toFloat()) }, Modifier.weight(1f))
         }
         }
@@ -929,7 +953,7 @@ private fun MasterStrip(ui: UiState, vm: KadavraViewModel, meters: State<Meters>
         AeroButton("The master's meters: loudness, true peak, correlation, spectrum", vm.analysis::show, minHeight = 26.dp) { AeroText("Meters", size = 9.sp, weight = FontWeight.SemiBold) }
         AeroButton("Export the mix as a WAV file", onExport, enabled = !busy, minHeight = 26.dp) { AeroText("Export", size = 9.sp, weight = FontWeight.SemiBold) }
         AeroButton("Put the mix on a track (to process it like any audio); the tracks in it are muted", {
-            if (s.tracks.size < SessionModel.MAX_TRACKS) vm.export.mixToTrack()
+            if (s.tracksOf(com.kadrava.audio.engine.Studio.KADAVRA).size < com.kadrava.audio.engine.Studio.PER_STUDIO) vm.export.mixToTrack()
             else {
                 val ts = s.tracks
                 vm.pick("The session is full: put the mix on (its audio is replaced)", ts.map { "${it.id} ${it.name}" }) { i -> vm.export.mixToTrack(ts[i].id) }

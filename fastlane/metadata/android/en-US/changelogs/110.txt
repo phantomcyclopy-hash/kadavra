@@ -1,0 +1,1 @@
+The header is fixed: Kadavra, Sapphire, Lambda. Each studio has its own 7 places: tap 1-7 in the mixer to open one (empty ones are darker); M plays that studio's mix with its own master. No more list of tracks. One Export... in Kadavra and Lambda: this audio, the mix, every audio, to the phone, Sapphire or a sample bank. Old projects open with every track in its studio.

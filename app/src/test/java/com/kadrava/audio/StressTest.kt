@@ -82,5 +82,6 @@ class StressTest {
         assertTrue("${text.length} characters", text.length < 20_000_000)
     }
 
-    private companion object { const val SessionModel_MAX = SessionModel.MAX_TRACKS }
+    // 0.90.0: the most one studio works with at once (each has its own seven)
+    private companion object { const val SessionModel_MAX = com.kadrava.audio.engine.Studio.PER_STUDIO }
 }

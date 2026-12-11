@@ -48,7 +48,7 @@ class FlowController(internal val h: SessionHost) {
     fun sendToModule() {
         if (busy()) { say("wait for the running task first"); return }
         val t = h.selectedTrack()?.takeIf { it.hasAudio } ?: run { say("select a track with audio first"); return }
-        if (h._ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { say("a session holds at most ${SessionModel.MAX_TRACKS} tracks"); return }
+        if (h._ui.value.session.tracksOf(com.kadrava.audio.engine.Studio.KADAVRA).size >= com.kadrava.audio.engine.Studio.PER_STUDIO) { say("Kadavra works with at most ${com.kadrava.audio.engine.Studio.PER_STUDIO} at once"); return }
         val range = rangeOf(t)
         if (range.length <= 0) { say("nothing to send"); return }
         val rt = t.sampleRate

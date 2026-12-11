@@ -152,7 +152,8 @@ class RecordingController(internal val h: SessionHost) {
         if (selected != null && !selected.hasAudio && !selected.isInstrument) {
             id = selected.id
         } else {
-            if (session.tracks.size >= SessionModel.MAX_TRACKS) { h.setMessage("all ${SessionModel.MAX_TRACKS} tracks are used: eject or remove one first"); return }
+            // 0.90.0: Kadavra's output goes to a new place of Kadavra
+            if (session.tracksOf(com.kadrava.audio.engine.Studio.KADAVRA).size >= com.kadrava.audio.engine.Studio.PER_STUDIO) { h.setMessage("Kadavra's ${com.kadrava.audio.engine.Studio.PER_STUDIO} places are used: eject or remove one first"); return }
             val grown = session.addTrack()
             id = grown.tracks.first { t -> session.track(t.id) == null }.id
             h._ui.update { it.copy(session = grown.withTrack(id) { t -> t.copy(name = "Out $id") }) }
@@ -281,8 +282,10 @@ class RecordingController(internal val h: SessionHost) {
         CrashLog.crumb("startRecording")
         var t = h.selectedTrack()
         if (t == null || t.hasAudio || t.isInstrument) {
-            if (h._ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { h.setMessage("all ${SessionModel.MAX_TRACKS} tracks are used: eject or remove one first"); return }
-            h.tracks.addTrack()
+            // 0.90.0: into a free place of the open studio (Kadavra when Sapphire is open: Sapphire records in its channels)
+            val st = h._ui.value.session.studio.let { if (it == com.kadrava.audio.engine.Studio.SAPPHIRE) com.kadrava.audio.engine.Studio.KADAVRA else it }
+            if (h._ui.value.session.tracksOf(st).size >= com.kadrava.audio.engine.Studio.PER_STUDIO) { h.setMessage("${st.title}'s ${com.kadrava.audio.engine.Studio.PER_STUDIO} places are used: eject or remove one first"); return }
+            h.tracks.addTrack(st)
             t = h.selectedTrack()
         }
         val id = t?.id ?: return

@@ -411,7 +411,7 @@ class TwilightController(internal val h: SessionHost) {
         val t = track() ?: return
         if (t.channels != 2) { say("split: the track is mono"); return }
         val s0 = h._ui.value.session
-        if (s0.tracks.size + 2 > SessionModel.MAX_TRACKS) { say("split: needs two free tracks"); return }
+        if (s0.tracksOf(com.kadrava.audio.engine.Studio.KADAVRA).size + 2 > com.kadrava.audio.engine.Studio.PER_STUDIO) { say("split: needs two free places in Kadavra"); return }
         val r = selection() ?: FrameRange(0, t.frames)
         val clip = TrackEdits.copy(t, r)
         try {

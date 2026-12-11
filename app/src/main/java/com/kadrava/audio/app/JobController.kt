@@ -194,14 +194,17 @@ class JobController(internal val h: SessionHost) {
         CrashLog.crumb("applyResult newTrack=$newTrack")
         val done = h._ui.value.process as? ProcessState.Done ?: return
         if (done.engine == TwilightController.ENGINE_PREVIEW) { h.setMessage("a TWILIGHT preview: apply it from TWILIGHT"); return }
-        if (newTrack && h._ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { h.setMessage("a session holds at most ${SessionModel.MAX_TRACKS} tracks"); return }
+        // 0.90.0: a new track in its studio's places (a Lambda result in Lambda, the rest in Kadavra)
+        val target = if (newTrack && com.kadrava.audio.engine.Studio.of(done.engine) == com.kadrava.audio.engine.Studio.LAMBDA) com.kadrava.audio.engine.Studio.LAMBDA else com.kadrava.audio.engine.Studio.KADAVRA
+        val full = h._ui.value.session.tracksOf(target).size >= com.kadrava.audio.engine.Studio.PER_STUDIO
+        if (newTrack && full) { h.setMessage("${target.title} works with at most ${com.kadrava.audio.engine.Studio.PER_STUDIO} at once: eject or remove one first"); return }
         h.live.stopLive()
         if (h._ui.value.preview != PreviewState.Off) stopListening()
         // an instrument track keeps its instrument: its rendered sound goes to a new track
         val onInstrument = !newTrack && h.selectedTrack()?.isInstrument == true
-        if (onInstrument && h._ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { h.setMessage("a session holds at most ${SessionModel.MAX_TRACKS} tracks"); return }
+        if (onInstrument && full) { h.setMessage("${target.title} works with at most ${com.kadrava.audio.engine.Studio.PER_STUDIO} at once: eject or remove one first"); return }
         // a Lambda result on a new track stays in Lambda; a rendered Sapphire track becomes Kadavra audio (0.29.0)
-        if (newTrack || onInstrument) h.tracks.addTrack(if (newTrack && com.kadrava.audio.engine.Studio.of(done.engine) == com.kadrava.audio.engine.Studio.LAMBDA) com.kadrava.audio.engine.Studio.LAMBDA else com.kadrava.audio.engine.Studio.KADAVRA)
+        if (newTrack || onInstrument) h.tracks.addTrack(target)
         val id = h._ui.value.session.selectedTrack ?: return
         h.launchSafe {
             // the result keeps its format (float since 0.18.0): no re-quantisation on its way to the track

@@ -211,7 +211,8 @@ class TrackerTest {
         store.save(com.kadrava.audio.project.ProjectSnapshot(SessionModel(listOf(t)), com.kadrava.audio.project.UiParams()))
         val r = store.load()
         assertTrue("${r.problems}", r.problems.isEmpty())
-        assertEquals(s, r.snapshot!!.session.track(1)!!.instrument!!.tracker)
+        // 0.90.0: in Sapphire's first place (ids 15..21)
+        assertEquals(s, r.snapshot!!.session.track(com.kadrava.audio.engine.Studio.SAPPHIRE.base + 1)!!.instrument!!.tracker)
         assertTrue(File(store.root, "soundfonts").path.endsWith("soundfonts"))
     }
 

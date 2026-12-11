@@ -1,4 +1,23 @@
 # Changelog
+## 0.90.0 — three studios, seven places each
+- **The header is fixed**: Kadavra · Sapphire · Lambda, always in this order. The open studio is spelled out in its
+  colours; a tap on another opens it where it was left.
+- **Each studio has its own seven places** (before, all three shared seven tracks):
+  - The list of tracks is gone; the mixer's 1–7 are the open studio's places.
+  - A tap opens a place (an empty one is darker, and tapping it makes it ready for import or recording).
+  - **M** is that studio's mix: its places playing together, with its own master level. A number plays its one audio.
+  - Each studio remembers its master and the place you were on.
+- **What each studio does**:
+  - Kadavra: Import, Mic, Mon, Export…, Eject, Remove, Jobs, Tasks, Bench.
+  - Lambda: Export…, Eject, Remove, Jobs.
+  - Sapphire: Projects, New, Jobs.
+- **One Export…** in Kadavra and Lambda:
+  - what and where: this audio, the mix (M), every audio, the result or a video — to the phone, to **Sapphire** (a new
+    audio channel there, named after it), or to a **sample bank**;
+  - the range and quality in the same list.
+- A preview (a result heard before it is applied) is marked on its place, and never replaces it.
+- **Older projects open** with every track in its studio's places: Lambda tracks in 8–14, Sapphire songs in 15–21.
+  Their automation, sidechain keys and selection follow; their audio files are untouched.
 ## 0.89.0 — Sapphire's General, sample banks, one export
 - **Drags carry the view**: a block, a group, a length or a note dragged to an edge of the Tracker or the piano roll scrolls
   the view that way, faster the nearer the edge, and what is dragged goes with it. It works with the finger held still,

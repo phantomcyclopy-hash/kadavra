@@ -155,6 +155,7 @@ class WorkstationLayoutTest {
         assertTrue(gate > 0)
         assertTrue("meters are always shown", m.indexOf("StripMeters(") in 0 until gate)
         assertTrue("mute and solo are always shown", m.indexOf("Mute track") in 0 until gate && m.indexOf("Solo track") in 0 until gate)
-        assertTrue("gain, pan and master are in the collapsible part", m.indexOf("\"MASTER\"") > gate)
+        // 0.90.0: the master is the open studio's ("KADAVRA M")
+        assertTrue("gain, pan and master are in the collapsible part", m.indexOf("title.uppercase()} M") > gate)
     }
 }

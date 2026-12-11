@@ -20,7 +20,23 @@ enum class Studio(val title: String) {
     /** Whether the session works with bars and beats (tempo keys, grid, click, ruler in bars). */
     val musicalTime: Boolean get() = this == SAPPHIRE
 
+    /**
+     * 0.90.0: each studio has its own seven places (its tracks' ids): Kadavra 1–7, Lambda 8–14, Sapphire 15–21. A track's
+     * place in its studio (1..7) is its id less [base].
+     */
+    val base: Int get() = ordinal * PER_STUDIO
+    val ids: IntRange get() = (base + 1)..(base + PER_STUDIO)
+
     companion object {
+        /** 0.90.0: how many audios (tracks) each studio works with at once. */
+        const val PER_STUDIO = 7
+
+        /** 0.90.0: the header's order — Kadavra, Sapphire in the middle, Lambda. */
+        val HEADER: List<Studio> get() = listOf(KADAVRA, SAPPHIRE, LAMBDA)
+
+        /** The studio whose places hold track id [id] (ids outside 1..21: Kadavra). */
+        fun ofId(id: Int): Studio = values().firstOrNull { id in it.ids } ?: KADAVRA
+
         /** The session a module belongs to; unknown ids belong to Kadavra. */
         fun of(engineId: String?): Studio = EngineCatalog.all.firstOrNull { it.id == engineId }?.studio ?: KADAVRA
 

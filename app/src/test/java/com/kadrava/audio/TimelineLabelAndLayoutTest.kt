@@ -46,9 +46,9 @@ class TimelineLabelAndLayoutTest {
         assertTrue(transport.contains("startInternalRecording") && transport.contains("stopInternalRecording"))
         assertFalse("the microphone is no longer in the transport", transport.contains("microphone", ignoreCase = true) && transport.contains("Record the microphone"))
         assertFalse(transport.contains("onMic") || transport.contains("\"Mon\""))
-        assertTrue("the microphone record key is in the import area", tracks.contains("Record the microphone into a track"))
+        assertTrue("the microphone record key is in the import area", tracks.contains("Record the microphone into the selected place"))
         assertTrue("monitoring too", tracks.contains("Hear the microphone through the output"))
-        assertTrue("the import button is still there", tracks.contains("Import audio into the selected track"))
+        assertTrue("the import button is still there", tracks.contains("Import audio into the selected place"))
     }
 
     @Test fun theRecordKeyShowsTheRecordersStateAndTheStatusBarReportsIt() {

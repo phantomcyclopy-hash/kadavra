@@ -145,7 +145,8 @@ class TrackController(internal val h: SessionHost) {
         h.modules.saveSelectedSettings()
         h._ui.update { cur ->
             val t = cur.session.track(id)!!
-            h.modules.applySettings(t.settings, cur.copy(session = cur.session.copy(selectedTrack = id), process = h.modules.idleIfFinished(cur.process), message = null, selectedRegion = null))
+            // 0.90.0: select (not just set): crossing studios swaps their masters and remembers where each was
+            h.modules.applySettings(t.settings, cur.copy(session = cur.session.select(id), process = h.modules.idleIfFinished(cur.process), message = null, selectedRegion = null))
         }
         h.cindy.followSelection()
         h.modules.followStudio()
@@ -155,6 +156,32 @@ class TrackController(internal val h: SessionHost) {
     }
 
     /** 0.42.0: the overview (every track and the master M, all playing) or the work view (the selected track and its module). */
+    /**
+     * 0.90.0: the header's Kadavra, Sapphire, Lambda — that studio opened where it was left (its last track), or on its
+     * first place (made, empty, when it has none: Sapphire's comes with an empty song).
+     */
+    fun openStudio(s: Studio) {
+        CrashLog.crumb("openStudio ${s.name}")
+        val ss = h._ui.value.session
+        if (ss.studio == s && ss.track(ss.selectedTrack ?: -1) != null) return
+        val id = ss.returnTo(s)
+        if (id != null) selectTrack(id) else addTrack(s, 1)
+        h.rebuildMixer()
+    }
+
+    /**
+     * 0.90.0: the mixer's numbers — place [slot] (1..7) of the open studio: its track selected (an empty one made there
+     * when the place is free), and M (the studio's mix) left for that one audio.
+     */
+    fun selectSlot(slot: Int) {
+        val s = h._ui.value.session
+        val st = s.studio
+        val id = st.base + slot
+        if (h._ui.value.overview) h._ui.update { it.copy(overview = false) }
+        if (s.track(id) != null) selectTrack(id) else addTrack(st, slot)
+        h.rebuildMixer()
+    }
+
     fun toggleOverview() {
         CrashLog.crumb("overview")
         if (h._ui.value.preview != PreviewState.Off) h.jobs.stopListening()
@@ -166,12 +193,12 @@ class TrackController(internal val h: SessionHost) {
      * Adds a track of [studio] (0.29.0: "+" offers an audio track, a Lambda track and a Sapphire track) and selects it, which
      * opens its session. A Sapphire track starts with the basic instrument and gets its engine at once.
      */
-    fun addTrack(studio: Studio = Studio.KADAVRA) {
+    fun addTrack(studio: Studio = Studio.KADAVRA, slot: Int = 0) {
         CrashLog.crumb("addTrack ${studio.name}")
         try {
             val before = h._ui.value.session.tracks.map { it.id }.toSet()
             h.modules.saveSelectedSettings()
-            val s = h._ui.value.session.addTrack(studio = studio)
+            val s = h._ui.value.session.addTrack(studio = studio, slot = slot)
             val newId = s.tracks.first { it.id !in before }.id
             if (studio == Studio.SAPPHIRE) h.history.nextLabel = "new Sapphire track"
             h._ui.update { it.copy(session = s) }
@@ -187,9 +214,13 @@ class TrackController(internal val h: SessionHost) {
         val t = h.selectedTrack()?.takeIf { it.studio == Studio.LAMBDA } ?: return
         CrashLog.crumb("toKadavra t${t.id}")
         h.history.nextLabel = "track to Kadavra"
-        h._ui.update { u -> u.copy(session = u.session.withTrack(t.id) { it.copy(lambda = false, name = if (it.name == "Lambda ${t.id}") "Track ${t.id}" else it.name) }) }
+        // 0.90.0: into a free place of Kadavra (each studio has its own seven)
+        try {
+            h._ui.update { u -> u.copy(session = u.session.moveTo(t.id, Studio.KADAVRA) { it.copy(lambda = false, name = if (it.name == "Lambda ${t.slot}") "Track" else it.name) }) }
+        } catch (e: LimitException) { h.setMessage(e.message); return }
         h.modules.followStudio()
-        h.setMessage("track ${t.id} is now a Kadavra track")
+        h.rebuildMixer()
+        h.setMessage("now in Kadavra")
     }
 
     fun removeTrack(id: Int) {
@@ -200,9 +231,13 @@ class TrackController(internal val h: SessionHost) {
         if (h._ui.value.preview != PreviewState.Off) h.jobs.stopListening()
         dropTrackAudio(id)
         h._ui.update { u ->
+            // 0.90.0: the studio stays open — another of its places, or this one again, empty
+            val old = u.session.track(id)!!
+            val st = old.studio
             var s = u.session.removeTrack(id)
-            if (s.tracks.isEmpty()) s = s.addTrack()
-            val sel = s.track(s.selectedTrack ?: s.tracks.first().id)!!
+            val same = s.tracksOf(st).firstOrNull { it.id != id }
+            if (same == null) s = s.addTrack(studio = st, slot = old.slot)
+            val sel = s.track(same?.id ?: (st.base + old.slot))!!
             h.modules.applySettings(sel.settings, u.copy(session = s.copy(selectedTrack = sel.id), process = ProcessState.Idle, waveVersion = u.waveVersion + 1))
         }
         h.rebuildMixer()

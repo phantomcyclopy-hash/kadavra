@@ -113,14 +113,15 @@ class ScreensTest {
                 device.wait(Until.gone(By.desc("Kadavra is opening")), 30_000)
             }
             // 0.75.0: no welcome — the app opens straight onto its screen (help is behind the ?)
-            find(By.desc("Add a track: audio, Lambda or Sapphire"), "the screen", 20_000)
+            // 0.90.0: the header's three studios (Kadavra open first)
+            find(By.desc("Open Sapphire"), "the screen", 20_000)
             shot("start")
             // 0.57.0: every Kadavra module, one after another — Process keeps its whole height (nothing squeezed into a line)
             everyModuleKeepsItsActions()
             // a Sapphire track
-            tap(By.desc("Add a track: audio, Lambda or Sapphire"), "+ track")
-            shot("add-track")
-            tap(By.descStartsWith("A Sapphire track"), "Sapphire")
+            // a Sapphire song: the header's Sapphire (its first place, made with an empty song)
+            tap(By.desc("Open Sapphire"), "Sapphire in the header")
+            shot("sapphire-open")
             find(By.descStartsWith("Tracker: "), "the Tracker", 15_000)
             // 0.87.0: a new song has no channels — two empty ones added with the Tracker's +
             // 0.89.0: the + after the last channel (in the heads)
