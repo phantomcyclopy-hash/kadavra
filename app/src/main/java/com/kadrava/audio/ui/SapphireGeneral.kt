@@ -107,6 +107,13 @@ internal fun GeneralSheet(vm: KadavraViewModel, song: SSong, onExport: () -> Uni
                 ButtonCell("ROOT", Scales.ROOTS[Math.floorMod(song.scaleRoot, 12)]) { pickRoot(vm, song) },
                 ButtonCell("SCALE LOCK", if (song.scaleLock) "ON" else "off") { sp.toggleScaleLock() },
             ))
+            // 0.95.0: what the Tracker's channel heads show besides the name, S and M
+            Band("CHANNEL HEADS")
+            val hm = vm.ui.collectAsState().value.prefs.headMix
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for ((k, word) in listOf("gain" to "Gain", "pan" to "Pan", "volume" to "Volume"))
+                    PChip(if (k in hm) "Channel heads show the $k: tap to hide it" else "Show each channel's $k in its head", word, active = k in hm) { vm.guide.toggleHeadMix(k) }
+            }
             Band("SOUND IN AND OUT")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 AeroButton("Export: the song, each channel, or MIDI — to the phone, to Kadavra, or to a sample bank", onExport, Modifier.weight(1f), minHeight = 44.dp) { AeroText("Export…", size = 12.sp, weight = FontWeight.SemiBold) }

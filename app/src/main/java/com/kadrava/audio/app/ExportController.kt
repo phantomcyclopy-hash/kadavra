@@ -164,6 +164,9 @@ class ExportController(internal val h: SessionHost) {
     }
 
     /** 16 → 24 → 32f bits: the sample format every export writes (FLAC takes 32f as 24). */
+    /** 0.95.0: the export sheet's QUALITY. */
+    fun setExportFormat(f: SampleFormat) = h._ui.update { it.copy(exportFormat = f) }
+
     fun cycleExportFormat() {
         val all = SampleFormat.entries
         h._ui.update { it.copy(exportFormat = all[(all.indexOf(it.exportFormat) + 1) % all.size]) }
@@ -342,7 +345,7 @@ class ExportController(internal val h: SessionHost) {
             try {
                 val tracks = s.session.tracks.filter { it.hasAudio || it.isInstrument }.map { mixTrackOf(it, opened) }
                 val ss = s.session
-                bounceTo(dst, MixerState(tracks, ss.masterGain, false, 0, 0, -1L, null, ss.buses, ss.masterInserts, ss.automation), range, progress, 0f, 1f)
+                bounceTo(dst, MixerState(tracks, ss.masterGain, false, 0, 0, -1L, null, ss.buses, ss.masterInserts, ss.automation, ss.masterPan), range, progress, 0f, 1f)
             } finally {
                 opened.forEach { try { it.close() } catch (_: Exception) {} }
             }
@@ -520,7 +523,7 @@ class ExportController(internal val h: SessionHost) {
                     val opened = ArrayList<java.io.Closeable>()
                     try {
                         val tracks = heard.map { mixTrackOf(it, opened) }
-                        val state = MixerState(tracks, ss.masterGain, false, 0, 0, -1L, null, ss.buses, ss.masterInserts, ss.automation)
+                        val state = MixerState(tracks, ss.masterGain, false, 0, 0, -1L, null, ss.buses, ss.masterInserts, ss.automation, ss.masterPan)
                         OfflineRenderer.render(2, h.sessionRate, tmp, dir, { p ->
                             h._ui.update { st -> if (st.export is ExportState.Running) st.copy(export = ExportState.Running("mix → track", p * 0.9f)) else st }
                         }, { !job.isActive }, format = fmt, dither = false) { sink, prog ->
@@ -615,7 +618,7 @@ class ExportController(internal val h: SessionHost) {
                 // the sound, bounced through the mixer (float), then the picture following the track's audio
                 val state = if (mix) {
                     val ss = s.session
-                    MixerState(ss.tracks.filter { it.hasAudio || it.isInstrument }.map { mixTrackOf(it, opened) }, ss.masterGain, false, 0, 0, -1L, null, ss.buses, ss.masterInserts, ss.automation)
+                    MixerState(ss.tracks.filter { it.hasAudio || it.isInstrument }.map { mixTrackOf(it, opened) }, ss.masterGain, false, 0, 0, -1L, null, ss.buses, ss.masterInserts, ss.automation, ss.masterPan)
                 } else ExportPlan.soloState(mixTrackOf(t, opened))
                 OfflineRenderer.render(2, sessionRate, wav, dir, { p -> progress(0.2f * p) }, { !job.isActive }, format = SampleFormat.FLOAT32) { sink, prog ->
                     MixBounce.render(state, sessionRate, range.length, sink, prog, { !job.isActive }, startFrame = range.start)

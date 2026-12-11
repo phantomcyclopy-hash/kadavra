@@ -45,6 +45,8 @@ class GuideController(internal val h: SessionHost) {
     fun setKadavraFolder(uri: String) = prefs { it.copy(kadavraFolder = uri) }
     /** F10.C (0.79.1): a channel's keyboard open or folded to its bar (remembered). */
     fun setChannelKeys(on: Boolean) = prefs { it.copy(channelKeys = on) }
+    /** 0.95.0: a channel head's gain, pan or volume shown, or no longer. */
+    fun toggleHeadMix(what: String) = prefs { it.copy(headMix = if (what in it.headMix) it.headMix - what else listOf("gain", "pan", "volume").filter { k -> k in it.headMix || k == what }) }
         fun setMore(on: Boolean) { val id = h._ui.value.selectedEngine ?: return; prefs { it.withMore(id, on) } }
 
     fun openTasks() = h._ui.update { it.copy(tasksOpen = true) }

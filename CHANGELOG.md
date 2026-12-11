@@ -1,4 +1,12 @@
 # Changelog
+## 0.95.0 — Export sheet, master balance, the mixer's blur, channel heads
+- **Export** in Kadavra and Lambda is a sheet like Sapphire's: **WHAT** (this audio, the mix, every audio, the result,
+  a video), **WHERE** (the phone, Sapphire, a sample bank — only where it can go), **RANGE** (all, or between the
+  markers), **QUALITY** (16, 24 or 32-bit float; More… for WAV or FLAC, rate, dither, mono, tags), then **Export now**.
+- **Each studio's master has its own balance**: **M PAN** beside its level in M (Kadavra, Lambda), **MASTER PAN** in
+  Sapphire's mixer. It is part of the studio's mix and of its export.
+- **Sapphire's mixer**: the strips sliding under the master now blur as they fade, like the Tracker's edges.
+- **Channel heads** (General → CHANNEL HEADS): Gain, Pan and Volume can be shown in each head, under the name.
 ## 0.94.0 — wavetable, additive, drawn waves, granular
 - **Wavetable** (+ Add → Wavetable, or + Layer): up to eight frames, each a cycle **drawn** with a finger or built from
   its **harmonics** (32 bars to draw: additive synthesis). **POSITION** reads between them, morphing; MOTION's **POS**

@@ -280,6 +280,16 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Export sheet, master balance, mixer blur, channel heads (0.95.0)
+- `session/StudioExport`: `StudioExportWhat`, `StudioExportWhere`, `goes`; `ui/StudioExportSheet` replaces the list
+  menu (`WorkstationScreen.exportSheet`); `ExportController.setExportFormat`.
+- `SessionModel.masterPan` (the open studio's) and `studioPans`, swapped in `select` as `masterGain`; `studioPan`.
+  `MixerState.masterPan`, `masterLeft/masterRight` (balance: the far side × (1 − |pan|)); passed by `SessionHost` and the
+  three bounces in `ExportController`; `TrackController.setMasterPan`; History "master pan".
+- `SapphireMixerPanel`: the strips row with `edgeDissolve` (right side) and `EdgeBlur` over it from its backdrop.
+- `AppPrefs.headMix` ("gain", "pan", "volume"), `GuideController.toggleHeadMix`; `TrackerLanes` draws them under the
+  name; General → CHANNEL HEADS.
+
 ## Wavetable and granular sources (0.94.0)
 - `LayerSource.TABLE`, `LayerSource.GRAIN`; `TableFrame` (drawn: `POINTS` values −1..1; additive: `HARMONICS` levels),
   `Layer.table/tablePos` and `grainMs/grainDensity/grainPos/grainSpray/grainScan/grainPitchRand/grainWidth`;

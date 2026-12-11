@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.sp
 import com.kadrava.audio.cindy.NotePlayer
 import com.kadrava.audio.cindy.SSong
 import com.kadrava.audio.cindy.SongEdits
+import com.kadrava.audio.ui.optics.backdropSource
+import com.kadrava.audio.ui.optics.edgeDissolve
 import com.kadrava.audio.util.meterFraction
 import java.util.Locale
 import kotlin.math.log10
@@ -104,7 +106,14 @@ internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, 
         Row(Modifier.fillMaxWidth().height(92.dp)) {
             BoxWithConstraints(Modifier.weight(7f).fillMaxHeight()) {
                 val stripW = maxWidth / 7
-                Row(Modifier.fillMaxHeight().horizontalScroll(rememberScrollState())) {
+                // 0.95.0: what slides on passes under the master fading and blurring (the Tracker's dissolving edges)
+                val bd = com.kadrava.audio.ui.optics.rememberBackdrop()
+                val dens = androidx.compose.ui.platform.LocalDensity.current
+                val boxW = with(dens) { maxWidth.toPx() }; val boxH = with(dens) { maxHeight.toPx() }
+                Row(Modifier.fillMaxHeight()
+                    .edgeDissolve({ sz -> floatArrayOf(0f, 0f, sz.width, sz.height) }, MIXER_FADE, setOf(com.kadrava.audio.ui.optics.Side.RIGHT))
+                    .backdropSource(bd)
+                    .horizontalScroll(rememberScrollState())) {
                     for (ch in 0 until SSong.MAX_CHANNELS) {
                         val exists = ch < n
                         val c = song.channels.getOrNull(ch)
@@ -140,8 +149,7 @@ internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, 
                         }
                     }
                 }
-                // what slides on passes under the master, fading
-                Box(Modifier.align(Alignment.CenterEnd).width(22.dp).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color(0x00000000), Color(0xE6101418)))))
+                if (boxW > 0f && boxH > 0f) com.kadrava.audio.ui.optics.EdgeBlur(bd, floatArrayOf(0f, 0f, boxW, boxH), com.kadrava.audio.ui.optics.Side.RIGHT, MIXER_FADE)
             }
             // the fixed column: the selected channel's volume, or (M chosen) the master's
             val vol = if (masterSel || n == 0) song.master.volume else song.channels[sel].volume
@@ -166,6 +174,10 @@ internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, 
                 if (masterSel || n == 0) {
                     val m = song.master.volume
                     AeroSlider("MASTER VOLUME", dbText(m), m / 2f, { f -> sp.setMasterVolume(f * 2f) }, { db -> sp.setMasterVolume(Math.pow(10.0, db / 20.0).toFloat()) }, Modifier.weight(1f))
+                    // 0.95.0: Sapphire's master balance (the studio's, as Kadavra's and Lambda's M PAN)
+                    val mp = ui.session.masterPan
+                    AeroSlider("MASTER PAN", if (kotlin.math.abs(mp) < 0.005f) "C" else if (mp < 0) "L %d".format((-mp * 100).toInt()) else "R %d".format((mp * 100).toInt()),
+                        (mp + 1f) / 2f, { f -> vm.tracks.setMasterPan(f * 2f - 1f) }, { v -> vm.tracks.setMasterPan((v / 100.0).toFloat()) }, Modifier.weight(1f), default = 0.5f, centered = true)
                 } else {
                     val c = song.channels[sel]
                     AeroSlider("GAIN ${sel + 1}", String.format(Locale.US, "%+.1f dB", c.gain), (c.gain + 24f) / 48f, { f -> sp.setGainOf(sel, f * 48f - 24f) },
@@ -228,3 +240,6 @@ private fun VolumeFader(value: Float, maxV: Float, modifier: Modifier, level: ()
         drawRoundRect(Color(0xE6F4F8FB), Offset(0f, (y - 4f).coerceIn(0f, size.height - 8f)), Size(size.width, 8f), CornerRadius(4f))
     }
 }
+
+/** 0.95.0: how wide the band is where strips dissolve under the master. */
+private val MIXER_FADE = 28.dp

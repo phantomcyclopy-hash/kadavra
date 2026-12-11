@@ -275,6 +275,8 @@ class TrackController(internal val h: SessionHost) {
     fun setPan(id: Int, v: Float) { h.routing.record(com.kadrava.audio.session.AutoTarget.trackPan(id), v.toDouble()); updateTrack(id) { it.copy(pan = v.coerceIn(-1f, 1f)) } }
     fun toggleMute(id: Int) = updateTrack(id) { it.copy(mute = !it.mute) }
     fun toggleSolo(id: Int) = updateTrack(id) { it.copy(solo = !it.solo) }
+    /** 0.95.0: the open studio's master balance. */
+    fun setMasterPan(v: Float) { h._ui.update { it.copy(session = it.session.copy(masterPan = v.coerceIn(-1f, 1f))) }; h.rebuildMixer() }
     fun setMasterGain(v: Float) { h.routing.record(com.kadrava.audio.session.AutoTarget.MASTER_GAIN, v.toDouble()); h._ui.update { it.copy(session = it.session.copy(masterGain = v.coerceIn(0f, 2f))) }; h.rebuildMixer() }
 
     internal fun updateTrack(id: Int, f: (TrackModel) -> TrackModel) {

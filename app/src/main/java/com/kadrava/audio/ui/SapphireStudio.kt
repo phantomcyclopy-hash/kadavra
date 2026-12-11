@@ -504,6 +504,9 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     // 0.66.0: the Tracker across — time left to right, the channels in rows. Everything below is worked out along the
     // two axes of the vertical Tracker (across: the channels; along: time) and turned onto the screen by [P] and [S].
     val horiz = ui.prefs.horizontalTracker
+    val headMix = ui.prefs.headMix
+    val tiny = remember { TextStyle(fontSize = 8.sp, fontFamily = FontFamily.Monospace) }
+    val tinyH = with(androidx.compose.ui.platform.LocalDensity.current) { 10.sp.toPx() }
     fun P(a: Float, t: Float) = if (horiz) Offset(t, a) else Offset(a, t)
     fun S(a: Float, t: Float) = if (horiz) Size(t, a) else Size(a, t)
     fun L(o: Offset) = if (horiz) Offset(o.y, o.x) else o
@@ -1198,6 +1201,15 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 val silent = cs.mute || (song.channels.any { it.solo } && !cs.solo)
                 // 0.87.0: a brief name — the channel's own, or its number and what it plays
                 stxt(m, SongEdits.chShortName(song, ch).take(if (horiz) 7 else 10), P(x + 3f, 5f), small.copy(color = if (silent) Color(0xFFFF8080) else col))
+                // 0.95.0: the head's gain, pan and volume, when General → Channel heads asks for them
+                if (headMix.isNotEmpty()) {
+                    val txt = headMix.joinToString(" ") { k -> when (k) {
+                        "gain" -> String.format(java.util.Locale.US, "G%+.0f", cs.gain)
+                        "pan" -> (cs.pan * 2f - 1f).let { p -> if (kotlin.math.abs(p) < 0.01f) "C" else if (p < 0) "L${(-p * 100).toInt()}" else "R${(p * 100).toInt()}" }
+                        else -> if (cs.volume <= 0.0001f) "V-inf" else String.format(java.util.Locale.US, "V%+.0f", 20 * kotlin.math.log10(cs.volume))
+                    } }
+                    stxt(m, txt, if (horiz) P(x + colW - tinyH - 2f, 4f) else P(x + 3f, headH - tinyH - 2f), tiny.copy(color = if (silent) SDim.copy(alpha = 0.5f) else SDim))
+                }
                 // 0.81.0: the scope across the head's lower half, left to right (across); under the keys (down)
                 if (horiz) { val top = maxOf(colW * 0.5f, nameBand + headKeyPx + 5f); whiteScope(live.l[ch], live.r[ch], 4f, x + top, headH - 8f, colW - top - 3f, dim = silent) }
                 else whiteScope(live.l[ch], live.r[ch], x + 3f, headH * 0.66f, colW - 6f, headH * 0.32f, dim = silent)

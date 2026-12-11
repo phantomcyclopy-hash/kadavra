@@ -21,6 +21,7 @@ object SessionDiff {
             }
         }
         if (a.masterGain != b.masterGain) parts += "master gain"
+        if (a.masterPan != b.masterPan) parts += "master pan"
         if (a.loop != b.loop) parts += if (b.loop) "loop on" else "loop off"
         if (a.loopStart != b.loopStart || a.loopEnd != b.loopEnd) parts += "markers"
         if (a.bpm != b.bpm || a.beatsPerBar != b.beatsPerBar || a.beatUnit != b.beatUnit) parts += "tempo"

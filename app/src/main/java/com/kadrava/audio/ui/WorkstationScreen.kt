@@ -114,6 +114,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     var jobsOpen by rememberSaveable { mutableStateOf(false) }
     /** 0.92.0: Sapphire's projects (folders on the phone). */
     var projectsSheet by rememberSaveable { mutableStateOf(false) }
+    var exportSheet by rememberSaveable { mutableStateOf(false) }
     // projects as ZIP files (F2.5): the id waits here while the user picks where to save
     var zipProject by remember { mutableStateOf<String?>(null) }
     val zipExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
@@ -274,9 +275,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 onStudio = { vm.tracks.openStudio(it) },
                 onSapphireProjects = { projectsSheet = true },
                 onNewSong = { vm.tracks.addTrack(com.kadrava.audio.engine.Studio.SAPPHIRE) },
-                onExportMenu = {
-                    exportMenu(vm, ui, launchExport, { folderPicker.launch(null) }) { mix -> videoMix = mix; videoExporter.launch((vm.export.videoTrack()?.name ?: "video") + if (mix) " mix.mp4" else ".mp4") }
-                },
+                onExportMenu = { exportSheet = true },
             )
             }
             // the picture of the playhead, for a track with video (0.35.0)
@@ -359,6 +358,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         else if (ui.projectsOpen) ProjectsOverlay(ui, vm, onExportZip = { id, name -> zipProject = id; zipExporter.launch(name) }, onImportZip = { zipImporter.launch(arrayOf("application/zip", "application/octet-stream")) })
         else if (jobsOpen) JobsOverlay(ui, vm) { jobsOpen = false }
         else if (projectsSheet) SapphireProjectsSheet(ui, vm, onLibrary = { projectsSheet = false; vm.library.open() }) { projectsSheet = false }
+        else if (exportSheet) StudioExportSheet(ui, vm, launchExport, { folderPicker.launch(null) },
+            { mix -> videoMix = mix; videoExporter.launch((vm.export.videoTrack()?.name ?: "video") + if (mix) " mix.mp4" else ".mp4") }) { exportSheet = false }
         else if (ui.routing.open) RoutingSheet(ui, vm)
         else benchText?.let { t ->
             if (t.lines().firstOrNull()?.contains("diagnostic") == true)
@@ -498,38 +499,6 @@ private fun TrackBar(
     }
 }
 
-/**
- * 0.90.0: Kadavra's and Lambda's one Export… — what (this audio, the studio's mix, every audio, the result, a video), where
- * (the phone, Sapphire, a sample bank), and the quality and range (the export options), in one list.
- */
-private fun exportMenu(vm: KadavraViewModel, ui: UiState, launch: (String, String) -> Unit, onAll: () -> Unit, onVideo: (Boolean) -> Unit) {
-    val s = ui.session
-    val sel = s.track(s.selectedTrack ?: -1)
-    val has = sel?.hasAudio == true
-    val name = sel?.name ?: "audio"
-    val done = ui.process as? ProcessState.Done
-    val items = ArrayList<Pair<String, () -> Unit>>()
-    if (has) items += "This audio → the phone" to { launch("track", "$name.wav") }
-    if (s.durationFrames > 0) items += "The mix (M) → the phone" to { launch("mix", "${s.studio.title} mix.wav") }
-    if (s.tracksOf(s.studio).count { it.hasAudio } > 1) items += "Every audio → a folder of the phone" to onAll
-    if (done != null) items += "The result → the phone" to { launch("result", done.suggestedName) }
-    if (has) items += "This audio → Sapphire (a new audio channel)" to { vm.sapphire.sendToSapphire(sel!!.id) }
-    if (has) items += "This audio → a sample bank" to {
-        chooseBank(vm, "Into which bank?") { b -> vm.banks.newFileIn(b, "$name.${ui.exportOptions.container.ext}") { uri -> vm.export.exportTrackTo(uri) } }
-    }
-    if (s.durationFrames > 0) items += "The mix (M) → a sample bank" to {
-        chooseBank(vm, "Into which bank?") { b -> vm.banks.newFileIn(b, "${s.studio.title} mix.${ui.exportOptions.container.ext}") { uri -> vm.export.exportMixTo(uri) } }
-    }
-    if (s.tracks.any { it.video != null && it.hasAudio }) {
-        items += "Video with this audio (MP4)" to { onVideo(false) }
-        items += "Video with the mix (MP4)" to { onVideo(true) }
-    }
-    items += ("Range: " + if (ui.exportScope == com.kadrava.audio.session.ExportScope.LOOP) "between the markers" else "all") to vm.export::toggleExportScope
-    items += ("Quality: " + ui.exportOptions.formatLabel(ui.exportFormat) + " (tap to change)") to vm.export::cycleExportFormat
-    items += "More: WAV or FLAC, rate, dither, mono, tags…" to vm.export::openOptions
-    vm.pick("Export", items.map { it.first }) { i -> items[i].second() }
-}
-
 @Composable
 private fun TransportPanel(ui: UiState, vm: KadavraViewModel) {
     AeroPanel(Modifier.fillMaxWidth()) {
@@ -635,6 +604,12 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
             val m = session.masterGain
             AeroSlider("${st.title.uppercase()} M", gainText(m), m / 2f, { f -> vm.tracks.setMasterGain(f * 2f) },
                 { db -> vm.tracks.setMasterGain(10.0.pow(db / 20.0).toFloat()) }, Modifier.weight(1f))
+            // 0.95.0: the studio's master balance, beside its level (the places' own gain and pan step aside for it)
+            if (overview) {
+                val mp = session.masterPan
+                AeroSlider("${st.title.uppercase()} M PAN", panText(mp), (mp + 1f) / 2f, { f -> vm.tracks.setMasterPan(f * 2f - 1f) },
+                    { v -> vm.tracks.setMasterPan((v / 100.0).toFloat()) }, Modifier.weight(1f), default = 0.5f, centered = true)
+            }
         }
         }
     }

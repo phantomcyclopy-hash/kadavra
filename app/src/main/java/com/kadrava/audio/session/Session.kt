@@ -210,6 +210,9 @@ data class SessionModel(
     val studioGains: List<Float> = emptyList(),
     /** 0.90.0: the track last selected in each studio (by ordinal; 0 = none), to come back to it. */
     val studioSelected: List<Int> = emptyList(),
+    /** 0.95.0: the open studio's master balance (−1 left .. 1 right), swapped like [masterGain]; [studioPans] the others'. */
+    val masterPan: Float = 0f,
+    val studioPans: List<Float> = emptyList(),
 ) {
     /** Throws when the routing is inconsistent (see [Routing.validate]); the routing controller checks every change with it. */
     fun validateRouting() = Routing.validate(this)
@@ -284,6 +287,9 @@ data class SessionModel(
     /** 0.90.0: studio [s]'s master level (1 when never set). */
     fun studioGain(s: com.kadrava.audio.engine.Studio): Float = if (s == studio) masterGain else studioGains.getOrNull(s.ordinal) ?: 1f
 
+    /** 0.95.0: studio [s]'s master balance (0 when never set). */
+    fun studioPan(s: com.kadrava.audio.engine.Studio): Float = if (s == studio) masterPan else studioPans.getOrNull(s.ordinal) ?: 0f
+
     /**
      * 0.90.0: track [id] selected. Crossing into another studio, the open studio's master level is kept as its own and the
      * new studio's comes in ([masterGain] is always the open studio's); each studio remembers its selection.
@@ -296,7 +302,9 @@ data class SessionModel(
         sels[to.ordinal] = id
         if (from == to || track(selectedTrack ?: -1) == null) return copy(selectedTrack = id, studioSelected = sels)
         gains[from.ordinal] = masterGain
-        return copy(selectedTrack = id, masterGain = gains[to.ordinal], studioGains = gains, studioSelected = sels)
+        val pans = MutableList(com.kadrava.audio.engine.Studio.values().size) { studioPans.getOrNull(it) ?: 0f }
+        pans[from.ordinal] = masterPan
+        return copy(selectedTrack = id, masterGain = gains[to.ordinal], studioGains = gains, studioSelected = sels, masterPan = pans[to.ordinal], studioPans = pans)
     }
 
     /** 0.90.0: the track to open in studio [s] — the one last selected there, else its first, else none (null). */

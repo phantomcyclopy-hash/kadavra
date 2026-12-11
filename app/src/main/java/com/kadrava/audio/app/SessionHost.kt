@@ -434,10 +434,10 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
                 else TransportRules.loopToContent(transport.playFrom, s.contentFrames, dur, sessionRate)
             r?.let { loopOn = true; ls = it[0]; le = it[1]; stopAtF = -1L; if (it.size > 2 && it[2] == 1L) transport.silencePass = mixer.wrapCount }
         }
-        mixer.state = if (previewOn) MixerState(tracks, s.masterGain, false, s.loopStart, s.loopEnd, stopAt, click)
+        mixer.state = if (previewOn) MixerState(tracks, s.masterGain, false, s.loopStart, s.loopEnd, stopAt, click, masterPan = s.masterPan)
             else MixerState(tracks, s.masterGain, loopOn, ls, le, stopAtF, click, s.buses, s.masterInserts,
                 // a lane whose control is being moved (a recording pass) lets the control be heard instead of the old curve
-                if (this::routing.isInitialized) s.automation.filter { !routing.holds(it.target) } else s.automation)
+                if (this::routing.isInitialized) s.automation.filter { !routing.holds(it.target) } else s.automation, s.masterPan)
     }
 
 

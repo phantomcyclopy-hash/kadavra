@@ -49,9 +49,15 @@ class MixerState(
     val buses: List<BusModel> = emptyList(),
     val masterInserts: List<InsertSlot> = emptyList(),
     val automation: List<AutomationLane> = emptyList(),
+    /** 0.95.0: the master's balance, −1 (left) .. 1 (right). */
+    val masterPan: Float = 0f,
 ) {
     /** The same state without the transport settings (loop, stop, click): for offline renders. */
-    fun forBounce(): MixerState = MixerState(tracks, masterGain, false, 0L, 0L, -1L, null, buses, masterInserts, automation)
+    fun forBounce(): MixerState = MixerState(tracks, masterGain, false, 0L, 0L, -1L, null, buses, masterInserts, automation, masterPan)
+
+    /** 0.95.0: the master's gains, left and right: its level, the far side turned down by the balance. */
+    val masterLeft: Float get() = masterGain * minOf(1f, 1f - masterPan.coerceIn(-1f, 1f))
+    val masterRight: Float get() = masterGain * minOf(1f, 1f + masterPan.coerceIn(-1f, 1f))
 
     /** The processing graph built by [Mixer.prepare] (caller's thread); the audio thread only reads it. */
     @Volatile internal var graph: MixGraph? = null
@@ -238,7 +244,8 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
             val v = vs[i]
             try { v.render(out, frames) } catch (e: Exception) { voiceError = "${e.javaClass.simpleName}: ${e.message}"; voices = voices - v }
         }
-        for (i in 0 until frames * 2) out[i] = softClip(out[i] * st.masterGain)
+        val ml = st.masterLeft; val mr = st.masterRight
+        for (i in 0 until frames) { out[2 * i] = softClip(out[2 * i] * ml); out[2 * i + 1] = softClip(out[2 * i + 1] * mr) }
         val tp0 = tap
         if (tp0 != null) {
             try { tp0.onBlock(out, frames) } catch (e: Exception) { voiceError = "recording tap: ${e.javaClass.simpleName}: ${e.message}"; tap = null }

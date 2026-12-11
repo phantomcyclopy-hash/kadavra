@@ -35,6 +35,8 @@ data class AppPrefs(
      * sample banks (and, from 0.90.0, Sapphire's projects) are kept. Empty until it is chosen.
      */
     val kadavraFolder: String = "",
+    /** 0.95.0: what Sapphire's channel heads also show — any of "gain", "pan", "volume" (none by default). */
+    val headMix: List<String> = emptyList(),
 ) {
     /** Does [module] show every control? */
     fun showsMore(module: String?): Boolean = module != null && module in more
