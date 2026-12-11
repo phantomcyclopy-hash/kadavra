@@ -1267,16 +1267,16 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
         val plusCount = if (nch > 1 && u.ch in 0 until nch - 1) 2 else 1
         // keyed by the song and the selection: their place is read from the geometry (not a state), so a new node is made
         // when they change; the scroll (a state) moves them by itself
+        // (their description and action made once per song, so recomposing the Tracker never changes what they announce)
         for (k in 0 until plusCount) androidx.compose.runtime.key(song, u.ch, k, zx) {
-            val desc = if (k == 0) "New channel: after the last one" else "New channel: after ${SongEdits.chShortName(song, u.ch)}"
+            val desc = remember { if (k == 0) "New channel: after the last one" else "New channel: after ${SongEdits.chShortName(song, u.ch)}" }
+            val act = remember { { addChannelPick(vm, song, plusSpots().getOrNull(k)?.first ?: nch); true } }
+            val place = remember { Modifier.semantics { contentDescription = desc; onClick(action = act) } }
             Box(Modifier.offset {
                 val c = plusSpots().getOrNull(k)?.second ?: Offset(-999f, -999f)
                 val sc = P(c.x, c.y)
                 androidx.compose.ui.unit.IntOffset((sc.x - g.plusR).toInt(), (sc.y - g.plusR).toInt())
-            }.size(with(d) { (g.plusR * 2).toDp() }).semantics {
-                contentDescription = desc
-                onClick { addChannelPick(vm, song, plusSpots().getOrNull(k)?.first ?: nch); true }
-            })
+            }.size(with(d) { (g.plusR * 2).toDp() }).then(place))
         }
         // F9.8: the blurred half of the dissolving edges (Android 12+)
         if (viewW > 0f && viewH > 0f) for (side in TRACKER_EDGES) EdgeBlur(glassBd, floatArrayOf(if (horiz) headH else numW, if (horiz) numW else headH, viewW, viewH), side, EDGE_FADE)
