@@ -172,6 +172,10 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Field** and **Biology** (0.93, Lambda): Field turns a seed into a mathematical field, shown in its panel and heard
+  with a **harmonic** or an **ensemble** voice — **free** (it glides for its length) or **to the tempo** (BARS, and a
+  STEP that reads and strikes it on the grid). Biology grows a sound organism over the selected track: grains,
+  resonant creatures and echoes that listen to it, from a strength AT START to one AT END along a CURVE.
 - **Projects** (0.92): Sapphire's songs live in folders on the phone (Kadavra/Projects): **Save** (into its folder; it
   also saves itself a few seconds after each change), **Save as new…**, **Open**, **Rename** (the folder too), **Colour**,
   **+ New song**. Audio clips can be up to twenty minutes: past two they are read from the storage as they play.

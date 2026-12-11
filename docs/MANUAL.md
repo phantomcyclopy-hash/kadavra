@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.92.0)
+# Kadavra — manual (v0.93.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,10 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Field** and **Biology** (0.93, Lambda): Field turns a seed into a mathematical field, shown in its panel and heard
+  with a **harmonic** or an **ensemble** voice — **free** (it glides for its length) or **to the tempo** (BARS, and a
+  STEP that reads and strikes it on the grid). Biology grows a sound organism over the selected track: grains,
+  resonant creatures and echoes that listen to it, from a strength AT START to one AT END along a CURVE.
 - **Projects** (0.92): Sapphire's songs live in folders on the phone (Kadavra/Projects): **Save** (into its folder; it
   also saves itself a few seconds after each change), **Save as new…**, **Open**, **Rename** (the folder too), **Colour**,
   **+ New song**. Audio clips can be up to twenty minutes: past two they are read from the storage as they play.
@@ -578,6 +582,52 @@ Stereo width, harmonics, level and fades.
 - **VOICES**: How many notes of the chord sound at once, 1 to 12.
 - **WIDTH**: How far the colours spread the sound in stereo, 0 (mono) to 1.
 - **WINDOW**: Width of the window that travels across the picture, as a share of its width.
+
+## Field
+
+A seed's mathematical field, heard and seen (needs no audio): free and gliding, or to the tempo, on the grid.
+
+### FIELD
+
+The seed, the kind of field, the voice that reads it and the level.
+
+### TIME
+
+Free (a length in seconds) or to the tempo: bars, steps, tempo and metre.
+
+### Controls
+
+- **BARS**: To the tempo: how many bars it lasts, 1 to 256.
+- **BEATS**: To the tempo: beats a bar, 1 to 32; 0 = the project's metre.
+- **BPM**: To the tempo: beats a minute, 20 to 400; project = the project's tempo.
+- **FAMILY**: The kind of field: the seed's own, or fractal, spiral, grid, interference, chaotic, hybrid.
+- **LENGTH**: Free: its length, 1 to 600 s; seed's = the seed's own (30 to 180 s).
+- **LEVEL**: Output level of the result, in dB.
+- **SEED**: The random seed: the same seed and settings always give the same result; change it for a new variation.
+- **STEP**: To the tempo: smooth, or read and struck once a quarter, eighth, eighth triplet or sixteenth.
+- **TIME**: Free: it lasts LENGTH and glides. Tempo: it lasts BARS at the tempo and falls on the grid.
+- **VOICE**: Harmonic: one voice and its harmonics. Ensemble: fundamental, partials, sub and grain noise. Or the seed's.
+
+## Biology
+
+Grows a sound organism over the selected track: grains, resonant creatures and an echo cloud that listen to it.
+
+### GROWTH
+
+How much organism, how much of the original under it, and the seed.
+
+### COURSE
+
+Its strength at the start and at the end of the audio, and the curve between.
+
+### Controls
+
+- **AT END**: Its strength at the end of the audio, 0 to 1.
+- **AT START**: The organism's strength at the start of the audio, 0 to 1.
+- **CURVE**: How it moves from one strength to the other: below 1 early, above 1 late.
+- **DENSITY**: How much of the organism grows: grains, creatures and echoes, 0 to 1.
+- **ORIGINAL**: How much of the original audio stays under the organism, 0 to 1.
+- **SEED**: The random seed: the same seed and settings always give the same result; change it for a new variation.
 
 ## Slicer
 

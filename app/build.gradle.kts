@@ -55,8 +55,8 @@ android {
         applicationId = "com.kadrava.audio"
         minSdk = 26
         targetSdk = 34
-        versionCode = 112
-        versionName = "0.92.0"
+        versionCode = 113
+        versionName = "0.93.0"
         // 0.55.0: device tests (app/src/androidTest), run on an emulator by .github/workflows/device-tests.yml
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

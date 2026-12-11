@@ -280,6 +280,19 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Lambda: Field and Biology (0.93.0)
+- Package `lambda`, ported from the Lambda app (phantomcyclopy-hash/lambda):
+  - `Field.kt`: `MathematicalComposition` (families, `evaluate`, `sampleGrid`, `generate(seed)`), unchanged;
+  - `FieldEngine`/`FieldParams`: one synthesis core, two voices (`VOICE_HARMONIC`, the app's live player; `VOICE_ENSEMBLE`,
+    its offline renderer). Free: control points every 220 frames, interpolated. Tempo: the field is sampled once a step,
+    glides 8 ms into it and is struck (accent on bar and beat, decay from density, floor from coherence);
+  - `FieldImage`: the app's visual renderer as ARGB pixels (shown by `FieldHeader` in `fieldSpec`);
+  - `Organism.kt`, `OrganismDsp.kt`: the organism, unchanged; `BiologyEngine` reads the input (at most `MAX_SECONDS`) into
+    16-bit PCM, grows it and writes it.
+- Wired like Guglielmo: `UiState.field/bio`, `EngineSettings.field/biology`, `UiParams.field/bio`, `ModuleController.field/bio`,
+  `JobController.startField` (`startGenerative`, `CappedSink` for previews) and `startBiology` (`startOffline`),
+  `FieldParamSpecs`/`BiologyParamSpecs`, `ParamHelp`, `ModuleGuides`, `Tasks`, `EngineCatalog`/`EngineCaps`, `Benchmark`.
+
 ## Sapphire's projects in folders, long audio clips (0.92.0)
 - `project/SapphireProjects`: the song file (`encode`/`decode` an `InstrumentModel` with `ParamCodec` and `Json`), the files
   a song refers to (`referenced`) and renames on the way in (`remap`).

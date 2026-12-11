@@ -112,6 +112,11 @@ object Benchmark {
             "Guglielmo generator" to {
                 GuglielmoEngine(GuglielmoParams(durationSeconds = inputSeconds.coerceAtLeast(1.0))).generate(CountingSink(), cancelled = cancelled)
             },
+            // 0.93.0: Lambda's field (the ensemble voice, the heavier) and its organism
+            "Lambda field" to {
+                com.kadrava.audio.lambda.FieldEngine(com.kadrava.audio.lambda.FieldParams(voice = 1, durationSeconds = inputSeconds.coerceAtLeast(1.0))).generate(CountingSink(), cancelled = cancelled)
+            },
+            "Lambda biology" to { com.kadrava.audio.lambda.BiologyEngine(com.kadrava.audio.lambda.BiologyParams()).run(src, CountingSink(), cancelled = cancelled) },
             "Mixer 7 tracks (live)" to { mixer7(src, inputSeconds, cancelled) },
             "Safo live voice" to { safoLive(src, inputSeconds, cancelled) },
             "Mixer 7 tracks 48k (live)" to { mixer7(ArrayPcmSource(48000, 2, data), inputSeconds, cancelled) },

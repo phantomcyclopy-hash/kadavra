@@ -237,7 +237,7 @@ const val MAX_SEED = 9_007_199_254_740_992.0
 object ParamRegistry {
     val all: List<ModuleParams<*>> = listOf(
         MoutonParamSpecs.module, CharonParamSpecs.module, SafoParamSpecs.module, HeisenbergParamSpecs.module,
-        WagnerParamSpecs.module, GuglielmoParamSpecs.module, VelazquezParamSpecs.module, SlicerParamSpecs.module,
+        WagnerParamSpecs.module, GuglielmoParamSpecs.module, VelazquezParamSpecs.module, FieldParamSpecs.module, BiologyParamSpecs.module, SlicerParamSpecs.module,
         MergeParamSpecs.module, SlicesParamSpecs.module,
     )
 

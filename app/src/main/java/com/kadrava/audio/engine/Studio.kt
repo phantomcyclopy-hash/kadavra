@@ -4,7 +4,7 @@ package com.kadrava.audio.engine
  * The three sessions of one project (0.29.0). They share the tracks, the mixer and the file; what changes is the panel, the
  * header and its colours. Which one is open follows the type of the selected track:
  *  - [KADAVRA]: audio tracks, manipulated by the eight processing modules;
- *  - [LAMBDA]: experimental generation (image to sound, noise and drone), written into a Lambda audio track;
+ *  - [LAMBDA]: creation and experiment (image to sound, noise and drone, the mathematical field, the sound organism);
  *  - [SAPPHIRE]: composition with notes on a Sapphire track (the tracker and the modular synth, formerly CINDY).
  * Musical time (tempo, metre, beat grid, click) belongs to Sapphire only.
  */

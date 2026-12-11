@@ -339,6 +339,39 @@ class JobController(internal val h: SessionHost) {
         )
     }
 
+    /** 0.93.0: Lambda's Field generates for the selected place, to the project's tempo and metre when it follows them. */
+    fun startField(preview: Boolean = false) {
+        CrashLog.crumb("startField preview=$preview")
+        val u = h._ui.value
+        val full = u.field
+        runCatching { full.validate() }.exceptionOrNull()?.let { h.setMessage("field: ${it.message}"); return }
+        val bpm = u.session.tempo.bpm.coerceIn(20.0, 400.0); val beats = u.session.beatsPerBar.coerceAtLeast(1)
+        val fp = if (preview && full.seconds(bpm, beats) > PREVIEW_OUT_S) (if (full.tempo) full else full.copy(durationSeconds = PREVIEW_OUT_S)) else full
+        val frames = if (preview) minOf(fp.outputFrames(bpm, beats), Math.round(PREVIEW_OUT_S * com.kadrava.audio.lambda.FieldEngine.SAMPLE_RATE)) else fp.outputFrames(bpm, beats)
+        startGenerative(
+            tag = "field" + if (preview) "_preview" else "", stage = "field", sampleRate = com.kadrava.audio.lambda.FieldEngine.SAMPLE_RATE,
+            check = { free -> OfflinePlanner.plan(1, frames, 2, com.kadrava.audio.lambda.FieldEngine.SAMPLE_RATE, free) },
+            produce = { sink, prog, canc ->
+                // a preview of a long field stops at its first seconds
+                val capped = CappedSink(sink, frames)
+                com.kadrava.audio.lambda.FieldEngine(fp, bpm, beats).generate(capped, prog) { canc() || capped.full }.coerceAtMost(frames)
+            },
+            preview = preview, engine = "field",
+        )
+    }
+
+    /** 0.93.0: Lambda's Biology grows the organism over the selected track. */
+    fun startBiology(preview: Boolean = false) {
+        val bp = h._ui.value.bio
+        runCatching { bp.validate() }.exceptionOrNull()?.let { h.setMessage("biology: ${it.message}"); return }
+        startOffline(
+            tag = "biology" + if (preview) "_preview" else "", stage = "biology",
+            check = { fr, _, sr, free -> OfflinePlanner.plan(fr, minOf(fr, com.kadrava.audio.lambda.Organism.MAX_SECONDS.toLong() * sr), 2, sr, free) },
+            produce = { src, sink, prog, canc -> com.kadrava.audio.lambda.BiologyEngine(bp).run(src, sink, prog, canc) },
+            useSlices = false, outChannels = 2, preview = preview, truncateInputSeconds = PREVIEW_IN_S, engine = "biology",
+        )
+    }
+
     // ---------------------------------------------------------------- Slicer and Merge (tools)
 
     /** Cuts the selected track into slices and rearranges them; the result is a new sound like any engine's. */
@@ -460,6 +493,8 @@ class JobController(internal val h: SessionHost) {
         "heisenberg" -> s.heis.toString() + s.session.tempo.bpm
         "wagner" -> s.wag.toString() + s.wagIr
         "guglielmo" -> s.gug.toString()
+        "field" -> s.field.toString() + "/" + s.session.tempo.bpm + "/" + s.session.beatsPerBar
+        "biology" -> s.bio.toString()
         "velazquez" -> s.vel.toString() + "/" + s.velImage
         "slicer" -> s.slicer.toString() + "/" + s.slicerEdits + "/" + s.session.bpm + "/" + s.session.beatsPerBar
         "merge" -> s.merge.toString() + "/" + s.mergeB + "/" + s.mergeB?.let { b -> s.session.track(b)?.regions } + "/" +
@@ -569,4 +604,16 @@ class JobController(internal val h: SessionHost) {
 /** Which engines generate sound by themselves (answers come from the engine capability table). */
 internal object EngineCatalogCaps {
     fun generates(engineId: String): Boolean = com.kadrava.audio.session.EngineCaps.find(engineId)?.canGenerate == true
+}
+
+/** Passes on at most [cap] frames of stereo; [full] once it has. */
+internal class CappedSink(private val sink: SampleSink, private val cap: Long) : SampleSink {
+    private var n = 0L
+    val full: Boolean get() = n >= cap
+    override fun write(interleaved: FloatArray, frames: Int) {
+        val k = minOf(frames.toLong(), cap - n).toInt()
+        if (k <= 0) return
+        sink.write(if (k == frames) interleaved else interleaved.copyOf(k * 2), k)
+        n += k
+    }
 }

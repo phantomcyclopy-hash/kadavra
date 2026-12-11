@@ -43,6 +43,8 @@ data class UiParams(
     val safoLayer: Int = 0,
     val moutonX: com.kadrava.audio.dsp.PaulstretchParams = com.kadrava.audio.dsp.PaulstretchParams(),
     val gug: GuglielmoParams = GuglielmoParams(),
+    val field: com.kadrava.audio.lambda.FieldParams = com.kadrava.audio.lambda.FieldParams(),
+    val bio: com.kadrava.audio.lambda.BiologyParams = com.kadrava.audio.lambda.BiologyParams(),
     val vel: VelazquezParams = VelazquezParams(),
     val slicer: SliceToolParams = SliceToolParams(),
     val merge: MergeParams = MergeParams(),

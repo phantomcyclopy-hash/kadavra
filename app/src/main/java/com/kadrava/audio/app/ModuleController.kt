@@ -123,14 +123,14 @@ class ModuleController(internal val h: SessionHost) {
         val u = h._ui.value
         return EngineSettings(
             mouton = u.moutonX.copy(stretch = u.stretch, windowSeconds = u.windowSeconds, seed = u.seed), safo = u.safo, heisenberg = u.heis, wagner = u.wag, wagnerIr = u.wagIr,
-            guglielmo = u.gug, charon = if (u.charonB) u.charonAlt else u.charon, charonAlt = if (u.charonB) u.charon else u.charonAlt,
+            guglielmo = u.gug, field = u.field, biology = u.bio, charon = if (u.charonB) u.charonAlt else u.charon, charonAlt = if (u.charonB) u.charon else u.charonAlt,
             slices = SliceParams(factor = u.sliceFactor, sizeVariation = u.sliceVariation, seed = u.seed), slicesEnabled = u.slicesEnabled,
         )
     }
 
     internal fun applySettings(s: EngineSettings, u: UiState): UiState = u.copy(
         stretch = s.mouton.stretch, windowSeconds = s.mouton.windowSeconds, seed = s.mouton.seed,
-        safo = s.safo, heis = s.heisenberg, wag = s.wagner, wagIr = s.wagnerIr, gug = s.guglielmo, moutonX = s.mouton,
+        safo = s.safo, heis = s.heisenberg, wag = s.wagner, wagIr = s.wagnerIr, gug = s.guglielmo, field = s.field, bio = s.biology, moutonX = s.mouton,
         charon = charonOf(s.eqGains, s.charon), charonAlt = s.charonAlt, charonB = false,
         sliceFactor = s.slices.factor, sliceVariation = s.slices.sizeVariation, slicesEnabled = s.slicesEnabled,
     )
@@ -436,6 +436,8 @@ class ModuleController(internal val h: SessionHost) {
     fun vel(f: (VelazquezParams) -> VelazquezParams) = h._ui.update { it.copy(vel = f(it.vel), process = idleIfFinished(it.process)) }
 
     fun gug(f: (GuglielmoParams) -> GuglielmoParams) = h._ui.update { it.copy(gug = f(it.gug), process = idleIfFinished(it.process)) }
+    fun field(f: (com.kadrava.audio.lambda.FieldParams) -> com.kadrava.audio.lambda.FieldParams) = h._ui.update { it.copy(field = f(it.field), process = idleIfFinished(it.process)) }
+    fun bio(f: (com.kadrava.audio.lambda.BiologyParams) -> com.kadrava.audio.lambda.BiologyParams) = h._ui.update { it.copy(bio = f(it.bio), process = idleIfFinished(it.process)) }
 
     // ---------------------------------------------------------------- Velazquez: image to sound
 

@@ -1,4 +1,14 @@
 # Changelog
+## 0.93.0 — Lambda: Field and Biology
+- **Field** (Lambda): a seed makes a mathematical field (fractal, spiral, grid, interference, chaotic or hybrid) that is
+  heard and seen — the panel shows the field the sound reads.
+  - Two voices: **harmonic** (one voice and its harmonics) and **ensemble** (fundamental, partials, sub and grain noise).
+  - **Free**: it lasts the seed's own length (or the one given) and glides, as in the Lambda app.
+  - **To the tempo**: it lasts some bars at the project's tempo and metre (or its own) and, with a STEP, is read and
+    struck once a quarter, eighth, triplet or sixteenth, accented on the bar and the beat; it loops on the bar.
+- **Biology** (Lambda): the sound organism grown over the selected track — grains, four resonant creatures and an echo
+  cloud that follow its energy, brightness and activity; its strength moves from the start to the end along a curve.
+  The same seed always grows the same organism.
 ## 0.92.0 — Sapphire's projects in folders, long audio clips
 - **Projects** (Sapphire's bar):
   - Sapphire's songs are kept in folders on the phone, in the Kadavra folder under "Projects". Each holds the song, the

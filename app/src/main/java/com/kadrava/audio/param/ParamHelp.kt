@@ -76,6 +76,25 @@ object ParamHelp {
         "wagner.mix" to "Dry/wet balance, 0 to 1.",
         "wagner.tailSeconds" to "Extra time added after the input so the reverb can ring out, 0 to 30 s.",
 
+        // field (0.93.0)
+        "field.family" to "The kind of field: the seed's own, or fractal, spiral, grid, interference, chaotic, hybrid.",
+        "field.voice" to "Harmonic: one voice and its harmonics. Ensemble: fundamental, partials, sub and grain noise. Or the seed's.",
+        "field.tempo" to "Free: it lasts LENGTH and glides. Tempo: it lasts BARS at the tempo and falls on the grid.",
+        "field.durationSeconds" to "Free: its length, 1 to 600 s; seed's = the seed's own (30 to 180 s).",
+        "field.bars" to "To the tempo: how many bars it lasts, 1 to 256.",
+        "field.bpm" to "To the tempo: beats a minute, 20 to 400; project = the project's tempo.",
+        "field.beatsPerBar" to "To the tempo: beats a bar, 1 to 32; 0 = the project's metre.",
+        "field.step" to "To the tempo: smooth, or read and struck once a quarter, eighth, eighth triplet or sixteenth.",
+        "field.levelDb" to "Output level of the result, in dB.",
+        "field.seed" to SEED,
+        // biology (0.93.0)
+        "biology.density" to "How much of the organism grows: grains, creatures and echoes, 0 to 1.",
+        "biology.original" to "How much of the original audio stays under the organism, 0 to 1.",
+        "biology.start" to "The organism's strength at the start of the audio, 0 to 1.",
+        "biology.end" to "Its strength at the end of the audio, 0 to 1.",
+        "biology.curve" to "How it moves from one strength to the other: below 1 early, above 1 late.",
+        "biology.seed" to SEED,
+
         // guglielmo
         "guglielmo.rootHz" to "Fundamental of the drone, 20 to 2000 Hz.",
         "guglielmo.modes" to "How many partials of the root ring, 1 to 16.",

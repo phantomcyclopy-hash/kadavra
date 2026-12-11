@@ -42,6 +42,9 @@ data class EngineCaps(
             EngineCaps("heisenberg", true, false, true, false, false, false, false, true, true),
             EngineCaps("guglielmo", false, true, true, false, false, false, true, false, true),
             EngineCaps("velazquez", false, true, true, false, false, false, true, false, true),
+            // 0.93.0: Lambda's field generates; its organism grows over the selected track
+            EngineCaps("field", false, true, true, false, false, false, true, false, true),
+            EngineCaps("biology", true, false, true, false, false, false, false, true, true),
             // tools: the slicer reworks the selected track; the merge builds a new sound from two tracks
             EngineCaps("slicer", true, false, true, false, false, false, false, true, true),
             EngineCaps("merge", true, false, true, false, false, false, true, false, true),
@@ -64,6 +67,9 @@ data class EngineSettings(
     /** 0.38.0: Wagner's impulse response, a WAV of the project's samples ("" = none). */
     val wagnerIr: String = "",
     val guglielmo: GuglielmoParams = GuglielmoParams(),
+    /** 0.93.0: Lambda's Field and Biology. */
+    val field: com.kadrava.audio.lambda.FieldParams = com.kadrava.audio.lambda.FieldParams(),
+    val biology: com.kadrava.audio.lambda.BiologyParams = com.kadrava.audio.lambda.BiologyParams(),
     /** The former Charon's six gains: read from sessions before 0.37.0 (then [charon]); written as zeros. */
     val eqGains: List<Double> = List(6) { 0.0 },
     val charon: com.kadrava.audio.dsp.CharonParams = com.kadrava.audio.dsp.CharonParams(),

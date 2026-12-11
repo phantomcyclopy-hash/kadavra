@@ -73,13 +73,15 @@ class ParamModelTest {
     }
 
     @Test fun everyModuleIsDescribed() {
-        assertEquals(listOf("mouton", "charon", "safo", "heisenberg", "wagner", "guglielmo", "velazquez", "slicer", "merge", "slices"),
+        assertEquals(listOf("mouton", "charon", "safo", "heisenberg", "wagner", "guglielmo", "velazquez", "field", "biology", "slicer", "merge", "slices"),
             ParamRegistry.all.map { it.module })
         // every field of the parameter classes has a spec (seeds included), so a preset by id carries the whole module
         for ((m, cls) in listOf(SafoParamSpecs.module to SafoParams::class.java, GuglielmoParamSpecs.module to GuglielmoParams::class.java,
                 VelazquezParamSpecs.module to VelazquezParams::class.java, SlicerParamSpecs.module to SliceToolParams::class.java,
                 MergeParamSpecs.module to MergeParams::class.java, HeisenbergParamSpecs.module to HeisenbergParams::class.java,
-                WagnerParamSpecs.module to WagnerParams::class.java, MoutonParamSpecs.module to PaulstretchParams::class.java)) {
+                WagnerParamSpecs.module to WagnerParams::class.java, MoutonParamSpecs.module to PaulstretchParams::class.java,
+                com.kadrava.audio.param.FieldParamSpecs.module to com.kadrava.audio.lambda.FieldParams::class.java,
+                com.kadrava.audio.param.BiologyParamSpecs.module to com.kadrava.audio.lambda.BiologyParams::class.java)) {
             val fields = cls.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }.map { it.name }.toSet()
             assertEquals(cls.simpleName, fields, m.specs.map { it.field }.toSet())
         }

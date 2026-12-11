@@ -137,6 +137,37 @@ object SafoParamSpecs : SpecTable<SafoParams>("safo") {
     val module = module()
 }
 
+/** 0.93.0: Lambda's Field. Every "0" or first choice means "the seed's" or "the project's". */
+object FieldParamSpecs : SpecTable<com.kadrava.audio.lambda.FieldParams>("field") {
+    val family = bind(ParamSpec.choice(id("family"), "FAMILY", listOf("seed's") + com.kadrava.audio.lambda.MathematicalFamily.values().map { it.name.lowercase() }, 0),
+        { it.family + 1.0 }, { p, v -> p.copy(family = v.toInt().coerceIn(0, 6) - 1) })
+    val voice = bind(ParamSpec.choice(id("voice"), "VOICE", listOf("seed's", "harmonic", "ensemble"), 0),
+        { it.voice + 1.0 }, { p, v -> p.copy(voice = v.toInt().coerceIn(0, 2) - 1) })
+    val tempo = flag("tempo", "TIME", listOf("free", "tempo"), false, { it.tempo }) { p, v -> p.copy(tempo = v) }
+    val durationSeconds = bind(ParamSpec(id("durationSeconds"), "LENGTH", 0.0, 600.0, 0.0, resolution = 1.0, format = "%.0f s", offValue = 0.0, offText = "seed's"),
+        { it.durationSeconds }, { p, v -> p.copy(durationSeconds = if (v < 1.0) 0.0 else v) })
+    val bars = int("bars", "BARS", 1, 256, 8, { it.bars }, { p, v -> p.copy(bars = v) }, sliderMax = 64)
+    val bpm = bind(ParamSpec(id("bpm"), "BPM", 0.0, 400.0, 0.0, resolution = 1.0, format = "%.0f", offValue = 0.0, offText = "project"),
+        { it.bpm }, { p, v -> p.copy(bpm = if (v < 20.0) 0.0 else v) })
+    val beatsPerBar = int("beatsPerBar", "BEATS", 0, 32, 0, { it.beatsPerBar }, { p, v -> p.copy(beatsPerBar = v) }, sliderMax = 16)
+    val step = bind(ParamSpec.choice(id("step"), "STEP", listOf("smooth", "1/4", "1/8", "1/8T", "1/16"), 4),
+        { it.step.toDouble() }, { p, v -> p.copy(step = v.toInt().coerceIn(0, 4)) })
+    val levelDb = bind(ParamSpec(id("levelDb"), "LEVEL", -24.0, 6.0, 0.0, resolution = 10.0, format = "%+.1f dB"), { it.levelDb }, { p, v -> p.copy(levelDb = v) })
+    val seed = seed({ it.seed }) { p, v -> p.copy(seed = v) }
+    val module = module()
+}
+
+/** 0.93.0: Lambda's Biology. */
+object BiologyParamSpecs : SpecTable<com.kadrava.audio.lambda.BiologyParams>("biology") {
+    val density = unit("density", "DENSITY", 0.78, { it.density }) { p, v -> p.copy(density = v) }
+    val original = unit("original", "ORIGINAL", 0.24, { it.original }) { p, v -> p.copy(original = v) }
+    val start = unit("start", "AT START", 0.06, { it.start }) { p, v -> p.copy(start = v) }
+    val end = unit("end", "AT END", 0.72, { it.end }) { p, v -> p.copy(end = v) }
+    val curve = bind(ParamSpec(id("curve"), "CURVE", 0.2, 4.0, 1.7, resolution = 100.0, format = "%.2f"), { it.curve }, { p, v -> p.copy(curve = v) })
+    val seed = seed({ it.seed }) { p, v -> p.copy(seed = v) }
+    val module = module()
+}
+
 object GuglielmoParamSpecs : SpecTable<GuglielmoParams>("guglielmo") {
     val rootHz = bind(ParamSpec(id("rootHz"), "ROOT", 20.0, 2000.0, 55.0, Scale.LOG, 10.0, "%.1f Hz"), { it.rootHz }, { p, v -> p.copy(rootHz = v) })
     val modes = int("modes", "MODES", 1, 16, 8, { it.modes }, { p, v -> p.copy(modes = v) })

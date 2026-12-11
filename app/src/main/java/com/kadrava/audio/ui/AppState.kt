@@ -132,6 +132,9 @@ data class UiState(
     /** 0.38.0: MOUTON's vocoder settings (its stretch, window and seed are [stretch], [windowSeconds], [seed]). */
     val moutonX: com.kadrava.audio.dsp.PaulstretchParams = com.kadrava.audio.dsp.PaulstretchParams(),
     val gug: GuglielmoParams = GuglielmoParams(),
+    /** 0.93.0: Lambda's Field and Biology. */
+    val field: com.kadrava.audio.lambda.FieldParams = com.kadrava.audio.lambda.FieldParams(),
+    val bio: com.kadrava.audio.lambda.BiologyParams = com.kadrava.audio.lambda.BiologyParams(),
     val vel: VelazquezParams = VelazquezParams(),
     /** The picture loaded into Velazquez (null = none); [velLoading] while it is decoded. */
     val velImage: VelImageInfo? = null,

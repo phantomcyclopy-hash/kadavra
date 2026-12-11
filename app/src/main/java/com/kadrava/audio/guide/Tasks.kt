@@ -19,6 +19,8 @@ object Tasks {
         Task("echo", "Add echoes", "Delays in time with the tempo, ping-pong, taps; distortion.", Kind.MODULE, "heisenberg", "DELAY"),
         Task("slice", "Slice and rearrange", "Cut at the attacks or the beat, reorder, reverse, export the slices.", Kind.MODULE, "slicer", "CUT"),
         Task("drone", "Make a drone", "A resonant bank and a wall of oscillators (a Lambda track).", Kind.MODULE, "guglielmo", "BANK"),
+        Task("field", "Hear a mathematical field", "A seed becomes a field you see and hear, free or on the bar (a Lambda track).", Kind.MODULE, "field", "FIELD"),
+        Task("organism", "Grow an organism over a sound", "Grains, creatures and echoes that listen to the selected audio (Lambda).", Kind.MODULE, "biology", "GROWTH"),
         Task("picture", "Turn a picture into sound", "A photo read as a spectrogram, a grain cloud or a sequence (a Lambda track).", Kind.MODULE, "velazquez", "IMAGE"),
         Task("master", "Master for streaming", "Every export mastered to −14 LUFS with a −1 dBTP ceiling (then export the mix).", Kind.MASTER_EXPORT),
         Task("share", "Share a small file", "Exports become small files for messages (Opus where the phone has it, else FLAC), mastered.", Kind.SHARE_EXPORT),

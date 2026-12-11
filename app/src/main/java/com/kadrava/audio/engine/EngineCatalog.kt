@@ -15,6 +15,8 @@ object EngineCatalog {
         EngineInfo("heisenberg", "Heisenberg", "delay (synced, multitap, modulated, freeze) and distortion with 4x oversampling", true),
         EngineInfo("guglielmo", "Guglielmo", "noise and drone: resonant bank, micro-oscillator wall, chaos, feedback", true, Studio.LAMBDA),
         EngineInfo("velazquez", "Velazquez", "image to sound: spectrogram, grain cloud, step sequencer, colour harmony", true, Studio.LAMBDA),
+        EngineInfo("field", "Field", "a seed's mathematical field read as sound and seen as an image; free, or to the tempo and the bar", true, Studio.LAMBDA),
+        EngineInfo("biology", "Biology", "a sound organism grown over the selected track: grains, resonant creatures and an echo cloud that listen to it", true, Studio.LAMBDA),
         EngineInfo("slicer", "Slicer", "cuts a track at attacks, silences, the beat grid or by hand; edits, rearranges and exports the slices", true),
         EngineInfo("merge", "Merge", "merges up to seven tracks slice by slice: shares, levels, chances, patterns, transitions", true),
         EngineInfo("twilight", "Twilight", "precise editing and restoration of the selected track: cuts, levels, dynamics, time and pitch, repair", true),

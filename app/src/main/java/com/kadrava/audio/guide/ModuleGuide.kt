@@ -164,6 +164,24 @@ object ModuleGuides {
             emptyMap(),
             listOf("velazquez"),
         ),
+        "field" to ModuleGuide(
+            "A seed's mathematical field, heard and seen (needs no audio): free and gliding, or to the tempo, on the grid.",
+            mapOf(
+                "FIELD" to PageGuide("The seed, the kind of field, the voice that reads it and the level.", Tier.MAIN),
+                "TIME" to PageGuide("Free (a length in seconds) or to the tempo: bars, steps, tempo and metre.", Tier.MAIN),
+            ),
+            emptyMap(),
+            listOf("field"),
+        ),
+        "biology" to ModuleGuide(
+            "Grows a sound organism over the selected track: grains, resonant creatures and an echo cloud that listen to it.",
+            mapOf(
+                "GROWTH" to PageGuide("How much organism, how much of the original under it, and the seed.", Tier.MAIN),
+                "COURSE" to PageGuide("Its strength at the start and at the end of the audio, and the curve between.", Tier.MAIN),
+            ),
+            emptyMap(),
+            listOf("biology"),
+        ),
         "slicer" to ModuleGuide(
             "Cuts the selected track into slices (equal, attacks, silences, tempo grid or by hand), edits and rearranges them. The track is not changed.",
             mapOf(

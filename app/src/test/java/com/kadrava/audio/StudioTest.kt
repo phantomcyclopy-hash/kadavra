@@ -32,7 +32,7 @@ class StudioTest {
 
     @Test fun everyModuleBelongsToExactlyOneSession() {
         assertEquals(listOf("mouton", "safo", "charon", "wagner", "heisenberg", "slicer", "merge", "twilight"), Studio.KADAVRA.modules.map { it.id })
-        assertEquals(setOf("velazquez", "guglielmo"), Studio.LAMBDA.modules.map { it.id }.toSet())
+        assertEquals(listOf("guglielmo", "velazquez", "field", "biology"), Studio.LAMBDA.modules.map { it.id })
         assertEquals(listOf("cindy"), Studio.SAPPHIRE.modules.map { it.id })
         val all = Studio.values().flatMap { s -> s.modules.map { it.id } }
         assertEquals("no module in two sessions", all.size, all.toSet().size)
@@ -137,7 +137,9 @@ class StudioTest {
         assertEquals("twilight", Studio.step("mouton", Studio.KADAVRA, -1))
         assertEquals("safo", Studio.step("mouton", Studio.KADAVRA, 1))
         assertEquals("velazquez", Studio.step("guglielmo", Studio.LAMBDA, 1))
-        assertEquals("guglielmo", Studio.step("velazquez", Studio.LAMBDA, 1))
+        assertEquals("field", Studio.step("velazquez", Studio.LAMBDA, 1))
+        assertEquals("guglielmo", Studio.step("biology", Studio.LAMBDA, 1))
+        assertEquals("biology", Studio.step("guglielmo", Studio.LAMBDA, -1))
         assertEquals("cindy", Studio.step("cindy", Studio.SAPPHIRE, 1))
         assertEquals(Studio.KADAVRA, Studio.of("unknown"))
     }

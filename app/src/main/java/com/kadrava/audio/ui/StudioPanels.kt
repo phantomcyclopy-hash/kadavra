@@ -270,6 +270,8 @@ object ModuleRegistry {
         "wagner" to @Composable { c: ModuleContext -> wagnerSpec(c.ui, c.waveform, c.vm) },
         "guglielmo" to @Composable { c: ModuleContext -> guglielmoSpec(c.ui, c.vm) },
         "velazquez" to @Composable { c: ModuleContext -> velazquezSpec(c.ui, c.vm, c.velPreview, c.pickImage) },
+        "field" to @Composable { c: ModuleContext -> fieldSpec(c.ui, c.vm) },
+        "biology" to @Composable { c: ModuleContext -> biologySpec(c.ui, c.waveform, c.vm) },
         "slicer" to @Composable { c: ModuleContext -> slicerSpec(c.ui, c.vm, c.track) },
         "merge" to @Composable { c: ModuleContext -> mergeSpec(c.ui, c.vm, c.track) },
         "twilight" to @Composable { c: ModuleContext -> twilightSpec(c.ui, c.vm, c.track) },

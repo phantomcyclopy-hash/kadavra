@@ -124,7 +124,7 @@ class ProjectController(internal val h: SessionHost) {
         val params = UiParams(
             selectedEngine = u.selectedEngine, page = u.page, sub = u.sub, stretch = u.stretch, windowSeconds = u.windowSeconds,
             seed = u.seed, slicesEnabled = u.slicesEnabled, sliceFactor = u.sliceFactor, sliceVariation = u.sliceVariation,
-            charon = u.charon, charonAlt = u.charonAlt, charonB = u.charonB, charonPresets = u.charonPresets, safo = u.safo, heis = u.heis, wag = u.wag, wagIr = u.wagIr, moutonX = u.moutonX, safoPresets = u.safoPresets, safoLayer = u.safoLayer, gug = u.gug, vel = u.vel, slicer = u.slicer,
+            charon = u.charon, charonAlt = u.charonAlt, charonB = u.charonB, charonPresets = u.charonPresets, safo = u.safo, heis = u.heis, wag = u.wag, wagIr = u.wagIr, moutonX = u.moutonX, safoPresets = u.safoPresets, safoLayer = u.safoLayer, gug = u.gug, field = u.field, bio = u.bio, vel = u.vel, slicer = u.slicer,
             merge = u.merge, mergeB = u.mergeB, slicerEdits = u.slicerEdits, mergeMore = u.mergeMore, exportScope = u.exportScope, exportFormat = u.exportFormat, exportOptions = u.exportOptions,
             liveWindowS = u.liveWindowS, liveBackS = u.liveBackS,
         )
@@ -134,7 +134,7 @@ class ProjectController(internal val h: SessionHost) {
     internal fun applyUiParams(p: UiParams, u: UiState): UiState = u.copy(
         selectedEngine = p.selectedEngine, page = p.page, sub = p.sub, stretch = p.stretch, windowSeconds = p.windowSeconds,
         seed = p.seed, slicesEnabled = p.slicesEnabled, sliceFactor = p.sliceFactor, sliceVariation = p.sliceVariation,
-        charon = ModuleController.charonOf(p.eqGains, p.charon), charonAlt = p.charonAlt, charonB = p.charonB, charonPresets = p.charonPresets, safo = p.safo, heis = p.heis, wag = p.wag, wagIr = p.wagIr, moutonX = p.moutonX, safoPresets = p.safoPresets, safoLayer = p.safoLayer, gug = p.gug, vel = p.vel, slicer = p.slicer,
+        charon = ModuleController.charonOf(p.eqGains, p.charon), charonAlt = p.charonAlt, charonB = p.charonB, charonPresets = p.charonPresets, safo = p.safo, heis = p.heis, wag = p.wag, wagIr = p.wagIr, moutonX = p.moutonX, safoPresets = p.safoPresets, safoLayer = p.safoLayer, gug = p.gug, field = p.field, bio = p.bio, vel = p.vel, slicer = p.slicer,
         merge = p.merge, mergeB = p.mergeB, slicerEdits = p.slicerEdits, mergeMore = p.mergeMore.take(com.kadrava.audio.tools.MergeTool.MAX_SOURCES - 2), exportScope = p.exportScope, exportFormat = p.exportFormat, exportOptions = p.exportOptions.sanitized(),
         liveWindowS = p.liveWindowS.coerceIn(2.0, com.kadrava.audio.record.AudioInput.MAX_WINDOW_SECONDS),
         liveBackS = p.liveBackS.coerceIn(0.0, AudioInput.MAX_BACK_SECONDS),

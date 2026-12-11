@@ -3,6 +3,7 @@ package com.kadrava.audio.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -559,6 +561,103 @@ fun guglielmoSpec(ui: UiState, vm: KadavraViewModel): EngineSpec {
         problem = estimate.exceptionOrNull()?.message,
         onProcess = { vm.jobs.startGuglielmo() },
         onPreview = { vm.jobs.startGuglielmo(preview = true) },
+    )
+}
+
+// ------------------------------------------------------------------------------------------------------------ Field, Biology
+
+/** 0.93.0: the field the seed makes, as the Lambda app showed it (the same field the sound reads), and what it is. */
+@Composable
+private fun FieldHeader(fp: com.kadrava.audio.lambda.FieldParams, bpm: Double, beats: Int) {
+    val c = remember(fp.seed, fp.family) { fp.composition() }
+    var img by remember(c) { androidx.compose.runtime.mutableStateOf<ImageBitmap?>(null) }
+    androidx.compose.runtime.LaunchedEffect(c) {
+        img = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            runCatching {
+                val px = com.kadrava.audio.lambda.FieldImage.render(c, 128, 128)
+                android.graphics.Bitmap.createBitmap(px, 128, 128, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    val secs = fp.seconds(bpm, beats)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(72.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x14FFFFFF)), contentAlignment = Alignment.Center) {
+            img?.let { Image(it, "The field of seed ${fp.seed}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        }
+        Column(Modifier.weight(1f)) {
+            AeroText(c.family.name.lowercase() + " · " + (if (fp.voiceOf() == 0) "harmonic" else "ensemble"), size = 12.sp, color = Color.White)
+            AeroText("symmetry ${c.parameters.symmetry} · " + String.format(java.util.Locale.US, "%.0f:%02.0f", Math.floor(secs / 60), secs % 60) +
+                (if (fp.tempo) " · ${fp.bars} bars" else ""), size = 10.sp, color = Aero.TextDim)
+        }
+    }
+}
+
+/** 0.93.0: Lambda's Field — a seed's mathematical field as sound (needs no audio). */
+@Composable
+fun fieldSpec(ui: UiState, vm: KadavraViewModel): EngineSpec {
+    val free = LocalContext.current.cacheDir.usableSpace
+    val fp = ui.field
+    val bpm = ui.session.tempo.bpm.coerceIn(20.0, 400.0); val beats = ui.session.beatsPerBar.coerceAtLeast(1)
+    val estimate = remember(fp, bpm, beats, free) {
+        runCatching { fp.validate(); OfflinePlanner.plan(1, fp.outputFrames(bpm, beats), 2, com.kadrava.audio.lambda.FieldEngine.SAMPLE_RATE, free) }
+    }
+    val b = busy(ui)
+    val g = com.kadrava.audio.param.FieldParamSpecs
+    val up: ((com.kadrava.audio.lambda.FieldParams) -> com.kadrava.audio.lambda.FieldParams) -> Unit = { f -> vm.modules.field(f) }
+    val field = listOf<Cell>(
+        NumberCell("SEED", "${fp.seed}", { v -> up { it.copy(seed = max(0L, v.toLong())) } },
+            { up { it.copy(seed = max(0L, it.seed - 1)) } }, { up { it.copy(seed = it.seed + 1) } }, !b),
+        boundButton(g.family, fp, !b, "family", up),
+        boundButton(g.voice, fp, !b, "voice", up),
+        boundSlider(g.levelDb, fp, up),
+    )
+    val time = listOfNotNull<Cell>(
+        boundButton(g.tempo, fp, !b, "time", up),
+        if (!fp.tempo) boundSlider(g.durationSeconds, fp, up) else null,
+        if (fp.tempo) boundSlider(g.bars, fp, up) else null,
+        if (fp.tempo) boundButton(g.step, fp, !b, "step", up) else null,
+        if (fp.tempo) boundSlider(g.bpm, fp, up) else null,
+        if (fp.tempo) boundSlider(g.beatsPerBar, fp, up) else null,
+    )
+    return EngineSpec(
+        pages = listOf(ModulePage("FIELD", listOf(field)), ModulePage("TIME", listOf(time))),
+        canProcess = estimate.isSuccess,
+        problem = estimate.exceptionOrNull()?.message,
+        onProcess = { vm.jobs.startField() },
+        onPreview = { vm.jobs.startField(preview = true) },
+        header = { FieldHeader(fp, bpm, beats) },
+    )
+}
+
+/** 0.93.0: Lambda's Biology — the sound organism grown over the selected track. */
+@Composable
+fun biologySpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
+    val free = LocalContext.current.cacheDir.usableSpace
+    val bp = ui.bio
+    val estimate = remember(bp, wf, free) {
+        if (wf == null) null else runCatching {
+            bp.validate()
+            val n = minOf(wf.frames, com.kadrava.audio.lambda.Organism.MAX_SECONDS.toLong() * wf.sampleRate)
+            if (n < wf.sampleRate / 2) throw com.kadrava.audio.dsp.InvalidParamException("the audio is too short for the organism (at least half a second)")
+            OfflinePlanner.plan(wf.frames, n, 2, wf.sampleRate, free, wf.frames * wf.channels * 2L)
+        }
+    }
+    val b = busy(ui)
+    val g = com.kadrava.audio.param.BiologyParamSpecs
+    val up: ((com.kadrava.audio.lambda.BiologyParams) -> com.kadrava.audio.lambda.BiologyParams) -> Unit = { f -> vm.modules.bio(f) }
+    val growth = listOf<Cell>(
+        boundSlider(g.density, bp, up),
+        boundSlider(g.original, bp, up),
+        NumberCell("SEED", "${bp.seed}", { v -> up { it.copy(seed = max(0L, v.toLong())) } },
+            { up { it.copy(seed = max(0L, it.seed - 1)) } }, { up { it.copy(seed = it.seed + 1) } }, !b),
+    )
+    val course = listOf<Cell>(boundSlider(g.start, bp, up), boundSlider(g.end, bp, up), boundSlider(g.curve, bp, up))
+    return EngineSpec(
+        pages = listOf(ModulePage("GROWTH", listOf(growth)), ModulePage("COURSE", listOf(course))),
+        canProcess = estimate?.isSuccess == true,
+        problem = if (wf == null) "biology: the selected track needs audio" else estimate?.exceptionOrNull()?.message,
+        onProcess = { vm.jobs.startBiology() },
+        onPreview = { vm.jobs.startBiology(preview = true) },
     )
 }
 

@@ -1,4 +1,4 @@
-# Kadavra (v0.92.0)
+# Kadavra (v0.93.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
@@ -6,6 +6,7 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v0.93.0**: Lambda's Field (a seed's mathematical field, heard and seen; free or to the tempo, on the grid) and Biology (a sound organism grown over the selected track).
 - **v0.92.0**: Sapphire's projects as folders on the phone (save, open, rename, colour, saving themselves); audio clips up to twenty minutes, read from storage as they play.
 - **v0.91.0**: studio keys under the header (KADAVRA · SAPPHIRE · LAMBDA over their colours); Sapphire's mixer with up to 64 channels, M and S, Mute all / Reset, the selected channel's volume or the master's; per-channel gain; every pan centred.
 - **v0.90.0**: the header fixed (Kadavra · Sapphire · Lambda); each studio with its own seven places (the mixer's 1–7) and its own mix (M); one Export… (to the phone, Sapphire or a sample bank); older projects open with each track in its studio.
