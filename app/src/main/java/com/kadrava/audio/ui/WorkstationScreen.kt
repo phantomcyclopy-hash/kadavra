@@ -382,6 +382,8 @@ private fun Header(
     studio: com.kadrava.audio.engine.Studio = com.kadrava.audio.engine.Studio.KADAVRA,
     onStudio: (com.kadrava.audio.engine.Studio) -> Unit = {},
 ) {
+    // 0.90.0: two lines — the logo and the three studios (always whole), then the open studio's modules
+    Column(Modifier.fillMaxWidth()) {
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
         // 0.69.0: the boot's dots land here: the logo tells where it is, and stays hidden and still while they fly
         KadavraLogo(hasAudio, playing, processing, error, progress, level,
@@ -407,15 +409,16 @@ private fun Header(
                 }
             }
         }
+    }
         // navigation: the selected module and the arrows that move through the open session's modules (a session with a
-        // single module, Sapphire, needs none)
-        if (engineCount > 1) {
-            AeroButton("Previous module of ${studio.title}", onPrev, Modifier.width(32.dp), minHeight = 34.dp) { AeroText("‹", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
-            Column(Modifier.widthIn(min = 92.dp).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // single module, Sapphire, needs none) — 0.90.0: on its own line under the studios
+        if (engineCount > 1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            AeroButton("Previous module of ${studio.title}", onPrev, Modifier.width(40.dp), minHeight = 30.dp) { AeroText("‹", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
+            Column(Modifier.widthIn(min = 120.dp).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 EngineName(engineName.uppercase(), Aero.Text, glowing = busy, reduced = reduced)
                 AeroText(if (implemented) "${engineIndex + 1}/$engineCount" else "${engineIndex + 1}/$engineCount · n/a", size = 9.sp, color = Aero.TextDim, align = TextAlign.Center)
             }
-            AeroButton("Next module of ${studio.title}", onNext, Modifier.width(32.dp), minHeight = 34.dp) { AeroText("›", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
+            AeroButton("Next module of ${studio.title}", onNext, Modifier.width(40.dp), minHeight = 30.dp) { AeroText("›", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
         }
     }
 }
