@@ -24,3 +24,5 @@ jobs:
         with:
           name: kadavra-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          # a few days is enough to install it; older APKs filled the account's storage (2.7 GB in December 2026)
+          retention-days: 5

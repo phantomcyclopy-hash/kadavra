@@ -87,3 +87,4 @@ jobs:
         with:
           name: device-api${{ matrix.api }}
           path: device-out
+          retention-days: 3
