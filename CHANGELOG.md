@@ -1,4 +1,19 @@
 # Changelog
+## 0.96.0 — Console Bank 3
+- **Kadavra Console Bank 3**: every sound of Bank 2 as it was, and **56 new presets** in six families of its own, all
+  synthesized:
+  - **Experimental**: glass drone, spectral fog, circuit-bent FM, ring bell, bowed metal, granular haze, tape choir,
+    detuned organ, feedback pad, alien pluck;
+  - **Breakcore**: reese bass, hoover, rave stab, gabber lead, jungle sub, acid line, break bell, static pad;
+  - **Hyperpop**: supersaw, bubble pluck, vox chop, boom bass, sparkle bell, pump pad, pitched lead, plastic keys;
+  - **Dreamcore**: liminal pad, pool room, mall choir, underwater keys, music box dream, distant strings, glow bell,
+    sleep flute;
+  - **Console era**: pulses (12, 25, 50 %), 4-bit wave bass and organ, stepped triangle bass, metal noise, arcade lead,
+    disc-era piano, strings and choir, FM chip bass and brass, handheld bell;
+  - **Nostalgia**: toy piano, cassette keys, VHS strings, ringtone, Sunday organ, old radio voice, lullaby bell,
+    cartoon whistle;
+  - four kits: **Breakcore**, **Hyperpop**, **Chip**, **Lo-fi**.
+- Songs made with Bank 2 keep playing their own copy, unchanged.
 ## 0.95.0 — Export sheet, master balance, the mixer's blur, channel heads
 - **Export** in Kadavra and Lambda is a sheet like Sapphire's: **WHAT** (this audio, the mix, every audio, the result,
   a video), **WHERE** (the phone, Sapphire, a sample bank — only where it can go), **RANGE** (all, or between the

@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.95.0)
+# Kadavra — manual (v0.96.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,9 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Console Bank 3** (0.96): the Kadavra Console has six more families of its own — **Experimental**, **Breakcore**,
+  **Hyperpop**, **Dreamcore**, **Console era**, **Nostalgia** — and the **Breakcore**, **Hyperpop**, **Chip** and
+  **Lo-fi** kits. Songs made before keep the bank they were made with.
 - **Export sheet, master balance** (0.95): Kadavra's and Lambda's **Export…** asks WHAT, WHERE (the phone, Sapphire, a
   sample bank), RANGE and QUALITY, then **Export now**. In M, **M PAN** balances the studio's mix (Sapphire: MASTER PAN
   in its mixer). General → **CHANNEL HEADS**: Gain, Pan, Volume shown in the Tracker's heads.

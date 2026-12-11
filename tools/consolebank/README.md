@@ -10,6 +10,28 @@ loudest dynamics; strings, brass and woodwinds recorded (VSCO 2 CE); 0:124 Telep
 held; bank 1 adds Upright Piano, Spiccato Strings and Console Chirp (Bank 1's telephone). Every program not replaced
 plays, at full velocity, exactly Bank 1's samples (`identity.py` checks it).
 
+**Bank 3 (0.96.0, `Kadavra_Console_3.sf2`):** Bank 2 kept sample for sample (`sf2load.py` reads it back; a round
+trip writes the same bytes) plus six families of the bank's own, all synthesized (CC0) by `eras.py`:
+- bank 2 **Experimental** (glass drones, spectral fog, circuit-bent FM, ring-modulated bells, bowed metal, granular
+  haze, a tape choir, a detuned organ, a feedback pad, an alien pluck);
+- bank 3 **Breakcore** (reese bass, hoover, rave stab, gabber lead, jungle sub, acid line, break bell, static pad);
+- bank 4 **Hyperpop** (supersaw, bubble pluck, vox chop, boom bass, sparkle bell, pump pad, pitched lead, plastic keys);
+- bank 5 **Dreamcore** (liminal pad, pool room, mall choir, underwater keys, music box, distant strings, glow bell, sleep
+  flute);
+- bank 6 **Console era** (pulses 12/25/50 %, 4-bit wave bass and organ, stepped triangle, metallic noise, arcade lead,
+  disc-era piano, strings and choir at a sound chip's rate and dull interpolation, cheap FM bass and brass, a handheld
+  bell);
+- bank 7 **Nostalgia** (toy piano, cassette keys, VHS strings, ringtone, Sunday organ, old radio voice, lullaby bell,
+  cartoon whistle);
+- kits 128:3 Breakcore, 128:4 Hyperpop, 128:5 Chip, 128:6 Lo-fi.
+```
+python3 -I expand.py bank2.sf2 out.sf2 report.json     # seconds; Bank 2 must be the shipped 46 MB file
+python3 -I identity.py bank2.sf2 out.sf2                # 0 presets differing
+python3 -I inventory.py out.sf2 inventory_console3.json inv.md
+```
+In the inventory the detuned, inharmonic and noise-built presets (supersaw, hoover, glass drone, bowed metal, granular
+haze, static pad) read as "out of tune" by design.
+
 ## What is in it
 - **Bank 0, programs 0–127 (General MIDI).** Most are synthesized here:
   - FM: electric pianos, bells, pads;

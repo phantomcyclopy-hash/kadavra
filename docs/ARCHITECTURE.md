@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Console Bank 3 (0.96.0)
+- `tools/consolebank`: `sf2load.py` reads a bank back into `sf2write.Bank` byte for byte; `eras.py` (engines `chip`,
+  `post`, `partials`, `fog`, `ring`, `chord`, `grains`; programs `ERAS` by bank; kits `KITS` 3–6) and `expand.py`
+  (Bank 2 + eras → Bank 3, with `build.program`); `inventory.py` knows the new banks.
+- `ConsoleBank.VERSION` 3 (`Kadavra_Console_3.sf2`), `FAMILIES` + Experimental … Nostalgia (banks 2–7, `familyOf`).
+
 ## Export sheet, master balance, mixer blur, channel heads (0.95.0)
 - `session/StudioExport`: `StudioExportWhat`, `StudioExportWhere`, `goes`; `ui/StudioExportSheet` replaces the list
   menu (`WorkstationScreen.exportSheet`); `ExportController.setExportFormat`.

@@ -18,9 +18,13 @@ import java.io.InputStream
  * 0.82.0, Bank 2: velocity layers (the piano four, struck and plucked engines two, recordings their two dynamics),
  * strings, brass and woodwinds recorded (VSCO 2 CE), a Telephone that rings. Every program not replaced plays, at full
  * velocity, exactly the samples of Bank 1.
+ *
+ * 0.96.0, Bank 3: every preset of Bank 2 sample for sample, and six families of the bank's own, all synthesized: banks
+ * 2 Experimental, 3 Breakcore, 4 Hyperpop, 5 Dreamcore, 6 Console era, 7 Nostalgia; kits 128:3 Breakcore, 128:4
+ * Hyperpop, 128:5 Chip, 128:6 Lo-fi.
  */
 object ConsoleBank {
-    const val VERSION = 2
+    const val VERSION = 3
     const val FILE = "Kadavra_Console_$VERSION.sf2"
     const val ASSET = "soundfonts/kadavra-console.sf2"
     const val NAME = "Kadavra Console"
@@ -45,12 +49,17 @@ object ConsoleBank {
     val FAMILIES = listOf(
         "Piano", "Chromatic percussion", "Organ", "Guitar", "Bass", "Strings", "Ensemble", "Brass",
         "Reed", "Pipe", "Synth lead", "Synth pad", "Synth effects", "Ethnic", "Percussive", "Sound effects",
-        "Kadavra voices", "Drum kits",
+        "Kadavra voices", "Experimental", "Breakcore", "Hyperpop", "Dreamcore", "Console era", "Nostalgia", "Drum kits",
     )
+
+    /** 0.96.0: the first bank of the families after the Kadavra voices (banks 2..7, in the order of [FAMILIES]). */
+    private const val ERA_BANK = 2
+    private const val ERAS = 6
 
     fun familyOf(p: Sf2Preset): Int = when {
         p.bank == 128 -> FAMILIES.size - 1
-        p.bank == 1 -> FAMILIES.size - 2
+        p.bank == 1 -> 16
+        p.bank in ERA_BANK until ERA_BANK + ERAS -> 17 + (p.bank - ERA_BANK)
         else -> (p.program / 8).coerceIn(0, 15)
     }
 

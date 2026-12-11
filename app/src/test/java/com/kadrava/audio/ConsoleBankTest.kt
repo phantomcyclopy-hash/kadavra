@@ -43,8 +43,8 @@ class ConsoleBankTest {
         assertTrue("bank 1: bossa nova and aero voices", bank.presets.count { it.bank == 1 } >= 10)
         for (k in 0..2) assertTrue("kit $k", bank.preset(128, k) != null)
         assertTrue("Brushes plays the Bossa kit", bank.preset(128, 40) != null)
-        // the console's size: a phone keeps it whole in its files without trouble (Bank 2, 0.82.0: 46 MB)
-        assertTrue("size ${asset.length()}", asset.length() in 4_000_000L..50_000_000L)
+        // the console's size: a phone keeps it whole in its files without trouble (Bank 2, 0.82.0: 46 MB; Bank 3, 0.96.0: 54 MB)
+        assertTrue("size ${asset.length()}", asset.length() in 4_000_000L..60_000_000L)
     }
 
     @Test fun everyMelodicProgramCoversTheWholeKeyboardWithSoundZones() {
@@ -134,9 +134,9 @@ class ConsoleBankTest {
      * (`inventory_console1.json` stays as Bank 1's fingerprint).
      */
     @Test fun theInventoryDescribesTheShippedBank() {
-        assertEquals(2, ConsoleBank.VERSION)
-        assertEquals("Kadavra_Console_2.sf2", ConsoleBank.FILE)
-        val inv = listOf(File("../tools/consolebank/inventory_console2.json"), File("tools/consolebank/inventory_console2.json")).firstOrNull { it.exists() } ?: return
+        assertEquals(3, ConsoleBank.VERSION)
+        assertEquals("Kadavra_Console_3.sf2", ConsoleBank.FILE)
+        val inv = listOf(File("../tools/consolebank/inventory_console3.json"), File("tools/consolebank/inventory_console3.json")).firstOrNull { it.exists() } ?: return
         val text = inv.readText()
         fun num(key: String) = Regex("\"$key\": ([0-9.]+)").find(text)!!.groupValues[1]
         assertEquals(bank.presets.size, num("presets").toInt())
@@ -199,5 +199,24 @@ class ConsoleBankTest {
         assertEquals("Console Chirp", bank.preset(1, 124)!!.name)
         assertEquals("Upright Piano", bank.preset(1, 0)!!.name)
         assertEquals("Spiccato Strings", bank.preset(1, 40)!!.name)
+    }
+
+    /** 0.96.0, Bank 3: six families of the bank's own (banks 2–7) and four more kits, every Bank 2 preset kept. */
+    @Test fun bankThreeAddsSixFamiliesAndFourKits() {
+        val names = listOf("Experimental", "Breakcore", "Hyperpop", "Dreamcore", "Console era", "Nostalgia")
+        for ((k, fam) in names.withIndex()) {
+            val f = ConsoleBank.FAMILIES.indexOf(fam)
+            assertTrue(fam, f >= 0)
+            val ps = ConsoleBank.inFamily(bank.presets, f)
+            assertTrue("$fam has its presets (${ps.size})", ps.size >= 8)
+            assertTrue(ps.all { bank.presets[it.first].bank == 2 + k })
+        }
+        for (k in 3..6) assertTrue("kit $k", bank.preset(128, k) != null)
+        assertTrue(ConsoleBank.inFamily(bank.presets, ConsoleBank.FAMILIES.indexOf("Console era")).any { it.second == "Pulse 12%" })
+        // a pulse is a pulse: its level sits near either end most of the time
+        val x = play(6, 0, 60, 0.5)
+        val mid = 2 * 4800; val pk = (mid until x.size step 2).maxOf { abs(x[it]) }
+        val near = (mid until x.size step 2).count { abs(abs(x[it]) - pk) < pk * 0.35 || abs(x[it]) < pk * 0.35 }
+        assertTrue("square-ish ($near of ${(x.size - mid) / 2})", near > (x.size - mid) / 2 * 0.6)
     }
 }

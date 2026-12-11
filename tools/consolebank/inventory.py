@@ -22,7 +22,11 @@ GM_FAMILIES = ['Piano', 'Chromatic percussion', 'Organ', 'Guitar', 'Bass', 'Stri
 def origin(bank, prog):
     """Where a preset's sound comes from, and its licence."""
     if bank == 128:
+        if prog >= 3: return ('kit: synthesized', 'CC0 (own synthesis)')
         return ('kit: synthesized + VCSL percussion', 'CC0 (own synthesis; VCSL CC0)')
+    if bank >= 2:     # Console Bank 3 (eras.py): all synthesized
+        import eras
+        return ('synthesized: %s' % eras.ERAS[bank][1][prog][1]['eng'], 'CC0 (own synthesis)')
     table = programs.GM if bank == 0 else programs.EXTRA
     p = table.get(prog)
     if p is None: return ('—', '—')
@@ -127,7 +131,7 @@ for p in d['presets']:
     src_, lic = origin(p['bank'], p['prog'])
     rows.append(dict(
         bank=p['bank'], prog=p['prog'], name=p['name'],
-        family=('Kit' if p['bank'] == 128 else ('Own voice' if p['bank'] == 1 else GM_FAMILIES[p['prog'] // 8])),
+        family=('Kit' if p['bank'] == 128 else ('Own voice' if p['bank'] == 1 else (__import__('eras').ERAS[p['bank']][0] if p['bank'] >= 2 else GM_FAMILIES[p['prog'] // 8]))),
         source=src_, licence=lic, samples=len(ks), velocity_layers=max(1, len(vels)),
         looped=sum(1 for x in si if x['looped']), rates=sorted({x['rate'] for x in si}),
         kb=round(sum(x['bytes'] for x in si) / 1024, 1),
