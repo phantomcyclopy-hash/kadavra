@@ -80,8 +80,10 @@ jobs:
           git add -A
           git -c user.name="device tests" -c user.email="actions@github.com" commit -qm "device results: run ${{ github.run_id }}, ${{ github.sha }}, API ${{ matrix.api }}"
           git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" r:device-results-api${{ matrix.api }}
+      # the results are on the device-results branch too: a full artifact storage does not fail the walk
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: device-api${{ matrix.api }}
           path: device-out

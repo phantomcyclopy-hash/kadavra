@@ -18,7 +18,9 @@ jobs:
       # F9.3 (0.51.0): APIs newer than the minimum Android version (8.0) used without a check
       - name: Compatibility (lint NewApi)
         run: gradle lintDebug --stacktrace
+      # the APK is a convenience: when the account's artifact storage is full, the build still counts as passed
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: kadavra-debug-apk
           path: app/build/outputs/apk/debug/*.apk

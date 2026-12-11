@@ -167,7 +167,8 @@ class ScreensTest {
             // the sampler's box, by its name (the sample's), and its SAMPLE section
             clearCache()
             find(By.text("tone"), "the sampler module")
-            find(By.desc("Section SAMPLE"), "the sampler's SAMPLE section")
+            // 0.88.0's + Layer under the sound's name: the sections may be below, scrolled to
+            scrollTo(By.desc("Section SAMPLE"), "the sampler's SAMPLE section")
             // F10.C (0.79.1): the channel's keyboard, opened from its bar at the bottom, then folded again
             tap(By.desc("Show the keyboard: play the channel"), "the keyboard's bar")
             find(By.descStartsWith("Keyboard of channel"), "the keyboard")
