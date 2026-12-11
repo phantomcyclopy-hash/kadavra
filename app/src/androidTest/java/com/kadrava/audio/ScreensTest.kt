@@ -201,7 +201,7 @@ class ScreensTest {
             tap(By.text("Add"), "+ Add on channel 2")
             tap(scrollTo(By.text("Audio channel"), "Audio channel"), "Audio channel")
             find(By.descStartsWith("Record the microphone into this channel"), "the audio channel's Rec", 15_000)
-            find(By.desc("Any audio file of the phone (WAV, MP3, FLAC, OGG…), at the playhead"), "Import…")
+            find(By.desc("Any audio file of the phone (WAV, MP3, FLAC, OGG…), straight in at the playhead"), "Import…")
             shot("audio-channel")
             // 0.66.0: the Tracker across (time to the right, channels in rows), and back down
             tap(By.desc("Close: back to the Tracker"), "close the audio channel's screen")
