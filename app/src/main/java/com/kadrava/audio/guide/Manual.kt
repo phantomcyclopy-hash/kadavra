@@ -172,6 +172,8 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Field video** (0.97, Lambda): Export… → **Field video** makes an MP4 of the Field — the field moving, the point its
+  sound reads, and that sound.
 - **Console Bank 3** (0.96): the Kadavra Console has six more families of its own — **Experimental**, **Breakcore**,
   **Hyperpop**, **Dreamcore**, **Console era**, **Nostalgia** — and the **Breakcore**, **Hyperpop**, **Chip** and
   **Lo-fi** kits. Songs made before keep the bank they were made with.

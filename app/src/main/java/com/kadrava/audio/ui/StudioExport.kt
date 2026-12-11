@@ -36,7 +36,8 @@ import com.kadrava.audio.session.goes
  */
 @Composable
 internal fun StudioExportSheet(
-    ui: UiState, vm: KadavraViewModel, launch: (String, String) -> Unit, onAll: () -> Unit, onVideo: (Boolean) -> Unit, onClose: () -> Unit,
+    ui: UiState, vm: KadavraViewModel, launch: (String, String) -> Unit, onAll: () -> Unit, onVideo: (Boolean) -> Unit,
+    onFieldVideo: () -> Unit, onClose: () -> Unit,
 ) {
     val s = ui.session
     val sel = s.track(s.selectedTrack ?: -1)
@@ -50,6 +51,7 @@ internal fun StudioExportSheet(
         StudioExportWhat.EVERY -> s.tracksOf(s.studio).count { it.hasAudio } > 1
         StudioExportWhat.RESULT -> done != null
         StudioExportWhat.VIDEO, StudioExportWhat.VIDEO_MIX -> video
+        StudioExportWhat.FIELD_VIDEO -> s.studio == com.kadrava.audio.engine.Studio.LAMBDA
     }
     var what by remember { mutableStateOf(StudioExportWhat.values().firstOrNull { can(it) } ?: StudioExportWhat.MIX) }
     var where by remember { mutableStateOf(StudioExportWhere.PHONE) }
@@ -62,7 +64,7 @@ internal fun StudioExportSheet(
         Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ExportBand("WHAT")
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (w in StudioExportWhat.values()) if (w != StudioExportWhat.VIDEO && w != StudioExportWhat.VIDEO_MIX || video)
+                for (w in StudioExportWhat.values()) if ((w != StudioExportWhat.VIDEO && w != StudioExportWhat.VIDEO_MIX || video) && (w != StudioExportWhat.FIELD_VIDEO || can(w)))
                     PChip(w.label + if (!can(w)) " (nothing to export)" else "", w.label, active = what == w, enabled = can(w)) { what = w }
             }
             ExportBand("WHERE")
@@ -76,14 +78,16 @@ internal fun StudioExportSheet(
                     PChip("A new bank", "+ New bank") { vm.banks.create("Bank ${banks.size + 1}") { bank = it } }
                 }
             }
-            if (where != StudioExportWhere.SAPPHIRE && what != StudioExportWhat.RESULT) {
+            if (where != StudioExportWhere.SAPPHIRE && what != StudioExportWhat.RESULT && what != StudioExportWhat.FIELD_VIDEO) {
                 ExportBand("RANGE")
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     PChip("The whole audio", "All", active = ui.exportScope != ExportScope.LOOP) { if (ui.exportScope == ExportScope.LOOP) vm.export.toggleExportScope() }
                     PChip("Only between the markers", "Between the markers", active = ui.exportScope == ExportScope.LOOP) { if (ui.exportScope != ExportScope.LOOP) vm.export.toggleExportScope() }
                 }
             }
-            if (where != StudioExportWhere.SAPPHIRE && what != StudioExportWhat.VIDEO && what != StudioExportWhat.VIDEO_MIX) {
+            if (what == StudioExportWhat.FIELD_VIDEO) AeroText("The Field's settings as an MP4: the field moving, the point its sound reads, and that sound — ${com.kadrava.audio.app.ExportController.FIELD_VIDEO_SIDE} × ${com.kadrava.audio.app.ExportController.FIELD_VIDEO_SIDE}, ${com.kadrava.audio.app.ExportController.FIELD_VIDEO_FPS} frames a second.",
+                size = 10.sp, color = Aero.TextDim, maxLines = 3)
+            if (where != StudioExportWhere.SAPPHIRE && what != StudioExportWhat.VIDEO && what != StudioExportWhat.VIDEO_MIX && what != StudioExportWhat.FIELD_VIDEO) {
                 ExportBand("QUALITY")
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     for (f in SampleFormat.entries) PChip(f.label + if (f.isFloat) "" else " (dithered)", f.label, active = ui.exportFormat == f) {
@@ -107,6 +111,7 @@ internal fun StudioExportSheet(
                         StudioExportWhat.RESULT -> done?.let { launch("result", it.suggestedName) }
                         StudioExportWhat.VIDEO -> onVideo(false)
                         StudioExportWhat.VIDEO_MIX -> onVideo(true)
+                        StudioExportWhat.FIELD_VIDEO -> onFieldVideo()
                     }
                 }
                 onClose()

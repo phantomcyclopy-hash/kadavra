@@ -636,5 +636,45 @@ class ExportController(internal val h: SessionHost) {
             }
         }
     }
-}
 
+    // ---------------------------------------------------------------- 0.97.0: Lambda's field as video
+
+    /**
+     * Lambda's audiovisual export: the Field module's settings as an MP4 — the sound made again from them (so picture
+     * and sound are the same field, frame for frame) and the field moving, with the point the sound reads.
+     */
+    fun exportFieldVideoTo(uri: Uri) {
+        val s = h._ui.value
+        val fp = s.field
+        runCatching { fp.validate() }.exceptionOrNull()?.let { h.setMessage("field: ${it.message}"); return }
+        val bpm = s.session.tempo.bpm.coerceIn(20.0, 400.0); val beats = s.session.beatsPerBar.coerceAtLeast(1)
+        val secs = fp.seconds(bpm, beats)
+        val rate = com.kadrava.audio.lambda.FieldEngine.SAMPLE_RATE
+        runExport("field video", uri, "video") { dst, progress ->
+            val dir = File(h.exportDir, "fieldvideo").also { it.deleteRecursively(); it.mkdirs() }
+            val wav = File(dir, "audio.wav")
+            val mp4 = File(dir, "out.mp4")
+            try {
+                val job = currentCoroutineContext()[Job]!!
+                OfflineRenderer.render(2, rate, wav, dir, { p -> progress(0.1f * p) }, { !job.isActive }, format = SampleFormat.FLOAT32) { sink, prog ->
+                    com.kadrava.audio.lambda.FieldEngine(fp, bpm, beats).generate(sink, prog) { !job.isActive }
+                }
+                RawPcmFileSource(wav, rate, 2, WavFormat.headerSize(SampleFormat.FLOAT32).toLong(), SampleFormat.FLOAT32).use { audio ->
+                    com.kadrava.audio.video.VideoExporter.Encoder(FIELD_VIDEO_SIDE, FIELD_VIDEO_SIDE, FIELD_VIDEO_FPS, 0, audio, mp4, dir,
+                        { p -> progress(0.1f + 0.85f * p) }, { !job.isActive }).run { w, hh ->
+                        val fv = com.kadrava.audio.lambda.FieldVideo(fp.composition(), secs, w, hh)
+                        val px = IntArray(w * hh); val yuv = ByteArray(com.kadrava.audio.video.Yuv.size(w, hh))
+                        com.kadrava.audio.video.VideoExporter.Pictures({ af -> fv.frame(af.toDouble() / rate, px); com.kadrava.audio.video.Yuv.fromArgb(px, w, hh, yuv); yuv })
+                    }
+                }
+                copyStream(FileInputStream(mp4), mp4.length(), dst, progress, 0.95f, 1f)
+            } finally { dir.deleteRecursively() }
+        }
+    }
+
+    companion object {
+        /** 0.97.0: the field video's frame (square) and rate. */
+        const val FIELD_VIDEO_SIDE = 720
+        const val FIELD_VIDEO_FPS = 24
+    }
+}

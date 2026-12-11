@@ -36,6 +36,22 @@ object Yuv {
         }
     }
 
+    /** 0.97.0: ARGB pixels → I420 (BT.601 limited range; each chroma sample the mean of its 2 × 2). */
+    fun fromArgb(src: IntArray, w: Int, h: Int, out: ByteArray) {
+        for (i in 0 until w * h) {
+            val c = src[i]; val r = (c shr 16) and 255; val g = (c shr 8) and 255; val b = c and 255
+            out[i] = (((66 * r + 129 * g + 25 * b + 128) shr 8) + 16).toByte()
+        }
+        val cw = w / 2; val ch = h / 2; val u0 = w * h; val v0 = u0 + cw * ch
+        for (y in 0 until ch) for (x in 0 until cw) {
+            var r = 0; var g = 0; var b = 0
+            for (dy in 0..1) for (dx in 0..1) { val c = src[(2 * y + dy) * w + 2 * x + dx]; r += (c shr 16) and 255; g += (c shr 8) and 255; b += c and 255 }
+            r /= 4; g /= 4; b /= 4
+            out[u0 + y * cw + x] = (((-38 * r - 74 * g + 112 * b + 128) shr 8) + 128).toByte()
+            out[v0 + y * cw + x] = (((112 * r - 94 * g - 18 * b + 128) shr 8) + 128).toByte()
+        }
+    }
+
     /** Even, at most [maxSide] on the longer side, keeping the proportions of [w] × [h]. */
     fun fit(w: Int, h: Int, maxSide: Int): Pair<Int, Int> {
         if (w <= 0 || h <= 0) return 2 to 2

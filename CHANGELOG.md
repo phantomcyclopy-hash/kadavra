@@ -1,4 +1,8 @@
 # Changelog
+## 0.97.0 — Lambda's field as video
+- **Export → Field video** (Lambda): an MP4 of the Field module's settings — the field moving in time, the point its
+  sound is reading (a white dot with a fading trail, along the path the sound follows), and that sound, made again from
+  the same settings so picture and sound are one field. 720 × 720, 24 frames a second.
 ## 0.96.0 — Console Bank 3
 - **Kadavra Console Bank 3**: every sound of Bank 2 as it was, and **56 new presets** in six families of its own, all
   synthesized:

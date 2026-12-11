@@ -280,6 +280,14 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Lambda's field as video (0.97.0)
+- `video/VideoExporter`: the encoding moved into `VideoExporter.Encoder` (H.264 + AAC, any `Pictures`: what each frame
+  shows for its audio frame); `VideoExporter.run` gives it a video's frames as before. `Yuv.fromArgb`.
+- `lambda/FieldVideo`: a frame is `FieldImage` at that moment (inner 160², bilinear to the frame, square, centred) with the
+  reading point of `FieldEngine`'s path and a 1.5 s trail.
+- `ExportController.exportFieldVideoTo`: the Field's sound rendered again (`FieldEngine`, 44.1 kHz float), then 720² at
+  24 fps; `StudioExportWhat.FIELD_VIDEO` (Lambda only) in the export sheet.
+
 ## Console Bank 3 (0.96.0)
 - `tools/consolebank`: `sf2load.py` reads a bank back into `sf2write.Bank` byte for byte; `eras.py` (engines `chip`,
   `post`, `partials`, `fog`, `ring`, `chord`, `grains`; programs `ERAS` by bank; kits `KITS` 3–6) and `expand.py`

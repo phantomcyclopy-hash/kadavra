@@ -126,6 +126,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     // 0.35.0: a video (MP4) with the track's sound or the mix's
     var videoMix by remember { mutableStateOf(false) }
     val videoExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("video/mp4")) { uri -> if (uri != null) vm.export.exportVideoTo(uri, videoMix) }
+    // 0.97.0: Lambda's field as a video
+    val fieldVideoExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("video/mp4")) { uri -> if (uri != null) vm.export.exportFieldVideoTo(uri) }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-wav")) { uri ->
         if (uri != null) when (exportKind) { "track" -> vm.export.exportTrackTo(uri); "mix" -> vm.export.exportMixTo(uri); else -> vm.export.exportResultTo(uri) }
     }
@@ -359,7 +361,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         else if (jobsOpen) JobsOverlay(ui, vm) { jobsOpen = false }
         else if (projectsSheet) SapphireProjectsSheet(ui, vm, onLibrary = { projectsSheet = false; vm.library.open() }) { projectsSheet = false }
         else if (exportSheet) StudioExportSheet(ui, vm, launchExport, { folderPicker.launch(null) },
-            { mix -> videoMix = mix; videoExporter.launch((vm.export.videoTrack()?.name ?: "video") + if (mix) " mix.mp4" else ".mp4") }) { exportSheet = false }
+            { mix -> videoMix = mix; videoExporter.launch((vm.export.videoTrack()?.name ?: "video") + if (mix) " mix.mp4" else ".mp4") },
+            { fieldVideoExporter.launch("Field ${ui.field.seed}.mp4") }) { exportSheet = false }
         else if (ui.routing.open) RoutingSheet(ui, vm)
         else benchText?.let { t ->
             if (t.lines().firstOrNull()?.contains("diagnostic") == true)

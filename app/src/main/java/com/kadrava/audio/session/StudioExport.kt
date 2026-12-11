@@ -2,7 +2,9 @@ package com.kadrava.audio.session
 
 /** 0.95.0: what Kadavra's and Lambda's Export sends. */
 enum class StudioExportWhat(val label: String) {
-    AUDIO("This audio"), MIX("The mix (M)"), EVERY("Every audio"), RESULT("The result"), VIDEO("Video, this audio"), VIDEO_MIX("Video, the mix")
+    AUDIO("This audio"), MIX("The mix (M)"), EVERY("Every audio"), RESULT("The result"), VIDEO("Video, this audio"), VIDEO_MIX("Video, the mix"),
+    /** 0.97.0: Lambda's field as a video (its sound and its picture, made again from the Field's settings). */
+    FIELD_VIDEO("Field video")
 }
 
 /** 0.95.0: where it goes. */

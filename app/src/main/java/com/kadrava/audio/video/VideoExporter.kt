@@ -27,11 +27,30 @@ class VideoExporter(
     private val progress: (Float) -> Unit, private val cancelled: () -> Boolean,
 ) {
     fun run() {
-        work.mkdirs()
         val probe = VideoProbe.probe(video) ?: throw IllegalArgumentException("the video file cannot be read")
         val fps = Math.round(probe.fps).coerceIn(10, 60)
+        Encoder(probe.width, probe.height, fps, rotation, audio, out, work, progress, cancelled).run { w, h ->
+            val frames = VideoFrames(video, w, h)
+            val black = ByteArray(Yuv.size(w, h)).also { Yuv.black(it, w, h) }
+            Pictures({ audioFrame -> val src = usAt(audioFrame); if (src != null && frames.frameAt(src)) frames.yuv else black }, frames::close)
+        }
+    }
+
+    /** 0.97.0: what each frame shows (I420 of the encoder's size), given the audio frame it is at; closed at the end. */
+    class Pictures(val at: (Long) -> ByteArray, val close: () -> Unit = {})
+
+    /**
+     * 0.97.0: the encoding itself, for any pictures — a video's (above) or generated ones (Lambda's field): [width] × [height]
+     * at most (smaller when the encoder cannot take it), [fps] a second, [audio] as AAC alongside.
+     */
+    class Encoder(
+        private val width: Int, private val height: Int, private val fps: Int, private val rotation: Int, private val audio: PcmSource,
+        private val out: File, private val work: File, private val progress: (Float) -> Unit, private val cancelled: () -> Boolean,
+    ) {
+    fun run(pictures: (w: Int, h: Int) -> Pictures) {
+        work.mkdirs()
         // the picture: the source's size, or smaller when the encoder cannot take it
-        var (w, h) = Yuv.fit(probe.width, probe.height, 1920)
+        var (w, h) = Yuv.fit(width, height, 1920)
         val list = MediaCodecList(MediaCodecList.REGULAR_CODECS)
         fun vfmt(ww: Int, hh: Int) = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, ww, hh).also {
             it.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
@@ -41,7 +60,7 @@ class VideoExporter(
         }
         var vf = vfmt(w, h)
         var name = list.findEncoderForFormat(vf)
-        if (name == null) { val s = Yuv.fit(probe.width, probe.height, 1280); w = s.first; h = s.second; vf = vfmt(w, h); name = list.findEncoderForFormat(vf) }
+        if (name == null) { val s = Yuv.fit(width, height, 1280); w = s.first; h = s.second; vf = vfmt(w, h); name = list.findEncoderForFormat(vf) }
         if (name == null) throw IllegalStateException("this phone has no H.264 encoder for ${w}×$h")
         val rate = audio.sampleRate
         val frames = audio.frames
@@ -54,9 +73,8 @@ class VideoExporter(
         val muxer = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         muxer.setOrientationHint(rotation)
         val enc = MediaCodec.createByCodecName(name)
-        val frames0 = VideoFrames(video, w, h)
+        val source = pictures(w, h)
         val pic = ByteArray(Yuv.size(w, h))
-        val black = ByteArray(Yuv.size(w, h)).also { Yuv.black(it, w, h) }
         var started = false
         var vTrack = -1; var aTrack = -1
         var nextAudio = 0
@@ -105,8 +123,7 @@ class VideoExporter(
                 val ii = enc.dequeueInputBuffer(10_000)
                 if (ii < 0) { drain(false); continue }
                 val audioFrame = k * rate / fps
-                val src = usAt(audioFrame)
-                val picture = if (src != null && frames0.frameAt(src)) frames0.yuv else black
+                val picture = source.at(audioFrame)
                 val img = enc.getInputImage(ii)
                 val ptsUs = k * 1_000_000L / fps
                 if (img != null) {
@@ -146,7 +163,7 @@ class VideoExporter(
             try { enc.release() } catch (_: Exception) {}
             try { muxer.release() } catch (_: Exception) {}
             try { raf.close() } catch (_: Exception) {}
-            frames0.close()
+            source.close()
             aacFile.delete()
         }
     }
@@ -220,4 +237,5 @@ class VideoExporter(
         }
         return format ?: throw IllegalStateException("the AAC encoder gave no format")
     }
+}
 }
