@@ -280,6 +280,16 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Sapphire's mixer, 64 channels (0.91.0)
+- `TrackerSong.MAX_CHANNELS` (and `SSong.MAX_CHANNELS`) is 64. The player's per-channel arrays grow with it; the loops over
+  every voice run on edits and stops only.
+- `SChannel.gain` (dB, applied with `volume` in `NotePlayer`); `NotePlayer.level(ch)` (the peak of the channel's scope).
+- `SongEdits.muteAll`/`clearMuteSolo`; `SapphireController.setVolumeOf`/`setPanOf`/`setGainOf`/`muteAll`/`clearMuteSolo`/
+  `focusChannel`.
+- `ui/SapphireMixer.kt` (`SapphireMixerPanel`) takes `fixed.Slot(3)` while Sapphire is open.
+- `AeroSlider(centered)`, and `SliderCell.centered`, true for every PAN.
+- The studio keys head the track bar (`TrackBar(onStudio)`); the header is one studio's again.
+
 ## Three studios, seven places each (0.90.0)
 - `Studio.PER_STUDIO`, `base`, `ids`, `ofId`, `HEADER`. `SessionModel.MAX_TRACKS = 21`; a track's `slot` is its id less
   its studio's base.

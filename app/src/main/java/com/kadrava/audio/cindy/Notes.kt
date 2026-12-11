@@ -179,6 +179,8 @@ data class SChannel(
     val audio: Boolean = false,
     /** 0.81.0: soloed — while any channel is soloed, only soloed channels sound (mute still wins on its own channel). */
     val solo: Boolean = false,
+    /** 0.91.0: the channel's gain in dB, before its volume (the mixer's GAIN; 0 = as before). */
+    val gain: Float = 0f,
 ) {
     /** The instruments of the chain, in order (indices of the song's store). */
     val instrumentLinks: List<Int> get() = chain.filter { it.isInstrument }.map { it.instrument }

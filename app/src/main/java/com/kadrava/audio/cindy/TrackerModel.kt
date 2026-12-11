@@ -129,7 +129,8 @@ data class TrackerSong(
     companion object {
         const val MIN_CHANNELS = 7
         const val DEFAULT_CHANNELS = 8
-        const val MAX_CHANNELS = 16
+        /** 0.91.0: 64 (was 16) — Sapphire gathers the other studios' audio as well as its own instruments. */
+        const val MAX_CHANNELS = 64
         const val MAX_ROWS = 256
         const val MAX_PATTERNS = 128
     }

@@ -105,8 +105,11 @@ class WorkstationLayoutTest {
         val s = screenBody()
         assumeTrue(s != null)
         assertTrue(s!!.contains("columnHeight(maxHeight.value") && s.contains("verticalScroll(mainScroll"))
-        for (part in listOf("fixed.Slot(0)", "fixed.Slot(1)", "fixed.Slot(2) { TransportPanel(", "fixed.Slot(3) { MixerPanel(", "fixed.Slot(4) { StatusBar("))
+        for (part in listOf("fixed.Slot(0)", "fixed.Slot(1)", "fixed.Slot(2) { TransportPanel(", "fixed.Slot(3) {", "fixed.Slot(4) { StatusBar("))
             assertTrue("$part is measured", s.contains(part))
+        // 0.91.0: slot 3 holds Kadavra's and Lambda's mixer, or Sapphire's — both measured
+        val slot3 = s.substring(s.indexOf("fixed.Slot(3) {"), s.indexOf("fixed.Slot(4)"))
+        assertTrue(slot3.contains("SapphireMixerPanel(") && slot3.contains("else MixerPanel("))
     }
 
     // 0.57.0: a slider's value floats over the whole screen ("fine" in parentheses in it), never clipped or covered

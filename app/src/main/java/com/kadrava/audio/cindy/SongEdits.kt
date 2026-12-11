@@ -590,6 +590,12 @@ object SongEdits {
         return if (to == last) t else moveChannel(t, last, to - last)
     }
 
+    /** 0.91.0: every channel muted (the mixer's hold: Mute all). */
+    fun muteAll(s: SSong): SSong = s.copy(channels = s.channels.map { it.copy(mute = true) })
+
+    /** 0.91.0: no channel muted, none soloed (the mixer's hold: Reset). */
+    fun clearMuteSolo(s: SSong): SSong = s.copy(channels = s.channels.map { it.copy(mute = false, solo = false) })
+
     /** 0.89.0: what the Tracker's + makes: a channel with a block (four beats at [blockAt]), an audio channel, an empty one. */
     enum class NewChannel { BLOCK, AUDIO, EMPTY }
 

@@ -2,6 +2,7 @@ package com.kadrava.audio.cindy
 
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.floor
 
 /** Rows of a tracker song in playing order (pattern and row of each), for the grid. */
@@ -546,6 +547,15 @@ class NotePlayer(
         for (i in 0 until minOf(SCOPE, outL.size)) { val q = (at + i) and (SCOPE - 1); outL[i] = scopeL[c * SCOPE + q]; outR[i] = scopeR[c * SCOPE + q] }
     }
 
+    /** 0.91.0: how loud channel [ch] (or [SCOPE_MASTER]) was in its last [SCOPE] frames: the peak of both sides, 0... */
+    fun level(ch: Int): Float {
+        val c = when (ch) { SCOPE_KEYS -> nch; SCOPE_MASTER -> nch + 1; else -> ch.coerceIn(0, maxOf(0, nch - 1)) }
+        var m = 0f
+        val base = c * SCOPE
+        for (i in 0 until SCOPE) { val l = abs(scopeL[base + i]); val r = abs(scopeR[base + i]); if (l > m) m = l; if (r > m) m = r }
+        return m
+    }
+
     /** The song's tick playing now, or −1 when stopped or past the end. */
     @Volatile var currentTick: Long = -1L
         private set
@@ -678,7 +688,8 @@ class NotePlayer(
             if (ln >= 0 && ln < p.notes && p.nPan[ln] != 0f) pos = (pos + p.nPan[ln] * 0.5f).coerceIn(0f, 1f)
             val a = pos.coerceIn(0f, 1f) * (PI / 2).toFloat()
             val laneVol = if (tick >= 0) p.volLane[ch].at(t, 1f) else 1f
-            val chGain = (cs?.volume ?: 1f)
+            // 0.91.0: its gain (dB) before its volume
+            val chGain = (cs?.volume ?: 1f) * (cs?.gain?.let { if (it == 0f) 1f else Math.pow(10.0, it.coerceIn(-60f, 24f) / 20.0).toFloat() } ?: 1f)
             val fxs = p.fx[ch]
             var hasFx = false
             for (x in fxs) if (x != null) hasFx = true

@@ -357,6 +357,14 @@ class SapphireController(internal val h: SessionHost) {
         if (!h._ui.value.playing) h.transport.play()
     }
     fun setChannelVolume(v: Float) = channel("channel volume") { it.copy(volume = v.coerceIn(0f, 1.5f)) }
+    // 0.91.0: the mixer's — of channel [ch], whichever is selected
+    fun setVolumeOf(ch: Int, v: Float) = edit("channel volume") { SongEdits.updateChannel(it, ch) { c -> c.copy(volume = v.coerceIn(0f, 1.5f)) } }
+    fun setPanOf(ch: Int, v: Float) = edit("channel pan") { SongEdits.updateChannel(it, ch) { c -> c.copy(pan = v.coerceIn(0f, 1f)) } }
+    fun setGainOf(ch: Int, db: Float) = edit("channel gain") { SongEdits.updateChannel(it, ch) { c -> c.copy(gain = db.coerceIn(-24f, 24f)) } }
+    fun muteAll() = edit("mute all") { SongEdits.muteAll(it) }
+    fun clearMuteSolo() = edit("reset mute and solo") { SongEdits.clearMuteSolo(it) }
+    /** 0.91.0: channel [ch] chosen (its screen stays closed): what the editors and the mixer's sliders act on. */
+    fun focusChannel(ch: Int) = set { it.copy(ch = ch) }
     fun setChannelPan(v: Float) = channel("channel pan") { it.copy(pan = v.coerceIn(0f, 1f)) }
     fun setChannels(n: Int) = edit("channels") { SongEdits.setChannels(it, n) }
     fun setLpb(n: Int) = edit("rows per beat") { it.copy(lpb = n.coerceIn(1, 16)) }

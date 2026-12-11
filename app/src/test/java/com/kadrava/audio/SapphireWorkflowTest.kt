@@ -130,3 +130,23 @@ class WaveEnvelopeTest {
         for (k in 0 until 100) { e.span(k / 100.0, (k + 1) / 100.0, out); assertTrue(out[1] <= out[0] + 1e-6f) }
     }
 }
+
+class SapphireMixerTest {
+    @Test fun `holding a strip mutes all, or resets mute and solo`() {
+        var s = SSong.fresh()
+        repeat(3) { s = SongEdits.insertChannelOf(s, s.channels.size, SongEdits.NewChannel.EMPTY, 0).first }
+        s = SongEdits.updateChannel(s, 1) { it.copy(solo = true) }
+        val m = SongEdits.muteAll(s)
+        assertTrue(m.channels.all { it.mute })
+        val r = SongEdits.clearMuteSolo(m)
+        assertTrue(r.channels.none { it.mute || it.solo })
+    }
+
+    @Test fun `a gain of 0 dB changes nothing in a saved song`() {
+        val c = com.kadrava.audio.cindy.SChannel()
+        assertEquals(0f, c.gain, 0f)
+        val back = com.kadrava.audio.project.ParamCodec().decode(com.kadrava.audio.project.ParamCodec().encode(c.copy(gain = -6f)), com.kadrava.audio.cindy.SChannel::class.java, com.kadrava.audio.cindy.SChannel())
+        assertEquals(-6f, back.gain, 0f)
+    }
+}
+

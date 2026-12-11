@@ -172,6 +172,10 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Sapphire's mixer** (0.91): up to 64 channels at the bottom while Sapphire is open — each lit with its level, **M**
+  and **S**; seven at once, the others sliding under the master. Hold a strip: **Mute all** or **Reset**. The column on
+  the right is the selected channel's volume (or the master's, with M chosen); **Gain · Pan · Volume** opens its sliders.
+  The studios are switched by the keys under the header (KADAVRA, SAPPHIRE, LAMBDA).
 - **Three studios** (0.90): the header is fixed — Kadavra, Sapphire, Lambda — and a tap opens one where it was left.
   Each has its own seven places: the mixer's **1–7** (a tap opens a place; empty ones are darker) and **M**, the
   studio's mix with its own master. Kadavra and Lambda's **Export…** sends this audio, the mix or every audio to the

@@ -169,7 +169,9 @@ class SapphireEditingTest {
         val r = SongEdits.removeInstrument(s, 0)
         assertEquals(listOf(0, 0), r.patterns[0].notes.map { it.instrument })
         assertEquals(1, r.instruments.size)
-        assertEquals(16, SongEdits.setChannels(base, 40).channels.size)
+        // 0.91.0: at most 64 channels (was 16)
+        assertEquals(40, SongEdits.setChannels(base, 40).channels.size)
+        assertEquals(64, SongEdits.setChannels(base, 100).channels.size)
         assertEquals(1, SongEdits.setChannels(base, 0).channels.size)
         // what the curve editor offers for a channel
         val fx = SongEdits.updateChannel(s, 0) { it.copy(fx = listOf(InsertSlot(1, InsertKind.WAGNER))) }

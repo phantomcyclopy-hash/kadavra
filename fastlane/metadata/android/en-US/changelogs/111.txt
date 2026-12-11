@@ -1,0 +1,1 @@
+Studios switched by keys under the header: KADAVRA, SAPPHIRE, LAMBDA over their colour lines. Sapphire's mixer: up to 64 channels (was 16), each with its level, M and S; hold for Mute all or Reset; the selected channel's volume (or the master's) beside them. Gain, pan and volume per channel. Every pan slider fills from the middle.

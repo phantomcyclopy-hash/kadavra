@@ -2330,7 +2330,7 @@ private fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: In
         // F9.7 (0.47.0): the channel's own strip, slim; below it only what the channel has, in signal order, then + Add
         StripRow(col, onMenu = { automateMenu(vm, song, ch, "mix", "Channel ${ch + 1}", listOf("Render: channel → new track" to { sp.renderChannel() })) }) {
             AeroSlider("VOLUME", String.format(Locale.US, "%.0f %%", c.volume * 100), c.volume / 1.5f, { sp.setChannelVolume(it * 1.5f) }, { sp.setChannelVolume((it / 100).toFloat()) }, Modifier.weight(1f), default = 1f / 1.5f)
-            AeroSlider("PAN", String.format(Locale.US, "%+.2f", c.pan * 2 - 1), c.pan, { sp.setChannelPan(it) }, { sp.setChannelPan(((it + 1) / 2).toFloat()) }, Modifier.weight(1f), default = 128f / 255f)
+            AeroSlider("PAN", String.format(Locale.US, "%+.2f", c.pan * 2 - 1), c.pan, { sp.setChannelPan(it) }, { sp.setChannelPan(((it + 1) / 2).toFloat()) }, Modifier.weight(1f), default = 128f / 255f, centered = true)
             // 0.81.0: solo the channel (only soloed channels sound), beside its mute
             AeroButton(if (c.solo) "Soloed: tap so the other channels sound again" else "Solo the channel: only soloed channels sound", { sp.toggleChannelSolo(ch) }, active = c.solo, minWidth = 40.dp, minHeight = 40.dp) {
                 AeroText("S", size = 13.sp, weight = FontWeight.Bold, color = if (c.solo) Color(0xFFFFC857) else Aero.TextDim)

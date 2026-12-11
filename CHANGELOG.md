@@ -1,4 +1,16 @@
 # Changelog
+## 0.91.0 — Sapphire's mixer, 64 channels
+- **Studio keys** under the header, as the tracks' numbers once were: **KADAVRA**, **SAPPHIRE**, **LAMBDA** in white
+  capitals, each over a line of its colour (Kadavra's the rainbow). The header shows the open studio's name again, with
+  its modules' arrows.
+- **Sapphire's mixer**, in the place of the numbers while Sapphire is open:
+  - Its channels, up to **64** (was 16). Those that exist are lit, with their number, a line of their colour, their level,
+    and two round keys, **M** (mute) and **S** (solo); the rest are dim.
+  - Seven show at once; the others slide in under the master, which stays put, fading as they pass.
+  - **Held**, any strip offers **Mute all** or **Reset** (nothing muted, nothing soloed).
+  - The fixed column is the **selected channel's volume** (a fader over its level), or the **master's** when M is chosen.
+  - **Gain · Pan · Volume**: the selected channel's (gain in dB, new; 0 dB as before) or the master's.
+- **Every pan fills from the middle**, left or right, with a mark at the centre (mixer, channels, layers, notes, pads).
 ## 0.90.0 — three studios, seven places each
 - **The header is fixed**: Kadavra · Sapphire · Lambda, always in this order. The open studio is spelled out in its
   colours; a tap on another opens it where it was left.

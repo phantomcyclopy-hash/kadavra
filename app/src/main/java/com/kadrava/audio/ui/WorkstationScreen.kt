@@ -246,7 +246,6 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 engineName = engine.name, engineIndex = studioModules.indexOf(engine).coerceAtLeast(0), engineCount = studioModules.size,
                 implemented = engine.implemented, busy = running != null || liveOn, reduced = reduced, studio = studio,
                 onPrev = { vm.modules.moveEngine(-1) }, onNext = { vm.modules.moveEngine(1) },
-                onStudio = { vm.tracks.openStudio(it) },
             )
             }
 
@@ -270,6 +269,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 },
                 onProjects = vm.library::open, onJobs = { jobsOpen = true },
                 onExportVideo = { mix -> videoMix = mix; videoExporter.launch((vm.export.videoTrack()?.name ?: "video") + if (mix) " mix.mp4" else ".mp4") },
+                onStudio = { vm.tracks.openStudio(it) },
                 onExportMenu = {
                     exportMenu(vm, ui, launchExport, { folderPicker.launch(null) }) { mix -> videoMix = mix; videoExporter.launch((vm.export.videoTrack()?.name ?: "video") + if (mix) " mix.mp4" else ".mp4") }
                 },
@@ -338,7 +338,11 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
 
             fixed.Slot(2) { TransportPanel(ui, vm) }
 
-            fixed.Slot(3) { MixerPanel(session, meters, vm, mixerOpen, overview = ui.overview, preview = ui.preview != PreviewState.Off) { mixerOpen = !mixerOpen } }
+            // 0.91.0: Sapphire's own mixer — its channels (up to 64), M and S, the selected one's volume or the master's
+            fixed.Slot(3) {
+                if (studio == com.kadrava.audio.engine.Studio.SAPPHIRE && studioSong != null) SapphireMixerPanel(ui, vm, studioSong, mixerOpen) { mixerOpen = !mixerOpen }
+                else MixerPanel(session, meters, vm, mixerOpen, overview = ui.overview, preview = ui.preview != PreviewState.Off) { mixerOpen = !mixerOpen }
+            }
 
             fixed.Slot(4) { StatusBar(ui, spec, track, meters, liveStats, inputStats, internalStats, designVersion(versionName)) }
         }
@@ -382,43 +386,33 @@ private fun Header(
     studio: com.kadrava.audio.engine.Studio = com.kadrava.audio.engine.Studio.KADAVRA,
     onStudio: (com.kadrava.audio.engine.Studio) -> Unit = {},
 ) {
-    // 0.90.0: two lines — the logo and the three studios (always whole), then the open studio's modules
-    Column(Modifier.fillMaxWidth()) {
+    // each session spells its own name in its own colours (0.29.0): K a d a v r a, L a m b d a, S a p p h i r e
+    // (0.91.0: the studios are switched from the buttons under the header, as the tracks once were)
+    val colours = Palette.letters(studio)
+    val title = buildAnnotatedString {
+        studio.title.forEachIndexed { i, c ->
+            if (i > 0) append(" ")
+            withStyle(SpanStyle(color = colours[i % colours.size])) { append(c) }
+        }
+        withStyle(SpanStyle(color = Palette.Fg)) { append(" 𝆯") }
+    }
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
         // 0.69.0: the boot's dots land here: the logo tells where it is, and stays hidden and still while they fly
         KadavraLogo(hasAudio, playing, processing, error, progress, level,
             Modifier.size(34.dp).onGloballyPositioned { BootStage.logo = it.boundsInRoot() }.graphicsLayer { alpha = if (BootStage.active) 0f else 1f },
             dots = Iridescence.dots(studio), name = studio.title, holdStill = BootStage.active)
-        Spacer(Modifier.width(8.dp))
-        // 0.90.0: the header is fixed — Kadavra, Sapphire, Lambda, always in this order: the open one spelled out in its
-        // colours (0.29.0: K a d a v r a …), the others plainly, a tap away
-        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            for (st in com.kadrava.audio.engine.Studio.HEADER) {
-                val open = st == studio
-                val colours = Palette.letters(st)
-                val word = buildAnnotatedString {
-                    if (open) st.title.forEachIndexed { i, c ->
-                        if (i > 0) append(" ")
-                        withStyle(SpanStyle(color = colours[i % colours.size])) { append(c) }
-                    } else withStyle(SpanStyle(color = Palette.mark(st).copy(alpha = 0.62f))) { append(st.title) }
-                }
-                Box(Modifier.clip(RoundedCornerShape(10.dp)).clickable(enabled = !open) { onStudio(st) }
-                    .semantics { contentDescription = if (open) "${st.title}: open" else "Open ${st.title}" }
-                    .padding(horizontal = 5.dp, vertical = 6.dp)) {
-                    BasicText(word, style = TextStyle(fontFamily = Term.font, fontSize = if (open) 17.sp else 12.sp))
-                }
-            }
-        }
-    }
+        Spacer(Modifier.width(12.dp))
+        BasicText(title, style = TextStyle(fontFamily = Term.font, fontSize = 18.sp))
+        Spacer(Modifier.weight(1f))
         // navigation: the selected module and the arrows that move through the open session's modules (a session with a
-        // single module, Sapphire, needs none) — 0.90.0: on its own line under the studios
-        if (engineCount > 1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            AeroButton("Previous module of ${studio.title}", onPrev, Modifier.width(40.dp), minHeight = 30.dp) { AeroText("‹", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
-            Column(Modifier.widthIn(min = 120.dp).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // single module, Sapphire, needs none)
+        if (engineCount > 1) {
+            AeroButton("Previous module of ${studio.title}", onPrev, Modifier.width(32.dp), minHeight = 34.dp) { AeroText("‹", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
+            Column(Modifier.widthIn(min = 92.dp).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 EngineName(engineName.uppercase(), Aero.Text, glowing = busy, reduced = reduced)
                 AeroText(if (implemented) "${engineIndex + 1}/$engineCount" else "${engineIndex + 1}/$engineCount · n/a", size = 9.sp, color = Aero.TextDim, align = TextAlign.Center)
             }
-            AeroButton("Next module of ${studio.title}", onNext, Modifier.width(40.dp), minHeight = 30.dp) { AeroText("›", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
+            AeroButton("Next module of ${studio.title}", onNext, Modifier.width(32.dp), minHeight = 34.dp) { AeroText("›", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
         }
     }
 }
@@ -435,6 +429,8 @@ private fun TrackBar(
     onExportVideo: (Boolean) -> Unit = {},
     /** 0.90.0: Export… (where to, what, at what quality — one list). */
     onExportMenu: () -> Unit = {},
+    /** 0.91.0: a studio's key (Kadavra, Sapphire, Lambda). */
+    onStudio: (com.kadrava.audio.engine.Studio) -> Unit = {},
 ) {
     // 0.90.0: no list of tracks any more — each studio's seven are the mixer's numbers; this bar holds what the open
     // studio does: Kadavra imports, records, ejects, exports; Lambda ejects and exports; Sapphire keeps the projects
@@ -442,6 +438,23 @@ private fun TrackBar(
     val sel = session.track(session.selectedTrack ?: -1)
     val studio = session.studio
     AeroPanel(Modifier.fillMaxWidth()) {
+        // 0.91.0: the studios switched as the tracks once were — a key each, its name in white capitals over a line of its
+        // colour (Kadavra's the rainbow), always Kadavra, Sapphire, Lambda
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            for (st in com.kadrava.audio.engine.Studio.HEADER) {
+                val open = st == studio
+                AeroButton(if (open) "${st.title}: open" else "Open ${st.title}", { if (!open) onStudio(st) }, Modifier.weight(1f), active = open, minHeight = 38.dp) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        AeroText(st.title.uppercase(), size = 12.sp, weight = FontWeight.Bold, color = Color.White, align = TextAlign.Center)
+                        Spacer(Modifier.height(3.dp))
+                        val line = if (st == com.kadrava.audio.engine.Studio.KADAVRA) androidx.compose.ui.graphics.Brush.horizontalGradient(Palette.letters(st))
+                            else androidx.compose.ui.graphics.SolidColor(Palette.mark(st))
+                        Box(Modifier.size(width = 30.dp, height = 2.5.dp).clip(CircleShape).graphicsLayer { alpha = if (open) 1f else 0.5f }.background(line))
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             @Composable fun key(desc: String, word: String, enabled: Boolean = true, active: Boolean = false, accent: Color? = null, onClick: () -> Unit) =
                 if (accent != null) AeroButton(desc, onClick, enabled = enabled, active = active, accent = accent, minHeight = 32.dp) { AeroText(word, size = 11.sp, weight = FontWeight.SemiBold) }
@@ -608,7 +621,7 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
                 { db -> sel?.let { vm.tracks.setGain(it.id, 10.0.pow(db / 20.0).toFloat()) } }, Modifier.weight(1f), enabled = sel != null)
             val p = sel?.pan ?: 0f
             if (!overview) AeroSlider("PAN ${sel?.slot ?: "-"}", panText(p), (p + 1f) / 2f, { f -> sel?.let { vm.tracks.setPan(it.id, f * 2f - 1f) } },
-                { v -> sel?.let { vm.tracks.setPan(it.id, (v / 100.0).toFloat()) } }, Modifier.weight(1f), enabled = sel != null)
+                { v -> sel?.let { vm.tracks.setPan(it.id, (v / 100.0).toFloat()) } }, Modifier.weight(1f), enabled = sel != null, default = 0.5f, centered = true)
             val m = session.masterGain
             AeroSlider("${st.title.uppercase()} M", gainText(m), m / 2f, { f -> vm.tracks.setMasterGain(f * 2f) },
                 { db -> vm.tracks.setMasterGain(10.0.pow(db / 20.0).toFloat()) }, Modifier.weight(1f))

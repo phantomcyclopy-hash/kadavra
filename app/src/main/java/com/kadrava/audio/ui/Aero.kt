@@ -431,6 +431,8 @@ fun AeroSlider(
     label: String, valueText: String, fraction: Float, onFraction: (Float) -> Unit,
     onType: ((Double) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true, helpId: String? = null,
     default: Float? = null,
+    /** 0.91.0: a value around a middle (pan): it fills from the middle towards the bead, left or right. */
+    centered: Boolean = false,
 ) {
     val reset = default ?: remember(helpId) { helpId?.let { id -> com.kadrava.audio.param.ParamRegistry.spec(id)?.resetFraction() } }
     val measurer = androidx.compose.ui.text.rememberTextMeasurer(16)
@@ -517,7 +519,7 @@ fun AeroSlider(
                 }
         ) {
             val at = if (dragging) dragF else shown
-            drawSlider(bead, env, origin, at, grow, enabled)
+            drawSlider(bead, env, origin, at, grow, enabled, centered)
             if (layer == null && grow > 0.02f) drawValueBubble(measurer, valueText, if (fine < 1f) (if (fine <= FINE_FACTOR_2) "extra fine" else "fine") else null,
                 bubbleStyle, noteStyle, bead.radius + (size.width - 2 * bead.radius) * at, 0f, grow, -4.dp.toPx(), size.width + 4.dp.toPx())
         }
@@ -527,7 +529,7 @@ fun AeroSlider(
 /** How far above or below the slider the finger has to move for fine control (see [fineScale]); twice as far, extra fine. */
 val FINE_DISTANCE = FINE_DISTANCE_DP.dp
 
-private fun DrawScope.drawSlider(bead: BeadKit, env: OpticalEnvironment, origin: Offset, f: Float, grow: Float, enabled: Boolean) {
+private fun DrawScope.drawSlider(bead: BeadKit, env: OpticalEnvironment, origin: Offset, f: Float, grow: Float, enabled: Boolean, centered: Boolean = false) {
     val rest = bead.radius
     val trackH = 4.dp.toPx()
     val left = rest
@@ -537,7 +539,16 @@ private fun DrawScope.drawSlider(bead: BeadKit, env: OpticalEnvironment, origin:
     val groove = Offset(left, cy - trackH / 2)
     val a = if (enabled) 1f else 0.45f
     drawRoundRect(Color(0x1AFFFFFF), groove, Size(right - left, trackH), CornerRadius(trackH / 2))
-    if (kx > left) drawRoundRect(
+    if (centered) {
+        // 0.91.0: from the middle (a fine mark there) to the bead, whichever side it is on
+        val mx = (left + right) / 2
+        drawLine(Color(0x66FFFFFF), Offset(mx, cy - trackH * 1.6f), Offset(mx, cy + trackH * 1.6f), 1.2f)
+        val a0 = minOf(mx, kx); val a1 = maxOf(mx, kx)
+        if (a1 - a0 > 0.5f) drawRoundRect(
+            Brush.horizontalGradient(if (kx < mx) listOf(Color(0xCCFFFFFF), Color(0x40FFFFFF)) else listOf(Color(0x40FFFFFF), Color(0xCCFFFFFF)), a0, a1),
+            Offset(a0, cy - trackH / 2), Size(a1 - a0, trackH), CornerRadius(trackH / 2), alpha = a,
+        )
+    } else if (kx > left) drawRoundRect(
         Brush.horizontalGradient(listOf(Color(0x40FFFFFF), Color(0xCCFFFFFF)), left, maxOf(kx, left + 1f)),
         groove, Size(kx - left, trackH), CornerRadius(trackH / 2), alpha = a,
     )
