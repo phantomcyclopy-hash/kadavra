@@ -43,7 +43,10 @@ class ChannelRackTest {
         val added = SongEdits.addChannel(base, instrument = SChannel.NONE)
         assertEquals(base.channels.size + 1, added.channels.size)
         assertTrue(ChannelRack.isEmpty(added, base.channels.size))
-        val fresh = SongEdits.freshSong(com.kadrava.audio.cindy.CindyExamples.basic)
+        // 0.87.0: a new song has no channels; one added to it is empty
+        val fresh0 = SongEdits.freshSong(com.kadrava.audio.cindy.CindyExamples.basic)
+        assertTrue(fresh0.channels.isEmpty())
+        val fresh = SongEdits.addChannel(fresh0, instrument = SChannel.NONE)
         assertTrue(fresh.channels.indices.all { ChannelRack.isEmpty(fresh, it) })
         // osc + Wagner + osc: three boxes in that order
         var s = fresh

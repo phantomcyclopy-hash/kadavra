@@ -121,6 +121,14 @@ class ScreensTest {
             tap(By.desc("Add a track: audio, Lambda or Sapphire"), "+ track")
             shot("add-track")
             tap(By.descStartsWith("A Sapphire track"), "Sapphire")
+            find(By.descStartsWith("Tracker: "), "the Tracker", 15_000)
+            // 0.87.0: a new song has no channels — two empty ones added with the Tracker's +
+            repeat(2) {
+                tap(By.desc("Add: a block on a new channel, an audio channel, or the master's automation"), "the Tracker's +")
+                tap(By.text("Empty channel"), "Empty channel")
+                SystemClock.sleep(500)
+            }
+            clearCache()
             val tracker = find(By.descStartsWith("Tracker: "), "the Tracker", 15_000)
             shot("tracker")
             // every channel of a new song is empty: channel 1's head opens its screen

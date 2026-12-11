@@ -280,6 +280,26 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Empty songs, the master as a channel, the view (0.87.0)
+- `SongEdits.freshSong`/`SSong.fresh()` have no channels and no clips. `removeChannel` may remove the last one. The
+  channel clamps are written `coerceIn(0, maxOf(0, size − 1))`. `EditorKeys`, `NoteEditor` and `PianoRoll` draw
+  nothing without channels. `openChannel`, `SapphirePanel` and the cursor cell guard the empty song.
+- Tracker:
+  - **Follow** (`LaunchedEffect(alongExt, u.follow, u.solo, pxT, ui.playing)`, with the selection read through
+    `rememberUpdatedState`) runs only while playing. It is skipped for `FOLLOW_REST_MS` after a touch (`touchedAt`). The
+    piano roll does the same; its `pxT`, `scrollT` and `top` are keyed by the clip.
+  - The master's empty places open `QuickAt(…, ch = channel count, lane = masterLane)`, whose pills come first in the
+    quick branch.
+  - `TMode.HELD`/`MARQUEE` take in master blocks (`heldMBlk`, `masterBlocksIn`). `groupBox`/`groupMove` span both
+    kinds. `TMode.MRESIZE` uses `mResizeDot`, positioned by `masterLaneX`.
+- `SapphireState.mblocks`. `SapphireController.markBlocks(idx, add, midx)`; `moveBlocks` (shared clamp),
+  `copyBlocks` (`SongEdits.copyGroup`, `GroupBoard.master`), `pasteBlocks` (`pasteMasterItems`) and `deleteBlocks`
+  (`removeMasterBlocks`). `moveMasterBlocks` refuses an overlap with a block that is not moving.
+- `addToSong` (the + key): `addChannelWithBlock` at `playheadTick()` on the bar, `audioCh.addChannel`, `addChannel`,
+  `addMasterBlockAt(VOLUME, …)`, `masterAddRow`.
+- `SongEdits.chShortName`.
+- `stxt` measures one line (`softWrap = false`, `maxLines = 1`) with no width limit and draws the layout.
+
 ## The master's own column, round keys, group clipboard (0.86.0)
 - Tracker: `masterLane` is `SLane.VOLUME` in the master's own column, or a row's parameter beside it. The column and
   rows are drawn by one loop (column first).

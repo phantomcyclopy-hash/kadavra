@@ -63,10 +63,14 @@ internal val SCursor = Color(0x24FFFFFF)
 internal val SBar = Color(0x1CFFFFFF)
 internal val SBeat = Color(0x0FFFFFFF)
 
-/** Text only where it fits: Compose refuses text whose room to the right is negative (0.28.0 closed the app that way). */
+/**
+ * Text only where it fits: Compose refuses text whose room to the right is negative (0.28.0 closed the app that way).
+ * 0.87.0: one line, never wrapped. Measured with the room to the canvas's edge, a label near it was broken into a
+ * column of letters ("B l o c k" down the edge); now it runs on past the edge, cut there, under the dissolving side.
+ */
 internal fun DrawScope.stxt(m: TextMeasurer, text: String, at: Offset, style: TextStyle) {
-    if (at.y < 0f || !com.kadrava.audio.waveform.TimelineMath.labelFits(at.x, at.y, size.width, size.height)) return
-    drawText(m, text, at, style)
+    if (text.isEmpty() || at.y < 0f || !com.kadrava.audio.waveform.TimelineMath.labelFits(at.x, at.y, size.width, size.height)) return
+    drawText(m.measure(androidx.compose.ui.text.AnnotatedString(text), style, overflow = androidx.compose.ui.text.style.TextOverflow.Clip, softWrap = false, maxLines = 1), topLeft = at)
 }
 
 /**
@@ -335,10 +339,10 @@ private fun SapphireGrid(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 r++
             }
             // the cursor's cell
-            run {
+            if (song.channels.isNotEmpty()) run {
                 val y = headH + ((u.cursor / rt).toInt() - first) * rowH - yOff
-                val x = numW + chX[u.ch.coerceIn(0, song.channels.size - 1)] - chScroll
-                val wch = chX[u.ch.coerceIn(0, song.channels.size - 1) + 1] - chX[u.ch.coerceIn(0, song.channels.size - 1)]
+                val x = numW + chX[u.ch.coerceIn(0, maxOf(0, song.channels.size - 1))] - chScroll
+                val wch = chX[u.ch.coerceIn(0, maxOf(0, song.channels.size - 1)) + 1] - chX[u.ch.coerceIn(0, maxOf(0, song.channels.size - 1))]
                 if (y + rowH >= headH) drawRect(SVel, Offset(x + 1f, y), Size(wch - 2f, rowH), style = Stroke(1.5f))
             }
             // notes

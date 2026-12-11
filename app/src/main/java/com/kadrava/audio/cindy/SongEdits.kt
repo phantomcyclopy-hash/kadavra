@@ -21,7 +21,8 @@ object SongEdits {
         patterns = listOf(SPattern("Pattern 1", SSong.PPQ * 16)), clips = listOf(SClip(0, 0, 0)))
 
     /** 0.52.0: a new Sapphire song: as [fromPatch], with every channel empty (silent until an instrument module is added). */
-    fun freshSong(patch: CindyPatch): SSong = fromPatch(patch).copy(channels = List(TrackerSong.DEFAULT_CHANNELS) { SChannel(instrument = SChannel.NONE) })
+    /** 0.87.0: a new Sapphire song has no channels: the composer adds them one by one (the Tracker's +). */
+    fun freshSong(patch: CindyPatch): SSong = fromPatch(patch).copy(channels = emptyList(), clips = emptyList())
 
     // ------------------------------------------------------------------ 0.52.0: a channel's modules, in the order of the sound
 
@@ -591,7 +592,8 @@ object SongEdits {
 
     /** Removes channel [ch] with its notes, pedals and lanes; the channels after it move up. A song keeps one channel. */
     fun removeChannel(s: SSong, ch: Int): SSong {
-        if (s.channels.size <= 1 || ch !in s.channels.indices) return s
+        // 0.87.0: a song may go back to no channels (it starts with none)
+        if (ch !in s.channels.indices) return s
         fun m(c: Int) = if (c > ch) c - 1 else c
         val t = s.copy(channels = s.channels.filterIndexed { i, _ -> i != ch }, patterns = s.patterns.map { pat ->
             pat.copy(notes = pat.notes.filter { it.ch != ch }.map { it.copy(ch = m(it.ch)) }, pedals = pat.pedals.filter { it.ch != ch }.map { it.copy(ch = m(it.ch)) },
@@ -725,15 +727,79 @@ object SongEdits {
         return r
     }
 
+    /**
+     * 0.87.0: a channel's brief name in the Tracker's head: its own name, or its number and the first word of what it plays
+     * ("3 Piano", "1 Audio"), or just its number.
+     */
+    fun chShortName(song: SSong, ch: Int): String {
+        val c = song.channels.getOrNull(ch) ?: return "${ch + 1}"
+        if (c.name.isNotBlank()) return c.name.trim()
+        val what = if (c.audio == true) "Audio" else song.instruments.getOrNull(c.instrumentLinks.firstOrNull() ?: c.instrument)?.name?.trim().orEmpty()
+        val word = what.split(' ', '·', '-', '_').firstOrNull { it.isNotBlank() }.orEmpty().filter { it.isLetterOrDigit() }
+        return if (word.isEmpty()) "${ch + 1}" else "${ch + 1} $word"
+    }
+
     /** 0.86.0: a block copied with others: its pattern and settings, and where it sat in the group. */
     data class GroupItem(val pattern: SPattern, val length: Long, val transpose: Int, val dt: Long, val dch: Int, val lane: String, val audio: SAudio?)
 
     /** Blocks [idx] as a group to copy: times from the earliest, channels from the lowest. */
-    fun copyBlocks(s: SSong, idx: List<Int>): List<GroupItem> {
+    fun copyBlocks(s: SSong, idx: List<Int>): List<GroupItem> = copyGroup(s, idx, emptyList()).first
+
+    /** 0.87.0: a master block copied with a group: its row, where it sat (from the group's first), its curve from its start. */
+    data class MasterItem(val param: String, val dt: Long, val length: Long, val curve: Curve)
+
+    /** 0.87.0: blocks [idx] and master blocks [midx] as one group: times from the earliest of all, channels from the lowest. */
+    fun copyGroup(s: SSong, idx: List<Int>, midx: List<Int>): Pair<List<GroupItem>, List<MasterItem>> {
         val cs = idx.distinct().filter { it in s.clips.indices }.map { s.clips[it] }.filter { it.ch >= 0 }
-        if (cs.isEmpty()) return emptyList()
-        val t0 = cs.minOf { it.start }; val c0 = cs.minOf { it.ch }
-        return cs.map { c -> GroupItem(pattern(s, c.pattern), s.clipLength(c), c.transpose, c.start - t0, c.ch - c0, c.lane, c.audio) }
+        val ms = midx.distinct().filter { it in s.master.blocks.indices }
+        if (cs.isEmpty() && ms.isEmpty()) return emptyList<GroupItem>() to emptyList()
+        val t0 = minOf(cs.minOfOrNull { it.start } ?: Long.MAX_VALUE, ms.minOfOrNull { s.master.blocks[it].start } ?: Long.MAX_VALUE)
+        val c0 = cs.minOfOrNull { it.ch } ?: 0
+        return cs.map { c -> GroupItem(pattern(s, c.pattern), s.clipLength(c), c.transpose, c.start - t0, c.ch - c0, c.lane, c.audio) } to
+            ms.map { i -> val b = s.master.blocks[i]; MasterItem(b.param, b.start - t0, b.length, masterBlockCurve(s, i)) }
+    }
+
+    /**
+     * 0.87.0: master blocks [ids] moved together by [dt] ticks (the earliest stops at the song's start), their points with
+     * them; refused (the same song) where one would overlap a block of its row that is not moving.
+     */
+    fun moveMasterBlocks(s: SSong, ids: List<Int>, dt: Long): SSong {
+        val mine = ids.distinct().filter { it in s.master.blocks.indices }
+        if (mine.isEmpty()) return s
+        val bs = s.master.blocks
+        val d = maxOf(dt, -mine.minOf { bs[it].start })
+        if (d == 0L) return s
+        for (i in mine) { val b = bs[i]; if (bs.withIndex().any { (k, o) -> k !in mine && o.param == b.param && b.start + d < o.end && b.end + d > o.start }) return s }
+        var t = s
+        for (param in mine.map { bs[it].param }.distinct()) {
+            val ranges = mine.filter { bs[it].param == param }.map { bs[it].start..bs[it].end }
+            val c = masterCurve(t, param)
+            val moved = c.points.filter { p -> ranges.any { p.tick in it } }.map { it.copy(tick = it.tick + d) }
+            val newRanges = ranges.map { (it.first + d)..(it.last + d) }
+            val kept = c.points.filter { p -> ranges.none { p.tick in it } && newRanges.none { p.tick in it } }
+            t = setMasterCurve(t, param, Curve((kept + moved).sortedBy { it.tick }))
+        }
+        return t.copy(master = t.master.copy(blocks = t.master.blocks.mapIndexed { k, b -> if (k in mine) b.copy(start = b.start + d) else b }))
+    }
+
+    /** 0.87.0: master blocks [ids] removed together with their points (their rows stay). */
+    fun removeMasterBlocks(s: SSong, ids: List<Int>): SSong {
+        var t = s
+        for (i in ids.distinct().filter { it in s.master.blocks.indices }.sortedDescending()) t = removeMasterBlock(t, i)
+        return t
+    }
+
+    /**
+     * 0.87.0: master items of a copied group laid down from [start], each in its row (made if needed), its curve as copied.
+     * One that would overlap a block of its row is left out. Returns the song and the new master blocks' indices.
+     */
+    fun pasteMasterItems(s: SSong, start: Long, items: List<MasterItem>, def: (String) -> Float): Pair<SSong, List<Int>> {
+        var t = s; val made = ArrayList<Int>()
+        for (it in items) {
+            val (u, i) = addMasterBlock(t, it.param, maxOf(0L, start) + it.dt, it.length, def(it.param))
+            if (i >= 0) { t = setMasterBlockCurve(u, i, it.curve); made += i }
+        }
+        return t to made
     }
 
     /**

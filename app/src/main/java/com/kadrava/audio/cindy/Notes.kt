@@ -288,6 +288,7 @@ data class SSong(
         const val MAX_CHANNELS = TrackerSong.MAX_CHANNELS
 
         /** 0.52.0: a new song — its channels empty (they play nothing until an instrument module is added to them). */
-        fun fresh(): SSong = SSong(channels = List(TrackerSong.DEFAULT_CHANNELS) { SChannel(instrument = SChannel.NONE) })
+        /** 0.87.0: no channels — they are added one by one. */
+        fun fresh(): SSong = SSong(channels = emptyList(), clips = emptyList())
     }
 }

@@ -110,8 +110,8 @@ fun sapphirePages(ui: UiState, vm: KadavraViewModel, song: SSong): List<ModulePa
     ))))
 
     // ---- CHANNEL
-    val chi = u.ch.coerceIn(0, song.channels.size - 1)
-    val chan = song.channels[chi]
+    val chi = u.ch.coerceIn(0, maxOf(0, song.channels.size - 1))
+    val chan = song.channels.getOrNull(chi) ?: com.kadrava.audio.cindy.SChannel()   // 0.87.0: none yet
     val arp = chan.arp
     val slot = u.fxSlot.coerceIn(0, 1)
     val fx = chan.fx.getOrNull(slot)?.takeIf { !it.bypass }
@@ -163,8 +163,8 @@ fun sapphirePages(ui: UiState, vm: KadavraViewModel, song: SSong): List<ModulePa
 @Composable
 private fun SongInstruments(ui: UiState, vm: KadavraViewModel, song: SSong) {
     val sp = vm.sapphire
-    val ch = ui.sapphire.ch.coerceIn(0, song.channels.size - 1)
-    val mods = song.channels[ch].instrumentLinks.filter { it in song.instruments.indices }
+    val ch = ui.sapphire.ch.coerceIn(0, maxOf(0, song.channels.size - 1))
+    val mods = song.channels.getOrNull(ch)?.instrumentLinks.orEmpty().filter { it in song.instruments.indices }
     val sel = ui.cindy.instrument
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {

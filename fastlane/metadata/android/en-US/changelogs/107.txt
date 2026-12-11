@@ -1,0 +1,1 @@
+A new song starts empty: the Tracker's + adds blocks, audio and master automation; the master works as a channel; the view follows the needle only while playing; brief channel names.

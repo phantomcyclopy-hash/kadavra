@@ -101,7 +101,8 @@ class AudioChannelTest {
         val s = song(clip(960, 1920, SAudio("a.wav", pitch = 3.0)))
         val cat = com.kadrava.audio.cindy.ChannelRack.catalog(s, 0).flatMap { it.second }
         assertTrue("effects only", cat.all { it.action == com.kadrava.audio.cindy.ChannelRack.Action.FX })
-        val empty = SSong.fresh()
+        // 0.87.0: a new song has no channels; one added is empty
+        val empty = com.kadrava.audio.cindy.SongEdits.addChannel(SSong.fresh(), instrument = com.kadrava.audio.cindy.SChannel.NONE)
         assertTrue("an empty channel can become one", com.kadrava.audio.cindy.ChannelRack.catalog(empty, 0).flatMap { it.second }.any { it.action == com.kadrava.audio.cindy.ChannelRack.Action.AUDIO })
         val (d, i) = com.kadrava.audio.cindy.SongEdits.duplicateBlock(s, 0)
         assertEquals(s.clips[0].audio, d.clips[i].audio); assertEquals(2880L, d.clips[i].start)

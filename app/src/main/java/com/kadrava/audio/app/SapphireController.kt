@@ -68,7 +68,7 @@ class SapphireController(internal val h: SessionHost) {
         } else n0
         if (n == i.song) return
         // 0.84.0: blocks marked together are marked by index: when blocks come or go, the marking is let go
-        if (n.clips.size != base.clips.size && st().blocks.isNotEmpty()) set { it.copy(blocks = emptyList()) }
+        if ((n.clips.size != base.clips.size || n.master.blocks.size != base.master.blocks.size) && (st().blocks.isNotEmpty() || st().mblocks.isNotEmpty())) set { it.copy(blocks = emptyList(), mblocks = emptyList()) }
         h.history.nextLabel = if (i.song == null) "$label (song made of notes)" else label
         h._ui.update { u -> u.copy(session = u.session.withTrack(t.id) { it.copy(instrument = it.instrument!!.copy(song = n, tracker = null)) }) }
         h.rebuildMixer()
@@ -80,7 +80,7 @@ class SapphireController(internal val h: SessionHost) {
         set { u ->
             val p = u.pattern.coerceIn(0, s.patterns.size - 1)
             val n = SongEdits.pattern(s, p).notes.size
-            u.copy(pattern = p, ch = u.ch.coerceIn(0, s.channels.size - 1), cursor = u.cursor.coerceIn(0L, maxOf(0L, SongEdits.pattern(s, p).length - 1)),
+            u.copy(pattern = p, ch = u.ch.coerceIn(0, maxOf(0, s.channels.size - 1)), cursor = u.cursor.coerceIn(0L, maxOf(0L, SongEdits.pattern(s, p).length - 1)),
                 selected = u.selected.filter { it in 0 until n }, clip = if (u.clip in s.clips.indices) u.clip else -1,
                 layer = u.layer.coerceIn(0, maxOf(0, (s.instruments.getOrNull(instrumentIndex())?.layers?.size ?: 1) - 1)))
         }
@@ -118,7 +118,7 @@ class SapphireController(internal val h: SessionHost) {
         val pat = SongEdits.pattern(s, st().pattern)
         val rt = SongEdits.rowTicks(s)
         val t = (tick / rt * rt).coerceIn(0L, maxOf(0L, pat.length - 1))
-        val c = ch.coerceIn(0, s.channels.size - 1)
+        val c = ch.coerceIn(0, maxOf(0, s.channels.size - 1))
         set { it.copy(cursor = t, ch = c, selected = if (select) SongEdits.notesAt(s, it.pattern, c, t) else it.selected, point = -1) }
     }
 
@@ -884,7 +884,7 @@ class SapphireController(internal val h: SessionHost) {
     fun toggleNoteProps() = set { it.copy(noteProps = !it.noteProps) }
 
     /** Opens channel [ch] in /channels (its instrument, effects, arpeggiator). */
-    fun openChannel(ch: Int) { val s = song() ?: return; val c = ch.coerceIn(0, s.channels.size - 1); set { it.copy(tab = com.kadrava.audio.ui.SapphireTab.TRACKER, openChannel = c, ch = c, layer = 0, editing = false, auto = false) }; s.channels[c].instrumentLinks.firstOrNull()?.let { selectInstrument(it) } }
+    fun openChannel(ch: Int) { val s = song() ?: return; if (s.channels.isEmpty()) return; val c = ch.coerceIn(0, maxOf(0, s.channels.size - 1)); set { it.copy(tab = com.kadrava.audio.ui.SapphireTab.TRACKER, openChannel = c, ch = c, layer = 0, editing = false, auto = false) }; s.channels[c].instrumentLinks.firstOrNull()?.let { selectInstrument(it) } }
     /** The master's screen (its volume and effects). */
     fun openMaster() = set { it.copy(tab = com.kadrava.audio.ui.SapphireTab.TRACKER, openChannel = com.kadrava.audio.ui.MASTER_SCREEN, editing = false, auto = false) }
     fun closeChannel() = set { it.copy(openChannel = -1) }
@@ -1136,7 +1136,7 @@ class SapphireController(internal val h: SessionHost) {
         val s = song() ?: return
         val c = s.clips.getOrNull(ci)
         set { u -> u.copy(clip = if (c != null) ci else -1, pattern = c?.pattern ?: u.pattern, ch = if (c != null && c.ch >= 0) c.ch else u.ch,
-            selected = if (c != null && c.pattern == u.pattern) u.selected else emptyList(), cursor = 0L, point = -1, blocks = emptyList(), mblock = -1) }
+            selected = if (c != null && c.pattern == u.pattern) u.selected else emptyList(), cursor = 0L, point = -1, blocks = emptyList(), mblocks = emptyList(), mblock = -1) }
         if (st().solo) h.rebuildMixer()
     }
 
@@ -1189,23 +1189,86 @@ class SapphireController(internal val h: SessionHost) {
 
     /**
      * 0.84.0: blocks marked together (the Tracker's marking, as the piano roll's for notes). [add] keeps those already
-     * marked (and the selected block). Fewer than two: an ordinary selection of one, or none.
+     * marked (and the selected block). Fewer than two: an ordinary selection of one, or none. 0.87.0: the master's blocks
+     * ([midx]) are marked with them.
      */
-    fun markBlocks(idx: List<Int>, add: Boolean) {
+    fun markBlocks(idx: List<Int>, add: Boolean, midx: List<Int> = emptyList()) {
         val s = song() ?: return
         val u = st()
         val all = ((if (add) u.blocks + listOfNotNull(u.clip.takeIf { it in s.clips.indices }) else emptyList()) + idx).distinct().filter { it in s.clips.indices }.sorted()
+        val mall = ((if (add) u.mblocks + listOfNotNull(u.mblock.takeIf { it in s.master.blocks.indices }) else emptyList()) + midx).distinct().filter { it in s.master.blocks.indices }.sorted()
         when {
-            all.size >= 2 -> set { it.copy(blocks = all, clip = -1) }
+            all.size + mall.size >= 2 -> set { it.copy(blocks = all, mblocks = mall, clip = -1, mblock = -1) }
             all.size == 1 -> selectBlock(all[0])
-            else -> set { it.copy(blocks = emptyList()) }
+            mall.size == 1 -> selectMasterBlock(mall[0])
+            else -> set { it.copy(blocks = emptyList(), mblocks = emptyList()) }
         }
     }
     /** The marked blocks, still in the song. */
     fun markedBlocks(): List<Int> { val n = song()?.clips?.size ?: 0; return st().blocks.filter { it in 0 until n } }
-    fun unmarkBlocks() { if (st().blocks.isNotEmpty()) set { it.copy(blocks = emptyList()) } }
-    /** The marked blocks moved as one ([dt] ticks, [dch] channels); they stay marked. */
-    fun moveBlocks(dt: Long, dch: Int) { val ids = markedBlocks(); if (ids.isNotEmpty()) edit("move blocks") { SongEdits.moveBlocks(it, ids, dt, dch) } }
+    /** 0.87.0: the master's marked blocks, still in the song. */
+    fun markedMasterBlocks(): List<Int> { val n = song()?.master?.blocks?.size ?: 0; return st().mblocks.filter { it in 0 until n } }
+    fun unmarkBlocks() { if (st().blocks.isNotEmpty() || st().mblocks.isNotEmpty()) set { it.copy(blocks = emptyList(), mblocks = emptyList()) } }
+    /** The marked blocks moved as one ([dt] ticks, [dch] channels; the master's in time only); they stay marked. */
+    fun moveBlocks(dt: Long, dch: Int) {
+        val ids = markedBlocks(); val mids = markedMasterBlocks()
+        if (ids.isEmpty() && mids.isEmpty()) return
+        edit("move blocks") { x ->
+            val first = minOf(ids.minOfOrNull { x.clips[it].start } ?: Long.MAX_VALUE, mids.minOfOrNull { x.master.blocks[it].start } ?: Long.MAX_VALUE)
+            val d = maxOf(dt, -first)
+            val m = SongEdits.moveMasterBlocks(x, mids, d)
+            if (mids.isNotEmpty() && d != 0L && m === x) { say("a master block would overlap another of its row"); x }
+            else SongEdits.moveBlocks(m, ids, d, dch)
+        }
+    }
+
+    // 0.86.0: the marked blocks copied, deleted and pasted together (0.87.0: the master's with them)
+
+    fun copyBlocks() {
+        val s = song() ?: return
+        val (items, master) = SongEdits.copyGroup(s, markedBlocks(), markedMasterBlocks())
+        if (items.isEmpty() && master.isEmpty()) return
+        set { it.copy(groupBoard = com.kadrava.audio.ui.GroupBoard(items, master), blockBoard = null) }
+        say("${items.size + master.size} blocks copied")
+    }
+    fun deleteBlocks() {
+        val ids = markedBlocks(); val mids = markedMasterBlocks()
+        if (ids.isEmpty() && mids.isEmpty()) return
+        edit("delete ${ids.size + mids.size} blocks") { SongEdits.removeMasterBlocks(SongEdits.removeBlocks(it, ids), mids) }
+        set { it.copy(blocks = emptyList(), mblocks = emptyList(), clip = -1, mblock = -1, selected = emptyList(), editing = false, auto = false) }
+        if (st().solo) h.rebuildMixer()
+    }
+    /** The copied group, its first block at [tick] (on the grid [g]) and its lowest channel at [ch]; the pasted blocks marked. */
+    fun pasteBlocks(ch: Int, tick: Long, g: Long = 1L) {
+        val b = st().groupBoard ?: run { say("copy blocks first"); return }
+        var made: List<Int> = emptyList(); var mmade: List<Int> = emptyList()
+        val at = maxOf(0L, tick) / g * g
+        edit("paste blocks") { x ->
+            val (y, idx) = SongEdits.pasteBlocks(x, ch, at, b.items); made = idx
+            val (z, midx) = SongEdits.pasteMasterItems(y, at, b.master) { p -> LaneRanges.of(y, -1, p).third }; mmade = midx
+            z
+        }
+        val lost = b.items.size + b.master.size - made.size - mmade.size
+        if (lost > 0) say("$lost of the blocks had no place to land on")
+        markBlocks(made, add = false, midx = mmade)
+    }
+
+    /** 0.87.0: the song's tick under the playhead (where the + key puts what it adds). */
+    fun playheadTick(): Long {
+        val s = song() ?: return 0L
+        val clock = com.kadrava.audio.cindy.SongClock.of(s, h.sessionRate, h._ui.value.session.tempo.framesPerBeat)
+        return clock.tickAt(h.mixer.currentPosition()).coerceAtLeast(0L)
+    }
+    /** 0.87.0: + Block — a new instrument channel with a block of four beats at the playhead (on the bar). */
+    fun addChannelWithBlock() {
+        val s = song() ?: return
+        if (s.channels.size >= SSong.MAX_CHANNELS) { say("at most ${SSong.MAX_CHANNELS} channels"); return }
+        val bar = barTicks(s)
+        val at = playheadTick() / bar * bar
+        var made = -1
+        edit("new channel with a block") { x -> val y = SongEdits.addChannel(x, instrument = SChannel.NONE); val (z, i) = SongEdits.addBlock(y, y.channels.size - 1, at, y.ppq * 4); made = i; z }
+        if (made >= 0) selectBlock(made)
+    }
 
     fun moveBlock(ci: Int, start: Long, ch: Int) { edit("move block") { SongEdits.moveBlock(it, ci, start, ch) }; selectBlock(ci) }
     fun resizeBlock(ci: Int, length: Long) = edit("block length") { SongEdits.resizeBlock(it, ci, length) }
@@ -1221,30 +1284,7 @@ class SapphireController(internal val h: SessionHost) {
         say("block copied")
     }
 
-    // 0.86.0: the marked blocks copied, deleted and pasted together
 
-    fun copyBlocks() {
-        val s = song() ?: return
-        val items = SongEdits.copyBlocks(s, markedBlocks())
-        if (items.isEmpty()) return
-        set { it.copy(groupBoard = com.kadrava.audio.ui.GroupBoard(items), blockBoard = null) }
-        say("${items.size} blocks copied")
-    }
-    fun deleteBlocks() {
-        val ids = markedBlocks()
-        if (ids.isEmpty()) return
-        edit("delete ${ids.size} blocks") { SongEdits.removeBlocks(it, ids) }
-        set { it.copy(blocks = emptyList(), clip = -1, selected = emptyList(), editing = false, auto = false) }
-        if (st().solo) h.rebuildMixer()
-    }
-    /** The copied group, its first block at [tick] (on the grid [g]) and its lowest channel at [ch]; the pasted blocks marked. */
-    fun pasteBlocks(ch: Int, tick: Long, g: Long = 1L) {
-        val b = st().groupBoard ?: run { say("copy blocks first"); return }
-        var made: List<Int> = emptyList()
-        edit("paste blocks") { x -> val (y, idx) = SongEdits.pasteBlocks(x, ch, maxOf(0L, tick) / g * g, b.items); made = idx; y }
-        if (made.size < b.items.size) say("${b.items.size - made.size} of the blocks had no channel to land on")
-        if (made.size >= 2) set { it.copy(blocks = made, clip = -1) } else if (made.size == 1) selectBlock(made[0])
-    }
     fun pasteBlock(ch: Int, tick: Long, g: Long = 1L, lane: String = "") {
         val b = st().blockBoard ?: run { say("copy a block first"); return }
         val s = song() ?: return
@@ -1279,7 +1319,7 @@ class SapphireController(internal val h: SessionHost) {
 
     fun addMasterRow(param: String) { edit("master automation row") { SongEdits.addMasterRow(it, param) } }
     fun removeMasterRow(param: String) { edit("remove master automation row") { SongEdits.removeMasterRow(it, param) }; set { it.copy(mblock = -1) } }
-    fun selectMasterBlock(i: Int) = set { it.copy(mblock = i, clip = if (i >= 0) -1 else it.clip, blocks = emptyList()) }
+    fun selectMasterBlock(i: Int) = set { it.copy(mblock = i, clip = if (i >= 0) -1 else it.clip, blocks = emptyList(), mblocks = emptyList()) }
     fun openMasterBlock(i: Int) {
         val b = song()?.master?.blocks?.getOrNull(i) ?: return
         set { it.copy(mblock = i, clip = -1, blocks = emptyList(), editing = true, auto = true, curveOwner = "master", lane = b.param, point = -1, openChannel = -1) }
@@ -1378,7 +1418,7 @@ class SapphireController(internal val h: SessionHost) {
     /** The keys play the edited channel's instrument (or channel [chan]'s) through that channel. */
     internal fun route(p: com.kadrava.audio.cindy.SongPlayback, chan: Int = st().ch) {
         val s = song() ?: return
-        val ch = chan.coerceIn(0, s.channels.size - 1)
+        val ch = chan.coerceIn(0, maxOf(0, s.channels.size - 1))
         // 0.52.0: the keys play the channel's instrument module being edited (or its first); nothing on an empty channel
         val mods = s.channels.getOrNull(ch)?.instrumentLinks.orEmpty()
         p.previewInstrument = when {
@@ -1461,7 +1501,7 @@ class SapphireController(internal val h: SessionHost) {
     /** Channel [ch] dragged to place [to]. */
     fun moveChannelTo(ch: Int, to: Int) {
         val s = song() ?: return
-        val t = to.coerceIn(0, s.channels.size - 1)
+        val t = to.coerceIn(0, maxOf(0, s.channels.size - 1))
         if (t == ch) return
         edit("move channel") { SongEdits.moveChannel(it, ch, t - ch) }
         set { it.copy(ch = t, clip = -1) }

@@ -60,12 +60,13 @@ private enum class Drag { NONE, PAN, MOVE, RESIZE, VELOCITY }
  */
 @Composable
 internal fun PianoRoll(ui: UiState, vm: KadavraViewModel, song: SSong, live: Live, f: LiveF, modifier: Modifier) {
+    if (song.channels.isEmpty()) return   // 0.87.0: a song may have no channel yet
     val u = ui.sapphire
     val sp = vm.sapphire
     val pi = u.pattern.coerceIn(0, song.patterns.size - 1)
     val pat = song.patterns[pi]
     val rt = SongEdits.rowTicks(song)
-    val ch = u.ch.coerceIn(0, song.channels.size - 1)
+    val ch = u.ch.coerceIn(0, maxOf(0, song.channels.size - 1))
     val m = rememberTextMeasurer(64)
     val small = remember { TextStyle(fontSize = 9.sp, fontFamily = FontFamily.Monospace) }
     val d = androidx.compose.ui.platform.LocalDensity.current

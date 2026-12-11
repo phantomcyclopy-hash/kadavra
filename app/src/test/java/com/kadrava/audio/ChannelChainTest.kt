@@ -143,15 +143,19 @@ class ChannelChainTest {
     }
 
     @Test fun aNewSongsChannelsAreEmpty() {
-        val f = SongEdits.freshSong(com.kadrava.audio.cindy.CindyExamples.basic)
+        // 0.87.0: a new song has no channels; the composer adds them, empty, one by one
+        val f0 = SongEdits.freshSong(com.kadrava.audio.cindy.CindyExamples.basic)
+        assertTrue(f0.channels.isEmpty() && f0.clips.isEmpty())
+        assertTrue(SSong.fresh().channels.isEmpty())
+        val f = SongEdits.addChannel(f0, instrument = SChannel.NONE)
         assertTrue(f.channels.all { it.instrument == SChannel.NONE && it.chain.isEmpty() })
-        assertTrue(SSong.fresh().channels.all { it.instrument == SChannel.NONE })
         assertEquals(-1, f.instrumentOf(SNote(0, 0, 960, 60, instrument = 0)))
     }
 
     /** The chain is kept in the session file as it is (osc → Wagner → osc), and reads back the same. */
     @Test fun theChainIsSavedAndReadBack() {
         var s = SongEdits.freshSong(com.kadrava.audio.cindy.CindyExamples.basic)
+        repeat(2) { s = SongEdits.addChannel(s, instrument = SChannel.NONE) }   // 0.87.0: a new song has none
         s = SongEdits.addInstrumentModule(s, 1, TrackerInstrument("A")).first
         s = SongEdits.addFxModule(s, 1, InsertSlot(1, InsertKind.WAGNER))
         s = SongEdits.addInstrumentModule(s, 1, TrackerInstrument("B")).first

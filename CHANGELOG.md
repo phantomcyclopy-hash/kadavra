@@ -1,4 +1,34 @@
 # Changelog
+## 0.87.0 — a song that starts empty, a master like any channel, a view that stays put
+- **The view**: More… → **View: follows the needle** or **View: stays where you leave it**.
+  - Following happens only while the song plays. A finger on the grid pauses it for 2.5 seconds, so you can work while
+    it plays.
+  - A tap on a block, a selection or an edit no longer moves the view. Before, the follow restarted whenever the
+    selection changed and jumped to the needle even when stopped.
+  - The piano roll follows too. Its view now belongs to the block opened, so an edit that gives the block its own
+    pattern no longer resets the zoom and scroll.
+- **Brief names on the heads**: the channel's own name, or its number and the first word of what it plays ("2 Grand",
+  "4 Audio").
+- **The master works as a channel**:
+  - A tap on an empty place of the master opens the same small menu: + Block (a mix block in its column; the row's
+    block in a row), + Automation (the tempo, its effects) and Paste.
+  - A hold and a move marks the master's blocks along with the channels'. The marked blocks move, copy and delete
+    together; master blocks move in time only and keep their curves.
+  - A selected master block has a length dot at its end, as a channel block does.
+- **+ in the Tracker**, and **a new Sapphire song starts with no channels**. The + offers:
+  - Block (a new instrument channel with a block at the playhead);
+  - Audio (a new audio channel);
+  - Empty channel;
+  - Mix block (the master's volume at the playhead);
+  - Master automation row.
+  - A song may also go back to no channels. Everything that shows a channel handles none.
+- **Labels never break into a column of letters**: text on the Tracker's canvas is laid out on one line. Near the edge
+  it runs on under the dissolving side ("B l o c k" down the edge, before).
+- Tests: `SapphireViewAndMasterTest` (5: a song with no channels plays silence; master blocks move, copy and paste with
+  a group; brief names; the wiring). Five older tests now state the new contract: a new song has no channels, and a
+  song may go back to none. The device walk adds its two channels with the +.
+- Here: 894 ran and passed (`CrashLogTest`, 4, needs Android).
+
 ## 0.86.0 — the master's own blocks, round S and M, a group copied and deleted
 - **The master's volume (the mix) is automated in the master's own column**, without a row of its own.
   - A tap on an empty place of the column: + Block here, or + Automation row for the tempo or the master's effects. The

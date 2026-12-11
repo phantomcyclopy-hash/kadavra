@@ -138,7 +138,9 @@ class SapphireStudioTest {
         assertEquals(1, removed.channels.size)
         assertEquals(listOf(60), removed.patterns[0].notes.map { it.pitch })
         assertEquals(0, removed.patterns[0].notes.single().ch)
-        assertEquals("a song keeps one channel", removed, SongEdits.removeChannel(removed, 0))
+        // 0.87.0: a song may go back to no channels (it starts with none)
+        assertEquals(0, SongEdits.removeChannel(removed, 0).channels.size)
+        assertEquals("a channel that is not there", removed, SongEdits.removeChannel(removed, 5))
         var full = base
         repeat(SSong.MAX_CHANNELS + 3) { full = SongEdits.addChannel(full) }
         assertEquals(SSong.MAX_CHANNELS, full.channels.size)

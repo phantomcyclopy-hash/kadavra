@@ -75,6 +75,15 @@ object Manual {
   tempo or its effects, in rows (AUTO M) beside it, as a channel's. Tap a block to select it, again to draw it; drag it
   along; hold it for Edit, Length, Delete. Blocks of a row cannot overlap; outside them the curve holds. A song with
   master curves from before gets one block per curve, over its points (the same sound).
+- **A new song starts with no channels** (0.87): the Tracker's **+** adds what the song needs, one at a time — a block
+  (on a new instrument channel, at the playhead), audio (a new audio channel), an empty channel, a mix block on the
+  master, or a master automation row. Heads show a brief name: the channel's own, or its number and what it plays.
+- **The master works as a channel** (0.87): a tap on an empty place of it gives the same small menu — + Block (the mix
+  in its column; the row's in a row), + Automation (the tempo, its effects), Paste; a hold and a move marks its blocks
+  with the channels' (moved, copied, deleted together); a selected block has a length dot at its end.
+- **The view** (0.87): More… → View: follows the needle (only while the song plays; a finger on the grid pauses it for
+  a moment) or stays where you leave it. A tap on a block, a selection or an edit never moves it, in the Tracker or in
+  the piano roll. Names near the edge run on under its dissolving side instead of breaking into a column of letters.
 - **A channel's column is all its blocks'** (0.85): the narrow volume strip at its right is gone. A channel's volume is
   automated as anything else: + Automation → Mix → Volume, in its own row.
 - **Add forward / Add backward** (0.85): a channel's menu (hold its head, or its screen's ≡) adds an empty channel right
