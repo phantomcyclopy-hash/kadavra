@@ -9,7 +9,38 @@ package com.kadrava.audio.cindy
 
 /** 0.62.0: FM — a sine carrier phase-modulated by a sine at [Layer.fmRatio] (two operators, with feedback). */
 /** 0.65.0: PLUCK — a plucked string (Karplus–Strong): guitars, harps, kotos, basses, plucked anything. */
-enum class LayerSource { OSC, WAV, SF2, PATCH, FM, PLUCK }
+/**
+ * 0.94.0: TABLE — a wavetable: up to [TableFrame.MAX] cycles, each drawn or built from harmonics, morphed through by
+ * [Layer.tablePos] (and the PW motion); GRAIN — a sample granulated: grains of it, where, how long, how many, how spread.
+ */
+enum class LayerSource { OSC, WAV, SF2, PATCH, FM, PLUCK, TABLE, GRAIN }
+
+/**
+ * 0.94.0: one cycle of a wavetable. [harmonics] false: [values] is the cycle drawn, [POINTS] points from −1 to 1;
+ * true: [values] are the levels of harmonics 1, 2, 3… ([HARMONICS] of them), 0..1 — additive synthesis.
+ */
+data class TableFrame(val harmonics: Boolean = false, val values: List<Double> = emptyList()) {
+    companion object {
+        const val MAX = 8
+        const val POINTS = 64
+        const val HARMONICS = 32
+
+        fun drawn(f: (Double) -> Double) = TableFrame(false, List(POINTS) { k -> f(k.toDouble() / POINTS).coerceIn(-1.0, 1.0) })
+        fun additive(f: (Int) -> Double) = TableFrame(true, List(HARMONICS) { h -> f(h + 1).coerceIn(0.0, 1.0) })
+        val SINE = drawn { kotlin.math.sin(2 * Math.PI * it) }
+        val TRIANGLE = drawn { t -> if (t < 0.25) 4 * t else if (t < 0.75) 2 - 4 * t else 4 * t - 4 }
+        val SAW = additive { h -> 1.0 / h }
+        val SQUARE = additive { h -> if (h % 2 == 1) 1.0 / h else 0.0 }
+        /** Shapes to start a frame from, by name. */
+        val STARTS: List<Pair<String, TableFrame>> = listOf("sine" to SINE, "triangle" to TRIANGLE, "saw" to SAW, "square" to SQUARE,
+            "organ" to additive { h -> when (h) { 1 -> 1.0; 2 -> 0.8; 3 -> 0.6; 4 -> 0.5; 6 -> 0.4; 8 -> 0.35; else -> 0.0 } },
+            "hollow" to additive { h -> if (h % 2 == 1) 1.0 / (h * h) * 3 else 0.0 },
+            "bright" to additive { h -> 1.0 / kotlin.math.sqrt(h.toDouble()) },
+            "formant" to additive { h -> kotlin.math.exp(-((h - 7.0) * (h - 7.0)) / 6.0) + 0.3 / h })
+        /** The table a new TABLE layer starts with: a sine into a saw. */
+        val DEFAULT: List<TableFrame> = listOf(SINE, SAW)
+    }
+}
 
 enum class Wave { SAW, SQUARE, TRIANGLE, SINE, NOISE }
 
@@ -141,6 +172,22 @@ data class Layer(
     val pluckBright: Double = 0.5,
     val pluckDecay: Double = 3.0,
     val pluckPosition: Double = 0.18,
+    /** 0.94.0, TABLE: its frames (empty: [TableFrame.DEFAULT]) and where it reads among them, 0 (the first) .. 1 (the last). */
+    val table: List<TableFrame> = emptyList(),
+    val tablePos: Double = 0.0,
+    /**
+     * 0.94.0, GRAIN: of [sample] (its part kept, as the sampler's), grains [grainMs] long, [grainDensity] a second, taken at
+     * [grainPos] (0..1 of the part; the SAMPLE START motion moves it), scattered by [grainSpray] (0..1), moving through
+     * the sample at [grainScan] × its own speed (−2..2; 0 = frozen), with [grainPitchRand] cents of random pitch and
+     * [grainWidth] (0..1) of random pan.
+     */
+    val grainMs: Double = 90.0,
+    val grainDensity: Double = 24.0,
+    val grainPos: Double = 0.25,
+    val grainSpray: Double = 0.05,
+    val grainScan: Double = 0.0,
+    val grainPitchRand: Double = 0.0,
+    val grainWidth: Double = 0.5,
     /** 0.65.0: saturation after the filter, 0 (clean) .. 1 (hard). */
     val drive: Double = 0.0,
     /** SF2: the file in the project's soundfonts, bank and preset. */
@@ -191,7 +238,14 @@ data class Layer(
     val velLow: Int = 0,
     val velHigh: Int = 127,
 ) {
-    val perVoice: Boolean get() = source == LayerSource.OSC || source == LayerSource.WAV || source == LayerSource.FM || source == LayerSource.PLUCK
+    val perVoice: Boolean get() = source == LayerSource.OSC || source == LayerSource.WAV || source == LayerSource.FM || source == LayerSource.PLUCK ||
+        source == LayerSource.TABLE || source == LayerSource.GRAIN
+
+    /** 0.94.0: the wavetable played ([table], or the default's when empty). */
+    val frames: List<TableFrame> get() = table.take(TableFrame.MAX).ifEmpty { TableFrame.DEFAULT }
+
+    /** 0.94.0: plays a sample file (the sampler or the granulator). */
+    val usesSample: Boolean get() = source == LayerSource.WAV || source == LayerSource.GRAIN
 
     /** 0.88.0: the motion of [dest] (an inert one when it has none). */
     fun motion(dest: ModDest): Motion = motions.firstOrNull { it.dest == dest } ?: Motion(dest)

@@ -1,0 +1,1 @@
+Sapphire gets two new sound sources. Wavetable: up to eight cycles, each drawn with a finger or built from 32 harmonics, morphed one into the next by POSITION and its motion, band-limited so high notes stay clean. Granular: a sample in grains, with position, size, density, spray, scan, random pitch and width.

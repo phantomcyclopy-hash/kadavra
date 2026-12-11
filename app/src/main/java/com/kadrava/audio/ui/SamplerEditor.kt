@@ -42,7 +42,7 @@ private enum class Mark { START, END, LOOP_START, LOOP_END, CUT }
  * Below: what is kept, and the sample's actions.
  */
 @Composable
-internal fun SampleEditor(vm: KadavraViewModel, l: Layer, insName: String, col: Color) {
+internal fun SampleEditor(vm: KadavraViewModel, l: Layer, insName: String, col: Color, grain: Boolean = false) {
     val sp = vm.sapphire
     val d = remember(l.sample) { sp.sampleData(l.sample) }
     val import = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sp.importAudio(uri, replace = true) }
@@ -73,7 +73,7 @@ internal fun SampleEditor(vm: KadavraViewModel, l: Layer, insName: String, col: 
         var cols by remember { mutableIntStateOf(0) }
         val peaks = remember(d, cols) { if (cols > 0) SampleEdit.columns(d, cols) else null }
         val customLoop = l.loopEnd > l.loopStart + 1
-        val loopOn = SampleEdit.loops(d, l)
+        val loopOn = !grain && SampleEdit.loops(d, l)
         val ls = (if (customLoop) l.loopStart.toDouble() else d.loopStart.toDouble()) / frames
         val le = (if (customLoop) l.loopEnd.toDouble() else d.loopEnd.toDouble()) / frames
         fun at(mark: Mark, cut: Int = -1): Double = if (drag == mark && (mark != Mark.CUT || dragCut == cut)) dragAt.toDouble() else when (mark) {
@@ -135,6 +135,13 @@ internal fun SampleEditor(vm: KadavraViewModel, l: Layer, insName: String, col: 
             // outside the part kept: dimmed
             drawRect(Color(0x8C000000), Offset(0f, 0f), Size(a.coerceAtLeast(0f), h))
             drawRect(Color(0x8C000000), Offset(b, 0f), Size((w - b).coerceAtLeast(0f), h))
+            // 0.94.0: a granulator's place in the part kept, and how far its grains scatter
+            if (grain) {
+                val gx = a + (b - a) * l.grainPos.coerceIn(0.0, 1.0).toFloat()
+                val half = (b - a) * l.grainSpray.coerceIn(0.0, 1.0).toFloat() * 0.5f
+                drawRect(col.copy(alpha = 0.18f), Offset((gx - half).coerceAtLeast(a), 0f), Size((minOf(b, gx + half) - (gx - half).coerceAtLeast(a)).coerceAtLeast(1f), h))
+                drawLine(col, Offset(gx, 0f), Offset(gx, h), 3f)
+            }
             val small = auroraStyle(9.sp, SInk)
             // slices: thin lines, numbered
             val cutsF = listOf(at(Mark.START)) + l.slices.indices.map { at(Mark.CUT, it) } + listOf(at(Mark.END))
@@ -169,22 +176,22 @@ internal fun SampleEditor(vm: KadavraViewModel, l: Layer, insName: String, col: 
         val kept = (l.end - l.start) * sec
         AeroText(String.format(Locale.US, "%s · %.2f s of %.2f s kept%s%s%s", l.sample, kept, sec,
             if (loopOn) String.format(Locale.US, " · loop %.2f–%.2f s", ls * sec, le * sec) else "",
-            if (l.slices.isNotEmpty()) " · ${l.slices.size + 1} slices from ${com.kadrava.audio.cindy.noteText(l.root)}" else "",
+            if (l.slices.isNotEmpty() && !grain) " · ${l.slices.size + 1} slices from ${com.kadrava.audio.cindy.noteText(l.root)}" else "",
             if (l.reverse) " · reversed" else ""), size = 10.sp, color = Aero.TextDim, maxLines = 2)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             PChip("Another sample: from the bank, a file (any format), or a track at the playhead", "Sample…") { chooseSample() }
             PChip("Brings the part kept to a peak of 0 dB (GAIN)", "Normalize") { sp.normalizeSample() }
             PChip("Finds the note the sample sounds: ROOT and FINE so the keys play in tune", "Find note") { sp.detectRoot() }
             PChip("Plays the part kept backwards", "Reverse", active = l.reverse) { sp.layer("reverse") { it.copy(reverse = !it.reverse) } }
-            PChip(if (loopOn) "Loop on: tap for no loop" else "No loop: tap to loop the second half of the part kept (drag its L ends)", "Loop", active = loopOn) {
+            if (!grain) PChip(if (loopOn) "Loop on: tap for no loop" else "No loop: tap to loop the second half of the part kept (drag its L ends)", "Loop", active = loopOn) {
                 if (loopOn) sp.layer("loop") { it.copy(loopStart = 0L, loopEnd = SampleEdit.NO_LOOP) }
                 else sp.layer("loop") { it.copy(loopStart = ((it.start + (it.end - it.start) * 0.5) * frames).toLong(), loopEnd = (it.end * frames).toLong()) }
             }
-            PChip("Cuts the part kept into slices, one per key from ROOT", if (l.slices.isEmpty()) "Slices…" else "Slices ✓") {
+            if (!grain) PChip("Cuts the part kept into slices, one per key from ROOT", if (l.slices.isEmpty()) "Slices…" else "Slices ✓") {
                 val opts = listOf("At the transients", "4 equal", "8 equal", "16 equal", "32 equal") + if (l.slices.isNotEmpty()) listOf("No slices") else emptyList()
                 vm.pick("Slices", opts) { i -> when (i) { 0 -> sp.chopTransients(); 1 -> sp.chopEqual(4); 2 -> sp.chopEqual(8); 3 -> sp.chopEqual(16); 4 -> sp.chopEqual(32); else -> sp.clearSlices() } }
             }
-            PChip("Keep this sampler (sample and every setting) in the app's bank, for other songs", "Keep in bank") { sp.saveToBank(insName) }
+            if (!grain) PChip("Keep this sampler (sample and every setting) in the app's bank, for other songs", "Keep in bank") { sp.saveToBank(insName) }
         }
     }
 }

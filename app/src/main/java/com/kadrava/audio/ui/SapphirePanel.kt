@@ -210,7 +210,7 @@ private fun SoundHead(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrument,
             // 0.88.0: a layer of its own scheme (its own envelopes, filter, motion) beside this one; a sub wave keeps this
             // layer's (SOURCE → + Wave)
             if (ins.layers.size < TrackerInstrument.MAX_LAYERS) PChip("Add a layer with its own envelopes, filter and motion", "+ Layer") {
-                vm.pick("New layer", listOf("Oscillator", "FM", "Plucked string")) { i -> sp.addLayer(listOf(LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK)[i]); sp.selectLayer(ins.layers.size) }
+                vm.pick("New layer", listOf("Oscillator", "FM", "Plucked string", "Wavetable", "Granular")) { i -> sp.addLayer(listOf(LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.TABLE, LayerSource.GRAIN)[i]); sp.selectLayer(ins.layers.size) }
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -219,7 +219,7 @@ private fun SoundHead(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrument,
             SECTIONS.forEachIndexed { i, s0 -> val s = if (i == 0 && wav) "SAMPLE" else s0; PChip("Section $s", s, active = i == section) { vm.modules.setSub(i) } }
         }
         // 0.55.0: a sample's waveform is the SAMPLE editor's (not drawn twice); the scope stays
-        InstrumentScope(vm, ins.layers.getOrNull(li)?.takeIf { it.source != LayerSource.WAV })
+        InstrumentScope(vm, ins.layers.getOrNull(li)?.takeIf { !it.usesSample })
     }
 }
 
@@ -277,6 +277,28 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
             SliderCell("FADE IN", f1(l.fadeInMs, "ms"), msFrac(l.fadeInMs), { f -> upd("fade in") { it.copy(fadeInMs = fracMs(f)) } }, { x -> upd("fade in") { it.copy(fadeInMs = x.coerceIn(0.0, 10000.0)) } }),
             SliderCell("FADE OUT", f1(l.fadeOutMs, "ms"), msFrac(l.fadeOutMs), { f -> upd("fade out") { it.copy(fadeOutMs = fracMs(f)) } }, { x -> upd("fade out") { it.copy(fadeOutMs = x.coerceIn(0.0, 10000.0)) } }),
             SliderCell("LOOP FADE", f1(l.loopFadeMs, "ms"), msFrac(l.loopFadeMs), { f -> upd("loop fade") { it.copy(loopFadeMs = fracMs(f)) } }, { x -> upd("loop fade") { it.copy(loopFadeMs = x.coerceIn(0.0, 10000.0)) } }),
+        )
+        // 0.94.0: the wavetable — its frames (drawn or harmonics), where it reads among them, unison
+        LayerSource.TABLE -> source += listOf(
+            CustomCell { WaveTableEditor(vm, l, Aero.Accent) },
+            SliderCell("POSITION", pct(l.tablePos), l.tablePos.toFloat(), { f -> upd("table position") { it.copy(tablePos = f.toDouble()) } }, { x -> upd("table position") { it.copy(tablePos = (x / 100).coerceIn(0.0, 1.0)) } }),
+            NumberCell("UNISON", "${l.unison}", { x -> upd("unison") { it.copy(unison = x.toInt().coerceIn(1, Layer.MAX_UNISON)) } }, { upd("unison") { it.copy(unison = (it.unison - 1).coerceAtLeast(1)) } }, { upd("unison") { it.copy(unison = (it.unison + 1).coerceAtMost(Layer.MAX_UNISON)) } }),
+            SliderCell("DETUNE", f1(l.detune, "ct"), (l.detune / 50).toFloat(), { f -> upd("detune") { it.copy(detune = f * 50.0) } }, { x -> upd("detune") { it.copy(detune = x.coerceIn(0.0, 50.0)) } }),
+        )
+        // 0.94.0: the granulator — its sample, then the grains
+        LayerSource.GRAIN -> source += listOf(
+            CustomCell { SampleEditor(vm, l, ins.name, Aero.Accent, grain = true) },
+            SliderCell("GRAIN POS", pct(l.grainPos), l.grainPos.toFloat(), { f -> upd("grain position") { it.copy(grainPos = f.toDouble()) } }, { x -> upd("grain position") { it.copy(grainPos = (x / 100).coerceIn(0.0, 1.0)) } }),
+            SliderCell("GRAIN SIZE", f1(l.grainMs, "ms"), (kotlin.math.ln(l.grainMs.coerceIn(5.0, 2000.0) / 5.0) / kotlin.math.ln(400.0)).toFloat(),
+                { f -> upd("grain size") { it.copy(grainMs = 5.0 * Math.pow(400.0, f.toDouble())) } }, { x -> upd("grain size") { it.copy(grainMs = x.coerceIn(5.0, 2000.0)) } }),
+            SliderCell("DENSITY", String.format(Locale.US, "%.1f /s", l.grainDensity), (kotlin.math.ln(l.grainDensity.coerceIn(0.5, 200.0) / 0.5) / kotlin.math.ln(400.0)).toFloat(),
+                { f -> upd("grain density") { it.copy(grainDensity = 0.5 * Math.pow(400.0, f.toDouble())) } }, { x -> upd("grain density") { it.copy(grainDensity = x.coerceIn(0.5, 200.0)) } }),
+            SliderCell("SPRAY", pct(l.grainSpray), l.grainSpray.toFloat(), { f -> upd("grain spray") { it.copy(grainSpray = f.toDouble()) } }, { x -> upd("grain spray") { it.copy(grainSpray = (x / 100).coerceIn(0.0, 1.0)) } }),
+            SliderCell("SCAN", String.format(Locale.US, "×%+.2f", l.grainScan), ((l.grainScan + 2) / 4).toFloat(), { f -> upd("grain scan") { it.copy(grainScan = Math.round((f * 4.0 - 2) * 100) / 100.0) } }, { x -> upd("grain scan") { it.copy(grainScan = x.coerceIn(-2.0, 2.0)) } }),
+            SliderCell("PITCH RAND", String.format(Locale.US, "%.0f ct", l.grainPitchRand), (l.grainPitchRand / 1200).toFloat(), { f -> upd("grain pitch") { it.copy(grainPitchRand = f * 1200.0) } }, { x -> upd("grain pitch") { it.copy(grainPitchRand = x.coerceIn(0.0, 1200.0)) } }),
+            SliderCell("WIDTH", pct(l.grainWidth), l.grainWidth.toFloat(), { f -> upd("grain width") { it.copy(grainWidth = f.toDouble()) } }, { x -> upd("grain width") { it.copy(grainWidth = (x / 100).coerceIn(0.0, 1.0)) } }),
+            NumberCell("ROOT", noteText(l.root), { x -> upd("root") { it.copy(root = x.toInt().coerceIn(0, 127)) } }, { upd("root") { it.copy(root = (it.root - 1).coerceAtLeast(0)) } }, { upd("root") { it.copy(root = (it.root + 1).coerceAtMost(127)) } }),
+            ButtonCell("PITCH", if (l.fixedPitch) "its own on every key" else "follows the keys") { upd("fixed pitch") { it.copy(fixedPitch = !it.fixedPitch) } },
         )
         LayerSource.SF2 -> source += listOf(
             CustomCell { Sf2Pick(vm, l, song) },
@@ -401,7 +423,8 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
  */
 private fun motionCells(ui: UiState, vm: KadavraViewModel, l: Layer): List<Cell> {
     val sp = vm.sapphire
-    val dest = MOTION_TABS[ui.sapphire.motionTab.coerceIn(0, MOTION_TABS.size - 1)].second
+    val tabs = motionTabsOf(l)
+    val dest = tabs[ui.sapphire.motionTab.coerceIn(0, tabs.size - 1)].second
     val mo = l.motion(dest)
     fun upd(label: String, f: (Layer) -> Layer) = sp.layer(label, f)
     fun mput(label: String, f: (com.kadrava.audio.cindy.Motion) -> com.kadrava.audio.cindy.Motion) = sp.motion(label, dest, f)

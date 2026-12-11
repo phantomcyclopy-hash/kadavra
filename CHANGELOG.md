@@ -1,4 +1,14 @@
 # Changelog
+## 0.94.0 — wavetable, additive, drawn waves, granular
+- **Wavetable** (+ Add → Wavetable, or + Layer): up to eight frames, each a cycle **drawn** with a finger or built from
+  its **harmonics** (32 bars to draw: additive synthesis). **POSITION** reads between them, morphing; MOTION's **POS**
+  tab moves it with an envelope or an LFO. Unison and detune as the oscillator's. Every frame is kept at six bandwidths,
+  so high notes do not alias. Shape… starts a frame from sine, triangle, saw, square, organ, hollow, bright or formant;
+  Smooth softens it; Drawn ↔ Harmonics turns one into the other.
+- **Granular** (+ Add → Granular, or + Layer): a sample (from the bank, a file or a track) in grains — **GRAIN POS**
+  (shown on the waveform, with the spray around it), **GRAIN SIZE**, **DENSITY**, **SPRAY**, **SCAN** (moving through
+  the sample, or frozen), **PITCH RAND**, **WIDTH**; the keys play it at their pitch from ROOT, or at its own. MOTION's
+  **POS** tab moves where the grains are taken.
 ## 0.93.0 — Lambda: Field and Biology
 - **Field** (Lambda): a seed makes a mathematical field (fractal, spiral, grid, interference, chaotic or hybrid) that is
   heard and seen — the panel shows the field the sound reads.

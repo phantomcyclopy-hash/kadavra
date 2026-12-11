@@ -596,7 +596,7 @@ class SapphireController(internal val h: SessionHost) {
     /** The selected sample layer and its file (decoded), or null. */
     private fun sampleLayer(): Pair<com.kadrava.audio.cindy.SampleData, Layer>? {
         val ins = song()?.instruments?.getOrNull(instrumentIndex()) ?: return null
-        val l = ins.layers.getOrNull(st().layer.coerceIn(0, maxOf(0, ins.layers.size - 1)))?.takeIf { it.source == LayerSource.WAV } ?: return null
+        val l = ins.layers.getOrNull(st().layer.coerceIn(0, maxOf(0, ins.layers.size - 1)))?.takeIf { it.usesSample } ?: return null
         val d = h.sample(l.sample) ?: return null
         return d to l
     }
@@ -803,6 +803,8 @@ class SapphireController(internal val h: SessionHost) {
             LayerSource.PATCH -> Layer("Patch", source = LayerSource.PATCH, level = 0.0)
             LayerSource.FM -> Layer("FM", source = LayerSource.FM, filter = com.kadrava.audio.cindy.FilterMode.OFF, amp = com.kadrava.audio.cindy.Envelope(1.0, 1500.0, 0.3, 400.0))
             LayerSource.PLUCK -> Layer("Pluck", source = LayerSource.PLUCK, filter = com.kadrava.audio.cindy.FilterMode.OFF, amp = com.kadrava.audio.cindy.Envelope(1.0, 10.0, 1.0, 250.0))
+            LayerSource.TABLE -> tableLayer()
+            LayerSource.GRAIN -> grainLayer("")
         }
         edit("add layer") { x ->
             SongEdits.updateInstrument(x, i) { y ->
@@ -1038,6 +1040,16 @@ class SapphireController(internal val h: SessionHost) {
     fun newPluck(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Plucked string", kind = "layers", voicing = Voicing(voices = 10), layers = listOf(
         Layer("Pluck", source = LayerSource.PLUCK, pluckBright = 0.4, pluckDecay = 3.5, pluckPosition = 0.18, filter = com.kadrava.audio.cindy.FilterMode.OFF,
             amp = com.kadrava.audio.cindy.Envelope(1.0, 10.0, 1.0, 300.0), level = -4.0))))
+
+    /** 0.94.0: a wavetable (a sine morphing into a saw as POSITION rises; drawn or additive frames to change). */
+    private fun tableLayer() = Layer("Table", source = LayerSource.TABLE, table = com.kadrava.audio.cindy.TableFrame.DEFAULT, tablePos = 0.3,
+        cutoff = 9000.0, amp = com.kadrava.audio.cindy.Envelope(5.0, 400.0, 0.8, 400.0), level = -8.0)
+    fun newTable(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Wavetable", kind = "layers", voicing = Voicing(), layers = listOf(tableLayer())))
+
+    /** 0.94.0: a granulator of [sample] (none yet: its SOURCE asks for one). */
+    private fun grainLayer(sample: String) = Layer("Grains", source = LayerSource.GRAIN, sample = sample, filter = com.kadrava.audio.cindy.FilterMode.OFF,
+        amp = com.kadrava.audio.cindy.Envelope(80.0, 400.0, 1.0, 900.0), level = -4.0, velocity = 0.4)
+    fun newGrain(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Granular", kind = "layers", voicing = Voicing(voices = 6), layers = listOf(grainLayer(""))))
 
     fun newSaw(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Saw", kind = "layers", voicing = Voicing(), layers = listOf(Layer("Saw", wave = com.kadrava.audio.cindy.Wave.SAW))))
 

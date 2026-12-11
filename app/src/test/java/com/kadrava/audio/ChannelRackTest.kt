@@ -67,8 +67,8 @@ class ChannelRackTest {
         val ins = cat.first { it.first == Section.INSTRUMENT }.second
         // 0.52.0: new modules only — no layers, nothing "already in the song", nothing replaced
         // 0.58.0: the drum machine joins the instruments; 0.63.0: the Console Bank comes first
-        // 0.65.0: the plucked string after FM
-        assertEquals(listOf(Action.CONSOLE, Action.SAW, Action.FM, Action.PLUCK, Action.SAMPLER, Action.SOUNDFONT, Action.DRUMS, Action.MODULAR), ins.map { it.action })
+        // 0.65.0: the plucked string after FM; 0.94.0: the wavetable and the granulator after it
+        assertEquals(listOf(Action.CONSOLE, Action.SAW, Action.FM, Action.PLUCK, Action.TABLE, Action.GRAIN, Action.SAMPLER, Action.SOUNDFONT, Action.DRUMS, Action.MODULAR), ins.map { it.action })
         assertTrue(cat.flatMap { it.second }.none { it.description.contains("replace") || it.label.startsWith("+") })
         assertTrue("no preset sounds offered", cat.flatMap { it.second }.none { it.description.startsWith("one module") || it.description.contains("modules, one per sound") })
         // something copied is offered first

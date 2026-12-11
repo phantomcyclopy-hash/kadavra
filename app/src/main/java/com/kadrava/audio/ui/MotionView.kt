@@ -55,6 +55,16 @@ internal val MOTION_TABS: List<Pair<String, ModDest>> = listOf(
     "PAN" to ModDest.PAN, "PW" to ModDest.PULSE_WIDTH, "RESO" to ModDest.RESONATOR,
 )
 
+/**
+ * 0.94.0: the tabs of [l]: a wavetable's PW tab moves its POSITION (over the whole table), a granulator's moves where
+ * its grains are taken (SAMPLE START, over the whole part kept).
+ */
+internal fun motionTabsOf(l: Layer): List<Pair<String, ModDest>> = when (l.source) {
+    com.kadrava.audio.cindy.LayerSource.TABLE -> MOTION_TABS.map { if (it.second == ModDest.PULSE_WIDTH) "POS" to it.second else it }
+    com.kadrava.audio.cindy.LayerSource.GRAIN -> MOTION_TABS.map { if (it.second == ModDest.PULSE_WIDTH) "POS" to ModDest.SAMPLE_START else it }
+    else -> MOTION_TABS
+}
+
 /** An amount (−1..1) in [dest]'s own units, as the matrix reads it. */
 internal fun motionUnits(dest: ModDest, a: Double): String = when (dest) {
     ModDest.PITCH -> String.format(Locale.US, "%+.1f st", a * 24)
@@ -121,12 +131,13 @@ internal fun lfoAt(m: Motion, t: Double, rateHz: Double): Double {
 internal fun MotionPanel(ui: UiState, vm: KadavraViewModel, l: Layer) {
     val u = ui.sapphire
     val sp = vm.sapphire
-    val tab = u.motionTab.coerceIn(0, MOTION_TABS.size - 1)
-    val dest = MOTION_TABS[tab].second
+    val tabs = motionTabsOf(l)
+    val tab = u.motionTab.coerceIn(0, tabs.size - 1)
+    val dest = tabs[tab].second
     // VOL and CUT have the layer's own envelopes; the rest, the motion's
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-            MOTION_TABS.forEachIndexed { i, (word, d) ->
+            tabs.forEachIndexed { i, (word, d) ->
                 val m = l.motion(d)
                 val moving = !m.inert || (d == ModDest.CUTOFF && l.envAmount != 0.0) || (d == ModDest.RESONATOR && l.resonator.on)
                 PChip("Motion of ${word.lowercase()}${if (moving) ", moving" else ""}", if (moving) "$word •" else word, active = i == tab) { sp.setMotionTab(i) }

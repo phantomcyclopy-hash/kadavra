@@ -2515,7 +2515,7 @@ private fun InstrumentCard(
     val col = chColor(song, ch)
     val editing = ui.cindy.instrument == ii
     var page by remember { mutableStateOf("SOUND") }
-    val kind = when { ins.isDrums -> "drum machine"; ins.isSf2 -> "SoundFont"; ins.isLayered && ins.layers.any { it.source == com.kadrava.audio.cindy.LayerSource.WAV } -> "sampler"; ins.isLayered && ins.layers.all { it.source == com.kadrava.audio.cindy.LayerSource.FM } -> "FM"; ins.isLayered && ins.layers.all { it.source == com.kadrava.audio.cindy.LayerSource.PLUCK } -> "plucked string"; ins.isLayered -> "oscillator"; else -> "modular patch" }
+    val kind = when { ins.isDrums -> "drum machine"; ins.isSf2 -> "SoundFont"; ins.isLayered && ins.layers.any { it.source == com.kadrava.audio.cindy.LayerSource.WAV } -> "sampler"; ins.isLayered && ins.layers.all { it.source == com.kadrava.audio.cindy.LayerSource.FM } -> "FM"; ins.isLayered && ins.layers.all { it.source == com.kadrava.audio.cindy.LayerSource.PLUCK } -> "plucked string"; ins.isLayered && ins.layers.all { it.source == com.kadrava.audio.cindy.LayerSource.TABLE } -> "wavetable"; ins.isLayered && ins.layers.any { it.source == com.kadrava.audio.cindy.LayerSource.GRAIN } -> "granular"; ins.isLayered -> "oscillator"; else -> "modular patch" }
     val select = { if (!editing) sp.selectInstrument(ii) }
     ModuleCard(ins.name, col, "instrument · $kind", folded = folded || !editing,
         onFold = { if (!editing) select() else onFold?.invoke() }, drag = drag, modifier = modifier, onDetail = select, onMenu = {
@@ -2675,6 +2675,8 @@ private fun AddSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () -> 
             ChannelRack.Action.FM -> sp.newFm(ch)
             ChannelRack.Action.CONSOLE -> pickConsole(vm, ch)
             ChannelRack.Action.PLUCK -> sp.newPluck(ch)
+            ChannelRack.Action.TABLE -> sp.newTable(ch)
+            ChannelRack.Action.GRAIN -> sp.newGrain(ch)
             ChannelRack.Action.AUDIO -> vm.audioCh.makeAudio(ch)
             ChannelRack.Action.ARP -> sp.setArp(ch, true)
             ChannelRack.Action.FX -> sp.fxAdd(ch, InsertKind.entries[it.arg])

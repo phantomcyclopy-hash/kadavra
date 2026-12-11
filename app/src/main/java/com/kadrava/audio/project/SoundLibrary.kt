@@ -127,7 +127,7 @@ class SoundLibrary(val root: File) {
             if (ins.isSf2 && ins.sf2.isNotBlank()) out += Kind.SOUNDFONT to ins.sf2
             for (l in ins.layers) when (l.source) {
                 LayerSource.SF2 -> if (l.sf2.isNotBlank()) out += Kind.SOUNDFONT to l.sf2
-                LayerSource.WAV -> if (l.sample.isNotBlank()) out += Kind.SAMPLE to l.sample
+                LayerSource.WAV, LayerSource.GRAIN -> if (l.sample.isNotBlank()) out += Kind.SAMPLE to l.sample
                 else -> {}
             }
             // 0.58.0: a drum machine's sample pads
@@ -141,7 +141,7 @@ class SoundLibrary(val root: File) {
             layers = ins.layers.map { l ->
                 when (l.source) {
                     LayerSource.SF2 -> l.copy(sf2 = map[Kind.SOUNDFONT to l.sf2] ?: l.sf2)
-                    LayerSource.WAV -> l.copy(sample = map[Kind.SAMPLE to l.sample] ?: l.sample)
+                    LayerSource.WAV, LayerSource.GRAIN -> l.copy(sample = map[Kind.SAMPLE to l.sample] ?: l.sample)
                     else -> l
                 }
             },

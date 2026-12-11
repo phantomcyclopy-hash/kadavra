@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.93.0)
+# Kadavra — manual (v0.94.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,10 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Wavetable** and **Granular** (0.94): + Add → **Wavetable** — up to eight frames, each a cycle drawn with a finger
+  or its harmonics' bars (additive); **POSITION** morphs between them (MOTION → POS moves it); Shape…, Smooth,
+  Drawn ↔ Harmonics, + Frame. + Add → **Granular** — a sample in grains: GRAIN POS (the line on the waveform), GRAIN
+  SIZE, DENSITY, SPRAY, SCAN (0 freezes it), PITCH RAND, WIDTH; MOTION → POS moves the grains' place.
 - **Field** and **Biology** (0.93, Lambda): Field turns a seed into a mathematical field, shown in its panel and heard
   with a **harmonic** or an **ensemble** voice — **free** (it glides for its length) or **to the tempo** (BARS, and a
   STEP that reads and strikes it on the grid). Biology grows a sound organism over the selected track: grains,

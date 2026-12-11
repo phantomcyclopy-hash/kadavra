@@ -30,6 +30,8 @@ class LayerSynth(
     /** Whole layers (SF2 or patch): what plays them, or null for a per-voice layer (or a missing file). */
     private val whole = arrayOfNulls<ChannelInstrument>(nl)
     private val sample = arrayOfNulls<SampleData>(nl)
+    /** 0.94.0: each TABLE layer's band-limited frames. */
+    private val tables = arrayOfNulls<WaveTables.Table>(nl)
     /** 0.54.0: each sample layer's slices' bounds in its prepared copy (frames). */
     private val cuts = arrayOfNulls<IntArray>(nl)
     private val hasVoiceLayer: Boolean
@@ -47,9 +49,12 @@ class LayerSynth(
             LayerSource.PATCH -> whole[i] = PatchChannel(CindyEngine(rate, l.patch, framesPerBeat))
             // 0.54.0: the sampler's edits are applied to a copy here (main thread), not while playing
             LayerSource.WAV -> samples(l.sample)?.let { SampleEdit.prepare(it, l) }?.let { sample[i] = it.data; cuts[i] = it.cuts }
+            // 0.94.0: the granulator reads the same part kept as the sampler; the wavetable is built (or found) once
+            LayerSource.GRAIN -> samples(l.sample)?.let { SampleEdit.prepare(it, l.copy(slices = emptyList())) }?.let { sample[i] = it.data }
+            LayerSource.TABLE -> tables[i] = WaveTables.build(l.frames)
             LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK -> {}
         }
-        hasVoiceLayer = layers.indices.any { layers[it].source == LayerSource.OSC || layers[it].source == LayerSource.FM || layers[it].source == LayerSource.PLUCK || (layers[it].source == LayerSource.WAV && sample[it] != null) }
+        hasVoiceLayer = layers.indices.any { val l = layers[it]; l.perVoice && (!l.usesSample || sample[it] != null) }
     }
 
     override val perNote: Boolean get() = true
@@ -111,6 +116,12 @@ class LayerSynth(
     /** 0.54.0: where each voice's sample stops (the end of its slice, or of the sample). */
     private val send = IntArray(n2)
     private val noise = Rng(0x0DDBA11L)
+    // 0.94.0, GRAIN: per voice × layer × grain — where it reads, its step, its age (−1: free) and length, its pan gains;
+    // per voice × layer — frames to the next grain and how far the scan has moved
+    private val ng = if (layers.any { it.source == LayerSource.GRAIN }) n2 * GRAINS else 0
+    private val gPos = DoubleArray(ng); private val gInc = DoubleArray(ng); private val gAge = IntArray(ng) { -1 }; private val gLen = IntArray(ng)
+    private val grL = FloatArray(ng); private val grR = FloatArray(ng)
+    private val gNext = DoubleArray(if (ng > 0) n2 else 0); private val gScan = DoubleArray(if (ng > 0) n2 else 0)
 
     // automation offsets (per layer: pitch, cutoff, resonance, level, pan) and the instrument's level and wheel
     private val auto = FloatArray(nl * 5)
@@ -187,6 +198,7 @@ class LayerSynth(
                 mph[x] = 0.0; mfb[x] = 0.0; mEnv[x] = 1f
                 if (l.source == LayerSource.PLUCK && plLen > 0 && inZone) pluck(x, l, p + l.octave * 12 + l.semitone + l.fine / 100.0, vel)
                 if (fmt.isNotEmpty()) java.util.Arrays.fill(fmt, x * 12, x * 12 + 12, 0.0)
+                if (ng > 0) { java.util.Arrays.fill(gAge, x * GRAINS, x * GRAINS + GRAINS, -1); gNext[x] = 0.0; gScan[x] = 0.0 }
             }
         }
     }
@@ -306,13 +318,13 @@ class LayerSynth(
                 val x = v * nl + i
                 if (aStage[x] == 0) continue
                 val smp = sample[i]
-                if (l.source == LayerSource.WAV && smp == null) { aStage[x] = 0; continue }
+                if (l.usesSample && smp == null) { aStage[x] = 0; continue }
                 alive = true
                 // ---- LFOs (per voice, at block rate)
                 val d1 = lfoDepth(l.lfo1, vTime[v]); val d2 = lfoDepth(l.lfo2, vTime[v])
                 var r1 = lfoRate(l.lfo1); var r2 = lfoRate(l.lfo2)
                 // ---- modulation matrix
-                var mPitch = 0.0; var mCut = 0.0; var mRes = 0.0; var mLevel = 0.0; var mPan = 0.0; var mPw = 0.0; var mR1 = 0.0; var mR2 = 0.0; var mRs = 0.0
+                var mPitch = 0.0; var mCut = 0.0; var mRes = 0.0; var mLevel = 0.0; var mPan = 0.0; var mPw = 0.0; var mR1 = 0.0; var mR2 = 0.0; var mRs = 0.0; var mSt = 0.0
                 val lv1 = lfoValue(l.lfo1.shape, lfo1[x], lfoR1[x], lfoQ1[x]) * d1
                 val lv2 = lfoValue(l.lfo2.shape, lfo2[x], lfoR2[x], lfoQ2[x]) * d2
                 val ms = modSrc[i]; val md = modDst[i]; val ma = modAmt[i]
@@ -326,7 +338,7 @@ class LayerSynth(
                     when (md[q]) {
                         ModDest.PITCH -> mPitch += s * 24; ModDest.CUTOFF -> mCut += s * 6; ModDest.RESONANCE -> mRes += s
                         ModDest.LEVEL -> mLevel += s; ModDest.PAN -> mPan += s; ModDest.PULSE_WIDTH -> mPw += s * 0.5
-                        ModDest.LFO1_RATE -> mR1 += s * 4; ModDest.LFO2_RATE -> mR2 += s * 4; ModDest.SAMPLE_START -> {}
+                        ModDest.LFO1_RATE -> mR1 += s * 4; ModDest.LFO2_RATE -> mR2 += s * 4; ModDest.SAMPLE_START -> mSt += s
                         ModDest.RESONATOR -> mRs += s
                     }
                 }
@@ -359,7 +371,7 @@ class LayerSynth(
                         when (mo.dest) {
                             ModDest.PITCH -> mPitch += s * 24; ModDest.CUTOFF -> mCut += s * 6; ModDest.RESONANCE -> mRes += s
                             ModDest.LEVEL -> mLevel += s; ModDest.PAN -> mPan += s; ModDest.PULSE_WIDTH -> mPw += s * 0.5
-                            ModDest.LFO1_RATE -> mR1 += s * 4; ModDest.LFO2_RATE -> mR2 += s * 4; ModDest.SAMPLE_START -> {}
+                            ModDest.LFO1_RATE -> mR1 += s * 4; ModDest.LFO2_RATE -> mR2 += s * 4; ModDest.SAMPLE_START -> mSt += s
                             ModDest.RESONATOR -> mRs += s
                         }
                     }
@@ -396,7 +408,7 @@ class LayerSynth(
                 val levelDb = l.level + auto[i * 5 + 3]
                 val gain = (Math.pow(10.0, levelDb / 20.0) * velOf(l, vVel[v]) * vGain[v] * (1.0 + mLevel).coerceAtLeast(0.0)).toFloat() * masterGain
                 val pan = (l.pan + mPan + auto[i * 5 + 4]).coerceIn(-1.0, 1.0)
-                val uni = if (l.source == LayerSource.OSC) l.unison.coerceIn(1, Layer.MAX_UNISON) else 1
+                val uni = if (l.source == LayerSource.OSC || l.source == LayerSource.TABLE) l.unison.coerceIn(1, Layer.MAX_UNISON) else 1
                 val uniNorm = 1f / Math.sqrt(uni.toDouble()).toFloat()
                 // ---- 1. the source, into the voice's stereo buffer (unison oscillators spread over the stereo field)
                 java.util.Arrays.fill(vbL, 0, n, 0f); java.util.Arrays.fill(vbR, 0, n, 0f)
@@ -454,6 +466,85 @@ class LayerSynth(
                     }
                     if (!prev.isFinite()) { prev = 0f; java.util.Arrays.fill(plBuf, base, base + plLen, 0f) }
                     plW[x] = w; plPrev[x] = prev
+                } else if (l.source == LayerSource.TABLE) {
+                    // 0.94.0: the wavetable — two neighbouring frames at the bandwidth the pitch allows, morphed by the
+                    // position (PW's motion and routes move it over the whole table)
+                    val tb = tables[i]!!
+                    val nf = tb.frames
+                    val posF = (l.tablePos + mPw * 2).coerceIn(0.0, 1.0) * (nf - 1)
+                    val f0 = posF.toInt().coerceAtMost(nf - 1); val f1 = minOf(f0 + 1, nf - 1); val ff = (posF - f0).toFloat()
+                    val d = tb.data
+                    val base = x * Layer.MAX_UNISON
+                    for (u in 0 until uni) {
+                        val spread = if (uni == 1) 0.0 else u / (uni - 1.0) * 2 - 1
+                        val dt = (hzFast(pitch + spread * l.detune / 100.0) * inv).coerceIn(0.0, 0.45)
+                        val lv = WaveTables.level(dt)
+                        val o0 = tb.offset(f0, lv); val o1 = tb.offset(f1, lv)
+                        val ang = ((pan + spread * 0.5).coerceIn(-1.0, 1.0) + 1) * PI / 4
+                        val pl = cos(ang).toFloat() * 1.4142135f * uniNorm; val pr = sin(ang).toFloat() * 1.4142135f * uniNorm
+                        var p = ph[base + u]
+                        for (j in 0 until n) {
+                            p += dt; if (p >= 1.0) p -= 1.0
+                            val xx = p * WaveTables.SIZE; val k = xx.toInt() and (WaveTables.SIZE - 1); val fr = (xx - Math.floor(xx)).toFloat()
+                            val k2 = (k + 1) and (WaveTables.SIZE - 1)
+                            val a = d[o0 + k] + (d[o0 + k2] - d[o0 + k]) * fr
+                            val o = if (f1 == f0 || ff == 0f) a else { val b = d[o1 + k] + (d[o1 + k2] - d[o1 + k]) * fr; a + (b - a) * ff }
+                            vbL[j] += o * pl; vbR[j] += o * pr
+                        }
+                        ph[base + u] = p
+                    }
+                } else if (l.source == LayerSource.GRAIN && smp != null && ng > 0) {
+                    // 0.94.0: grains of the part kept, Hann-windowed, each with its own place, pitch and pan
+                    val fr = smp.frames
+                    if (fr >= 4) {
+                        val p0 = if (l.fixedPitch) pitch - vPitch[v] + (l.root - 69) else pitch
+                        val baseInc = exp2((p0 - (l.root - 69)) / 12.0) * smp.rate * inv
+                        val lenF = (l.grainMs.coerceIn(5.0, 2000.0) * 0.001 * rate).toInt().coerceIn(16, fr.coerceAtLeast(16))
+                        val interval = rate / l.grainDensity.coerceIn(0.5, 200.0)
+                        val norm = (1.0 / Math.sqrt(maxOf(1.0, lenF / interval * 0.375))).toFloat()
+                        val spray = l.grainSpray.coerceIn(0.0, 1.0); val width = l.grainWidth.coerceIn(0.0, 1.0)
+                        val prand = l.grainPitchRand.coerceIn(0.0, 2400.0)
+                        val g0 = x * GRAINS
+                        val dd = smp.data; val st = smp.channels == 2
+                        val center = ((l.grainPos + mSt + gScan[x]) % 1.0 + 1.0) % 1.0
+                        gScan[x] = (gScan[x] + l.grainScan.coerceIn(-4.0, 4.0) * n * smp.rate * inv / fr) % 1.0
+                        var next = gNext[x]
+                        for (j in 0 until n) {
+                            next -= 1.0
+                            if (next <= 0.0) {
+                                next += interval * (0.85 + 0.15 * noise.bi())
+                                var slot = -1
+                                for (q in 0 until GRAINS) if (gAge[g0 + q] < 0) { slot = q; break }
+                                if (slot >= 0) {
+                                    val o = g0 + slot
+                                    val at = ((center + spray * 0.5 * noise.bi()) % 1.0 + 1.0) % 1.0
+                                    gPos[o] = at * (fr - 1)
+                                    gInc[o] = baseInc * (if (prand > 0) exp2(prand * noise.bi() / 1200.0) else 1.0)
+                                    gAge[o] = 0; gLen[o] = lenF
+                                    val ang = ((pan + width * noise.bi()).coerceIn(-1.0, 1.0) + 1) * PI / 4
+                                    grL[o] = cos(ang).toFloat() * 1.4142135f * norm; grR[o] = sin(ang).toFloat() * 1.4142135f * norm
+                                }
+                            }
+                            var sl = 0f; var sr = 0f
+                            for (q in 0 until GRAINS) {
+                                val o = g0 + q
+                                val age = gAge[o]; if (age < 0) continue
+                                val w = HANN[(age.toLong() * HANN_N / gLen[o]).toInt()]
+                                var gp = gPos[o]
+                                val fi = gp.toInt(); val f2 = if (fi + 1 < fr) fi + 1 else 0; val ft = (gp - fi).toFloat()
+                                if (st) {
+                                    sl += (dd[fi * 2] + (dd[f2 * 2] - dd[fi * 2]) * ft) * w * grL[o]
+                                    sr += (dd[fi * 2 + 1] + (dd[f2 * 2 + 1] - dd[fi * 2 + 1]) * ft) * w * grR[o]
+                                } else { val m = (dd[fi] + (dd[f2] - dd[fi]) * ft) * w; sl += m * grL[o]; sr += m * grR[o] }
+                                gp += gInc[o]
+                                if (gp >= fr - 1) gp -= (fr - 1) else if (gp < 0) gp += (fr - 1)
+                                gPos[o] = gp
+                                gAge[o] = if (age + 1 >= gLen[o]) -1 else age + 1
+                            }
+                            vbL[j] = sl; vbR[j] = sr
+                        }
+                        gNext[x] = next
+                    }
                 } else if (l.source == LayerSource.FM) {
                     // 0.62.0: carrier sin(2π·p + I·e·m), modulator m = sin(2π·q + fb·m) at ratio × the note
                     val dt = (hzFast(pitch) * inv).coerceIn(0.0, 0.45)
@@ -669,6 +760,10 @@ class LayerSynth(
         /** 0.65.0: F1, F2, F3 of the vowels u, o, a, e, i (Hz), and the bands' gains. */
         private val VOWELS = doubleArrayOf(325.0, 700.0, 2530.0, 450.0, 800.0, 2830.0, 800.0, 1150.0, 2900.0, 400.0, 1600.0, 2700.0, 270.0, 2300.0, 3000.0)
         private val FORMANT_GAIN = doubleArrayOf(1.0, 0.7, 0.35)
+        /** 0.94.0: grains a voice can sound at once, and their window. */
+        const val GRAINS = 16
+        private const val HANN_N = 1024
+        private val HANN = FloatArray(HANN_N + 1) { k -> (0.5 - 0.5 * cos(2 * PI * k / HANN_N)).toFloat() }
 
         const val PARAM_LEVEL = 100
         const val PARAM_WHEEL = 101

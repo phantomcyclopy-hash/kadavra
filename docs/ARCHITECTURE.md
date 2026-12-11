@@ -280,6 +280,21 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Wavetable and granular sources (0.94.0)
+- `LayerSource.TABLE`, `LayerSource.GRAIN`; `TableFrame` (drawn: `POINTS` values −1..1; additive: `HARMONICS` levels),
+  `Layer.table/tablePos` and `grainMs/grainDensity/grainPos/grainSpray/grainScan/grainPitchRand/grainWidth`;
+  `Layer.frames`, `Layer.usesSample`.
+- `cindy/WaveTables`: a frame's harmonics (DFT of a drawn cycle), each frame summed at 1, 2, 4… 32 harmonics
+  (`LEVELS`, by phasor rotation) and scaled to peak 1; `level(dt)` picks the widest under 0.45 of the rate; cached by
+  table; `convert`, `smooth`.
+- `LayerSynth`: TABLE reads two neighbouring frames (position + PW routes and motion × 2) with unison; GRAIN keeps
+  `GRAINS` grains per voice × layer (place, step, age, length, pan), spawned every `rate / density` (±15 %), Hann
+  window, normalized by the overlap; SAMPLE_START routes and motion move the place. The sample is `SampleEdit.prepare`d
+  like the sampler's (no slices).
+- UI: `WaveTableEditor` (frames, the large frame drawn or its bars, actions), `SampleEditor(grain = true)` (no loop or
+  slices; the grains' place and spray drawn), `motionTabsOf` (PW → POS; SAMPLE START for grains), `ChannelRack`
+  `Action.TABLE/GRAIN`, `SapphireController.newTable/newGrain`, `addLayer`.
+
 ## Lambda: Field and Biology (0.93.0)
 - Package `lambda`, ported from the Lambda app (phantomcyclopy-hash/lambda):
   - `Field.kt`: `MathematicalComposition` (families, `evaluate`, `sampleGrid`, `generate(seed)`), unchanged;

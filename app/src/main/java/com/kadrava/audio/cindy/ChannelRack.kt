@@ -33,7 +33,7 @@ object ChannelRack {
     }
 
     /** 0.65.0: no preset sounds any more — modules to build any sound from (PLUCK: a plucked string). */
-    enum class Action { PASTE, SAW, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO, FM, CONSOLE, PLUCK }
+    enum class Action { PASTE, SAW, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO, FM, CONSOLE, PLUCK, TABLE, GRAIN }
 
     /**
      * Something "+ Add" offers. [arg]: the [InsertKind]'s ordinal for
@@ -119,6 +119,8 @@ object ChannelRack {
             items += Item(Section.INSTRUMENT, "Oscillator", "one oscillator to shape: wave, unison, filter (formant too), drive, envelopes, LFOs, modulation", Action.SAW, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "FM synth", "two operators with feedback: electric pianos, bells, basses (the 80s)", Action.FM, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Plucked string", "a string plucked and left to ring (Karplus–Strong): guitars, harps, kotos, basses — brightness, ring, position", Action.PLUCK, enabled = !full, note = why)
+            items += Item(Section.INSTRUMENT, "Wavetable", "cycles drawn by hand or built from harmonics, morphed one into the next: glassy, vocal, digital, evolving", Action.TABLE, enabled = !full, note = why)
+            items += Item(Section.INSTRUMENT, "Granular", "a sample in grains: clouds, frozen moments, textures — where, how long, how many, how scattered", Action.GRAIN, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Sampler", "a sample from the app's bank, or a .wav from your phone, across the keyboard", Action.SAMPLER, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "SoundFont", "from the app's bank or a file — .sf2, .sf3, SFZ or DecentSampler (.zip): pianos, strings, drums, General MIDI", Action.SOUNDFONT, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Drum machine", "16 pads — synthesized 808/909 drums or samples — and a step grid: swing, ratchets, rolls", Action.DRUMS, enabled = !full, note = why)
