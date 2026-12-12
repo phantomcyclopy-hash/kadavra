@@ -148,7 +148,9 @@ class DrumMachineTest {
         val moved = SoundLibrary.remap(ins, mapOf((SoundLibrary.Kind.SAMPLE to "amen.wav") to "amen 2.wav"))
         assertEquals("amen 2.wav", moved.kit.pads[2].sample)
         // 0.63.0: Bossa and Aero join 808, 909, Synthwave and Crushed
-        assertEquals(listOf("808", "909", "Synthwave", "Bossa", "Aero", "Crushed"), DrumKits.all.map { it.first })
+        // 0.99.4: named by their sound (the old names still find them), three more
+        assertEquals(listOf("Boom", "Punch", "Synthwave", "Bossa", "Aero", "Crushed", "Lo-fi", "Trap", "Techno"), DrumKits.all.map { it.first })
+        assertEquals(DrumKits.byName("Boom"), DrumKits.byName("808")); assertEquals(DrumKits.byName("Punch"), DrumKits.byName("909"))
         for ((_, k) in DrumKits.all) assertEquals(DrumKit.PADS, k.pads.size)
     }
 
@@ -217,6 +219,6 @@ class DrumMachineTest {
         val dm = items.single { it.action == ChannelRack.Action.DRUMS }
         assertEquals(ChannelRack.Section.INSTRUMENT, items.first { it.label == "Drum machine" }.section)
         assertTrue(dm.enabled)
-        assertTrue(ChannelRack.catalog(song(emptyList()), 0, "808").flatMap { it.second }.any { it.action == ChannelRack.Action.DRUMS })
+        assertTrue(ChannelRack.catalog(song(emptyList()), 0, "boom").flatMap { it.second }.any { it.action == ChannelRack.Action.DRUMS })
     }
 }

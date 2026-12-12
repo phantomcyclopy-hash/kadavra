@@ -55,7 +55,7 @@ data class DrumPad(
  * index of [DrumSteps.resolutions]) and [swing] (0..1, see [DrumSteps.swingDelay]).
  */
 data class DrumKit(
-    val name: String = "909", val pads: List<DrumPad> = DrumKits.all[1].second.pads, val level: Double = 0.0,
+    val name: String = "Punch", val pads: List<DrumPad> = DrumKits.all[1].second.pads, val level: Double = 0.0,
     val stepRes: Int = 1, val swing: Double = 0.0,
 ) {
     companion object {
@@ -97,12 +97,13 @@ object DrumKits {
 
     val all: List<Pair<String, DrumKit>> by lazy {
         listOf(
-            "808" to kit("808",
+            // 0.99.4: named by their sound, not by a machine (songs that say "808" or "909" still find them: [byName])
+            "Boom" to kit("Boom",
                 p("Kick", DrumSound.KICK, tune = -2.0, decay = 3.2, tone = 0.25, snap = 0.15),
                 p("Snare", DrumSound.SNARE, tune = 0.0, decay = 1.0, tone = 0.45, snap = 0.55),
                 p("Clap", DrumSound.CLAP, decay = 1.2, tone = 0.45),
                 decay = 1.3, tone = 0.45, drive = 0.0),
-            "909" to kit("909",
+            "Punch" to kit("Punch",
                 p("Kick", DrumSound.KICK, tune = 0.0, decay = 1.2, tone = 0.55, snap = 0.6, drive = 0.2),
                 p("Snare", DrumSound.SNARE, tune = 2.0, decay = 1.1, tone = 0.65, snap = 0.75),
                 p("Clap", DrumSound.CLAP, decay = 1.0, tone = 0.55),
@@ -155,10 +156,28 @@ object DrumKits {
                 p("Snare", DrumSound.SNARE, tune = 4.0, decay = 0.7, tone = 0.85, snap = 0.95, drive = 0.6),
                 p("Clap", DrumSound.CLAP, decay = 0.6, tone = 0.8),
                 decay = 0.7, tone = 0.8, drive = 0.5).copy(level = -4.0),
+            // 0.99.4: three more
+            "Lo-fi" to kit("Lo-fi",
+                p("Kick", DrumSound.KICK, tune = -2.0, decay = 1.1, tone = 0.2, snap = 0.25, drive = 0.3),
+                p("Snare", DrumSound.SNARE, tune = -3.0, decay = 0.9, tone = 0.3, snap = 0.45, drive = 0.2),
+                p("Clap", DrumSound.CLAP, decay = 0.9, tone = 0.3),
+                decay = 0.8, tone = 0.25, drive = 0.25).copy(level = -2.0, swing = 0.18),
+            "Trap" to kit("Trap",
+                p("Kick", DrumSound.KICK, tune = -4.0, decay = 4.0, tone = 0.3, snap = 0.35, drive = 0.25),
+                p("Snare", DrumSound.SNARE, tune = 3.0, decay = 0.8, tone = 0.7, snap = 0.9),
+                p("Clap", DrumSound.CLAP, decay = 1.3, tone = 0.6),
+                decay = 0.6, tone = 0.8, drive = 0.1),
+            "Techno" to kit("Techno",
+                p("Kick", DrumSound.KICK, tune = -1.0, decay = 1.4, tone = 0.6, snap = 0.7, drive = 0.45),
+                p("Snare", DrumSound.SNARE, tune = 0.0, decay = 0.9, tone = 0.55, snap = 0.6, drive = 0.2),
+                p("Clap", DrumSound.CLAP, decay = 1.6, tone = 0.5),
+                decay = 1.1, tone = 0.7, drive = 0.3),
         )
     }
 
-    fun byName(name: String): DrumKit? = all.firstOrNull { it.first == name }?.second
+    private val OLD_NAMES = mapOf("808" to "Boom", "909" to "Punch")
+
+    fun byName(name: String): DrumKit? = (OLD_NAMES[name] ?: name).let { n -> all.firstOrNull { it.first == n }?.second }
 }
 
 /**

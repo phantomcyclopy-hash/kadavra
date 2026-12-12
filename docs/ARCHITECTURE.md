@@ -280,6 +280,13 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## More presets and kits, SoundFont variation (0.99.4)
+- `LayerPresets.all`: twelve more (appended; the earlier indices unchanged). Every preset is played by the preset tests
+  (sounds, stays in range, falls silent after its release).
+- `DrumKits.all`: "Boom" and "Punch" (were "808", "909"; `byName` maps the old names), Lo-fi, Trap, Techno.
+- `Sf2Shape.variation` (0..1, validated): `Sf2Instrument.noteOn` draws one cents and gain offset per note from an
+  xorshift (no allocation), shared by the note's zones.
+
 ## Pro dynamics, sidechain between channels, note tools (0.99.3)
 - `dsp/ProDynamics`: `MultibandProcessor` (Linkwitz–Riley 4 splits with the low band through the high crossover's
   all-pass, so the sum is flat; a peak envelope and soft-knee gain per band), `DeEsserProcessor` (detector: a high-pass of

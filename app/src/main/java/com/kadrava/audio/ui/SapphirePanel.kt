@@ -504,6 +504,7 @@ private fun sf2Sections(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrumen
         SliderCell("LEVEL", f1(sh.level, "dB"), ((sh.level + 48) / 60).toFloat(), { f -> upd("level") { it.copy(level = f * 60.0 - 48) } }, { x -> upd("level") { it.copy(level = x.coerceIn(-48.0, 12.0)) } }),
         SliderCell("PAN", String.format(Locale.US, "%+.2f", sh.pan), ((sh.pan + 1) / 2).toFloat(), { f -> upd("pan") { it.copy(pan = f * 2.0 - 1) } }, { x -> upd("pan") { it.copy(pan = x.coerceIn(-1.0, 1.0)) } }),
         SliderCell("VELOCITY", pct(sh.velocity), sh.velocity.toFloat(), { f -> upd("velocity sensitivity") { it.copy(velocity = f.toDouble()) } }, { x -> upd("velocity sensitivity") { it.copy(velocity = (x / 100).coerceIn(0.0, 1.0)) } }),
+        SliderCell("VARIATION", pct(sh.variation), sh.variation.toFloat(), { f -> upd("variation") { it.copy(variation = f.toDouble()) } }, { x -> upd("variation") { it.copy(variation = (x / 100).coerceIn(0.0, 1.0)) } }),
         NumberCell("VOICES", "${sh.voices}", { x -> upd("voices") { it.copy(voices = x.toInt().coerceIn(1, com.kadrava.audio.cindy.Sf2Shape.MAX_VOICES)) } }, { upd("voices") { it.copy(voices = (it.voices - 1).coerceAtLeast(1)) } }, { upd("voices") { it.copy(voices = (it.voices + 1).coerceAtMost(com.kadrava.audio.cindy.Sf2Shape.MAX_VOICES)) } }),
     )
     return listOf(listOf(head(0)), envelope, tone, level)

@@ -220,6 +220,10 @@ class Sf2Instrument(private val bank: Sf2Bank, private val preset: Sf2Preset, pr
     private val voices = Array(limit) { Voice() }
     private val found = arrayOfNulls<Sf2Zone>(Sf2Shape.MAX_VOICES)
     private var counter = 0L
+    // 0.99.4: the variation's random numbers (xorshift: nothing allocated on the audio thread)
+    private var seed = 0x2545F4914F6CDD1DL
+    private val variation = shape.variation.coerceIn(0.0, 1.0)
+    private fun rnd(): Double { var x = seed; x = x xor (x shl 13); x = x xor (x ushr 7); x = x xor (x shl 17); seed = x; return ((x ushr 11).toDouble() / (1L shl 53)) * 2 - 1 }
     override var bend: Float = 0f
 
     private val tuneCents = shape.transpose * 100 + shape.fine
@@ -236,7 +240,10 @@ class Sf2Instrument(private val bank: Sf2Bank, private val preset: Sf2Preset, pr
     override fun noteOn(note: Int, velocity: Float) {
         val vel = (velocity * 127).toInt().coerceIn(1, 127)
         val n = preset.zonesFor(note, vel, found)
-        val vc = 1f - sens + sens * velocity * velocity
+        val vc0 = 1f - sens + sens * velocity * velocity
+        // one variation per note, shared by its zones (a stereo pair stays together)
+        val varCents = if (variation > 0) rnd() * 6.0 * variation else 0.0
+        val vc = if (variation > 0) vc0 * 10.0.pow(rnd() * 1.5 * variation / 20).toFloat() else vc0
         // exclusive classes: the class's sounding notes give way (before this note's own voices start)
         for (k in 0 until n) {
             val c = found[k]!!.exclusive
@@ -247,7 +254,7 @@ class Sf2Instrument(private val bank: Sf2Bank, private val preset: Sf2Preset, pr
             var v = voices.firstOrNull { it.stage == 0 }
             if (v == null) { v = voices[0]; for (x in voices) if (x.order < v!!.order) v = x }
             v!!.zone = z; v.note = note; v.pos = z.start.toDouble(); v.held = true; v.order = ++counter
-            val cents = (note - z.rootKey) * z.scaleTuning + z.tuneCents + tuneCents
+            val cents = (note - z.rootKey) * z.scaleTuning + z.tuneCents + tuneCents + varCents
             v.baseInc = 2.0.pow(cents / 1200.0) * z.sampleRate / rate
             v.amp = z.gain * vc * levelGain
             val a = ((z.pan + shape.pan.toFloat()).coerceIn(-1f, 1f) + 1f) * (Math.PI / 4).toFloat()

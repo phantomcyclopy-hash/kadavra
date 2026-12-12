@@ -68,3 +68,13 @@ class NoteToolsTest {
         assertEquals(listOf(20L, 10L, 0L), notes(NoteTools.strum(chord, 0, all, 10, false)).take(3).map { it.start })
     }
 }
+
+/** 0.99.4: SoundFont notes a little different each time, when asked (never by default). */
+class Sf2VariationTest {
+    @Test fun variationIsOffByDefaultAndInRange() {
+        val sh = com.kadrava.audio.cindy.Sf2Shape()
+        assertEquals(0.0, sh.variation, 0.0)
+        sh.copy(variation = 1.0).validate()
+        assertTrue(runCatching { sh.copy(variation = 1.5).validate() }.isFailure)
+    }
+}

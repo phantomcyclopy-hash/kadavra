@@ -327,6 +327,50 @@ object LayerPresets {
         "FM bell" to (listOf(
             Layer("Bell", source = LayerSource.FM, fmRatio = 3.5, fmIndex = 5.0, fmDecayMs = 2500.0, fmSustain = 0.1, filter = FilterMode.OFF, amp = Envelope(1.0, 3500.0, 0.0, 1800.0), level = -9.0, velocity = 1.0),
         ) to Voicing(voices = 12)),
+        // 0.99.4: more starting points — basses, leads, keys, pads, a plucked string
+        "Acid bass" to (listOf(
+            osc("Saw", Wave.SAW) { copy(amp = Envelope(1.0, 300.0, 0.8, 90.0), cutoff = 330.0, resonance = 0.72, envAmount = 4.5, filterEnv = Envelope(1.0, 170.0, 0.0, 120.0), drive = 0.35, level = -10.0, keyTrack = 0.3, velocity = 0.9) },
+        ) to Voicing(VoiceMode.LEGATO, 1, glideMs = 70.0)),
+        "Detuned bass" to (listOf(
+            osc("Saws", Wave.SAW) { copy(unison = 2, detune = 18.0, amp = Envelope(2.0, 400.0, 0.85, 120.0), cutoff = 900.0, resonance = 0.2, envAmount = 1.5, filterEnv = Envelope(1.0, 300.0, 0.2, 150.0), level = -11.0) },
+            osc("Sub", Wave.SINE) { copy(octave = -1, amp = Envelope(2.0, 400.0, 1.0, 120.0), filter = FilterMode.OFF, level = -11.0) },
+        ) to Voicing(VoiceMode.LEGATO, 1)),
+        "Boom bass" to (listOf(
+            osc("Body", Wave.SINE, ModRoute(ModSource.FILTER_ENV, ModDest.PITCH, 0.5)) { copy(filter = FilterMode.OFF, filterEnv = Envelope(0.5, 45.0, 0.0, 45.0), amp = Envelope(1.0, 1400.0, 0.0, 350.0), drive = 0.3, level = -6.0, velocity = 0.6) },
+        ) to Voicing(VoiceMode.LEGATO, 1)),
+        "Wobble bass" to (listOf(
+            osc("Saw", Wave.SAW, ModRoute(ModSource.LFO1, ModDest.CUTOFF, 0.45)) { copy(amp = Envelope(2.0, 300.0, 0.9, 100.0), cutoff = 420.0, resonance = 0.5, lfo1 = LayerLfo(LfoShape.SINE, 4.0, sync = 6), drive = 0.25, level = -11.0, keyTrack = 0.2) },
+            osc("Sub", Wave.SQUARE) { copy(octave = -1, amp = Envelope(2.0, 300.0, 1.0, 100.0), cutoff = 300.0, level = -14.0) },
+        ) to Voicing(VoiceMode.LEGATO, 1)),
+        "Rave hoover" to (listOf(
+            osc("Swarm", Wave.SAW, ModRoute(ModSource.LFO1, ModDest.PITCH, 0.008)) { copy(unison = 7, detune = 38.0, amp = Envelope(8.0, 400.0, 0.85, 300.0), cutoff = 3400.0, resonance = 0.15, lfo1 = LayerLfo(LfoShape.SINE, 5.0), level = -15.0) },
+            osc("Pulse", Wave.SQUARE) { copy(octave = -1, pulseWidth = 0.25, amp = Envelope(8.0, 400.0, 0.8, 300.0), cutoff = 2200.0, level = -19.0) },
+        ) to Voicing(VoiceMode.LEGATO, 1, glideMs = 120.0)),
+        "Brass stab" to (listOf(
+            osc("Brass", Wave.SAW) { copy(unison = 3, detune = 10.0, amp = Envelope(6.0, 260.0, 0.55, 160.0), cutoff = 850.0, resonance = 0.18, envAmount = 3.0, filterEnv = Envelope(25.0, 260.0, 0.2, 160.0), level = -11.0, velocity = 0.9) },
+        ) to Voicing(voices = 8)),
+        "Square lead" to (listOf(
+            osc("Square", Wave.SQUARE, ModRoute(ModSource.LFO1, ModDest.PITCH, 0.004)) { copy(pulseWidth = 0.32, amp = Envelope(3.0, 220.0, 0.8, 220.0), cutoff = 4200.0, lfo1 = LayerLfo(LfoShape.SINE, 5.5, delayMs = 300.0), level = -11.0) },
+        ) to Voicing(VoiceMode.LEGATO, 1, glideMs = 40.0)),
+        "Drawbar organ" to (listOf(
+            osc("8'", Wave.SINE, ModRoute(ModSource.LFO1, ModDest.PITCH, 0.0015)) { copy(amp = Envelope(2.0, 50.0, 1.0, 60.0), filter = FilterMode.OFF, lfo1 = LayerLfo(LfoShape.SINE, 6.5), level = -10.0, velocity = 0.0) },
+            osc("4'", Wave.SINE) { copy(octave = 1, amp = Envelope(2.0, 50.0, 1.0, 60.0), filter = FilterMode.OFF, level = -14.0, velocity = 0.0) },
+            osc("2 2/3'", Wave.SINE) { copy(octave = 1, semitone = 7, amp = Envelope(2.0, 50.0, 1.0, 60.0), filter = FilterMode.OFF, level = -18.0, velocity = 0.0) },
+        ) to Voicing(voices = 10)),
+        "Lo-fi keys" to (listOf(
+            osc("Keys", Wave.TRIANGLE, ModRoute(ModSource.LFO1, ModDest.PITCH, 0.002)) { copy(amp = Envelope(2.0, 1400.0, 0.2, 400.0), cutoff = 2400.0, lfo1 = LayerLfo(LfoShape.DRIFT, 0.8), drive = 0.2, level = -9.0) },
+            osc("Overtone", Wave.SINE) { copy(octave = 1, amp = Envelope(1.0, 500.0, 0.0, 300.0), filter = FilterMode.OFF, level = -19.0, velocity = 1.0) },
+        ) to Voicing(voices = 10)),
+        "Choir" to (listOf(
+            osc("Voices", Wave.SAW, ModRoute(ModSource.LFO1, ModDest.PITCH, 0.003)) { copy(unison = 3, detune = 12.0, filter = FilterMode.FORMANT, cutoff = 900.0, resonance = 0.5, amp = Envelope(380.0, 600.0, 0.9, 900.0), lfo1 = LayerLfo(LfoShape.SINE, 5.0, delayMs = 500.0), level = -10.0) },
+        ) to Voicing(voices = 8)),
+        "Nylon pluck" to (listOf(
+            Layer("String", source = LayerSource.PLUCK, pluckBright = 0.4, pluckDecay = 2.5, pluckPosition = 0.2, filter = FilterMode.OFF, amp = Envelope(1.0, 3000.0, 0.0, 400.0), level = -6.0, velocity = 0.8),
+        ) to Voicing(voices = 10)),
+        "Ambient drone" to (listOf(
+            osc("Low", Wave.SAW, ModRoute(ModSource.LFO2, ModDest.CUTOFF, 0.2)) { copy(octave = -1, unison = 5, detune = 20.0, amp = Envelope(1800.0, 1000.0, 1.0, 2200.0), cutoff = 600.0, resonance = 0.25, lfo2 = LayerLfo(LfoShape.SINE, 0.06), level = -13.0) },
+            osc("Air", Wave.SINE) { copy(octave = 1, amp = Envelope(2500.0, 1000.0, 0.8, 2200.0), filter = FilterMode.OFF, level = -22.0) },
+        ) to Voicing(voices = 6)),
     )
 
     fun instrument(i: Int): TrackerInstrument {

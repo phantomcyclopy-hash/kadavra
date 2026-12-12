@@ -126,7 +126,7 @@ object ChannelRack {
             items += Item(Section.INSTRUMENT, "Granular", "a sample in grains: clouds, frozen moments, textures — where, how long, how many, how scattered", Action.GRAIN, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Sampler", "a sample from the app's bank, or a .wav from your phone, across the keyboard", Action.SAMPLER, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "SoundFont", "from the app's bank or a file — .sf2, .sf3, SFZ or DecentSampler (.zip): pianos, strings, drums, General MIDI", Action.SOUNDFONT, enabled = !full, note = why)
-            items += Item(Section.INSTRUMENT, "Drum machine", "16 pads — synthesized 808/909 drums or samples — and a step grid: swing, ratchets, rolls", Action.DRUMS, enabled = !full, note = why)
+            items += Item(Section.INSTRUMENT, "Drum machine", "16 pads — synthesized drums (boom, punch, lo-fi, trap, techno…) or samples — and a step grid: swing, ratchets, rolls", Action.DRUMS, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Modular patch", "build a sound from modules and cables", Action.MODULAR, enabled = !full, note = why)
             items += Item(Section.NOTE, "Arpeggiator", "plays held chords as patterns: up, down, random, steps", Action.ARP,
                 enabled = !c.arp.on, current = c.arp.on, note = if (c.arp.on) "already on this channel" else "")

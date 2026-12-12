@@ -1,4 +1,13 @@
 # Changelog
+## 0.99.4 — more instruments, kits and living SoundFonts
+- **Twelve instrument presets** (a layered instrument's ‹ › choose them): Acid bass, Detuned bass, Boom bass, Wobble
+  bass (filter on an LFO locked to 1/8), Rave hoover, Brass stab, Square lead, Drawbar organ, Lo-fi keys, Choir (formant
+  filter), Nylon pluck (plucked string), Ambient drone. Twenty-six in all.
+- **Drum kits**: Lo-fi (dark, driven, swung), Trap (long boom, crisp hats), Techno (driven kick). The kits once named
+  after machines are Boom and Punch; songs that name the old ones still find them.
+- **SoundFont VARIATION** (LEVEL section): each note a little different in pitch (±6 cents) and level (±1.5 dB) at
+  100 %, so repeated notes do not sound like a machine. Off by default; a stereo pair varies together. (A SoundFont has
+  one sample per note: this is not true round robin; release samples remain for later.)
 ## 0.99.3 — multiband, de-esser, transients, sidechain, note tools
 - **Multiband** (an effect everywhere: Sapphire channels and master, tracks, buses): three bands with crossovers that
   sum flat, each compressed apart (threshold each, ratio, speed) with its own gain.

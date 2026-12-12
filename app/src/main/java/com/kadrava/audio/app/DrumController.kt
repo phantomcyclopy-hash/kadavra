@@ -35,7 +35,7 @@ class DrumController(internal val h: SessionHost) {
     }
 
     /** A new drum machine on channel [ch], with kit [kit]. */
-    fun add(ch: Int, kit: String = "909") =
+    fun add(ch: Int, kit: String = "Punch") =
         sp.newChannelInstrument(ch, TrackerInstrument("Drums", kind = "drums", drums = DrumKits.byName(kit) ?: DrumKit()))
 
     fun kit(label: String, f: (DrumKit) -> DrumKit) {

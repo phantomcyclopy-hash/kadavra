@@ -63,10 +63,15 @@ data class Sf2Shape(
     val velocity: Double = 1.0,
     /** Notes at once, 1..[MAX_VOICES] (a stereo zone uses two). */
     val voices: Int = 16,
+    /**
+     * 0.99.4: 0..1 — each note a little different (up to ±6 cents and ±1.5 dB at 1), so a repeated note does not sound
+     * like a machine (the SoundFont has one sample per note; this is not true round robin). 0: every note the same.
+     */
+    val variation: Double = 0.0,
 ) {
     /** Read from a file: out of range is damaged (the codec then keeps the default). */
     fun validate() = require(transpose in -24..24 && fine in -100.0..100.0 && cutoff in 20.0..20000.0 && resonance in 0.0..1.0 &&
-        level in -48.0..12.0 && pan in -1.0..1.0 && velocity in 0.0..1.0 && voices in 1..MAX_VOICES) { "SoundFont controls out of range" }
+        level in -48.0..12.0 && pan in -1.0..1.0 && velocity in 0.0..1.0 && voices in 1..MAX_VOICES && variation in 0.0..1.0) { "SoundFont controls out of range" }
 
     companion object { const val MAX_VOICES = 32 }
 }

@@ -149,8 +149,8 @@ object Manual {
 - **The drum machine**: + Add → Drum machine. PADS: 16 pads (tap one to hear and edit it), each a synthesized drum
   (kick, snare, clap, hats, toms, rim, cowbell, cymbal, clave, zap, noise, water drop, shaker) or a sample (bank, a track, any audio file),
   with tune, decay, level and pan; PAD: tone, snap, drive, choke group (the closed hat cuts the open one), reverse, a
-  sample's start and end; KIT: 808, 909, Synthwave, Bossa (felt kick, cross-stick, brush, shaker, surdo, agogô,
-  triangle, pandeiro; a little swing), Aero (round kick, snap, water drops, bubble, glass, chime, shimmer), Crushed. STEPS: a grid of the pads over the channel's block (+ 1 bar
+  sample's start and end; KIT: Boom, Punch, Synthwave, Bossa (felt kick, cross-stick, brush, shaker, surdo, agogô,
+  triangle, pandeiro; a little swing), Aero (round kick, snap, water drops, bubble, glass, chime, shimmer), Crushed, Lo-fi, Trap, Techno. STEPS: a grid of the pads over the channel's block (+ 1 bar
   makes one): tap a step on or off, hold it to edit it — velocity, chance, ratchet (the hit repeated inside the step,
   its pitch and velocity rolling), grid (1/8, 1/16, 1/32, triplets), swing, fill a pad (every step, off-beats, beats…).
   The steps are ordinary notes: the Tracker and the piano roll show them too. A step can play its pad **backwards**
@@ -172,6 +172,8 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **More sounds** (0.99.4): twelve new instrument presets (‹ › on a layered instrument), drum kits Lo-fi, Trap and
+  Techno, and VARIATION on a SoundFont (each note slightly different, for repeated notes that sound played).
 - **Mixing tools** (0.99.3): **Multiband**, **De-esser** and **Transient** in + Add → Level. A **Compressor** or **Gate**
   on a channel can listen to another channel: tap **Key: self** on its box to choose (the kick ducking the bass). In the
   piano roll, ⋯ → **More edits…**: quantize (full or half way), swing, humanize, crescendo, velocities, reverse, invert,
