@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- 0.99.0: a song (.kdv) opened looks for its sounds on the phone (asked for only then) -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- 0.99.0: Documents/Kadavra/Projects made on Android 9 and older (newer ones need no permission for it) -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- MIDI keyboards for CINDY (USB / Bluetooth), optional -->
     <uses-feature android:name="android.software.midi" android:required="false" />

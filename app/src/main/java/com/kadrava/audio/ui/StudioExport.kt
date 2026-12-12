@@ -72,10 +72,10 @@ internal fun StudioExportSheet(
                 for (w in StudioExportWhere.values()) PChip(w.label, w.label, active = where == w, enabled = what.goes(w)) { where = w }
             }
             if (where == StudioExportWhere.BANK) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (vm.banks.folder() == null) PChip("Choose your Kadavra folder (where the banks are kept)", "Choose the Kadavra folder…") { vm.banks.chooseFolder() }
+                if (!vm.banks.hasFolders()) PChip("Choose a folder of the phone as a sample bank", "Choose a sample folder…") { vm.banks.addFolder { bank = it } }
                 else {
                     for (b in banks) AeroButton("Into bank ${b.name}", { bank = b }, active = bank?.id == b.id, minHeight = 32.dp) { Box(Modifier.padding(horizontal = 8.dp)) { BankName(b.name, b.color, 12) } }
-                    PChip("A new bank", "+ New bank") { vm.banks.create("Bank ${banks.size + 1}") { bank = it } }
+                    PChip("Another folder of the phone as a sample bank", "+ Folder…") { vm.banks.addFolder { bank = it } }
                 }
             }
             if (where != StudioExportWhere.SAPPHIRE && what != StudioExportWhat.RESULT && what != StudioExportWhat.FIELD_VIDEO) {

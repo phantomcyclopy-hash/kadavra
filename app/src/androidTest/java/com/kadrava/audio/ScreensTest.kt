@@ -212,7 +212,17 @@ class ScreensTest {
             find(By.descStartsWith("The Tracker across:"), "⇆ Across")
             SystemClock.sleep(800)
             shot("tracker-across")
-            // the walk ends here: turning it back down is the same key (and on a slow emulator the last finds cost minutes)
+            // 0.99.0: Projects (.kdv songs in Documents/Kadavra/Projects) and the sample folders, as they first look
+            tap(By.descStartsWith("Projects: "), "Projects")
+            find(By.descStartsWith("Make Documents/Kadavra/Projects"), "Allow the Projects folder")
+            shot("projects")
+            tap(By.desc("Close"), "close Projects")
+            tap(By.descStartsWith("General: "), "⚙ General")
+            tap(By.desc("The sample banks: folders of sounds on the phone"), "Sample banks…")
+            find(By.descStartsWith("A folder of the phone with sounds"), "+ Folder…")
+            shot("sample-folders")
+            tap(By.desc("Close"), "close the sample folders")
+            // the walk ends here (on a slow emulator the last finds cost minutes)
         }
     }
 

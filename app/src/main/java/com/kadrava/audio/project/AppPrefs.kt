@@ -37,6 +37,15 @@ data class AppPrefs(
     val kadavraFolder: String = "",
     /** 0.95.0: what Sapphire's channel heads also show — any of "gain", "pan", "volume" (none by default). */
     val headMix: List<String> = emptyList(),
+    /**
+     * 0.99.0: the **sample folders** — folders of the phone the user chose (as many as wanted), each a bank of sounds: a
+     * document tree, a folder inside it ([SampleFolder.doc], "" its top) and a colour.
+     */
+    val sampleFolders: List<SampleFolder> = emptyList(),
+    /** 0.99.0: the banks of the old Kadavra folder ([kadavraFolder]) were brought into [sampleFolders] (once). */
+    val foldersMigrated: Boolean = false,
+    /** 0.99.0: the **Projects** folder — always Documents/Kadavra/Projects — as the tree Android lets the app use. */
+    val projectsTree: String = "",
 ) {
     /** Does [module] show every control? */
     fun showsMore(module: String?): Boolean = module != null && module in more
@@ -63,3 +72,6 @@ class AppPrefsStore(private val file: File) {
         } catch (_: Exception) {}
     }
 }
+
+/** 0.99.0: a sample folder: [tree] (a document tree the app may use), [doc] a folder inside it ("" = its top), [color]. */
+data class SampleFolder(val tree: String = "", val doc: String = "", val color: Int = -1)

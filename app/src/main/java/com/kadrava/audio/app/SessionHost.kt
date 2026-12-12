@@ -148,6 +148,8 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
     lateinit var sapphire: SapphireController
     /** 0.89.0: the sample banks on the phone. */
     lateinit var banks: SampleBankController
+    /** 0.99.0: Sapphire's songs as .kdv files in the Projects folder. */
+    lateinit var kdv: KdvController
     /** 0.90.0: Sapphire's audio channels (to send Kadavra's audio there). */
     lateinit var audioCh: AudioChannelController
 

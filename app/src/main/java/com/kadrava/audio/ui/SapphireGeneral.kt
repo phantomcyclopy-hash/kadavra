@@ -60,8 +60,10 @@ internal fun bankArgb(c: Int): Int = SColors[Math.floorMod(c, SColors.size)].toA
 internal fun BankAsks(vm: KadavraViewModel) {
     val ask by vm.banks.ask.collectAsState()
     val pending = remember { arrayOfNulls<SampleBankController.Ask>(1) }
-    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> val a = pending[0]; pending[0] = null; if (uri != null) a?.onUri?.invoke(uri) }
-    val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> val a = pending[0]; pending[0] = null; if (uri != null) a?.onUri?.invoke(uri) }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> val a = pending[0] as? SampleBankController.Ask.Open; pending[0] = null; if (uri != null) a?.onUri?.invoke(uri) }
+    val many = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> val a = pending[0] as? SampleBankController.Ask.OpenMany; pending[0] = null; if (uris.isNotEmpty()) a?.onUris?.invoke(uris) }
+    val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> val a = pending[0] as? SampleBankController.Ask.Folder; pending[0] = null; if (uri != null) a?.onUri?.invoke(uri) }
+    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> val a = pending[0] as? SampleBankController.Ask.Permission; pending[0] = null; a?.onResult?.invoke(ok) }
     LaunchedEffect(ask) {
         val a = ask ?: return@LaunchedEffect
         vm.banks.ask.value = null
@@ -69,7 +71,9 @@ internal fun BankAsks(vm: KadavraViewModel) {
         try {
             when (a) {
                 is SampleBankController.Ask.Open -> open.launch(a.mimes)
-                is SampleBankController.Ask.Folder -> folder.launch(null)
+                is SampleBankController.Ask.OpenMany -> many.launch(a.mimes)
+                is SampleBankController.Ask.Folder -> folder.launch(a.initial)
+                is SampleBankController.Ask.Permission -> perm.launch(a.name)
             }
         } catch (e: Exception) { pending[0] = null; vm.sapphire.h.setMessage("cannot open the picker: ${e.message ?: e.javaClass.simpleName}") }
     }
@@ -145,8 +149,8 @@ internal fun chooseBank(vm: KadavraViewModel, title: String, then: (SampleBanks.
     b.withFolder {
         b.refresh {
             val list = b.banks.value
-            val opts = list.map { it.name to bankArgb(it.color) } + ("+ New bank" to 0)
-            vm.pickColored(title, opts) { i -> if (i < list.size) then(list[i]) else b.create("Bank ${list.size + 1}", then = then) }
+            val opts = list.map { it.name to bankArgb(it.color) } + ("+ A folder of the phone…" to 0)
+            vm.pickColored(title, opts) { i -> if (i < list.size) then(list[i]) else b.addFolder(then) }
         }
     }
 }
@@ -191,10 +195,10 @@ internal fun ExportSheet(ui: UiState, vm: KadavraViewModel, song: SSong, onClose
                 for (w in ExportWhere.values()) PChip(w.label, w.label, active = where == w, enabled = !(w == ExportWhere.KADAVRA && what == ExportWhat.MIDI)) { where = w }
             }
             if (where == ExportWhere.BANK) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (vm.banks.folder() == null) PChip("Choose your Kadavra folder (where the banks are kept)", "Choose the Kadavra folder…") { vm.banks.chooseFolder() }
+                if (!vm.banks.hasFolders()) PChip("Choose a folder of the phone as a sample bank", "Choose a sample folder…") { vm.banks.addFolder { bank = it } }
                 else {
                     for (b in banks) AeroButton("Into bank ${b.name}", { bank = b }, active = bank?.id == b.id, minHeight = 32.dp) { Box(Modifier.padding(horizontal = 8.dp)) { BankName(b.name, b.color, 12) } }
-                    PChip("A new bank", "+ New bank") { vm.banks.create("Bank ${banks.size + 1}") { bank = it } }
+                    PChip("Another folder of the phone as a sample bank", "+ Folder…") { vm.banks.addFolder { bank = it } }
                 }
             }
             if (where != ExportWhere.KADAVRA && what != ExportWhat.MIDI) {
@@ -224,100 +228,156 @@ internal fun ExportSheet(ui: UiState, vm: KadavraViewModel, song: SSong, onClose
 internal fun BanksSheet(vm: KadavraViewModel, onClose: () -> Unit) {
     val b = vm.banks
     val banks by b.banks.collectAsState()
-    var editing by remember { mutableStateOf("") }       // the bank being renamed ("" none, "new" a new one)
+    var editing by remember { mutableStateOf("") }       // the bank being renamed
     var text by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { b.refresh() }
-    SheetFrame("Sample banks", onClose) {
+    // 0.99.0: a bank is a folder of the phone (as many as you like): its sounds are the audio files in it and its folders
+    SheetFrame("Sample folders", onClose) {
         Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val label = b.folderLabel()
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                AeroText(if (label.isEmpty()) "No Kadavra folder yet: choose one on the phone; the banks are kept there, in ${SampleBanks.DIR}." else "In $label / ${SampleBanks.DIR}",
-                    Modifier.weight(1f), size = 10.sp, color = Aero.TextDim, maxLines = 3)
-                PChip("Choose the folder where the banks are kept", if (label.isEmpty()) "Choose…" else "Change…") { b.chooseFolder() }
-            }
-            if (label.isNotEmpty()) {
-                for (bk in banks) Column(Modifier.fillMaxWidth().frost(ModuleShape, 0.45f).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (editing == bk.id) NameField(text, { text = it }, onDone = { b.rename(bk, text); editing = "" }, Modifier.fillMaxWidth(), hint = bk.name)
-                    else BankName(bk.name, bk.color, 14)
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (editing == bk.id) PChip("Keep the new name (the folder is renamed too)", "Done") { b.rename(bk, text); editing = "" }
-                        else PChip("Rename the bank (its folder on the phone too)", "Rename") { editing = bk.id; text = bk.name }
-                        PChip("The bank's colour", "Colour") {
-                            vm.pickColored("Colour of ${bk.name}", (0 until SampleBanks.COLORS).map { "●  ${bk.name}" to bankArgb(it) }) { i -> b.recolor(bk, i) }
-                        }
-                        PChip("Its sounds (tap one for a new audio channel with it)", "Sounds") {
-                            pickFromBank(vm, bk) { doc ->
-                                val at = vm.sapphire.song()?.channels?.size ?: 0
-                                vm.sapphire.insertChannelAt(at, SongEdits.NewChannel.AUDIO); vm.audioCh.import(at, doc, vm.audioCh.tickNow())
-                            }
+            if (banks.isEmpty()) AeroText("No sample folder yet: choose folders of the phone with your sounds (WAV, MP3, FLAC, OGG, M4A…).", size = 11.sp, color = Aero.TextDim, maxLines = 3)
+            for (bk in banks) Column(Modifier.fillMaxWidth().frost(ModuleShape, 0.45f).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (editing == bk.id) NameField(text, { text = it }, onDone = { b.rename(bk, text); editing = "" }, Modifier.fillMaxWidth(), hint = bk.name)
+                else BankName(bk.name, bk.color, 14)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    PChip("Its sounds (tap one for a new audio channel with it)", "Sounds") {
+                        pickFromBank(vm, bk) { doc ->
+                            val at = vm.sapphire.song()?.channels?.size ?: 0
+                            vm.sapphire.insertChannelAt(at, SongEdits.NewChannel.AUDIO); vm.audioCh.import(at, doc, vm.audioCh.tickNow())
                         }
                     }
+                    PChip("The bank's colour", "Colour") {
+                        vm.pickColored("Colour of ${bk.name}", (0 until SampleBanks.COLORS).map { "●  ${bk.name}" to bankArgb(it) }) { i -> b.recolor(bk, i) }
+                    }
+                    if (b.canRename(bk)) {
+                        if (editing == bk.id) PChip("Keep the new name (the folder is renamed too)", "Done") { b.rename(bk, text); editing = "" }
+                        else PChip("Rename the bank (its folder on the phone too)", "Rename") { editing = bk.id; text = bk.name }
+                    }
+                    PChip("Take it off the list (the folder and its sounds stay on the phone)", "Remove") {
+                        vm.pick("Take \"${bk.name}\" off the list? Its files stay on the phone.", listOf("Take it off", "Keep it")) { i -> if (i == 0) b.removeFolder(bk) }
+                    }
                 }
-                if (editing == "new") Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    NameField(text, { text = it }, onDone = { b.create(text.ifBlank { "Bank ${banks.size + 1}" }); editing = "" }, Modifier.weight(1f), hint = "Bank ${banks.size + 1}")
-                    PChip("Make the bank", "Make") { b.create(text.ifBlank { "Bank ${banks.size + 1}" }); editing = "" }
-                } else PChip("A new bank: a folder for sounds", "+ New bank") { editing = "new"; text = "" }
             }
+            PChip("A folder of the phone with sounds, as a bank (you can make a new folder there)", "+ Folder…") { b.addFolder() }
         }
     }
 }
 
 /**
- * 0.92.0: Sapphire's **projects** — folders under Kadavra/Projects on the phone: the song open (saved into its own folder,
- * or as a new project), the projects there (open, rename — the folder too —, colour), a new song, and the projects kept
- * in the app by older versions (to open and save as a folder).
+ * 0.99.0: Sapphire's **projects** — .kdv files (one song each, everything about it) in the app's own Projects folder,
+ * Documents/Kadavra/Projects on the phone: folders inside it as you like; the song open saved (into its own file, or as a
+ * new one here); each song opened, renamed, coloured, moved, duplicated, deleted; .kdv files and folders of them imported;
+ * some, or all, exported with their audio inside or without.
  */
 @Composable
 internal fun SapphireProjectsSheet(ui: UiState, vm: KadavraViewModel, onLibrary: () -> Unit, onClose: () -> Unit) {
-    val b = vm.banks
-    val projects by b.projects.collectAsState()
-    var editing by remember { mutableStateOf("") }     // "" none, "new" naming a new project, else a project being renamed
+    val k = vm.kdv
+    val l by k.listing.collectAsState()
+    var naming by remember { mutableStateOf("") }      // "" none, "save" a new song's name, "folder" a new folder's, else an entry being renamed
     var text by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) { b.refreshProjects() }
+    var selecting by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(setOf<String>()) }
+    var old by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) { k.go(null) }
+    LaunchedEffect(l.ready) { if (l.ready) old = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { k.oldProjects().size } }
     val s = ui.session
     val cur = s.track(s.selectedTrack ?: -1)?.takeIf { it.isInstrument }
-    val curProject = projects.firstOrNull { it.id == cur?.projectFolder }
+    fun exportOf(entries: List<com.kadrava.audio.app.KdvController.Entry>) {
+        vm.pick(if (entries.isEmpty()) "Export every song" else "Export ${entries.size} " + if (entries.size == 1) "item" else "items",
+            listOf("With the audio inside (opens on any phone)", "Without audio (smaller: the sounds are looked for where it is opened)")) { i ->
+            vm.banks.pickFolderOnce { dest -> k.export(entries, dest, withAudio = i == 0); selecting = false; picked = emptySet() }
+        }
+    }
+    fun entryMenu(e: com.kadrava.audio.app.KdvController.Entry) {
+        val items = listOfNotNull(
+            (if (e.folder) "Open the folder" else "Open in Sapphire") to { if (e.folder) k.go(e.id to e.name) else { onClose(); k.open(e) } },
+            "Rename" to { naming = e.id; text = e.name },
+            if (!e.folder) "Colour" to { vm.pickColored("Colour of ${e.name}", (0 until SampleBanks.COLORS).map { "●  ${e.name}" to bankArgb(it) }) { i -> k.recolor(e, i) } } else null,
+            "Move to…" to {
+                vm.sapphire.h.launchSafe {
+                    val all = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { k.allFolders() }.filter { it.first != e.id && !it.first.startsWith(e.id + "/") }
+                    vm.pick("Move \"${e.name}\" to", all.map { it.second }) { i -> k.move(e, all[i].first) }
+                }
+            },
+            if (!e.folder) "Duplicate" to { k.duplicate(e) } else null,
+            "Export…" to { exportOf(listOf(e)) },
+            "Delete" to { vm.pick("Delete \"${e.name}\"" + (if (e.folder) " and everything in it?" else "?"), listOf("Delete", "Keep")) { i -> if (i == 0) k.delete(e) } },
+        )
+        vm.pick(e.name, items.map { it.first }) { i -> items[i].second() }
+    }
     SheetFrame("Projects", onClose) {
         Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val label = b.folderLabel()
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                AeroText(if (label.isEmpty()) "No Kadavra folder yet: choose one on the phone; the projects are kept there, in ${SampleBanks.PROJECTS_DIR}." else "In $label / ${SampleBanks.PROJECTS_DIR}",
-                    Modifier.weight(1f), size = 10.sp, color = Aero.TextDim, maxLines = 3)
-                PChip("Choose the folder where projects and banks are kept", if (label.isEmpty()) "Choose…" else "Change…") { b.chooseFolder { b.refreshProjects() } }
+            if (!l.ready) {
+                AeroText("Your songs are kept as .kdv files in Documents/Kadavra/Projects on the phone — you see them in the phone's Files, " +
+                    "and they stay if Kadavra is removed. Allow it once: tap Allow, then \"Use this folder\".", size = 11.sp, color = Aero.TextDim, maxLines = 5)
+                PChip("Make Documents/Kadavra/Projects and let Kadavra use it", "Allow the Projects folder") { k.setup() }
+                return@Column
+            }
+            // where: the folders from the top, each a way back
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for ((n, p) in l.path.withIndex()) {
+                    if (n > 0) AeroText("›", size = 12.sp, color = Aero.TextDim)
+                    PChip("Go to ${p.second}", p.second, active = n == l.path.size - 1) { k.go(p) }
+                }
+                if (l.busy.isNotEmpty()) AeroText("  ${l.busy}…", size = 10.sp, color = SVel)
             }
             if (cur != null) Column(Modifier.fillMaxWidth().frost(ModuleShape, 0.45f).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Band("OPEN NOW")
-                if (curProject != null) BankName(curProject.name, curProject.color, 14) else AeroText(cur.name + "  (not in a folder yet)", size = 12.sp, color = Aero.Text)
-                if (editing == "new") Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    NameField(text, { text = it }, onDone = { b.saveProject(text.ifBlank { cur.name }, asNew = true); editing = "" }, Modifier.weight(1f), hint = cur.name)
-                    PChip("Save it as a new project with this name", "Save") { b.saveProject(text.ifBlank { cur.name }, asNew = true); editing = "" }
+                val linked = cur.projectFolder.isNotEmpty() && com.kadrava.audio.project.Kdv.isKdv(cur.projectFolder.substringAfterLast('/'))
+                AeroText(cur.name + if (linked) "  ·  " + cur.projectFolder.substringAfter(':').removePrefix(com.kadrava.audio.app.KdvController.REL).trimStart('/') else "  (not saved as a song yet)",
+                    size = 12.sp, color = Aero.Text, maxLines = 2)
+                if (naming == "save") Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    NameField(text, { text = it }, onDone = { k.save(text.ifBlank { cur.name }); naming = "" }, Modifier.weight(1f), hint = cur.name)
+                    PChip("Save it here as a new song with this name", "Save") { k.save(text.ifBlank { cur.name }); naming = "" }
                 } else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (curProject != null) PChip("Save it into its folder (it is also saved a few seconds after each change)", "Save") { b.saveProject() }
-                    PChip("Save it as a new project (a folder of its own)", if (curProject != null) "Save as new…" else "Save as project…") { editing = "new"; text = cur.name }
+                    if (linked) PChip("Save it into its file (it is also saved a little after each change)", "Save") { k.save() }
+                    PChip("Save it in this folder as a new .kdv", if (linked) "Save here as…" else "Save here…") { naming = "save"; text = cur.name }
                 }
             }
-            if (label.isNotEmpty()) {
-                Band("ON THE PHONE")
-                if (projects.isEmpty()) AeroText("No projects yet.", size = 11.sp, color = Aero.TextDim)
-                for (p in projects) Column(Modifier.fillMaxWidth().frost(ModuleShape, 0.45f).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (editing == p.id) NameField(text, { text = it }, onDone = { b.renameProject(p, text); editing = "" }, Modifier.fillMaxWidth(), hint = p.name)
-                    else Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { BankName(p.name, p.color, 14) }
-                        if (p.id == cur?.projectFolder) AeroText("open", size = 9.sp, color = SVel)
-                    }
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        PChip("Open it in Sapphire", "Open", enabled = p.id != cur?.projectFolder) { onClose(); b.openProject(p) }
-                        if (editing == p.id) PChip("Keep the new name (the folder is renamed too)", "Done") { b.renameProject(p, text); editing = "" }
-                        else PChip("Rename the project (its folder on the phone too)", "Rename") { editing = p.id; text = p.name }
-                        PChip("The project's colour", "Colour") {
-                            vm.pickColored("Colour of ${p.name}", (0 until SampleBanks.COLORS).map { "●  ${p.name}" to bankArgb(it) }) { i -> b.recolorProject(p, i) }
+            if (naming == "folder") Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                NameField(text, { text = it }, onDone = { k.mkdir(text.ifBlank { "Folder" }); naming = "" }, Modifier.weight(1f), hint = "Folder")
+                PChip("Make the folder here", "Make") { k.mkdir(text.ifBlank { "Folder" }); naming = "" }
+            }
+            if (l.entries.isEmpty()) AeroText("Nothing here yet.", size = 11.sp, color = Aero.TextDim)
+            for (e in l.entries) Column(Modifier.fillMaxWidth().frost(ModuleShape, if (e.id in picked) 0.75f else 0.45f).padding(horizontal = 10.dp, vertical = 6.dp)) {
+                if (naming == e.id) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    NameField(text, { text = it }, onDone = { k.rename(e, text); naming = "" }, Modifier.weight(1f), hint = e.name)
+                    PChip("Keep the new name", "Done") { k.rename(e, text); naming = "" }
+                } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AeroButton(
+                        if (selecting) (if (e.id in picked) "Selected: ${e.name} (tap to leave it out)" else "Select ${e.name}")
+                        else if (e.folder) "Folder ${e.name}: tap to open it" else "Song ${e.name}: tap for open, rename, colour, move, export…",
+                        { if (selecting) picked = if (e.id in picked) picked - e.id else picked + e.id else if (e.folder) k.go(e.id to e.name) else entryMenu(e) },
+                        Modifier.weight(1f), minHeight = 36.dp,
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (selecting) AeroText(if (e.id in picked) "✓ " else "○ ", size = 12.sp, color = SVel)
+                            Box(Modifier.weight(1f)) {
+                                if (e.folder) AeroText("▸  ${e.name}", size = 13.sp, weight = FontWeight.SemiBold, color = Aero.Text, maxLines = 1)
+                                else BankName(e.name, e.color, 13)
+                            }
+                            if (!e.folder) AeroText(bankSize(e.bytes), size = 9.sp, color = Aero.TextDim)
+                            if (!e.folder && e.id == cur?.projectFolder) AeroText("  open", size = 9.sp, color = SVel)
                         }
                     }
+                    if (e.folder && !selecting) PChip("More for the folder ${e.name}: rename, move, export, delete", "⋯") { entryMenu(e) }
+                }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                PChip("A folder here, to keep songs together", "+ Folder") { naming = "folder"; text = "" }
+                PChip("Bring .kdv files into this folder", "Import songs…") { vm.banks.pickFiles(arrayOf("application/octet-stream", "application/zip", "*/*")) { k.importFiles(it) } }
+                PChip("Bring a folder of .kdv files in (its folders too)", "Import a folder…") { vm.banks.pickFolderOnce { k.importFolder(it) } }
+                if (selecting) {
+                    PChip("Export the selected songs and folders", "Export ${picked.size}…", enabled = picked.isNotEmpty()) { exportOf(l.entries.filter { it.id in picked }) }
+                    PChip("Stop selecting", "Cancel") { selecting = false; picked = emptySet() }
+                } else {
+                    PChip("Choose songs and folders to export together", "Select") { selecting = true; picked = emptySet() }
+                    PChip("Every song of the Projects folder, its folders kept", "Export all…") { exportOf(emptyList()) }
                 }
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 PChip("A new, empty song in a free place of Sapphire", "+ New song") { onClose(); vm.tracks.addTrack(com.kadrava.audio.engine.Studio.SAPPHIRE) }
-                PChip("Projects kept inside the app by older versions: open one, then save it as a project", "In the app…") { onLibrary() }
+                if (old > 0) PChip("The $old projects of the Kadavra folder (0.92 to 0.98), as .kdv files here", "Bring $old old projects") { k.bringOld(); old = 0 }
+                PChip("Projects kept inside the app by older versions: open one, then save it as a song", "In the app…") { onLibrary() }
             }
         }
     }

@@ -43,6 +43,8 @@ class GuideController(internal val h: SessionHost) {
     fun setHorizontalTracker(on: Boolean) = prefs { it.copy(horizontalTracker = on) }
     /** 0.89.0: the Kadavra folder chosen (a document tree's address). */
     fun setKadavraFolder(uri: String) = prefs { it.copy(kadavraFolder = uri) }
+    /** 0.99.0: any change to the preferences (the sample folders, the Projects folder), kept at once. */
+    fun updatePrefs(f: (AppPrefs) -> AppPrefs) = prefs(f)
     /** F10.C (0.79.1): a channel's keyboard open or folded to its bar (remembered). */
     fun setChannelKeys(on: Boolean) = prefs { it.copy(channelKeys = on) }
     /** 0.95.0: a channel head's gain, pan or volume shown, or no longer. */

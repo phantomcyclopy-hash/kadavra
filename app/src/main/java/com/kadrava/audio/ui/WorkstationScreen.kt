@@ -166,7 +166,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     // 0.98.0: the transport's microphone key (and the bar's, before) record into the selected place
     val onMic: () -> Unit = { if (ui.rec is RecState.On) vm.recording.stopRecording() else withMic("rec") { vm.recording.startRecording() } }
     var crashText by remember { mutableStateOf(CrashLog.pending() ?: CrashLog.pendingHandled()) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.recording.stopInternalRecording("the app went to the background"); vm.recording.stopRecording(); vm.audioCh.stop(); vm.recording.setMonitor(false); vm.transport.pause(); vm.live.stopLive(); vm.projects.saveNow() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.recording.stopInternalRecording("the app went to the background"); vm.recording.stopRecording(); vm.audioCh.stop(); vm.recording.setMonitor(false); vm.transport.pause(); vm.live.stopLive(); vm.projects.saveNow(); vm.kdv.flush() }
     val benchText by vm.bench.collectAsState()
     // 0.56.0: the screen stays on while the diagnostic runs (a sleeping phone would measure something else)
     val diagView = androidx.compose.ui.platform.LocalView.current
@@ -479,7 +479,7 @@ private fun TrackBar(
             val waiting = ui.jobs.count { it.state == "queued" || it.state == "running" }
             when (studio) {
                 com.kadrava.audio.engine.Studio.SAPPHIRE -> {
-                    key("Projects: Sapphire's songs kept in folders on the phone — save, open, rename, colour", "Projects", onClick = onSapphireProjects)
+                    key("Projects: Sapphire's songs as .kdv files in Documents/Kadavra/Projects — save, open, folders, import, export", "Projects", onClick = onSapphireProjects)
                     key("A new, empty song in a free place of Sapphire", "New", enabled = !busy, onClick = onNewSong)
                     key("Jobs: queued renders and the last results", if (waiting > 0) "Jobs $waiting" else "Jobs", active = waiting > 0, onClick = onJobs)
                 }

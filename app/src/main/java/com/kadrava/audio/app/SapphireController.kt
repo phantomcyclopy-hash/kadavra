@@ -74,7 +74,7 @@ class SapphireController(internal val h: SessionHost) {
         h.rebuildMixer()
         clamp()
         // 0.92.0: a song with its project folder is saved there a few seconds after the last edit
-        h.banks.touched()
+        h.kdv.touched()
     }
 
     private fun clamp() {

@@ -56,7 +56,9 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     /** 0.49.0: the welcome, simple/full views, tasks, the manual (F9.6, F9.4). */
     val guide = com.kadrava.audio.app.GuideController(host)
     /** 0.89.0: the sample banks (folders on the phone) and the user's Kadavra folder. */
-    val banks = com.kadrava.audio.app.SampleBankController(host) { guide.setKadavraFolder(it) }
+    val banks = com.kadrava.audio.app.SampleBankController(host) { f -> guide.updatePrefs(f) }
+    /** 0.99.0: the Projects folder (Documents/Kadavra/Projects) and its .kdv songs. */
+    val kdv = com.kadrava.audio.app.KdvController(host) { f -> guide.updatePrefs(f) }
     fun runTask(id: String) = guide.runTask(id, export, modules, analysis)
 
     /** 0.34.0: a list to choose from (or a menu of actions), shown over the screen until one is chosen or it is closed. */
@@ -87,7 +89,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
     init {
         host.transport = transport; host.tracks = tracks; host.modules = modules; host.jobs = jobs
         host.live = live; host.recording = recording; host.export = export; host.projects = projects
-        host.history = history; host.regions = regions; host.tempo = tempo; host.library = library; host.queue = queue; host.twilight = twilight; host.routing = routing; host.flows = flows; host.cindy = cindy; host.sapphire = sapphire; host.banks = banks; host.audioCh = audioCh
+        host.history = history; host.regions = regions; host.tempo = tempo; host.library = library; host.queue = queue; host.twilight = twilight; host.routing = routing; host.flows = flows; host.cindy = cindy; host.sapphire = sapphire; host.banks = banks; host.kdv = kdv; host.audioCh = audioCh
         host.start()
         midi.start(app)
     }

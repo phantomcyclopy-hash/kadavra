@@ -172,6 +172,10 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Songs as .kdv files** (0.99): Sapphire → **Projects** keeps each song as a .kdv in **Documents/Kadavra/Projects**
+  (allow it once): folders, save, open, rename, colour, move, duplicate, delete; **Import** songs or a folder of them;
+  **Export** some or all, with the audio inside or without. Opening one finds its sounds in the app, your sample folders
+  or the phone. **Sample folders** (General → Sample bank…): any folders of the phone with sounds, as many as you like.
 - **Microphone and loop** (0.98): the **microphone** icon beside record records into the selected place; the **signal**
   icon in the bar lets you hear it. **Loop** comes back to the start when the last bar ends.
 - **Field video** (0.97, Lambda): Export… → **Field video** makes an MP4 of the Field — the field moving, the point its

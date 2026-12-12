@@ -280,6 +280,22 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## .kdv songs, the Projects folder, sample folders (0.99.0)
+- `project/Kdv`: the .kdv (a ZIP): `kdv.json` (header, first: `peek` reads only it), `song.json` (`SapphireProjects.encode`),
+  `media.json` (`Kdv.Media`: name, kind, bytes, `fingerprint` — SHA-256 of the size and the first and last MB —, where:
+  `app`, `console`, `folder:bank/path`; inside or not), `media/samples|soundfonts/…`.
+- `app/KdvController` (`vm.kdv`): the Projects folder — Documents/Kadavra/Projects made (`File.mkdirs`, a MediaStore note
+  on Android 10, WRITE_EXTERNAL_STORAGE ≤ 9), then granted once through the folder picker opened on it (only that folder
+  is taken) and kept (`AppPrefs.projectsTree`). Listing, folders, rename/move/delete/duplicate/colour, `save`
+  (`writeSong`: inside only what is only in the app; to `.name.part` then renamed), `touched` (20 s) and `flush` (on
+  stop), `open` (`bring`: inside → app → SoundLibrary → Console → sample folders → the phone's music with READ_MEDIA_AUDIO),
+  `importFiles`, `importFolder`, `export(withAudio)`, `bringOld` (0.92 project folders → .kdv). `TrackModel.projectFolder`
+  links a song to its .kdv's document id.
+- `SampleBankController`: banks are `AppPrefs.sampleFolders` (tree, folder, colour); `addFolder`, `removeFolder`,
+  recursive `sounds`, `index()` (every folder's sounds and SoundFonts, for finding a song's files); the old Kadavra
+  folder's banks migrated once. `Ask.OpenMany`, `Ask.Folder(initial)`, `Ask.Permission`, answered by `BankAsks`.
+- UI: `SapphireProjectsSheet` (the Projects browser), `BanksSheet` (Sample folders).
+
 ## Microphone in the transport, the loop's end, soft sheets (0.98.0)
 - `AeroIcon.MIC`, `AeroIcon.SIGNAL`; `AeroIconButton(tint, height)`. `TransportPanel(onMic)`; the bar keeps monitoring.
 - `InstrumentModel.songBarFrames` (the song's length rounded up to its bar, through `SongClock`);

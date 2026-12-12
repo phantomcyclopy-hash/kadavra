@@ -1,0 +1,1 @@
+Songs are .kdv files: one file holds a Sapphire song and everything about it, its sounds found on the phone or carried inside. They live in Documents/Kadavra/Projects, with folders as you like; import and export many at once, with or without audio. Sample banks are any folders of the phone you choose, as many as you want.

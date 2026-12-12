@@ -66,7 +66,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.98.0
+## 2. Real state of 0.99.0
 
 Separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there; since 0.55.0 this includes the screens walk on an Android 14 emulator), **A55** (checked on the phone).
@@ -101,7 +101,7 @@ collected. **Optimisations confirmed in code and CI**: tracks streamed by a disk
 when silent; the turning logo's pearls and the boot's lights stamped from sprites made once (0.74.1, 0.75.0: the emulator's
 screens walk back from over 25 to about 6.5 minutes); the boot waits for calm frames. Known late allocations on the audio
 thread: two (section 3.3, B6), fixed in 0.79.0; one more found then (B9, effect-parameter automation), fixed in 0.83.0 by a worker thread. What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 945 of the 949 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 951 of the 955 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -324,6 +324,16 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 0.99.0**:
+- Sapphire → Projects → Allow the Projects folder → "Use this folder": the folder exists in Files (Documents/Kadavra/Projects).
+- Save a song with a sample and a SoundFont; + Folder; move it there; rename it; colour; duplicate. Edit: 20 s later the
+  .kdv's date changes.
+- Export all… with audio to a folder of the phone; delete the song; Import a folder… (the exported one): it comes back
+  with its folders; open it: it plays.
+- General → Sample bank… → + Folder… (a folder with MP3s): Sounds lists them, also in its sub-folders; a song using one,
+  exported without audio and opened again, finds it there.
+- With the old Kadavra folder (0.92–0.98): its banks appear; "Bring N old projects" makes .kdv files.
 
 **A55 checklist for 0.98.0**:
 - Kadavra: the microphone icon beside record records into the selected place; the signal icon in the bar monitors.

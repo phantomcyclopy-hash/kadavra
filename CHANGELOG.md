@@ -1,4 +1,17 @@
 # Changelog
+## 0.99.0 — .kdv songs, the Projects folder, sample folders
+- **.kdv**: one file holds a Sapphire song and everything about it — channels, blocks, piano-roll notes, automation,
+  mixer, modules — and the list of the sounds it plays (samples, SoundFonts), each with a fingerprint to be found again.
+- **Projects** (Sapphire → Projects) is the app's own folder, always **Documents/Kadavra/Projects**: seen in the phone's
+  Files, kept if Kadavra is removed (allowed once). Folders inside it as you like; songs saved (into their own file a
+  little after each change, or as a new one), opened, renamed, coloured, moved, duplicated, deleted.
+- **Import** .kdv files or whole folders of them (their folders kept); **export** some — or all at once — with the audio
+  inside (opens on any phone) or without (smaller).
+- **Opening a .kdv** brings its sounds in: from inside it, from the app, from the sample folders, the Kadavra Console;
+  still missing, from the phone's music (the permission is asked for then). What is not found is said.
+- **Sample folders**: a sample bank is now any folder of the phone you choose, as many as you want; its sounds are the
+  audio files in it and its folders (WAV, MP3, FLAC, OGG, M4A…). The banks of the old Kadavra folder are brought in, and
+  its projects (0.92–0.98) can be brought as .kdv files.
 ## 0.98.0 — the microphone in the transport, a loop without gaps, soft sheets
 - **The microphone** records from the transport: an icon beside the red record key (Kadavra). **Monitoring** keeps its
   place in the bar, now a signal icon (a dot with waves around it).
