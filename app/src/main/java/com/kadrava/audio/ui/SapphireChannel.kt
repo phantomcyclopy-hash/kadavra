@@ -440,6 +440,12 @@ private fun FxCard(
                 SliderCell(s.label.uppercase(), s.format(v), s.toFraction(v).toFloat(), { fr -> sp.fxParam(owner, k, s.id, s.fromFraction(fr.toDouble())) }, { t -> sp.fxParam(owner, k, s.id, s.fromTyped(t)) },
                     default = s.resetFraction())
             }
+            // 0.99.3: a compressor or gate on a channel can listen to another channel (sidechain)
+            if (owner >= 0 && x.kind.keyed) {
+                val kn = song.channels.getOrNull(x.key - 1)?.name
+                PChip("Sidechain: what the detector listens to — this channel's own sound, or another channel's (the kick ducking the bass)",
+                    com.kadrava.audio.cindy.SideChain.label(x.key, kn), active = x.key > 0) { sp.fxKey(owner, k) }
+            }
             val split = cells.size > FX_MAIN + 2
             BoxTabs(if (split) listOf("MAIN", "MORE") else emptyList(), tab.coerceIn(0, 1), col) { tab = it }
             CellGrid(if (!split) cells else if (tab == 0) cells.take(FX_MAIN) else cells.drop(FX_MAIN))

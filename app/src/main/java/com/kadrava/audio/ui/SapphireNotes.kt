@@ -136,6 +136,7 @@ private fun notesMenu(vm: KadavraViewModel, u: SapphireUiState) {
         "Duplicate after itself" to { sp.duplicateSelected() },
         "Duplicate an octave up" to { sp.duplicateOctave(1) },
         "Duplicate an octave down" to { sp.duplicateOctave(-1) },
+        "More edits… (quantize, swing, humanize, velocity, reverse, strum)" to { moreNoteEdits(vm, u) },
         "Legato (each until the next)" to { sp.legatoSelected() },
         "Onto the scale" to { sp.snapSelectedToScale() },
         "Half as long (×½)" to { sp.stretchSelected(0.5) },
@@ -149,6 +150,17 @@ private fun notesMenu(vm: KadavraViewModel, u: SapphireUiState) {
         "Select nothing" to { sp.select(emptyList()) },
     )
     vm.pick("${u.selected.size} note" + (if (u.selected.size == 1) "" else "s"), items.map { it.first }) { i -> items[i].second() }
+}
+
+/** 0.99.3: the finer edits of the selected notes. */
+private fun moreNoteEdits(vm: KadavraViewModel, u: SapphireUiState) {
+    val items = listOf(
+        "Quantize to the grid" to "q100", "Quantize half way (keeps the feel)" to "q50", "Swing (off-beats later)" to "swing",
+        "Humanize (small changes of time and velocity)" to "human", "Crescendo (soft to loud)" to "cresc", "Decrescendo (loud to soft)" to "decresc",
+        "Even out the velocities" to "even", "More contrast of velocities" to "contrast", "Reverse in time" to "reverse",
+        "Invert the melody" to "invert", "Strum chords upwards" to "strumUp", "Strum chords downwards" to "strumDown",
+    )
+    vm.pick("${u.selected.size} note" + (if (u.selected.size == 1) "" else "s") + " · more edits", items.map { it.first }) { i -> vm.sapphire.noteTool(items[i].second) }
 }
 
 private enum class Roll { NONE, PAN, MOVE, RESIZE, STRETCH, VELOCITY, MARQUEE, PINCH, NEEDLE }

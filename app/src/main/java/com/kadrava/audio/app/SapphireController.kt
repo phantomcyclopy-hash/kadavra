@@ -939,6 +939,36 @@ class SapphireController(internal val h: SessionHost) {
     fun stretchSelected(factor: Double) { val u = st(); edit("stretch notes") { SongEdits.stretch(it, u.pattern, u.selected, factor) }; keepLength() }
     fun resizeSelectedBy(dt: Long) { val u = st(); edit("note lengths") { SongEdits.resizeBy(it, u.pattern, u.selected, dt) }; keepLength() }
     fun snapSelectedToScale() { val u = st(); edit("snap to scale") { SongEdits.snapToScale(it, u.pattern, u.selected) } }
+    /** 0.99.3: the piano roll's finer edits ([com.kadrava.audio.cindy.NoteTools]), on the selected notes, one Undo each. */
+    fun noteTool(which: String) {
+        val s = song() ?: return
+        val u = st()
+        if (u.selected.isEmpty()) { say("select notes first"); return }
+        val g = SongEdits.rowTicks(s)
+        val T = com.kadrava.audio.cindy.NoteTools
+        val label = when (which) {
+            "q100" -> "quantize"; "q50" -> "quantize 50 %"; "swing" -> "swing"; "human" -> "humanize"
+            "cresc" -> "crescendo"; "decresc" -> "decrescendo"; "even" -> "even velocities"; "contrast" -> "more contrast"
+            "reverse" -> "reverse"; "invert" -> "invert"; "strumUp" -> "strum up"; "strumDown" -> "strum down"
+            else -> return
+        }
+        edit(label) { x ->
+            when (which) {
+                "q100" -> T.quantize(x, u.pattern, u.selected, g, 1.0)
+                "q50" -> T.quantize(x, u.pattern, u.selected, g, 0.5)
+                "swing" -> T.swing(x, u.pattern, u.selected, g, 0.33)
+                "human" -> T.humanize(x, u.pattern, u.selected, maxOf(1L, g / 8), 0.08, System.nanoTime())
+                "cresc" -> T.velocityRamp(x, u.pattern, u.selected, 0.35f, 1f)
+                "decresc" -> T.velocityRamp(x, u.pattern, u.selected, 1f, 0.35f)
+                "even" -> T.velocityRange(x, u.pattern, u.selected, 0.5f)
+                "contrast" -> T.velocityRange(x, u.pattern, u.selected, 1.5f)
+                "reverse" -> T.reverse(x, u.pattern, u.selected)
+                "invert" -> T.invert(x, u.pattern, u.selected)
+                "strumUp" -> T.strum(x, u.pattern, u.selected, maxOf(1L, g / 4), true)
+                else -> T.strum(x, u.pattern, u.selected, maxOf(1L, g / 4), false)
+            }
+        }
+    }
     fun legatoSelected() { val u = st(); edit("legato") { SongEdits.legato(it, u.pattern, u.selected) } }
     fun duplicateOctave(d: Int) {
         val u = st()
@@ -1028,6 +1058,12 @@ class SapphireController(internal val h: SessionHost) {
         }
     fun fxBypass(owner: Int, k: Int) = fx("bypass effect", owner) { l -> SongEdits.fxUpdate(l, k) { it.copy(bypass = !it.bypass) } }
     fun fxMixOf(owner: Int, k: Int, v: Double) = fx("effect mix", owner) { l -> SongEdits.fxUpdate(l, k) { it.copy(mix = v.coerceIn(0.0, 1.0)) } }
+    /** 0.99.3: the channel effect [k] of [owner] listens to (sidechain): its own sound → channel 1 → … → its own. */
+    fun fxKey(owner: Int, k: Int) {
+        val s = song() ?: return
+        if (owner < 0) return
+        fx("sidechain", owner) { l -> SongEdits.fxUpdate(l, k) { x -> x.copy(key = com.kadrava.audio.cindy.SideChain.next(x.key, owner, s.channels.size)) } }
+    }
     fun fxParam(owner: Int, k: Int, id: String, v: Double) = fx("effect parameter", owner) { l -> SongEdits.fxUpdate(l, k) { x -> InsertSpecs.spec(x.kind, id)?.let { sp -> x.with(id, sp.clamp(v)) } ?: x } }
 
     /** A plain saw (one oscillator layer) for channel [ch]. */

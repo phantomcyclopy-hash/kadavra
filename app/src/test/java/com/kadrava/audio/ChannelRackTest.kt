@@ -88,7 +88,7 @@ class ChannelRackTest {
             fx = List(TrackerChannel.MAX_FX) { InsertSlot(it + 1, InsertKind.GATE, params = listOf(com.kadrava.audio.session.PValue("x", 1.0))) })))
         assertEquals(listOf("Wagner"), ChannelRack.catalog(s, 0, "reverb").flatMap { it.second }.map { it.label })
         assertEquals(listOf("SoundFont"), ChannelRack.catalog(s, 0, "SF2").flatMap { it.second }.map { it.label })
-        assertEquals(listOf("Compressor", "Gate", "Limiter"), ChannelRack.catalog(s, 0, "level").flatMap { it.second }.map { it.label })
+        assertEquals(listOf("Compressor", "Gate", "Limiter", "Multiband", "De-esser", "Transient"), ChannelRack.catalog(s, 0, "level").flatMap { it.second }.map { it.label })
         assertEquals(listOf("Charon EQ"), ChannelRack.catalog(s, 0, "eq bands").flatMap { it.second }.map { it.label })
         assertTrue(ChannelRack.catalog(s, 0, "zzz").isEmpty())
         // effects full; the arpeggiator already there

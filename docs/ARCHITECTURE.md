@@ -280,6 +280,18 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Pro dynamics, sidechain between channels, note tools (0.99.3)
+- `dsp/ProDynamics`: `MultibandProcessor` (Linkwitz–Riley 4 splits with the low band through the high crossover's
+  all-pass, so the sum is flat; a peak envelope and soft-knee gain per band), `DeEsserProcessor` (detector: a high-pass of
+  the mid; split mode turns down the LR4 high half only), `TransientProcessor` (attack = fast-rising minus slow-rising
+  envelope, sustain = slow-falling minus fast-falling, in dB). `ProDynamicsSpecs`; `InsertKind.MULTIBAND/DEESSER/TRANSIENT`
+  built and updated in place by `InsertSpecs`; section LEVEL.
+- `cindy/SideChain`: `InsertSlot.key` on a channel effect = channel number (1-based; 0 own). `NotePlan.fxKey`;
+  `NotePlayer` keeps every channel's last sub-block (`keyStore`, post-effects) and hands the key channel's to a
+  `KeyedProcessor` (a later channel's comes one 32-frame sub-block late).
+- `cindy/NoteTools`: quantize with strength, swing, humanize (seeded), velocity ramp and range, reverse, invert, strum;
+  `SapphireController.noteTool(id)`, the piano roll's More edits… menu.
+
 ## Keyboard for TalkBack, Sapphire's files (0.99.2)
 - `PreviewKeys.places(lowC, octaves)` (tested against `keyAt`): every key's pitch and place in fractions; `spoken(pitch)`.
   `PreviewKeyboard` lays one semantics-only box per key over the canvas (`Role.Button`, `onClick` plays 450 ms); having no

@@ -79,7 +79,7 @@ object ChannelRack {
 
     fun sectionOf(kind: InsertKind): Section = when (kind) {
         InsertKind.CHARON -> Section.EQ
-        InsertKind.COMPRESSOR, InsertKind.GATE, InsertKind.LIMITER -> Section.LEVEL
+        InsertKind.COMPRESSOR, InsertKind.GATE, InsertKind.LIMITER, InsertKind.MULTIBAND, InsertKind.DEESSER, InsertKind.TRANSIENT -> Section.LEVEL
         InsertKind.HEISENBERG, InsertKind.WAGNER -> Section.SPACE
         InsertKind.STUTTER, InsertKind.CRUSHER -> Section.BREAKS
         InsertKind.CHORUS, InsertKind.PUMP -> Section.COLOR
@@ -96,6 +96,9 @@ object ChannelRack {
         InsertKind.CRUSHER -> "bitcrusher and distortion: bits, sample rate, drive, wavefold, rectify"
         InsertKind.CHORUS -> "the 80s chorus (modes I, II, I+II): wide pads, shimmering leads"
         InsertKind.PUMP -> "ducking on the beat (sidechain pumping) without a kick to listen to"
+        InsertKind.MULTIBAND -> "three bands compressed apart, each with its own gain: lows, mids, highs"
+        InsertKind.DEESSER -> "turns down harsh \"s\" and \"t\" sounds of a voice: frequency, threshold, range, listen"
+        InsertKind.TRANSIENT -> "the attack and the sustain of each hit, louder or softer: punchier or softer drums"
     }
 
     /**

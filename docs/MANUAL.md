@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.99.2)
+# Kadavra — manual (v0.99.3)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,10 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Mixing tools** (0.99.3): **Multiband**, **De-esser** and **Transient** in + Add → Level. A **Compressor** or **Gate**
+  on a channel can listen to another channel: tap **Key: self** on its box to choose (the kick ducking the bass). In the
+  piano roll, ⋯ → **More edits…**: quantize (full or half way), swing, humanize, crescendo, velocities, reverse, invert,
+  strum.
 - **Keyboard and TalkBack** (0.99.2): with TalkBack, every key of a channel's keyboard is named as your finger finds it;
   a double tap plays it.
 - **Low latency** (0.99.1): what you play is heard sooner — the output's buffer is as small as the phone allows. If

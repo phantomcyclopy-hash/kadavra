@@ -1,4 +1,16 @@
 # Changelog
+## 0.99.3 — multiband, de-esser, transients, sidechain, note tools
+- **Multiband** (an effect everywhere: Sapphire channels and master, tracks, buses): three bands with crossovers that
+  sum flat, each compressed apart (threshold each, ratio, speed) with its own gain.
+- **De-esser**: listens above FREQ and turns down a loud "s" — only that band (split) or the whole sound (wide), at most
+  RANGE dB; LISTEN plays what it hears.
+- **Transient**: the attack and the sustain of each hit louder or softer (±12 dB), whatever the level.
+- **Sidechain between channels**: a compressor or gate on a Sapphire channel listens to its own sound or another channel's
+  ("Key: 1 Kick" on its box) — the kick ducking the bass, the voice ducking the pads.
+- **Piano roll → More edits…**: quantize to the grid or half way (the ends kept), swing, humanize (repeatable), crescendo,
+  decrescendo, even out or widen the velocities, reverse in time, invert the melody, strum chords up or down.
+- Device walk: the keyboard's description is on its frame (0.99.2's key nodes hid it from the accessibility tree), the
+  black keys' nodes on top.
 ## 0.99.2 — keys for every finger and for TalkBack
 - **TalkBack on the keyboard**: every key of a channel's keyboard is its own node, where it is drawn, named ("F sharp
   3"); a double tap plays it briefly. Before, the keyboard was one picture.

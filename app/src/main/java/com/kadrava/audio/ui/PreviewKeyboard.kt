@@ -77,9 +77,10 @@ internal fun PreviewKeyboard(vm: KadavraViewModel, ch: Int, col: Color, open: Bo
                 AeroText("Vel ${VELOCITY_NAMES[velIdx]}", size = 10.sp, weight = FontWeight.SemiBold)
             }
         }
-        if (open) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(72.dp)) {
+        // 0.99.2: the keyboard's description on the frame that holds the keys' own nodes (on the canvas under them it was hidden)
+        if (open) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(72.dp)
+            .semantics { contentDescription = "Keyboard of channel ${ch + 1} from ${PreviewKeys.name(lowC)}, two octaves: touch keys to hear the channel; several fingers play a chord" }) {
         Canvas(Modifier.fillMaxWidth().height(72.dp)
-            .semantics { contentDescription = "Keyboard of channel ${ch + 1} from ${PreviewKeys.name(lowC)}, two octaves: touch keys to hear the channel; several fingers play a chord" }
             .pointerInput(lowC, velIdx, ch) {
                 awaitEachGesture {
                     try {
@@ -125,7 +126,8 @@ internal fun PreviewKeyboard(vm: KadavraViewModel, ch: Int, col: Color, open: Bo
         val w = maxWidth
         val h = maxHeight
         val scope = androidx.compose.runtime.rememberCoroutineScope()
-        for (k in remember(lowC) { PreviewKeys.places(lowC, OCTAVES) }) {
+        // the black keys last: on top, so the accessibility layer finds each whole (a node covered by later ones is dropped)
+        for (k in remember(lowC) { PreviewKeys.places(lowC, OCTAVES).sortedBy { it.black } }) {
             androidx.compose.foundation.layout.Box(Modifier
                 .offset(x = w * k.x0)
                 .width(w * (k.x1 - k.x0))

@@ -29,7 +29,9 @@ enum class InsertKind(val label: String) {
     /** 0.59.0: beat repeat, and bits / rate / drive / fold. */
     STUTTER("Stutter"), CRUSHER("Crusher"),
     /** 0.62.0: the 80s chorus, and ducking on the beat. */
-    CHORUS("Chorus"), PUMP("Pump");
+    CHORUS("Chorus"), PUMP("Pump"),
+    /** 0.99.3: three-band compressor, de-esser, transient shaper. */
+    MULTIBAND("Multiband"), DEESSER("De-esser"), TRANSIENT("Transient");
 
     /** Dynamics listen to a key (sidechain) when one is set. */
     val keyed: Boolean get() = this == COMPRESSOR || this == GATE
@@ -129,6 +131,9 @@ object InsertSpecs {
         InsertKind.CRUSHER -> com.kadrava.audio.dsp.BreakFxSpecs.crusher
         InsertKind.CHORUS -> com.kadrava.audio.dsp.ColorFxSpecs.chorus
         InsertKind.PUMP -> com.kadrava.audio.dsp.ColorFxSpecs.pump
+        InsertKind.MULTIBAND -> com.kadrava.audio.dsp.ProDynamicsSpecs.multiband
+        InsertKind.DEESSER -> com.kadrava.audio.dsp.ProDynamicsSpecs.deesser
+        InsertKind.TRANSIENT -> com.kadrava.audio.dsp.ProDynamicsSpecs.transient
     }
 
     fun spec(kind: InsertKind, id: String): ParamSpec? = specs(kind).firstOrNull { it.id == id }
@@ -150,6 +155,9 @@ object InsertSpecs {
         InsertKind.CRUSHER -> com.kadrava.audio.dsp.CrusherProcessor(rate, com.kadrava.audio.dsp.CrusherProcessor.params { v(s, it) })
         InsertKind.CHORUS -> com.kadrava.audio.dsp.ChorusProcessor(rate, com.kadrava.audio.dsp.ChorusProcessor.params { v(s, it) })
         InsertKind.PUMP -> com.kadrava.audio.dsp.PumpProcessor(rate, com.kadrava.audio.dsp.PumpProcessor.params { v(s, it) }) { bpm }
+        InsertKind.MULTIBAND -> com.kadrava.audio.dsp.MultibandProcessor(rate, com.kadrava.audio.dsp.MultibandProcessor.params { v(s, it) })
+        InsertKind.DEESSER -> com.kadrava.audio.dsp.DeEsserProcessor(rate, com.kadrava.audio.dsp.DeEsserProcessor.params { v(s, it) })
+        InsertKind.TRANSIENT -> com.kadrava.audio.dsp.TransientProcessor(rate, com.kadrava.audio.dsp.TransientProcessor.params { v(s, it) })
     }
 
     /** Updates a running processor to [s]'s parameters when it can do that without losing its state; false = rebuild it. */
@@ -161,6 +169,9 @@ object InsertSpecs {
         s.kind == InsertKind.CRUSHER && p is com.kadrava.audio.dsp.CrusherProcessor -> { p.setParams(com.kadrava.audio.dsp.CrusherProcessor.params { v(s, it) }); true }
         s.kind == InsertKind.CHORUS && p is com.kadrava.audio.dsp.ChorusProcessor -> { p.setParams(com.kadrava.audio.dsp.ChorusProcessor.params { v(s, it) }); true }
         s.kind == InsertKind.PUMP && p is com.kadrava.audio.dsp.PumpProcessor -> { p.setParams(com.kadrava.audio.dsp.PumpProcessor.params { v(s, it) }); true }
+        s.kind == InsertKind.MULTIBAND && p is com.kadrava.audio.dsp.MultibandProcessor -> { p.setParams(com.kadrava.audio.dsp.MultibandProcessor.params { v(s, it) }); true }
+        s.kind == InsertKind.DEESSER && p is com.kadrava.audio.dsp.DeEsserProcessor -> { p.setParams(com.kadrava.audio.dsp.DeEsserProcessor.params { v(s, it) }); true }
+        s.kind == InsertKind.TRANSIENT && p is com.kadrava.audio.dsp.TransientProcessor -> { p.setParams(com.kadrava.audio.dsp.TransientProcessor.params { v(s, it) }); true }
         else -> false
     }
 

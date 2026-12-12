@@ -72,6 +72,11 @@ class NotePlan(
     /** 0.60.0: the audio clips of audio channels, and per channel the indices of its clips. */
     val audio: Array<AudioClips.Play> = emptyArray(),
     val audioOf: Array<IntArray> = emptyArray(),
+    /**
+     * 0.99.3: per channel, per effect: the channel its detector listens to (sidechain; −1 = its own signal). Only dynamics
+     * that can listen to a key use it ([com.kadrava.audio.dsp.KeyedProcessor]).
+     */
+    val fxKey: Array<IntArray> = emptyArray(),
 ) {
     /** 0.81.0: some channel is soloed (worked out with the plan, off the audio thread): the others are silent. */
     val anySolo: Boolean = song.channels.any { it.solo }
@@ -437,6 +442,10 @@ class NotePlayer(
             SongClock.of(s, rate, framesPerBeat), s.bpm <= 0 && s.tempo.isEmpty,
             inst, prev, s.length,
             aPlays.toTypedArray(), Array(chs) { c -> aPlays.indices.filter { aPlays[it].ch == c }.toIntArray() },
+            Array(chs) { ch ->
+                val slots = s.channels.getOrNull(ch)?.fx.orEmpty()
+                IntArray(TrackerChannel.MAX_FX) { k -> slots.getOrNull(k)?.let { SideChain.keyChannel(it, ch, chs) } ?: -1 }
+            },
         ).also { lastPlan = it }
     }
 
@@ -747,7 +756,12 @@ class NotePlayer(
                         val wet = if (tick >= 0) p.fxLane[ch][k].at(t, p.fxMix[ch][k]).coerceIn(0f, 1f) else p.fxMix[ch][k]
                         if (wet < 1f) System.arraycopy(fxBuf, 0, dryBuf, 0, SUB * 2)
                         if (tick >= 0 && proc is com.kadrava.audio.dsp.BeatSynced) proc.sync(syncBeat, syncFpb)
-                        proc.process(fxBuf, SUB)
+                        // 0.99.3: sidechain — the key channel's sound of this sub-block (or the last one, when it plays later)
+                        val kc = p.fxKey.getOrNull(ch)?.getOrNull(k) ?: -1
+                        if (kc >= 0 && proc is com.kadrava.audio.dsp.KeyedProcessor) {
+                            System.arraycopy(keyStore, kc * SUB * 2, keyBuf, 0, SUB * 2)
+                            proc.processKeyed(fxBuf, keyBuf, SUB)
+                        } else proc.process(fxBuf, SUB)
                         if (wet < 1f) for (j in 0 until SUB * 2) fxBuf[j] = dryBuf[j] + (fxBuf[j] - dryBuf[j]) * wet
                     }
                     // the voices that join after this effect
@@ -756,6 +770,8 @@ class NotePlayer(
                 for (j in 0 until SUB) { chL[j] = fxBuf[2 * j]; chR[j] = fxBuf[2 * j + 1] }
             }
             for (j in 0 until SUB) { subL[j] += chL[j]; subR[j] += chR[j] }
+            // 0.99.3: kept as a key for the channels whose dynamics listen to this one
+            run { val o = ch * SUB * 2; for (j in 0 until SUB) { keyStore[o + 2 * j] = chL[j]; keyStore[o + 2 * j + 1] = chR[j] } }
             // the channel's scope: the last SCOPE frames it played
             val w0 = scopeAt[ch]
             for (j in 0 until SUB) { val q = (w0 + j) and (SCOPE - 1); scopeL[ch * SCOPE + q] = chL[j]; scopeR[ch * SCOPE + q] = chR[j] }
@@ -891,6 +907,8 @@ class NotePlayer(
     private val scopeAt = IntArray(SSong.MAX_CHANNELS + 2)
     private var fxClock = 0
     private val fxBuf = FloatArray(SUB * 2); private val dryBuf = FloatArray(SUB * 2)
+    /** 0.99.3: every channel's last sub-block (the sidechain keys) and the key handed to a keyed effect. */
+    private val keyStore = FloatArray(nch * SUB * 2); private val keyBuf = FloatArray(SUB * 2)
 
     private fun mixInto(l: FloatArray, r: FloatArray, gl: Float, gr: Float) {
         for (i in 0 until SUB) { l[i] += tmp[2 * i] * gl; r[i] += tmp[2 * i + 1] * gr }
