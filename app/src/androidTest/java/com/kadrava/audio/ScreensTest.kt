@@ -197,7 +197,11 @@ class ScreensTest {
             shot("drums-kit")
             // 0.99.5: an effect of the new ones after the drums — the convolver (its response is made on the phone)
             openAdd()
-            tap(scrollTo(By.text("Convolver"), "Convolver"), "Convolver")
+            // found through the sheet's search (it is far down the list: the Space section)
+            find(By.clazz("android.widget.EditText"), "the Add sheet's search").text = "convol"
+            SystemClock.sleep(800)
+            clearCache()
+            tap(By.text("Convolver"), "Convolver")
             SystemClock.sleep(1500)
             clearCache()
             scrollTo(By.textContains("space · mix"), "the convolver's box")
