@@ -394,6 +394,17 @@ data class SessionModel(
         } ?: 0L,
             tracks.filter { it.id == selectedTrack }.mapNotNull { t -> t.instrument?.let { i -> (if (i.song != null || i.tracker != null) i.songFrames(tempo.framesPerBeat, sampleRate) else null) ?: i.notes.maxOfOrNull { it.frame } } }.maxOrNull() ?: 0L)
 
+    /**
+     * 0.98.0: where Loop goes back to the start: the end of the audio that is heard — the selected track's, or in the
+     * overview ([overview]) every track's of the open studio — or the edited song's last bar's end (a block ending inside
+     * a bar waits for that bar to end); never the release tail of [durationFrames], never a track that is not playing.
+     */
+    fun loopEndFrames(overview: Boolean): Long =
+        maxOf(tracks.filter { it.hasAudio && it.studio == studio && !(it.isInstrument && it.id == selectedTrack) && (overview || it.id == selectedTrack) }.maxOfOrNull {
+            it.offsetFrames + Math.ceil(it.frames.toDouble() * sampleRate / it.sampleRate).toLong()
+        } ?: 0L,
+            tracks.filter { it.id == selectedTrack }.mapNotNull { t -> t.instrument?.let { i -> (if (i.song != null || i.tracker != null) i.songBarFrames(tempo.framesPerBeat, sampleRate, beatsPerBar, beatUnit) else null) ?: i.notes.maxOfOrNull { it.frame } } }.maxOrNull() ?: 0L)
+
     val durationSeconds: Double get() = durationFrames.toDouble() / sampleRate
 
     companion object {

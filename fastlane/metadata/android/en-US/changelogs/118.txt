@@ -1,0 +1,1 @@
+The microphone records from the transport (an icon beside record); monitoring keeps its place as a signal icon. Loop goes back to the start as soon as the last bar ends, with no silence. Sheets dim and blur what is behind them softly, without hard edges; the export sheet blurs too. No All key.

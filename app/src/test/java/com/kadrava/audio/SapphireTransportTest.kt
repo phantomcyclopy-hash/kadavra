@@ -12,8 +12,10 @@ import com.kadrava.audio.cindy.SongRows
 import com.kadrava.audio.cindy.TrackerInstrument
 import com.kadrava.audio.cindy.Voicing
 import com.kadrava.audio.cindy.Wave
+import com.kadrava.audio.session.FrameRange
 import com.kadrava.audio.session.TransportRules
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -68,15 +70,13 @@ class SapphireTransportTest {
         assertArrayEquals(longArrayOf(0, 441000), TransportRules.loopFromPlay(-1, 441000, sr))
         // nothing long enough to loop
         assertNull(TransportRules.loopFromPlay(0, 1000, sr))
-        // 0.84.0, no markers: back as soon as the last block ends (441000), not after the release tail (529200)
-        assertArrayEquals(longArrayOf(44100, 441000, 0), TransportRules.loopToContent(44100, 441000, 529200, sr))
-        // started in the silence after the content: played out to the end, then from the start (narrowed after the wrap)
-        assertArrayEquals(longArrayOf(0, 529200, 1), TransportRules.loopToContent(470000, 441000, 529200, sr))
-        // started at the very end: from the start, to the content's end
-        assertArrayEquals(longArrayOf(0, 441000, 0), TransportRules.loopToContent(529200, 441000, 529200, sr))
-        assertArrayEquals(longArrayOf(0, 441000, 0), TransportRules.loopToContent(-1, 441000, 529200, sr))
-        // no content (only a tail): as before
-        assertArrayEquals(longArrayOf(0, 529200, 0), TransportRules.loopToContent(0, 0, 529200, sr))
+        // 0.98.0, no markers: from the start to the content's end (not the release tail), wherever play began
+        assertEquals(FrameRange(0, 441000), TransportRules.loopRange(false, 0, 0, 441000, 529200, sr))
+        // markers set: between them
+        assertEquals(FrameRange(44100, 300000), TransportRules.loopRange(true, 44100, 300000, 441000, 529200, sr))
+        // no content (only a tail): the whole session; nothing long enough: no loop
+        assertEquals(FrameRange(0, 529200), TransportRules.loopRange(false, 0, 0, 0, 529200, sr))
+        assertNull(TransportRules.loopRange(false, 0, 0, 1000, 1000, sr))
         // Forward never stops by itself; Loop wraps in the mixer; a result being listened to stops at its end
         assertFalse(TransportRules.stopsAtEnd(previewing = false, playLoop = false))
         assertTrue(TransportRules.stopsAtEnd(previewing = true, playLoop = false))

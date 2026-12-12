@@ -163,6 +163,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     fun withMic(what: String, action: () -> Unit) {
         if (vm.recording.micGranted()) action() else { pendingMic = what; micLauncher.launch(Manifest.permission.RECORD_AUDIO) }
     }
+    // 0.98.0: the transport's microphone key (and the bar's, before) record into the selected place
+    val onMic: () -> Unit = { if (ui.rec is RecState.On) vm.recording.stopRecording() else withMic("rec") { vm.recording.startRecording() } }
     var crashText by remember { mutableStateOf(CrashLog.pending() ?: CrashLog.pendingHandled()) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.recording.stopInternalRecording("the app went to the background"); vm.recording.stopRecording(); vm.audioCh.stop(); vm.recording.setMonitor(false); vm.transport.pause(); vm.live.stopLive(); vm.projects.saveNow() }
     val benchText by vm.bench.collectAsState()
@@ -207,7 +209,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         // 0.36.0: what is behind a list, a sheet or a report is blurred (Android 12 and later); 0.41.0: and the liquid glass
         // of what floats over it refracts it (while covered, the screen records itself as the glass's backdrop)
         val metersOpen by vm.analysis.open.collectAsState()
-        val covered = vm.picker.value != null || crashText != null || ui.projectsOpen || jobsOpen || projectsSheet || ui.routing.open || benchText != null ||
+        val covered = vm.picker.value != null || crashText != null || ui.projectsOpen || jobsOpen || projectsSheet || exportSheet || ui.routing.open || benchText != null ||
             metersOpen || ui.exportReports.isNotEmpty() || ui.exportOptionsOpen || ui.tasksOpen || ui.manualOpen
         val backdrop = com.kadrava.audio.ui.optics.rememberBackdrop()
         val bootBlurs = remember { arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(BOOT_BLUR_DP + 1) }
@@ -262,7 +264,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 onEject = vm.tracks::eject, onRemove = { session.selectedTrack?.let(vm.tracks::removeTrack) },
                 onExport = launchExport,
                 trackName = track?.name ?: "track", resultName = done?.suggestedName ?: "result.wav",
-                onMic = { if (ui.rec is RecState.On) vm.recording.stopRecording() else withMic("rec") { vm.recording.startRecording() } },
+                onMic = onMic,
                 onMon = { if (ui.monitor) vm.recording.setMonitor(false) else withMic("mon") { vm.recording.setMonitor(true) } },
                 onScope = vm.export::toggleExportScope, onExportAll = { folderPicker.launch(null) },
                 onFormat = vm.export::cycleExportFormat, onOptions = vm.export::openOptions, onTasks = vm.guide::openTasks, onNew = vm.projects::newSession, onBench = {
@@ -324,7 +326,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                     headerExtra = {
                         twExtra?.invoke()
                         if (song != null) AeroButton("Back to Sapphire's tracker", { vm.sapphire.setView(SapphireView.GRID) }, minHeight = 24.dp) { AeroText("Tracker", size = 9.sp, weight = FontWeight.SemiBold) }
-                        OverviewKey(ui.overview) { viewWide = false; vm.tracks.toggleOverview() }
+                        // 0.98.0: no "All" — each audio is seen alone (tap it in the mixer); the overview (M) still has its way back
+                        if (ui.overview) OverviewKey(true) { viewWide = false; vm.tracks.toggleOverview() }
                     },
                     overlay = { twOverlay?.invoke(this); VideoThumb(ui, vm, raised = twilightOn && ui.twilight.showAbMap) },
                     automation = session.automation,
@@ -341,7 +344,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             }
             }
 
-            fixed.Slot(2) { TransportPanel(ui, vm) }
+            fixed.Slot(2) { TransportPanel(ui, vm, onMic) }
 
             // 0.91.0: Sapphire's own mixer — its channels (up to 64), M and S, the selected one's volume or the master's
             fixed.Slot(3) {
@@ -484,9 +487,9 @@ private fun TrackBar(
                     val kad = studio == com.kadrava.audio.engine.Studio.KADAVRA
                     if (kad) {
                         key("Import audio into the selected place", "Import", enabled = !busy, onClick = onImport)
-                        key("Record the microphone into the selected place", if (ui.rec is RecState.On) "Stop mic" else "Mic",
-                            enabled = ui.rec is RecState.On || (!busy && ui.irec is InternalRecState.Off), active = ui.rec is RecState.On, accent = Aero.Danger, onClick = onMic)
-                        key("Hear the microphone through the output (use headphones)", "Mon", active = ui.monitor, onClick = onMon)
+                        // 0.98.0: the microphone records from the transport (beside record); hearing it stays here, as a signal
+                        AeroIconButton(AeroIcon.SIGNAL, if (ui.monitor) "Monitor on: you hear the microphone (tap to stop)" else "Monitor: hear the microphone through the output (use headphones)",
+                            onMon, active = ui.monitor, tint = if (ui.monitor) Aero.Accent else null, height = 32.dp)
                     }
                     key("Export: this audio, the mix (M), every audio, the result, video — to the phone, to Sapphire or to a sample bank", "Export…", enabled = !busy, onClick = onExportMenu)
                     key("Eject the selected place's audio", "Eject", enabled = sel?.hasAudio == true || ui.process is ProcessState.Done, onClick = onEject)
@@ -503,7 +506,7 @@ private fun TrackBar(
 }
 
 @Composable
-private fun TransportPanel(ui: UiState, vm: KadavraViewModel) {
+private fun TransportPanel(ui: UiState, vm: KadavraViewModel, onMic: () -> Unit) {
     AeroPanel(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             AeroIconButton(AeroIcon.REWIND, if (ui.sapphire.solo) "Back to the start of the soloed block, looping it" else "Back to the start marker; twice: to the very start", vm.transport::rewindTap)
@@ -517,6 +520,13 @@ private fun TransportPanel(ui: UiState, vm: KadavraViewModel) {
                 recording = ui.irec is InternalRecState.On, finishing = ui.irec is InternalRecState.Finishing,
                 enabled = ui.irec is InternalRecState.On || (ui.rec !is RecState.On && ui.process !is ProcessState.Running && ui.load !is LoadState.Loading && ui.export !is ExportState.Running),
             )
+            // 0.98.0: the microphone, beside record (Kadavra's studio): into the selected place
+            if (ui.session.studio == com.kadrava.audio.engine.Studio.KADAVRA) {
+                val recMic = ui.rec is RecState.On
+                val busyNow = ui.process is ProcessState.Running || ui.load is LoadState.Loading || ui.export is ExportState.Running
+                AeroIconButton(AeroIcon.MIC, if (recMic) "Recording the microphone: tap to stop" else "Record the microphone into the selected place",
+                    onMic, enabled = recMic || (!busyNow && ui.irec is InternalRecState.Off), active = recMic, tint = if (recMic) Aero.Danger else null)
+            }
             // 0.36.0: Sapphire's solo, beside the record key: the selected block alone, looping
             if (ui.session.track(ui.session.selectedTrack ?: -1)?.studio == com.kadrava.audio.engine.Studio.SAPPHIRE) {
                 AeroButton("Solo: only the selected block, in a loop (rewind goes back to its start)", vm.sapphire::toggleSolo, active = ui.sapphire.solo, minHeight = 36.dp) {

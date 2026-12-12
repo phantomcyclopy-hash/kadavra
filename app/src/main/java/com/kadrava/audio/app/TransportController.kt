@@ -151,14 +151,9 @@ class TransportController(internal val h: SessionHost) {
 
     // ---------------------------------------------------------------- transport
 
-    /** 0.81.0: where play last started — Loop mode goes back here when the content ends. */
+    /** 0.81.0: where play last started (0.98.0: Loop goes back to the start, or the start marker; Sapphire's solo here). */
     internal var playFrom = 0L
 
-    /**
-     * 0.84.0: Loop mode started in the silence after the content — the mixer's wrap count then (−1: not in that pass).
-     * At the first wrap the loop narrows to the content, from the start.
-     */
-    @Volatile internal var silencePass = -1L
 
     fun play() {
         if (h.durationFrames() <= 0L) { h.setMessage("nothing to play"); return }
@@ -251,12 +246,14 @@ class TransportController(internal val h: SessionHost) {
         val on = !s.loop
         var ls = s.loopStart
         var le = s.loopEnd
+        var whole = false
         if (on && le <= ls) {
-            // markers unset: loop the selection if there is one (the markers move there), else the whole session
+            // markers unset: loop the selection if there is one (the markers move there); else the content, as it grows
+            // (0.98.0: the markers stay unset, so the loop follows the content and has no release tail)
             val sel = h.tracks.selectionRangeInSession()
-            if (sel != null) { ls = sel.first; le = sel.second } else { ls = 0L; le = h.durationFrames() }
+            if (sel != null) { ls = sel.first; le = sel.second } else whole = true
         }
-        h._ui.update { it.copy(session = s.copy(loop = on && le > ls, loopStart = ls, loopEnd = le)) }
+        h._ui.update { it.copy(session = s.copy(loop = on && (le > ls || whole), loopStart = ls, loopEnd = le)) }
         h.rebuildMixer()
         keepPlayheadInMarkers()
     }
@@ -282,7 +279,6 @@ class TransportController(internal val h: SessionHost) {
                         for (id in 1..SessionModel.MAX_TRACKS) { tp[id * 2] = h.mixer.trackPeak(id, 0); tp[id * 2 + 1] = h.mixer.trackPeak(id, 1) }
                         h._meters.value = Meters(h.mixer.masterPeakL, h.mixer.masterPeakR, tp, h.player.load)
                     }
-                    if (u.playing && silencePass >= 0 && h.mixer.wrapCount > silencePass) { playFrom = 0L; h.rebuildMixer() }
                     if (u.playing) {
                         val end = h.durationFrames()
                         val st = h.mixer.state

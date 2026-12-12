@@ -1,4 +1,15 @@
 # Changelog
+## 0.98.0 — the microphone in the transport, a loop without gaps, soft sheets
+- **The microphone** records from the transport: an icon beside the red record key (Kadavra). **Monitoring** keeps its
+  place in the bar, now a signal icon (a dot with waves around it).
+- **Loop** goes back to the start — or the start marker — as soon as the content ends: a song at the end of its last bar
+  (a block ending on a bar line: right there; inside a bar: when that bar is over), audio at its end. No more silence of
+  the release tail before it comes back, no more returning to wherever play began, and audio of tracks not being heard
+  no longer lengthens it. ⟳ without markers loops the content as it grows.
+- **Sheets**: the dimming behind them fades out with rounded corners (no hard square inside the studio), the blur
+  behind Sapphire's sheets has soft edges, and Kadavra's and Lambda's Export sheet now blurs what is behind it.
+- **Tracker**: tapping an empty place of the master marks it in the master's column (the line no longer jumps away).
+- **No All key**: each audio is seen alone, tapped in the mixer; Sapphire is where audio is arranged.
 ## 0.97.0 — Lambda's field as video
 - **Export → Field video** (Lambda): an MP4 of the Field module's settings — the field moving in time, the point its
   sound is reading (a white dot with a fading trail, along the path the sound follows), and that sound, made again from

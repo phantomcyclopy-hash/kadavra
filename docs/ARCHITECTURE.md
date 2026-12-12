@@ -280,6 +280,15 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Microphone in the transport, the loop's end, soft sheets (0.98.0)
+- `AeroIcon.MIC`, `AeroIcon.SIGNAL`; `AeroIconButton(tint, height)`. `TransportPanel(onMic)`; the bar keeps monitoring.
+- `InstrumentModel.songBarFrames` (the song's length rounded up to its bar, through `SongClock`);
+  `SessionModel.loopEndFrames(overview)` (heard audio, or the edited song's bar end; no tail).
+  `TransportRules.loopRange` replaces `loopToContent`; `SessionHost.rebuildMixer` resolves ⟳ without markers and ↺ to
+  it; the silence pass and `playFrom` loops are gone (Sapphire's solo still loops from where it began).
+- `SheetFrame` dims with `softScrim` (nested rounded rectangles, feathered); Sapphire's studio blurs with
+  `BlurredEdgeTreatment.Unbounded`; `WorkstationScreen.covered` counts the export sheet.
+
 ## Lambda's field as video (0.97.0)
 - `video/VideoExporter`: the encoding moved into `VideoExporter.Encoder` (H.264 + AAC, any `Pictures`: what each frame
   shows for its audio frame); `VideoExporter.run` gives it a video's frames as before. `Yuv.fromArgb`.

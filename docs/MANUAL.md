@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.97.0)
+# Kadavra — manual (v0.98.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,8 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Microphone and loop** (0.98): the **microphone** icon beside record records into the selected place; the **signal**
+  icon in the bar lets you hear it. **Loop** comes back to the start when the last bar ends.
 - **Field video** (0.97, Lambda): Export… → **Field video** makes an MP4 of the Field — the field moving, the point its
   sound reads, and that sound.
 - **Console Bank 3** (0.96): the Kadavra Console has six more families of its own — **Experimental**, **Breakcore**,

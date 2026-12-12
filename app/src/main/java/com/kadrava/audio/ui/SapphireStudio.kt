@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -216,12 +217,11 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
     val backdrop = com.kadrava.audio.ui.optics.rememberBackdrop()
     Box(modifier) {
         // what is behind a sheet is blurred (Android 12 and later; plainly covered before)
-        Column(Modifier.fillMaxSize().then(if (sheet.isNotEmpty() || u.autoWheel >= 0) Modifier.backdropSource(backdrop).blur(12.dp) else Modifier), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.fillMaxSize().then(if (sheet.isNotEmpty() || u.autoWheel >= 0) Modifier.backdropSource(backdrop).blur(12.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     // 0.89.0: no tabs — the Tracker is Sapphire; General (the gear) holds the song's settings, import, export
                     // 0.42.0: the overview (every track and the master M) from Sapphire too
-                    if (!inEditor) OverviewKey(false) { vm.tracks.toggleOverview() }
                     if (u.solo) AeroText(" SOLO", size = 10.sp, color = SRed, weight = FontWeight.SemiBold)
                     if (u.exporting >= 0f) AeroText(String.format(Locale.US, "  exporting %.0f %%", u.exporting * 100), size = 10.sp, color = SVel, maxLines = 1)
                 }
@@ -1179,9 +1179,11 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             // where the quick menu was asked for
             quick?.let { q ->
                 val y = yOf(q.tick.toDouble())
-                val k = if (q.lane.isNotEmpty()) song.channels.getOrNull(q.ch)?.autos?.indexOf(q.lane) ?: -1 else -1
-                val x = if (k >= 0) autoX(q.ch, k) else colX(q.ch)
-                val qw = if (k >= 0) autoW else colW
+                // 0.98.0: an empty place of the master is marked in the master's column (or row), not past the last channel
+                val k = if (q.lane.isNotEmpty() && q.ch < nch) song.channels.getOrNull(q.ch)?.autos?.indexOf(q.lane) ?: -1 else -1
+                val mx = if (q.ch >= nch) masterLaneX(q.lane.ifEmpty { SLane.VOLUME }) else null
+                val x = mx?.first ?: if (k >= 0) autoX(q.ch, k) else colX(q.ch)
+                val qw = mx?.second ?: if (k >= 0) autoW else colW
                 if (y in headH..h) drawLine(SWhite.copy(alpha = 0.7f), P(x + 2f, y), P(x + qw - 2f, y), 2f)
             }
             // what plays
@@ -2813,7 +2815,9 @@ internal fun pickMetre(vm: KadavraViewModel, song: SSong) {
 @Composable
 internal fun SheetFrame(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
     // 0.36.0: frosted and rounded, over a dimmed (and, behind, blurred) studio
-    Box(Modifier.fillMaxSize().background(Color(0x8C000000)).pointerInput(title) { detectTapGestures { onClose() } }, contentAlignment = Alignment.Center) {
+    // 0.98.0: the dimming has no straight edges — it fades in over its last 24 dp, with rounded corners (it used to stop
+    // in a hard rectangle inside the studio's panel)
+    Box(Modifier.fillMaxSize().drawBehind { softScrim(Color(0x8C000000), 24.dp.toPx()) }.pointerInput(title) { detectTapGestures { onClose() } }, contentAlignment = Alignment.Center) {
         Column(Modifier.fillMaxWidth().padding(12.dp).frost(FrostShape).pointerInput(title) { detectTapGestures { } }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AeroText(title, Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = SInk)
@@ -3050,5 +3054,17 @@ private fun AutoWheel(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () ->
                 }
             }
         }
+    }
+}
+
+/** 0.98.0: [c] over the whole area, fading to nothing over its outer [feather] px, its corners rounded. */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.softScrim(c: Color, feather: Float) {
+    val steps = 10
+    val f = feather.coerceAtMost(minOf(size.width, size.height) / 4f)
+    // nested rounded rectangles, each adding a little more of the colour: their sum is [c] inside, nothing at the edge
+    val a = 1f - Math.pow((1f - c.alpha).toDouble(), 1.0 / steps).toFloat()
+    for (k in 0 until steps) {
+        val inset = f * (k + 0.5f) / steps
+        drawRoundRect(c.copy(alpha = a), Offset(inset, inset), Size(size.width - 2 * inset, size.height - 2 * inset), CornerRadius(f * 1.2f))
     }
 }

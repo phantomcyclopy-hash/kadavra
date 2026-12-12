@@ -259,7 +259,8 @@ fun FadeIn(content: @Composable () -> Unit) {
     Box(Modifier.graphicsLayer { alpha = a; translationY = (1f - a) * 10f }) { content() }
 }
 
-enum class AeroIcon { PLAY, PAUSE, STOP, REWIND, LOOP }
+/** 0.98.0: MIC (record the microphone), SIGNAL (hear it: a dot with waves around). */
+enum class AeroIcon { PLAY, PAUSE, STOP, REWIND, LOOP, MIC, SIGNAL }
 
 private fun DrawScope.drawIcon(icon: AeroIcon, color: Color) {
     val w = size.width
@@ -352,6 +353,31 @@ private fun DrawScope.drawIcon(icon: AeroIcon, color: Color) {
             )
         }
 
+        AeroIcon.MIC -> {
+            // a capsule, its cradle (a U under it), the stem and the foot
+            val cw = s * 0.62f; val ch = s * 1.05f; val top = c.y - s * 0.98f
+            drawRoundRect(color, Offset(c.x - cw / 2, top), Size(cw, ch), androidx.compose.ui.geometry.CornerRadius(cw / 2))
+            val stroke = s * 0.16f
+            val r = s * 0.55f
+            drawArc(color, 0f, 180f, false, Offset(c.x - r, top + ch - r * 1.25f), Size(2 * r, 2 * r),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            val stemTop = top + ch - r * 1.25f + 2 * r
+            drawLine(color, Offset(c.x, stemTop), Offset(c.x, c.y + s * 0.95f), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(color, Offset(c.x - s * 0.38f, c.y + s * 0.95f), Offset(c.x + s * 0.38f, c.y + s * 0.95f), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+
+        AeroIcon.SIGNAL -> {
+            // a dot, and two waves on each side of it
+            drawCircle(color, s * 0.22f, c)
+            val stroke = s * 0.15f
+            for ((k, r) in listOf(s * 0.58f, s * 0.98f).withIndex()) {
+                val a = color.copy(alpha = color.alpha * (1f - 0.25f * k))
+                val st = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawArc(a, -40f, 80f, false, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r), style = st)
+                drawArc(a, 140f, 80f, false, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r), style = st)
+            }
+        }
+
         AeroIcon.LOOP -> {
             // a round loop: a 290-degree arc with round ends and a soft arrowhead lying on the arc's clockwise tangent
             val r = s * 0.78f
@@ -384,10 +410,10 @@ private fun DrawScope.drawIcon(icon: AeroIcon, color: Color) {
 @Composable
 fun AeroIconButton(
     icon: AeroIcon, label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
-    enabled: Boolean = true, active: Boolean = false, prominent: Boolean = false,
+    enabled: Boolean = true, active: Boolean = false, prominent: Boolean = false, tint: Color? = null, height: androidx.compose.ui.unit.Dp = 36.dp,
 ) {
-    AeroButton(label, onClick, modifier.size(width = 44.dp, height = 36.dp), enabled, active, prominent = prominent, minHeight = 32.dp) {
-        Canvas(Modifier.fillMaxSize()) { drawIcon(icon, if (enabled) Aero.Text else Aero.TextDim.copy(alpha = 0.6f)) }
+    AeroButton(label, onClick, modifier.size(width = 44.dp, height = height), enabled, active, prominent = prominent, minHeight = 32.dp) {
+        Canvas(Modifier.fillMaxSize()) { drawIcon(icon, if (!enabled) Aero.TextDim.copy(alpha = 0.6f) else tint ?: Aero.Text) }
     }
 }
 

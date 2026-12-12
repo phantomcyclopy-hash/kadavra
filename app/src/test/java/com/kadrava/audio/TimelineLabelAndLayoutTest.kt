@@ -38,16 +38,18 @@ class TimelineLabelAndLayoutTest {
     }
 
     @Test fun theMicrophoneControlsLiveInTheImportAreaAndTheTransportHasTheRedCircle() {
+        // 0.98.0: the microphone moved to the transport, an icon beside the red circle; monitoring stays in the bar, as a signal
         val src = screen()
         assumeTrue("WorkstationScreen.kt not reachable from the test working directory", src != null)
         val transport = body(src!!, "TransportPanel")
         val tracks = body(src, "TrackBar")
         assertTrue("transport has the internal record key", transport.contains("AeroRecordButton"))
         assertTrue(transport.contains("startInternalRecording") && transport.contains("stopInternalRecording"))
-        assertFalse("the microphone is no longer in the transport", transport.contains("microphone", ignoreCase = true) && transport.contains("Record the microphone"))
-        assertFalse(transport.contains("onMic") || transport.contains("\"Mon\""))
-        assertTrue("the microphone record key is in the import area", tracks.contains("Record the microphone into the selected place"))
-        assertTrue("monitoring too", tracks.contains("Hear the microphone through the output"))
+        assertTrue("the microphone is in the transport, an icon", transport.contains("AeroIcon.MIC") && transport.contains("Record the microphone into the selected place"))
+        assertTrue("right after the red circle", transport.indexOf("AeroIcon.MIC") > transport.indexOf("AeroRecordButton"))
+        assertFalse("not in the bar any more", tracks.contains("Record the microphone into the selected place"))
+        assertTrue("monitoring stays in the bar, as a signal", tracks.contains("AeroIcon.SIGNAL") && tracks.contains("hear the microphone through the output"))
+        assertFalse("no Mon word", tracks.contains("\"Mon\""))
         assertTrue("the import button is still there", tracks.contains("Import audio into the selected place"))
     }
 

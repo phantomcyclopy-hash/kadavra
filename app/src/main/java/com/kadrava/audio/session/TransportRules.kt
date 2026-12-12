@@ -78,20 +78,14 @@ object TransportRules {
     }
 
     /**
-     * 0.84.0: Loop mode without markers. The content ends where its last block (or audio) ends, [content]; [end] is the
-     * session's end, which keeps a release tail of silence after it. Returns (from, to, silence):
-     * - play started inside the content: back to where it started as soon as the last block ends — the tail is skipped;
-     * - play started in the silence after the content: that silence is played out to [end] (you hear that time is left),
-     *   then back to the start ([silence] = 1: the caller narrows the loop to the content after that first wrap);
-     * - started at the very end: from the start, to the content's end.
-     * Null: nothing long enough to loop (a tenth of a second at [rate]).
+     * 0.98.0: what Loop repeats — between the markers when they are set; otherwise from the start to [content] (the last
+     * audio's end, or the song's last bar's end), or to [duration] when there is no content yet. Null: under a tenth of a
+     * second at [rate], nothing to loop.
      */
-    fun loopToContent(playFrom: Long, content: Long, end: Long, rate: Int): LongArray? {
+    fun loopRange(markersSet: Boolean, loopStart: Long, loopEnd: Long, content: Long, duration: Long, rate: Int): FrameRange? {
         val min = maxOf(1L, rate / 10L)
-        if (content > min && playFrom >= 0 && content - playFrom > min) return longArrayOf(playFrom, content, 0)
-        if (content > min && playFrom >= content && end - playFrom > min) return longArrayOf(0L, end, 1)
-        if (content > min) return longArrayOf(0L, content, 0)
-        return loopFromPlay(playFrom, end, rate)?.let { longArrayOf(it[0], it[1], 0) }
+        val r = if (markersSet) markers(loopStart, loopEnd, duration) else FrameRange(0L, if (content > 0) content else duration)
+        return if (r.end - r.start > min) r else null
     }
 
     /** 0.81.0: whether playback stops by itself at the end of the content — only a result being listened to, or neither mode. */

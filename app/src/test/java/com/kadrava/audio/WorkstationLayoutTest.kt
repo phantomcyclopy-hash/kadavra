@@ -55,7 +55,8 @@ class WorkstationLayoutTest {
         val after = s.substring(s.indexOf("TransportPanel(ui"))
         assertFalse("nothing else depends on the expanded states", after.contains("panelWide") || after.contains("viewWide") || after.contains("wideNow"))
         assertFalse("the panel's own expand key is gone", s.contains("panelWide"))
-        assertTrue("the overview key replaces the view's expand key", s.contains("OverviewKey(ui.overview)"))
+        // 0.98.0: no "All" key in the work view — the overview (M, from the mixer) keeps its way back to the track
+        assertTrue("the overview key brings the track back", s.contains("if (ui.overview) OverviewKey(true)"))
     }
 
     @Test fun fineControlNeedsTheFingerFurtherAwayAndHasTwoLevels() {

@@ -76,6 +76,18 @@ data class InstrumentModel(
     /** Where the song ends, in frames at [framesPerBeat] (0 when there is none). */
     fun songFrames(framesPerBeat: Double, rate: Int = 44100): Long =
         song?.let { SongClock.of(it, rate, framesPerBeat).framesAt(it.length) } ?: tracker?.lengthFrames(framesPerBeat) ?: 0L
+
+    /**
+     * 0.98.0: where Loop goes back to the start — the end of the bar the song's last block ends in (on a bar line: right
+     * there; inside a bar: when that bar is over), in the song's metre ([beatsPerBar]/[beatUnit] are the project's, for a
+     * song that follows them).
+     */
+    fun songBarFrames(framesPerBeat: Double, rate: Int, beatsPerBar: Int, beatUnit: Int): Long = song?.let { s ->
+        val len = s.length
+        if (len <= 0L) return 0L
+        val bar = s.barTicks(if (s.beatsPerBar > 0) s.beatsPerBar else beatsPerBar.coerceAtLeast(1), if (s.beatUnit > 0) s.beatUnit else beatUnit.coerceAtLeast(1)).coerceAtLeast(1L)
+        SongClock.of(s, rate, framesPerBeat).framesAt((len + bar - 1) / bar * bar)
+    } ?: songFrames(framesPerBeat, rate)
 }
 
 /** A patch kept in the session under a name, to be loaded on any instrument track. */
