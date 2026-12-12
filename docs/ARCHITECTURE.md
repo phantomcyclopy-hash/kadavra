@@ -280,6 +280,21 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Each studio on its own, a gear everywhere (1.1.0)
+- `TrackController.quietForSwitch` (on `openStudio` and on another place): `pausePlayback` and `cindy.allNotesOff`.
+- `ExportPlan.studioMixRange`: the open studio's places only; `exportMixTo`/`exportAllTo` use `tracksOf(studio)`.
+  `cindy/ExportTrim` (span by a −90 dBFS floor and a 256-frame pad, cut in place) trims Sapphire's renders: channels
+  `BOTH`, the song `END` (none when bars were chosen).
+- `JobQueueController`: the selected track kept per render (`targets`); a finished render goes through
+  `JobController.autoApply` (Twilight put-back, else `applyResult(false, into)`); `markSeen`/`UiState.jobsSeen` drive
+  `JobsKey`'s dot; `JobsOverlay` is a `SheetFrame`.
+- `UiState.settingsOpen` → `StudioSettingsSheet`; `AppSettingsRow` shared with Sapphire's General. `Tasks.Kind.SAPPHIRE`;
+  a task opens its studio. `StudioKeys` without TOOLS/SCRUB/FREEZE; `HistoryArrows`.
+- Sapphire: `SapphireMixerPanel` shows `PreviewKeyboard(fixed = true)` while a channel is open; `SectionGraph`
+  (`EnvelopeMini`, `LfoMini`, `WaveMini`) replaces the scope under the sections; MOTION's UI removed (the model keeps
+  motions). `cindy/ChannelLook` clamps a colour's luminance to 0.12–0.80 (desaturating deep blues) for `chColor` and
+  the colour sheet's slider.
+
 ## 1.0.0 (1.0.0)
 No architectural change from 0.99.5: 1.0.0 gathers the 0.99 line as the first complete version. The screens walk
 adds a Convolver to a drum channel (`channel-convolver`), so its response is made on a device.

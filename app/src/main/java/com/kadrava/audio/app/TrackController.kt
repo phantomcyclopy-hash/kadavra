@@ -160,10 +160,18 @@ class TrackController(internal val h: SessionHost) {
      * 0.90.0: the header's Kadavra, Sapphire, Lambda — that studio opened where it was left (its last track), or on its
      * first place (made, empty, when it has none: Sapphire's comes with an empty song).
      */
+    /** 1.1.0: playback paused and every instrument's notes let go (nothing goes on sounding in a studio left behind). */
+    internal fun quietForSwitch() {
+        if (h._ui.value.playing) h.transport.pausePlayback()
+        h.cindy.allNotesOff()
+    }
+
     fun openStudio(s: Studio) {
         CrashLog.crumb("openStudio ${s.name}")
         val ss = h._ui.value.session
         if (ss.studio == s && ss.track(ss.selectedTrack ?: -1) != null) return
+        // 1.1.0: each studio plays on its own — leaving one pauses it and silences its instruments
+        quietForSwitch()
         val id = ss.returnTo(s)
         if (id != null) selectTrack(id) else addTrack(s, 1)
         h.rebuildMixer()
@@ -177,6 +185,8 @@ class TrackController(internal val h: SessionHost) {
         val s = h._ui.value.session
         val st = s.studio
         val id = st.base + slot
+        // 1.1.0: each place plays on its own — another one pauses what was playing
+        if (id != s.selectedTrack) quietForSwitch()
         if (h._ui.value.overview) h._ui.update { it.copy(overview = false) }
         if (s.track(id) != null) selectTrack(id) else addTrack(st, slot)
         h.rebuildMixer()

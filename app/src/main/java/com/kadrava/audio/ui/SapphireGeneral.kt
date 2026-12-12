@@ -80,7 +80,8 @@ internal fun BankAsks(vm: KadavraViewModel) {
 }
 
 @Composable
-private fun Band(t: String) = AeroText(t, size = 10.sp, weight = FontWeight.SemiBold, color = SVel)
+// 1.1.0: the titles in white (they were green)
+private fun Band(t: String) = AeroText(t, size = 10.sp, weight = FontWeight.SemiBold, color = Color.White)
 
 /** A bank's name in its colour, in the channels' names' type. */
 @Composable
@@ -96,7 +97,8 @@ internal fun BankName(name: String, color: Int, size: Int = 13) {
 internal fun GeneralSheet(vm: KadavraViewModel, song: SSong, onExport: () -> Unit, onBanks: () -> Unit, onClose: () -> Unit) {
     val sp = vm.sapphire
     SheetFrame("General", onClose) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // 1.1.0: no scrolling — everything fits (it used to slide up and down with nothing more to show)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Band("SONG")
             BpmBox(vm, sp.bpm(), song.bpm <= 0)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -124,6 +126,9 @@ internal fun GeneralSheet(vm: KadavraViewModel, song: SSong, onExport: () -> Uni
                 AeroButton("Import: audio, an instrument, a sampler", { importPick(vm, song) }, Modifier.weight(1f), minHeight = 44.dp) { AeroText("Import…", size = 12.sp, weight = FontWeight.SemiBold) }
                 AeroButton("The sample banks: folders of sounds on the phone", onBanks, Modifier.weight(1f), minHeight = 44.dp) { AeroText("Sample banks…", size = 12.sp, weight = FontWeight.SemiBold) }
             }
+            // 1.1.0: the app's own settings and the diagnostics, in every studio's gear
+            Band("APP")
+            AppSettingsRow(vm.ui.collectAsState().value, vm) { onClose() }
         }
     }
 }

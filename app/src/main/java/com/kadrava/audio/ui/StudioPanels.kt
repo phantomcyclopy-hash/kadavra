@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -65,8 +68,8 @@ fun EditBar(ui: UiState, vm: KadavraViewModel, modifier: Modifier = Modifier) {
     val step = com.kadrava.audio.session.RegionMoves.label(s.nudgeMs)
     // Undo and Redo stay where they are; the other keys slide sideways behind them.
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        EditKey("Undo" + (hist.undoLabel?.let { ": $it" } ?: ""), "Undo", vm.history::undo, enabled = hist.canUndo)
-        EditKey("Redo" + (hist.redoLabel?.let { ": $it" } ?: ""), "Redo", vm.history::redo, enabled = hist.canRedo)
+        // 1.1.0: Sapphire's arrows, two plain keys
+        HistoryArrows(vm, hist, 30.dp)
         Spacer(Modifier.width(2.dp))
         // F10.B (0.77.0): by context — the keys for what is selected on the waveform, every key under ⋯
         val ctx = when {
@@ -76,8 +79,7 @@ fun EditBar(ui: UiState, vm: KadavraViewModel, modifier: Modifier = Modifier) {
         }
         val clip = ui.twilight.clipboard != null
         var more by remember(studio) { mutableStateOf(false) }
-        val keys = if (more || studio == com.kadrava.audio.engine.Studio.SAPPHIRE) StudioKeys.of(studio) + (if (studio == com.kadrava.audio.engine.Studio.KADAVRA) listOf(StudioKeys.TOOLS) else emptyList())
-            else StudioKeys.shown(studio, ctx, clip)
+        val keys = if (more || studio == com.kadrava.audio.engine.Studio.SAPPHIRE) StudioKeys.of(studio) else StudioKeys.shown(studio, ctx, clip)
         val canSel = ctx == StudioKeys.Context.SELECTION && ui.preview == PreviewState.Off
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             for (k in keys) when (k) {
@@ -128,7 +130,7 @@ fun EditBar(ui: UiState, vm: KadavraViewModel, modifier: Modifier = Modifier) {
                 StudioKeys.RATE -> EditKey("Session rate: 44.1 or 48 kHz (tracks keep their own)", "${s.sampleRate / 1000.0} kHz", vm.tempo::cycleSessionRate)
             }
         }
-        if (studio != com.kadrava.audio.engine.Studio.SAPPHIRE) EditKey(if (more) "Back to the keys for what is selected" else "Every edit key: regions, nudges, step, magnet, scrub, rate", if (more) "‹" else "⋯", { more = !more }, active = more)
+        if (studio != com.kadrava.audio.engine.Studio.SAPPHIRE) EditKey(if (more) "Back to the keys for what is selected" else "Every edit key: regions, nudges, step, magnet, rate", if (more) "‹" else "⋯", { more = !more }, active = more)
     }
 }
 
@@ -226,26 +228,82 @@ private fun ProjectRow(
     }
 }
 
-/** The job queue (F2.7): what waits, what runs, the last results — cancel, use, discard. */
+/**
+ * The job queue (F2.7): what waits, what runs, the last results.
+ * 1.1.0: in the middle of the screen over the blurred studio (it took the whole screen); a render is already in its place
+ * when it ends (Process puts it there), so a finished preview can be played again and any result let go.
+ */
 @Composable
 fun JobsOverlay(ui: UiState, vm: KadavraViewModel, onClose: () -> Unit) {
-    Sheet("Jobs", onClose) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    // what is shown here counts as seen: the dot on Jobs stops
+    androidx.compose.runtime.LaunchedEffect(ui.jobs) { vm.queue.markSeen() }
+    SheetFrame("Jobs", onClose) {
+        Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (ui.jobs.isEmpty()) AeroText("No jobs yet.", size = 11.sp, color = Aero.TextDim)
             for (j in ui.jobs.reversed()) AeroPanel(Modifier.fillMaxWidth()) {
                 AeroText(j.label, size = 12.sp, weight = FontWeight.SemiBold)
                 val state = if (j.state == "running") "running ${(j.progress * 100).toInt()}%" else j.state
                 AeroText(state, size = 10.sp, color = if (j.state == "failed") Aero.Danger else Aero.TextDim)
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (j.state == "queued" || j.state == "running") EditKey("Cancel this job", "Cancel", { vm.queue.cancel(j.id) })
-                    if (j.state == "done") {
-                        EditKey("Make this the current result", "Use", { vm.queue.use(j.id); onClose() })
-                        EditKey("Forget this result and its file", "Discard", { vm.queue.discard(j.id) })
+                if (j.state != "failed" && j.state != "cancelled") {
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (j.state == "queued" || j.state == "running") EditKey("Cancel this job", "Cancel", { vm.queue.cancel(j.id) })
+                        if (j.state == "done") {
+                            if (j.preview) EditKey("Play this preview again", "Play", { vm.queue.use(j.id); onClose() })
+                            EditKey("Let go of this result and its file (what is already in a track stays)", "Discard", { vm.queue.discard(j.id) })
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/** 1.1.0: Undo and Redo as two arrow keys (Sapphire's art, no frame around them), on every studio. */
+@Composable
+internal fun HistoryArrows(vm: KadavraViewModel, hist: HistoryInfo, height: androidx.compose.ui.unit.Dp) {
+    AeroButton("Undo" + (hist.undoLabel?.let { ": $it" } ?: ""), vm.history::undo, enabled = hist.canUndo, minWidth = 34.dp, minHeight = height) {
+        AeroText("↶", size = 14.sp, weight = FontWeight.Bold, color = if (hist.canUndo) Aero.Text else Aero.TextDim)
+    }
+    AeroButton("Redo" + (hist.redoLabel?.let { ": $it" } ?: ""), vm.history::redo, enabled = hist.canRedo, minWidth = 34.dp, minHeight = height) {
+        AeroText("↷", size = 14.sp, weight = FontWeight.Bold, color = if (hist.canRedo) Aero.Text else Aero.TextDim)
+    }
+}
+
+/**
+ * 1.1.0: Jobs, without a number — a white dot sending out rings while something is being processed, a still dot when a
+ * finished job has not been seen yet in the Jobs sheet, nothing else.
+ */
+@Composable
+internal fun JobsKey(ui: UiState, onClick: () -> Unit) {
+    val running = ui.jobs.any { it.state == "queued" || it.state == "running" } || ui.process is ProcessState.Running
+    val unseen = ui.jobs.any { (it.state == "done" || it.state == "failed") && it.id > ui.jobsSeen }
+    val desc = when { running -> "Jobs: something is being processed"; unseen -> "Jobs: a finished job not seen yet"; else -> "Jobs: queued renders and the last results" }
+    AeroButton(desc, onClick, active = running, minHeight = 32.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AeroText("Jobs", size = 11.sp, weight = FontWeight.SemiBold)
+            if (running || unseen) { Spacer(Modifier.width(6.dp)); JobsDot(running) }
+        }
+    }
+}
+
+/** The dot: still, or (while working) sending out two fading rings. */
+@Composable
+private fun JobsDot(waves: Boolean) {
+    val reduced = LocalReducedMotion.current
+    val t = if (waves && !reduced) {
+        val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "jobs")
+        inf.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1400, easing = androidx.compose.animation.core.LinearEasing)), label = "ring").value
+    } else -1f
+    androidx.compose.foundation.Canvas(Modifier.size(16.dp)) {
+        val c = center
+        val r = 2.6.dp.toPx()
+        if (t >= 0f) for (k in 0 until 2) {
+            val p = (t + k * 0.5f) % 1f
+            drawCircle(Color.White.copy(alpha = (1f - p) * 0.8f), radius = r + p * (size.minDimension / 2 - r), center = c,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+        }
+        drawCircle(Color.White, radius = r, center = c)
     }
 }
 

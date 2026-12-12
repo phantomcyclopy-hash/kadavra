@@ -70,19 +70,18 @@ object StudioKeys {
         if (studio == Studio.SAPPHIRE) return of(studio)
         val lead = if (studio == Studio.LAMBDA) listOf(TO_KADAVRA) else emptyList()
         val paste = if (clip) listOf(PASTE) else emptyList()
-        // Twilight is a module of the Kadavra session
-        val tools = if (studio == Studio.KADAVRA) listOf(TOOLS) else emptyList()
+        // 1.1.0: no Tools… (Twilight is a module of its own, one swipe away) and no Scrub (on and off in the gear)
         return when (ctx) {
-            Context.NONE -> lead + listOf(SPLIT) + paste + listOf(TO_MODULE, SCRUB) + tools
+            Context.NONE -> lead + listOf(SPLIT) + paste + listOf(TO_MODULE)
             Context.REGION -> listOf(SPLIT, DUP, REV, GAIN_DOWN, GAIN_UP, TO_PLAYHEAD, DELETE) + paste + listOf(TO_MODULE, CLEAR)
             Context.SELECTION -> listOf(SEL_FADE_IN, SEL_FADE_OUT, SILENCE, CROP, TRIM, COPY, CUT) + paste +
-                listOf(SEL_DELETE, LOOP_SEL, NORMALIZE, TO_MODULE) + tools + CLEAR
+                listOf(SEL_DELETE, LOOP_SEL, NORMALIZE, TO_MODULE) + CLEAR
         }
     }
 
     fun of(studio: Studio): List<String> = when (studio) {
-        Studio.KADAVRA -> listOf(TO_MODULE, SCRUB, FREEZE) + regions + RATE
-        Studio.LAMBDA -> listOf(TO_KADAVRA, TO_MODULE, SCRUB, FREEZE) + regions + RATE
+        Studio.KADAVRA -> listOf(TO_MODULE) + regions + RATE
+        Studio.LAMBDA -> listOf(TO_KADAVRA, TO_MODULE) + regions + RATE
         Studio.SAPPHIRE -> listOf(BPM_DOWN, TAP, BPM_UP, SIGNATURE, CLICK, RATE)
     }
 }

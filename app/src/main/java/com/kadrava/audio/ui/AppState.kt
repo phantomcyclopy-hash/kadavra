@@ -192,6 +192,10 @@ data class UiState(
     val templates: List<com.kadrava.audio.project.TemplateInfo> = emptyList(),
     /** Queued and finished background jobs (F2.7). */
     val jobs: List<JobInfo> = emptyList(),
+    /** 1.1.0: the last job the Jobs sheet showed finished (a finished job after it is new: a still dot on Jobs). */
+    val jobsSeen: Int = 0,
+    /** 1.1.0: the gear of Kadavra and Lambda — export, scrubbing, the app's settings, diagnostics. */
+    val settingsOpen: Boolean = false,
     /** The TWILIGHT workspace (F3). */
     val twilight: TwilightState = TwilightState(),
     /** The routing and automation sheet (F4). */

@@ -23,6 +23,14 @@ class JobQueueController(internal val h: SessionHost) {
     internal val queue = JobQueue<JobWork>(keepFinished = 6)
     private var runningId = -1
     private val root: File get() = File(h.workDir, "jobs")
+    /** 1.1.0: the track each render was asked for (its result goes there when it ends, wherever the user is by then). */
+    private val targets = HashMap<Int, Int>()
+
+    /** 1.1.0: the finished jobs shown in the Jobs sheet are seen (the dot on Jobs stops). */
+    fun markSeen() {
+        val last = queue.all.filter { it.state == JobQueue.State.DONE || it.state == JobQueue.State.FAILED }.maxOfOrNull { it.id } ?: return
+        if (last > h._ui.value.jobsSeen) h._ui.update { it.copy(jobsSeen = last) }
+    }
 
     /** Adds a job; [key] identifies a preview's input and settings (preview cache). */
     fun submit(label: String, preview: Boolean, key: String?, work: JobWork) {
@@ -38,6 +46,7 @@ class JobQueueController(internal val h: SessionHost) {
         }
         lateinit var entry: JobQueue.Entry<JobWork>
         entry = queue.submit(label, preview, key, work) { File(root, "job-${entry.id}").deleteRecursively() }
+        if (!preview) h._ui.value.session.selectedTrack?.let { targets[entry.id] = it }
         if (queue.running != null) h.setMessage("queued: $label (${queue.waiting} waiting)")
         publish()
         pump()
@@ -69,6 +78,12 @@ class JobQueueController(internal val h: SessionHost) {
                 if (done.engine == TwilightController.ENGINE_APPLIED) h._ui.update { it.copy(process = ProcessState.Idle, message = done.summary) }
                 else h._ui.update { it.copy(process = done) }
                 if (e.preview) h.jobs.listenResult(autoPlay = true)
+                // 1.1.0: Process puts its result in place by itself (there is no Apply or Listen any more): into the track it
+                // was asked for, or back where a selection sent from Twilight came from — after this job has ended
+                else if (done.engine != TwilightController.ENGINE_APPLIED && done.engine != TwilightController.ENGINE_PREVIEW) {
+                    val into = targets.remove(e.id)
+                    h.launchSafe { h.jobs.autoApply(done, into) }
+                }
             } catch (ex: CancellationException) {
                 queue.finish(e.id, JobQueue.State.CANCELLED)
                 h._ui.update { it.copy(process = ProcessState.Idle, message = "processing cancelled") }

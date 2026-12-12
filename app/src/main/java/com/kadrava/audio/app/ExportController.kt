@@ -339,11 +339,13 @@ class ExportController(internal val h: SessionHost) {
     /** The mix through the mixer (gains, pans, mutes, solos, offsets, master, limiter), whole or only the loop region. */
     fun exportMixTo(uri: Uri) {
         val s = h._ui.value
-        val range = ExportPlan.mixRange(s.session, ExportPlan.effectiveScope(s.session, s.exportScope)) ?: run { h.setMessage(if (s.exportScope == ExportScope.LOOP) "nothing between the markers" else "nothing to export"); return }
+        // 1.1.0: the open studio's mix — its places only, as long as they sound
+        val studio = s.session.studio
+        val range = ExportPlan.studioMixRange(s.session, studio, ExportPlan.effectiveScope(s.session, s.exportScope)) ?: run { h.setMessage(if (s.exportScope == ExportScope.LOOP) "nothing between the markers" else "nothing to export"); return }
         runExport("mix", uri, "mix") { dst, progress ->
             val opened = ArrayList<java.io.Closeable>()
             try {
-                val tracks = s.session.tracks.filter { it.hasAudio || it.isInstrument }.map { mixTrackOf(it, opened) }
+                val tracks = s.session.tracksOf(studio).filter { it.hasAudio }.map { mixTrackOf(it, opened) }
                 val ss = s.session
                 bounceTo(dst, MixerState(tracks, ss.masterGain, false, 0, 0, -1L, null, ss.buses, ss.masterInserts, ss.automation, ss.masterPan), range, progress, 0f, 1f)
             } finally {
@@ -360,7 +362,8 @@ class ExportController(internal val h: SessionHost) {
         val s = h._ui.value
         if (s.export is ExportState.Running) return
         val scope = ExportPlan.effectiveScope(s.session, s.exportScope)
-        val jobs = s.session.tracks.filter { it.hasAudio || it.isInstrument }.mapNotNull { t -> ExportPlan.trackRange(s.session, t, scope)?.let { t to it } }
+        // 1.1.0: every audio of the open studio (each on its own length)
+        val jobs = s.session.tracksOf(s.session.studio).filter { it.hasAudio }.mapNotNull { t -> ExportPlan.trackRange(s.session, t, scope)?.let { t to it } }
         if (jobs.isEmpty()) { h.setMessage(if (s.exportScope == ExportScope.LOOP) "no track has audio between the markers" else "no track has audio"); return }
         val o = s.exportOptions
         val names = ExportNames.forTracks(jobs.map { it.first }, o.container.ext)

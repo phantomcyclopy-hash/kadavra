@@ -325,7 +325,10 @@ internal fun NameSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () -
     var hue by remember(ch) { mutableFloatStateOf(start[0]) }
     var sat by remember(ch) { mutableFloatStateOf(start[1]) }
     var value by remember(ch) { mutableFloatStateOf(start[2]) }
-    val rgb = hsvToRgb(hue, sat, value)
+    // 1.1.0: the brightness only goes as far as the colour stays visible, both ways (ChannelLook)
+    val vr = com.kadrava.audio.cindy.ChannelLook.valueRange(hue, sat)
+    val shown = value.coerceIn(vr.start, vr.endInclusive)
+    val rgb = com.kadrava.audio.cindy.ChannelLook.visible(hsvToRgb(hue, sat, shown))
     SheetFrame("Channel ${ch + 1}: name and colour", { vm.sapphire.setChannelLook(ch, name, rgb); onClose() }) {
         NameField(name, { name = it }, onDone = { vm.sapphire.setChannelLook(ch, name, rgb); onClose() }, modifier = Modifier.fillMaxWidth(), hint = "Channel ${ch + 1}")
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -350,16 +353,20 @@ internal fun NameSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () -
                 val hues = (0..6).map { k -> Color(hsvToRgb(k * 60f % 360f, 1f, 1f) or 0xFF000000.toInt()) }
                 drawCircle(androidx.compose.ui.graphics.Brush.sweepGradient(hues, center), r, center)
                 drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color.White, Color.Transparent), center, r), r, center)
-                if (value < 1f) drawCircle(Color.Black.copy(alpha = 1f - value), r, center)
+                if (shown < 1f) drawCircle(Color.Black.copy(alpha = 1f - shown), r, center)
                 val a = Math.toRadians(hue.toDouble())
                 val mk = Offset(center.x + (kotlin.math.cos(a) * sat * r).toFloat(), center.y + (kotlin.math.sin(a) * sat * r).toFloat())
                 drawCircle(Color(0x55FFFFFF), r, center, style = Stroke(1.5f))
-                drawCircle(Color(0x66000000), 11f, mk.copy(y = mk.y + 1.5f)); drawCircle(Color(hsvToRgb(hue, sat, value) or 0xFF000000.toInt()), 9f, mk)
+                drawCircle(Color(0x66000000), 11f, mk.copy(y = mk.y + 1.5f)); drawCircle(Color(rgb or 0xFF000000.toInt()), 9f, mk)
                 drawCircle(Color.White, 9f, mk, style = Stroke(2.5f))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.fillMaxWidth().height(46.dp).frost(ModuleShape, 0.6f).padding(3.dp).background(Color(rgb or 0xFF000000.toInt()), RoundedCornerShape(13.dp)))
-                AeroSlider("BRIGHTNESS", String.format(Locale.US, "%.0f %%", value * 100), value, { value = it.coerceIn(0.15f, 1f) }, { value = (it / 100).toFloat().coerceIn(0.15f, 1f) }, Modifier.fillMaxWidth())
+                // the slider spans the visible brightnesses: 0 % the darkest still seen, 100 % the lightest still a colour
+                val span = (vr.endInclusive - vr.start).coerceAtLeast(1e-4f)
+                val pos = ((shown - vr.start) / span).coerceIn(0f, 1f)
+                AeroSlider("BRIGHTNESS", String.format(Locale.US, "%.0f %%", pos * 100), pos, { value = vr.start + it.coerceIn(0f, 1f) * span },
+                    { value = vr.start + (it / 100).toFloat().coerceIn(0f, 1f) * span }, Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     for (k in 0 until 6) {
                         val q = SColors[k * 2]

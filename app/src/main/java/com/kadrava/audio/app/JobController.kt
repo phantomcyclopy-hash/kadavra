@@ -189,7 +189,16 @@ class JobController(internal val h: SessionHost) {
      * Puts the finished result on a track: the selected one (replacing its audio, so results can be processed again and
      * again) or, with [newTrack], on a new track. The result file is only read; originals are never touched.
      */
-    fun applyResult(newTrack: Boolean) {
+    /**
+     * 1.1.0: a render that has just ended goes in place by itself — back into a selection sent from Twilight when it came
+     * from there, else into the track it was asked for ([into]; the selected one when that is gone).
+     */
+    internal fun autoApply(done: ProcessState.Done, into: Int?) {
+        if (h._ui.value.process !== done) return          // something else became the current result meanwhile
+        if (h.flows.canPutBack()) h.flows.putBack() else applyResult(false, into)
+    }
+
+    fun applyResult(newTrack: Boolean, into: Int? = null) {
         if (h.recording.recordingBusy("apply a result")) return
         CrashLog.crumb("applyResult newTrack=$newTrack")
         val done = h._ui.value.process as? ProcessState.Done ?: return
@@ -200,12 +209,13 @@ class JobController(internal val h: SessionHost) {
         if (newTrack && full) { h.setMessage("${target.title} works with at most ${com.kadrava.audio.engine.Studio.PER_STUDIO} at once: eject or remove one first"); return }
         h.live.stopLive()
         if (h._ui.value.preview != PreviewState.Off) stopListening()
+        val dest = into?.takeIf { h._ui.value.session.track(it) != null }
         // an instrument track keeps its instrument: its rendered sound goes to a new track
-        val onInstrument = !newTrack && h.selectedTrack()?.isInstrument == true
+        val onInstrument = !newTrack && (dest?.let { h._ui.value.session.track(it) } ?: h.selectedTrack())?.isInstrument == true
         if (onInstrument && full) { h.setMessage("${target.title} works with at most ${com.kadrava.audio.engine.Studio.PER_STUDIO} at once: eject or remove one first"); return }
         // a Lambda result on a new track stays in Lambda; a rendered Sapphire track becomes Kadavra audio (0.29.0)
         if (newTrack || onInstrument) h.tracks.addTrack(target)
-        val id = h._ui.value.session.selectedTrack ?: return
+        val id = (if (newTrack || onInstrument) null else dest) ?: h._ui.value.session.selectedTrack ?: return
         h.launchSafe {
             // the result keeps its format (float since 0.18.0): no re-quantisation on its way to the track
             val out = h.trackFiles.newFile(id, done.format)
@@ -223,7 +233,7 @@ class JobController(internal val h: SessionHost) {
                 h.tracks.commitTrackAudio(id, kind, done.suggestedName, done.suggestedName.removeSuffix(".wav").take(28), file, done.sampleRate, done.channels, done.frames, done.engine, format = done.format,
                     videoLink = if (onInstrument) null else done.videoLink, videoSegs = if (onInstrument) null else done.videoSegs)
                 committed = true
-                h._ui.update { it.copy(process = ProcessState.Idle, message = "applied to track $id") }
+                h._ui.update { it.copy(process = ProcessState.Idle, message = "result in track $id") }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

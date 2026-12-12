@@ -210,7 +210,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         // of what floats over it refracts it (while covered, the screen records itself as the glass's backdrop)
         val metersOpen by vm.analysis.open.collectAsState()
         val covered = vm.picker.value != null || crashText != null || ui.projectsOpen || jobsOpen || projectsSheet || exportSheet || ui.routing.open || benchText != null ||
-            metersOpen || ui.exportReports.isNotEmpty() || ui.exportOptionsOpen || ui.tasksOpen || ui.manualOpen
+            metersOpen || ui.exportReports.isNotEmpty() || ui.exportOptionsOpen || ui.tasksOpen || ui.manualOpen || ui.settingsOpen
         val backdrop = com.kadrava.audio.ui.optics.rememberBackdrop()
         val bootBlurs = remember { arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(BOOT_BLUR_DP + 1) }
         androidx.compose.foundation.layout.BoxWithConstraints(
@@ -280,6 +280,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 onSapphireProjects = { projectsSheet = true },
                 onNewSong = { vm.tracks.addTrack(com.kadrava.audio.engine.Studio.SAPPHIRE) },
                 onExportMenu = { exportSheet = true },
+                onSettings = vm.guide::openSettings,
             )
             }
             // the picture of the playhead, for a track with video (0.35.0)
@@ -377,6 +378,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         if (metersOpen) MetersSheet(vm) { }
         if (ui.exportOptionsOpen) ExportOptionsSheet(ui, vm)
         // 0.49.0 (F9.6, F9.4): tasks, the manual, and the welcome the first time
+        if (ui.settingsOpen) StudioSettingsSheet(ui, vm) { exportSheet = true }
         if (ui.tasksOpen) TasksSheet(vm)
         if (ui.manualOpen) ManualSheet(ui, vm)
         if (ui.exportReports.isNotEmpty()) ExportReportSheet(ui.exportReports) { vm.export.closeReport() }
@@ -448,6 +450,8 @@ private fun TrackBar(
     /** 0.92.0: Sapphire's projects; a new song. */
     onSapphireProjects: () -> Unit = {},
     onNewSong: () -> Unit = {},
+    /** 1.1.0: Kadavra's and Lambda's gear. */
+    onSettings: () -> Unit = {},
 ) {
     // 0.90.0: no list of tracks any more — each studio's seven are the mixer's numbers; this bar holds what the open
     // studio does: Kadavra imports, records, ejects, exports; Lambda ejects and exports; Sapphire keeps the projects
@@ -476,12 +480,11 @@ private fun TrackBar(
             @Composable fun key(desc: String, word: String, enabled: Boolean = true, active: Boolean = false, accent: Color? = null, onClick: () -> Unit) =
                 if (accent != null) AeroButton(desc, onClick, enabled = enabled, active = active, accent = accent, minHeight = 32.dp) { AeroText(word, size = 11.sp, weight = FontWeight.SemiBold) }
                 else AeroButton(desc, onClick, enabled = enabled, active = active, minHeight = 32.dp) { AeroText(word, size = 11.sp, weight = FontWeight.SemiBold) }
-            val waiting = ui.jobs.count { it.state == "queued" || it.state == "running" }
             when (studio) {
                 com.kadrava.audio.engine.Studio.SAPPHIRE -> {
                     key("Projects: Sapphire's songs as .kdv files in Documents/Kadavra/Projects — save, open, folders, import, export", "Projects", onClick = onSapphireProjects)
                     key("A new, empty song in a free place of Sapphire", "New", enabled = !busy, onClick = onNewSong)
-                    key("Jobs: queued renders and the last results", if (waiting > 0) "Jobs $waiting" else "Jobs", active = waiting > 0, onClick = onJobs)
+                    JobsKey(ui, onJobs)
                 }
                 else -> {
                     val kad = studio == com.kadrava.audio.engine.Studio.KADAVRA
@@ -491,14 +494,12 @@ private fun TrackBar(
                         AeroIconButton(AeroIcon.SIGNAL, if (ui.monitor) "Monitor on: you hear the microphone (tap to stop)" else "Monitor: hear the microphone through the output (use headphones)",
                             onMon, active = ui.monitor, tint = if (ui.monitor) Aero.Accent else null, height = 32.dp)
                     }
-                    key("Export: this audio, the mix (M), every audio, the result, video — to the phone, to Sapphire or to a sample bank", "Export…", enabled = !busy, onClick = onExportMenu)
                     key("Eject the selected place's audio", "Eject", enabled = sel?.hasAudio == true || ui.process is ProcessState.Done, onClick = onEject)
                     key("Clear the selected place (its settings too)", "Remove", enabled = !busy && sel != null, onClick = onRemove)
-                    key("Jobs: queued renders and the last results", if (waiting > 0) "Jobs $waiting" else "Jobs", active = waiting > 0, onClick = onJobs)
-                    if (kad) {
-                        key("Tasks: what do you want to do? Opens the module that does it", "Tasks", onClick = onTasks)
-                        key("Measure this phone: the engines' speed, or the full diagnostic (sound check, real time, heat, memory)", "Bench", enabled = !busy, onClick = onBench)
-                    }
+                    JobsKey(ui, onJobs)
+                    // 1.1.0: the gear, as in Sapphire — export, scrubbing, the app's settings, diagnostics (Export…, Tasks and
+                    // Bench left this bar: Tasks is the ?'s "What to do", Bench the gear's diagnostics)
+                    key("Settings: export, scrubbing, the app, diagnostics", "⚙", onClick = onSettings)
                 }
             }
         }
@@ -705,39 +706,13 @@ private fun EnginePanel(
                 }
             }
         }
-        // Listen / Apply / New track only take room once there is a result to use
-        if (done != null || ui.preview != PreviewState.Off) {
-        Spacer(Modifier.height(4.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val enabled = done != null && !busyProc && !busyExp
-            AeroButton("Listen to the result", { if (previewOn) vm.jobs.stopListening() else vm.jobs.listenResult(true) }, Modifier.weight(1f), enabled = enabled && ui.preview != PreviewState.Loading, active = previewOn, minHeight = 36.dp) {
-                AeroText(if (previewOn) "Stop result" else "Listen", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled) Aero.Text else Aero.TextDim)
+        // 1.1.0: no Listen, Apply, Put back or New track — Process puts the result in place by itself, Preview plays it;
+        // while a Twilight preview plays, A/B switches it with the original
+        if (done?.engine == com.kadrava.audio.app.TwilightController.ENGINE_PREVIEW && previewOn) {
+            Spacer(Modifier.height(4.dp))
+            AeroButton("Switch the preview between the processed version (B) and the original (A)", vm.twilight::toggleAb, Modifier.fillMaxWidth(), active = ui.twilight.ab == AbState.BEFORE, minHeight = 36.dp) {
+                AeroText(if (ui.twilight.ab == AbState.BEFORE) "A: before" else "B: after", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center)
             }
-            if (done?.engine == com.kadrava.audio.app.TwilightController.ENGINE_PREVIEW) {
-                // a TWILIGHT preview: switch between processed and original, then render the selection for real
-                AeroButton("Switch the preview between the processed version (B) and the original (A)", vm.twilight::toggleAb, Modifier.weight(1f), enabled = previewOn, active = ui.twilight.ab == AbState.BEFORE, minHeight = 36.dp) {
-                    AeroText(if (ui.twilight.ab == AbState.BEFORE) "A: before" else "B: after", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center)
-                }
-                AeroButton("Render the operation over the selection and put it in place", vm.twilight::applyPreviewed, Modifier.weight(1f), enabled = enabled, minHeight = 36.dp, prominent = true) {
-                    AeroText("Apply", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled) Aero.Text else Aero.TextDim)
-                }
-            } else if (vm.flows.canPutBack()) {
-                // the result of a selection sent from TWILIGHT: back in place (ripple), or kept apart on a new track
-                AeroButton("Render the result into the original selection; what follows moves if the length changed", vm.flows::putBack, Modifier.weight(1f), enabled = enabled, minHeight = 36.dp, prominent = true) {
-                    AeroText("Put back", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled) Aero.Text else Aero.TextDim)
-                }
-                AeroButton("Put the result on a new track", { vm.jobs.applyResult(true) }, Modifier.weight(1f), enabled = enabled && ui.session.tracks.size < SessionModel.MAX_TRACKS, minHeight = 36.dp) {
-                    AeroText("New track", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled && ui.session.tracks.size < SessionModel.MAX_TRACKS) Aero.Text else Aero.TextDim)
-                }
-            } else {
-            AeroButton("Put the result on the selected track", { vm.jobs.applyResult(false) }, Modifier.weight(1f), enabled = enabled, minHeight = 36.dp) {
-                AeroText("Apply", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled) Aero.Text else Aero.TextDim)
-            }
-            AeroButton("Put the result on a new track", { vm.jobs.applyResult(true) }, Modifier.weight(1f), enabled = enabled && ui.session.tracks.size < SessionModel.MAX_TRACKS, minHeight = 36.dp) {
-                AeroText("New track", size = 12.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, color = if (enabled && ui.session.tracks.size < SessionModel.MAX_TRACKS) Aero.Text else Aero.TextDim)
-            }
-            }
-        }
         }
     }
 }

@@ -120,7 +120,8 @@ internal val SColors: List<Color> = listOf(
 
 internal fun chColor(s: SSong, ch: Int): Color {
     val rgb = s.channels.getOrNull(ch)?.rgb ?: 0
-    if (rgb != 0) return Color(rgb or 0xFF000000.toInt())
+    // 1.1.0: never too dark nor too light to be seen (a colour chosen before is shown inside those edges)
+    if (rgb != 0) return Color(com.kadrava.audio.cindy.ChannelLook.visible(rgb) or 0xFF000000.toInt())
     val c = s.channels.getOrNull(ch)?.color ?: -1
     return SColors[Math.floorMod(if (c >= 0) c else ch, SColors.size)]
 }
@@ -218,27 +219,18 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
     Box(modifier) {
         // what is behind a sheet is blurred (Android 12 and later; plainly covered before)
         Column(Modifier.fillMaxSize().then(if (sheet.isNotEmpty() || u.autoWheel >= 0) Modifier.backdropSource(backdrop).blur(12.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    // 0.89.0: no tabs — the Tracker is Sapphire; General (the gear) holds the song's settings, import, export
-                    // 0.42.0: the overview (every track and the master M) from Sapphire too
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                // 1.1.0: on the left the tempo, the metre and the metronome, Undo and Redo beside them — plain keys, no frame
+                // behind them; the ? stays on the right
+                TempoCluster(vm, song, u) { sheet = "tempo" }
+                // F10.C (0.78.0): Undo and Redo on every Sapphire screen, on the one history of the session
+                HistoryArrows(vm, ui.history, 28.dp)
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                     if (u.solo) AeroText(" SOLO", size = 10.sp, color = SRed, weight = FontWeight.SemiBold)
                     if (u.exporting >= 0f) AeroText(String.format(Locale.US, "  exporting %.0f %%", u.exporting * 100), size = 10.sp, color = SVel, maxLines = 1)
                 }
-                TempoCluster(vm, song, u) { sheet = "tempo" }
-                // F10.C (0.78.0): Undo and Redo on every Sapphire screen (the tracker, the piano roll, a channel, the master),
-                // on the one history of the session
-                val hist = ui.history
-                Row(Modifier.frost(PillShape, 0.9f).padding(horizontal = 3.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    AeroButton("Undo" + (hist.undoLabel?.let { ": $it" } ?: ""), vm.history::undo, enabled = hist.canUndo, minWidth = 40.dp, minHeight = 36.dp) {
-                        AeroText("↶", size = 14.sp, weight = FontWeight.Bold, color = if (hist.canUndo) SInk else Aero.TextDim)
-                    }
-                    AeroButton("Redo" + (hist.redoLabel?.let { ": $it" } ?: ""), vm.history::redo, enabled = hist.canRedo, minWidth = 40.dp, minHeight = 36.dp) {
-                        AeroText("↷", size = 14.sp, weight = FontWeight.Bold, color = if (hist.canRedo) SInk else Aero.TextDim)
-                    }
-                }
                 // 0.75.0: help lives behind the ? — the manual
-                AeroButton("Manual: Sapphire, its Tracker and every module", vm.guide::openWholeManual, Modifier.width(38.dp), minHeight = 36.dp) {
+                AeroButton("Manual: Sapphire, its Tracker and every module", vm.guide::openWholeManual, Modifier.width(32.dp), minHeight = 30.dp) {
                     AeroText("?", weight = FontWeight.Bold, align = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
@@ -265,7 +257,7 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
 @Composable
 private fun TempoCluster(vm: KadavraViewModel, song: SSong, u: SapphireUiState, onTempo: () -> Unit) {
     val sp = vm.sapphire
-    Row(Modifier.frost(PillShape, 0.9f).padding(horizontal = 3.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
         AeroButton("Tempo ${fmtBpm(sp.bpm())} BPM: tap to drag or type it", onTempo, minHeight = 28.dp) {
             AeroText("${fmtBpm(sp.bpm())} BPM", size = 11.sp, weight = FontWeight.SemiBold, color = SInk)
         }

@@ -201,8 +201,7 @@ internal fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: I
                     com.kadrava.audio.cindy.ChannelRack.BoxKind.FX -> c.fx.getOrNull(b.index)?.let { FxCard(vm, song, ch, b.index, it, folded, fold, drag, mod, pos = b.pos) }
                 }
             }
-            // F10.C (0.78.0): the channel heard as it is built — a keyboard through its instrument, effects and the master
-            PreviewKeyboard(vm, ch, col, ui.prefs.channelKeys, Modifier.fillMaxWidth())
+            // F10.C (0.78.0): the channel heard as it is built — 1.1.0: its keyboard is in the mixer's place at the bottom
         }
     }
 }

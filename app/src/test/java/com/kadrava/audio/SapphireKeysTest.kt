@@ -61,10 +61,16 @@ class SapphireKeysTest {
     @Test fun wiredWhereItShouldBe() {
         val studio = ((src("SapphireStudio.kt") ?: "") + "\n" + (src("SapphireNotes.kt") ?: "") + "\n" + (src("SapphireChannel.kt") ?: "") + "\n" + (src("SapphireSheets.kt") ?: "")).ifEmpty { null } ?: return
         val kb = src("PreviewKeyboard.kt") ?: return
-        assertTrue(studio.contains("PreviewKeyboard(vm, ch, col, ui.prefs.channelKeys"))
+        // 1.1.0: the channel's keyboard is in the mixer's place while the channel is open (and nowhere on its screen)
+        val mixer = src("SapphireMixer.kt") ?: return
+        assertTrue(mixer.contains("PreviewKeyboard(vm, u.openChannel, chColor(song, u.openChannel), open = true"))
+        assertFalse(studio.contains("PreviewKeyboard("))
         assertTrue(kb.contains("DisposableEffect(ch, open) { onDispose { pressed.clear(); sp.keysUp() } }"))
         assertTrue(kb.contains("finally {"))
-        assertTrue(studio.contains("vm.history::undo") && studio.contains("vm.history::redo"))
+        // Undo and Redo: the shared arrow keys (1.1.0), on every Sapphire screen
+        assertTrue(studio.contains("HistoryArrows(vm, ui.history"))
+        val panels = src("StudioPanels.kt") ?: return
+        assertTrue(panels.contains("vm.history::undo") && panels.contains("vm.history::redo"))
         // the Tracker keeps single blocks: no rectangle selection of blocks was added
         assertFalse(studio.contains("selectBlocks("))
     }

@@ -69,6 +69,13 @@ private fun dbText(v: Float) = if (v <= 0.0001f) "-inf" else String.format(Local
 internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, open: Boolean, onToggle: () -> Unit) {
     val sp = vm.sapphire
     val u = ui.sapphire
+    // 1.1.0: while a channel is open (its settings), the mixer becomes that channel's keyboard; back to the mixer after
+    if (u.openChannel in song.channels.indices) {
+        AeroPanel(Modifier.fillMaxWidth()) {
+            PreviewKeyboard(vm, u.openChannel, chColor(song, u.openChannel), open = true, modifier = Modifier.fillMaxWidth(), fixed = true)
+        }
+        return
+    }
     var masterSel by remember { mutableStateOf(false) }
     val n = song.channels.size
     val sel = u.ch.coerceIn(0, maxOf(0, n - 1))

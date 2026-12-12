@@ -1,4 +1,23 @@
 # Changelog
+## 1.1.0 — each studio on its own, a gear everywhere, pictures of the sound
+- **Each studio on its own**: leaving a studio, or another place of it, pauses playback and lets go of every note. The
+  mix (M) and Every audio export only the open studio's places, as long as they sound. A Sapphire channel goes out
+  from its first sound to its last; the song keeps its start and loses the silence after its end.
+- **A gear in every studio**: Kadavra's and Lambda's ⚙ holds Export…, Scrub on/off and Freeze, the app's settings
+  (light effects, boot sound, steady output) and **Diagnostics…** (what was Bench). Sapphire's General has the same
+  app row, fits without scrolling, and its titles are white.
+- **No Apply, no Listen**: Process puts its result in place by itself — in the track it was asked for, or back where a
+  selection sent from Twilight came from; Preview plays (A/B on a Twilight preview). Tools… left the edit bar.
+- **What to do** (it was Tasks): behind the ?, a guide to everything Kadavra and Lambda do (and Sapphire for a song),
+  each opening the studio, module and page that do it.
+- **Jobs**: no number — a white dot sending out rings while something is processed, a still dot for a finished job
+  not yet seen; the list opens in the middle over the blurred studio.
+- **Undo and Redo** are two arrow keys everywhere. Sapphire's top row: tempo, metre, metronome, Undo and Redo on the
+  left, plain keys; the ? on the right.
+- **Sapphire**: an open channel's keyboard takes the mixer's place at the bottom (back to the mixer on leaving). MOTION
+  is gone; the ENVELOPE, FILTER, LFO and SOURCE sections show small pictures of what they shape, in the channel's colour
+  (amp and filter delay and hold moved to ENVELOPE and FILTER). A channel's colour stays visible: its brightness only
+  goes as far as it can still be seen.
 ## 1.0.0 — the first complete version (for your approval)
 The 0.99 line, gathered (no new feature in 1.0.0 itself; the screens walk adds a Convolver to a channel):
 - 0.99.0 — songs as **.kdv** files in Documents/Kadavra/Projects; sample banks are any folders you choose.

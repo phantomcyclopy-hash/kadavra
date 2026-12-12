@@ -100,10 +100,11 @@ class WaveGrammarTest {
         assertTrue(none.size * 2 < StudioKeys.of(k).size)
         assertTrue(region.containsAll(listOf(StudioKeys.SPLIT, StudioKeys.DELETE, StudioKeys.DUP, StudioKeys.REV, StudioKeys.CLEAR)))
         assertTrue(region.none { it in listOf(StudioKeys.SILENCE, StudioKeys.CROP, StudioKeys.SEL_FADE_IN) })
-        assertTrue(sel.containsAll(listOf(StudioKeys.SEL_FADE_IN, StudioKeys.SEL_FADE_OUT, StudioKeys.SILENCE, StudioKeys.TRIM, StudioKeys.CROP, StudioKeys.PASTE, StudioKeys.TOOLS, StudioKeys.CLEAR)))
+        assertTrue(sel.containsAll(listOf(StudioKeys.SEL_FADE_IN, StudioKeys.SEL_FADE_OUT, StudioKeys.SILENCE, StudioKeys.TRIM, StudioKeys.CROP, StudioKeys.PASTE, StudioKeys.CLEAR)))
         assertFalse(StudioKeys.shown(k, StudioKeys.Context.SELECTION, clip = false).contains(StudioKeys.PASTE))
-        // Twilight's tools only where Twilight is (the Kadavra session); Sapphire's bar unchanged
-        assertTrue(StudioKeys.shown(Studio.LAMBDA, StudioKeys.Context.SELECTION, true).none { it == StudioKeys.TOOLS })
+        // 1.1.0: no Tools… (Twilight is its own module) and no Scrub/Freeze on the bar (they are in the gear), anywhere
+        for (st in listOf(Studio.KADAVRA, Studio.LAMBDA)) for (c in StudioKeys.Context.values())
+            assertTrue((StudioKeys.shown(st, c, true) + StudioKeys.of(st)).none { it == StudioKeys.TOOLS || it == StudioKeys.SCRUB || it == StudioKeys.FREEZE })
         assertTrue(StudioKeys.shown(Studio.LAMBDA, StudioKeys.Context.NONE, false).contains(StudioKeys.TO_KADAVRA))
         for (c in StudioKeys.Context.values()) assertEquals(StudioKeys.of(Studio.SAPPHIRE), StudioKeys.shown(Studio.SAPPHIRE, c, true))
     }

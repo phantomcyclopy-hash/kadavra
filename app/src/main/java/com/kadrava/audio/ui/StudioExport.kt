@@ -47,7 +47,7 @@ internal fun StudioExportSheet(
     val video = s.tracks.any { it.video != null && it.hasAudio }
     fun can(w: StudioExportWhat) = when (w) {
         StudioExportWhat.AUDIO -> has
-        StudioExportWhat.MIX -> s.durationFrames > 0
+        StudioExportWhat.MIX -> s.tracksOf(s.studio).any { it.hasAudio }
         StudioExportWhat.EVERY -> s.tracksOf(s.studio).count { it.hasAudio } > 1
         StudioExportWhat.RESULT -> done != null
         StudioExportWhat.VIDEO, StudioExportWhat.VIDEO_MIX -> video

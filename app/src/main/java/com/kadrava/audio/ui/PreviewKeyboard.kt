@@ -49,7 +49,7 @@ private val VELOCITY_NAMES = arrayOf("soft", "medium", "hard")
  * lifts or slides off, when the touch is cancelled, and when the screen closes.
  */
 @Composable
-internal fun PreviewKeyboard(vm: KadavraViewModel, ch: Int, col: Color, open: Boolean, modifier: Modifier = Modifier) {
+internal fun PreviewKeyboard(vm: KadavraViewModel, ch: Int, col: Color, open: Boolean, modifier: Modifier = Modifier, fixed: Boolean = false) {
     val sp = vm.sapphire
     var lowC by rememberSaveable { mutableIntStateOf(48) }          // C3
     var velIdx by rememberSaveable { mutableIntStateOf(1) }
@@ -61,7 +61,9 @@ internal fun PreviewKeyboard(vm: KadavraViewModel, ch: Int, col: Color, open: Bo
     Column(modifier.frost(ModuleShape, 0.5f).padding(horizontal = 6.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             // 0.79.1: always at the bottom, folded to this bar or open (remembered): the channel's modules keep their room
-            AeroButton(if (open) "Hide the keyboard" else "Show the keyboard: play the channel", { vm.guide.setChannelKeys(!open) }, active = open, minHeight = 28.dp) {
+            // 1.1.0: in the mixer's place while a channel is open — always open there, nothing to fold
+            if (fixed) AeroText("KEYS", size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
+            else AeroButton(if (open) "Hide the keyboard" else "Show the keyboard: play the channel", { vm.guide.setChannelKeys(!open) }, active = open, minHeight = 28.dp) {
                 AeroText(if (open) "⌨ Keys ▾" else "⌨ Keys ▴", size = 10.sp, weight = FontWeight.SemiBold)
             }
             if (!open) return@Row

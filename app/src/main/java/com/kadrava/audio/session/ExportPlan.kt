@@ -36,6 +36,19 @@ object ExportPlan {
         return if (end > loop.start) FrameRange(loop.start, end) else null
     }
 
+    /**
+     * 1.1.0: the open studio's mix (M) — only its own places, from the start to the end of the last of them that sounds
+     * (another studio's longer audio no longer adds its silence).
+     */
+    fun studioMixRange(session: SessionModel, studio: com.kadrava.audio.engine.Studio, scope: ExportScope): FrameRange? {
+        val end = session.tracksOf(studio).mapNotNull { trackSpan(it, session.sampleRate) }.maxOfOrNull { it.end } ?: return null
+        if (end <= 0L) return null
+        if (scope == ExportScope.WHOLE) return FrameRange(0, end)
+        val loop = loopRange(session) ?: return null
+        val e = min(loop.end, end)
+        return if (e > loop.start) FrameRange(loop.start, e) else null
+    }
+
     /** The track's span on the timeline, in session frames. */
     fun trackSpan(t: TrackModel, sessionRate: Int, framesPerBeat: Double = sessionRate * 0.5): FrameRange? {
         // 0.33.0: a Sapphire track goes out as the audio Sapphire exported into it (nothing when it has none)

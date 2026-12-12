@@ -1,6 +1,9 @@
 package com.kadrava.audio.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,11 +22,14 @@ import androidx.compose.ui.unit.sp
 import com.kadrava.audio.guide.Manual
 import com.kadrava.audio.guide.Tasks
 
-/** F9.6 (0.49.0): "what do you want to do?" — each task opens the module and page that do it. */
+/**
+ * F9.6 (0.49.0): "what do you want to do?" — each task opens the module and page that do it.
+ * 1.1.0: "What to do", reached from the ? — a guide to everything Kadavra and Lambda do (and Sapphire for a song).
+ */
 @Composable
 internal fun TasksSheet(vm: KadavraViewModel) {
-    Sheet("Tasks", vm.guide::closeTasks) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    SheetFrame("What to do", vm.guide::closeTasks) {
+        Column(Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             for (t in Tasks.all) Column(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { vm.runTask(t.id) }.padding(horizontal = 8.dp, vertical = 8.dp)) {
                 AeroText(t.title, size = 14.sp, weight = FontWeight.SemiBold)
                 AeroText(t.description, size = 11.sp, color = Aero.TextDim, maxLines = 2)
@@ -31,6 +37,53 @@ internal fun TasksSheet(vm: KadavraViewModel) {
         }
     }
 }
+
+/** 1.1.0: the app's settings and its diagnostics — the same row in every studio's gear. [onRun]: a diagnostic started. */
+@Composable
+internal fun AppSettingsRow(ui: UiState, vm: KadavraViewModel, onRun: () -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        EditKey("Light effects: the glass without live refraction, blur or shadows — for phones whose graphics struggle", "Light effects",
+            { vm.guide.toggleLightEffects() }, active = ui.prefs.lightEffects)
+        EditKey("Boot sound: Kadavra's sound when the app opens", "Boot sound", { vm.guide.toggleBootSound() }, active = ui.prefs.bootSound)
+        EditKey("Steady output: a bigger audio buffer, for a phone that clicks while playing (what you play is heard later)", "Steady output",
+            { vm.guide.toggleSteadyOutput() }, active = ui.prefs.steadyOutput)
+        // 1.1.0: what was Bench — the engines' speed, or the full diagnostic (sound check, real time, heat, memory)
+        EditKey("Diagnostics: measure this phone — the engines' speed, or the full diagnostic (sound check, real time, heat, memory), as a report to send", "Diagnostics…", {
+            vm.pick("Diagnostics of this phone", listOf("Engines' speed only (about 1 min)", "Full diagnostic — quick (about 4 min)",
+                "Full diagnostic — long (about 12 min: heat, slowing down, memory)")) { i ->
+                onRun()
+                when (i) { 0 -> vm.projects.runBenchmark(); 1 -> vm.projects.runDiagnostic(120); else -> vm.projects.runDiagnostic(600) }
+            }
+        }, enabled = ui.process !is ProcessState.Running)
+    }
+}
+
+/** 1.1.0: Kadavra's and Lambda's gear — export, scrubbing, the app's settings, diagnostics. */
+@Composable
+internal fun StudioSettingsSheet(ui: UiState, vm: KadavraViewModel, onExport: () -> Unit) {
+    val close = vm.guide::closeSettings
+    SheetFrame(ui.session.studio.title, close) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingsBand("SOUND OUT")
+            AeroButton("Export: this audio, the mix (M), every audio, video — to the phone, to Sapphire or to a sample bank", { close(); onExport() },
+                Modifier.fillMaxWidth(), minHeight = 44.dp) { AeroText("Export…", size = 12.sp, weight = FontWeight.SemiBold) }
+            SettingsBand("WAVEFORM")
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                EditKey("Scrubbing: drag the playhead and hear the audio move with it — slow and low, fast and high, backwards reversed; held still, it freezes",
+                    if (ui.scrub) "Scrub: on" else "Scrub: off", vm.transport::toggleScrub, active = ui.scrub)
+                val names = listOf("off", "grain", "spectral")
+                EditKey("What a playhead held still plays: a grain repeated (tape), the spectrum sustained (pad) or nothing", "Freeze: " + names[ui.freeze.coerceIn(0, 2)], {
+                    vm.pick("Freeze (playhead held still)", listOf("Off: silence", "Grain: a short grain repeated, like a stopped tape", "Spectral: the instant's spectrum sustained, a smooth pad"), ui.freeze) { i -> vm.transport.setFreeze(i) }
+                }, enabled = ui.scrub)
+            }
+            SettingsBand("APP")
+            AppSettingsRow(ui, vm) { close() }
+        }
+    }
+}
+
+@Composable
+private fun SettingsBand(t: String) = AeroText(t, size = 10.sp, weight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White)
 
 /**
  * F9.4 (0.49.0): the manual — the open module's part first, the rest a tap away; and the choice of view for every module.
@@ -42,16 +95,11 @@ internal fun ManualSheet(ui: UiState, vm: KadavraViewModel) {
     val text = remember(whole, ui.selectedEngine) { if (whole) Manual.all("") else Manual.module(ui.selectedEngine ?: "").ifEmpty { Manual.all("") } }
     Sheet("Manual", vm.guide::closeManual) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // 1.1.0: What to do first (it was Tasks, on Kadavra's bar); the app's settings moved to the gear
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                EditKey("What to do: a guide by what you want to do — each opens the place that does it", "What to do", vm.guide::openTasks)
                 EditKey("Only the open module", "This module", { whole = false }, active = !whole)
                 EditKey("Everything: getting around, then every module", "Everything", { whole = true }, active = whole)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                EditKey("Light effects: the glass without live refraction, blur or shadows — for phones whose graphics struggle", "Light effects",
-                    { vm.guide.toggleLightEffects() }, active = ui.prefs.lightEffects)
-                EditKey("Boot sound: Kadavra's sound when the app opens", "Boot sound", { vm.guide.toggleBootSound() }, active = ui.prefs.bootSound)
-                EditKey("Steady output: a bigger audio buffer, for a phone that clicks while playing (what you play is heard later)", "Steady output",
-                    { vm.guide.toggleSteadyOutput() }, active = ui.prefs.steadyOutput)
             }
             for (line in text.lines()) ManualLine(line)
         }

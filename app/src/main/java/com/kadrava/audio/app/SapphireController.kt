@@ -1135,7 +1135,7 @@ class SapphireController(internal val h: SessionHost) {
         val model = t.instrument!!.copy(song = s, tracker = null)
         val (start, frames) = range(s)
         val name = "${t.name} (Sapphire)"
-        runExport(listOf(Triple(t.id, model, name)), start, frames, keep = true)
+        runExport(listOf(Triple(t.id, model, name)), start, frames, keep = true, trim = songTrim())
     }
 
     /** Each channel with notes as its own audio track (new Kadavra tracks, as many as there is room for); before the master. */
@@ -1161,10 +1161,14 @@ class SapphireController(internal val h: SessionHost) {
         h._ui.update { u -> u.copy(session = sess.copy(selectedTrack = u.session.selectedTrack)) }
         if (take.size < used.size) say("${used.size - take.size} channels left out: no room for more tracks")
         val (start, frames) = range(s)
-        runExport(jobs, start, frames, keep = false)
+        runExport(jobs, start, frames, keep = false, trim = com.kadrava.audio.cindy.ExportTrim.Mode.BOTH)
     }
 
-    private fun runExport(jobs: List<Triple<Int, InstrumentModel, String>>, start: Long, frames: Long, keep: Boolean) {
+    /** 1.1.0: the song keeps its start (bar 1) and loses the silence after its last sound — unless bars were chosen. */
+    private fun songTrim() = if (st().exportTo > 0) com.kadrava.audio.cindy.ExportTrim.Mode.NONE else com.kadrava.audio.cindy.ExportTrim.Mode.END
+
+    private fun runExport(jobs: List<Triple<Int, InstrumentModel, String>>, start: Long, frames: Long, keep: Boolean,
+                          trim: com.kadrava.audio.cindy.ExportTrim.Mode = com.kadrava.audio.cindy.ExportTrim.Mode.NONE) {
         if (st().exporting >= 0f) return
         if (frames <= 0) { say("nothing to export"); return }
         val rate = h.sessionRate
@@ -1178,7 +1182,11 @@ class SapphireController(internal val h: SessionHost) {
                     var committed = false
                     try {
                         renderRaw(model, start, frames, out) { f -> set { it.copy(exporting = (k + f) / jobs.size) } }
-                        h.tracks.commitTrackAudio(id, SourceKind.GENERATED, "sapphire.wav", name.take(28), out, rate, 2, frames, "cindy",
+                        // 1.1.0: only this sound's own time — not the silence the rest of the song leaves around it
+                        val span = withContext(Dispatchers.IO) { com.kadrava.audio.cindy.ExportTrim.span(out, frames, trim) }
+                        if (span == null) { say("$name: nothing sounds"); continue }
+                        val n = withContext(Dispatchers.IO) { com.kadrava.audio.cindy.ExportTrim.cut(out, frames, span) }
+                        h.tracks.commitTrackAudio(id, SourceKind.GENERATED, "sapphire.wav", name.take(28), out, rate, 2, n, "cindy",
                             format = com.kadrava.audio.dsp.SampleFormat.FLOAT32, keepInstrument = keep)
                         committed = true
                     } finally {
@@ -1292,6 +1300,8 @@ class SapphireController(internal val h: SessionHost) {
         val (start, frames) = range(s)
         if (frames <= 0) { say("nothing to export"); return }
         val rate = h.sessionRate
+        // 1.1.0: each channel from its first sound to its last; the song without the silence after its end
+        val trim = if (what == ExportWhat.CHANNELS) com.kadrava.audio.cindy.ExportTrim.Mode.BOTH else songTrim()
         set { it.copy(exporting = 0f) }
         h.launchSafe {
             val raw = File(h.cacheRoot, "sapphire-export-${System.nanoTime()}.f32")
@@ -1299,7 +1309,11 @@ class SapphireController(internal val h: SessionHost) {
                 for ((k, job) in jobs.withIndex()) {
                     renderRaw(job.first, start, frames, raw) { f -> set { it.copy(exporting = (k + f * 0.9f) / jobs.size) } }
                     withContext(Dispatchers.IO) {
-                        sink(job.second) { os -> writeWav(raw, frames, rate, format, os) }
+                        val span = com.kadrava.audio.cindy.ExportTrim.span(raw, frames, trim)
+                        if (span != null) {
+                            val n = com.kadrava.audio.cindy.ExportTrim.cut(raw, frames, span)
+                            sink(job.second) { os -> writeWav(raw, n, rate, format, os) }
+                        }
                     }
                 }
                 say(if (jobs.size == 1) "exported ${jobs[0].second}" else "exported ${jobs.size} files")
@@ -1345,7 +1359,7 @@ class SapphireController(internal val h: SessionHost) {
         h.history.nextLabel = "export to Kadavra"
         h._ui.update { u -> u.copy(session = sess.copy(selectedTrack = u.session.selectedTrack)) }
         val (start, frames) = range(s)
-        runExport(listOf(Triple(id, t.instrument!!.copy(song = s, tracker = null), "${t.name} mix")), start, frames, keep = false)
+        runExport(listOf(Triple(id, t.instrument!!.copy(song = s, tracker = null), "${t.name} mix")), start, frames, keep = false, trim = songTrim())
     }
 
     // ================================================================== 0.34.0: blocks, the channel's screen, menus, solo

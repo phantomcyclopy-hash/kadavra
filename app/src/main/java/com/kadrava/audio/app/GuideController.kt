@@ -56,7 +56,11 @@ class GuideController(internal val h: SessionHost) {
     fun toggleHeadMix(what: String) = prefs { it.copy(headMix = if (what in it.headMix) it.headMix - what else listOf("gain", "pan", "volume").filter { k -> k in it.headMix || k == what }) }
         fun setMore(on: Boolean) { val id = h._ui.value.selectedEngine ?: return; prefs { it.withMore(id, on) } }
 
-    fun openTasks() = h._ui.update { it.copy(tasksOpen = true) }
+    /** 1.1.0: "What to do", from the ? (the manual steps aside). */
+    fun openTasks() = h._ui.update { it.copy(tasksOpen = true, manualOpen = false) }
+    /** 1.1.0: the gear of Kadavra and Lambda. */
+    fun openSettings() = h._ui.update { it.copy(settingsOpen = true) }
+    fun closeSettings() = h._ui.update { it.copy(settingsOpen = false) }
     fun closeTasks() = h._ui.update { it.copy(tasksOpen = false) }
     fun openManual() = h._ui.update { it.copy(manualOpen = true, manualWhole = false) }
     /** 0.75.0: the manual on everything — getting around, Sapphire, then every module (Sapphire's ?). */
@@ -72,14 +76,13 @@ class GuideController(internal val h: SessionHost) {
         h._ui.update { it.copy(tasksOpen = false) }
         when (t.kind) {
             Tasks.Kind.MODULE -> {
+                // 1.1.0: the studio that does it is opened (it used to ask for a track of it first)
                 val studio = Studio.of(t.engine)
-                if (modules.studio() != studio) {
-                    h.setMessage("${t.title}: select a ${studio.title} track first (or add one with +)")
-                    return
-                }
+                if (modules.studio() != studio) h.tracks.openStudio(studio)
                 modules.selectEngine(t.engine)
                 h._ui.update { it.copy(pendingPage = t.page) }
             }
+            Tasks.Kind.SAPPHIRE -> h.tracks.openStudio(Studio.SAPPHIRE)
             Tasks.Kind.MASTER_EXPORT -> {
                 h._ui.update { u -> u.copy(exportOptions = u.exportOptions.copy(mastering = u.exportOptions.mastering.copy(on = true,
                     target = com.kadrava.audio.dsp.MasterTarget.STREAMING, ceilingDb = -1.0)).sanitized()) }

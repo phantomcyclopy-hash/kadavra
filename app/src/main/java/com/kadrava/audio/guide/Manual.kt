@@ -53,8 +53,8 @@ object Manual {
   playhead and the markers. **Long press and drag** anywhere else: a time selection, whose **edges** can be dragged too.
   Dragging an edge or a fade with the finger moved above or below the row is finer (and does not snap). The keys above
   the waveform follow what is selected — a region (split, duplicate, reverse, gain, delete…), a time selection (fade in,
-  fade out, silence, crop, trim, copy, cut, paste, delete, loop, normalise, **Tools…** for all of Twilight) — and **⋯**
-  shows every key. Undo and Redo are always there.
+  fade out, silence, crop, trim, copy, cut, paste, delete, loop, normalise; all of Twilight is its own module) — and **⋯**
+  shows every key. Undo ↶ and Redo ↷ are always there; scrubbing is switched in the ⚙.
 - **In Sapphire** (0.78) **Undo** ↶ and **Redo** ↷ are always in the top row: in the Tracker, the piano roll, a channel,
   the master. A channel's screen has a **keyboard** at the bottom (**⌨ Keys** opens or folds it; remembered): several fingers play chords, a finger sliding across
   plays each key it passes; − and + change the octave, Vel how hard it plays. It plays through the channel's instrument,
@@ -172,6 +172,9 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Studios on their own** (1.1.0): each studio plays and exports by itself. **⚙** in every studio: export, scrubbing,
+  the app's settings and diagnostics. **Process** puts its result in place; **Preview** plays it. **What to do** is behind
+  the ?. In Sapphire an open channel's keyboard is at the bottom, in the mixer's place.
 - **Kadavra 1.0** (1.0.0): the first complete version — everything above, together.
 - **Effects** (0.99.5): **Dynamic EQ** (+ Add → EQ), **Tape delay** and **Convolver** (+ Add → Space), and Wagner's
   rooms Studio, Spring and Vast. The convolver is the heaviest effect: on a slower phone keep its LENGTH short.
@@ -200,9 +203,9 @@ object Manual {
   sample bank), RANGE and QUALITY, then **Export now**. In M, **M PAN** balances the studio's mix (Sapphire: MASTER PAN
   in its mixer). General → **CHANNEL HEADS**: Gain, Pan, Volume shown in the Tracker's heads.
 - **Wavetable** and **Granular** (0.94): + Add → **Wavetable** — up to eight frames, each a cycle drawn with a finger
-  or its harmonics' bars (additive); **POSITION** morphs between them (MOTION → POS moves it); Shape…, Smooth,
+  or its harmonics' bars (additive); **POSITION** morphs between them (MOD → pulse width moves it); Shape…, Smooth,
   Drawn ↔ Harmonics, + Frame. + Add → **Granular** — a sample in grains: GRAIN POS (the line on the waveform), GRAIN
-  SIZE, DENSITY, SPRAY, SCAN (0 freezes it), PITCH RAND, WIDTH; MOTION → POS moves the grains' place.
+  SIZE, DENSITY, SPRAY, SCAN (0 freezes it), PITCH RAND, WIDTH; MOD → sample start moves the grains' place.
 - **Field** and **Biology** (0.93, Lambda): Field turns a seed into a mathematical field, shown in its panel and heard
   with a **harmonic** or an **ensemble** voice — **free** (it glides for its length) or **to the tempo** (BARS, and a
   STEP that reads and strikes it on the grid). Biology grows a sound organism over the selected track: grains,
@@ -225,7 +228,7 @@ object Manual {
 - **Sample banks** (0.89): folders of sounds on the phone, in a Kadavra folder chosen once. Each has a name (its folder's:
   renaming one renames the folder) and a colour. An audio channel's + Audio: **Import audio** (straight in), **Import to
   sample bank**, **Import from sample bank** (New brings a file in and keeps it there).
-- **Motion** (0.88): an oscillator, FM or plucked layer's **MOTION** section has a tab per parameter — VOL, CUT, RES,
+- **Motion** (0.88; its section left in 1.1.0 — the sounds keep their motions, MOD moves parameters): an oscillator, FM or plucked layer's **MOTION** section has a tab per parameter — VOL, CUT, RES,
   PITCH, PAN, PW, RESO — each with an **Envelope** (delay, attack, hold, decay, sustain, release, amount in the
   parameter's units) and an **LFO** (shape — sine, triangle, saw, square, random, drift, ramp — speed or tempo, delay,
   attack, amount, global: all notes on one LFO, or each its own). The graph draws it moving; a • marks tabs that move.
@@ -239,12 +242,13 @@ object Manual {
   **warp** (stretched to the clip: it follows the tempo and the grid, pitch apart; FIT to 1–16 bars), LENGTH as it lasts,
   START in the file, fades, REVERSE, LOOP. Effects and automation as on any channel.
 - **Ratchets on any note**: RATCHET, ROLL PITCH and ROLL VELOCITY are on the NOTE page (and the drum grid's step).
-- **Tasks** lists things to do ("stretch a sound", "clean noise", "master for streaming") and opens the right module.
-- **Process** renders the module over the track (or a range); **Preview** plays a short part; the result can be kept,
-  compared and exported.
+- **What to do** (behind the ?) lists things to do ("stretch a sound", "clean noise", "make a drone", "write a song") and
+  opens the studio and module that do them.
+- **Process** renders the module over the track (or a range) and puts the result in place (Undo takes it back);
+  **Preview** plays a short part.
 - **Import/Export**: WAV, FLAC or Opus; sample rate, dither, mono, tags and mastering under **Options**; every rendered
   export is measured and read back.
-- **All** shows every track on the timeline with the master M; the meters are under **Meters**.
+- **M** in the mixer plays the open studio's places together (each studio on its own); the meters are under **Meters**.
 - **Privacy**: Kadavra has no internet access and collects nothing; projects and recordings stay on the phone.
 """.trimIndent()
 }
