@@ -36,7 +36,14 @@ enum class WagnerRoom(
     PLATE("Plate", doubleArrayOf(7.9, 11.1, 13.3, 16.7, 19.9, 23.1, 27.7, 31.9), emptyList(), 1.8, 1.0, 0.0, 0.95, 0.1, 0.0, 0.8, 1.0),
     CHAMBER("Chamber", doubleArrayOf(19.7, 23.9, 29.3, 31.7, 37.1, 41.3, 47.9, 53.1), er(11.0, 0.8, 9), 1.3, 1.0, 10.0, 0.7, 0.3, 0.35, 1.0, 0.7),
     CATHEDRAL("Cathedral", doubleArrayOf(61.3, 73.9, 89.1, 97.3, 109.7, 127.1, 139.3, 157.9), er(31.0, 0.6, 12), 6.5, 1.6, 45.0, 0.8, 0.3, 0.2, 1.5, 0.45),
-    AMBIENCE("Ambience", doubleArrayOf(5.3, 6.7, 7.9, 9.1, 10.7, 12.1, 13.9, 15.7), er(3.0, 0.9, 10), 0.35, 0.6, 0.0, 0.5, 0.4, 0.6, 1.0, 0.7)
+    AMBIENCE("Ambience", doubleArrayOf(5.3, 6.7, 7.9, 9.1, 10.7, 12.1, 13.9, 15.7), er(3.0, 0.9, 10), 0.35, 0.6, 0.0, 0.5, 0.4, 0.6, 1.0, 0.7),
+    // 0.99.5: three more spaces
+    /** A small dead booth: a short, dry room for voices and close instruments. */
+    STUDIO("Studio", doubleArrayOf(6.1, 7.3, 8.9, 10.3, 11.9, 13.7, 15.1, 17.3), er(2.5, 0.8, 6), 0.3, 0.5, 0.0, 0.55, 0.55, 0.55, 0.9, 0.5),
+    /** Short metallic lines, bright and springy: the tank of an old amplifier (an echo of it, not a model of the springs). */
+    SPRING("Spring", doubleArrayOf(3.1, 3.7, 4.3, 5.3, 6.1, 7.1, 8.3, 9.7), emptyList(), 2.0, 0.7, 0.0, 0.95, 0.15, 0.0, 0.7, 1.2),
+    /** A vast space: long lines, a long tail, slow early reflections. */
+    VAST("Vast", doubleArrayOf(83.9, 97.3, 113.1, 127.9, 139.7, 157.3, 173.9, 191.1), er(45.0, 0.5, 12), 12.0, 1.8, 60.0, 0.85, 0.35, 0.15, 1.4, 0.5)
 }
 
 /**

@@ -1,4 +1,13 @@
 # Changelog
+## 0.99.5 — dynamic EQ, tape delay, convolution, more rooms
+- **Dynamic EQ** (+ Add → EQ): one band (FREQ, Q) that cuts when loud, lifts when loud or lifts when quiet, by up to
+  RANGE with its own threshold, ratio, attack and release; at rest it is exactly transparent.
+- **Tape delay** (Space): an echo through a tape loop — TIME or SYNC (1/4 … 1/8 dotted, triplets), FEEDBACK (saturating,
+  so it never runs away), WOW, FLUTTER, TONE (darker repeats), DRIVE, ECHO; changing the time sweeps the pitch like tape.
+- **Convolver** (Space): convolution reverb in real time (partitioned, overlap-save, 256-frame blocks) on responses
+  Kadavra makes — Room, Hall, Plate, Cathedral, Bright space, Dark space — with LENGTH (0.2–2.5 s), PRE-DELAY, TONE,
+  WIDTH, WET. A new space or length makes a new response; wet and width move live.
+- **Wagner rooms**: Studio (a short dry booth), Spring (short bright metallic lines), Vast (a 12 s space).
 ## 0.99.4 — more instruments, kits and living SoundFonts
 - **Twelve instrument presets** (a layered instrument's ‹ › choose them): Acid bass, Detuned bass, Boom bass, Wobble
   bass (filter on an LFO locked to 1/8), Rave hoover, Brass stab, Square lead, Drawbar organ, Lo-fi keys, Choir (formant

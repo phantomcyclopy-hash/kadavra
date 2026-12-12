@@ -1,4 +1,4 @@
-# Kadavra (v0.99.4)
+# Kadavra (v0.99.5)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
@@ -6,6 +6,7 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v0.99.5**: dynamic EQ, tape delay, real-time convolution reverb on Kadavra's own spaces; Wagner rooms Studio, Spring, Vast.
 - **v0.99.4**: twelve new instrument presets, three drum kits (Lo-fi, Trap, Techno; Boom and Punch renamed), SoundFont VARIATION.
 - **v0.99.3**: multiband compressor, de-esser and transient shaper; sidechain between Sapphire channels; the piano roll's More edits (quantize %, swing, humanize, velocity, reverse, invert, strum).
 - **v0.99.2**: TalkBack names and plays every key of a channel's keyboard; bigger Undo/Redo/?; Sapphire's screen code split in four.

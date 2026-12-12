@@ -65,13 +65,14 @@ internal class Sos {
         when (kind) {
             LP -> { b0 = (1 - c) / 2 / a0; b1 = (1 - c) / a0; b2 = b0 }
             HP -> { b0 = (1 + c) / 2 / a0; b1 = -(1 + c) / a0; b2 = b0 }
+            BP -> { b0 = al / a0; b1 = 0.0; b2 = -al / a0 }                    // band-pass, 0 dB at its centre
             else -> { b0 = (1 - al) / a0; b1 = -2 * c / a0; b2 = (1 + al) / a0 }   // all-pass
         }
         a1 = -2 * c / a0; a2 = (1 - al) / a0
     }
     fun run(x: Double): Double { val y = b0 * x + z1; z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y; return y }
     fun reset() { z1 = 0.0; z2 = 0.0 }
-    companion object { const val LP = 0; const val HP = 1; const val AP = 2 }
+    companion object { const val LP = 0; const val HP = 1; const val AP = 2; const val BP = 3 }
 }
 
 /** Linkwitz–Riley 4th order (two Butterworth sections): low and high sum to an all-pass — flat in level. */

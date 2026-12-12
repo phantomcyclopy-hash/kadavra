@@ -31,7 +31,9 @@ enum class InsertKind(val label: String) {
     /** 0.62.0: the 80s chorus, and ducking on the beat. */
     CHORUS("Chorus"), PUMP("Pump"),
     /** 0.99.3: three-band compressor, de-esser, transient shaper. */
-    MULTIBAND("Multiband"), DEESSER("De-esser"), TRANSIENT("Transient");
+    MULTIBAND("Multiband"), DEESSER("De-esser"), TRANSIENT("Transient"),
+    /** 0.99.5: dynamic EQ, tape delay, convolution reverb. */
+    DYNEQ("Dynamic EQ"), TAPE("Tape delay"), CONVOLVER("Convolver");
 
     /** Dynamics listen to a key (sidechain) when one is set. */
     val keyed: Boolean get() = this == COMPRESSOR || this == GATE
@@ -134,6 +136,9 @@ object InsertSpecs {
         InsertKind.MULTIBAND -> com.kadrava.audio.dsp.ProDynamicsSpecs.multiband
         InsertKind.DEESSER -> com.kadrava.audio.dsp.ProDynamicsSpecs.deesser
         InsertKind.TRANSIENT -> com.kadrava.audio.dsp.ProDynamicsSpecs.transient
+        InsertKind.DYNEQ -> com.kadrava.audio.dsp.ProFxSpecs.dynEq
+        InsertKind.TAPE -> com.kadrava.audio.dsp.ProFxSpecs.tape
+        InsertKind.CONVOLVER -> com.kadrava.audio.dsp.ProFxSpecs.convolver
     }
 
     fun spec(kind: InsertKind, id: String): ParamSpec? = specs(kind).firstOrNull { it.id == id }
@@ -158,6 +163,9 @@ object InsertSpecs {
         InsertKind.MULTIBAND -> com.kadrava.audio.dsp.MultibandProcessor(rate, com.kadrava.audio.dsp.MultibandProcessor.params { v(s, it) })
         InsertKind.DEESSER -> com.kadrava.audio.dsp.DeEsserProcessor(rate, com.kadrava.audio.dsp.DeEsserProcessor.params { v(s, it) })
         InsertKind.TRANSIENT -> com.kadrava.audio.dsp.TransientProcessor(rate, com.kadrava.audio.dsp.TransientProcessor.params { v(s, it) })
+        InsertKind.DYNEQ -> com.kadrava.audio.dsp.DynamicEqProcessor(rate, com.kadrava.audio.dsp.DynamicEqProcessor.params { v(s, it) })
+        InsertKind.TAPE -> com.kadrava.audio.dsp.TapeDelayProcessor(rate, com.kadrava.audio.dsp.TapeDelayProcessor.params { v(s, it) }) { bpm }
+        InsertKind.CONVOLVER -> com.kadrava.audio.dsp.ConvolverProcessor(rate, com.kadrava.audio.dsp.ConvolverProcessor.params { v(s, it) })
     }
 
     /** Updates a running processor to [s]'s parameters when it can do that without losing its state; false = rebuild it. */
@@ -172,6 +180,11 @@ object InsertSpecs {
         s.kind == InsertKind.MULTIBAND && p is com.kadrava.audio.dsp.MultibandProcessor -> { p.setParams(com.kadrava.audio.dsp.MultibandProcessor.params { v(s, it) }); true }
         s.kind == InsertKind.DEESSER && p is com.kadrava.audio.dsp.DeEsserProcessor -> { p.setParams(com.kadrava.audio.dsp.DeEsserProcessor.params { v(s, it) }); true }
         s.kind == InsertKind.TRANSIENT && p is com.kadrava.audio.dsp.TransientProcessor -> { p.setParams(com.kadrava.audio.dsp.TransientProcessor.params { v(s, it) }); true }
+        s.kind == InsertKind.DYNEQ && p is com.kadrava.audio.dsp.DynamicEqProcessor -> { p.setParams(com.kadrava.audio.dsp.DynamicEqProcessor.params { v(s, it) }); true }
+        s.kind == InsertKind.TAPE && p is com.kadrava.audio.dsp.TapeDelayProcessor -> { p.setParams(com.kadrava.audio.dsp.TapeDelayProcessor.params { v(s, it) }); true }
+        // the convolver keeps its response: only its wet and width change in place (another space or length makes a new one)
+        s.kind == InsertKind.CONVOLVER && p is com.kadrava.audio.dsp.ConvolverProcessor ->
+            com.kadrava.audio.dsp.ConvolverProcessor.params { v(s, it) }.let { q -> if (p.canTake(q)) { p.setParams(q); true } else false }
         else -> false
     }
 

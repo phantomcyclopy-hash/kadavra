@@ -78,7 +78,8 @@ object ChannelRack {
     fun isEmpty(song: SSong, ch: Int): Boolean = boxes(song, ch).isEmpty()
 
     fun sectionOf(kind: InsertKind): Section = when (kind) {
-        InsertKind.CHARON -> Section.EQ
+        InsertKind.CHARON, InsertKind.DYNEQ -> Section.EQ
+        InsertKind.TAPE, InsertKind.CONVOLVER -> Section.SPACE
         InsertKind.COMPRESSOR, InsertKind.GATE, InsertKind.LIMITER, InsertKind.MULTIBAND, InsertKind.DEESSER, InsertKind.TRANSIENT -> Section.LEVEL
         InsertKind.HEISENBERG, InsertKind.WAGNER -> Section.SPACE
         InsertKind.STUTTER, InsertKind.CRUSHER -> Section.BREAKS
@@ -99,6 +100,9 @@ object ChannelRack {
         InsertKind.MULTIBAND -> "three bands compressed apart, each with its own gain: lows, mids, highs"
         InsertKind.DEESSER -> "turns down harsh \"s\" and \"t\" sounds of a voice: frequency, threshold, range, listen"
         InsertKind.TRANSIENT -> "the attack and the sustain of each hit, louder or softer: punchier or softer drums"
+        InsertKind.DYNEQ -> "one band that moves with the level: cuts a resonance only when it rings, lifts a band only when quiet"
+        InsertKind.TAPE -> "a tape echo: wow and flutter, darker and saturated repeats, free or on the beat"
+        InsertKind.CONVOLVER -> "convolution reverb on Kadavra's own spaces: room, hall, plate, cathedral, bright, dark"
     }
 
     /**

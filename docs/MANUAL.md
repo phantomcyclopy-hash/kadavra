@@ -1,4 +1,4 @@
-# Kadavra — manual (v0.99.4)
+# Kadavra — manual (v0.99.5)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,8 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Effects** (0.99.5): **Dynamic EQ** (+ Add → EQ), **Tape delay** and **Convolver** (+ Add → Space), and Wagner's
+  rooms Studio, Spring and Vast. The convolver is the heaviest effect: on a slower phone keep its LENGTH short.
 - **More sounds** (0.99.4): twelve new instrument presets (‹ › on a layered instrument), drum kits Lo-fi, Trap and
   Techno, and VARIATION on a SoundFont (each note slightly different, for repeated notes that sound played).
 - **Mixing tools** (0.99.3): **Multiband**, **De-esser** and **Transient** in + Add → Level. A **Compressor** or **Gate**

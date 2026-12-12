@@ -280,6 +280,16 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Dynamic EQ, tape delay, convolution reverb (0.99.5)
+- `dsp/ProFx`: `DynamicEqProcessor` (`x + (g − 1)·BP(x)`, a 0 dB band-pass so g = 1 is the identity; detector on the
+  same band of the mid), `TapeDelayProcessor` (interpolated line, smoothed time, wow 0.6 Hz and flutter 7.5 Hz, a
+  low-pass and a 60 Hz high-pass in the loop, tanh saturation; `BeatSynced` and the session's BPM for SYNC),
+  `ConvolverProcessor` (uniformly partitioned overlap-save, B = 256, FFT 512, a ring of input spectra; the response made
+  at construction by `response()`: pre-delay, early reflections, a decaying noise tail darkening with time, energy
+  normalised; `canTake` keeps it for wet/width changes). `Sos` gained a band-pass.
+- `InsertKind.DYNEQ/TAPE/CONVOLVER`; `WagnerRoom.STUDIO/SPRING/VAST` (appended).
+- Cost: the convolver does 2 × partitions × 257 complex multiply-adds per 256 frames (≈ 45 M/s at 2.5 s, 48 kHz).
+
 ## More presets and kits, SoundFont variation (0.99.4)
 - `LayerPresets.all`: twelve more (appended; the earlier indices unchanged). Every preset is played by the preset tests
   (sounds, stays in range, falls silent after its release).
