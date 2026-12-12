@@ -32,7 +32,8 @@ object OutputPlan {
      */
     fun block(burst: Int, mode: Mode = Mode.LOW): Int {
         if (mode == Mode.SAFE) return MAX_BLOCK
-        if (burst <= 0 || burst > MAX_BLOCK) return 512
+        if (burst <= 0 || burst > 2 * MAX_BLOCK) return 512
+        if (burst > MAX_BLOCK) return burst                 // long bursts (the emulator's 1088) stay whole
         val n = (MIN_BLOCK + burst - 1) / burst
         return min(MAX_BLOCK, burst * max(1, n))
     }

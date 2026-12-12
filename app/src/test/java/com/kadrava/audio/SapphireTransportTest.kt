@@ -86,7 +86,7 @@ class SapphireTransportTest {
         listOf(File("src/main/java/com/kadrava/audio/ui/$name"), File("app/src/main/java/com/kadrava/audio/ui/$name")).firstOrNull { it.exists() }?.readText()
 
     @Test fun theTouchesAreWired() {
-        val studio = src("SapphireStudio.kt") ?: return
+        val studio = ((src("SapphireStudio.kt") ?: "") + "\n" + (src("SapphireNotes.kt") ?: "") + "\n" + (src("SapphireChannel.kt") ?: "") + "\n" + (src("SapphireSheets.kt") ?: "")).ifEmpty { null } ?: return
         val screen = src("WorkstationScreen.kt") ?: return
         // no dissolving edge beside the heads, across (left) or down (top, 0.84.0): only the far sides
         assertTrue(studio.contains("private val TRACKER_EDGES = setOf(Side.RIGHT, Side.BOTTOM)"))

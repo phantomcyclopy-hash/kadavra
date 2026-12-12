@@ -132,7 +132,7 @@ class WorkstationLayoutTest {
         val view = source("src/main/java/com/kadrava/audio/ui/ModuleView.kt")
         val sheets = source("src/main/java/com/kadrava/audio/ui/GuideSheets.kt")
         val screen = source("src/main/java/com/kadrava/audio/ui/WorkstationScreen.kt")
-        val sapphire = source("src/main/java/com/kadrava/audio/ui/SapphireStudio.kt")
+        val sapphire = listOf("Studio", "Notes", "Channel", "Sheets").map { source("src/main/java/com/kadrava/audio/ui/Sapphire$it.kt") }.let { p -> if (p.any { it == null }) null else p.joinToString("\n") }
         assumeTrue(listOf(view, sheets, screen, sapphire).all { it != null })
         for (w in listOf("HelpCard", "ContextLine", "LocalParamHelp provides")) assertFalse(w, view!!.contains(w))
         assertFalse(sheets!!.contains("WelcomeSheet")); assertFalse(screen!!.contains("WelcomeSheet"))

@@ -230,7 +230,7 @@ class TrackerTest {
         assertTrue(free.indexOf("drawText(m.measure(") in 0 until free.indexOf("\n}"))
         assertEquals("the editors draw text only through the guard", 0, Regex("""\bdrawText\(""").findAll(read("SapphireEditors.kt") ?: "").count())
         // 0.33.0: and so does Sapphire's studio
-        assertEquals("the studio draws text only through the guard", 0, Regex("""\bdrawText\(""").findAll(read("SapphireStudio.kt") ?: "").count())
+        assertEquals("the studio draws text only through the guard", 0, Regex("""\bdrawText\(""").findAll((read("SapphireStudio.kt") ?: "") + (read("SapphireNotes.kt") ?: "") + (read("SapphireChannel.kt") ?: "") + (read("SapphireSheets.kt") ?: "")).count())
         assertTrue(!com.kadrava.audio.waveform.TimelineMath.labelFits(411f, 20f, 408f, 300f))
     }
 }

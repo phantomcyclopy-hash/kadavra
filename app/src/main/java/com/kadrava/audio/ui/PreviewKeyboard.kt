@@ -25,7 +25,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.zIndex
+import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -72,7 +77,8 @@ internal fun PreviewKeyboard(vm: KadavraViewModel, ch: Int, col: Color, open: Bo
                 AeroText("Vel ${VELOCITY_NAMES[velIdx]}", size = 10.sp, weight = FontWeight.SemiBold)
             }
         }
-        if (open) Canvas(Modifier.fillMaxWidth().height(72.dp)
+        if (open) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(72.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(72.dp)
             .semantics { contentDescription = "Keyboard of channel ${ch + 1} from ${PreviewKeys.name(lowC)}, two octaves: touch keys to hear the channel; several fingers play a chord" }
             .pointerInput(lowC, velIdx, ch) {
                 awaitEachGesture {
@@ -113,6 +119,28 @@ internal fun PreviewKeyboard(vm: KadavraViewModel, ch: Int, col: Color, open: Bo
                 if (!PreviewKeys.isBlack(p)) continue
                 drawRoundRect(if (p in lit) col else Color(0xFF15181C), Offset(i * kw - bw / 2, 0f), Size(bw, size.height * PreviewKeys.BLACK_DEPTH), r)
             }
+        }
+        // 0.99.2: every key its own node for TalkBack ("F sharp 3"; a double tap plays it briefly). These boxes only carry
+        // meaning: touches go through them to the keyboard above.
+        val w = maxWidth
+        val h = maxHeight
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        for (k in remember(lowC) { PreviewKeys.places(lowC, OCTAVES) }) {
+            androidx.compose.foundation.layout.Box(Modifier
+                .offset(x = w * k.x0)
+                .width(w * (k.x1 - k.x0))
+                .height(h * k.height)
+                .zIndex(if (k.black) 1f else 0f)
+                .semantics {
+                    contentDescription = PreviewKeys.spoken(k.pitch)
+                    role = androidx.compose.ui.semantics.Role.Button
+                    onClick(label = "play") {
+                        sp.keyDown(ch, k.pitch, VELOCITIES[velIdx])
+                        scope.launch { kotlinx.coroutines.delay(450); sp.keyUp(k.pitch) }
+                        true
+                    }
+                })
+        }
         }
     }
 }

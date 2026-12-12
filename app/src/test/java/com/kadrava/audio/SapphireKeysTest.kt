@@ -59,7 +59,7 @@ class SapphireKeysTest {
 
     /** The keyboard is on a channel's screen, ends its notes on leaving and on a cancelled touch; Undo/Redo in Sapphire. */
     @Test fun wiredWhereItShouldBe() {
-        val studio = src("SapphireStudio.kt") ?: return
+        val studio = ((src("SapphireStudio.kt") ?: "") + "\n" + (src("SapphireNotes.kt") ?: "") + "\n" + (src("SapphireChannel.kt") ?: "") + "\n" + (src("SapphireSheets.kt") ?: "")).ifEmpty { null } ?: return
         val kb = src("PreviewKeyboard.kt") ?: return
         assertTrue(studio.contains("PreviewKeyboard(vm, ch, col, ui.prefs.channelKeys"))
         assertTrue(kb.contains("DisposableEffect(ch, open) { onDispose { pressed.clear(); sp.keysUp() } }"))

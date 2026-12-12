@@ -111,7 +111,7 @@ class SapphireMasterBlocksTest {
         listOf(File("src/main/java/com/kadrava/audio/$path"), File("app/src/main/java/com/kadrava/audio/$path")).firstOrNull { it.exists() }?.readText()
 
     @Test fun theTouchesAreWired() {
-        val studio = src("ui/SapphireStudio.kt") ?: return
+        val studio = ((src("ui/SapphireStudio.kt") ?: "") + "\n" + (src("ui/SapphireNotes.kt") ?: "") + "\n" + (src("ui/SapphireChannel.kt") ?: "") + "\n" + (src("ui/SapphireSheets.kt") ?: "")).ifEmpty { null } ?: return
         // the channel's column is all its blocks': no volume strip
         assertTrue(studio.contains("fun clipW(c: com.kadrava.audio.cindy.SClip): Float = if (c.isAutomation) g.autoW else g.colW\n"))
         assertFalse(studio.contains("inStrip("))

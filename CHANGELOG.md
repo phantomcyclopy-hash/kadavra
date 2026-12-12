@@ -1,4 +1,11 @@
 # Changelog
+## 0.99.2 — keys for every finger and for TalkBack
+- **TalkBack on the keyboard**: every key of a channel's keyboard is its own node, where it is drawn, named ("F sharp
+  3"); a double tap plays it briefly. Before, the keyboard was one picture.
+- Sapphire's top row: Undo, Redo and ? are bigger targets (40 × 36 dp, were 34 × 28).
+- Output: a phone whose bursts are longer than 1024 frames (the emulator's 1088) writes whole bursts.
+- Code: `SapphireStudio.kt` (3070 lines) is split, unchanged, into the studio and its Tracker, `SapphireNotes.kt` (piano
+  roll, automation editor), `SapphireChannel.kt` (a channel's and the master's screens) and `SapphireSheets.kt`.
 ## 0.99.1 — low-latency output
 - **Low-latency output**: blocks are whole bursts of the phone's audio (at least 192 frames, at most 1024) and the device
   buffer starts at two blocks, growing by one after each underrun (to eight at most) — the smallest delay the phone keeps

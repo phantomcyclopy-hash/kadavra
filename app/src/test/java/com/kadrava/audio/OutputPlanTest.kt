@@ -14,10 +14,11 @@ class OutputPlanTest {
         assertEquals(192, OutputPlan.block(64))           // three tiny ones
         assertEquals(960, OutputPlan.block(960))          // a phone with long bursts keeps them whole
         assertEquals(512, OutputPlan.block(0))            // unknown
+        assertEquals(1088, OutputPlan.block(1088))        // the emulator's: one whole burst
         assertEquals(512, OutputPlan.block(4096))         // nonsense
         for (b in 1..1024) {
             val k = OutputPlan.block(b)
-            assertTrue(k in OutputPlan.MIN_BLOCK..OutputPlan.MAX_BLOCK || b > OutputPlan.MAX_BLOCK)
+            assertTrue(k in OutputPlan.MIN_BLOCK..OutputPlan.MAX_BLOCK)
             assertEquals("burst $b", 0, k % b)
         }
     }

@@ -280,6 +280,15 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Keyboard for TalkBack, Sapphire's files (0.99.2)
+- `PreviewKeys.places(lowC, octaves)` (tested against `keyAt`): every key's pitch and place in fractions; `spoken(pitch)`.
+  `PreviewKeyboard` lays one semantics-only box per key over the canvas (`Role.Button`, `onClick` plays 450 ms); having no
+  pointer input, the boxes let touches through to the canvas.
+- `ui/SapphireStudio.kt` → `SapphireStudio.kt` (the studio, its Tracker lanes, menus), `SapphireNotes.kt` (piano roll,
+  automation editor), `SapphireChannel.kt` (channel and master screens, module cards), `SapphireSheets.kt` (add, bank,
+  tempo, scale, name, the automation wheel). Moved unchanged; only what one file uses from another became `internal`.
+  Source-reading tests read the four together.
+
 ## Low-latency output (0.99.1)
 - `audio/OutputPlan` (pure, tested): the block is a whole number of the device's bursts (`PROPERTY_OUTPUT_FRAMES_PER_BUFFER`)
   between 192 and 1024 frames (512 when unknown); `Tuner` starts the used buffer at two blocks and adds one per new

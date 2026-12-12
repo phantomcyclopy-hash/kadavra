@@ -71,7 +71,7 @@ class SapphireMarkBlocksTest {
         listOf(File("src/main/java/com/kadrava/audio/$path"), File("app/src/main/java/com/kadrava/audio/$path")).firstOrNull { it.exists() }?.readText()
 
     @Test fun theTouchesAreWired() {
-        val studio = src("ui/SapphireStudio.kt") ?: return
+        val studio = ((src("ui/SapphireStudio.kt") ?: "") + "\n" + (src("ui/SapphireNotes.kt") ?: "") + "\n" + (src("ui/SapphireChannel.kt") ?: "") + "\n" + (src("ui/SapphireSheets.kt") ?: "")).ifEmpty { null } ?: return
         val ctl = src("app/SapphireController.kt") ?: return
         // marking: held then moved; a drag in the box moves the group; a tap elsewhere lets go
         assertTrue(studio.contains("TMode.MARQUEE -> sp.markBlocks(") && studio.contains("TMode.GROUP -> { val (t, c) = groupMove(); if (t != 0L || c != 0) sp.moveBlocks(t, c) }"))

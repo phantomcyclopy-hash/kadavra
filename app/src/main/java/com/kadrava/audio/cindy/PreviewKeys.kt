@@ -44,6 +44,31 @@ object PreviewKeys {
 
     /** C4 = 60: "C4". */
     fun name(pitch: Int): String = "C${pitch / 12 - 1}"
+
+    private val NOTE_NAMES = arrayOf("C", "C sharp", "D", "D sharp", "E", "F", "F sharp", "G", "G sharp", "A", "A sharp", "B")
+
+    /** 0.99.2: a key's spoken name ("F sharp 3"), for TalkBack. */
+    fun spoken(pitch: Int): String = "${NOTE_NAMES[((pitch % 12) + 12) % 12]} ${Math.floorDiv(pitch, 12) - 1}"
+
+    /** 0.99.2: one key as TalkBack finds it — its pitch and its place in fractions of the keyboard's width and height. */
+    data class Place(val pitch: Int, val x0: Float, val x1: Float, val height: Float, val black: Boolean)
+
+    /**
+     * Every key of a keyboard of [octaves] from [lowC], in pitch order, where it is drawn (the same geometry as [keyAt]):
+     * the white keys full height, the black ones [BLACK_WIDTH] of a white key wide, centred on the line between two,
+     * [BLACK_DEPTH] deep.
+     */
+    fun places(lowC: Int, octaves: Int): List<Place> {
+        val n = whiteKeys(octaves)
+        val kw = 1f / n
+        val out = ArrayList<Place>()
+        for (i in 0 until n) {
+            val p = whitePitch(lowC, i)
+            if (i > 0 && isBlack(p - 1)) out += Place(p - 1, i * kw - kw * BLACK_WIDTH / 2, i * kw + kw * BLACK_WIDTH / 2, BLACK_DEPTH, true)
+            out += Place(p, i * kw, (i + 1) * kw, 1f, false)
+        }
+        return out
+    }
 }
 
 /**

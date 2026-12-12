@@ -89,7 +89,7 @@ class SapphireViewAndMasterTest {
         listOf(File("src/main/java/com/kadrava/audio/$path"), File("app/src/main/java/com/kadrava/audio/$path")).firstOrNull { it.exists() }?.readText()
 
     @Test fun theViewAndTheMasterAreWired() {
-        val studio = src("ui/SapphireStudio.kt") ?: return
+        val studio = ((src("ui/SapphireStudio.kt") ?: "") + "\n" + (src("ui/SapphireNotes.kt") ?: "") + "\n" + (src("ui/SapphireChannel.kt") ?: "") + "\n" + (src("ui/SapphireSheets.kt") ?: "")).ifEmpty { null } ?: return
         val view = src("ui/SapphireView.kt") ?: return
         // follow only while playing, paused by a finger; the selection is not a key of it
         assertTrue(studio.contains("LaunchedEffect(alongExt, u.follow, u.solo, pxT, ui.playing)") && studio.contains("FOLLOW_REST_MS"))

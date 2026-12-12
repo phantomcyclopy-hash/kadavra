@@ -1,4 +1,4 @@
-# Kadavra (v0.99.1)
+# Kadavra (v0.99.2)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
@@ -6,6 +6,7 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v0.99.2**: TalkBack names and plays every key of a channel's keyboard; bigger Undo/Redo/?; Sapphire's screen code split in four.
 - **v0.99.1**: low-latency output (blocks of the phone's bursts, a buffer that grows only after underruns); Steady output for phones that click.
 - **v0.99.0**: .kdv song files in Documents/Kadavra/Projects (folders, import and export of many at once, with or without audio; sounds found on the phone); sample banks are any folders you choose.
 - **v0.98.0**: the microphone in the transport, monitoring as a signal icon; Loop returns at the last bar's end without gaps; soft-edged sheet blur; no All key.
