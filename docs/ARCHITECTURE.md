@@ -280,6 +280,10 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## 1.0.0 (1.0.0)
+No architectural change from 0.99.5: 1.0.0 gathers the 0.99 line as the first complete version. The screens walk
+adds a Convolver to a drum channel (`channel-convolver`), so its response is made on a device.
+
 ## Dynamic EQ, tape delay, convolution reverb (0.99.5)
 - `dsp/ProFx`: `DynamicEqProcessor` (`x + (g − 1)·BP(x)`, a 0 dB band-pass so g = 1 is the identity; detector on the
   same band of the mid), `TapeDelayProcessor` (interpolated line, smoothed time, wow 0.6 Hz and flutter 7.5 Hz, a

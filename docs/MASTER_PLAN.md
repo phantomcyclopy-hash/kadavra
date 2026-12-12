@@ -66,7 +66,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 0.99.5
+## 2. Real state of 1.0.0
 
 Separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there; since 0.55.0 this includes the screens walk on an Android 14 emulator), **A55** (checked on the phone).
@@ -324,6 +324,13 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 1.0.0**:
+**1.0.0 is a candidate: nothing is published until you approve it.** Use it freely (as you chose) and report what you
+find; the checklists of 0.99.0–0.99.5 below say what each part changed. Most worth a look on the A55:
+- the keyboard's delay (0.99.1) and whether playback clicks (then: Manual → Steady output);
+- the Convolver's load on a dense song (0.99.5);
+- saving, opening, importing and exporting .kdv songs and the sample folders (0.99.0).
 
 **A55 checklist for 0.99.5**:
 - A voice or a synth lead: + Add → Dynamic EQ at 2.5 kHz, cut when loud: harsh peaks tamed, the rest untouched.

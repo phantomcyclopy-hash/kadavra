@@ -1,4 +1,18 @@
 # Changelog
+## 1.0.0 — the first complete version (for your approval)
+The 0.99 line, gathered (no new feature in 1.0.0 itself; the screens walk adds a Convolver to a channel):
+- 0.99.0 — songs as **.kdv** files in Documents/Kadavra/Projects; sample banks are any folders you choose.
+- 0.99.1 — **low-latency output** (blocks of the phone's bursts, a buffer that grows only after underruns); Steady output.
+- 0.99.2 — **TalkBack** names and plays every key of a channel's keyboard; bigger top-row keys; Sapphire's code in four files.
+- 0.99.3 — **Multiband**, **De-esser**, **Transient**; **sidechain** between Sapphire channels; the piano roll's **More
+  edits** (quantize %, swing, humanize, velocity, reverse, invert, strum).
+- 0.99.4 — twelve **instrument presets**, drum kits **Lo-fi, Trap, Techno** (Boom and Punch renamed), SoundFont
+  **VARIATION**.
+- 0.99.5 — **Dynamic EQ**, **Tape delay**, **Convolver** (real-time convolution on Kadavra's own spaces); Wagner rooms
+  Studio, Spring, Vast.
+
+**State**: a candidate for your approval on the Galaxy A55 — not published, no release made, the licence still to be
+chosen by you.
 ## 0.99.5 — dynamic EQ, tape delay, convolution, more rooms
 - **Dynamic EQ** (+ Add → EQ): one band (FREQ, Q) that cuts when loud, lifts when loud or lifts when quiet, by up to
   RANGE with its own threshold, ratio, attack and release; at rest it is exactly transparent.

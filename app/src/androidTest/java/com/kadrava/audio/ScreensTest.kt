@@ -195,6 +195,13 @@ class ScreensTest {
             tap(scrollTo(By.desc("Section KIT"), "the KIT tab"), "KIT")
             scrollTo(By.descStartsWith("Slice a break"), "Slice a break")
             shot("drums-kit")
+            // 0.99.5: an effect of the new ones after the drums — the convolver (its response is made on the phone)
+            openAdd()
+            tap(scrollTo(By.text("Convolver"), "Convolver"), "Convolver")
+            SystemClock.sleep(1500)
+            clearCache()
+            scrollTo(By.textContains("space · mix"), "the convolver's box")
+            shot("channel-convolver")
             // 0.60.0: channel 2 made an audio channel: its screen offers recording and importing
             tap(By.desc("Close: back to the Tracker"), "close the channel's screen")
             val tr = find(By.descStartsWith("Tracker: "), "the Tracker again", 15_000).visibleBounds

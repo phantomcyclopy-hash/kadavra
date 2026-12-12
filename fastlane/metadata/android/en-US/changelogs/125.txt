@@ -1,0 +1,1 @@
+Kadavra 1.0: Kadavra's sound modules, Sapphire's song studio and Lambda, with songs as .kdv files, a low-latency output, a mixer with multiband, de-esser, transient shaper, dynamic EQ, tape delay, convolution reverb and sidechain between channels, piano-roll editing tools, twenty-six instrument presets and nine drum kits. Free, without ads.
