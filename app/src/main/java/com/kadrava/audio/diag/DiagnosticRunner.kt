@@ -108,7 +108,10 @@ class DiagnosticRunner(
     private fun realtime(windows: MutableList<DiagReport.Window>): String {
         val au = ctx.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
         val sr = au?.getProperty(android.media.AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull()?.takeIf { it in 8000..192000 } ?: 48000
-        val block = 1024
+        // 0.99.1: the player's own sizes (OutputPlan), so the latency reported is the one heard when playing
+        val burst = au?.getProperty(android.media.AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER)?.toIntOrNull() ?: 0
+        val block = com.kadrava.audio.audio.OutputPlan.block(burst)
+        val tuner = com.kadrava.audio.audio.OutputPlan.Tuner(block, com.kadrava.audio.audio.OutputPlan.START_BLOCKS, com.kadrava.audio.audio.OutputPlan.maxBlocks(block))
         val budgetNs = block * 1e9 / sr
         // the load: the routed session (7 tracks: EQ + compressor, a reverb bus, a limiter) and a dense Sapphire song
         val mixer = Benchmark.routedMixer(com.kadrava.audio.dsp.ArrayPcmSource(sr, 2, Benchmark.signal(20.0, sr)))
@@ -126,11 +129,12 @@ class DiagnosticRunner(
                 t = AudioTrack.Builder()
                     .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                     .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(sr).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
-                    .setBufferSizeInBytes(max(minBuf, block * 2 * 4 * 4))
+                    .setBufferSizeInBytes(max(minBuf, block * tuner.max * 2 * 4))
                     .setTransferMode(AudioTrack.MODE_STREAM)
                     .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
                     .build()
                 t.setVolume(0f)
+                try { t.setBufferSizeInFrames(tuner.frames) } catch (_: Exception) {}
                 val a = FloatArray(block * 2); val b = FloatArray(block * 2)
                 val stats = BlockStats(4096)
                 var pos = 0L; var songPos = 0L
@@ -157,6 +161,7 @@ class DiagnosticRunner(
                     t.write(a, 0, a.size, AudioTrack.WRITE_BLOCKING)
                     written += block
                     pos += block
+                    if (tuner.update(t.underrunCount - u0)) try { t.setBufferSizeInFrames(tuner.frames) } catch (_: Exception) {}
                     if (latN < lat.size && (pos / block) % 16 == 0L && t.getTimestamp(ts)) {
                         val heard = ts.framePosition + (System.nanoTime() - ts.nanoTime) * sr / 1_000_000_000L
                         val ms = (written - heard) * 1000.0 / sr

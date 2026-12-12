@@ -50,6 +50,8 @@ internal fun ManualSheet(ui: UiState, vm: KadavraViewModel) {
                 EditKey("Light effects: the glass without live refraction, blur or shadows — for phones whose graphics struggle", "Light effects",
                     { vm.guide.toggleLightEffects() }, active = ui.prefs.lightEffects)
                 EditKey("Boot sound: Kadavra's sound when the app opens", "Boot sound", { vm.guide.toggleBootSound() }, active = ui.prefs.bootSound)
+                EditKey("Steady output: a bigger audio buffer, for a phone that clicks while playing (what you play is heard later)", "Steady output",
+                    { vm.guide.toggleSteadyOutput() }, active = ui.prefs.steadyOutput)
             }
             for (line in text.lines()) ManualLine(line)
         }

@@ -242,4 +242,9 @@ class RoutingController(internal val h: SessionHost) {
     }
 
     val latencyMs: Double get() = h.mixer.latencyFrames * 1000.0 / h.sessionRate
+    /** 0.99.1: the output buffer in use while playing ("" when stopped): what the keyboard's delay mostly is. */
+    val outputText: String get() {
+        val p = h.player
+        return if (!p.isPlaying || p.bufferFrames <= 0) "" else " · output %.0f ms".format(com.kadrava.audio.audio.OutputPlan.ms(p.bufferFrames, h.sessionRate))
+    }
 }

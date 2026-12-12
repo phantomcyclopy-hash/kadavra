@@ -37,6 +37,11 @@ class GuideController(internal val h: SessionHost) {
     fun toggleLightEffects() = prefs { it.copy(lightEffects = !it.lightEffects) }
     /** 0.67.0: the boot sound on or off (heard the next time the app opens). */
     fun toggleBootSound() = prefs { it.copy(bootSound = !it.bootSound) }
+    /** 0.99.1: steady output (bigger buffer) or low latency; a running player starts again with the new sizes. */
+    fun toggleSteadyOutput() {
+        prefs { it.copy(steadyOutput = !it.steadyOutput) }
+        h.restartOutput()
+    }
 
     /** 0.57.0: the open module with every control (Show more) or its main ones (Show less). */
     /** 0.66.0: the Tracker across (time to the right) or down; remembered. */

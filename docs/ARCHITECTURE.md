@@ -280,6 +280,16 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Low-latency output (0.99.1)
+- `audio/OutputPlan` (pure, tested): the block is a whole number of the device's bursts (`PROPERTY_OUTPUT_FRAMES_PER_BUFFER`)
+  between 192 and 1024 frames (512 when unknown); `Tuner` starts the used buffer at two blocks and adds one per new
+  underrun (`AudioTrack.underrunCount`) up to `maxBlocks` (≤ 8, ≤ 4096 frames), never shrinking while playing. `Mode.SAFE`
+  (`AppPrefs.steadyOutput`) keeps 1024-frame blocks and four of them.
+- `MixPlayer(mixer, burst, mode, onError)`: builds the track with the capacity of `maxBlocks` and sets the used part with
+  `setBufferSizeInFrames`; exposes `blockFrames`, `bufferFrames`, `underruns`. `SessionHost.restartOutput` restarts a
+  playing player (not while recording). `Mixer.MAX_PREROLL_FRAMES` replaces the count of blocks.
+- `DiagnosticRunner` measures with the same plan.
+
 ## .kdv songs, the Projects folder, sample folders (0.99.0)
 - `project/Kdv`: the .kdv (a ZIP): `kdv.json` (header, first: `peek` reads only it), `song.json` (`SapphireProjects.encode`),
   `media.json` (`Kdv.Media`: name, kind, bytes, `fingerprint` — SHA-256 of the size and the first and last MB —, where:

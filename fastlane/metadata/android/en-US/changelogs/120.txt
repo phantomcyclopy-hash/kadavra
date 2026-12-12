@@ -1,0 +1,1 @@
+What you play is heard sooner: the audio output now uses blocks the size of the phone's own and a buffer that starts small and grows only if the phone needs it (it was fixed at about 85 ms). If a phone clicks while playing, Manual → Steady output brings back the bigger buffer. The routing sheet shows the output delay while playing.

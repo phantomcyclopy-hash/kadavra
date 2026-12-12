@@ -15,9 +15,16 @@ import kotlin.math.max
  * - The device buffer is filled before the track starts ([PREFILL_BLOCKS]), so playback does not begin with an underrun.
  * - [flush] (called on a seek while playing) drops what is still queued in the device, so the old position is not heard for
  *   another ~0.1 s after the jump.
+ * - 0.99.1: blocks and buffer follow [OutputPlan] — blocks of the device's bursts, a buffer that starts at two blocks and
+ *   grows after an underrun ([burst] from the AudioManager, [mode] from the settings, read at each start).
  * Not unit-testable (needs the audio hardware): docs/ARCHITECTURE.md lists what tests cover and what needs a device.
  */
-class MixPlayer(private val mixer: Mixer, private val onError: (String) -> Unit) {
+class MixPlayer(
+    private val mixer: Mixer,
+    private val burst: Int = 0,
+    private val mode: () -> OutputPlan.Mode = { OutputPlan.Mode.LOW },
+    private val onError: (String) -> Unit,
+) {
     @Volatile private var running = false
     @Volatile private var written = 0L
     /** Device head position right after the last start or flush (the head counts from there). */
@@ -27,6 +34,15 @@ class MixPlayer(private val mixer: Mixer, private val onError: (String) -> Unit)
     private var thread: Thread? = null
 
     @Volatile var load = 0f
+        private set
+
+    /** 0.99.1: frames per block and frames of the device buffer in use (what is shown as the output latency). */
+    @Volatile var blockFrames = 0
+        private set
+    @Volatile var bufferFrames = 0
+        private set
+    /** Underruns since the last start (each one grew the buffer, until its largest). */
+    @Volatile var underruns = 0
         private set
 
     val isPlaying: Boolean get() = running
@@ -69,20 +85,27 @@ class MixPlayer(private val mixer: Mixer, private val onError: (String) -> Unit)
         try {
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
             val sr = mixer.sessionRate
+            val m = mode()
+            val block = OutputPlan.block(burst, m)
+            val tuner = OutputPlan.Tuner(block, OutputPlan.startBlocks(m), OutputPlan.maxBlocks(block))
             val minBuf = AudioTrack.getMinBufferSize(sr, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_FLOAT)
             t = AudioTrack.Builder()
                 .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(sr).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
-                .setBufferSizeInBytes(max(minBuf, BLOCK * 2 * 4 * 4))
+                .setBufferSizeInBytes(max(minBuf, block * tuner.max * 2 * 4))
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
                 .build()
             track = t
-            val out = FloatArray(BLOCK * 2)
-            val budgetNs = BLOCK * 1e9 / sr
+            blockFrames = block
+            underruns = 0
+            bufferFrames = applySize(t, tuner.frames)
+            val out = FloatArray(block * 2)
+            val budgetNs = block * 1e9 / sr
             headBase = t.playbackHeadPosition.toLong() and 0xFFFFFFFFL
-            prefill(t, out)
+            prefill(t, out, block)
             t.play()
+            val u0 = t.underrunCount
             while (running) {
                 if (flushRequested) {
                     flushRequested = false
@@ -90,15 +113,17 @@ class MixPlayer(private val mixer: Mixer, private val onError: (String) -> Unit)
                     t.flush()
                     written = 0L
                     headBase = t.playbackHeadPosition.toLong() and 0xFFFFFFFFL
-                    prefill(t, out)
+                    prefill(t, out, block)
                     t.play()
                 }
                 val t0 = System.nanoTime()
-                mixer.render(out, BLOCK)
+                mixer.render(out, block)
                 load = load * 0.9f + 0.1f * ((System.nanoTime() - t0) / budgetNs).toFloat()
                 val w = t.write(out, 0, out.size, AudioTrack.WRITE_BLOCKING)
                 if (w < 0) { onError("audio output error ($w)"); break }
-                written += BLOCK
+                written += block
+                val u = t.underrunCount - u0
+                if (tuner.update(u)) { underruns = u; bufferFrames = applySize(t, tuner.frames) }
             }
         } catch (e: Throwable) {
             if (running) onError(e.message ?: e.javaClass.simpleName)
@@ -110,17 +135,20 @@ class MixPlayer(private val mixer: Mixer, private val onError: (String) -> Unit)
         }
     }
 
-    /** Writes the first blocks before the track plays (the buffer holds four, so these never block). */
-    private fun prefill(t: AudioTrack, out: FloatArray) {
+    /** Sets the part of the device buffer in use; returns what the device actually took (it may round). */
+    private fun applySize(t: AudioTrack, frames: Int): Int =
+        try { val r = t.setBufferSizeInFrames(frames); if (r > 0) r else t.bufferSizeInFrames } catch (_: Exception) { t.bufferSizeInFrames }
+
+    /** Writes the first blocks before the track plays (the buffer holds at least two, so these never block). */
+    private fun prefill(t: AudioTrack, out: FloatArray, block: Int) {
         repeat(PREFILL_BLOCKS) {
-            mixer.render(out, BLOCK)
+            mixer.render(out, block)
             val w = t.write(out, 0, out.size, AudioTrack.WRITE_BLOCKING)
-            if (w > 0) written += BLOCK
+            if (w > 0) written += block
         }
     }
 
     private companion object {
-        const val BLOCK = 1024
         const val PREFILL_BLOCKS = 2
     }
 }

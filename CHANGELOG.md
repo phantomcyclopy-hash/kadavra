@@ -1,4 +1,12 @@
 # Changelog
+## 0.99.1 — low-latency output
+- **Low-latency output**: blocks are whole bursts of the phone's audio (at least 192 frames, at most 1024) and the device
+  buffer starts at two blocks, growing by one after each underrun (to eight at most) — the smallest delay the phone keeps
+  without gaps, found while playing. Before: four blocks of 1024 frames (≈ 85 ms at 48 kHz).
+- **Steady output** (Manual's keys): the 0.98 sizes, for a phone that clicks with the small ones; a running player starts
+  again with the new sizes (never during a recording).
+- The routing sheet shows the output delay while playing; the diagnostic measures with the player's own sizes.
+- The pre-roll wait for streamed tracks is counted in frames, so it lasts as long whatever the block.
 ## 0.99.0 — .kdv songs, the Projects folder, sample folders
 - **.kdv**: one file holds a Sapphire song and everything about it — channels, blocks, piano-roll notes, automation,
   mixer, modules — and the list of the sounds it plays (samples, SoundFonts), each with a fingerprint to be found again.

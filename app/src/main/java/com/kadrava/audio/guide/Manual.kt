@@ -172,6 +172,8 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Low latency** (0.99.1): what you play is heard sooner — the output's buffer is as small as the phone allows. If
+  playback clicks on your phone, turn on **Steady output** (Manual's keys): a bigger buffer, a little more delay.
 - **Songs as .kdv files** (0.99): Sapphire → **Projects** keeps each song as a .kdv in **Documents/Kadavra/Projects**
   (allow it once): folders, save, open, rename, colour, move, duplicate, delete; **Import** songs or a folder of them;
   **Export** some or all, with the audio inside or without. Opening one finds its sounds in the app, your sample folders

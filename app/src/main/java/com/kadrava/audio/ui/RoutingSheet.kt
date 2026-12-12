@@ -61,7 +61,7 @@ fun RoutingSheet(ui: UiState, vm: KadavraViewModel) {
                 Chip("A new bus (at most ${InsertSpecs.MAX_BUSES}): tracks reach it through sends or their output", "+ Bus", false, enabled = s.buses.size < InsertSpecs.MAX_BUSES) { vm.routing.addBus() }
             }
             Spacer(Modifier.height(4.dp))
-            AeroText("${ownerName(s, owner)} · load ${tick.let { vm.routing.loadText(owner) }} · latency ${"%.1f".format(vm.routing.latencyMs)} ms (compensated)" + if (ui.playing && s.automation.any { it.mode in listOf(AutoMode.WRITE, AutoMode.LATCH, AutoMode.TOUCH) }) " · ● automation armed" else "",
+            AeroText("${ownerName(s, owner)} · load ${tick.let { vm.routing.loadText(owner) }} · latency ${"%.1f".format(vm.routing.latencyMs)} ms (compensated)" + vm.routing.outputText + if (ui.playing && s.automation.any { it.mode in listOf(AutoMode.WRITE, AutoMode.LATCH, AutoMode.TOUCH) }) " · ● automation armed" else "",
                 size = 10.sp, color = Aero.TextDim, maxLines = 2)
             Spacer(Modifier.height(6.dp))
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {

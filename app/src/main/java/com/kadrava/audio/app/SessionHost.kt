@@ -181,9 +181,30 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
     private var scrubVoice: com.kadrava.audio.session.ScrubVoice? = null
     internal val scrub: com.kadrava.audio.session.ScrubVoice
         get() { val m = mixer; scrubVoice?.let { if (it.mixer === m) return it }; return com.kadrava.audio.session.ScrubVoice(m).also { scrubVoice = it } }
+    /** 0.99.1: the device's burst (frames the system mixer takes at a time; 0 when it does not say). */
+    private val outputBurst: Int by lazy {
+        try {
+            (app.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager)
+                ?.getProperty(android.media.AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER)?.toIntOrNull() ?: 0
+        } catch (_: Exception) { 0 }
+    }
+
     internal var player = newPlayer(mixer)
 
-    private fun newPlayer(m: Mixer) = MixPlayer(m) { msg -> launchSafe { transport.pausePlayback(); setMessage("playback error: $msg") } }
+    private fun newPlayer(m: Mixer) = MixPlayer(m, outputBurst,
+        { if (_ui.value.prefs.steadyOutput) com.kadrava.audio.audio.OutputPlan.Mode.SAFE else com.kadrava.audio.audio.OutputPlan.Mode.LOW }) { msg ->
+        launchSafe { transport.pausePlayback(); setMessage("playback error: $msg") }
+    }
+
+    /** 0.99.1: starts a running player again (new buffer sizes); the transport position is kept. */
+    internal fun restartOutput() {
+        val p = player
+        val u = _ui.value
+        // never under a recording: a gap would be recorded (the new sizes come at the next start)
+        if (!p.isPlaying || u.rec != com.kadrava.audio.ui.RecState.Off || u.irec != com.kadrava.audio.ui.InternalRecState.Off) return
+        p.pause()
+        p.play()
+    }
 
     /**
      * Makes the mixer and the player run at [rate] (a session saved at another rate was opened, or the rate was changed). Only

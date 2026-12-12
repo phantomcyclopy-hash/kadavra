@@ -211,8 +211,8 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         val click = st.metronome?.takeIf { frames <= MAX_CLICK_FRAMES }
         if (click != null) java.util.Arrays.fill(clickBuf, 0, frames * 2, 0f)
         if (on && needPreroll) {
-            if (allReady(st, position, frames) || prerollWaited >= MAX_PREROLL_BLOCKS) { needPreroll = false; prerollWaited = 0 }
-            else { prerollWaited++; prerollBlocks++; play = false }
+            if (allReady(st, position, frames) || prerollWaited >= MAX_PREROLL_FRAMES) { needPreroll = false; prerollWaited = 0 }
+            else { prerollWaited += frames; prerollBlocks++; play = false }
         }
         if (play) {
             var pos = position
@@ -332,6 +332,8 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         const val LOOP_PRELOAD_FRAMES = 44_100L
         /** Longest pre-roll wait before playing anyway (blocks of the player; 12 × 1024 frames ≈ 0.28 s). */
         const val MAX_PREROLL_BLOCKS = 12
+        /** 0.99.1: the same wait in frames, so it lasts as long whatever the block size (blocks shrank with [OutputPlan]). */
+        const val MAX_PREROLL_FRAMES = MAX_PREROLL_BLOCKS * 1024
         const val PEAK_SLOTS = (SessionModel.MAX_TRACKS + 1) * 2
         private const val KNEE = 0.8f
 
