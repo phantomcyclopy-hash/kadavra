@@ -228,7 +228,8 @@ private fun FollowNewBox(vm: KadavraViewModel, song: SSong, ch: Int, focus: Stri
     var known by remember(ch) { mutableStateOf(keys) }
     LaunchedEffect(keys) {
         val fresh = keys - known
-        if (fresh.size == 1) vm.sapphire.focusBox(fresh.first())
+        // 1.3.0: and on its first section (not the one another module was left on)
+        if (fresh.size == 1) { vm.modules.setSub(0); vm.sapphire.focusBox(fresh.first()) }
         if (focus.isNotEmpty() && focus !in keys) vm.sapphire.focusBox("")
         known = keys
     }
