@@ -104,6 +104,12 @@ class ScreensTest {
 
     private fun dp(v: Float) = (v * density).toInt()
 
+    /** 1.3.0: Android's one-time note about full screen, over the app's top, dismissed when it shows. */
+    private fun gotIt() {
+        val sel = By.text(java.util.regex.Pattern.compile("(?i)got it"))
+        if (device.wait(Until.hasObject(sel), 5_000) == true) { device.findObject(sel)?.click(); device.wait(Until.gone(sel), 3_000) }
+    }
+
     @Test fun fromACleanInstallToAChannelWithThreeModules() {
         ActivityScenario.launch(MainActivity::class.java).use {
             // 0.68.0: the boot — its wave caught mid-way if the emulator is quick enough, then over before any tap
@@ -112,6 +118,8 @@ class ScreensTest {
                 shot("boot")
                 device.wait(Until.gone(By.desc("Kadavra is opening")), 30_000)
             }
+            // 1.3.0: the app is full screen — Android tells so once ("Viewing full screen … Got it") over the top of the app
+            gotIt()
             // 0.75.0: no welcome — the app opens straight onto its screen (help is behind the ?)
             // 0.90.0: the header's three studios (Kadavra open first)
             find(By.desc("Open Sapphire"), "the screen", 20_000)
@@ -245,6 +253,7 @@ class ScreensTest {
             tap(By.desc("Close"), "close the gear")
             SystemClock.sleep(3000)
             clearCache()
+            gotIt()
             shot("landscape")
             tap(By.descStartsWith("Settings: export, scrubbing"), "Kadavra's ⚙, sideways")
             tap(By.descStartsWith("Landscape:"), "Landscape off")
