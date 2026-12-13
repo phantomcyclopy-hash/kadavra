@@ -222,22 +222,21 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
         // what is behind a sheet is blurred (Android 12 and later; plainly covered before)
         Column(Modifier.fillMaxSize().then(if (sheet.isNotEmpty() || u.autoWheel >= 0) Modifier.backdropSource(backdrop).blur(12.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // 1.2.0: a module open over the studio hides this row (its header has Undo, Redo and ?)
-            if (u.focusBox.isEmpty() || u.openChannel == -1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                // 1.1.0: on the left the tempo, the metre and the metronome, Undo and Redo beside them — plain keys, no frame
-                // behind them; the ? stays on the right
-                // 1.3.0: the scale beside them, left of Undo and Redo (it scrolls with them if the row is short)
-                Row(Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TempoCluster(vm, song, u) { sheet = "tempo" }
-                    ScaleKey(song) { sheet = "scale" }
-                }
-                // F10.C (0.78.0): Undo and Redo on every Sapphire screen, on the one history of the session
-                HistoryArrows(vm, ui.history, 28.dp)
-                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                    if (u.solo) AeroText(" SOLO", size = 10.sp, color = SRed, weight = FontWeight.SemiBold)
-                    if (u.exporting >= 0f) AeroText(String.format(Locale.US, "  exporting %.0f %%", u.exporting * 100), size = 10.sp, color = SVel, maxLines = 1)
+            // 1.3.0: ? held at the right; the rest from the left — the tempo, the metre, the metronome and the scale (they
+            // slide sideways if the row is too short for them), then Undo and Redo, then SOLO or the export's progress
+            if (u.focusBox.isEmpty() || u.openChannel == -1) Box(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().padding(end = 38.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TempoCluster(vm, song, u) { sheet = "tempo" }
+                        ScaleKey(song) { sheet = "scale" }
+                    }
+                    // F10.C (0.78.0): Undo and Redo on every Sapphire screen, on the one history of the session
+                    HistoryArrows(vm, ui.history, 28.dp)
+                    if (u.solo) AeroText("SOLO", size = 10.sp, color = SRed, weight = FontWeight.SemiBold, maxLines = 1)
+                    if (u.exporting >= 0f) AeroText(String.format(Locale.US, "%.0f %%", u.exporting * 100), size = 10.sp, color = SVel, maxLines = 1)
                 }
                 // 0.75.0: help lives behind the ? — the manual
-                AeroButton("Manual: Sapphire, its Tracker and every module", vm.guide::openWholeManual, Modifier.width(32.dp), minHeight = 30.dp) {
+                AeroButton("Manual: Sapphire, its Tracker and every module", vm.guide::openWholeManual, Modifier.width(32.dp).align(Alignment.CenterEnd), minHeight = 30.dp) {
                     AeroText("?", weight = FontWeight.Bold, align = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
@@ -309,11 +308,18 @@ private fun TrackerTab(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
 internal fun scaleWord(song: SSong): String =
     "${Scales.ROOTS[Math.floorMod(song.scaleRoot, 12)]} ${song.scale}" + if (song.scaleLock) " · lock" else ""
 
+/** 1.3.0: the scale in a few letters for the top row (its root and a short name; the lock shows as the key lit). */
+internal fun shortScale(song: SSong): String {
+    val n = song.scale
+    val short = if (n.length <= 7) n else n.split(' ').joinToString(" ") { if (it.length > 5) it.take(4) + "." else it }.take(9)
+    return "${Scales.ROOTS[Math.floorMod(song.scaleRoot, 12)]} $short"
+}
+
 /** 0.36.0: the scale's key. 1.3.0: in the studio's top row, left of Undo and Redo (the grid stays over the work). */
 @Composable
 internal fun ScaleKey(song: SSong, onScale: () -> Unit) {
     AeroButton("The scale: its root, which scale, and the lock (notes outside it are darker)", onScale, active = song.scaleLock, minHeight = 28.dp) {
-        AeroText(scaleWord(song), size = 11.sp, weight = FontWeight.SemiBold, color = if (song.scaleLock) SVel else SInk, maxLines = 1)
+        AeroText(shortScale(song), size = 11.sp, weight = FontWeight.SemiBold, color = if (song.scaleLock) SVel else SInk, maxLines = 1)
     }
 }
 
