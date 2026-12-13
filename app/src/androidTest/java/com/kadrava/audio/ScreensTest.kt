@@ -208,7 +208,14 @@ class ScreensTest {
             // 0.99.5: an effect of the new ones after the drums — the convolver (its response is made on the phone)
             openAdd()
             // found through the sheet's search (it is far down the list: the Space section)
-            find(By.clazz("android.widget.EditText"), "the Add sheet's search").text = "convol"
+            // the sheet may still be settling (its field redrawn): tried again on a stale field
+            run {
+                for (k in 0 until 4) {
+                    try { find(By.clazz("android.widget.EditText"), "the Add sheet's search").text = "convol"; return@run }
+                    catch (_: androidx.test.uiautomator.StaleObjectException) { SystemClock.sleep(600); clearCache() }
+                }
+                find(By.clazz("android.widget.EditText"), "the Add sheet's search").text = "convol"
+            }
             SystemClock.sleep(800)
             clearCache()
             tap(By.text("Convolver"), "Convolver")
