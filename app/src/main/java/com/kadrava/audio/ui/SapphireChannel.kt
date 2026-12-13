@@ -166,6 +166,7 @@ internal fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: I
     val c = song.channels[ch]
     val col = chColor(song, ch)
     val focus = ui.sapphire.focusBox
+    FollowNewBox(vm, song, ch, focus)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         // 1.2.0: a module open takes the whole studio — a slim header (≡, the name, Undo/Redo, ?, ˅) and the module below
         if (focus.isNotEmpty()) FocusHeader(ui, vm, c.name.ifBlank { "Channel ${ch + 1}" }, col, onMenu = { channelMenu(vm, song, ch, full = true) }, onName = onName)
@@ -208,6 +209,22 @@ internal fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: I
     }
 }
 
+/**
+ * 1.2.0: a module just added opens at once (over the whole studio); a focused module that went away lets go. Kept by
+ * the channel's screen, not the rack, so the first module of an empty channel (no rack yet) opens too.
+ */
+@Composable
+private fun FollowNewBox(vm: KadavraViewModel, song: SSong, ch: Int, focus: String) {
+    val keys = (if (ch < 0) com.kadrava.audio.cindy.ChannelRack.masterBoxes(song) else com.kadrava.audio.cindy.ChannelRack.boxes(song, ch)).map { it.key }.toSet()
+    var known by remember(ch) { mutableStateOf(keys) }
+    LaunchedEffect(keys) {
+        val fresh = keys - known
+        if (fresh.size == 1) vm.sapphire.focusBox(fresh.first())
+        if (focus.isNotEmpty() && focus !in keys) vm.sapphire.focusBox("")
+        known = keys
+    }
+}
+
 /** The slim strip of a channel or the master (F9.7): its level controls on one line and a ≡ with automation. */
 @Composable
 private fun StripRow(accent: Color, onMenu: () -> Unit, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
@@ -229,7 +246,7 @@ private fun EmptyRack(accent: Color, onAdd: () -> Unit) {
 }
 
 /**
- * The boxes of channel [ch] (or the master, −1) one under the other, then + Add. A box folds and unfolds by its ˄; an
+ * The boxes of channel [ch] (or the master, −1) one under the other, then + Add. A folded box opens by a tap (1.2.0); an
  * effect is moved by a long press on its name and a drag: it follows the finger and lands where it is let go.
  */
 @Composable
@@ -242,15 +259,6 @@ private fun Rack(
     box: @Composable (com.kadrava.audio.cindy.ChannelRack.Box, Boolean, () -> Unit, Modifier, Modifier) -> Unit,
 ) {
     val boxes = if (ch < 0) com.kadrava.audio.cindy.ChannelRack.masterBoxes(song) else com.kadrava.audio.cindy.ChannelRack.boxes(song, ch)
-    // 1.2.0: a module just added opens at once (over the whole studio)
-    val keys = boxes.map { it.key }.toSet()
-    var known by remember(ch) { mutableStateOf(keys) }
-    LaunchedEffect(keys) {
-        val fresh = keys - known
-        if (fresh.size == 1) vm.sapphire.focusBox(fresh.first())
-        if (focus.isNotEmpty() && focus !in keys) vm.sapphire.focusBox("")
-        known = keys
-    }
     var dragging by remember(ch) { mutableStateOf(-1) }
     var dragY by remember(ch) { mutableFloatStateOf(0f) }
     // 0.51.0: each effect box's height, so a dragged box lands where the finger shows even among boxes of other heights
@@ -493,6 +501,7 @@ private fun FxCard(
 internal fun MasterScreen(ui: UiState, vm: KadavraViewModel, song: SSong, live: Live, f: LiveF, modifier: Modifier, onAdd: () -> Unit) {
     val sp = vm.sapphire
     val focus = ui.sapphire.focusBox
+    FollowNewBox(vm, song, -1, focus)
     val menu = {
         val items = listOf("Copy effects" to { sp.copyMasterEffects() }, "Paste effects" to { sp.pasteMasterEffects() }, "Clear effects" to { sp.clearEffects(-1) })
         vm.pick("Master", items.map { it.first }) { i -> items[i].second() }
