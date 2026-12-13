@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.2.0)
+# Kadavra — manual (v1.3.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,8 +136,10 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
-- **One module at a time** (1.2.0): in a Sapphire channel tap a module's name to open it over the whole studio; ˅ brings
-  the rest back. LFO 1 is under ENVELOPE, LFO 2 under FILTER. Tap a note for its keys; hold empty space to mark where to
+- **Slides** (1.3.0): in the piano roll, Slide on a note, then ∿ to shape it — drag it, its dot, pinch for vibrato;
+  hold a second note to connect. Two quick taps delete a note (General → NOTES). Full screen: ⚙ → Status bar.
+- **One module at a time** (1.2.0): in a Sapphire channel tap a module's name to open it over the whole studio; the ˅ in its
+  head (1.3.0) brings the rest back. LFO 1 is under ENVELOPE, LFO 2 under FILTER. Tap a note for its keys; hold empty space to mark where to
   paste. Automation draws with ✎ on. **Landscape** is in the ⚙.
 - **Studios on their own** (1.1.0): each studio plays and exports by itself. **⚙** in every studio: export, scrubbing,
   the app's settings and diagnostics. **Process** puts its result in place; **Preview** plays it. **What to do** is behind

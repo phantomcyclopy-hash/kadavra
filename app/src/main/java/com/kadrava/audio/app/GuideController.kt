@@ -58,6 +58,15 @@ class GuideController(internal val h: SessionHost) {
 
     /** 1.2.0: landscape or portrait (the screen turns at once; the layout follows it). */
     fun toggleLandscape() = prefs { it.copy(landscape = !it.landscape) }
+
+    /** 1.3.0: the phone's status bar shown or hidden (the app full screen). */
+    fun toggleStatusBar() = prefs { it.copy(statusBar = !it.statusBar) }
+
+    /** 1.3.0: two quick taps delete a note; [groups]: the same for marked notes. */
+    fun toggleTapTwice(groups: Boolean = false) = prefs { if (groups) it.copy(tapTwiceGroups = !it.tapTwiceGroups) else it.copy(tapTwiceDelete = !it.tapTwiceDelete) }
+
+    /** 1.3.0: the buzz when a vibrato is pinched away. */
+    fun toggleVibratoBuzz() = prefs { it.copy(vibratoBuzz = !it.vibratoBuzz) }
     /** 1.1.0: "What to do", from the ? (the manual steps aside). */
     fun openTasks() = h._ui.update { it.copy(tasksOpen = true, manualOpen = false) }
     /** 1.1.0: the gear of Kadavra and Lambda. */

@@ -246,6 +246,8 @@ class NotePlayer(
             if (len <= 0) continue
             val plen = if (p.length > 0) p.length else len
             val clipEnd = clip.start + len
+            // 1.3.0: the slides drawn on the pattern's notes, as their pitch curves (none drawn: the notes' own bends)
+            val slides = if (p.notes.any { it.slide }) SlideBend.all(p.notes, s.ppq) else null
             var rep = 0
             while (rep.toLong() * plen < len) {
                 val base = clip.start + rep * plen
@@ -277,7 +279,7 @@ class NotePlayer(
                     val end = minOf(at + sounding, clipEnd)
                     val cut = if (n.cutAt >= 0) at + n.cutAt else -1L
                     list.add(N(nch, n.instrument, (n.pitch + clip.transpose).coerceIn(0, 127), n.velocity.coerceIn(0f, 1f), at, end, cut,
-                        n.fine, n.pan.coerceIn(-1f, 1f), n.expression, n.bend))
+                        n.fine, n.pan.coerceIn(-1f, 1f), n.expression, slides?.get(ni) ?: n.bend))
                 }
                 for (pd in p.pedals) { val pc = if (clip.ch >= 0) clip.ch else pd.ch; if (pc in 0 until chs && pd.tick in 0 until plen && base + pd.tick < clipEnd) pedals.add(Triple(base + pd.tick, pc, pd.down)) }
                 for (l in p.lanes) { val lc = if (clip.ch >= 0) clip.ch else l.ch; if (lc in 0 until chs) {

@@ -1,4 +1,22 @@
 # Changelog
+## 1.3.0 — slides and vibrato on notes, full screen
+- **Slides and vibrato** (Sapphire's piano roll): a selected note's **Slide** pill puts a black line on it. The
+  curve key **∿** (where the scale was; only with a slide in the block) turns the roll to the curves: drag a sliding note
+  sideways for its curve and up or down for where it goes; drag its dot for when the glide starts; with it selected, two
+  fingers closer together give it a vibrato, apart take it away (a short buzz when it is gone). Hold another note while
+  one is selected: **Connect slide** — the earlier glides into the later (the line breaks between them, never drawn
+  without a note). Connected notes marked together share one vibrato. A vibrato goes ±0.6 semitone at most. Played by
+  every instrument, as the note's pitch curve.
+- **Notes**: a note drawn is not selected (the next tap draws the next); a tapped note is not heard again (drawing and
+  moving one are; a group moved is not). Two quick taps delete a note — or the marked notes (both in General → NOTES).
+  Holding empty space with notes copied marks a short fading line with **Paste here** (the needle stays); what is
+  pasted stays selected to be moved together.
+- **Pictures**: the envelope and LFO pictures on deep blue, a dotted grid of 2 × 4, one near-white line, no glow.
+- **Full screen**: the clock and battery bar is hidden (⚙ → Status bar brings it back); the camera's notch is kept clear.
+- **The open module**: its ˅ (back) in its own head, left of its ≡; ? in the header's corner, Undo and Redo beside it.
+  Folded, a module is moved by a hold anywhere on its head.
+- **The scale** in the top row, left of Undo and Redo.
+- **The Tracker's heads** no longer spill into the corner over the bar numbers when scrolled: they dissolve there.
 ## 1.2.0 — one module at a time, the same mixer, landscape
 - **One module at a time** (a Sapphire channel or the master): the modules are listed by name; a tap opens one over the
   whole studio — the tempo row steps aside, the header shrinks to ≡, the name, Undo/Redo, ? and ˅ (back). A module just

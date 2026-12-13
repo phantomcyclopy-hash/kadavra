@@ -25,6 +25,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -208,6 +212,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         val want = com.kadrava.audio.MainActivity.orientationOf(ui.prefs.landscape)
         if (act != null && act.requestedOrientation != want) act.requestedOrientation = want
     }
+    // 1.3.0: full screen unless the gear asks for the status bar
+    LaunchedEffect(ui.prefs.statusBar) { if (act != null) com.kadrava.audio.MainActivity.showBars(act, ui.prefs.statusBar) }
     val floatLayer = remember { FloatLayer() }
     CompositionLocalProvider(LocalReducedMotion provides reduced, com.kadrava.audio.ui.optics.LocalLightEffects provides ui.prefs.lightEffects,
         LocalFloatLayer provides floatLayer) {
@@ -229,7 +235,9 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                     renderEffect = if (step == 0) null else bootBlurs[step] ?: android.graphics.RenderEffect.createBlurEffect(step.dp.toPx(), step.dp.toPx(),
                         android.graphics.Shader.TileMode.CLAMP).asComposeRenderEffect().also { bootBlurs[step] = it }
                 } else Modifier)
-                .systemBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
+                // 1.3.0: the bars are hidden, so only the camera's notch (and the bars, when shown) is kept clear
+                .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.systemBars.union(androidx.compose.foundation.layout.WindowInsets.displayCutout))
+                .padding(horizontal = 6.dp, vertical = 4.dp),
         ) {
             // 3. the selected module's panel, 4. the timeline (layout order of v0.17.0: the panel moved above the timeline)
             // heights: the panel and the view share it equally; expanded, the panel takes the larger share; the view expanded,

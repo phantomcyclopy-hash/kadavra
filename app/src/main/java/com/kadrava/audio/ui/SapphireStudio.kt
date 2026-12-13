@@ -225,7 +225,11 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
             if (u.focusBox.isEmpty() || u.openChannel == -1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 // 1.1.0: on the left the tempo, the metre and the metronome, Undo and Redo beside them — plain keys, no frame
                 // behind them; the ? stays on the right
-                TempoCluster(vm, song, u) { sheet = "tempo" }
+                // 1.3.0: the scale beside them, left of Undo and Redo (it scrolls with them if the row is short)
+                Row(Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TempoCluster(vm, song, u) { sheet = "tempo" }
+                    ScaleKey(song) { sheet = "scale" }
+                }
                 // F10.C (0.78.0): Undo and Redo on every Sapphire screen, on the one history of the session
                 HistoryArrows(vm, ui.history, 28.dp)
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
@@ -305,13 +309,12 @@ private fun TrackerTab(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
 internal fun scaleWord(song: SSong): String =
     "${Scales.ROOTS[Math.floorMod(song.scaleRoot, 12)]} ${song.scale}" + if (song.scaleLock) " · lock" else ""
 
-/** 0.36.0: the only keys over the Tracker and the piano roll's work: the grid and the scale. */
+/** 0.36.0: the scale's key. 1.3.0: in the studio's top row, left of Undo and Redo (the grid stays over the work). */
 @Composable
-internal fun GridScaleKeys(ui: UiState, vm: KadavraViewModel, song: SSong, onScale: () -> Unit) {
-    val u = ui.sapphire
-    val sp = vm.sapphire
-    GridKey(ui, vm)
-    SKey("The scale: its root, which scale, and the lock (notes outside it are darker)", scaleWord(song), active = song.scaleLock, onClick = onScale)
+internal fun ScaleKey(song: SSong, onScale: () -> Unit) {
+    AeroButton("The scale: its root, which scale, and the lock (notes outside it are darker)", onScale, active = song.scaleLock, minHeight = 28.dp) {
+        AeroText(scaleWord(song), size = 11.sp, weight = FontWeight.SemiBold, color = if (song.scaleLock) SVel else SInk, maxLines = 1)
+    }
 }
 
 @Composable
@@ -328,7 +331,7 @@ private fun TrackerKeys(ui: UiState, vm: KadavraViewModel, song: SSong, onScale:
     val c = song.clips.getOrNull(u.clip)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
         // 1.2.0: the gear moved to the studio's bar (by Projects, New, Jobs), as in Kadavra and Lambda; Down/Across into it
-        GridScaleKeys(ui, vm, song, onScale)
+        GridKey(ui, vm)
         if (c != null) AeroText(" ch ${c.ch + 1} · ${beatsWord(song.clipLength(c), song.ppq)}", size = 10.sp, color = chColor(song, c.ch), maxLines = 1)
     }
 }
@@ -1181,6 +1184,9 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             }
             // heads: colour, name, white scope
             drawRect(Color(0xFF0E141A), P(0f, 0f), S(w, headH))
+            // 1.3.0: the heads stay in their own band — one scrolled half out no longer spills into the corner over the bar
+            // numbers; it dissolves there instead (below)
+            clipRect(if (horiz) 0f else numW, if (horiz) numW else 0f, if (horiz) headH else w, if (horiz) w else headH) {
             for (ch in 0 until nch) {
                 val x = if (mode == TMode.REORDER && ch == grabCh) dragX - colW / 2 else colX(ch)
                 if (x + colW < numW || x > w) continue
@@ -1229,7 +1235,6 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 stxt(m, "AUTO ${ch + 1}", P(ax + 3f, 5f), small.copy(color = col))
                 stxt(m, SongEdits.autoName(lane).take(10), if (horiz) P(ax + 3f + with(d) { 13.dp.toPx() }, 5f) else P(ax + 3f, headH * 0.45f), small.copy(color = SWhite))
             }
-            if (mode == TMode.REORDER) { val to = dropCh(dragX); val xi = colX(to); drawLine(SVel, P(xi, 0f), P(xi, h), 2f) }
             // 0.84.0: the master's head, the first, as wide as a channel's: its name and its white scope
             run {
                 val sx = masterX()
@@ -1248,6 +1253,8 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 stxt(m, "AUTO M", P(ax + 3f, 5f), small.copy(color = SWhite))
                 stxt(m, (if (lane == LaneRanges.TEMPO) "Tempo" else SongEdits.autoName(lane)).take(10), if (horiz) P(ax + 3f + with(d) { 13.dp.toPx() }, 5f) else P(ax + 3f, headH * 0.45f), small.copy(color = SWhite))
             }
+            }
+            if (mode == TMode.REORDER) { val to = dropCh(dragX); val xi = colX(to); drawLine(SVel, P(xi, 0f), P(xi, h), 2f) }
             // thin white lines between the columns (the master's, then the channels')
             for (ch in 0..nch) { val x = colX(ch); if (x in numW..w) drawLine(SLine, P(x, 0f), P(x, h), 1f) }
             // 0.89.0: the +'s — after the last channel, and on the line after the selected one (that line a little brighter)
@@ -1261,6 +1268,15 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 val arm = g.plusR * 0.42f
                 drawLine(SWhite.copy(alpha = 0.78f), Offset(pc.x - arm, pc.y), Offset(pc.x + arm, pc.y), 1.6f)
                 drawLine(SWhite.copy(alpha = 0.78f), Offset(pc.x, pc.y - arm), Offset(pc.x, pc.y + arm), 1.6f)
+            }
+            // 1.3.0: where the heads meet the corner, they fade into the band's dark (and blur, below)
+            run {
+                val fd = with(d) { HEAD_FADE.toPx() }
+                // only once the heads are scrolled (the first one, the master's, at its place, is never dimmed)
+                val k = (chScroll / fd).coerceIn(0f, 1f)
+                val stops = listOf(Color(0xFF0E141A).copy(alpha = k), Color(0x000E141A))
+                val br = if (horiz) androidx.compose.ui.graphics.Brush.verticalGradient(stops, numW, numW + fd) else androidx.compose.ui.graphics.Brush.horizontalGradient(stops, numW, numW + fd)
+                drawRect(br, P(numW, 0f), S(fd, headH))
             }
             drawLine(Color(0x33FFFFFF), P(0f, headH), P(w, headH), 1f)
         }
@@ -1282,6 +1298,8 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
         }
         // F9.8: the blurred half of the dissolving edges (Android 12+)
         if (viewW > 0f && viewH > 0f) for (side in TRACKER_EDGES) EdgeBlur(glassBd, floatArrayOf(if (horiz) headH else numW, if (horiz) numW else headH, viewW, viewH), side, EDGE_FADE)
+        // 1.3.0: and the heads' band, where it meets the corner over the bar numbers: up (across), left (down) — only there
+        if (viewW > 0f && viewH > 0f && chScroll > 1f) EdgeBlur(glassBd, floatArrayOf(if (horiz) 0f else numW, if (horiz) numW else 0f, if (horiz) headH else viewW, if (horiz) viewH else headH), if (horiz) Side.TOP else Side.LEFT, HEAD_FADE)
         // 0.75.0: no hint over an empty song (help is behind the ?)
         // 0.66.0: the pills where the place is, whichever way the Tracker lies: over it (down) or over the block's row (across)
         @Composable fun quickPills(q: QuickAt, items: List<Pill>) {
@@ -1389,6 +1407,9 @@ private val DRAG_MODES = setOf(TMode.MOVE, TMode.RESIZE, TMode.STRETCH, TMode.GR
 
 /** F9.8: how far from the Tracker's and piano roll's edges what scrolls out starts to dissolve. */
 internal val EDGE_FADE = 14.dp
+
+/** 1.3.0: the band over which the channel heads dissolve where they meet the corner over the bar numbers. */
+private val HEAD_FADE = 22.dp
 
 /**
  * 0.52.1: the Tracker dissolves at the top, right and bottom only — its left side meets the bar numbers sharply. 0.52.3: so

@@ -147,6 +147,10 @@ class ScreensTest {
             tap(By.text("Oscillator"), "Oscillator")
             find(By.desc("Module menu: automate, order, copy, reset, remove"), "the oscillator's box")
             shot("channel-oscillator")
+            // 1.3.0: the envelope's picture (deep blue, a 2 × 4 grid, a near-white line) and LFO 1 under it
+            tap(By.text("ENVELOPE"), "the ENVELOPE tab")
+            SystemClock.sleep(800)
+            shot("channel-envelope")
             // a SoundFont from the bank
             openAdd()
             tap(scrollTo(By.text("SoundFont"), "SoundFont"), "SoundFont")

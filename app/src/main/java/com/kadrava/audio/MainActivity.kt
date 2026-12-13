@@ -23,10 +23,24 @@ class MainActivity : ComponentActivity() {
         com.kadrava.audio.project.BootSoundSpec.pending = com.kadrava.audio.project.BootSoundSpec.shouldPlay(savedInstanceState == null, prefs?.bootSound ?: true)
         // 1.2.0: the screen's way from the settings (portrait unless landscape was chosen in the gear)
         requestedOrientation = orientationOf(prefs?.landscape == true)
+        // 1.3.0: full screen — the status and navigation bars away (a swipe from the edge shows them for a moment)
+        showBars(this, prefs?.statusBar == true)
         setContent { WorkstationScreen() }
     }
 
     companion object {
+        /**
+         * 1.3.0: the phone's bars — hidden (the whole screen is the app's; a swipe from an edge brings them back a moment)
+         * or, when the gear asks for the status bar, shown.
+         */
+        fun showBars(act: android.app.Activity, show: Boolean) {
+            try {
+                val c = androidx.core.view.WindowCompat.getInsetsController(act.window, act.window.decorView)
+                c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                if (show) c.show(androidx.core.view.WindowInsetsCompat.Type.systemBars()) else c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            } catch (_: Exception) {}
+        }
+
         /** 1.2.0: the requested orientation for the setting (sideways either way when landscape). */
         fun orientationOf(landscape: Boolean) = if (landscape) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT

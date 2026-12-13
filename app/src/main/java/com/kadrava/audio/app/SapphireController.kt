@@ -169,13 +169,14 @@ class SapphireController(internal val h: SessionHost) {
         return if (local >= 0) local / SongEdits.rowTicks(s) * SongEdits.rowTicks(s) else null
     }
 
-    /** A note drawn in the piano roll; it becomes the selection. */
+    /**
+     * A note drawn in the piano roll. 1.3.0: it is not selected (the next tap draws the next note, not clears a
+     * selection); it is heard.
+     */
     fun addNote(ch: Int, start: Long, pitch: Int, length: Long) {
-        var made = -1
         val p = st().pattern
-        edit("note") { x -> val (y, i) = SongEdits.addNote(SongEdits.growTo(x, p, start + 1), p, SNote(ch, start, length, pitch, h._ui.value.cindy.velocity, instrument = instrumentIndex())); made = i; y }
-        if (made >= 0) set { it.copy(selected = listOf(made)) }
-        set { it.copy(drawLength = length) }
+        edit("note") { x -> SongEdits.addNote(SongEdits.growTo(x, p, start + 1), p, SNote(ch, start, length, pitch, h._ui.value.cindy.velocity, instrument = instrumentIndex())).first }
+        set { it.copy(selected = emptyList(), drawLength = length) }
         audition(pitch)
     }
 
@@ -194,7 +195,8 @@ class SapphireController(internal val h: SessionHost) {
             val last = u.selected.mapNotNull { SongEdits.pattern(x, u.pattern).notes.getOrNull(it)?.start }.maxOrNull() ?: 0L
             SongEdits.move(SongEdits.growTo(x, u.pattern, last + dt + 1), u.pattern, u.selected, dt, dp)
         }
-        if (dp != 0 && hear) selectedNote()?.let { audition(it.pitch) }
+        // 1.3.0: a note moved alone is heard at its new pitch; a group is not
+        if (dp != 0 && hear && u.selected.size == 1) selectedNote()?.let { audition(it.pitch) }
     }
     fun transpose(d: Int) = moveSelected(0, d)
     fun resizeSelected(len: Long) { val u = st(); edit("note length") { SongEdits.update(it, u.pattern, u.selected) { n -> n.copy(length = len) } }; keepLength() }
@@ -236,14 +238,43 @@ class SapphireController(internal val h: SessionHost) {
         say(if (clip.isEmpty()) "nothing selected to copy" else "${clip.size} notes copied")
     }
 
-    fun paste() {
+    /** Pastes the copied notes at [at] (the needle unless given; 1.3.0: a place held in the roll); they are selected. */
+    fun paste(at: Long = st().cursor) {
         val u = st()
         if (u.clipboard.isEmpty()) return
         var made = emptyList<Int>()
         val span = u.clipboard.maxOf { it.start } - u.clipboard.minOf { it.start }
-        edit("paste") { x -> val (y, idx) = SongEdits.paste(SongEdits.growTo(x, u.pattern, u.cursor + span + 1), u.pattern, u.clipboard, u.cursor, u.ch); made = idx; y }
+        edit("paste") { x -> val (y, idx) = SongEdits.paste(SongEdits.growTo(x, u.pattern, at + span + 1), u.pattern, u.clipboard, at, u.ch); made = idx; y }
         set { it.copy(selected = made) }
     }
+
+    // ------------------------------------------------------------------ 1.3.0: slides and vibrato
+
+    /** The selected notes slide (or, all sliding already, stop: their connections let go). */
+    fun toggleSlide() {
+        val s = song() ?: return
+        val u = st()
+        val notes = u.selected.mapNotNull { SongEdits.pattern(s, u.pattern).notes.getOrNull(it) }
+        if (notes.isEmpty()) return
+        val on = !notes.all { it.slide }
+        setNotes(if (on) "slide" else "no slide") { n -> if (on) n.copy(slide = true) else n.copy(slide = false, linkDt = 0L, linkDp = 0) }
+    }
+
+    /** Note [i] of the block's pattern changed by [f] (one step of the history). */
+    fun editNote(i: Int, label: String, f: (SNote) -> SNote) { val u = st(); edit(label) { SongEdits.update(it, u.pattern, listOf(i), f) } }
+
+    /** Notes [idx] changed by [f] (one step of the history). */
+    fun editNotes(idx: Collection<Int>, label: String, f: (SNote) -> SNote) { val u = st(); edit(label) { SongEdits.update(it, u.pattern, idx, f) } }
+
+    /** Connects notes [a] and [b] of the block's pattern: the earlier slides into the later one. */
+    fun connectSlide(a: Int, b: Int) {
+        val u = st()
+        edit("connect slide") { x -> SongEdits.withPattern(x, u.pattern) { p -> p.copy(notes = com.kadrava.audio.cindy.SlideBend.connect(p.notes, a, b)) } }
+        set { it.copy(selected = listOf(a, b).distinct()) }
+    }
+
+    /** The piano roll edits the slides' curves (or the notes again). */
+    fun toggleCurveEdit() = set { it.copy(curveEdit = !it.curveEdit) }
 
     fun togglePedal() { val u = st(); edit("sustain pedal") { SongEdits.togglePedal(it, u.pattern, u.ch, u.cursor) } }
 

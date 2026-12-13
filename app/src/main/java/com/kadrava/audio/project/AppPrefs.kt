@@ -27,6 +27,14 @@ data class AppPrefs(
     val steadyOutput: Boolean = false,
     /** 1.2.0: the whole app in landscape (portrait is the default). */
     val landscape: Boolean = false,
+    /** 1.3.0: the phone's status bar (clock, battery) shown; off by default — the app takes the whole screen. */
+    val statusBar: Boolean = false,
+    /** 1.3.0: in Sapphire's piano roll, two quick taps on a note delete it. */
+    val tapTwiceDelete: Boolean = true,
+    /** 1.3.0: … and two quick taps on marked notes delete them all ([tapTwiceDelete] on). */
+    val tapTwiceGroups: Boolean = true,
+    /** 1.3.0: a short buzz when a pinch takes a note's vibrato away. */
+    val vibratoBuzz: Boolean = true,
     /** F10.C (0.79.1): a Sapphire channel's keyboard open (false: the slim bar that opens it). */
     val channelKeys: Boolean = false,
     /**

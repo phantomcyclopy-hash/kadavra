@@ -302,7 +302,20 @@ object SongEdits {
         if (sel.isEmpty()) return s
         val t = dt.coerceIn(-sel.minOf { it.start }, pat.length - 1 - sel.maxOf { it.start })
         val q = dp.coerceIn(-sel.minOf { it.pitch }, 127 - sel.maxOf { it.pitch })
-        return update(s, p, idx) { it.copy(start = it.start + t, pitch = it.pitch + q) }
+        // 1.3.0: slides stay connected when only one of the pair moves (moved together, nothing changes); a connection
+        // that would point back in time is let go
+        val links = SlideBend.links(pat.notes)
+        val moved = idx.toSet()
+        val fix = links.indices.filter { links[it] >= 0 && ((it in moved) != (links[it] in moved)) }.toSet()
+        val out = update(s, p, idx) { it.copy(start = it.start + t, pitch = it.pitch + q) }
+        if (fix.isEmpty()) return out
+        return withPattern(out, p) { pp -> pp.copy(notes = pp.notes.mapIndexed { i, n ->
+            if (i !in fix) n else {
+                val k = if (i in moved) -1 else 1
+                val ndt = n.linkDt + k * t
+                if (ndt <= 0) n.copy(linkDt = 0L, linkDp = 0) else n.copy(linkDt = ndt, linkDp = n.linkDp + k * q)
+            }
+        }) }
     }
 
     /** Copies notes [dt] ticks later (and [dCh] channels over); returns the song and the copies' indices. */

@@ -339,6 +339,8 @@ data class SapphireUiState(
     /** 0.64.0: in the automation editor, a finger drawn across draws the curve (off: it scrolls, as before). */
     /** 1.2.0: off by default — a finger moves and zooms the lane; the pencil (✎) turns drawing on. */
     val drawCurve: Boolean = false,
+    /** 1.3.0: the piano roll edits the slides' curves (glide, curve, target, vibrato) instead of the notes. */
+    val curveEdit: Boolean = false,
     val noteProps: Boolean = false,
     /** The order of an open channel's modules: 0 instrument, 1 mix, 2 arpeggiator, 3 effects. */
     val modules: List<Int> = listOf(0, 1, 2, 3),

@@ -44,6 +44,8 @@ internal fun AppSettingsRow(ui: UiState, vm: KadavraViewModel, onRun: () -> Unit
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         // 1.2.0: the screen's way — portrait (the default) or landscape
         EditKey("Landscape: the whole app across the phone held sideways (two columns); off: upright", "Landscape", { vm.guide.toggleLandscape() }, active = ui.prefs.landscape)
+        // 1.3.0: the app takes the whole screen; the status bar back if wanted
+        EditKey("Status bar: the phone's clock and battery shown above the app; off: the whole screen is the app's", "Status bar", { vm.guide.toggleStatusBar() }, active = ui.prefs.statusBar)
         EditKey("Light effects: the glass without live refraction, blur or shadows — for phones whose graphics struggle", "Light effects",
             { vm.guide.toggleLightEffects() }, active = ui.prefs.lightEffects)
         EditKey("Boot sound: Kadavra's sound when the app opens", "Boot sound", { vm.guide.toggleBootSound() }, active = ui.prefs.bootSound)

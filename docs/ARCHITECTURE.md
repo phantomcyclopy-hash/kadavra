@@ -280,6 +280,19 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Slides and vibrato, full screen (1.3.0)
+- `SNote.slide`, `slideTo`, `glide`, `slideCurve`, `vibrato`, `linkDt`/`linkDp` (defaults: an older note sounds the
+  same). `cindy/SlideBend`: `linked`/`links`, `target`, `glideAt`, `vibratoAt`, `curve` (points every 1/12 of a
+  vibrato wave, `VIB_MAX` 0.6, `VIB_PER_BEAT` 2.75), `all`, `connect`. `NotePlayer` reads `SlideBend.all` for a
+  pattern with a slide (ratchets keep their bend); `SongEdits.move` keeps connections when one of a pair moves.
+- `SapphireController`: `addNote` leaves nothing selected; `paste(at)`; `toggleSlide`, `editNote(s)`, `connectSlide`,
+  `toggleCurveEdit` (`SapphireUiState.curveEdit`); `moveSelected` heard only alone.
+- `NoteEditor`: `Roll.CURVE`/`GLIDE`/`VIBRATO`, `RollGeo.curve`/`tapTwice`/`tapGroups`/`buzz`; `pasteP`, `linkAsk`,
+  `lastTapNote`; the slide line drawn per note. `AppPrefs.statusBar`, `tapTwiceDelete`, `tapTwiceGroups`, `vibratoBuzz`.
+- `MainActivity.showBars` (WindowInsetsControllerCompat; swipe shows them a moment); `WorkstationScreen` pads for the
+  bars and the display cutout. `SectionGraph.pane` on `PANE_BG`. `ModuleCard` reads `LocalFocusBack`; folded, `drag` on
+  the whole head. `ScaleKey` in the studio's top row. The Tracker's heads clipped to their band, `HEAD_FADE`.
+
 ## One module at a time, the same mixer, landscape (1.2.0)
 - `SapphireUiState.focusBox` (`SapphireController.focusBox`): `Rack` shows only that box, unfolded (`b.key != focus` is
   folded), notices a new box and focuses it; `ChannelScreen`/`MasterScreen` use `FocusHeader` and drop the scope and

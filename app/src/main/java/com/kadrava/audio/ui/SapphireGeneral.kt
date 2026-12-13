@@ -128,6 +128,16 @@ internal fun GeneralSheet(vm: KadavraViewModel, song: SSong, onExport: () -> Uni
                 for ((k, word) in listOf("gain" to "Gain", "pan" to "Pan", "volume" to "Volume"))
                     PChip(if (k in hm) "Channel heads show the $k: tap to hide it" else "Show each channel's $k in its head", "Head: $word", active = k in hm) { vm.guide.toggleHeadMix(k) }
             }
+            // 1.3.0: the piano roll's notes — two quick taps delete (a note; marked notes too), the vibrato's buzz
+            Band("NOTES")
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                PChip(if (pr.tapTwiceDelete) "Two quick taps on a note delete it: tap to turn off" else "Two quick taps on a note delete it: off, tap to turn on",
+                    "Tap twice: delete", active = pr.tapTwiceDelete) { vm.guide.toggleTapTwice() }
+                PChip(if (pr.tapTwiceGroups) "Two quick taps on marked notes delete them all: tap to turn off" else "Two quick taps on marked notes delete them all: off, tap to turn on",
+                    "… marked notes too", active = pr.tapTwiceGroups && pr.tapTwiceDelete, enabled = pr.tapTwiceDelete) { vm.guide.toggleTapTwice(groups = true) }
+                PChip(if (pr.vibratoBuzz) "A short buzz when a pinch takes a note's vibrato away: tap to turn off" else "A short buzz when a pinch takes a note's vibrato away: off, tap to turn on",
+                    "Buzz: vibrato gone", active = pr.vibratoBuzz) { vm.guide.toggleVibratoBuzz() }
+            }
             Band("SOUND IN AND OUT")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 AeroButton("Export: the song, each channel, or MIDI — to the phone, to Kadavra, or to a sample bank", onExport, Modifier.weight(1f), minHeight = 44.dp) { AeroText("Export…", size = 12.sp, weight = FontWeight.SemiBold) }

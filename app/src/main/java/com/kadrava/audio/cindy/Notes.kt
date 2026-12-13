@@ -71,6 +71,23 @@ data class SNote(
     val ratchet: Int = 1,
     val rampPitch: Float = 0f,
     val rampVel: Float = 0f,
+    /**
+     * 1.3.0: a **slide** drawn on the note — its line in the piano roll; while on, the note's pitch follows [SlideBend]
+     * (its glide and vibrato) instead of [bend]. [slideTo]: the semitones the glide reaches at the note's end (when not
+     * connected); [glide]: the share of the note, at its end, the glide takes (0.05..1); [slideCurve]: its curve (−1..1);
+     * [vibrato]: 0..1 (1 = ±[SlideBend.VIB_MAX] semitones).
+     */
+    val slide: Boolean = false,
+    val slideTo: Float = 0f,
+    val glide: Float = 0.5f,
+    val slideCurve: Float = 0f,
+    val vibrato: Float = 0f,
+    /**
+     * 1.3.0: connected to a later note of the same channel — the one [linkDt] ticks later and [linkDp] semitones away (0:
+     * none): the glide ends at that note's pitch.
+     */
+    val linkDt: Long = 0L,
+    val linkDp: Int = 0,
 ) {
     companion object {
         const val MAX_RATCHET = 16

@@ -104,8 +104,8 @@ import kotlin.math.floor
 
 /**
  * A module of a channel (or the master), as a box (F9.7, 0.47.0): a clean head — its power, its name (with what it is
- * beneath, tap to choose), a fold (˅ / ˄) and its ≡ menu — then, unless folded, its controls. [drag] goes on the name: a
- * long press there and a drag moves the box (effects).
+ * beneath, tap to choose), open its ˅ (back, 1.3.0) and its ≡ menu — then, unless folded, its controls. [drag]: a long
+ * press and a drag moves the box — on the name when open, anywhere on the head when folded (1.3.0).
  */
 @Composable
 private fun ModuleCard(
@@ -115,26 +115,35 @@ private fun ModuleCard(
     content: @Composable () -> Unit,
 ) {
     val reduced = LocalReducedMotion.current
+    // 1.3.0: the open module's ˅ (back) sits in its own head, left of its ≡
+    val back = LocalFocusBack.current
     // F9.8: folding and unfolding glide (a short spring), unless animations are off
     Column(modifier.fillMaxWidth().then(if (reduced) Modifier else Modifier.animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 600f)))
         .frost(ModuleShape, 0.55f).padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        // 1.2.0: folded, the whole name row opens the module (over the whole studio); no arrows
-        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).then(if (folded && onFold != null) Modifier.clickable(onClick = onFold) else Modifier),
+        // 1.2.0: folded, the whole name row opens the module (over the whole studio); no arrows. 1.3.0: and a hold
+        // anywhere on it picks the module up to move it among the others
+        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).then(if (folded) drag else Modifier).then(if (folded && onFold != null) Modifier.clickable(onClick = onFold) else Modifier),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (on != null && onToggle != null) AeroButton(if (on) "On: tap to bypass" else "Bypassed: tap to turn on", onToggle, active = on, minWidth = 40.dp, minHeight = 40.dp) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(if (on) accent else Color(0x33FFFFFF)))
             } else Box(Modifier.width(4.dp).height(26.dp).clip(RoundedCornerShape(2.dp)).background(accent))
-            Column(Modifier.weight(1f).then(drag).then(if (onDetail != null && !folded) Modifier.clickable(onClick = onDetail) else Modifier)) {
+            Column(Modifier.weight(1f).then(if (folded) Modifier else drag).then(if (onDetail != null && !folded) Modifier.clickable(onClick = onDetail) else Modifier)) {
                 AeroText(title, size = 14.sp, weight = FontWeight.SemiBold, color = if (on == false) Aero.TextDim else SInk, maxLines = 1)
                 if (detail.isNotEmpty()) AeroText(if (onDetail != null) "$detail ▸" else detail, size = 10.sp, color = if (onDetail != null) accent else Aero.TextDim, maxLines = 1)
+            }
+            if (back != null && !folded) AeroButton("Back: fold this module, the channel and the studio's rows return", back, minWidth = 40.dp, minHeight = 40.dp) {
+                AeroText("˅", size = 17.sp, weight = FontWeight.SemiBold)
             }
             if (onMenu != null) AeroButton("Module menu: automate, order, copy, reset, remove", onMenu, minWidth = 40.dp, minHeight = 40.dp) {
                 AeroText("≡", size = 16.sp, weight = FontWeight.SemiBold, color = MENU_INK)
             }
         }
-        if (!folded) content()
+        if (!folded) androidx.compose.runtime.CompositionLocalProvider(LocalFocusBack provides null) { content() }
     }
 }
+
+/** 1.3.0: the open module's way back (its ˅), given by the rack to the module it shows over the studio. */
+private val LocalFocusBack = androidx.compose.runtime.compositionLocalOf<(() -> Unit)?> { null }
 
 /**
  * A module's sections as tabs (F9.7): the open one in the module's colour with a line under it; the others plain. Only
@@ -295,7 +304,8 @@ private fun Rack(
                     scaleX = 1f + 0.025f * lift; scaleY = 1f + 0.025f * lift; alpha = 1f - 0.08f * lift
                     shadowElevation = 18f * lift
                 } else Modifier)
-            box(b, b.key != focus, { vm.sapphire.focusBox(b.key) }, drag, mod)
+            if (b.key == focus) androidx.compose.runtime.CompositionLocalProvider(LocalFocusBack provides { vm.sapphire.focusBox("") }) { box(b, false, { vm.sapphire.focusBox(b.key) }, drag, mod) }
+            else box(b, true, { vm.sapphire.focusBox(b.key) }, drag, mod)
         }
         if (focus.isEmpty()) AddKey(accent, onAdd)
     }
@@ -316,7 +326,7 @@ private fun AddKey(accent: Color, onAdd: () -> Unit) {
 
 /**
  * 1.2.0: the header while a module is open over the studio — ≡ (smaller) on the left, the name (smaller) left of centre,
- * Undo and Redo right of centre, then ? and ˅ (back: the module folds, everything returns).
+ * Undo and Redo right of centre, then ?. 1.3.0: ? in the corner; the ˅ (back) moved into the module's own head.
  */
 @Composable
 private fun FocusHeader(ui: UiState, vm: KadavraViewModel, name: String, col: Color, onMenu: () -> Unit, onName: (() -> Unit)?) {
@@ -329,11 +339,8 @@ private fun FocusHeader(ui: UiState, vm: KadavraViewModel, name: String, col: Co
         }
         HistoryArrows(vm, ui.history, 28.dp)
         Spacer(Modifier.width(6.dp))
-        AeroButton("Manual: Sapphire, its Tracker and every module", vm.guide::openWholeManual, Modifier.width(32.dp), minHeight = 30.dp) {
+        AeroButton("Manual: Sapphire, its Tracker and every module", vm.guide::openWholeManual, minWidth = 36.dp, minHeight = 30.dp) {
             AeroText("?", weight = FontWeight.Bold, align = androidx.compose.ui.text.style.TextAlign.Center)
-        }
-        AeroButton("Back: fold this module, the channel and the studio's rows return", { vm.sapphire.focusBox("") }, minWidth = 36.dp, minHeight = 30.dp) {
-            AeroText("˅", size = 16.sp, weight = FontWeight.SemiBold)
         }
     }
 }
