@@ -175,7 +175,7 @@ class ScreensTest {
             shot("bank-samples")
             tap(By.text("tone.wav"), "tone.wav")
             SystemClock.sleep(1500)
-            swipeUp(); swipeUp()
+            // 1.3.0: the sampler opens alone over the studio on its SAMPLE section — its name at the top, no scrolling
             shot("channel-sampler")
             // the sampler's box, by its name (the sample's), and its SAMPLE section
             clearCache()
