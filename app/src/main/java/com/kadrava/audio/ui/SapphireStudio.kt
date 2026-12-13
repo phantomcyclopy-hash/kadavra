@@ -212,6 +212,8 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
     val sp = vm.sapphire
     val (live, f) = rememberLive(vm, song.channels.size)
     var sheet by remember { mutableStateOf("") }            // "" none, "tempo", "name", "scale", "add"
+    // 1.2.0: General asked from the studio bar's ⚙
+    LaunchedEffect(ui.sapphire.generalAsked) { if (ui.sapphire.generalAsked) { sheet = "general"; vm.sapphire.generalShown() } }
     // 0.36.0: in the piano roll (and the automation) the tabs step aside; Done brings them back
     val inEditor = u.tab == SapphireTab.TRACKER && u.editing && u.openChannel == -1
     // 0.41.0: the studio is the backdrop its sheets' liquid glass refracts
@@ -219,7 +221,8 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
     Box(modifier) {
         // what is behind a sheet is blurred (Android 12 and later; plainly covered before)
         Column(Modifier.fillMaxSize().then(if (sheet.isNotEmpty() || u.autoWheel >= 0) Modifier.backdropSource(backdrop).blur(12.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            // 1.2.0: a module open over the studio hides this row (its header has Undo, Redo and ?)
+            if (u.focusBox.isEmpty() || u.openChannel == -1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 // 1.1.0: on the left the tempo, the metre and the metronome, Undo and Redo beside them — plain keys, no frame
                 // behind them; the ? stays on the right
                 TempoCluster(vm, song, u) { sheet = "tempo" }
@@ -324,13 +327,7 @@ private fun TrackerKeys(ui: UiState, vm: KadavraViewModel, song: SSong, onScale:
     val u = ui.sapphire
     val c = song.clips.getOrNull(u.clip)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-        // 0.89.0: the gear — General: the song's tempo, metre and scale; Export…, Import…, the sample banks. New channels
-        // come from the +'s by the channels (after the last one, and on the line after the selected one)
-        SKey("General: the song's tempo, metre and scale; export, import, the sample banks", "⚙") { onGeneral() }
-        // 0.66.0: the Tracker down (time downwards, channels in columns) or across (time to the right, channels in rows)
-        val across = ui.prefs.horizontalTracker
-        SKey(if (across) "The Tracker across: time to the right, the channels in rows. Tap: time downwards" else "The Tracker down: time downwards, the channels in columns. Tap: time to the right",
-            if (across) "⇆ Across" else "⇅ Down", across) { vm.guide.setHorizontalTracker(!across) }
+        // 1.2.0: the gear moved to the studio's bar (by Projects, New, Jobs), as in Kadavra and Lambda; Down/Across into it
         GridScaleKeys(ui, vm, song, onScale)
         if (c != null) AeroText(" ch ${c.ch + 1} · ${beatsWord(song.clipLength(c), song.ppq)}", size = 10.sp, color = chColor(song, c.ch), maxLines = 1)
     }

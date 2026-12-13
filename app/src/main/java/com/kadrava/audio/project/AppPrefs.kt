@@ -25,6 +25,8 @@ data class AppPrefs(
     val bootSound: Boolean = true,
     /** 0.99.1: steady output — the 0.98 buffer sizes (more delay) for a phone that clicks with the small ones. */
     val steadyOutput: Boolean = false,
+    /** 1.2.0: the whole app in landscape (portrait is the default). */
+    val landscape: Boolean = false,
     /** F10.C (0.79.1): a Sapphire channel's keyboard open (false: the slim bar that opens it). */
     val channelKeys: Boolean = false,
     /**

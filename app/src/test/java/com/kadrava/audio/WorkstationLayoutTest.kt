@@ -50,9 +50,10 @@ class WorkstationLayoutTest {
         assumeTrue(s != null)
         val at = s!!.indexOf("panelWeights(false, wideNow || ui.overview)")
         assertTrue("the screen takes its weights from panelWeights", at in 0 until s.indexOf("EnginePanel("))
-        assertTrue(s.contains("AeroPanel(Modifier.weight(panelW)") && s.contains("AeroPanel(Modifier.weight(viewW)"))
+        assertTrue(s.contains("engineC(Modifier.weight(panelW)") && s.contains("viewC(Modifier.weight(viewW)"))
         assertTrue("the transport stays", s.indexOf("TransportPanel(ui") > s.indexOf("TimelinePanel("))
-        val after = s.substring(s.indexOf("TransportPanel(ui"))
+        // 1.2.0: after the transport's slot in the column (its part is named above, with the others)
+        val after = s.substring(s.indexOf("fixed.Slot(2) { transportC() }"))
         assertFalse("nothing else depends on the expanded states", after.contains("panelWide") || after.contains("viewWide") || after.contains("wideNow"))
         assertFalse("the panel's own expand key is gone", s.contains("panelWide"))
         // 0.98.0: no "All" key in the work view — the overview (M, from the mixer) keeps its way back to the track
@@ -106,11 +107,13 @@ class WorkstationLayoutTest {
         val s = screenBody()
         assumeTrue(s != null)
         assertTrue(s!!.contains("columnHeight(maxHeight.value") && s.contains("verticalScroll(mainScroll"))
-        for (part in listOf("fixed.Slot(0)", "fixed.Slot(1)", "fixed.Slot(2) { TransportPanel(", "fixed.Slot(3) {", "fixed.Slot(4) { StatusBar("))
+        // 1.2.0: the parts are named once (for portrait and landscape) and measured in their slots
+        for (part in listOf("fixed.Slot(0) { headerC() }", "fixed.Slot(1) { barC() }", "fixed.Slot(2) { transportC() }", "fixed.Slot(3) { mixerC() }", "fixed.Slot(4) { statusC() }",
+            "val transportC: @Composable () -> Unit = { TransportPanel(", "val statusC: @Composable () -> Unit = { StatusBar("))
             assertTrue("$part is measured", s.contains(part))
-        // 0.91.0: slot 3 holds Kadavra's and Lambda's mixer, or Sapphire's — both measured
-        val slot3 = s.substring(s.indexOf("fixed.Slot(3) {"), s.indexOf("fixed.Slot(4)"))
-        assertTrue(slot3.contains("SapphireMixerPanel(") && slot3.contains("else MixerPanel("))
+        // 0.91.0: the mixer part holds Kadavra's and Lambda's mixer, or Sapphire's — both measured
+        val mixer = s.substring(s.indexOf("val mixerC: @Composable () -> Unit = {"), s.indexOf("val statusC"))
+        assertTrue(mixer.contains("SapphireMixerPanel(") && mixer.contains("else MixerPanel("))
     }
 
     // 0.57.0: a slider's value floats over the whole screen ("fine" in parentheses in it), never clipped or covered

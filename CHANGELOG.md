@@ -1,4 +1,20 @@
 # Changelog
+## 1.2.0 — one module at a time, the same mixer, landscape
+- **One module at a time** (a Sapphire channel or the master): the modules are listed by name; a tap opens one over the
+  whole studio — the tempo row steps aside, the header shrinks to ≡, the name, Undo/Redo, ? and ˅ (back). A module just
+  added opens at once. No fold arrows.
+- **LFOs where they act**: LFO 1 under the ENVELOPE (on: it moves the level), LFO 2 under the FILTER (on: the cutoff) —
+  on/off, their picture, where they go and how much, shape, rate, sync, delay. No LFO section; no wave picture on SOURCE.
+- **Sapphire's mixer is Kadavra's**: the same header, strips (number, two segmented meters, two round keys — here M and
+  S written on them — and a line of the channel's colour) and M column; channel 64 slides wholly out of the fading edge.
+- **The gear on Sapphire's bar** (by Projects, New, Jobs); the Tracker's Down/Across is in it.
+- **Piano roll**: a tapped note (or notes marked by a hold and drag) shows Copy, Delete, Snap, More… at once; drawing a
+  note shows none. A hold on empty space marks a dashed line: Paste here, or the needle there.
+- **Automation**: the pencil ✎ (off by default) draws with the finger; off, a finger moves the lane and two zoom it. A
+  point added (or moved) past the block's end makes the block longer.
+- **Landscape** (in every gear): the whole app sideways — two columns, the same parts: the logo, the studios and the
+  module at the left, the view, transport and mixer at the right; Sapphire's studio takes the right. Portrait stays the
+  default. The gear sheets scroll only when they do not fit.
 ## 1.1.0 — each studio on its own, a gear everywhere, pictures of the sound
 - **Each studio on its own**: leaving a studio, or another place of it, pauses playback and lets go of every note. The
   mix (M) and Every audio export only the open studio's places, as long as they sound. A Sapphire channel goes out

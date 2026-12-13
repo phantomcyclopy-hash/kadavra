@@ -21,7 +21,15 @@ class MainActivity : ComponentActivity() {
         // once the app has loaded, its wave drawn into the screen
         val prefs = try { com.kadrava.audio.project.AppPrefsStore(java.io.File(filesDir, "app-prefs.json")).load() } catch (_: Exception) { null }
         com.kadrava.audio.project.BootSoundSpec.pending = com.kadrava.audio.project.BootSoundSpec.shouldPlay(savedInstanceState == null, prefs?.bootSound ?: true)
+        // 1.2.0: the screen's way from the settings (portrait unless landscape was chosen in the gear)
+        requestedOrientation = orientationOf(prefs?.landscape == true)
         setContent { WorkstationScreen() }
+    }
+
+    companion object {
+        /** 1.2.0: the requested orientation for the setting (sideways either way when landscape). */
+        fun orientationOf(landscape: Boolean) = if (landscape) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
 
     /**

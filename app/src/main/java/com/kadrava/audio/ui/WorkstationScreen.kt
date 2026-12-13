@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -201,6 +202,12 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     LaunchedEffect(twilightOn, session.selectedTrack, ui.twilight.view, ui.waveVersion) { if (twilightOn) vm.twilight.refreshSpectrogram() }
     val displayTracks = vm.tracks.tracksForDisplay()
 
+    // 1.2.0: the setting turns the screen (the layout follows the screen's way, below)
+    val act = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    LaunchedEffect(ui.prefs.landscape) {
+        val want = com.kadrava.audio.MainActivity.orientationOf(ui.prefs.landscape)
+        if (act != null && act.requestedOrientation != want) act.requestedOrientation = want
+    }
     val floatLayer = remember { FloatLayer() }
     CompositionLocalProvider(LocalReducedMotion provides reduced, com.kadrava.audio.ui.optics.LocalLightEffects provides ui.prefs.lightEffects,
         LocalFloatLayer provides floatLayer) {
@@ -238,16 +245,9 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             val studioShown = studioSong != null && !ui.overview
             // 0.57.0: the panels never get less than their least room (see panelsMinDp): when what does not stretch (header,
             // tracks, transport, mixer, status) leaves less, the whole screen scrolls instead of squeezing them into a line
-            val fixed = remember { FixedHeights(5) }
-            val panelsShown = if (studioShown || wideNow || ui.overview) 1 else 2
-            val fixedDp = with(androidx.compose.ui.platform.LocalDensity.current) { fixed.total().toDp().value }
-            val colH = columnHeight(maxHeight.value, fixedDp + 6f * (4 + panelsShown), panelsMinDp(studioShown, !wideNow && !ui.overview, panelW, viewW)).dp
-            val mainScroll = rememberScrollState()
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(mainScroll, enabled = colH > maxHeight).height(colH),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            fixed.Slot(0) {
+            // 1.2.0: the screen's parts, laid out in a column (portrait) or in two (landscape, chosen in the gear)
+            val enginePlace = !wideNow && !ui.overview
+            val headerC: @Composable () -> Unit = {
             Header(
                 hasAudioAnywhere, ui.playing || liveOn, processing, error, logoProgress, levelFn,
                 engineName = engine.name, engineIndex = studioModules.indexOf(engine).coerceAtLeast(0), engineCount = studioModules.size,
@@ -255,8 +255,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 onPrev = { vm.modules.moveEngine(-1) }, onNext = { vm.modules.moveEngine(1) },
             )
             }
-
-            fixed.Slot(1) {
+            val barC: @Composable () -> Unit = {
             TrackBar(
                 session, ui, done != null,
                 onSelect = vm.tracks::selectTrack, onAdd = { kind -> vm.tracks.addTrack(kind) },
@@ -280,23 +279,19 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 onSapphireProjects = { projectsSheet = true },
                 onNewSong = { vm.tracks.addTrack(com.kadrava.audio.engine.Studio.SAPPHIRE) },
                 onExportMenu = { exportSheet = true },
-                onSettings = vm.guide::openSettings,
+                onSettings = { if (studio == com.kadrava.audio.engine.Studio.SAPPHIRE) vm.sapphire.askGeneral() else vm.guide.openSettings() },
             )
             }
-            // the picture of the playhead, for a track with video (0.35.0)
-            VideoDriver(ui, vm, pos)
-
-            if (studioSong != null && studioShown) {
-                AeroPanel(Modifier.weight(panelW + viewW).fillMaxWidth()) { SapphireStudio(ui, vm, studioSong, Modifier.weight(1f).fillMaxWidth()) }
-            } else {
-            if (!wideNow && !ui.overview && ui.videoExpanded && session.tracks.any { it.video != null }) AeroPanel(Modifier.weight(panelW).fillMaxWidth()) {
-                VideoPanel(ui, vm, pos, Modifier.weight(1f).fillMaxWidth())
-            } else if (!wideNow && !ui.overview) AeroPanel(Modifier.weight(panelW).fillMaxWidth()) {
-                EnginePanel(ui, vm, spec, engine.implemented, track, done, liveOn, { if (ui.live != LiveState.Off || !ui.liveInput) vm.live.toggleLive() else withMic("live") { vm.live.toggleLive() } },
-                    Modifier.weight(1f).fillMaxWidth())
+            val engineC: @Composable (Modifier) -> Unit = { m ->
+                if (ui.videoExpanded && session.tracks.any { it.video != null }) AeroPanel(m) {
+                    VideoPanel(ui, vm, pos, Modifier.weight(1f).fillMaxWidth())
+                } else AeroPanel(m) {
+                    EnginePanel(ui, vm, spec, engine.implemented, track, done, liveOn, { if (ui.live != LiveState.Off || !ui.liveInput) vm.live.toggleLive() else withMic("live") { vm.live.toggleLive() } },
+                        Modifier.weight(1f).fillMaxWidth())
+                }
             }
-
-            AeroPanel(Modifier.weight(viewW).fillMaxWidth()) {
+            val viewC: @Composable (Modifier) -> Unit = { m ->
+            AeroPanel(m) {
                 val song = if (engine.id == "cindy") track?.instrument?.sapphire else null
                 if (song != null && ui.sapphire.view != SapphireView.WAVE && !ui.overview) {
                     // Sapphire's editors take the timeline's place (0.32.0)
@@ -344,16 +339,66 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 }
             }
             }
-
-            fixed.Slot(2) { TransportPanel(ui, vm, onMic) }
-
-            // 0.91.0: Sapphire's own mixer — its channels (up to 64), M and S, the selected one's volume or the master's
-            fixed.Slot(3) {
+            val studioC: @Composable (Modifier) -> Unit = { m ->
+                if (studioSong != null) AeroPanel(m) { SapphireStudio(ui, vm, studioSong, Modifier.weight(1f).fillMaxWidth()) }
+            }
+            val transportC: @Composable () -> Unit = { TransportPanel(ui, vm, onMic) }
+            val mixerC: @Composable () -> Unit = {
                 if (studio == com.kadrava.audio.engine.Studio.SAPPHIRE && studioSong != null) SapphireMixerPanel(ui, vm, studioSong, mixerOpen) { mixerOpen = !mixerOpen }
                 else MixerPanel(session, meters, vm, mixerOpen, overview = ui.overview, preview = ui.preview != PreviewState.Off) { mixerOpen = !mixerOpen }
             }
+            val statusC: @Composable () -> Unit = { StatusBar(ui, spec, track, meters, liveStats, inputStats, internalStats, designVersion(versionName)) }
+            if (androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+                // 1.2.0: landscape — two columns, the same parts: the logo, the studios and what is being worked on at the left
+                // (by the phone's edge), the view, the transport and the mixer at the right; Sapphire's studio takes the right
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (studioSong != null && studioShown) {
+                        Column(Modifier.weight(0.42f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            headerC(); barC(); VideoDriver(ui, vm, pos); transportC(); mixerC(); statusC()
+                        }
+                        studioC(Modifier.weight(0.58f).fillMaxHeight())
+                    } else {
+                        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            headerC(); barC(); VideoDriver(ui, vm, pos)
+                            if (enginePlace) engineC(Modifier.weight(1f).fillMaxWidth()) else viewC(Modifier.weight(1f).fillMaxWidth())
+                        }
+                        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (enginePlace) viewC(Modifier.weight(1f).fillMaxWidth()) else Spacer(Modifier.weight(1f))
+                            transportC(); mixerC(); statusC()
+                        }
+                    }
+                }
+                return@BoxWithConstraints
+            }
+            val fixed = remember { FixedHeights(5) }
+            val panelsShown = if (studioShown || wideNow || ui.overview) 1 else 2
+            val fixedDp = with(androidx.compose.ui.platform.LocalDensity.current) { fixed.total().toDp().value }
+            val colH = columnHeight(maxHeight.value, fixedDp + 6f * (4 + panelsShown), panelsMinDp(studioShown, !wideNow && !ui.overview, panelW, viewW)).dp
+            val mainScroll = rememberScrollState()
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(mainScroll, enabled = colH > maxHeight).height(colH),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            fixed.Slot(0) { headerC() }
 
-            fixed.Slot(4) { StatusBar(ui, spec, track, meters, liveStats, inputStats, internalStats, designVersion(versionName)) }
+            fixed.Slot(1) { barC() }
+            // the picture of the playhead, for a track with video (0.35.0)
+            VideoDriver(ui, vm, pos)
+
+            if (studioSong != null && studioShown) {
+                studioC(Modifier.weight(panelW + viewW).fillMaxWidth())
+            } else {
+            if (!wideNow && !ui.overview) engineC(Modifier.weight(panelW).fillMaxWidth())
+
+            viewC(Modifier.weight(viewW).fillMaxWidth())
+            }
+
+            fixed.Slot(2) { transportC() }
+
+            // 0.91.0: Sapphire's own mixer — its channels (up to 64), M and S, the selected one's volume or the master's
+            fixed.Slot(3) { mixerC() }
+
+            fixed.Slot(4) { statusC() }
         }
         }
         // 0.92.0: the file and folder pickers the banks, projects and exports ask for — answered here, in every studio
@@ -485,6 +530,8 @@ private fun TrackBar(
                     key("Projects: Sapphire's songs as .kdv files in Documents/Kadavra/Projects — save, open, folders, import, export", "Projects", onClick = onSapphireProjects)
                     key("A new, empty song in a free place of Sapphire", "New", enabled = !busy, onClick = onNewSong)
                     JobsKey(ui, onJobs)
+                    // 1.2.0: the gear here too, as in Kadavra and Lambda — Sapphire's General
+                    key("Settings: the song's tempo, metre and scale, the Tracker, export, import, sample banks, the app", "⚙", onClick = onSettings)
                 }
                 else -> {
                     val kad = studio == com.kadrava.audio.engine.Studio.KADAVRA

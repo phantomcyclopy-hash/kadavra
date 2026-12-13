@@ -130,6 +130,18 @@ object SongEdits {
         return Curve(masterCurve(s, b.param).points.filter { it.tick in b.start..b.end }.map { it.copy(tick = it.tick - b.start) })
     }
 
+    /**
+     * 1.2.0: master block [i] made long enough to hold [end] (from its start), doubling as a block does when a note is
+     * drawn past it; at most 1024 beats.
+     */
+    fun growMasterBlock(s: SSong, i: Int, end: Long): SSong {
+        val b = s.master.blocks.getOrNull(i) ?: return s
+        var len = maxOf(1L, b.length)
+        while (len < end && len < s.ppq * 1024L) len *= 2
+        if (len == b.length) return s
+        return s.copy(master = s.master.copy(blocks = s.master.blocks.mapIndexed { k, x -> if (k == i) x.copy(length = len) else x }))
+    }
+
     /** Master block [i]'s points replaced by [c] (from its start; kept inside the block). */
     fun setMasterBlockCurve(s: SSong, i: Int, c: Curve): SSong {
         val b = s.master.blocks.getOrNull(i) ?: return s

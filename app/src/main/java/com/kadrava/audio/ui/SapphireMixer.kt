@@ -31,6 +31,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -58,8 +60,8 @@ import kotlin.math.log10
 /*
  * 0.91.0: Sapphire's mixer, in the place of Kadavra's and Lambda's numbers — its channels, all 64 places of them: those that
  * exist lit (their number, a line of their colour, their level, M and S), the rest dim. Seven show at once; the others slide
- * in under the master, which stays where it is, fading as they pass. The fixed column on the right is the selected channel's
- * volume — or, when M is chosen, the master's. Held, any strip offers Mute all or Reset (nothing muted, nothing soloed).
+ * in under the master, which stays where it is, fading as they pass. 1.2.0: laid out as Kadavra's mixer — the fixed column
+ * on the right is M (the master's meters; tapped, the sliders below are the master's); volumes are in Gain · Pan · Volume. Held, any strip offers Mute all or Reset (nothing muted, nothing soloed).
  * Gain · Pan · Volume opens the selected one's (or the master's) sliders; pan fills from the middle.
  */
 
@@ -100,24 +102,29 @@ internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, 
     }
     fun holdMenu() = vm.pick("Every channel", listOf("Mute all", "Reset (nothing muted, nothing soloed)")) { i -> if (i == 0) sp.muteAll() else sp.clearMuteSolo() }
 
+    // 1.2.0: the same mixer as Kadavra's and Lambda's — its header, its strips (number, two segmented meters, two round keys),
+    // its M column — with M and S written on the keys and a line of the channel's colour; seven strips show, the rest slide
     AeroPanel(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AeroText("MIXER", Modifier.weight(1f), size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
-            AeroText(if (masterSel) "master" else if (n > 0) SongEdits.chShortName(song, sel) else "", size = 9.sp, color = if (masterSel || n == 0) Aero.TextDim else chColor(song, sel), maxLines = 1)
-            Spacer(Modifier.width(6.dp))
+            AeroButton("The master's meters: loudness (LUFS), true peak, correlation, goniometer, spectrum", vm.analysis::show, minHeight = 24.dp) {
+                AeroText("Meters", size = 9.sp, weight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.width(4.dp))
             AeroButton(if (open) "Hide gain, pan and volume" else "Show the selected channel's (or the master's) gain, pan and volume", onToggle, minHeight = 24.dp) {
                 AeroText(if (open) "Less" else "Gain · Pan · Volume", size = 9.sp, weight = FontWeight.SemiBold)
             }
         }
         Spacer(Modifier.height(2.dp))
-        Row(Modifier.fillMaxWidth().height(92.dp)) {
-            BoxWithConstraints(Modifier.weight(7f).fillMaxHeight()) {
+        Row(Modifier.fillMaxWidth()) {
+            BoxWithConstraints(Modifier.weight(7f)) {
+                // the strips are as wide as Kadavra's (the row's eighth, with the same gap)
                 val stripW = maxWidth / 7
-                // 0.95.0: what slides on passes under the master fading and blurring (the Tracker's dissolving edges)
                 val bd = com.kadrava.audio.ui.optics.rememberBackdrop()
                 val dens = androidx.compose.ui.platform.LocalDensity.current
-                val boxW = with(dens) { maxWidth.toPx() }; val boxH = with(dens) { maxHeight.toPx() }
-                Row(Modifier.fillMaxHeight()
+                var boxH by remember { mutableFloatStateOf(0f) }
+                val boxW = with(dens) { maxWidth.toPx() }
+                Row(Modifier.onSizeChanged { boxH = it.height.toFloat() }
                     .edgeDissolve({ sz -> floatArrayOf(0f, 0f, sz.width, sz.height) }, MIXER_FADE, setOf(com.kadrava.audio.ui.optics.Side.RIGHT))
                     .backdropSource(bd)
                     .horizontalScroll(rememberScrollState())) {
@@ -127,7 +134,7 @@ internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, 
                         val here = exists && !masterSel && ch == sel
                         val col = if (exists) chColor(song, ch) else Aero.TextDim
                         Column(
-                            Modifier.width(stripW).fillMaxHeight().padding(horizontal = 1.dp).clip(RoundedCornerShape(12.dp))
+                            Modifier.width(stripW).padding(horizontal = 1.5.dp).clip(RoundedCornerShape(12.dp))
                                 .background(if (here) Color(0x14FFFFFF) else Color.Transparent)
                                 .pointerInput(ch, exists) {
                                     detectTapGestures(onLongPress = { if (n > 0) holdMenu() }) { if (exists) { masterSel = false; sp.focusChannel(ch) } }
@@ -139,40 +146,38 @@ internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, 
                                 .padding(vertical = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            AeroText("${ch + 1}", size = 10.sp, color = if (exists) Aero.Text else Aero.TextDim.copy(alpha = 0.3f), weight = FontWeight.Bold)
+                            AeroText("${ch + 1}", size = 10.sp, color = if (exists) Aero.Text else Aero.TextDim.copy(alpha = 0.4f), weight = FontWeight.Bold)
+                            // the channel's colour, a short line under its number
                             Box(Modifier.size(width = 16.dp, height = 2.dp).clip(CircleShape).background(col.copy(alpha = if (exists) (if (c?.mute == true) 0.3f else 0.9f) else 0.15f)))
-                            Spacer(Modifier.height(3.dp))
-                            Canvas(Modifier.width(12.dp).weight(1f)) {
-                                beat
-                                val lv = if (exists) meterFraction(levels[ch]) else 0f
-                                StripBars(lv)
+                            Row(Modifier.height(44.dp).padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                val lv = if (exists) { beat; meterFraction(levels[ch]) } else 0f
+                                LevelMeterBar(lv, Modifier.width(7.dp).fillMaxSize(), segments = 12)
+                                LevelMeterBar(lv, Modifier.width(7.dp).fillMaxSize(), segments = 12)
                             }
-                            Spacer(Modifier.height(3.dp))
-                            // the two dots: M (mute) and S (solo), round and frosted as the Tracker's
                             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Dot("M", c?.mute == true, SRed, exists, "Mute channel ${ch + 1}") { sp.toggleMute(ch) }
-                                Dot("S", c?.solo == true, Color(0xFFFFC857), exists, "Solo channel ${ch + 1}") { sp.toggleChannelSolo(ch) }
+                                Dot("M", c?.mute == true, Aero.Warn, exists, "Mute channel ${ch + 1}") { sp.toggleMute(ch) }
+                                Dot("S", c?.solo == true, Aero.Good, exists, "Solo channel ${ch + 1}") { sp.toggleChannelSolo(ch) }
                             }
                         }
                     }
+                    // the last strip slides wholly out of the dissolving edge (its number never ends under the blur)
+                    Spacer(Modifier.width(MIXER_FADE))
                 }
                 if (boxW > 0f && boxH > 0f) com.kadrava.audio.ui.optics.EdgeBlur(bd, floatArrayOf(0f, 0f, boxW, boxH), com.kadrava.audio.ui.optics.Side.RIGHT, MIXER_FADE)
             }
-            // the fixed column: the selected channel's volume, or (M chosen) the master's
-            val vol = if (masterSel || n == 0) song.master.volume else song.channels[sel].volume
-            val maxV = if (masterSel || n == 0) 2f else 1.5f
-            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (masterSel) Color(0x14FFFFFF) else Color.Transparent)
+            // M: the master — its meters (tap: the sliders below are the master's), as Kadavra's M column
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (masterSel || n == 0) Color(0x14FFFFFF) else Color.Transparent)
+                .pointerInput(Unit) { detectTapGestures { masterSel = !masterSel } }
+                .semantics { contentDescription = if (masterSel) "Master chosen: tap for the selected channel" else "M: choose the master"; onClick { masterSel = !masterSel; true } }
                 .padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.clip(RoundedCornerShape(8.dp)).pointerInput(Unit) { detectTapGestures { masterSel = !masterSel } }
-                    .semantics { contentDescription = if (masterSel) "Master chosen: tap for the selected channel" else "Choose the master"; onClick { masterSel = !masterSel; true } }
-                    .padding(horizontal = 6.dp)) {
-                    AeroText("M", size = 10.sp, color = if (masterSel) Color.White else Aero.Text, weight = FontWeight.Bold, align = TextAlign.Center)
+                AeroText("M", size = 10.sp, color = Aero.Text, weight = FontWeight.Bold)
+                Spacer(Modifier.height(2.dp))
+                Row(Modifier.height(44.dp).padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    val lv = run { beat; meterFraction(levels[SSong.MAX_CHANNELS + 1]) }
+                    LevelMeterBar(lv, Modifier.width(7.dp).fillMaxSize(), segments = 12)
+                    LevelMeterBar(lv, Modifier.width(7.dp).fillMaxSize(), segments = 12)
                 }
-                VolumeFader(vol, maxV, Modifier.weight(1f).width(26.dp), level = { beat; meterFraction(levels[if (masterSel || n == 0) SSong.MAX_CHANNELS + 1 else sel]) },
-                    desc = if (masterSel || n == 0) "Master volume" else "Volume of channel ${sel + 1}") { v ->
-                    if (masterSel || n == 0) sp.setMasterVolume(v) else sp.setVolumeOf(sel, v)
-                }
-                AeroText(dbText(vol), size = 8.sp, color = Aero.TextDim, maxLines = 1)
+                Spacer(Modifier.height(24.dp))
             }
         }
         if (open) {
@@ -200,51 +205,15 @@ internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, 
     }
 }
 
-/** A strip's level: two thin bars side by side, green to amber to red as it rises. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.StripBars(level: Float) {
-    val w = (size.width - 2f) / 2f
-    for (k in 0..1) {
-        val x = k * (w + 2f)
-        drawRoundRect(Color(0x14FFFFFF), Offset(x, 0f), Size(w, size.height), CornerRadius(1.5f))
-        val h = size.height * level.coerceIn(0f, 1f)
-        if (h > 0.5f) drawRoundRect(Brush.verticalGradient(listOf(Aero.Danger, Aero.Warn, Aero.Good, Aero.Good), 0f, size.height), Offset(x, size.height - h), Size(w, h), CornerRadius(1.5f))
-    }
-}
-
 /** A round key of a strip (M or S): frosted glass, lit in its colour. */
 @Composable
 private fun Dot(word: String, on: Boolean, tint: Color, enabled: Boolean, desc: String, onClick: () -> Unit) {
-    Box(Modifier.size(19.dp).clip(CircleShape)
+    Box(Modifier.size(22.dp).clip(CircleShape)
         .background(if (on) tint.copy(alpha = 0.62f) else Color(if (enabled) 0x1FFFFFFF else 0x0AFFFFFF))
         .then(if (enabled) Modifier.pointerInput(Unit) { detectTapGestures { onClick() } } else Modifier)
         .semantics { contentDescription = desc; stateDescription = if (on) "on" else "off"; if (enabled) onClick { onClick(); true } },
         contentAlignment = Alignment.Center) {
         AeroText(word, size = 8.sp, weight = FontWeight.Bold, color = if (on) Color.Black else if (enabled) Color.White else Aero.TextDim.copy(alpha = 0.4f), align = TextAlign.Center)
-    }
-}
-
-/** A vertical fader over the level: drag up and down (double tap: unity). [maxV] is its top. */
-@Composable
-private fun VolumeFader(value: Float, maxV: Float, modifier: Modifier, level: () -> Float, desc: String, onValue: (Float) -> Unit) {
-    val cur by rememberUpdatedState(value)
-    val set by rememberUpdatedState(onValue)
-    Canvas(modifier.padding(vertical = 3.dp)
-        .pointerInput(maxV) {
-            var acc = 0f
-            detectVerticalDragGestures(onDragStart = { acc = cur / maxV }) { ch, dy -> ch.consume(); acc = (acc - dy / size.height).coerceIn(0f, 1f); set(acc * maxV) }
-        }
-        .pointerInput(maxV) { detectTapGestures(onDoubleTap = { set(1f) }) }
-        .semantics { contentDescription = desc; stateDescription = dbText(value) }) {
-        val lv = level()
-        val f = (value / maxV).coerceIn(0f, 1f)
-        drawRoundRect(Color(0x14FFFFFF), Offset(size.width * 0.3f, 0f), Size(size.width * 0.4f, size.height), CornerRadius(4f))
-        val h = size.height * lv
-        if (h > 0.5f) drawRoundRect(Brush.verticalGradient(listOf(Aero.Danger, Aero.Warn, Aero.Good, Aero.Good), 0f, size.height), Offset(size.width * 0.3f, size.height - h), Size(size.width * 0.4f, h), CornerRadius(4f))
-        // unity, and the cap where the volume is
-        val unity = size.height * (1f - 1f / maxV)
-        drawLine(Color(0x55FFFFFF), Offset(0f, unity), Offset(size.width, unity), 1f)
-        val y = size.height * (1f - f)
-        drawRoundRect(Color(0xE6F4F8FB), Offset(0f, (y - 4f).coerceIn(0f, size.height - 8f)), Size(size.width, 8f), CornerRadius(4f))
     }
 }
 

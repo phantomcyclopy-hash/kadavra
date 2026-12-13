@@ -42,6 +42,8 @@ internal fun TasksSheet(vm: KadavraViewModel) {
 @Composable
 internal fun AppSettingsRow(ui: UiState, vm: KadavraViewModel, onRun: () -> Unit) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        // 1.2.0: the screen's way — portrait (the default) or landscape
+        EditKey("Landscape: the whole app across the phone held sideways (two columns); off: upright", "Landscape", { vm.guide.toggleLandscape() }, active = ui.prefs.landscape)
         EditKey("Light effects: the glass without live refraction, blur or shadows — for phones whose graphics struggle", "Light effects",
             { vm.guide.toggleLightEffects() }, active = ui.prefs.lightEffects)
         EditKey("Boot sound: Kadavra's sound when the app opens", "Boot sound", { vm.guide.toggleBootSound() }, active = ui.prefs.bootSound)
@@ -63,7 +65,9 @@ internal fun AppSettingsRow(ui: UiState, vm: KadavraViewModel, onRun: () -> Unit
 internal fun StudioSettingsSheet(ui: UiState, vm: KadavraViewModel, onExport: () -> Unit) {
     val close = vm.guide::closeSettings
     SheetFrame(ui.session.studio.title, close) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val gs = rememberScrollState()
+        val maxH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.78f).dp
+        Column(Modifier.fillMaxWidth().heightIn(max = maxH).verticalScroll(gs, enabled = gs.maxValue > 0), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SettingsBand("SOUND OUT")
             AeroButton("Export: this audio, the mix (M), every audio, video — to the phone, to Sapphire or to a sample bank", { close(); onExport() },
                 Modifier.fillMaxWidth(), minHeight = 44.dp) { AeroText("Export…", size = 12.sp, weight = FontWeight.SemiBold) }

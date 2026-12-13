@@ -280,6 +280,21 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## One module at a time, the same mixer, landscape (1.2.0)
+- `SapphireUiState.focusBox` (`SapphireController.focusBox`): `Rack` shows only that box, unfolded (`b.key != focus` is
+  folded), notices a new box and focuses it; `ChannelScreen`/`MasterScreen` use `FocusHeader` and drop the scope and
+  strip; `SapphireStudio` hides its top row. `ModuleCard` lost its fold key (a folded name row opens it).
+- `cindy/LfoSlot`: an LFO is on when a MOD route starts from it; `toggle` (defaults: LFO 1 → LEVEL 0.3, LFO 2 → CUTOFF
+  0.25), `update`. `SapphirePanel.lfoBlock` under ENVELOPE and FILTER; `SECTIONS` without LFO.
+- `SapphireMixerPanel`: Kadavra's layout (`LevelMeterBar`, M column, `Dot` with letters, a trailing spacer the fade's
+  width). `askGeneral`/`generalAsked` open General from the bar.
+- Piano roll: `notePills` on tap and after a marquee; `pasteMark` from a hold on empty space. Automation:
+  `SapphireUiState.drawCurve` false by default; ticks to twice the span; `addPoint` grows the pattern (`growTo`) or the
+  master block (`SongEdits.growMasterBlock`).
+- Landscape: `AppPrefs.landscape`, `MainActivity.orientationOf` (also applied from `WorkstationScreen`), the manifest's
+  `configChanges` (no recreation on turning). `WorkstationScreen` names its parts (`headerC`, `barC`, `engineC`, `viewC`,
+  `studioC`, `transportC`, `mixerC`, `statusC`) and lays them in one column or two.
+
 ## Each studio on its own, a gear everywhere (1.1.0)
 - `TrackController.quietForSwitch` (on `openStudio` and on another place): `pausePlayback` and `cindy.allNotesOff`.
 - `ExportPlan.studioMixRange`: the open studio's places only; `exportMixTo`/`exportAllTo` use `tracksOf(studio)`.

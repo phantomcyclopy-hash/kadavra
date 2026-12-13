@@ -205,7 +205,7 @@ class ScreensTest {
             scrollTo(By.textContains("space · mix"), "the convolver's box")
             shot("channel-convolver")
             // 0.60.0: channel 2 made an audio channel: its screen offers recording and importing
-            tap(By.desc("Close: back to the Tracker"), "close the channel's screen")
+            unfocus(); tap(By.desc("Close: back to the Tracker"), "close the channel's screen")
             val tr = find(By.descStartsWith("Tracker: "), "the Tracker again", 15_000).visibleBounds
             device.click(tr.left + dp(26f) + dp(70f) + dp(70f) + dp(24f), tr.top + dp(9f))
             SystemClock.sleep(800)
@@ -215,10 +215,13 @@ class ScreensTest {
             find(By.desc("Any audio file of the phone (WAV, MP3, FLAC, OGG…), straight in at the playhead"), "Import…")
             shot("audio-channel")
             // 0.66.0: the Tracker across (time to the right, channels in rows), and back down
-            tap(By.desc("Close: back to the Tracker"), "close the audio channel's screen")
+            unfocus(); tap(By.desc("Close: back to the Tracker"), "close the audio channel's screen")
             find(By.descStartsWith("Tracker: "), "the Tracker", 15_000)
+            // 1.2.0: Down/Across is in the gear (now on the studio bar)
+            tap(By.descStartsWith("Settings: the song's tempo"), "⚙ on Sapphire's bar")
             tap(By.descStartsWith("The Tracker down:"), "⇅ Down")
             find(By.descStartsWith("The Tracker across:"), "⇆ Across")
+            tap(By.desc("Close"), "close General")
             SystemClock.sleep(800)
             shot("tracker-across")
             // 0.99.0: Projects (.kdv songs in Documents/Kadavra/Projects) and the sample folders, as they first look
@@ -226,11 +229,24 @@ class ScreensTest {
             find(By.descStartsWith("Make Documents/Kadavra/Projects"), "Allow the Projects folder")
             shot("projects")
             tap(By.desc("Close"), "close Projects")
-            tap(By.descStartsWith("General: "), "⚙ General")
+            tap(By.descStartsWith("Settings: the song's tempo"), "⚙ General")
             tap(By.desc("The sample banks: folders of sounds on the phone"), "Sample banks…")
             find(By.descStartsWith("A folder of the phone with sounds"), "+ Folder…")
             shot("sample-folders")
             tap(By.desc("Close"), "close the sample folders")
+            // 1.2.0: landscape, chosen in the gear, then back upright (the setting is kept on the phone)
+            tap(By.desc("Open Kadavra"), "the Kadavra studio")
+            tap(By.descStartsWith("Settings: export, scrubbing"), "Kadavra's ⚙")
+            tap(By.descStartsWith("Landscape:"), "Landscape")
+            tap(By.desc("Close"), "close the gear")
+            SystemClock.sleep(3000)
+            clearCache()
+            shot("landscape")
+            tap(By.descStartsWith("Settings: export, scrubbing"), "Kadavra's ⚙, sideways")
+            tap(By.descStartsWith("Landscape:"), "Landscape off")
+            tap(By.desc("Close"), "close the gear")
+            SystemClock.sleep(3000)
+            clearCache()
             // the walk ends here (on a slow emulator the last finds cost minutes)
         }
     }
@@ -273,13 +289,18 @@ class ScreensTest {
     }
 
     /** "+ Add" of a channel that already has modules: the open module folded, then scrolled down to the Add row. */
-    private fun openAdd() {
-        val fold = By.desc("Fold this module (its controls hidden)")
-        if (device.hasObject(fold)) {
-            device.findObject(androidx.test.uiautomator.UiSelector().description("Fold this module (its controls hidden)")).click()
-            device.wait(Until.gone(fold), 5_000)
+    /** 1.2.0: a module open over the studio folds back (its ˅), so the channel's list, + Add and ✕ show again. */
+    private fun unfocus() {
+        val back = By.descStartsWith("Back: fold this module")
+        if (device.hasObject(back)) {
+            device.findObject(back).click()
+            device.wait(Until.gone(back), 5_000)
             SystemClock.sleep(400)
         }
+    }
+
+    private fun openAdd() {
+        unfocus()
         shot("before-add")
         dumpTree("tree-before-clear", 1); val c = clearCache(); dumpTree("tree-after-clear-$c", 1)
         for (k in 0 until 4) {

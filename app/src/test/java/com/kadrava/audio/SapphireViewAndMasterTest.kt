@@ -98,9 +98,10 @@ class SapphireViewAndMasterTest {
         assertTrue(studio.contains("!hadQuick -> quick = QuickAt(o.x, o.y, n, tick, masterLane)"))
         assertTrue(studio.contains("!head && masterLane.isNotEmpty() -> { mode = TMode.HELD; heldBlk = -1; heldMBlk = mBlk; mA = o; mB = o }"))
         assertTrue(studio.contains("grabMResize -> TMode.MRESIZE"))
-        // 0.89.0: the gear opens General; the +'s by the channels add them (after the last, after the selected), and
-        // TalkBack finds them; labels never wrapped
-        assertTrue(studio.contains("\"⚙\") { onGeneral() }"))
+        // 0.89.0: the gear opens General (1.2.0: from the studio's bar, as in Kadavra and Lambda); the +'s by the channels
+        // add them (after the last, after the selected), and TalkBack finds them; labels never wrapped
+        val screen = src("ui/WorkstationScreen.kt") ?: return
+        assertTrue(screen.contains("vm.sapphire.askGeneral()") && studio.contains("sheet = \"general\"; vm.sapphire.generalShown()"))
         assertTrue(studio.contains("plus >= 0 -> addChannelPick(vm, s, plus)"))
         assertTrue(studio.contains("\"New channel: after the last one\""))
         assertTrue(view.contains("softWrap = false, maxLines = 1"))

@@ -56,6 +56,8 @@ class GuideController(internal val h: SessionHost) {
     fun toggleHeadMix(what: String) = prefs { it.copy(headMix = if (what in it.headMix) it.headMix - what else listOf("gain", "pan", "volume").filter { k -> k in it.headMix || k == what }) }
         fun setMore(on: Boolean) { val id = h._ui.value.selectedEngine ?: return; prefs { it.withMore(id, on) } }
 
+    /** 1.2.0: landscape or portrait (the screen turns at once; the layout follows it). */
+    fun toggleLandscape() = prefs { it.copy(landscape = !it.landscape) }
     /** 1.1.0: "What to do", from the ? (the manual steps aside). */
     fun openTasks() = h._ui.update { it.copy(tasksOpen = true, manualOpen = false) }
     /** 1.1.0: the gear of Kadavra and Lambda. */

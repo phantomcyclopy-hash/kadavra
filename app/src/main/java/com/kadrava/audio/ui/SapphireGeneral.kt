@@ -97,8 +97,11 @@ internal fun BankName(name: String, color: Int, size: Int = 13) {
 internal fun GeneralSheet(vm: KadavraViewModel, song: SSong, onExport: () -> Unit, onBanks: () -> Unit, onClose: () -> Unit) {
     val sp = vm.sapphire
     SheetFrame("General", onClose) {
-        // 1.1.0: no scrolling — everything fits (it used to slide up and down with nothing more to show)
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // 1.1.0: no sliding when everything fits (it used to slide with nothing more to show); 1.2.0: it scrolls only when
+        // it does not fit (landscape, a small screen)
+        val gs = rememberScrollState()
+        val maxH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.78f).dp
+        Column(Modifier.fillMaxWidth().heightIn(max = maxH).verticalScroll(gs, enabled = gs.maxValue > 0), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Band("SONG")
             BpmBox(vm, sp.bpm(), song.bpm <= 0)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -114,11 +117,16 @@ internal fun GeneralSheet(vm: KadavraViewModel, song: SSong, onExport: () -> Uni
                 ButtonCell("SCALE LOCK", if (song.scaleLock) "ON" else "off") { sp.toggleScaleLock() },
             ))
             // 0.95.0: what the Tracker's channel heads show besides the name, S and M
-            Band("CHANNEL HEADS")
-            val hm = vm.ui.collectAsState().value.prefs.headMix
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Band("TRACKER")
+            val pr = vm.ui.collectAsState().value.prefs
+            val hm = pr.headMix
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                // 1.2.0: the Tracker's way here (it was a key over the Tracker): down (time downwards) or across (to the right)
+                val across = pr.horizontalTracker
+                PChip(if (across) "The Tracker across: time to the right, the channels in rows. Tap: time downwards" else "The Tracker down: time downwards, the channels in columns. Tap: time to the right",
+                    if (across) "⇆ Across" else "⇅ Down", active = true) { vm.guide.setHorizontalTracker(!across) }
                 for ((k, word) in listOf("gain" to "Gain", "pan" to "Pan", "volume" to "Volume"))
-                    PChip(if (k in hm) "Channel heads show the $k: tap to hide it" else "Show each channel's $k in its head", word, active = k in hm) { vm.guide.toggleHeadMix(k) }
+                    PChip(if (k in hm) "Channel heads show the $k: tap to hide it" else "Show each channel's $k in its head", "Head: $word", active = k in hm) { vm.guide.toggleHeadMix(k) }
             }
             Band("SOUND IN AND OUT")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

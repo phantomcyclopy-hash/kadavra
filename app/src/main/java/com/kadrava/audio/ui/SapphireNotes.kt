@@ -225,6 +225,8 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
     var needlePill by remember { mutableStateOf(false) }
     // 0.85.0: a note's options show when it was held (or for a group), not while drawing
     var notePills by remember { mutableStateOf(false) }
+    // 1.2.0: a place held in empty space — a line on the grid where Paste puts the copied notes (not only at the needle)
+    var pasteMark by remember(pi, ch) { mutableStateOf(-1L) }
     // the grid at this zoom
     val pxShown = if (pxT > 0f) pxT else ((boxW - g.gutter) / maxOf(1L, pat.length)).coerceAtLeast(0.0005f)
     g.song = song; g.pi = pi; g.ch = ch; g.rt = rt; g.len = u.length; g.notes = pat.notes; g.sel = u.selected.toSet()
@@ -351,8 +353,10 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
                     0 -> {                                                     // a tap
                         if (o.x < g.gutter || inVel) return@awaitEachGesture
                         notePills = false
+                        pasteMark = -1L
                         val h = hit(o)
-                        if (h != null) { sp.select(listOf(h)); sp.audition(g.notes[h].pitch); return@awaitEachGesture }
+                        // 1.2.0: a note tapped shows its keys at once (copy, delete…) — no holding; a note drawn shows none
+                        if (h != null) { sp.select(listOf(h)); sp.audition(g.notes[h].pitch); notePills = true; return@awaitEachGesture }
                         if (g.sel.isNotEmpty()) { sp.select(emptyList()); return@awaitEachGesture }
                         val p = pOf(o.y)
                         if (p !in 0..127) return@awaitEachGesture
@@ -368,6 +372,8 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
                         val h = hit(o)
                         if (h != null && h !in g.sel) sp.select((g.sel + h).toList())
                         if (h != null) notePills = true
+                        // 1.2.0: held on empty space: where a paste would go (kept if the finger lifts without marking)
+                        pasteMark = if (h == null && o.x >= g.gutter && !inVel) SongGrid.floor(tOf(o.x).toLong().coerceAtLeast(0L), g.grid) else -1L
                         mode = Roll.MARQUEE; mA = o; mB = o
                     }
                     2 -> mode = Roll.PINCH
@@ -472,7 +478,12 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
                         if (span > 0f && abs(to - span) >= 1f) sp.stretchSelected((to / span).toDouble().coerceIn(0.05, 16.0))
                     }
                     Roll.VELOCITY -> if (vel >= 0f) sp.setVelocity(vel)
-                    Roll.MARQUEE -> sp.selectRect(tOf(mA.x).toLong(), tOf(mB.x).toLong(), pOf(mA.y), pOf(mB.y), add = true)
+                    Roll.MARQUEE -> if ((mB - mA).getDistance() > viewConfiguration.touchSlop) {
+                        pasteMark = -1L
+                        sp.selectRect(tOf(mA.x).toLong(), tOf(mB.x).toLong(), pOf(mA.y), pOf(mB.y), add = true)
+                        // 1.2.0: the notes marked show their keys at once
+                        notePills = true
+                    }
                     else -> {}
                 }
                 mode = Roll.NONE; dT = 0f; dP = 0f; vel = -1f; anchor = -1
@@ -639,6 +650,11 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
                 else -> SongEdits.blockTick(song, u.clip, f.second)
             }
             if (inBlock >= 0) { val xp = xOf(inBlock.toDouble()); if (xp >= gutter && xp <= w) drawLine(SInk, Offset(xp, ruler), Offset(xp, gridBottom), 1.5f) }
+            // 1.2.0: the place held for a paste — a dashed white line across the grid
+            if (pasteMark >= 0) {
+                val xm = xOf(pasteMark.toDouble())
+                if (xm >= gutter && xm <= w) { var yy = ruler; while (yy < gridBottom) { drawLine(SWhite, Offset(xm, yy), Offset(xm, minOf(gridBottom, yy + 7f)), 2f); yy += 12f } }
+            }
             // the channel's scope, top right
             whiteScope(live.l[ch], live.r[ch], w - 96f, 1f, 92f, ruler - 2f)
         }
@@ -664,6 +680,12 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
                 val clear = g.dot * 3.2f
                 FloatingPills(((maxOf(g.gutter, x0) + minOf(boxW, x1)) / 2f), yTop - clear, boxW, boxH - g.velH, items, minTop = g.ruler, below = yBot + clear, backdrop = glassBd)
             }
+        } else if (pasteMark >= 0 && mode == Roll.NONE) {
+            // 1.2.0: by the place held: Paste there (when something is copied), or set the needle there
+            FloatingPills(xOf(pasteMark.toDouble()), g.ruler, boxW, boxH, listOfNotNull(
+                if (u.clipboard.isNotEmpty()) Pill("Paste here", "Paste the copied notes at this line") { val t = pasteMark; pasteMark = -1L; sp.setNeedle(t); sp.paste() } else null,
+                Pill("Needle here", "Move the needle (where pastes and the keys' notes land) to this line") { sp.setNeedle(pasteMark); pasteMark = -1L },
+            ), minTop = g.ruler, below = g.ruler, backdrop = glassBd)
         } else if (needlePill && mode == Roll.NONE && u.clipboard.isNotEmpty()) {
             FloatingPills(xOf(u.cursor.toDouble()), g.ruler, boxW, boxH, listOf(
                 Pill("Paste", "Paste the copied notes at the needle") { needlePill = false; sp.paste() },
@@ -734,7 +756,8 @@ internal fun AutoKeys(ui: UiState, vm: KadavraViewModel, song: SSong) {
             }
         }
         // 0.64.0: draw with the finger (points joined by lines) or move around
-        SKey(if (u.drawCurve) "Draw: a finger across draws the curve, joined point to point (two fingers move and zoom)" else "Move: a finger across scrolls (tap to add points)", if (u.drawCurve) "✎ Draw" else "✋ Move", u.drawCurve) { sp.toggleDrawCurve() }
+        // 1.2.0: the pencil, off by default — off, a finger moves the lane and two zoom it, as in the piano roll
+        SKey(if (u.drawCurve) "Pencil on: a finger across draws the curve, joined point to point (two fingers move and zoom)" else "Pencil off: a finger moves the lane, two fingers zoom (tap to add points); tap to draw with the finger", "✎", u.drawCurve) { sp.toggleDrawCurve() }
         GridKey(ui, vm)
         SKey("Remove the selected point", "Del point", enabled = pt != null) { sp.removePoint(u.point) }
         SKey("Remove every point of this lane", "Clear", enabled = curve.points.isNotEmpty()) { sp.clearCurve() }
@@ -799,8 +822,9 @@ internal fun AutoEditor(ui: UiState, vm: KadavraViewModel, song: SSong, f: LiveF
     fun tOf(x: Float) = (x - g.gutter) / px() + scrollT
     fun yOf(v: Float) = g.ruler + (1f - ((v - g.lo) / (g.hi - g.lo)).coerceIn(0f, 1f)) * (g.height - g.ruler - 4f)
     fun vOf(y: Float) = g.lo + (1f - ((y - g.ruler) / (g.height - g.ruler - 4f)).coerceIn(0f, 1f)) * (g.hi - g.lo)
-    fun snapT(t: Float) = SongGrid.snap(t.toDouble(), g.grid).coerceIn(0L, g.span)
-    fun snapFine(t: Float) = t.toLong().coerceIn(0L, g.span)
+    // 1.2.0: as in the piano roll, up to twice the block — a point out there makes the block longer
+    fun snapT(t: Float) = SongGrid.snap(t.toDouble(), g.grid).coerceIn(0L, g.span * 2)
+    fun snapFine(t: Float) = t.toLong().coerceIn(0L, g.span * 2)
     fun hitPoint(o: Offset): Int = g.points.indices.minByOrNull { (Offset(xOf(g.points[it].tick.toDouble()), yOf(g.points[it].value)) - o).getDistance() }
         ?.takeIf { (Offset(xOf(g.points[it].tick.toDouble()), yOf(g.points[it].value)) - o).getDistance() < g.dot * 2.6f } ?: -1
 
@@ -865,7 +889,7 @@ internal fun AutoEditor(ui: UiState, vm: KadavraViewModel, song: SSong, f: LiveF
             val moving = res == 1 && hit >= 0
             if (moving) { drag = hit; dragT = g.points[hit].tick.toFloat(); dragV = g.points[hit].value; sp.selectPoint(hit) }
             if (moving) { dragT += acc.x / px(); dragV = vOf(yOf(dragV) + acc.y) }
-            else if (res == 1) scrollT = (scrollT - acc.x / px()).coerceIn(0f, g.span.toFloat())
+            else if (res == 1) scrollT = (scrollT - acc.x / px()).coerceIn(0f, g.span * 2f)
             var spanX = -1f
             while (true) {
                 val ev = awaitPointerEvent()
@@ -881,7 +905,7 @@ internal fun AutoEditor(ui: UiState, vm: KadavraViewModel, song: SSong, f: LiveF
                         val c0 = (pr[0].previousPosition + pr[1].previousPosition) / 2f
                         val tc = tOf(c0.x)
                         pxT = (px() * sx / spanX).coerceIn(fit() / 2f, 4f)
-                        scrollT = (tc - (c.x - g.gutter) / px()).coerceIn(0f, g.span.toFloat())
+                        scrollT = (tc - (c.x - g.gutter) / px()).coerceIn(0f, g.span * 2f)
                     }
                     spanX = sx
                     pr.forEach { it.consume() }
@@ -892,9 +916,15 @@ internal fun AutoEditor(ui: UiState, vm: KadavraViewModel, song: SSong, f: LiveF
                 val dl = c.position - c.previousPosition
                 c.consume()
                 if (drag >= 0) { dragT += dl.x / px(); dragV = vOf(c.position.y) }
-                else scrollT = (scrollT - dl.x / px()).coerceIn(0f, g.span.toFloat())
+                else scrollT = (scrollT - dl.x / px()).coerceIn(0f, g.span * 2f)
             }
-            if (drag >= 0) { sp.movePoint(drag, snapT(dragT), dragV.coerceIn(g.lo, g.hi)); drag = -1 }
+            if (drag >= 0) {
+                val to = snapT(dragT)
+                // dragged past the end: the block grows first (the point keeps its place), then the point moves there
+                if (to > g.span) { val p = g.points[drag]; sp.removePoint(drag); sp.addPoint(to, dragV.coerceIn(g.lo, g.hi)); if (p.shape != com.kadrava.audio.cindy.CurveShape.LINEAR) sp.setPointShape(sp.state().point, p.shape, p.tension) }
+                else sp.movePoint(drag, to, dragV.coerceIn(g.lo, g.hi))
+                drag = -1
+            }
         }
     }) {
         Canvas(Modifier.fillMaxSize()) {

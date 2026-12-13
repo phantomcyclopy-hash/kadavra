@@ -303,6 +303,13 @@ enum class SapphireView(val label: String) { GRID("Tracker"), ROLL("Piano roll")
  * and effect slot; the notes copied.
  */
 data class SapphireUiState(
+    /** 1.2.0: the bar's ⚙ asked for General (SapphireStudio opens it and clears this). */
+    val generalAsked: Boolean = false,
+    /**
+     * 1.2.0: the one module of the open channel (or the master) being edited — it takes the whole studio (the tempo row
+     * steps aside, the header shrinks); "" none, every module folded to its name.
+     */
+    val focusBox: String = "",
     /** 0.33.0: the scope shown (each takes the whole work area); the piano roll open (editing the selected block's notes). */
     val tab: SapphireTab = SapphireTab.TRACKER,
     val editing: Boolean = false,
@@ -330,7 +337,8 @@ data class SapphireUiState(
     val exporting: Float = -1f,
     val keys: Boolean = false,
     /** 0.64.0: in the automation editor, a finger drawn across draws the curve (off: it scrolls, as before). */
-    val drawCurve: Boolean = true,
+    /** 1.2.0: off by default — a finger moves and zooms the lane; the pencil (✎) turns drawing on. */
+    val drawCurve: Boolean = false,
     val noteProps: Boolean = false,
     /** The order of an open channel's modules: 0 instrument, 1 mix, 2 arpeggiator, 3 effects. */
     val modules: List<Int> = listOf(0, 1, 2, 3),

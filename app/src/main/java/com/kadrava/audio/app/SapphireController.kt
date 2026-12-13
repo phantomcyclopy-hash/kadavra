@@ -319,7 +319,18 @@ class SapphireController(internal val h: SessionHost) {
         }
     }
 
-    fun addPoint(tick: Long, value: Float) { editCurve("automation point") { SongEdits.withPoint(it, tick, value) }; set { u -> u.copy(point = curve().points.indexOfFirst { it.tick == tick }) } }
+    fun addPoint(tick: Long, value: Float) {
+        // 1.2.0: a point past the block's end makes the block longer (doubling), as a note drawn there does
+        val u = st()
+        song()?.let { s ->
+            masterBlockEdited(s)?.let { i -> if (tick > (s.master.blocks.getOrNull(i)?.length ?: Long.MAX_VALUE)) edit("longer block") { x -> SongEdits.growMasterBlock(x, i, tick + 1) } }
+                ?: run {
+                    val isLane = u.curveOwner != "master" && u.curveOwner != "tempo" && u.lane != LaneRanges.NOTE_EXPRESSION && u.lane != LaneRanges.NOTE_BEND
+                    if (isLane && tick >= SongEdits.pattern(s, u.pattern).length) edit("longer block") { x -> SongEdits.growTo(x, u.pattern, tick + 1) }
+                }
+        }
+        editCurve("automation point") { SongEdits.withPoint(it, tick, value) }; set { x -> x.copy(point = curve().points.indexOfFirst { it.tick == tick }) }
+    }
     fun movePoint(i: Int, tick: Long, value: Float) = editCurve("move point") { SongEdits.movePoint(it, i, tick, value) }
     fun removePoint(i: Int) { editCurve("remove point") { SongEdits.removePoint(it, i) }; set { it.copy(point = -1) } }
     fun cyclePointShape(i: Int) = editCurve("curve shape") { SongEdits.cycleShape(it, i) }
@@ -330,6 +341,9 @@ class SapphireController(internal val h: SessionHost) {
         editCurve("draw automation") { SongEdits.drawStroke(it, stroke, lo, hi, minGap = maxOf(1L, minGap)) }; set { it.copy(point = -1) }
     }
     fun toggleDrawCurve() = set { it.copy(drawCurve = !it.drawCurve) }
+    /** 1.2.0: the studio bar's ⚙ — General (the song's settings, export, import, the app). */
+    fun askGeneral() = set { it.copy(generalAsked = true) }
+    fun generalShown() = set { it.copy(generalAsked = false) }
 
     // ------------------------------------------------------------------ channels
 
@@ -925,10 +939,12 @@ class SapphireController(internal val h: SessionHost) {
     fun toggleNoteProps() = set { it.copy(noteProps = !it.noteProps) }
 
     /** Opens channel [ch] in /channels (its instrument, effects, arpeggiator). */
-    fun openChannel(ch: Int) { val s = song() ?: return; if (s.channels.isEmpty()) return; val c = ch.coerceIn(0, maxOf(0, s.channels.size - 1)); set { it.copy(tab = com.kadrava.audio.ui.SapphireTab.TRACKER, openChannel = c, ch = c, layer = 0, editing = false, auto = false) }; s.channels[c].instrumentLinks.firstOrNull()?.let { selectInstrument(it) } }
+    fun openChannel(ch: Int) { val s = song() ?: return; if (s.channels.isEmpty()) return; val c = ch.coerceIn(0, maxOf(0, s.channels.size - 1)); set { it.copy(tab = com.kadrava.audio.ui.SapphireTab.TRACKER, openChannel = c, ch = c, layer = 0, editing = false, auto = false, focusBox = "") }; s.channels[c].instrumentLinks.firstOrNull()?.let { selectInstrument(it) } }
     /** The master's screen (its volume and effects). */
-    fun openMaster() = set { it.copy(tab = com.kadrava.audio.ui.SapphireTab.TRACKER, openChannel = com.kadrava.audio.ui.MASTER_SCREEN, editing = false, auto = false) }
-    fun closeChannel() = set { it.copy(openChannel = -1) }
+    fun openMaster() = set { it.copy(tab = com.kadrava.audio.ui.SapphireTab.TRACKER, openChannel = com.kadrava.audio.ui.MASTER_SCREEN, editing = false, auto = false, focusBox = "") }
+    fun closeChannel() = set { it.copy(openChannel = -1, focusBox = "") }
+    /** 1.2.0: edit module [key] of the open screen over the whole studio ("" back to the list). */
+    fun focusBox(key: String) = set { it.copy(focusBox = key) }
 
     /** Shows the curve editor for [lane] of [owner] ("ch", "note", "master", "tempo"). */
     fun openCurve(owner: String, lane: String) = set { it.copy(curveOwner = owner, lane = lane, point = -1) }

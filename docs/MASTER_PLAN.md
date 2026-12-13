@@ -66,7 +66,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 1.1.0
+## 2. Real state of 1.2.0
 
 Separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there; since 0.55.0 this includes the screens walk on an Android 14 emulator), **A55** (checked on the phone).
@@ -101,7 +101,7 @@ collected. **Optimisations confirmed in code and CI**: tracks streamed by a disk
 when silent; the turning logo's pearls and the boot's lights stamped from sprites made once (0.74.1, 0.75.0: the emulator's
 screens walk back from over 25 to about 6.5 minutes); the boot waits for calm frames. Known late allocations on the audio
 thread: two (section 3.3, B6), fixed in 0.79.0; one more found then (B9, effect-parameter automation), fixed in 0.83.0 by a worker thread. What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 979 of the 983 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 981 of the 985 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -324,6 +324,17 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 1.2.0**:
+- Sapphire channel: modules listed by name; tap one — it fills the studio, the tempo row gone, the slim header (≡, name,
+  ↶ ↷, ?, ˅); ˅ brings everything back. + Add a module: it opens by itself.
+- An oscillator: ENVELOPE → LFO 1 on: its picture in the channel's colour; TO pitch, AMOUNT: vibrato. FILTER → LFO 2.
+- Sapphire's mixer: looks like Kadavra's, M and S on the keys, colour lines; scroll to 64: it ends fully visible.
+- Sapphire's bar: ⚙ opens General; Down/Across there.
+- Piano roll: tap a note — Copy/Delete/Snap/More… at once; still stretch its length dot. Hold empty space: dashed line,
+  Paste here.
+- Automation: drag pans, pinch zooms; ✎ on: a finger draws. Tap past the block's end: the block doubles.
+- ⚙ → Landscape: the phone sideways, two columns, nothing cut; ⚙ → Landscape off: upright.
 
 **A55 checklist for 1.1.0**:
 - Play in Kadavra, tap SAPPHIRE: playback stops; play a Sapphire song, go back to Kadavra: nothing keeps sounding.

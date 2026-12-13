@@ -248,6 +248,8 @@ class SapphireEditingTest {
         assumeTrue(screen != null && panel != null)
         assertTrue(screen!!.contains("SapphireArea(ui, vm, song"))
         for (page in listOf("\"SONG\"", "\"NOTE\"", "\"CHANNEL\"", "\"SOUND\"")) assertTrue(page, panel!!.contains("ModulePage($page"))
-        for (section in listOf("SOURCE", "ENVELOPE", "FILTER", "LFO", "MOD", "LEVEL", "VOICES")) assertTrue(panel!!.contains("\"$section\""))
+        for (section in listOf("SOURCE", "ENVELOPE", "FILTER", "MOD", "LEVEL", "VOICES")) assertTrue(panel!!.contains("\"$section\""))
+        // 1.2.0: the LFOs are under the ENVELOPE (LFO 1) and the FILTER (LFO 2), with their on/off and picture
+        assertTrue(panel!!.contains("lfoBlock(1, ModSource.LFO1") && panel.contains("lfoBlock(2, ModSource.LFO2") && panel.contains("LfoMini(o,"))
     }
 }

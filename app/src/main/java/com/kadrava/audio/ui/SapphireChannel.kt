@@ -118,16 +118,15 @@ private fun ModuleCard(
     // F9.8: folding and unfolding glide (a short spring), unless animations are off
     Column(modifier.fillMaxWidth().then(if (reduced) Modifier else Modifier.animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 600f)))
         .frost(ModuleShape, 0.55f).padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // 1.2.0: folded, the whole name row opens the module (over the whole studio); no arrows
+        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).then(if (folded && onFold != null) Modifier.clickable(onClick = onFold) else Modifier),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (on != null && onToggle != null) AeroButton(if (on) "On: tap to bypass" else "Bypassed: tap to turn on", onToggle, active = on, minWidth = 40.dp, minHeight = 40.dp) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(if (on) accent else Color(0x33FFFFFF)))
             } else Box(Modifier.width(4.dp).height(26.dp).clip(RoundedCornerShape(2.dp)).background(accent))
-            Column(Modifier.weight(1f).then(drag).then(if (onDetail != null) Modifier.clickable(onClick = onDetail) else Modifier)) {
+            Column(Modifier.weight(1f).then(drag).then(if (onDetail != null && !folded) Modifier.clickable(onClick = onDetail) else Modifier)) {
                 AeroText(title, size = 14.sp, weight = FontWeight.SemiBold, color = if (on == false) Aero.TextDim else SInk, maxLines = 1)
                 if (detail.isNotEmpty()) AeroText(if (onDetail != null) "$detail ▸" else detail, size = 10.sp, color = if (onDetail != null) accent else Aero.TextDim, maxLines = 1)
-            }
-            if (onFold != null) AeroButton(if (folded) "Show this module's controls" else "Fold this module (its controls hidden)", onFold, minWidth = 40.dp, minHeight = 40.dp) {
-                AeroText(if (folded) "˅" else "˄", size = 15.sp, weight = FontWeight.SemiBold, color = Aero.TextDim)
             }
             if (onMenu != null) AeroButton("Module menu: automate, order, copy, reset, remove", onMenu, minWidth = 40.dp, minHeight = 40.dp) {
                 AeroText("≡", size = 16.sp, weight = FontWeight.SemiBold, color = MENU_INK)
@@ -166,15 +165,18 @@ internal fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: I
     val sp = vm.sapphire
     val c = song.channels[ch]
     val col = chColor(song, ch)
+    val focus = ui.sapphire.focusBox
     Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        ScreenHeader(c.name.ifBlank { "Channel ${ch + 1}" }, col,
+        // 1.2.0: a module open takes the whole studio — a slim header (≡, the name, Undo/Redo, ?, ˅) and the module below
+        if (focus.isNotEmpty()) FocusHeader(ui, vm, c.name.ifBlank { "Channel ${ch + 1}" }, col, onMenu = { channelMenu(vm, song, ch, full = true) }, onName = onName)
+        else ScreenHeader(c.name.ifBlank { "Channel ${ch + 1}" }, col,
             onMenu = { channelMenu(vm, song, ch, full = true) }, onName = onName, onClose = sp::closeChannel)
-        Canvas(Modifier.fillMaxWidth().height(44.dp).frost(ModuleShape, 0.5f)) {
+        if (focus.isEmpty()) Canvas(Modifier.fillMaxWidth().height(44.dp).frost(ModuleShape, 0.5f)) {
             f.first
             whiteScope(live.l[ch], live.r[ch], 8f, 3f, size.width - 16f, size.height - 6f, dim = c.mute)
         }
         // F9.7 (0.47.0): the channel's own strip, slim; below it only what the channel has, in signal order, then + Add
-        StripRow(col, onMenu = { automateMenu(vm, song, ch, "mix", "Channel ${ch + 1}", listOf("Render: channel → new track" to { sp.renderChannel() })) }) {
+        if (focus.isEmpty()) StripRow(col, onMenu = { automateMenu(vm, song, ch, "mix", "Channel ${ch + 1}", listOf("Render: channel → new track" to { sp.renderChannel() })) }) {
             AeroSlider("VOLUME", String.format(Locale.US, "%.0f %%", c.volume * 100), c.volume / 1.5f, { sp.setChannelVolume(it * 1.5f) }, { sp.setChannelVolume((it / 100).toFloat()) }, Modifier.weight(1f), default = 1f / 1.5f)
             AeroSlider("PAN", String.format(Locale.US, "%+.2f", c.pan * 2 - 1), c.pan, { sp.setChannelPan(it) }, { sp.setChannelPan(((it + 1) / 2).toFloat()) }, Modifier.weight(1f), default = 128f / 255f, centered = true)
             // 0.81.0: solo the channel (only soloed channels sound), beside its mute
@@ -187,14 +189,14 @@ internal fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: I
         }
         if (c.audio) {
             // 0.60.0: an audio channel — its clips and where they come from, then its effects
-            Rack(vm, song, ch, col, Modifier.weight(1f).fillMaxWidth(), onAdd, top = { AudioChannelCard(ui, vm, song, ch) }) { b, folded, fold, drag, mod ->
+            Rack(vm, song, ch, col, Modifier.weight(1f).fillMaxWidth(), onAdd, focus, top = { AudioChannelCard(ui, vm, song, ch) }) { b, folded, fold, drag, mod ->
                 if (b.kind == com.kadrava.audio.cindy.ChannelRack.BoxKind.FX) c.fx.getOrNull(b.index)?.let { FxCard(vm, song, ch, b.index, it, folded, fold, drag, mod, pos = b.pos) }
             }
         } else if (ChannelRack.isEmpty(song, ch)) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { EmptyRack(col, onAdd) }
         } else {
             if (c.instrument == -1 && c.instrumentLinks.isEmpty()) AeroText("An older channel without instruments", size = 10.sp, color = Aero.TextDim, maxLines = 1)
-            Rack(vm, song, ch, col, Modifier.weight(1f).fillMaxWidth(), onAdd) { b, folded, fold, drag, mod ->
+            Rack(vm, song, ch, col, Modifier.weight(1f).fillMaxWidth(), onAdd, focus) { b, folded, fold, drag, mod ->
                 when (b.kind) {
                     com.kadrava.audio.cindy.ChannelRack.BoxKind.INSTRUMENT -> InstrumentCard(ui, vm, song, ch, b.index, b.pos, folded, fold, drag, mod)
                     com.kadrava.audio.cindy.ChannelRack.BoxKind.ARP -> ArpCard(vm, song, ch, folded, fold, mod)
@@ -233,12 +235,22 @@ private fun EmptyRack(accent: Color, onAdd: () -> Unit) {
 @Composable
 private fun Rack(
     vm: KadavraViewModel, song: SSong, ch: Int, accent: Color, modifier: Modifier, onAdd: () -> Unit,
+    /** 1.2.0: the module open over the studio ("" none: every module folded to its name, a tap opens one). */
+    focus: String,
     /** 0.60.0: what comes first (an audio channel's clips). */
     top: (@Composable () -> Unit)? = null,
     box: @Composable (com.kadrava.audio.cindy.ChannelRack.Box, Boolean, () -> Unit, Modifier, Modifier) -> Unit,
 ) {
     val boxes = if (ch < 0) com.kadrava.audio.cindy.ChannelRack.masterBoxes(song) else com.kadrava.audio.cindy.ChannelRack.boxes(song, ch)
-    var folded by remember(ch) { mutableStateOf(setOf<String>()) }
+    // 1.2.0: a module just added opens at once (over the whole studio)
+    val keys = boxes.map { it.key }.toSet()
+    var known by remember(ch) { mutableStateOf(keys) }
+    LaunchedEffect(keys) {
+        val fresh = keys - known
+        if (fresh.size == 1) vm.sapphire.focusBox(fresh.first())
+        if (focus.isNotEmpty() && focus !in keys) vm.sapphire.focusBox("")
+        known = keys
+    }
     var dragging by remember(ch) { mutableStateOf(-1) }
     var dragY by remember(ch) { mutableFloatStateOf(0f) }
     // 0.51.0: each effect box's height, so a dragged box lands where the finger shows even among boxes of other heights
@@ -247,8 +259,8 @@ private fun Rack(
     val count = boxes.count { it.pos >= 0 }
     val gap = 6.dp
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap)) {
-        top?.invoke()
-        for (b in boxes) androidx.compose.runtime.key(b.key) {
+        if (focus.isEmpty()) top?.invoke()
+        for (b in boxes) if (focus.isEmpty() || b.key == focus) androidx.compose.runtime.key(b.key) {
             val isFx = b.pos >= 0
             val k = b.pos
             val drag = if (!isFx || count < 2) Modifier else Modifier.pointerInput(ch, k, count) {
@@ -275,9 +287,9 @@ private fun Rack(
                     scaleX = 1f + 0.025f * lift; scaleY = 1f + 0.025f * lift; alpha = 1f - 0.08f * lift
                     shadowElevation = 18f * lift
                 } else Modifier)
-            box(b, b.key in folded, { folded = if (b.key in folded) folded - b.key else folded + b.key }, drag, mod)
+            box(b, b.key != focus, { vm.sapphire.focusBox(b.key) }, drag, mod)
         }
-        AddKey(accent, onAdd)
+        if (focus.isEmpty()) AddKey(accent, onAdd)
     }
 }
 
@@ -290,6 +302,30 @@ private fun AddKey(accent: Color, onAdd: () -> Unit) {
                 AeroText("+", size = 18.sp, weight = FontWeight.Light, color = accent)
             }
             AeroText("Add", size = 14.sp, weight = FontWeight.SemiBold, color = accent)
+        }
+    }
+}
+
+/**
+ * 1.2.0: the header while a module is open over the studio — ≡ (smaller) on the left, the name (smaller) left of centre,
+ * Undo and Redo right of centre, then ? and ˅ (back: the module folds, everything returns).
+ */
+@Composable
+private fun FocusHeader(ui: UiState, vm: KadavraViewModel, name: String, col: Color, onMenu: () -> Unit, onName: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        AeroButton("Menu: copy effects, the instrument or everything, paste, clear, clone, delete", onMenu, minWidth = 32.dp, minHeight = 30.dp) {
+            AeroText("≡", size = 14.sp, weight = FontWeight.SemiBold, color = MENU_INK)
+        }
+        Box(Modifier.weight(1f).height(32.dp).pointerInput(onName) { detectTapGestures { onName?.invoke() } }, contentAlignment = Alignment.CenterStart) {
+            AeroText(name, size = 14.sp, weight = FontWeight.SemiBold, color = col, maxLines = 1)
+        }
+        HistoryArrows(vm, ui.history, 28.dp)
+        Spacer(Modifier.width(6.dp))
+        AeroButton("Manual: Sapphire, its Tracker and every module", vm.guide::openWholeManual, Modifier.width(32.dp), minHeight = 30.dp) {
+            AeroText("?", weight = FontWeight.Bold, align = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+        AeroButton("Back: fold this module, the channel and the studio's rows return", { vm.sapphire.focusBox("") }, minWidth = 36.dp, minHeight = 30.dp) {
+            AeroText("˅", size = 16.sp, weight = FontWeight.SemiBold)
         }
     }
 }
@@ -456,21 +492,24 @@ private fun FxCard(
 @Composable
 internal fun MasterScreen(ui: UiState, vm: KadavraViewModel, song: SSong, live: Live, f: LiveF, modifier: Modifier, onAdd: () -> Unit) {
     val sp = vm.sapphire
+    val focus = ui.sapphire.focusBox
+    val menu = {
+        val items = listOf("Copy effects" to { sp.copyMasterEffects() }, "Paste effects" to { sp.pasteMasterEffects() }, "Clear effects" to { sp.clearEffects(-1) })
+        vm.pick("Master", items.map { it.first }) { i -> items[i].second() }
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        ScreenHeader("Master", SWhite, onMenu = {
-            val items = listOf("Copy effects" to { sp.copyMasterEffects() }, "Paste effects" to { sp.pasteMasterEffects() }, "Clear effects" to { sp.clearEffects(-1) })
-            vm.pick("Master", items.map { it.first }) { i -> items[i].second() }
-        }, onName = null, onClose = sp::closeChannel)
-        Canvas(Modifier.fillMaxWidth().height(44.dp).frost(ModuleShape, 0.5f)) {
+        if (focus.isNotEmpty()) FocusHeader(ui, vm, "Master", SWhite, onMenu = menu, onName = null)
+        else ScreenHeader("Master", SWhite, onMenu = menu, onName = null, onClose = sp::closeChannel)
+        if (focus.isEmpty()) Canvas(Modifier.fillMaxWidth().height(44.dp).frost(ModuleShape, 0.5f)) {
             f.first
             whiteScope(live.l[NotePlayer.SCOPE_MASTER], live.r[NotePlayer.SCOPE_MASTER], 8f, 3f, size.width - 16f, size.height - 6f)
         }
-        StripRow(SWhite, onMenu = { automateMenu(vm, song, -1, "mix", "Master") }) {
+        if (focus.isEmpty()) StripRow(SWhite, onMenu = { automateMenu(vm, song, -1, "mix", "Master") }) {
             AeroSlider("VOLUME", String.format(Locale.US, "%.0f %%", song.master.volume * 100), song.master.volume / 2f,
                 { sp.setMasterVolume(it * 2f) }, { sp.setMasterVolume((it / 100).toFloat()) }, Modifier.weight(1f), default = 0.5f)
             if (!song.tempo.isEmpty) AeroText("tempo curve on", size = 10.sp, color = Aero.TextDim)
         }
-        Rack(vm, song, -1, SWhite, Modifier.weight(1f).fillMaxWidth(), onAdd) { b, folded, fold, drag, mod ->
+        Rack(vm, song, -1, SWhite, Modifier.weight(1f).fillMaxWidth(), onAdd, focus) { b, folded, fold, drag, mod ->
             song.master.fx.getOrNull(b.index)?.let { x -> FxCard(vm, song, -1, b.index, x, folded, fold, drag, mod) }
         }
     }
