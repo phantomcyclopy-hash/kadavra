@@ -288,17 +288,19 @@ class ScreensTest {
         org.junit.Assert.assertTrue("squeezed: $squeezed", squeezed.isEmpty())
     }
 
-    /** "+ Add" of a channel that already has modules: the open module folded, then scrolled down to the Add row. */
     /** 1.2.0: a module open over the studio folds back (its ˅), so the channel's list, + Add and ✕ show again. */
     private fun unfocus() {
         val back = By.descStartsWith("Back: fold this module")
-        if (device.hasObject(back)) {
-            device.findObject(back).click()
+        // the tree may be stale after a sheet closed (the module just added opened by itself): cleared, then looked for
+        clearCache()
+        if (device.wait(Until.hasObject(back), 2_500) == true) {
+            device.findObject(back)?.click()
             device.wait(Until.gone(back), 5_000)
             SystemClock.sleep(400)
         }
     }
 
+    /** "+ Add" of a channel that already has modules: the open module folded back, then scrolled down to the Add row. */
     private fun openAdd() {
         unfocus()
         shot("before-add")
