@@ -621,7 +621,8 @@ private fun TrackBar(
         }
     }
     val actionsRow: @Composable () -> Unit = {
-        Row((if (part == 2) Modifier else Modifier.fillMaxWidth()).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        // part 2 lies in the window's own sliding row: it must not slide by itself too (nested, it has no width to measure)
+        Row(if (part == 2) Modifier else Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             @Composable fun key(desc: String, word: String, enabled: Boolean = true, active: Boolean = false, accent: Color? = null, onClick: () -> Unit) =
                 if (accent != null) AeroButton(desc, onClick, enabled = enabled, active = active, accent = accent, minHeight = 32.dp) { AeroText(word, size = 11.sp, weight = FontWeight.SemiBold) }
                 else AeroButton(desc, onClick, enabled = enabled, active = active, minHeight = 32.dp) { AeroText(word, size = 11.sp, weight = FontWeight.SemiBold) }
