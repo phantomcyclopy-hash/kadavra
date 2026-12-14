@@ -600,12 +600,12 @@ private fun Header(
         // navigation: the selected module and the arrows that move through the open session's modules (a session with a
         // single module, Sapphire, needs none)
         if (part != 1 && engineCount > 1) {
-            AeroButton("Previous module of ${studio.title}", onPrev, Modifier.width(32.dp), minHeight = 34.dp) { AeroText("‹", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
+            AeroButton("Previous module of ${studio.title}", onPrev, Modifier.width(32.dp), minHeight = if (part == 2) WINDOW_KEY else 34.dp) { AeroText("‹", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
             Column(Modifier.widthIn(min = 92.dp).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 EngineName(engineName.uppercase(), Aero.Text, glowing = busy, reduced = reduced)
                 AeroText(if (implemented) "${engineIndex + 1}/$engineCount" else "${engineIndex + 1}/$engineCount · n/a", size = 9.sp, color = Aero.TextDim, align = TextAlign.Center)
             }
-            AeroButton("Next module of ${studio.title}", onNext, Modifier.width(32.dp), minHeight = 34.dp) { AeroText("›", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
+            AeroButton("Next module of ${studio.title}", onNext, Modifier.width(32.dp), minHeight = if (part == 2) WINDOW_KEY else 34.dp) { AeroText("›", size = 16.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
         }
     }
 }
@@ -659,8 +659,9 @@ private fun TrackBar(
         }
     }
     val actionsRow: @Composable () -> Unit = {
-        // part 2 lies in the window's own sliding row: it must not slide by itself too (nested, it has no width to measure)
-        Row(if (part == 2) Modifier else Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        // parts 2 and 3 lie in the window's own sliding rows: they must not slide by themselves too (nested, they have no
+        // width to measure)
+        Row(if (part >= 2) Modifier else Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             // 1.5.0: in the landscape window, the header's one height
             val keyH = if (part >= 2) WINDOW_KEY else 32.dp
             @Composable fun key(desc: String, word: String, enabled: Boolean = true, active: Boolean = false, accent: Color? = null, onClick: () -> Unit) =
