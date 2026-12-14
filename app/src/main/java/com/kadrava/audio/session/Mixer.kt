@@ -87,6 +87,11 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
     @Volatile var state: MixerState = prepare(initial)
         set(value) { field = prepare(value) }
 
+    // 1.5.0: the master's safety limiter — its level follower (about 0.5 ms in, 150 ms out)
+    private var limEnv = 0f
+    private val limAttack = (1.0 - Math.exp(-1.0 / (0.0005 * sessionRate))).toFloat()
+    private val limRelease = (1.0 - Math.exp(-1.0 / (0.15 * sessionRate))).toFloat()
+
     /**
      * Attaches the resampling kernel each track needs at [sessionRate] and builds the processing graph (caller's thread; it
      * allocates, the audio thread never does).
@@ -245,7 +250,18 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
             try { v.render(out, frames) } catch (e: Exception) { voiceError = "${e.javaClass.simpleName}: ${e.message}"; voices = voices - v }
         }
         val ml = st.masterLeft; val mr = st.masterRight
-        for (i in 0 until frames) { out[2 * i] = softClip(out[2 * i] * ml); out[2 * i + 1] = softClip(out[2 * i + 1] * mr) }
+        // 1.5.0: before the soft clip, a safety limiter rides the level down when the mix goes over the knee (fast in,
+        // slow out, both sides together) — what went over was bent by the clip and heard as distortion; below the knee
+        // nothing changes
+        var env = limEnv
+        for (i in 0 until frames) {
+            val l = out[2 * i] * ml; val r = out[2 * i + 1] * mr
+            val pk = maxOf(abs(l), abs(r))
+            env += (pk - env) * (if (pk > env) limAttack else limRelease)
+            val g = if (env > KNEE) KNEE / env else 1f
+            out[2 * i] = softClip(l * g); out[2 * i + 1] = softClip(r * g)
+        }
+        limEnv = if (env < 1e-6f) 0f else env
         val tp0 = tap
         if (tp0 != null) {
             try { tp0.onBlock(out, frames) } catch (e: Exception) { voiceError = "recording tap: ${e.javaClass.simpleName}: ${e.message}"; tap = null }

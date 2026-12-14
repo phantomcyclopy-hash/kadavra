@@ -49,13 +49,12 @@ class ChorusProcessor(private val rate: Int, @Volatile private var p: Params) : 
 
     override fun process(buf: FloatArray, frames: Int) {
         val q = p
-        // (rate Hz, centre ms, sweep ms) of each mode
-        val (hz, centre, sweep) = when (q.mode.coerceIn(0, 3)) {
-            0 -> Triple(0.5, 6.0, 1.8)
-            1 -> Triple(0.83, 6.5, 2.6)
-            2 -> Triple(8.0, 4.0, 0.35)
-            else -> Triple(q.rateHz.coerceIn(0.05, 10.0), 7.0, 3.0 * q.depth.coerceIn(0.0, 1.0))
-        }
+        // (rate Hz, centre ms, sweep ms) of each mode — 1.5.0: three numbers, not a Triple (that was made, and its numbers
+        // boxed, every block on the audio thread: garbage the collector had to come for)
+        val m = q.mode.coerceIn(0, 3)
+        val hz = when (m) { 0 -> 0.5; 1 -> 0.83; 2 -> 8.0; else -> q.rateHz.coerceIn(0.05, 10.0) }
+        val centre = when (m) { 0 -> 6.0; 1 -> 6.5; 2 -> 4.0; else -> 7.0 }
+        val sweep = when (m) { 0 -> 1.8; 1 -> 2.6; 2 -> 0.35; else -> 3.0 * q.depth.coerceIn(0.0, 1.0) }
         val inc = hz / rate
         val dep = if (q.mode == 3) 1.0 else q.depth.coerceIn(0.0, 1.0) / 0.6
         val c = centre * rate / 1000; val s = sweep * rate / 1000 * dep

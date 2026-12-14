@@ -575,19 +575,8 @@ class LayerSynth(
                         val dt = (hzFast(pitch + spread * l.detune / 100.0) * inv).coerceIn(0.0, 0.45)
                         val ang = ((pan + spread * 0.5).coerceIn(-1.0, 1.0) + 1) * PI / 4
                         val pl = cos(ang).toFloat() * 1.4142135f * uniNorm; val pr = sin(ang).toFloat() * 1.4142135f * uniNorm
-                        var p = ph[base + u]; var tr = tri[base + u]
-                        for (j in 0 until n) {
-                            p += dt; if (p >= 1.0) p -= 1.0
-                            val o = when (l.wave) {
-                                Wave.SAW -> 2.0 * p - 1.0 - Vco.blep(p, dt)
-                                Wave.SQUARE -> { var q = if (p < pw) 1.0 else -1.0; q += Vco.blep(p, dt); var t = p - pw; if (t < 0) t += 1.0; q - Vco.blep(t, dt) }
-                                Wave.TRIANGLE -> { var q = if (p < 0.5) 1.0 else -1.0; q += Vco.blep(p, dt); var t = p - 0.5; if (t < 0) t += 1.0; q -= Vco.blep(t, dt); tr = (tr + 4f * dt.toFloat() * q.toFloat()) * 0.9995f; tr.toDouble() }
-                                Wave.SINE -> sin(2 * PI * p)
-                                Wave.NOISE -> noise.bi().toDouble()
-                            }.toFloat()
-                            vbL[j] += o * pl; vbR[j] += o * pr
-                        }
-                        ph[base + u] = p; tri[base + u] = tr
+                        val k = base + u
+                        ph[k] = osc(l.wave, ph[k], dt, pw, k, n, pl, pr, 1f)
                     }
                 }
                 // ---- 1b. 0.88.0: the sub waves, under the same envelopes and filter
@@ -600,19 +589,7 @@ class LayerSynth(
                         val dt = (hzFast(pitch + w.octave * 12 + w.semitone + w.fine / 100.0) * inv).coerceIn(0.0, 0.45)
                         val g = Math.pow(10.0, w.level / 20.0).toFloat()
                         val pws = w.pulseWidth.coerceIn(0.05, 0.95)
-                        var p = subPh[o]; var tr = subTri[o]
-                        for (j in 0 until n) {
-                            p += dt; if (p >= 1.0) p -= 1.0
-                            val q = when (w.wave) {
-                                Wave.SAW -> 2.0 * p - 1.0 - Vco.blep(p, dt)
-                                Wave.SQUARE -> { var q = if (p < pws) 1.0 else -1.0; q += Vco.blep(p, dt); var t = p - pws; if (t < 0) t += 1.0; q - Vco.blep(t, dt) }
-                                Wave.TRIANGLE -> { var q = if (p < 0.5) 1.0 else -1.0; q += Vco.blep(p, dt); var t = p - 0.5; if (t < 0) t += 1.0; q -= Vco.blep(t, dt); tr = (tr + 4f * dt.toFloat() * q.toFloat()) * 0.9995f; tr.toDouble() }
-                                Wave.SINE -> sin(2 * PI * p)
-                                Wave.NOISE -> noise.bi().toDouble()
-                            }.toFloat() * g
-                            vbL[j] += q * pl; vbR[j] += q * pr
-                        }
-                        subPh[o] = p; subTri[o] = tr
+                        subPh[o] = osc(w.wave, subPh[o], dt, pws, -1 - o, n, pl, pr, g)
                     }
                 }
                 // ---- 1c. 0.88.0: the resonator — a comb tuned to the note, damped, mixed in
@@ -653,13 +630,28 @@ class LayerSynth(
                 val aDel = (l.ampDelayMs * 0.001 * rate).toInt(); val aHold = (l.ampHoldMs * 0.001 * rate).toInt()
                 val fDel = (l.filterDelayMs * 0.001 * rate).toInt(); val fHold = (l.filterHoldMs * 0.001 * rate).toInt()
                 var at = aT[x]; var ft = fT[x]
-                for (j in 0 until n) {
-                    when (fst) {
-                        4 -> { if (++ft >= fDel) { fst = 1; ft = 0 } }
-                        1 -> { fl += fA; if (fl >= 1f) { fl = 1f; fst = if (fHold > 0) 5 else 2; ft = 0 } }
-                        5 -> { if (++ft >= fHold) fst = 2 }
-                        2 -> fl += (fS - fl) * fD; 3 -> fl -= fl * fR
+                // 1.5.0: the filter's envelope is read once a block (the cutoff is set per block), so it is stepped a block
+                // at a time — each stage's frames at once, as many as it takes (the same values, without a per-sample step)
+                run {
+                    var left = n
+                    while (left > 0) {
+                        when (fst) {
+                            4 -> { val take = minOf(left, maxOf(1, fDel - ft)); ft += take; left -= take; if (ft >= fDel) { fst = 1; ft = 0 } }
+                            1 -> {
+                                val need = if (fA > 0f) maxOf(1, Math.ceil(((1f - fl) / fA).toDouble()).toInt()) else left
+                                val take = minOf(left, need); fl += fA * take; left -= take
+                                if (fl >= 1f) { fl = 1f; fst = if (fHold > 0) 5 else 2; ft = 0 }
+                            }
+                            5 -> { val take = minOf(left, maxOf(1, fHold - ft)); ft += take; left -= take; if (ft >= fHold) fst = 2 }
+                            2 -> { fl = fS + (fl - fS) * Math.pow(1.0 - fD, left.toDouble()).toFloat(); left = 0 }
+                            3 -> { fl *= Math.pow(1.0 - fR, left.toDouble()).toFloat(); left = 0 }
+                            else -> left = 0
+                        }
                     }
+                }
+                // 1.5.0: the filter's kind chosen once, not at every sample
+                val fKind = when (l.filter) { FilterMode.LOWPASS -> 1; FilterMode.HIGHPASS -> 2; FilterMode.BANDPASS -> 3; else -> 4 }
+                for (j in 0 until n) {
                     when (ast) {
                         4 -> { if (++at >= aDel) { ast = 1; at = 0 } }
                         1 -> { al += aA; if (al >= 1f) { al = 1f; ast = if (aHold > 0) 5 else 2; at = 0 } }
@@ -685,11 +677,11 @@ class LayerSynth(
                         var v3 = yl - s2; var v1 = a1 * s1 + a2 * v3; var v2 = s2 + a2 * s1 + a3 * v3
                         s1 = 2 * v1 - s1; s2 = 2 * v2 - s2
                         val il = yl
-                        yl = when (l.filter) { FilterMode.LOWPASS -> v2; FilterMode.HIGHPASS -> il - kq * v1 - v2; FilterMode.BANDPASS -> v1; else -> il - kq * v1 }
+                        yl = when (fKind) { 1 -> v2; 2 -> il - kq * v1 - v2; 3 -> v1; else -> il - kq * v1 }
                         v3 = yr - r2s; v1 = a1 * r1s + a2 * v3; v2 = r2s + a2 * r1s + a3 * v3
                         r1s = 2 * v1 - r1s; r2s = 2 * v2 - r2s
                         val ir = yr
-                        yr = when (l.filter) { FilterMode.LOWPASS -> v2; FilterMode.HIGHPASS -> ir - kq * v1 - v2; FilterMode.BANDPASS -> v1; else -> ir - kq * v1 }
+                        yr = when (fKind) { 1 -> v2; 2 -> ir - kq * v1 - v2; 3 -> v1; else -> ir - kq * v1 }
                     }
                     if (driveK > 0.0) { yl = kotlin.math.tanh(yl * driveK) * driveN; yr = kotlin.math.tanh(yr * driveK) * driveN }
                     val e = al * gain
@@ -732,6 +724,50 @@ class LayerSynth(
         for (j in 0 until n * 2) if (!tmp[j].isFinite()) tmp[j] = 0f
     }
 
+    /**
+     * 1.5.0: one oscillator's [n] frames added into the voice's buffer — the wave chosen once, then its own loop (it was
+     * chosen again at every sample). [k] ≥ 0: a unison oscillator's triangle state in [tri]; < 0: a sub wave's, in
+     * [subTri] at −1 − k. Returns the phase.
+     */
+    private fun osc(wave: Wave, p0: Double, dt: Double, pw: Double, k: Int, n: Int, pl: Float, pr: Float, g: Float): Double {
+        var p = p0
+        val gl = pl * g; val gr = pr * g
+        when (wave) {
+            Wave.SAW -> for (j in 0 until n) {
+                p += dt; if (p >= 1.0) p -= 1.0
+                val o = (2.0 * p - 1.0 - blep(p, dt)).toFloat()
+                vbL[j] += o * gl; vbR[j] += o * gr
+            }
+            Wave.SQUARE -> for (j in 0 until n) {
+                p += dt; if (p >= 1.0) p -= 1.0
+                var q = if (p < pw) 1.0 else -1.0; q += blep(p, dt); var t = p - pw; if (t < 0) t += 1.0
+                val o = (q - blep(t, dt)).toFloat()
+                vbL[j] += o * gl; vbR[j] += o * gr
+            }
+            Wave.TRIANGLE -> {
+                var tr = if (k >= 0) tri[k] else subTri[-1 - k]
+                for (j in 0 until n) {
+                    p += dt; if (p >= 1.0) p -= 1.0
+                    var q = if (p < 0.5) 1.0 else -1.0; q += blep(p, dt); var t = p - 0.5; if (t < 0) t += 1.0; q -= blep(t, dt)
+                    tr = (tr + 4f * dt.toFloat() * q.toFloat()) * 0.9995f
+                    vbL[j] += tr * gl; vbR[j] += tr * gr
+                }
+                if (k >= 0) tri[k] = tr else subTri[-1 - k] = tr
+            }
+            Wave.SINE -> for (j in 0 until n) {
+                p += dt; if (p >= 1.0) p -= 1.0
+                val o = sinTurn(p)
+                vbL[j] += o * gl; vbR[j] += o * gr
+            }
+            Wave.NOISE -> for (j in 0 until n) {
+                p += dt; if (p >= 1.0) p -= 1.0
+                val o = noise.bi()
+                vbL[j] += o * gl; vbR[j] += o * gr
+            }
+        }
+        return p
+    }
+
     private val sub = FloatArray(SUB * 2)
     private val fA1 = DoubleArray(3); private val fA2 = DoubleArray(3); private val fA3 = DoubleArray(3)
 
@@ -757,6 +793,23 @@ class LayerSynth(
     private fun blockCoef(ms: Double, n: Int): Float = (1.0 - Math.pow(1.0 - coefOf(ms), n.toDouble())).toFloat()
 
     companion object {
+        /** 1.5.0: the polyBLEP correction (as [Vco.blep]), here where the oscillators call it at every sample. */
+        @Suppress("NOTHING_TO_INLINE")
+        private inline fun blep(t: Double, dt: Double): Double =
+            if (dt <= 0.0) 0.0
+            else if (t < dt) { val x = t / dt; 2 * x - x * x - 1 }
+            else if (t > 1 - dt) { val x = (t - 1) / dt; x * x + 2 * x + 1 }
+            else 0.0
+
+        /** 1.5.0: a sine read from a table (8192 points, between them a straight line: off by less than 1e-7). */
+        private const val SIN_N = 8192
+        private val SIN_T = FloatArray(SIN_N + 1) { kotlin.math.sin(2 * PI * it / SIN_N).toFloat() }
+        @Suppress("NOTHING_TO_INLINE")
+        private inline fun sinTurn(p: Double): Float {
+            val xx = p * SIN_N; val i = xx.toInt(); val f = (xx - i).toFloat()
+            val a = SIN_T[i]; return a + (SIN_T[i + 1] - a) * f
+        }
+
         /** 0.65.0: F1, F2, F3 of the vowels u, o, a, e, i (Hz), and the bands' gains. */
         private val VOWELS = doubleArrayOf(325.0, 700.0, 2530.0, 450.0, 800.0, 2830.0, 800.0, 1150.0, 2900.0, 400.0, 1600.0, 2700.0, 270.0, 2300.0, 3000.0)
         private val FORMANT_GAIN = doubleArrayOf(1.0, 0.7, 0.35)

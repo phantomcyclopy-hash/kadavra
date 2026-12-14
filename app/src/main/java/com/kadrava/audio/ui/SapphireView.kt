@@ -127,7 +127,9 @@ internal fun rememberLive(vm: KadavraViewModel, channels: Int): Pair<Live, LiveF
             // the last silent frame is drawn once (the scopes go flat), then nothing until something changes
             if (vm.ui.value.playing || sounding || wasSounding) f.frameS.intValue++
             wasSounding = sounding
-            if (vm.ui.value.playing) androidx.compose.runtime.withFrameNanos { } else kotlinx.coroutines.delay(50)
+            // 1.5.0: while playing, about 30 drawings a second (it was every frame of the display, up to 120): the scopes and
+            // the needle read the same, the phone does a quarter of the work and stays cool, the audio keeps its share
+            if (vm.ui.value.playing) uiTick() else kotlinx.coroutines.delay(50)
         }
     }
     return live to f

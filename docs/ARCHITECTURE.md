@@ -280,6 +280,20 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Window tidied, limiter, lighter sound and UI (1.5.0)
+- **Window** (`WorkstationScreen.kt`): `GlassPane { Row { Column(header, body); mixer column } }`. The header's left
+  block (`WINDOW_LEFT`) holds the logo with a compact `StatusBar` and the studio keys; the right block two `SpreadRow`s
+  (a scrolling row at least the full width, `SpaceBetween`, `WINDOW_KEY` high). Every key there is `WINDOW_KEY` (38 dp).
+- **Sheets over everything** (`SapphireSheets.kt`): `SheetHost` (a map of composables) provided at the root by
+  `LocalSheetHost`; `OverAll { }` registers its content there while it is in the composition, and the root draws them
+  last, after the blur. `SheetFrame` and the automation wheel use it.
+- **Limiter** (`Mixer.render`): a peak follower (0.5 ms in, 150 ms out) on both sides together; over the knee (0.8) the
+  gain is knee / level, then `softClip` as before. Below the knee the output is bit-identical.
+- **Buffer** (`OutputPlan`): up to 24 blocks or 4096 frames; the `Tuner` grows by half again on each underrun.
+- **Synth** (`LayerSynth`): one loop per wave in `osc()`, a 8192-point sine table, the filter envelope stepped per block.
+- **UI**: `uiTick()` (26 ms wait + a frame) for the playhead, the studio's live loop and the logo; `AeroSlider` sends
+  its value every `SLIDER_SEND_MS` (33 ms) while dragged and the last on release.
+
 ## The landscape window, words, slides' dot (1.4.0)
 - `LocalWindowMode` (Aero.kt): inside it `AeroPanel` is a faint inset; `GlassPane` stays glass. `WorkstationScreen`:
   `windowNow` (landscape and not `AppPrefs.landscapeIslands`) lays `headerAt(1)`/`barAt(1)` left, the tempo

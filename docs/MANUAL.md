@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.4.0)
+# Kadavra — manual (v1.5.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,11 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **The window, tidied** (1.5.0): sideways the status sits beside the logo and the mixer runs the full height at the
+  right. Kadavra's Import turns into Eject once the track has its audio. In Sapphire a channel opens with one compact
+  row (menu, name, its scope, close) — its volume and pan are in the mixer; the master's row is at the mixer's top. With
+  the Tracker left to right the grid's key is in its corner. The master has a limiter: loud mixes are turned down
+  instead of clipping.
 - **The landscape window** (1.4.0): sideways the app is one window — the mixer on its side at the right, a channel's
   keyboard at the bottom; ⚙ → Islands for the old columns. ⚙ → Language: Português, Español. Slides: the dot is where the
   glide arrives (sideways and up or down); two fingers sideways: the vibrato's attack.

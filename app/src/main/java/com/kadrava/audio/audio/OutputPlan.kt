@@ -23,8 +23,14 @@ object OutputPlan {
     const val MIN_BLOCK = 192
     const val MAX_BLOCK = 1024
     const val START_BLOCKS = 2
-    /** The device buffer's capacity in blocks (what the track is built with; the used part grows inside it). */
-    const val CAPACITY_BLOCKS = 8
+    /**
+     * The device buffer's capacity in blocks (what the track is built with; the used part grows inside it). 1.5.0: 24 (was
+     * 8) — with small blocks the buffer could only grow to ~40 ms, short of what a busy phone needs between two wakes of
+     * the audio thread; now it may grow to about [MAX_GROW_FRAMES].
+     */
+    const val CAPACITY_BLOCKS = 24
+    /** 1.5.0: the most the buffer grows to after underruns (about 85 ms at 48 kHz). */
+    const val MAX_GROW_FRAMES = 4096
 
     /**
      * Frames per block for a device burst of [burst] frames (≤ 0 when the phone does not say). Safe mode keeps the
@@ -42,7 +48,7 @@ object OutputPlan {
     fun startBlocks(mode: Mode): Int = if (mode == Mode.SAFE) 4 else START_BLOCKS
 
     /** Largest number of blocks the buffer may grow to (never past [CAPACITY_BLOCKS], always at least the start). */
-    fun maxBlocks(block: Int): Int = max(4, min(CAPACITY_BLOCKS, (4 * MAX_BLOCK) / block))
+    fun maxBlocks(block: Int): Int = max(4, min(CAPACITY_BLOCKS, MAX_GROW_FRAMES / block))
 
     /**
      * Grows the buffer after underruns: [blocks] in use, [underruns] reported by the device so far, [seen] the count at the
@@ -59,7 +65,8 @@ object OutputPlan {
             if (underruns <= seen) return false
             seen = underruns
             if (blocks >= max) return false
-            blocks++
+            // 1.5.0: by half again (at least one block): a phone that needs much more gets there in a few clicks, not twenty
+            blocks = min(max, blocks + max(1, blocks / 2))
             return true
         }
 

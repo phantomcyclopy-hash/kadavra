@@ -249,7 +249,7 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
             TrackerTab(ui, vm, song, live, f, body, onName = { sheet = "name" }, onScale = { sheet = "scale" }, onAdd = { sheet = "add" }, onGeneral = { sheet = "general" })
         }
         androidx.compose.runtime.CompositionLocalProvider(com.kadrava.audio.ui.optics.LocalBackdrop provides backdrop) {
-            if (u.autoWheel in song.channels.indices) AutoWheel(vm, song, u.autoWheel) { sp.closeAutoWheel() }
+            if (u.autoWheel in song.channels.indices) OverAll { AutoWheel(vm, song, u.autoWheel) { sp.closeAutoWheel() } }
             when (sheet) {
                 "tempo" -> TempoSheet(vm, song) { sheet = "" }
                 // 0.89.0: General, its export and the sample banks
@@ -269,13 +269,13 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
 internal fun TempoCluster(vm: KadavraViewModel, song: SSong, u: SapphireUiState, onTempo: () -> Unit) {
     val sp = vm.sapphire
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-        AeroButton("Tempo ${fmtBpm(sp.bpm())} BPM: tap to drag or type it", onTempo, minHeight = 28.dp) {
+        AeroButton("Tempo ${fmtBpm(sp.bpm())} BPM: tap to drag or type it", onTempo, minHeight = if (LocalWindowMode.current) WINDOW_KEY else 28.dp) {
             AeroText("${fmtBpm(sp.bpm())} BPM", size = 11.sp, weight = FontWeight.SemiBold, color = SInk)
         }
-        AeroButton("Metre ${sp.beatsPerBar()}/${sp.beatUnit()}: tap to choose it from the list", { pickMetre(vm, song) }, minHeight = 28.dp) {
+        AeroButton("Metre ${sp.beatsPerBar()}/${sp.beatUnit()}: tap to choose it from the list", { pickMetre(vm, song) }, minHeight = if (LocalWindowMode.current) WINDOW_KEY else 28.dp) {
             AeroText("${sp.beatsPerBar()}/${sp.beatUnit()}", size = 12.sp, weight = FontWeight.SemiBold, color = SVel)
         }
-        AeroButton(if (u.metronome) "Metronome on: tap to turn it off" else "Metronome off: tap to hear the beats while it plays", { sp.toggleMetronome() }, active = u.metronome, minHeight = 28.dp) {
+        AeroButton(if (u.metronome) "Metronome on: tap to turn it off" else "Metronome off: tap to hear the beats while it plays", { sp.toggleMetronome() }, active = u.metronome, minHeight = if (LocalWindowMode.current) WINDOW_KEY else 28.dp) {
             AeroText(if (u.metronome) "● Metro" else "○ Metro", size = 11.sp, weight = FontWeight.SemiBold, color = if (u.metronome) SVel else Aero.TextDim)
         }
     }
@@ -304,7 +304,8 @@ private fun TrackerTab(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
                 if (u.noteProps) NoteProps(ui, vm, song)
             }
             else -> {
-                TrackerKeys(ui, vm, song, onScale, onGeneral)
+                // 1.5.0: across, the grid's key is in the Tracker's corner and this row goes (the Tracker takes the room)
+                if (!ui.prefs.horizontalTracker) TrackerKeys(ui, vm, song, onScale, onGeneral)
                 TrackerLanes(ui, vm, song, live, f, body)
             }
         }
@@ -326,7 +327,7 @@ internal fun shortScale(song: SSong): String {
 /** 0.36.0: the scale's key. 1.3.0: in the studio's top row, left of Undo and Redo (the grid stays over the work). */
 @Composable
 internal fun ScaleKey(song: SSong, onScale: () -> Unit) {
-    AeroButton("The scale: its root, which scale, and the lock (notes outside it are darker)", onScale, active = song.scaleLock, minHeight = 28.dp) {
+    AeroButton("The scale: its root, which scale, and the lock (notes outside it are darker)", onScale, active = song.scaleLock, minHeight = if (LocalWindowMode.current) WINDOW_KEY else 28.dp) {
         AeroText(shortScale(song), size = 11.sp, weight = FontWeight.SemiBold, color = if (song.scaleLock) SVel else SInk, maxLines = 1)
     }
 }
@@ -356,7 +357,7 @@ private fun beatsWord(ticks: Long, ppq: Long): String {
 }
 
 /** The menu of a channel held in the Tracker (or its ≡ in its own screen). */
-internal fun channelMenu(vm: KadavraViewModel, song: SSong, ch: Int, full: Boolean) {
+internal fun channelMenu(vm: KadavraViewModel, song: SSong, ch: Int, full: Boolean, extra: List<Pair<String, () -> Unit>> = emptyList()) {
     val sp = vm.sapphire
     val c = song.channels.getOrNull(ch) ?: return
     val name = c.name.ifBlank { "Channel ${ch + 1}" }
@@ -382,7 +383,7 @@ internal fun channelMenu(vm: KadavraViewModel, song: SSong, ch: Int, full: Boole
         (if (c.mute) "Unmute" else "Mute") to { sp.toggleMute(ch) },
         "New automation…" to { sp.openAutoWheel(ch) },
         "Open its screen" to { sp.openChannel(ch) },
-    )
+    ) + extra
     vm.pick(name, items.map { it.first }) { i -> items[i].second() }
 }
 
@@ -544,7 +545,8 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     // across: the heads are a column on the left; 0.81.0: down, taller, for the head's keys between the name and the scope
     // 1.4.0: narrower, the S and M keys gone from the heads
     val headH = with(d) { (if (horiz) 76.dp else 52.dp).toPx() }
-    val numW = with(d) { 26.dp.toPx() }
+    // 1.5.0: across, a little taller — the grid's key sits in its corner
+    val numW = with(d) { (if (horiz) 32.dp else 26.dp).toPx() }
     val stripW = with(d) { 14.dp.toPx() }
     val colW = with(d) { 70.dp.toPx() } * zx
     // 0.43.0: an automation row beside its channel; 0.64.0: as wide as a channel — an automation channel
@@ -1380,6 +1382,14 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                     Pill("More…", "Paste after it, an octave up or down, its own, solo") { blockMenu(vm, song, sel, full = false) },
                 )
                 blockPills(clipX(selClip), clipX(selClip) + clipW(selClip), yTop, yBot, x, items)
+            }
+        }
+        // 1.5.0: across, the grid's key sits in the corner left of the bar numbers (the row above the Tracker went)
+        if (horiz) Box(Modifier.align(Alignment.TopStart).size(width = 76.dp, height = 32.dp).padding(horizontal = 3.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
+            AeroButton("The grid everything lands on: Auto follows the zoom, or a fixed size from the list", {
+                vm.pick("Grid", SongGrid.MODES.map { SongGrid.label(it) + if (it == SongGrid.AUTO) " (finer as you zoom in)" else "" }, SongGrid.MODES.indexOf(u.grid)) { i -> sp.setGrid(SongGrid.MODES[i]) }
+            }, Modifier.fillMaxSize(), minHeight = 26.dp) {
+                AeroText("Grid · ${SongGrid.label(u.grid)}", size = 9.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, maxLines = 1)
             }
         }
     }

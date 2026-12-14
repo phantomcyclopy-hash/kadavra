@@ -176,17 +176,25 @@ internal fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: I
     val col = chColor(song, ch)
     val focus = ui.sapphire.focusBox
     FollowNewBox(vm, song, ch, focus)
+    // 1.5.0: in the landscape window the mixer at the right has the channel's volume, pan, S and M — the strip goes, the
+    // header is one slim row with the sound's wave beside the name, and the modules get the room
+    val window = LocalWindowMode.current
+    val mixItems = listOf<Pair<String, () -> Unit>>("Mix: automate its volume or pan, render it…" to {
+        automateMenu(vm, song, ch, "mix", "Channel ${ch + 1}", listOf("Render: channel → new track" to { sp.renderChannel() }))
+    })
     Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         // 1.2.0: a module open takes the whole studio — a slim header (≡, the name, Undo/Redo, ?, ˅) and the module below
-        if (focus.isNotEmpty()) FocusHeader(ui, vm, c.name.ifBlank { "Channel ${ch + 1}" }, col, onMenu = { channelMenu(vm, song, ch, full = true) }, onName = onName)
+        if (focus.isNotEmpty()) FocusHeader(ui, vm, c.name.ifBlank { "Channel ${ch + 1}" }, col, onMenu = { channelMenu(vm, song, ch, full = true, extra = if (window) mixItems else emptyList()) }, onName = onName)
+        else if (window) WindowChannelHeader(c.name.ifBlank { "Channel ${ch + 1}" }, col, live, f, ch, c.mute,
+            onMenu = { channelMenu(vm, song, ch, full = true, extra = mixItems) }, onName = onName, onClose = sp::closeChannel)
         else ScreenHeader(c.name.ifBlank { "Channel ${ch + 1}" }, col,
             onMenu = { channelMenu(vm, song, ch, full = true) }, onName = onName, onClose = sp::closeChannel)
-        if (focus.isEmpty()) Canvas(Modifier.fillMaxWidth().height(44.dp).frost(ModuleShape, 0.5f)) {
+        if (focus.isEmpty() && !window) Canvas(Modifier.fillMaxWidth().height(44.dp).frost(ModuleShape, 0.5f)) {
             f.first
             whiteScope(live.l[ch], live.r[ch], 8f, 3f, size.width - 16f, size.height - 6f, dim = c.mute)
         }
         // F9.7 (0.47.0): the channel's own strip, slim; below it only what the channel has, in signal order, then + Add
-        if (focus.isEmpty()) StripRow(col, onMenu = { automateMenu(vm, song, ch, "mix", "Channel ${ch + 1}", listOf("Render: channel → new track" to { sp.renderChannel() })) }) {
+        if (focus.isEmpty() && !window) StripRow(col, onMenu = { automateMenu(vm, song, ch, "mix", "Channel ${ch + 1}", listOf("Render: channel → new track" to { sp.renderChannel() })) }) {
             AeroSlider("VOLUME", String.format(Locale.US, "%.0f %%", c.volume * 100), c.volume / 1.5f, { sp.setChannelVolume(it * 1.5f) }, { sp.setChannelVolume((it / 100).toFloat()) }, Modifier.weight(1f), default = 1f / 1.5f)
             AeroSlider("PAN", String.format(Locale.US, "%+.2f", c.pan * 2 - 1), c.pan, { sp.setChannelPan(it) }, { sp.setChannelPan(((it + 1) / 2).toFloat()) }, Modifier.weight(1f), default = 128f / 255f, centered = true)
             // 0.81.0: solo the channel (only soloed channels sound), beside its mute
@@ -350,6 +358,27 @@ private fun FocusHeader(ui: UiState, vm: KadavraViewModel, name: String, col: Co
  * A channel's (or the master's) header (0.36.0): no band of colour — ≡ and ✕ as round glass keys, and between them the name
  * on the clear glass, raised a little: a soft shadow and an edge in the channel's colour under white letters.
  */
+/**
+ * 1.5.0: the landscape window's channel header — one slim row: ≡, the name (smaller), the channel's sound as a wave filling
+ * the room after it, ✕.
+ */
+@Composable
+private fun WindowChannelHeader(name: String, col: Color, live: Live, f: LiveF, ch: Int, mute: Boolean, onMenu: () -> Unit, onName: (() -> Unit)?, onClose: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        AeroButton("Menu: copy effects, the instrument or everything, paste, clear, clone, delete; the mix's automation", onMenu, minWidth = 36.dp, minHeight = 34.dp) {
+            AeroText("≡", size = 15.sp, weight = FontWeight.SemiBold, color = MENU_INK)
+        }
+        Box(Modifier.width(170.dp).height(34.dp).pointerInput(onName) { detectTapGestures { onName?.invoke() } }, contentAlignment = Alignment.CenterStart) {
+            Name3D(name, col)
+        }
+        Canvas(Modifier.weight(1f).height(34.dp).frost(ModuleShape, 0.5f)) {
+            f.first
+            whiteScope(live.l[ch], live.r[ch], 8f, 3f, size.width - 16f, size.height - 6f, dim = mute)
+        }
+        AeroButton("Close: back to the Tracker", onClose, minWidth = 36.dp, minHeight = 34.dp) { AeroText("✕", size = 14.sp, weight = FontWeight.SemiBold) }
+    }
+}
+
 @Composable
 private fun ScreenHeader(name: String, col: Color, onMenu: () -> Unit, onName: (() -> Unit)?, onClose: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

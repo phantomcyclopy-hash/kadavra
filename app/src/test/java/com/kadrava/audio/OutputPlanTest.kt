@@ -31,17 +31,19 @@ class OutputPlanTest {
 
     @Test fun theBufferGrowsOnlyAfterUnderrunsAndStopsAtItsLargest() {
         val t = OutputPlan.Tuner(192, 2, OutputPlan.maxBlocks(192))
-        assertEquals(8, t.max)
+        // 1.5.0: it may grow to about 85 ms (4096 frames: 21 blocks of 192), not 8 blocks (32 ms) any more
+        assertEquals(21, t.max)
         assertFalse(t.update(0))                          // first reading: the baseline
         assertFalse(t.update(0))
         assertEquals(2, t.blocks)
         assertTrue(t.update(1)); assertEquals(3, t.blocks)
         assertFalse(t.update(1))                          // the same underrun is not counted twice
         assertTrue(t.update(3)); assertEquals(4, t.blocks) // several at once: one step
-        repeat(10) { t.update(4 + it) }
-        assertEquals(8, t.blocks)
+        repeat(30) { t.update(4 + it) }
+        assertEquals(21, t.blocks)
         assertFalse(t.update(100))
-        assertEquals(8 * 192, t.frames)
+        assertEquals(21 * 192, t.frames)
+        assertTrue(OutputPlan.ms(t.frames, 48000) in 80.0..90.0)
     }
 
     @Test fun lowModeIsFarBelowTheOldLatency() {

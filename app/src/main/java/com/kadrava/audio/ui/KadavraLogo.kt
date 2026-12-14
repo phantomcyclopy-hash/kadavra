@@ -80,6 +80,8 @@ fun KadavraLogo(
             val atRest = abs(omega) < 0.05f && targetOmega == 0f && bobAmp < 0.001f && trembleAmp < 0.001f &&
                 abs(intensity - intT) < 0.005f
             if (atRest) { last = 0L; delay(120); continue }
+            // 1.5.0: about 30 steps a second (it was every display frame); the motion is timed, so it reads the same
+            kotlinx.coroutines.delay(UI_TICK_MS)
             val now = androidx.compose.runtime.withFrameNanos { it }
             val dt = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(0.05f)
             last = now

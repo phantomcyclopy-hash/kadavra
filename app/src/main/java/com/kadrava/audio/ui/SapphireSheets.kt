@@ -262,8 +262,28 @@ internal fun sheetMaxWidth(): androidx.compose.ui.unit.Dp {
     return if (c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) minOf(600f, c.screenWidthDp * 0.74f).dp else androidx.compose.ui.unit.Dp.Infinity
 }
 
+/**
+ * 1.5.0: where the sheets opened inside a studio are drawn — over the whole screen, after everything else (the window's
+ * header and mixer were drawn over a sheet that lived in the studio's corner, unblurred). [OverAll] hands a sheet to it.
+ */
+class SheetHost { val items = androidx.compose.runtime.mutableStateMapOf<Any, @Composable () -> Unit>() }
+val LocalSheetHost = androidx.compose.runtime.staticCompositionLocalOf<SheetHost?> { null }
+
+/** 1.5.0: [content] drawn by the screen's [SheetHost] (centred over everything, the rest blurred), or here without one. */
 @Composable
-internal fun SheetFrame(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+internal fun OverAll(content: @Composable () -> Unit) {
+    val host = LocalSheetHost.current
+    if (host == null) { content(); return }
+    val latest = androidx.compose.runtime.rememberUpdatedState(content)
+    val key = remember { Any() }
+    androidx.compose.runtime.DisposableEffect(host, key) {
+        host.items[key] = { latest.value() }
+        onDispose { host.items.remove(key) }
+    }
+}
+
+@Composable
+internal fun SheetFrame(title: String, onClose: () -> Unit, content: @Composable () -> Unit) = OverAll {
     // 0.36.0: frosted and rounded, over a dimmed (and, behind, blurred) studio
     // 0.98.0: the dimming has no straight edges — it fades in over its last 24 dp, with rounded corners (it used to stop
     // in a hard rectangle inside the studio's panel)

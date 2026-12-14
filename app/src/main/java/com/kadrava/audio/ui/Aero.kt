@@ -240,7 +240,7 @@ fun AeroButton(
 @Composable
 fun AeroRecordButton(
     label: String, onClick: () -> Unit, recording: Boolean, finishing: Boolean = false,
-    modifier: Modifier = Modifier, enabled: Boolean = true,
+    modifier: Modifier = Modifier, enabled: Boolean = true, height: Dp = 36.dp,
 ) {
     val reduced = LocalReducedMotion.current
     val pulse = if (recording && !reduced) {
@@ -249,7 +249,7 @@ fun AeroRecordButton(
     } else 1f
     val usable = enabled && !finishing
     AeroButton(
-        label, onClick, modifier.size(width = 44.dp, height = 36.dp),
+        label, onClick, modifier.size(width = 44.dp, height = height),
         enabled = usable, active = recording, accent = Aero.Danger, minHeight = 32.dp,
     ) {
         Canvas(Modifier.fillMaxSize()) {
@@ -516,6 +516,17 @@ fun AeroSlider(
             )
         }
     }
+    // 1.5.0: while the finger drags, the knob follows it at once (dragF) and the value goes out to the app and the sound
+    // about 30 times a second — every touch event (up to 240 a second) used to rebuild the song's plan and redraw the app:
+    // the drag lagged and the phone heated. The last value always goes out when the finger lifts.
+    var sentF by remember { mutableFloatStateOf(Float.NaN) }
+    androidx.compose.runtime.LaunchedEffect(dragging) {
+        if (dragging) while (true) {
+            kotlinx.coroutines.delay(SLIDER_SEND_MS)
+            val v = dragF
+            if (v != sentF) { sentF = v; update(v) }
+        }
+    }
     if (layer != null && bubble != null) {
         androidx.compose.runtime.LaunchedEffect(dragging) { if (dragging) layer.show(bubble, bubble) }
         androidx.compose.runtime.DisposableEffect(layer) { onDispose { layer.release(bubble) } }
@@ -544,15 +555,14 @@ fun AeroSlider(
                     var acc = 0f
                     var startY = 0f
                     detectHorizontalDragGestures(
-                        onDragStart = { o -> focus(label, helpId); dragging = true; fine = 1f; acc = current; dragF = acc; startY = o.y },
-                        onDragEnd = { dragging = false; fine = 1f },
-                        onDragCancel = { dragging = false; fine = 1f },
+                        onDragStart = { o -> focus(label, helpId); dragging = true; fine = 1f; acc = current; dragF = acc; sentF = acc; startY = o.y },
+                        onDragEnd = { dragging = false; fine = 1f; if (acc != sentF) { sentF = acc; update(acc) } },
+                        onDragCancel = { dragging = false; fine = 1f; if (acc != sentF) { sentF = acc; update(acc) } },
                     ) { change, dx ->
                         change.consume()
                         fine = fineScale(abs(change.position.y - startY), fineDistPx)
                         acc = sliderStep(acc, dx, widthPx, knobPx, fine)
                         dragF = acc
-                        update(acc)
                     }
                 }
                 .semantics {
@@ -569,6 +579,9 @@ fun AeroSlider(
         }
     }
 }
+
+/** 1.5.0: how often a dragged slider sends its value (ms; about 30 a second). */
+const val SLIDER_SEND_MS = 33L
 
 /** How far above or below the slider the finger has to move for fine control (see [fineScale]); twice as far, extra fine. */
 val FINE_DISTANCE = FINE_DISTANCE_DP.dp

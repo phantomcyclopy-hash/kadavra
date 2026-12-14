@@ -217,15 +217,18 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     // 1.3.0: full screen unless the gear asks for the status bar
     LaunchedEffect(ui.prefs.statusBar) { if (act != null) com.kadrava.audio.MainActivity.showBars(act, ui.prefs.statusBar) }
     val floatLayer = remember { FloatLayer() }
+    // 1.5.0: the studios' sheets, drawn over everything (see SheetHost)
+    val sheetHost = remember { SheetHost() }
     CompositionLocalProvider(LocalReducedMotion provides reduced, com.kadrava.audio.ui.optics.LocalLightEffects provides ui.prefs.lightEffects,
-        LocalFloatLayer provides floatLayer) {
+        LocalFloatLayer provides floatLayer, LocalSheetHost provides sheetHost) {
     ProvideOptics(reduced) { optics ->
     Box(Modifier.fillMaxSize().background(Aero.Bg).opticalRoot(optics)) {
         // 0.36.0: what is behind a list, a sheet or a report is blurred (Android 12 and later); 0.41.0: and the liquid glass
         // of what floats over it refracts it (while covered, the screen records itself as the glass's backdrop)
         val metersOpen by vm.analysis.open.collectAsState()
         val covered = vm.picker.value != null || crashText != null || ui.projectsOpen || jobsOpen || projectsSheet || exportSheet || ui.routing.open || benchText != null ||
-            metersOpen || ui.exportReports.isNotEmpty() || ui.exportOptionsOpen || ui.tasksOpen || ui.manualOpen || ui.settingsOpen
+            metersOpen || ui.exportReports.isNotEmpty() || ui.exportOptionsOpen || ui.tasksOpen || ui.manualOpen || ui.settingsOpen ||
+            sheetHost.items.isNotEmpty()
         val backdrop = com.kadrava.audio.ui.optics.rememberBackdrop()
         val bootBlurs = remember { arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(BOOT_BLUR_DP + 1) }
         androidx.compose.foundation.layout.BoxWithConstraints(
@@ -369,69 +372,73 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             }
             val statusC: @Composable () -> Unit = { StatusBar(ui, spec, track, meters, liveStats, inputStats, internalStats, designVersion(versionName)) }
             if (windowNow) {
-                // 1.4.0: the window — the whole screen one glass. At the top, the logo (a little smaller) with the studios'
-                // keys under it; beside them the tempo, metre, metronome and scale (or the module's arrows) and the studio's
-                // keys, then the transport with Undo and Redo and the status. Under that the work fills the rest; the mixer
-                // lies over it at the right, on its side — or, a Sapphire channel open, its keyboard at the bottom centre.
+                // 1.4.0: the window — the whole screen one glass. 1.5.0: the mixer a column of its own at the right, from the
+                // top to the bottom; at the left of it, at the top, the logo (a little smaller) with the status and the version
+                // beside it and the studios' keys under it; beside those two rows of keys of one height that end together —
+                // the tempo, metre, metronome and scale (or the module's arrows) then the studio's keys; the transport then
+                // Undo and Redo (Sapphire) or the gear (Kadavra, Lambda: their Undo and Redo are on the view). Under all
+                // that the work; a Sapphire channel open, its keyboard at the bottom centre.
                 val sapphireHere = studioSong != null && studioShown
                 val openCh = if (sapphireHere) ui.sapphire.openChannel.takeIf { it in studioSong!!.channels.indices } ?: -1 else -1
                 GlassPane(Modifier.fillMaxSize(), padH = 10.dp, padV = 8.dp) {
                     CompositionLocalProvider(LocalWindowMode provides true) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                            Column(Modifier.width(WINDOW_LEFT), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                headerAt(1)
-                                barAt(1)
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                // the ? holds the right edge on its own; the rest from the left (sliding sideways if too long)
-                                Box(Modifier.fillMaxWidth()) {
-                                    Row(Modifier.fillMaxWidth().padding(end = if (sapphireHere) 40.dp else 0.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        if (sapphireHere) {
-                                            TempoCluster(vm, studioSong!!, ui.sapphire) { vm.sapphire.askSheet("tempo") }
-                                            ScaleKey(studioSong) { vm.sapphire.askSheet("scale") }
-                                        } else headerAt(2)
-                                        // a small space, then the studio's own keys (Projects, New, Jobs, ⚙ — or Kadavra's)
-                                        Spacer(Modifier.width(10.dp))
-                                        barAt(2)
+                        Row(Modifier.fillMaxSize()) {
+                            Column(Modifier.weight(1f).fillMaxHeight()) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                                    Column(Modifier.width(WINDOW_LEFT), verticalArrangement = Arrangement.spacedBy(WINDOW_GAP)) {
+                                        Row(Modifier.fillMaxWidth().height(WINDOW_KEY), verticalAlignment = Alignment.CenterVertically) {
+                                            Box(Modifier.weight(1f)) { headerAt(1) }
+                                            StatusBar(ui, spec, track, meters, liveStats, inputStats, internalStats, designVersion(versionName), compact = true,
+                                                modifier = Modifier.widthIn(max = 96.dp))
+                                        }
+                                        barAt(1)
                                     }
-                                    if (sapphireHere) AeroButton("Manual: Sapphire, its Tracker and every module", vm.guide::openWholeManual, Modifier.align(Alignment.CenterEnd).width(32.dp), minHeight = 30.dp) {
-                                        AeroText("?", weight = FontWeight.Bold, align = TextAlign.Center)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WINDOW_GAP)) {
+                                        SpreadRow {
+                                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                if (sapphireHere) {
+                                                    TempoCluster(vm, studioSong!!, ui.sapphire) { vm.sapphire.askSheet("tempo") }
+                                                    ScaleKey(studioSong) { vm.sapphire.askSheet("scale") }
+                                                } else headerAt(2)
+                                            }
+                                            Spacer(Modifier.width(10.dp))
+                                            barAt(2)
+                                        }
+                                        SpreadRow {
+                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                TransportPanel(ui, vm, onMic, bare = true)
+                                                if (sapphireHere && ui.sapphire.solo) AeroText("SOLO", size = 10.sp, color = Aero.Danger, weight = FontWeight.SemiBold, maxLines = 1)
+                                                if (sapphireHere && ui.sapphire.exporting >= 0f) AeroText(String.format(java.util.Locale.US, "%.0f %%", ui.sapphire.exporting * 100), size = 10.sp, color = Aero.Accent, maxLines = 1)
+                                            }
+                                            Spacer(Modifier.width(10.dp))
+                                            if (sapphireHere) HistoryArrows(vm, ui.history, WINDOW_KEY) else barAt(3)
+                                        }
                                     }
                                 }
-                                // the transport, Undo and Redo first, as wide as they are (sliding only if the row is short);
-                                // the status takes what is left
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        TransportPanel(ui, vm, onMic, bare = true)
-                                        HistoryArrows(vm, ui.history, 30.dp)
-                                        if (sapphireHere && ui.sapphire.solo) AeroText("SOLO", size = 10.sp, color = Aero.Danger, weight = FontWeight.SemiBold, maxLines = 1)
-                                        if (sapphireHere && ui.sapphire.exporting >= 0f) AeroText(String.format(java.util.Locale.US, "%.0f %%", ui.sapphire.exporting * 100), size = 10.sp, color = Aero.Accent, maxLines = 1)
+                                Spacer(Modifier.height(6.dp))
+                                VideoDriver(ui, vm, pos)
+                                Box(Modifier.weight(1f).fillMaxWidth()) {
+                                    if (sapphireHere) {
+                                        Column(Modifier.fillMaxSize()) {
+                                            SapphireStudio(ui, vm, studioSong!!, Modifier.weight(1f).fillMaxWidth())
+                                            // a channel open: its keyboard at the bottom, in the middle — three octaves, taller keys
+                                            if (openCh >= 0) PreviewKeyboard(vm, openCh, chColor(studioSong, openCh), open = true,
+                                                modifier = Modifier.padding(top = 6.dp).widthIn(max = 780.dp).fillMaxWidth().align(Alignment.CenterHorizontally), fixed = true, octaves = 3, keysH = 88.dp)
+                                        }
+                                    } else {
+                                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            if (enginePlace) engineC(Modifier.weight(0.46f).fillMaxHeight())
+                                            viewC(Modifier.weight(0.54f).fillMaxHeight())
+                                        }
                                     }
-                                    Box(Modifier.weight(1f)) { statusC() }
                                 }
                             }
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        VideoDriver(ui, vm, pos)
-                        Box(Modifier.weight(1f).fillMaxWidth()) {
-                            if (sapphireHere) {
-                                Column(Modifier.fillMaxSize()) {
-                                    SapphireStudio(ui, vm, studioSong!!, Modifier.weight(1f).fillMaxWidth())
-                                    // a channel open: its keyboard at the bottom, in the middle — three octaves, taller keys
-                                    if (openCh >= 0) PreviewKeyboard(vm, openCh, chColor(studioSong, openCh), open = true,
-                                        modifier = Modifier.padding(top = 6.dp).widthIn(max = 780.dp).fillMaxWidth().align(Alignment.CenterHorizontally), fixed = true, octaves = 3, keysH = 88.dp)
-                                }
-                                if (openCh < 0) SapphireMixerColumn(ui, vm, studioSong!!, mixerOpen, { mixerOpen = !mixerOpen }, Modifier.align(Alignment.TopEnd).fillMaxHeight().width(MIXER_COLUMN))
-                            } else {
-                                // the module and the view side by side, clear of the mixer's lane (the view's keys stay in reach)
-                                Row(Modifier.fillMaxSize().padding(end = MIXER_COLUMN + 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    if (enginePlace) engineC(Modifier.weight(0.46f).fillMaxHeight())
-                                    viewC(Modifier.weight(0.54f).fillMaxHeight())
-                                }
-                                MixerColumn(session, meters, vm, mixerOpen, ui.overview, ui.preview != PreviewState.Off, { mixerOpen = !mixerOpen },
-                                    Modifier.align(Alignment.TopEnd).fillMaxHeight().width(MIXER_COLUMN))
-                            }
+                            Spacer(Modifier.width(8.dp))
+                            // the mixer, top to bottom (it stays while a channel is open: its volume, pan, S and M are here)
+                            if (sapphireHere) SapphireMixerColumn(ui, vm, studioSong!!, mixerOpen, { mixerOpen = !mixerOpen }, Modifier.fillMaxHeight().width(MIXER_COLUMN))
+                            else MixerColumn(session, meters, vm, mixerOpen, ui.overview, ui.preview != PreviewState.Off, { mixerOpen = !mixerOpen },
+                                Modifier.fillMaxHeight().width(MIXER_COLUMN))
                         }
                     }
                 }
@@ -516,6 +523,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         if (ui.tasksOpen) TasksSheet(vm)
         if (ui.manualOpen) ManualSheet(ui, vm)
         if (ui.exportReports.isNotEmpty()) ExportReportSheet(ui.exportReports) { vm.export.closeReport() }
+        // 1.5.0: a studio's sheet, centred over the whole screen (the rest blurred behind it)
+        for (sheetC in sheetHost.items.values.toList()) sheetC()
         vm.picker.value?.let { p -> PickerOverlay(p) { vm.picker.value = null } }
         }
         // 0.57.0: over everything, a slider's value while it is dragged
@@ -536,6 +545,22 @@ internal fun Modifier.mixerBacking(): Modifier = this.clip(RoundedCornerShape(Ae
 /** 1.4.0: the landscape window's left block (the logo over the studios' keys) and its mixer column. */
 private val WINDOW_LEFT = 250.dp
 private val MIXER_COLUMN = 146.dp
+/** 1.5.0: the window's header keys — one height for all, the studios', the tempo's, the transport's — and their rows' gap. */
+internal val WINDOW_KEY = 38.dp
+private val WINDOW_GAP = 6.dp
+
+/**
+ * 1.5.0: a row of the window's header: its first part at the left, its last at the right edge (so the two rows end
+ * together), as wide as the room; on a phone too narrow for them, they slide instead.
+ */
+@Composable
+private fun SpreadRow(content: @Composable RowScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(WINDOW_KEY)) {
+        val w = maxWidth
+        Row(Modifier.horizontalScroll(rememberScrollState()).widthIn(min = w).height(WINDOW_KEY),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, content = content)
+    }
+}
 
 /** Logo on the left (unchanged), the title nudged to its right (unchanged), session readouts on the far right. */
 @Composable
@@ -602,7 +627,10 @@ private fun TrackBar(
     onNewSong: () -> Unit = {},
     /** 1.1.0: Kadavra's and Lambda's gear. */
     onSettings: () -> Unit = {},
-    /** 1.4.0: 0 the whole bar (a panel); 1 the studios' keys alone, a little smaller; 2 the open studio's keys alone. */
+    /**
+     * 1.4.0: 0 the whole bar (a panel); 1 the studios' keys alone; 2 the open studio's keys alone. 1.5.0: 2 without the gear
+     * (Kadavra, Lambda), 3 that gear alone — the landscape window puts it beside the transport.
+     */
     part: Int = 0,
 ) {
     // 0.90.0: no list of tracks any more — each studio's seven are the mixer's numbers; this bar holds what the open
@@ -616,7 +644,7 @@ private fun TrackBar(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             for (st in com.kadrava.audio.engine.Studio.HEADER) {
                 val open = st == studio
-                AeroButton(if (open) "${st.title}: open" else "Open ${st.title}", { if (!open) onStudio(st) }, Modifier.weight(1f), active = open, minHeight = if (part == 1) 32.dp else 38.dp) {
+                AeroButton(if (open) "${st.title}: open" else "Open ${st.title}", { if (!open) onStudio(st) }, Modifier.weight(1f), active = open, minHeight = if (part == 1) WINDOW_KEY else 38.dp) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         AeroText(st.title.uppercase(), size = if (part == 1) 11.sp else 12.sp, weight = FontWeight.Bold, color = Color.White, align = TextAlign.Center)
                         Spacer(Modifier.height(3.dp))
@@ -631,9 +659,11 @@ private fun TrackBar(
     val actionsRow: @Composable () -> Unit = {
         // part 2 lies in the window's own sliding row: it must not slide by itself too (nested, it has no width to measure)
         Row(if (part == 2) Modifier else Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // 1.5.0: in the landscape window, the header's one height
+            val keyH = if (part >= 2) WINDOW_KEY else 32.dp
             @Composable fun key(desc: String, word: String, enabled: Boolean = true, active: Boolean = false, accent: Color? = null, onClick: () -> Unit) =
-                if (accent != null) AeroButton(desc, onClick, enabled = enabled, active = active, accent = accent, minHeight = 32.dp) { AeroText(word, size = 11.sp, weight = FontWeight.SemiBold) }
-                else AeroButton(desc, onClick, enabled = enabled, active = active, minHeight = 32.dp) { AeroText(word, size = 11.sp, weight = FontWeight.SemiBold) }
+                if (accent != null) AeroButton(desc, onClick, enabled = enabled, active = active, accent = accent, minHeight = keyH) { AeroText(word, size = 11.sp, weight = FontWeight.SemiBold) }
+                else AeroButton(desc, onClick, enabled = enabled, active = active, minHeight = keyH) { AeroText(word, size = 11.sp, weight = FontWeight.SemiBold) }
             when (studio) {
                 com.kadrava.audio.engine.Studio.SAPPHIRE -> {
                     key("Projects: Sapphire's songs as .kdv files in Documents/Kadavra/Projects — save, open, folders, import, export", "Projects", onClick = onSapphireProjects)
@@ -644,25 +674,32 @@ private fun TrackBar(
                 }
                 else -> {
                     val kad = studio == com.kadrava.audio.engine.Studio.KADAVRA
-                    if (kad) {
+                    // 1.5.0: Import and Eject are one key — Import while the place is empty, Eject once it has audio (an import
+                    // replaced it anyway); Remove went (it did what Eject does)
+                    val full = sel?.hasAudio == true || ui.process is ProcessState.Done
+                    if (part != 3 && kad && !full) {
                         key("Import audio into the selected place", "Import", enabled = !busy, onClick = onImport)
                         // 0.98.0: the microphone records from the transport (beside record); hearing it stays here, as a signal
                         AeroIconButton(AeroIcon.SIGNAL, if (ui.monitor) "Monitor on: you hear the microphone (tap to stop)" else "Monitor: hear the microphone through the output (use headphones)",
-                            onMon, active = ui.monitor, tint = if (ui.monitor) Aero.Accent else null, height = 32.dp)
+                            onMon, active = ui.monitor, tint = if (ui.monitor) Aero.Accent else null, height = keyH)
+                    } else if (part != 3 && kad) {
+                        key("Eject the selected place's audio", "Eject", enabled = full, onClick = onEject)
+                        AeroIconButton(AeroIcon.SIGNAL, if (ui.monitor) "Monitor on: you hear the microphone (tap to stop)" else "Monitor: hear the microphone through the output (use headphones)",
+                            onMon, active = ui.monitor, tint = if (ui.monitor) Aero.Accent else null, height = keyH)
                     }
-                    key("Eject the selected place's audio", "Eject", enabled = sel?.hasAudio == true || ui.process is ProcessState.Done, onClick = onEject)
-                    key("Clear the selected place (its settings too)", "Remove", enabled = !busy && sel != null, onClick = onRemove)
-                    JobsKey(ui, onJobs)
+                    if (part != 3 && !kad) key("Eject the selected place's audio", "Eject", enabled = full, onClick = onEject)
+                    if (part != 3) JobsKey(ui, onJobs)
                     // 1.1.0: the gear, as in Sapphire — export, scrubbing, the app's settings, diagnostics (Export…, Tasks and
-                    // Bench left this bar: Tasks is the ?'s "What to do", Bench the gear's diagnostics)
-                    key("Settings: export, scrubbing, the app, diagnostics", "⚙", onClick = onSettings)
+                    // Bench left this bar: Tasks is the ?'s "What to do", Bench the gear's diagnostics). 1.5.0: in the
+                    // landscape window it sits beside the transport (part 3), where Undo and Redo were
+                    if (part != 2) key("Settings: export, scrubbing, the app, diagnostics", "⚙", onClick = onSettings)
                 }
             }
         }
     }
     when (part) {
         1 -> keysRow()
-        2 -> actionsRow()
+        2, 3 -> actionsRow()
         else -> AeroPanel(Modifier.fillMaxWidth()) {
             keysRow()
             Spacer(Modifier.height(4.dp))
@@ -675,17 +712,19 @@ private fun TrackBar(
 private fun TransportPanel(ui: UiState, vm: KadavraViewModel, onMic: () -> Unit, bare: Boolean = false) {
     // 1.4.0: [bare] — the keys alone, no panel, as wide as they are (the landscape window's second row, Undo and Redo after)
     val frame: @Composable (@Composable () -> Unit) -> Unit = { inner -> if (bare) inner() else AeroPanel(Modifier.fillMaxWidth()) { inner() } }
+    // 1.5.0: in the window, the header's one height
+    val h = if (bare) WINDOW_KEY else 36.dp
     frame {
         Row(if (bare) Modifier else Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            AeroIconButton(AeroIcon.REWIND, if (ui.sapphire.solo) "Back to the start of the soloed block, looping it" else "Back to the start marker; twice: to the very start", vm.transport::rewindTap)
-            if (ui.playing) AeroIconButton(AeroIcon.PAUSE, "Pause", vm.transport::pause, active = true)
-            else AeroIconButton(AeroIcon.PLAY, "Play", vm.transport::play, prominent = true)
-            AeroIconButton(AeroIcon.STOP, "Stop", vm.transport::stop)
-            AeroIconButton(AeroIcon.LOOP, "Loop between the markers", vm.transport::toggleLoop, active = ui.session.loop)
+            AeroIconButton(AeroIcon.REWIND, if (ui.sapphire.solo) "Back to the start of the soloed block, looping it" else "Back to the start marker; twice: to the very start", vm.transport::rewindTap, height = h)
+            if (ui.playing) AeroIconButton(AeroIcon.PAUSE, "Pause", vm.transport::pause, active = true, height = h)
+            else AeroIconButton(AeroIcon.PLAY, "Play", vm.transport::play, prominent = true, height = h)
+            AeroIconButton(AeroIcon.STOP, "Stop", vm.transport::stop, height = h)
+            AeroIconButton(AeroIcon.LOOP, "Loop between the markers", vm.transport::toggleLoop, active = ui.session.loop, height = h)
             AeroRecordButton(
                 "Record the Kadavra output into a new track",
                 { if (ui.irec is InternalRecState.On) vm.recording.stopInternalRecording() else vm.recording.startInternalRecording() },
-                recording = ui.irec is InternalRecState.On, finishing = ui.irec is InternalRecState.Finishing,
+                recording = ui.irec is InternalRecState.On, finishing = ui.irec is InternalRecState.Finishing, height = h,
                 enabled = ui.irec is InternalRecState.On || (ui.rec !is RecState.On && ui.process !is ProcessState.Running && ui.load !is LoadState.Loading && ui.export !is ExportState.Running),
             )
             // 0.98.0: the microphone, beside record (Kadavra's studio): into the selected place
@@ -693,11 +732,11 @@ private fun TransportPanel(ui: UiState, vm: KadavraViewModel, onMic: () -> Unit,
                 val recMic = ui.rec is RecState.On
                 val busyNow = ui.process is ProcessState.Running || ui.load is LoadState.Loading || ui.export is ExportState.Running
                 AeroIconButton(AeroIcon.MIC, if (recMic) "Recording the microphone: tap to stop" else "Record the microphone into the selected place",
-                    onMic, enabled = recMic || (!busyNow && ui.irec is InternalRecState.Off), active = recMic, tint = if (recMic) Aero.Danger else null)
+                    onMic, enabled = recMic || (!busyNow && ui.irec is InternalRecState.Off), active = recMic, tint = if (recMic) Aero.Danger else null, height = h)
             }
             // 0.36.0: Sapphire's solo, beside the record key: the selected block alone, looping
             if (ui.session.track(ui.session.selectedTrack ?: -1)?.studio == com.kadrava.audio.engine.Studio.SAPPHIRE) {
-                AeroButton("Solo: only the selected block, in a loop (rewind goes back to its start)", vm.sapphire::toggleSolo, active = ui.sapphire.solo, minHeight = 36.dp) {
+                AeroButton("Solo: only the selected block, in a loop (rewind goes back to its start)", vm.sapphire::toggleSolo, active = ui.sapphire.solo, minHeight = h) {
                     AeroText("Solo", size = 11.sp, weight = FontWeight.SemiBold, color = if (ui.sapphire.solo) Aero.Danger else Aero.Text)
                 }
             }
@@ -705,11 +744,11 @@ private fun TransportPanel(ui: UiState, vm: KadavraViewModel, onMic: () -> Unit,
             // 0.81.0: how playback reads (Sel → Loop lives on as Loop among a time selection's keys on the waveform)
             val looping = ui.prefs.playLoop
             AeroButton(if (looping) "Playback loops: when the content ends it goes back to where play started (tap: forward)"
-                else "Playback goes forward: it keeps playing past the end until stopped (tap: loop)", vm.guide::togglePlayMode, active = looping, minHeight = 36.dp) {
+                else "Playback goes forward: it keeps playing past the end until stopped (tap: loop)", vm.guide::togglePlayMode, active = looping, minHeight = h) {
                 AeroText(if (looping) "↺ Loop" else "→ Forward", size = 11.sp, weight = FontWeight.SemiBold)
             }
             if (ui.preview != PreviewState.Off) {
-                AeroButton("Back to the session", vm.jobs::stopListening, active = true, minHeight = 36.dp) { AeroText("Result", size = 11.sp, weight = FontWeight.SemiBold) }
+                AeroButton("Back to the session", vm.jobs::stopListening, active = true, minHeight = h) { AeroText("Result", size = 11.sp, weight = FontWeight.SemiBold) }
             }
         }
     }
@@ -838,6 +877,17 @@ private fun MixerColumn(session: SessionModel, meters: State<Meters>, vm: Kadavr
             }
         }
         Spacer(Modifier.height(4.dp))
+        // M: the studio's mix — 1.5.0: at the top, under the keys (as in Sapphire's)
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (overview) Color(0x14FFFFFF) else Color.Transparent)
+            .clickable { if (!overview) vm.tracks.toggleOverview() }
+            .semantics { contentDescription = "M: the ${st.title} mix, its places together" }
+            .padding(horizontal = 3.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            AeroText("M", Modifier.width(22.dp), size = 10.sp, color = Aero.Text, weight = FontWeight.Bold, align = TextAlign.Center)
+            Spacer(Modifier.width(3.dp))
+            StripMetersAcross(0, meters, active = true, Modifier.weight(1f))
+            Spacer(Modifier.width(27.dp))
+        }
+        Spacer(Modifier.height(4.dp))
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             for (k in 1..com.kadrava.audio.engine.Studio.PER_STUDIO) {
                 val id = st.base + k
@@ -865,15 +915,6 @@ private fun MixerColumn(session: SessionModel, meters: State<Meters>, vm: Kadavr
                     }
                 }
             }
-        }
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (overview) Color(0x14FFFFFF) else Color.Transparent)
-            .clickable { if (!overview) vm.tracks.toggleOverview() }
-            .semantics { contentDescription = "M: the ${st.title} mix, its places together" }
-            .padding(horizontal = 3.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            AeroText("M", Modifier.width(22.dp), size = 10.sp, color = Aero.Text, weight = FontWeight.Bold, align = TextAlign.Center)
-            Spacer(Modifier.width(3.dp))
-            StripMetersAcross(0, meters, active = true, Modifier.weight(1f))
-            Spacer(Modifier.width(27.dp))
         }
     }
 }
@@ -995,7 +1036,9 @@ private fun EngineName(name: String, color: Color, glowing: Boolean, reduced: Bo
 
 /** One line: progress, live readouts, last message or result, in that order of priority. */
 @Composable
-private fun StatusBar(ui: UiState, spec: EngineSpec, track: TrackModel?, meters: State<Meters>, liveStats: State<LiveStats>, inputStats: State<InputStats>, internalStats: State<InternalStats>, version: String) {
+private fun StatusBar(ui: UiState, spec: EngineSpec, track: TrackModel?, meters: State<Meters>, liveStats: State<LiveStats>, inputStats: State<InputStats>, internalStats: State<InternalStats>, version: String,
+    /** 1.5.0: the landscape window's — beside the logo: the status over the version, small, at the right. */
+    compact: Boolean = false, modifier: Modifier = Modifier) {
     val st = ui.process
     val ex = ui.export
     val ld = ui.load
@@ -1030,6 +1073,14 @@ private fun StatusBar(ui: UiState, spec: EngineSpec, track: TrackModel?, meters:
         st is ProcessState.Done -> text = st.summary
         spec.problem != null && (track?.hasAudio == true || com.kadrava.audio.session.EngineCaps.find(ui.selectedEngine ?: "")?.canGenerate == true) -> text = spec.problem
         else -> text = "ready"
+    }
+    if (compact) {
+        Column(modifier, horizontalAlignment = Alignment.End) {
+            AeroText(text, size = 10.sp, color = if (bad) Aero.Danger else Aero.TextDim, maxLines = 1)
+            if (progress != null || ld is LoadState.Loading) AeroProgress(progress, Modifier.width(80.dp).padding(vertical = 2.dp))
+            else AeroText(version, size = 8.sp, color = Aero.TextDim.copy(alpha = 0.7f))
+        }
+        return
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -1128,6 +1179,19 @@ internal fun PickerOverlay(p: Picker, onClose: () -> Unit) {
 
 
 /**
+ * 1.5.0: the pace of what moves while playing (needles, scopes, the logo): about 30 drawings a second, each on a display
+ * frame. Every frame (60 to 120 a second) kept the phone redrawing glass, blur and text without pause — heat, and less time
+ * for the audio.
+ */
+internal suspend fun uiTick() {
+    kotlinx.coroutines.delay(UI_TICK_MS)
+    androidx.compose.runtime.withFrameNanos { }
+}
+
+/** 1.5.0: the wait before each drawing of [uiTick] (with the frame it waits for, ~30 a second). */
+internal const val UI_TICK_MS = 26L
+
+/**
  * The playhead position for drawing (0.41.0): while the transport plays, read from the output on every display frame (60,
  * 90 or 120 Hz, whatever the screen runs at), so the needle glides instead of stepping at the 30 Hz poll; otherwise the app's
  * position as it is set (seek, scrubbing: every move of the finger). Only the drawing reads it, so nothing recomposes.
@@ -1138,7 +1202,8 @@ internal fun rememberFramePosition(vm: KadavraViewModel, playing: Boolean, base:
     LaunchedEffect(playing) {
         if (!playing) androidx.compose.runtime.snapshotFlow { base.value }.collect { out.longValue = it }
         else while (true) {
-            androidx.compose.runtime.withFrameNanos { }
+            // 1.5.0: about 30 times a second (see uiTick), not at every display frame
+            uiTick()
             val pl = vm.host.player
             out.longValue = if (pl.isPlaying) pl.soundingPosition() else base.value
         }

@@ -253,6 +253,21 @@ internal fun SapphireMixerColumn(ui: UiState, vm: KadavraViewModel, song: SSong,
             MixSliders(ui, vm, song, masterSel || n == 0, sel, Modifier.fillMaxWidth())
         }
         Spacer(Modifier.height(4.dp))
+        // M: the master — its meters (tap: the sliders are the master's). 1.5.0: at the top, under the keys
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (masterSel || n == 0) Color(0x14FFFFFF) else Color.Transparent)
+            .pointerInput(Unit) { detectTapGestures { masterSel = !masterSel } }
+            .semantics { contentDescription = if (masterSel) "Master chosen: tap for the selected channel" else "M: choose the master"; onClick { masterSel = !masterSel; true } }
+            .padding(horizontal = 3.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            AeroText("M", Modifier.width(18.dp), size = 10.sp, color = Aero.Text, weight = FontWeight.Bold, align = TextAlign.Center)
+            Spacer(Modifier.width(7.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                val lv = run { ml.beat; meterFraction(levels[SSong.MAX_CHANNELS + 1]) }
+                LevelMeterBar(lv, Modifier.fillMaxWidth().height(7.dp), vertical = false, segments = 12)
+                LevelMeterBar(lv, Modifier.fillMaxWidth().height(7.dp), vertical = false, segments = 12)
+            }
+            Spacer(Modifier.width(27.dp))
+        }
+        Spacer(Modifier.height(4.dp))
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val bd = com.kadrava.audio.ui.optics.rememberBackdrop()
             val dens = androidx.compose.ui.platform.LocalDensity.current
@@ -299,19 +314,10 @@ internal fun SapphireMixerColumn(ui: UiState, vm: KadavraViewModel, song: SSong,
             }
             if (boxW > 0f && boxH > 0f) com.kadrava.audio.ui.optics.EdgeBlur(bd, floatArrayOf(0f, 0f, boxW, boxH), com.kadrava.audio.ui.optics.Side.BOTTOM, MIXER_FADE)
         }
-        // M: the master — its meters (tap: the sliders are the master's), held at the bottom
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (masterSel || n == 0) Color(0x14FFFFFF) else Color.Transparent)
-            .pointerInput(Unit) { detectTapGestures { masterSel = !masterSel } }
-            .semantics { contentDescription = if (masterSel) "Master chosen: tap for the selected channel" else "M: choose the master"; onClick { masterSel = !masterSel; true } }
-            .padding(horizontal = 3.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            AeroText("M", Modifier.width(18.dp), size = 10.sp, color = Aero.Text, weight = FontWeight.Bold, align = TextAlign.Center)
-            Spacer(Modifier.width(7.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                val lv = run { ml.beat; meterFraction(levels[SSong.MAX_CHANNELS + 1]) }
-                LevelMeterBar(lv, Modifier.fillMaxWidth().height(7.dp), vertical = false, segments = 12)
-                LevelMeterBar(lv, Modifier.fillMaxWidth().height(7.dp), vertical = false, segments = 12)
-            }
-            Spacer(Modifier.width(27.dp))
+        // 1.5.0: at the bottom, the ? (the manual) — it left the header's corner
+        Spacer(Modifier.height(4.dp))
+        AeroButton("Manual: Sapphire, its Tracker and every module", vm.guide::openWholeManual, Modifier.fillMaxWidth(), minHeight = 30.dp) {
+            AeroText("?", weight = FontWeight.Bold, align = TextAlign.Center)
         }
     }
 }

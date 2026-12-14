@@ -1,4 +1,22 @@
 # Changelog
+## 1.5.0 — a tidier window, a cleaner and lighter sound
+- **The landscape window, tidied**: the status (and the version) beside the logo; the mixer a column the whole height
+  of the screen, always there (a channel open too). The rows beside the studio keys spread to the same edges, every key
+  one height. Kadavra and Lambda: the Undo and Redo beside Loop went (they are in the row below); the gear took their
+  place. Sapphire: Undo and Redo stay beside Loop, lined up; its gear after Jobs.
+- **Kadavra: Import or Eject** — Import while the track is empty, Eject once it has its audio. **Remove** is gone
+  everywhere (Eject does the same).
+- **Sapphire, a channel open in the window**: one compact row — ≡, the name smaller, the channel's scope to its right,
+  ✕; the volume, pan, S and M row went (the mixer at the right does it); the channel's menu keeps automating and
+  rendering its mix. The piano as it was.
+- **Sapphire's mixer**: the master's row at the top, under the meters and Gain · Pan · Volume; the ? at its foot.
+- **The grid's key** in the Tracker's corner, left of the bar numbers, when the Tracker runs left to right.
+- **Sheets** (the gear's General and the rest) sit in the middle over everything, all of it blurred behind.
+- **The sound**: a safety limiter on the master rides the level down before it would clip (below it nothing changes);
+  the output buffer grows further (to about 85 ms) and faster when the phone clicks; Sapphire's synth about twice as
+  light (no per-sample switching, a sine table, the filter's envelope per block); the chorus makes no garbage while
+  playing. **Sliders** send their value about 30 times a second while dragged (the song is rebuilt that often, not at
+  every touch), and the moving parts redraw about 30 times a second while playing — less heat.
 ## 1.4.0 — the landscape window, Portuguese and Spanish
 - **The landscape window** (the default sideways): the whole screen one glass. At the top, the logo — eased a little
   smaller, and back when the window goes — with the studios' keys under it; beside them the tempo, metre, metronome and
