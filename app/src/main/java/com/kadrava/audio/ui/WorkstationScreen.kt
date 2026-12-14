@@ -671,7 +671,7 @@ private fun TrackBar(
                 com.kadrava.audio.engine.Studio.SAPPHIRE -> {
                     key("Projects: Sapphire's songs as .kdv files in Documents/Kadavra/Projects — save, open, folders, import, export", "Projects", onClick = onSapphireProjects)
                     key("A new, empty song in a free place of Sapphire", "New", enabled = !busy, onClick = onNewSong)
-                    JobsKey(ui, onJobs)
+                    JobsKey(ui, onJobs, keyH)
                     // 1.2.0: the gear here too, as in Kadavra and Lambda — Sapphire's General
                     key("Settings: the song's tempo, metre and scale, the Tracker, export, import, sample banks, the app", "⚙", onClick = onSettings)
                 }
@@ -691,7 +691,7 @@ private fun TrackBar(
                             onMon, active = ui.monitor, tint = if (ui.monitor) Aero.Accent else null, height = keyH)
                     }
                     if (part != 3 && !kad) key("Eject the selected place's audio", "Eject", enabled = full, onClick = onEject)
-                    if (part != 3) JobsKey(ui, onJobs)
+                    if (part != 3) JobsKey(ui, onJobs, keyH)
                     // 1.1.0: the gear, as in Sapphire — export, scrubbing, the app's settings, diagnostics (Export…, Tasks and
                     // Bench left this bar: Tasks is the ?'s "What to do", Bench the gear's diagnostics). 1.5.0: in the
                     // landscape window it sits beside the transport (part 3), where Undo and Redo were

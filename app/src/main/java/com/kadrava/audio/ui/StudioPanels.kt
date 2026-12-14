@@ -277,11 +277,11 @@ internal fun HistoryArrows(vm: KadavraViewModel, hist: HistoryInfo, height: andr
  * finished job has not been seen yet in the Jobs sheet, nothing else.
  */
 @Composable
-internal fun JobsKey(ui: UiState, onClick: () -> Unit) {
+internal fun JobsKey(ui: UiState, onClick: () -> Unit, height: androidx.compose.ui.unit.Dp = 32.dp) {
     val running = ui.jobs.any { it.state == "queued" || it.state == "running" } || ui.process is ProcessState.Running
     val unseen = ui.jobs.any { (it.state == "done" || it.state == "failed") && it.id > ui.jobsSeen }
     val desc = when { running -> "Jobs: something is being processed"; unseen -> "Jobs: a finished job not seen yet"; else -> "Jobs: queued renders and the last results" }
-    AeroButton(desc, onClick, active = running, minHeight = 32.dp) {
+    AeroButton(desc, onClick, active = running, minHeight = height) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AeroText("Jobs", size = 11.sp, weight = FontWeight.SemiBold)
             if (running || unseen) { Spacer(Modifier.width(6.dp)); JobsDot(running) }
