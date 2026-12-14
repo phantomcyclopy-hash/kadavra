@@ -318,7 +318,7 @@ internal fun SapphireMixerColumn(ui: UiState, vm: KadavraViewModel, song: SSong,
 
 /** A round key of a strip (M or S): frosted glass, lit in its colour. */
 @Composable
-private fun Dot(word: String, on: Boolean, tint: Color, enabled: Boolean, desc: String, onClick: () -> Unit) {
+internal fun Dot(word: String, on: Boolean, tint: Color, enabled: Boolean, desc: String, onClick: () -> Unit) {
     Box(Modifier.size(22.dp).clip(CircleShape)
         .background(if (on) tint.copy(alpha = 0.62f) else Color(if (enabled) 0x1FFFFFFF else 0x0AFFFFFF))
         .then(if (enabled) Modifier.pointerInput(Unit) { detectTapGestures { onClick() } } else Modifier)

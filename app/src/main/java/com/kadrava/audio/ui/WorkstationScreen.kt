@@ -859,8 +859,9 @@ private fun MixerColumn(session: SessionModel, meters: State<Meters>, vm: Kadavr
                     StripMetersAcross(id, meters, active = t != null, Modifier.weight(1f))
                     Spacer(Modifier.width(5.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        AeroButton("Mute track $id", { vm.tracks.toggleMute(id) }, Modifier.width(26.dp), enabled = t != null, active = t?.mute == true, accent = Aero.Warn, minHeight = 24.dp) { AeroText("M", size = 9.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
-                        AeroButton("Solo track $id", { vm.tracks.toggleSolo(id) }, Modifier.width(26.dp), enabled = t != null, active = t?.solo == true, accent = Aero.Good, minHeight = 24.dp) { AeroText("S", size = 9.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
+                        // the round keys of Sapphire's side mixer (a glass key this narrow had no room for its letter)
+                        Dot("M", t?.mute == true, Aero.Warn, t != null, "Mute track $id") { vm.tracks.toggleMute(id) }
+                        Dot("S", t?.solo == true, Aero.Good, t != null, "Solo track $id") { vm.tracks.toggleSolo(id) }
                     }
                 }
             }
@@ -872,7 +873,7 @@ private fun MixerColumn(session: SessionModel, meters: State<Meters>, vm: Kadavr
             AeroText("M", Modifier.width(22.dp), size = 10.sp, color = Aero.Text, weight = FontWeight.Bold, align = TextAlign.Center)
             Spacer(Modifier.width(3.dp))
             StripMetersAcross(0, meters, active = true, Modifier.weight(1f))
-            Spacer(Modifier.width(29.dp))
+            Spacer(Modifier.width(27.dp))
         }
     }
 }
