@@ -71,6 +71,7 @@ import com.kadrava.audio.ui.optics.EdgeBlur
 import com.kadrava.audio.ui.optics.Side
 import com.kadrava.audio.ui.optics.edgeDissolve
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
