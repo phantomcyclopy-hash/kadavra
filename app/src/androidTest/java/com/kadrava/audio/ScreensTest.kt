@@ -82,10 +82,12 @@ class ScreensTest {
      * API, which looks the element up again at the moment of the tap.
      */
     private fun tap(sel: BySelector, what: String, legacy: androidx.test.uiautomator.UiSelector? = null) {
-        for (attempt in 1..6) {
+        for (attempt in 1..12) {
             val p = try { find(sel, what).visibleCenter } catch (e: androidx.test.uiautomator.StaleObjectException) { null }
             if (p != null) { device.click(p.x, p.y); SystemClock.sleep(600); return }
-            SystemClock.sleep(200)
+            // a screen redrawing all the time (a scope, a meter) makes what was found stale at once: the cache let go, again
+            clearCache()
+            SystemClock.sleep(150)
         }
         dumpTree("unstable-" + what.replace(Regex("[^A-Za-z0-9]+"), "-").take(30))
         if (legacy != null && device.findObject(legacy).click()) { SystemClock.sleep(600); return }
@@ -134,7 +136,7 @@ class ScreensTest {
             // 0.87.0: a new song has no channels — two empty ones added with the Tracker's +
             // 0.89.0: the + after the last channel (in the heads)
             repeat(2) {
-                tap(By.desc("New channel: after the last one"), "the Tracker's +")
+                tap(By.desc("New channel: after the last one"), "the Tracker's +", androidx.test.uiautomator.UiSelector().description("New channel: after the last one"))
                 tap(By.text("Empty channel"), "Empty channel")
                 SystemClock.sleep(500)
             }
