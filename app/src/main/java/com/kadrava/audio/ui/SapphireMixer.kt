@@ -238,7 +238,7 @@ internal fun SapphireMixerColumn(ui: UiState, vm: KadavraViewModel, song: SSong,
     val ml = rememberMixLevels(vm, n)
     val levels = ml.levels
     fun holdMenu() = vm.pick("Every channel", listOf("Mute all", "Reset (nothing muted, nothing soloed)")) { i -> if (i == 0) sp.muteAll() else sp.clearMuteSolo() }
-    GlassPane(modifier, padH = 7.dp, padV = 8.dp) {
+    GlassPane(modifier.mixerBacking(), padH = 7.dp, padV = 8.dp) {
         AeroText("MIXER", Modifier.padding(start = 3.dp), size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
         Spacer(Modifier.height(4.dp))
         AeroButton("The master's meters: loudness (LUFS), true peak, correlation, goniometer, spectrum", vm.analysis::show, Modifier.fillMaxWidth(), minHeight = 26.dp) {

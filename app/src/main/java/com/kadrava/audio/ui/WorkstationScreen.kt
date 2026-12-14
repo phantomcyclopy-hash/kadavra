@@ -399,8 +399,10 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                                         AeroText("?", weight = FontWeight.Bold, align = TextAlign.Center)
                                     }
                                 }
+                                // the transport, Undo and Redo first, as wide as they are (sliding only if the row is short);
+                                // the status takes what is left
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Row(Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                         TransportPanel(ui, vm, onMic, bare = true)
                                         HistoryArrows(vm, ui.history, 30.dp)
                                         if (sapphireHere && ui.sapphire.solo) AeroText("SOLO", size = 10.sp, color = Aero.Danger, weight = FontWeight.SemiBold, maxLines = 1)
@@ -524,6 +526,12 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     }
     }
 }
+
+/**
+ * 1.4.0: under the mixer laid over the work, a dark backing — what passes beneath it is not seen through it (the glass's
+ * own blur and light stay on top).
+ */
+internal fun Modifier.mixerBacking(): Modifier = this.clip(RoundedCornerShape(Aero.radius)).background(Color(0xF20A0C0F))
 
 /** 1.4.0: the landscape window's left block (the logo over the studios' keys) and its mixer column. */
 private val WINDOW_LEFT = 250.dp
@@ -797,7 +805,7 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
 private fun MixerColumn(session: SessionModel, meters: State<Meters>, vm: KadavraViewModel, open: Boolean, overview: Boolean, preview: Boolean, onToggle: () -> Unit, modifier: Modifier) {
     val sel = session.track(session.selectedTrack ?: -1)
     val st = session.studio
-    GlassPane(modifier, padH = 7.dp, padV = 8.dp) {
+    GlassPane(modifier.mixerBacking(), padH = 7.dp, padV = 8.dp) {
         AeroText("MIXER", Modifier.padding(start = 3.dp), size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -851,8 +859,8 @@ private fun MixerColumn(session: SessionModel, meters: State<Meters>, vm: Kadavr
                     StripMetersAcross(id, meters, active = t != null, Modifier.weight(1f))
                     Spacer(Modifier.width(5.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        AeroButton("Mute track $id", { vm.tracks.toggleMute(id) }, Modifier.width(24.dp), enabled = t != null, active = t?.mute == true, accent = Aero.Warn, minHeight = 22.dp) { AeroText("M", size = 9.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
-                        AeroButton("Solo track $id", { vm.tracks.toggleSolo(id) }, Modifier.width(24.dp), enabled = t != null, active = t?.solo == true, accent = Aero.Good, minHeight = 22.dp) { AeroText("S", size = 9.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
+                        AeroButton("Mute track $id", { vm.tracks.toggleMute(id) }, Modifier.width(26.dp), enabled = t != null, active = t?.mute == true, accent = Aero.Warn, minHeight = 24.dp) { AeroText("M", size = 9.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
+                        AeroButton("Solo track $id", { vm.tracks.toggleSolo(id) }, Modifier.width(26.dp), enabled = t != null, active = t?.solo == true, accent = Aero.Good, minHeight = 24.dp) { AeroText("S", size = 9.sp, weight = FontWeight.Bold, align = TextAlign.Center) }
                     }
                 }
             }
