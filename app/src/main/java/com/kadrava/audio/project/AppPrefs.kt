@@ -29,6 +29,13 @@ data class AppPrefs(
     val landscape: Boolean = false,
     /** 1.3.0: the phone's status bar (clock, battery) shown; off by default — the app takes the whole screen. */
     val statusBar: Boolean = false,
+    /**
+     * 1.4.0: landscape as islands — the 1.2.0 two columns of panels; off (the default): the window, the whole screen one
+     * glass with the work filling it.
+     */
+    val landscapeIslands: Boolean = false,
+    /** 1.4.0: the app's language — "en", "pt" (Brazil) or "es". */
+    val language: String = "en",
     /** 1.3.0: in Sapphire's piano roll, two quick taps on a note delete it. */
     val tapTwiceDelete: Boolean = true,
     /** 1.3.0: … and two quick taps on marked notes delete them all ([tapTwiceDelete] on). */

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -145,8 +147,8 @@ private fun sizeText(bytes: Long): String = when {
 /** A full-screen sheet over the workstation, like the benchmark report. */
 @Composable
 internal fun Sheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
-        FrostPanel(Modifier.fillMaxSize(), title = title) {
+    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp), contentAlignment = Alignment.Center) {
+        FrostPanel(Modifier.fillMaxHeight().widthIn(max = sheetMaxWidth()).fillMaxWidth(), title = title) {
             Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) { content() }
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { AeroButton("Close", onClose, minHeight = 36.dp) { AeroText("Close", size = 12.sp, weight = FontWeight.SemiBold) } }

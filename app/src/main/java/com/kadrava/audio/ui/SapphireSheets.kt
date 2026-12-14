@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -251,13 +252,23 @@ internal fun pickMetre(vm: KadavraViewModel, song: SSong) {
 
 // ======================================================================================================= sheets
 
+/**
+ * 1.4.0: how wide a sheet may be — on a phone held sideways, centred and no wider than reads comfortably (never edge to
+ * edge, never cramped: about three quarters of the screen, at most 600 dp); upright, the full width as before.
+ */
+@Composable
+internal fun sheetMaxWidth(): androidx.compose.ui.unit.Dp {
+    val c = androidx.compose.ui.platform.LocalConfiguration.current
+    return if (c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) minOf(600f, c.screenWidthDp * 0.74f).dp else androidx.compose.ui.unit.Dp.Infinity
+}
+
 @Composable
 internal fun SheetFrame(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
     // 0.36.0: frosted and rounded, over a dimmed (and, behind, blurred) studio
     // 0.98.0: the dimming has no straight edges — it fades in over its last 24 dp, with rounded corners (it used to stop
     // in a hard rectangle inside the studio's panel)
     Box(Modifier.fillMaxSize().drawBehind { softScrim(Color(0x8C000000), 24.dp.toPx()) }.pointerInput(title) { detectTapGestures { onClose() } }, contentAlignment = Alignment.Center) {
-        Column(Modifier.fillMaxWidth().padding(12.dp).frost(FrostShape).pointerInput(title) { detectTapGestures { } }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.widthIn(max = sheetMaxWidth()).fillMaxWidth().padding(12.dp).frost(FrostShape).pointerInput(title) { detectTapGestures { } }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AeroText(title, Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = SInk)
                 AeroButton("Close", onClose, minHeight = 30.dp) { AeroText("Done", size = 11.sp, weight = FontWeight.SemiBold) }

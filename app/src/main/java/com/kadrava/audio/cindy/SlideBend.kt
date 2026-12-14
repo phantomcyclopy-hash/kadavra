@@ -37,9 +37,20 @@ object SlideBend {
         return if (j >= 0) (notes[j].pitch - notes[i].pitch).toFloat() else notes[i].slideTo.coerceIn(-MAX_SLIDE, MAX_SLIDE)
     }
 
-    /** The glide alone at [t] ticks into the note (0 before it starts, [target] at the end). */
+    /**
+     * The glide alone at [t] ticks into the note. 1.4.0 ([SNote.arrive] set): from the note's pitch at its start to
+     * [target] at [SNote.arrive] of its length, then held. A 1.3.0 slide: held, then over the last [SNote.glide] to [target]
+     * at the end.
+     */
     fun glideAt(n: SNote, target: Float, t: Double): Float {
         val len = maxOf(1L, n.length).toDouble()
+        if (target == 0f) return 0f
+        if (n.arrive >= 0f) {
+            val a = len * n.arrive.coerceIn(0.05f, 1f)
+            if (t >= a) return target
+            if (t <= 0.0) return 0f
+            return (target * (t / a).pow(2.0.pow(n.slideCurve.coerceIn(-1f, 1f) * 3.0))).toFloat()
+        }
         val g0 = len * (1.0 - n.glide.coerceIn(0.05f, 1f))
         if (t <= g0 || target == 0f) return 0f
         var k = ((t - g0) / (len - g0)).coerceIn(0.0, 1.0)
@@ -47,12 +58,23 @@ object SlideBend {
         return (target * k).toFloat()
     }
 
-    /** The vibrato alone at [t] ticks into the note. */
+    /** The vibrato alone at [t] ticks into the note (1.4.0: growing over its attack). */
     fun vibratoAt(n: SNote, ppq: Long, t: Double): Float {
         val v = n.vibrato.coerceIn(0f, 1f)
         if (v <= 0f) return 0f
-        return (v * VIB_MAX * sin(2 * PI * t / maxOf(1L, ppq) * VIB_PER_BEAT)).toFloat()
+        val att = maxOf(1L, n.length) * n.vibAttack.coerceIn(0f, 1f).toDouble()
+        val grow = if (att <= 0.0) 1.0 else (t / att).coerceIn(0.0, 1.0)
+        return (grow * v * VIB_MAX * sin(2 * PI * t / maxOf(1L, ppq) * VIB_PER_BEAT)).toFloat()
     }
+
+    /** 1.4.0: where a slide's dot is — (ticks into the note, semitones from its pitch): where the glide arrives. */
+    fun dot(notes: List<SNote>, i: Int): Pair<Double, Float> {
+        val n = notes[i]; val len = maxOf(1L, n.length).toDouble()
+        return (if (n.arrive >= 0f) len * n.arrive.coerceIn(0.05f, 1f) else len) to target(notes, i)
+    }
+
+    /** 1.4.0: a slide turned on: it arrives at the note's end, held most of the way then bending (as sung). */
+    fun turnOn(n: SNote): SNote = if (n.slide) n else n.copy(slide = true, arrive = if (n.arrive >= 0f) n.arrive else 1f, slideCurve = if (n.arrive < 0f && n.slideCurve == 0f) 0.5f else n.slideCurve)
 
     /** Note [i]'s pitch offset at [t] ticks into it (semitones). */
     fun at(notes: List<SNote>, i: Int, ppq: Long, t: Double): Float {
@@ -88,8 +110,8 @@ object SlideBend {
         val (i, j) = if (na.start < nb.start) a to b else b to a
         val from = notes[i]; val to = notes[j]
         return notes.mapIndexed { k, n -> when (k) {
-            i -> n.copy(slide = true, linkDt = to.start - from.start, linkDp = to.pitch - from.pitch)
-            j -> n.copy(slide = true)
+            i -> turnOn(n).copy(linkDt = to.start - from.start, linkDp = to.pitch - from.pitch)
+            j -> turnOn(n)
             else -> n
         } }
     }

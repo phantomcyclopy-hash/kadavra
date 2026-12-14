@@ -9,7 +9,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -27,34 +26,34 @@ import kotlin.math.sin
 /*
  * 1.1.0: a small picture of what a section shapes, where the instrument's scope (a flat line, most of the time) used to
  * be: the envelope on ENVELOPE and FILTER, the LFOs under them. 1.3.0: a deep blue pane with a dotted grid of 2 rows by
- * 4 columns and one near-white line, without glow; the same margins on every side.
+ * 4 columns and one near-white line, without glow; the same margins on every side. 1.4.0: black, the grid solid and
+ * faint, the line white, a little taller.
  */
 
-private val GRAPH_H = 58.dp
+private val GRAPH_H = 76.dp
 
-/** 1.3.0: the pane's deep blue, its edge, its dotted grid and the near-white line. */
-private val PANE_BG = Color(0xFF0E1830)
-private val PANE_EDGE = Color(0xFF26365A)
-private val PANE_GRID = Color(0x4D8EA4CF)
-private val LINE = Color(0xFFF1F4FA)
+/** 1.4.0: the pane a neutral black, a faint edge, a solid grid of near-white grey seen through, the line white. */
+private val PANE_BG = Color(0xFF0A0A0B)
+private val PANE_EDGE = Color(0x1FFFFFFF)
+private val PANE_GRID = Color(0x30E8E8EC)
+private val LINE = Color(0xFFFFFFFF)
 
-/** The pane: deep blue, a fine edge, a dotted grid of 2 rows by 4 columns inside equal margins. */
+/** The pane: black, a fine edge, a grid of 2 rows by 4 columns (solid, 1.4.0) inside equal margins. */
 private fun DrawScope.pane(): Float {
     val pad = 6.dp.toPx()
     val r = CornerRadius(8.dp.toPx())
     drawRoundRect(PANE_BG, Offset.Zero, size, r)
     drawRoundRect(PANE_EDGE, Offset.Zero, size, r, style = Stroke(1.dp.toPx()))
     val w = size.width; val h = size.height
-    val dots = PathEffect.dashPathEffect(floatArrayOf(1.5.dp.toPx(), 3.dp.toPx()))
-    for (k in 1 until 4) { val x = pad + (w - 2 * pad) * k / 4f; drawLine(PANE_GRID, Offset(x, pad), Offset(x, h - pad), 1.dp.toPx(), pathEffect = dots) }
-    drawLine(PANE_GRID, Offset(pad, h / 2), Offset(w - pad, h / 2), 1.dp.toPx(), pathEffect = dots)
+    for (k in 1 until 4) { val x = pad + (w - 2 * pad) * k / 4f; drawLine(PANE_GRID, Offset(x, pad), Offset(x, h - pad), 1.dp.toPx()) }
+    drawLine(PANE_GRID, Offset(pad, h / 2), Offset(w - pad, h / 2), 1.dp.toPx())
     return pad
 }
 
 /** The curve: one plain near-white line, no glow ([col] kept for the callers; the pane no longer takes it). */
 @Suppress("UNUSED_PARAMETER")
 private fun DrawScope.curve(path: Path, col: Color) {
-    drawPath(path, LINE, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(path, LINE, style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
 /** A breakpoint: a small near-white ring on the pane's blue. */

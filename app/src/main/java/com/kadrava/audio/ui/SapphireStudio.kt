@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -214,6 +215,9 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
     var sheet by remember { mutableStateOf("") }            // "" none, "tempo", "name", "scale", "add"
     // 1.2.0: General asked from the studio bar's ⚙
     LaunchedEffect(ui.sapphire.generalAsked) { if (ui.sapphire.generalAsked) { sheet = "general"; vm.sapphire.generalShown() } }
+    // 1.4.0: the tempo's or the scale's sheet, asked from the landscape window's header (where those keys are there)
+    LaunchedEffect(ui.sapphire.sheetAsk) { if (ui.sapphire.sheetAsk.isNotEmpty()) { sheet = ui.sapphire.sheetAsk; vm.sapphire.sheetShown() } }
+    val window = LocalWindowMode.current
     // 0.36.0: in the piano roll (and the automation) the tabs step aside; Done brings them back
     val inEditor = u.tab == SapphireTab.TRACKER && u.editing && u.openChannel == -1
     // 0.41.0: the studio is the backdrop its sheets' liquid glass refracts
@@ -224,7 +228,8 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
             // 1.2.0: a module open over the studio hides this row (its header has Undo, Redo and ?)
             // 1.3.0: ? held at the right; the rest from the left — the tempo, the metre, the metronome and the scale (they
             // slide sideways if the row is too short for them), then Undo and Redo, then SOLO or the export's progress
-            if (u.focusBox.isEmpty() || u.openChannel == -1) Box(Modifier.fillMaxWidth()) {
+            // 1.4.0: in the landscape window these keys are in its header, above the transport
+            if (!window && (u.focusBox.isEmpty() || u.openChannel == -1)) Box(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(end = 38.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
                         TempoCluster(vm, song, u) { sheet = "tempo" }
@@ -261,7 +266,7 @@ fun SapphireStudio(ui: UiState, vm: KadavraViewModel, song: SSong, modifier: Mod
 
 /** 0.36.0: the tempo (left), the metre (middle) and the metronome (right), each tapped on its own. */
 @Composable
-private fun TempoCluster(vm: KadavraViewModel, song: SSong, u: SapphireUiState, onTempo: () -> Unit) {
+internal fun TempoCluster(vm: KadavraViewModel, song: SSong, u: SapphireUiState, onTempo: () -> Unit) {
     val sp = vm.sapphire
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
         AeroButton("Tempo ${fmtBpm(sp.bpm())} BPM: tap to drag or type it", onTempo, minHeight = 28.dp) {
@@ -286,9 +291,12 @@ private fun TrackerTab(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
     val block = song.clips.getOrNull(u.clip)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         val body = Modifier.weight(1f).fillMaxWidth()
+        // 1.4.0: in the landscape window a channel's (or the master's) screen sits in the middle, no wider than it needs
+        // (it takes more only when its content asks for it)
+        val screen = if (LocalWindowMode.current) Modifier.weight(1f).widthIn(max = 680.dp).fillMaxWidth().align(Alignment.CenterHorizontally) else body
         when {
-            u.openChannel == MASTER_SCREEN -> MasterScreen(ui, vm, song, live, f, body, onAdd)
-            u.openChannel in song.channels.indices -> ChannelScreen(ui, vm, song, u.openChannel, live, f, body, onName, onAdd)
+            u.openChannel == MASTER_SCREEN -> MasterScreen(ui, vm, song, live, f, screen, onAdd)
+            u.openChannel in song.channels.indices -> ChannelScreen(ui, vm, song, u.openChannel, live, f, screen, onName, onAdd)
             u.editing && u.auto && (u.curveOwner == "master" || block != null) -> { AutoKeys(ui, vm, song); AutoEditor(ui, vm, song, f, body) }
             u.editing && block != null -> {
                 EditorKeys(ui, vm, song, onScale)
@@ -387,10 +395,11 @@ private fun addChannelPick(vm: KadavraViewModel, song: SSong, at: Int) {
     val kinds = listOf(
         "Instrument (with a block at the playhead)" to SongEdits.NewChannel.BLOCK,
         "Audio (record or bring audio)" to SongEdits.NewChannel.AUDIO,
-        "Empty" to SongEdits.NewChannel.EMPTY,
+        "Empty channel" to SongEdits.NewChannel.EMPTY,
     )
     val title = if (at >= song.channels.size || at <= 0) "New channel" else "New channel after ${SongEdits.chShortName(song, at - 1)}"
-    vm.pick(title, kinds.map { it.first }) { i -> vm.sapphire.insertChannelAt(at, kinds[i].second) }
+    // 1.4.0: and a row of automation (for the master; a channel's own come from its modules' ≡)
+    vm.pick(title, kinds.map { it.first } + "Automation (a row for the master)") { i -> if (i < kinds.size) vm.sapphire.insertChannelAt(at, kinds[i].second) else masterAddRow(vm, song) }
 }
 
 /** 0.85.0: what the master's column offers: a row of automation for one of its parameters (volume, tempo, effects). */
@@ -533,7 +542,8 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     var groupA by remember { mutableFloatStateOf(0f) }
     val nch = song.channels.size
     // across: the heads are a column on the left; 0.81.0: down, taller, for the head's keys between the name and the scope
-    val headH = with(d) { (if (horiz) 96.dp else 64.dp).toPx() }
+    // 1.4.0: narrower, the S and M keys gone from the heads
+    val headH = with(d) { (if (horiz) 76.dp else 52.dp).toPx() }
     val numW = with(d) { 26.dp.toPx() }
     val stripW = with(d) { 14.dp.toPx() }
     val colW = with(d) { 70.dp.toPx() } * zx
@@ -596,28 +606,9 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     fun colX(ch: Int) = g.numW + chStart(ch) - chScroll
     fun masterX() = g.numW - chScroll
     fun masterAutoX(k: Int) = masterX() + g.colW + k * g.autoW
-    // 0.81.0: a channel's head keys — S (only soloed channels sound), M (the channel muted), ▶ (only its block, looping).
-    // Worked out along the two axes ([a] across the channels, [t] along time) like everything here. Across, a row under
-    // the name in the head's upper half (the scope fills the lower half); down, a row under the name, over the scope.
-    val headKeyPx = with(d) { 18.dp.toPx() }
+    // the head's name band (the scope under it, across)
     val nameBand = with(d) { 15.dp.toPx() }
-    // 0.86.0: two keys, S and M (▶ went: S plays the channel alone), wider, round as pills
-    fun headKeys(x: Float): List<androidx.compose.ui.geometry.Rect> {
-        val gap = 4f
-        return if (horiz) {
-            if (colW < nameBand + headKeyPx + 6f) emptyList() else (0 until 2).map { k ->
-                val t0 = 4f + k * (headKeyPx * 1.35f + gap)
-                androidx.compose.ui.geometry.Rect(x + nameBand, t0, x + nameBand + headKeyPx, t0 + headKeyPx * 1.35f)
-            }
-        } else {
-            val bw = minOf(headKeyPx * 1.6f, (colW - 3 * gap) / 2f); val bh = minOf(headKeyPx, bw)
-            if (bh < 10f) emptyList() else (0 until 2).map { k ->
-                val a0 = x + gap + k * (bw + gap); val t0 = g.headH * 0.34f
-                androidx.compose.ui.geometry.Rect(a0, t0, a0 + bw, t0 + bh)
-            }
-        }
-    }
-    fun headKeyAt(ch: Int, o: Offset): Int = headKeys(colX(ch)).indexOfFirst { r -> o.x in r.left..r.right && o.y in r.top..r.bottom }
+    // 1.4.0: no S and M keys in the heads any more — the mixer has them (they were the same keys twice)
     fun autoX(ch: Int, k: Int) = colX(ch) + g.colW + k * g.autoW
     /** 0.87.0: where the master's lane [lane] is across: its column (the volume) or its row — (x, width), or null. */
     fun masterLaneX(lane: String): Pair<Float, Float>? = if (lane == SLane.VOLUME) masterX() to g.colW
@@ -635,7 +626,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
         val n = g.song.channels.size
         val out = ArrayList<Pair<Int, Offset>>(2)
         out += n to Offset(g.numW + contentW() - chScroll + g.plusSlot / 2, g.headH * 0.5f)
-        if (n > 1 && g.selCh in 0 until n - 1) out += (g.selCh + 1) to Offset(colX(g.selCh + 1), g.headH - g.plusR - 4f)
+        // 1.4.0: only that one — the + between channels is gone
         return out
     }
     fun plusAt(o: Offset): Int = plusSpots().firstOrNull { (_, c) -> (c - o).getDistance() < g.plusR * 1.6f }?.first ?: -1
@@ -775,7 +766,6 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                             !hadQuick -> quick = QuickAt(o.x, o.y, n, tick, masterLane)
                         }
                         head && autoLane.isNotEmpty() -> autoRowMenu(vm, s, ch, autoLane)
-                        head && ch in 0 until n && headKeyAt(ch, o) >= 0 -> if (headKeyAt(ch, o) == 0) sp.toggleChannelSolo(ch) else sp.toggleMute(ch)
                         head && ch in 0 until n -> sp.openChannel(ch)
                         grabResize || grabStretch -> {}
                         // 0.84.0: a tap on an empty place lets go of the blocks marked together (a tap on a block selects it alone)
@@ -1189,7 +1179,8 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             if (playTick >= 0) { val yp = yOf(playTick.toDouble()); if (yp in headH..h) drawLine(SInk, P(numW, yp), P(w, yp), 1.5f) }
             }
             // heads: colour, name, white scope
-            drawRect(Color(0xFF0E141A), P(0f, 0f), S(w, headH))
+            // 1.4.0: the band starts after the corner over the bar numbers — the corner is left empty (the panel shows)
+            drawRect(Color(0xFF0E141A), P(numW, 0f), S(w - numW, headH))
             // 1.3.0: the heads stay in their own band — one scrolled half out no longer spills into the corner over the bar
             // numbers; it dissolves there instead (below)
             clipRect(if (horiz) 0f else numW, if (horiz) numW else 0f, if (horiz) headH else w, if (horiz) w else headH) {
@@ -1214,22 +1205,8 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                     stxt(m, txt, if (horiz) P(x + colW - tinyH - 2f, 4f) else P(x + 3f, headH - tinyH - 2f), tiny.copy(color = if (silent) SDim.copy(alpha = 0.5f) else SDim))
                 }
                 // 0.81.0: the scope across the head's lower half, left to right (across); under the keys (down)
-                if (horiz) { val top = maxOf(colW * 0.5f, nameBand + headKeyPx + 5f); whiteScope(live.l[ch], live.r[ch], 4f, x + top, headH - 8f, colW - top - 3f, dim = silent) }
+                if (horiz) { val top = maxOf(colW * 0.5f, nameBand + 5f); whiteScope(live.l[ch], live.r[ch], 4f, x + top, headH - 8f, colW - top - 3f, dim = silent) }
                 else whiteScope(live.l[ch], live.r[ch], x + 3f, headH * 0.66f, colW - 6f, headH * 0.32f, dim = silent)
-                // the head's keys: S, M — 0.86.0: round, of a light frosted glass (a faint sheen from the top); lit, the
-                // glass takes the key's colour
-                for ((k, r) in headKeys(x).withIndex()) {
-                    val on = if (k == 0) cs.solo else cs.mute
-                    val tint = if (k == 0) Color(0xFFFFC857) else SRed
-                    val rr = CornerRadius(minOf(r.width, r.height) / 2f)
-                    val p0 = P(r.left, r.top); val sz = S(r.width, r.height)
-                    drawRoundRect(if (on) tint.copy(alpha = 0.62f) else Color(0x1FFFFFFF), p0, sz, rr)
-                    drawRoundRect(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0x30FFFFFF), Color(0x06FFFFFF)), start = P(r.left, r.top), end = P(r.left, r.bottom)), p0, sz, rr)
-                    drawRoundRect(if (on) tint.copy(alpha = 0.9f) else Color(0x40FFFFFF), p0, sz, rr, style = Stroke(1f))
-                    val word = if (k == 0) "S" else "M"
-                    val c = P(r.left + r.width / 2, r.top + r.height / 2)
-                    stxt(m, word, Offset(c.x - minOf(r.width, r.height) * 0.2f, c.y - minOf(r.width, r.height) * 0.32f), small.copy(color = if (on) Color.Black else SWhite, fontWeight = FontWeight.Bold))
-                }
             }
             // 0.43.0: the automation rows' heads: what they move, in the channel's colour
             for (ch in 0 until nch) for ((k, lane) in song.channels[ch].autos.withIndex()) {
@@ -1284,7 +1261,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 val br = if (horiz) androidx.compose.ui.graphics.Brush.verticalGradient(stops, numW, numW + fd) else androidx.compose.ui.graphics.Brush.horizontalGradient(stops, numW, numW + fd)
                 drawRect(br, P(numW, 0f), S(fd, headH))
             }
-            drawLine(Color(0x33FFFFFF), P(0f, headH), P(w, headH), 1f)
+            drawLine(Color(0x33FFFFFF), P(numW, headH), P(w, headH), 1f)
         }
         // 0.89.0: the +'s as TalkBack (and the device walk) finds them: a node over each, placed as they are drawn; a touch
         // there reaches the grid's own gesture, which opens the choice of channel

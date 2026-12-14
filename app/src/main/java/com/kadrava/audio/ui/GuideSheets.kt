@@ -43,7 +43,15 @@ internal fun TasksSheet(vm: KadavraViewModel) {
 internal fun AppSettingsRow(ui: UiState, vm: KadavraViewModel, onRun: () -> Unit) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         // 1.2.0: the screen's way — portrait (the default) or landscape
-        EditKey("Landscape: the whole app across the phone held sideways (two columns); off: upright", "Landscape", { vm.guide.toggleLandscape() }, active = ui.prefs.landscape)
+        EditKey("Landscape: the whole app across the phone held sideways; off: upright", "Landscape", { vm.guide.toggleLandscape() }, active = ui.prefs.landscape)
+        // 1.4.0: sideways as islands (the panels apart, two columns) instead of the window
+        EditKey(if (ui.prefs.landscapeIslands) "Islands: sideways, the panels apart in two columns (tap: the window)" else "Islands: sideways, the panels apart in two columns; off: one window, the work filling it",
+            "Islands", { vm.guide.toggleIslands() }, active = ui.prefs.landscapeIslands)
+        // 1.4.0: the app's language — English, Portuguese (Brazil) or Spanish
+        val langName = Lang.NAMES.firstOrNull { it.first == ui.prefs.language }?.second ?: "English"
+        EditKey("Language: the app in English, Portuguese (Brazil) or Spanish — now $langName", langName.substringBefore(" ("), {
+            vm.pick("Language", Lang.NAMES.map { it.second }, Lang.NAMES.indexOfFirst { it.first == ui.prefs.language }) { i -> vm.guide.setLanguage(Lang.NAMES[i].first) }
+        })
         // 1.3.0: the app takes the whole screen; the status bar back if wanted
         EditKey("Status bar: the phone's clock and battery shown above the app; off: the whole screen is the app's", "Status bar", { vm.guide.toggleStatusBar() }, active = ui.prefs.statusBar)
         EditKey("Light effects: the glass without live refraction, blur or shadows — for phones whose graphics struggle", "Light effects",

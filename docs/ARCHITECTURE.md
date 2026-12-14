@@ -280,6 +280,18 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The landscape window, words, slides' dot (1.4.0)
+- `LocalWindowMode` (Aero.kt): inside it `AeroPanel` is a faint inset; `GlassPane` stays glass. `WorkstationScreen`:
+  `windowNow` (landscape and not `AppPrefs.landscapeIslands`) lays `headerAt(1)`/`barAt(1)` left, the tempo
+  (`TempoCluster`, `ScaleKey` → `SapphireController.askSheet`) or `headerAt(2)`, `barAt(2)`, `TransportPanel(bare)`,
+  `HistoryArrows`, the status, then the work with `SapphireMixerColumn` / `MixerColumn` over it (or `PreviewKeyboard`
+  with `octaves = 3`). The logo's size is `animateFloatAsState` above the branches (it eases across layouts).
+- `guide/Words`: the table (English | Portuguese | Spanish), case kept, "+ "/"…"/numbers/" · "/": " handled; `ui/Lang`
+  holds the chosen code as a snapshot state and is read by `AeroText` and `stxt`; `AppPrefs.language`.
+- `SNote.arrive` (−1: the 1.3.0 model) and `vibAttack`; `SlideBend.dot`, `turnOn`. The roll's `Roll.GLIDE` is the dot.
+- `sheetMaxWidth()` caps sheets sideways. The Tracker's heads lost their keys (`headKeys` gone), the band starts at
+  `numW`, `plusSpots` keeps the last +.
+
 ## Slides and vibrato, full screen (1.3.0)
 - `SNote.slide`, `slideTo`, `glide`, `slideCurve`, `vibrato`, `linkDt`/`linkDp` (defaults: an older note sounds the
   same). `cindy/SlideBend`: `linked`/`links`, `target`, `glideAt`, `vibratoAt`, `curve` (points every 1/12 of a

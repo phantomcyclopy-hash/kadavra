@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.3.0)
+# Kadavra — manual (v1.4.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,9 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **The landscape window** (1.4.0): sideways the app is one window — the mixer on its side at the right, a channel's
+  keyboard at the bottom; ⚙ → Islands for the old columns. ⚙ → Language: Português, Español. Slides: the dot is where the
+  glide arrives (sideways and up or down); two fingers sideways: the vibrato's attack.
 - **Slides** (1.3.0): in the piano roll, Slide on a note, then ∿ to shape it — drag it, its dot, pinch for vibrato;
   hold a second note to connect. Two quick taps delete a note (General → NOTES). Full screen: ⚙ → Status bar.
 - **One module at a time** (1.2.0): in a Sapphire channel tap a module's name to open it over the whole studio; the ˅ in its

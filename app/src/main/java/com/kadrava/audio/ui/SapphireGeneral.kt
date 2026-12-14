@@ -121,10 +121,11 @@ internal fun GeneralSheet(vm: KadavraViewModel, song: SSong, onExport: () -> Uni
             val pr = vm.ui.collectAsState().value.prefs
             val hm = pr.headMix
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                // 1.2.0: the Tracker's way here (it was a key over the Tracker): down (time downwards) or across (to the right)
+                // 1.2.0: the Tracker's way here (it was a key over the Tracker): down (time downwards) or across (to the right).
+                // 1.4.0: named for the way time runs — Up/Down, Left/Right
                 val across = pr.horizontalTracker
                 PChip(if (across) "The Tracker across: time to the right, the channels in rows. Tap: time downwards" else "The Tracker down: time downwards, the channels in columns. Tap: time to the right",
-                    if (across) "⇆ Across" else "⇅ Down", active = true) { vm.guide.setHorizontalTracker(!across) }
+                    if (across) "⇆ Left/Right" else "⇅ Up/Down", active = true) { vm.guide.setHorizontalTracker(!across) }
                 for ((k, word) in listOf("gain" to "Gain", "pan" to "Pan", "volume" to "Volume"))
                     PChip(if (k in hm) "Channel heads show the $k: tap to hide it" else "Show each channel's $k in its head", "Head: $word", active = k in hm) { vm.guide.toggleHeadMix(k) }
             }

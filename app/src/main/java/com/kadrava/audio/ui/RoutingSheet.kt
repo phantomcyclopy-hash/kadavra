@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -51,8 +53,8 @@ fun RoutingSheet(ui: UiState, vm: KadavraViewModel) {
     // the load readout refreshes twice a second while the sheet is open
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(500); tick++ } }
-    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp)) {
-        FrostPanel(Modifier.fillMaxSize(), title = "Routing · inserts · sends · automation") {
+    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.systemBarsPadding().padding(10.dp), contentAlignment = Alignment.Center) {
+        FrostPanel(Modifier.fillMaxHeight().widthIn(max = sheetMaxWidth()).fillMaxWidth(), title = "Routing · inserts · sends · automation") {
             // whose chain
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 for (t in s.tracks) Chip("Track ${t.id}: ${t.name}", "T${t.id}", owner == "t${t.id}") { vm.routing.setOwner("t${t.id}") }

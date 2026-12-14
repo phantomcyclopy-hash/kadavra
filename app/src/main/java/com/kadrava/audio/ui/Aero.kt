@@ -149,7 +149,8 @@ fun auroraStyle(size: TextUnit = 12.sp, color: Color = Aero.Text, weight: FontWe
 @Composable
 fun AeroText(text: String, modifier: Modifier = Modifier, size: TextUnit = 12.sp, color: Color = Aero.Text,
              weight: FontWeight = FontWeight.Normal, align: TextAlign = TextAlign.Start, maxLines: Int = 1) =
-    BasicText(text, modifier, style = auroraStyle(size, color, weight, align), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    // 1.4.0: in the language chosen in the gear (see Lang)
+    BasicText(Lang.t(text), modifier, style = auroraStyle(size, color, weight, align), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 
 /** True when the user turned animations off in the system settings; springs and slides then become instant. */
 val LocalReducedMotion = staticCompositionLocalOf { false }
@@ -161,12 +162,29 @@ val LocalParamFocus = staticCompositionLocalOf<(String, String?) -> Unit> { { _,
 val LocalParamHelp = staticCompositionLocalOf<(String, String?) -> Unit> { { _, _ -> } }
 
 /** A pane of optical glass on the black (see [opticalGlass]; panels carry every optical layer, discreetly). */
+/**
+ * 1.4.0: the landscape window (the default sideways) — the whole screen one glass, the logo, the studios, the tempo, the
+ * transport and the work inside it; the panels within are faint insets, not islands.
+ */
+val LocalWindowMode = androidx.compose.runtime.compositionLocalOf { false }
+
+/** 1.4.0: a piece of glass that stays glass inside the window (the window itself; the mixer laid over the work). */
+@Composable
+fun GlassPane(modifier: Modifier = Modifier, padH: androidx.compose.ui.unit.Dp = 10.dp, padV: androidx.compose.ui.unit.Dp = 8.dp, content: @Composable ColumnScope.() -> Unit) {
+    Box(modifier) {
+        Spacer(Modifier.matchParentSize().opticalGlass(Aero.radius, OpticalMaterials.Panel))
+        Column(Modifier.fillMaxSize().padding(horizontal = padH, vertical = padV)) { content() }
+    }
+}
+
 @Composable
 fun AeroPanel(modifier: Modifier = Modifier, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Box(modifier) {
         // The glass is a sibling layer behind the content, not a modifier on it: the shared light redraws it a few times a
         // second, and this keeps that redraw from re-recording whatever the panel holds (the timeline, the meters).
-        Spacer(Modifier.matchParentSize().opticalGlass(Aero.radius, OpticalMaterials.Panel))
+        // 1.4.0: inside the landscape window a panel is no island of its own — a faint inset of the one glass around it
+        if (LocalWindowMode.current) Spacer(Modifier.matchParentSize().clip(RoundedCornerShape(Aero.radius - 4.dp)).background(Color(0x0BFFFFFF)))
+        else Spacer(Modifier.matchParentSize().opticalGlass(Aero.radius, OpticalMaterials.Panel))
         Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)) {
             if (title != null) {
                 AeroText(title.uppercase(), size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)

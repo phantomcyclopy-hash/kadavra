@@ -1,4 +1,4 @@
-# Kadavra (v1.3.0)
+# Kadavra (v1.4.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
@@ -6,6 +6,7 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v1.4.0**: the landscape window (Islands optional), the mixer on its side, Portuguese and Spanish, the slide's dot up and down, the vibrato's attack.
 - **v1.3.0**: slides and vibrato drawn on notes (with connected glides), two-tap delete, paste where held, envelope/LFO pictures on deep blue, full screen.
 - **v1.2.0**: one module at a time over the studio, LFOs under the envelope and filter, Sapphire's mixer like Kadavra's, the gear on Sapphire's bar, tap-to-act notes and paste marks, pencil-optional automation, landscape.
 - **v1.1.0**: each studio plays and exports on its own; a gear everywhere (export, scrub, settings, diagnostics); Process applies by itself; What to do behind the ?; Jobs dot; Sapphire's keyboard in the mixer, envelope and LFO pictures, visible colours.

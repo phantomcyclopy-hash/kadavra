@@ -66,7 +66,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 1.3.0
+## 2. Real state of 1.4.0
 
 Separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there; since 0.55.0 this includes the screens walk on an Android 14 emulator), **A55** (checked on the phone).
@@ -101,7 +101,7 @@ collected. **Optimisations confirmed in code and CI**: tracks streamed by a disk
 when silent; the turning logo's pearls and the boot's lights stamped from sprites made once (0.74.1, 0.75.0: the emulator's
 screens walk back from over 25 to about 6.5 minutes); the boot waits for calm frames. Known late allocations on the audio
 thread: two (section 3.3, B6), fixed in 0.79.0; one more found then (B9, effect-parameter automation), fixed in 0.83.0 by a worker thread. What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 988 of the 992 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 993 of the 997 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -324,6 +324,18 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 1.4.0**:
+- Sideways (⚙ → Landscape): one window — logo smaller (eased), studios under it, tempo/scale and Projects/New/Jobs/⚙ on
+  top, transport with ↶ ↷ under, the work filling the rest, the mixer on its side at the right (scroll it to 64).
+- Sapphire sideways, open a channel: keyboard at the bottom centre (3 octaves); the channel in the middle.
+- ⚙ → Islands: the old two columns; off: the window. Kadavra sideways: module and view side by side, the mixer at right.
+- ⚙ → Language → Português: Tarefas, Projetos, Ganho · Pan · Volume…; Español; English back.
+- Piano roll: a slide, ∿ on: drag the dot up — it goes to the note; sideways — when it arrives. Two fingers sideways:
+  the vibrato grows in later; back to the left until a buzz.
+- One note selected, ∿ on, hold another: Connect slide.
+- ENVELOPE: black picture, faint grid, white line. Tracker: no S/M in the heads; one + at the end (Automation in it).
+- A sheet sideways (New channel, Projects): centred, not edge to edge.
 
 **A55 checklist for 1.3.0**:
 - Piano roll: draw notes one after another — none stays selected. Tap a note: no sound; keys at once. Tap it twice

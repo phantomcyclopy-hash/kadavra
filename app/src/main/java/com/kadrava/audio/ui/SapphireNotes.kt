@@ -249,6 +249,8 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
     var dGlide by remember { mutableFloatStateOf(0f) }
     var vibNow by remember { mutableFloatStateOf(-1f) }
     var vibSet by remember { mutableStateOf(emptySet<Int>()) }
+    // 1.4.0: the vibrato's attack, as two fingers slide sideways together
+    var attNow by remember { mutableFloatStateOf(-1f) }
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     // the grid at this zoom
     val pxShown = if (pxT > 0f) pxT else ((boxW - g.gutter) / maxOf(1L, pat.length)).coerceAtLeast(0.0005f)
@@ -259,6 +261,7 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
     g.curve = curveMode; g.tapTwice = ui.prefs.tapTwiceDelete; g.tapGroups = ui.prefs.tapTwiceGroups; g.buzz = ui.prefs.vibratoBuzz
     val curvePx = with(d) { 140.dp.toPx() }      // a drag this far sideways bends the curve all the way
     val vibPx = with(d) { 160.dp.toPx() }        // fingers this much closer: the vibrato at its fullest
+    val attPx = with(d) { 200.dp.toPx() }        // 1.4.0: two fingers this far to the right: the longest attack
 
     fun fit() = ((g.width - g.gutter) / SongEdits.pattern(g.song, g.pi).length.coerceAtLeast(1)).coerceAtLeast(0.0005f)
     fun px() = if (pxT > 0f) pxT else fit()
@@ -308,10 +311,12 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
     }
     fun needleAt(x: Float): Long = SongGrid.snap(tOf(x).toDouble(), g.grid).coerceIn(0L, maxOf(0L, SongEdits.pattern(g.song, g.pi).length - 1))
     // 1.3.0: where a slide's glide starts (its dot in the curves' mode)
+    // 1.4.0: the slide's dot is where its glide arrives — along the note (when), and at the note it goes to (up or down)
     fun glideDot(i: Int): Offset {
-        val n = g.notes[i]; val len = maxOf(1L, n.length)
-        return Offset(xOf(n.start + len * (1.0 - n.glide.coerceIn(0.05f, 1f))), yOf(n.pitch) + keyH / 2)
+        val n = g.notes[i]; val (dt, tg) = com.kadrava.audio.cindy.SlideBend.dot(g.notes, i)
+        return Offset(xOf(n.start + dt), yOf(n.pitch) + keyH / 2 - tg * keyH)
     }
+    fun arriveOf(n: SNote): Float = if (n.arrive >= 0f) n.arrive.coerceIn(0.05f, 1f) else 1f
     fun grabGlide(o: Offset): Int? = mine().filter { it.value.slide }.lastOrNull { (glideDot(it.index) - o).getDistance() < g.dot * 2.6f }?.index
     // 1.3.0: the notes a pinch gives a vibrato — one sliding note selected, or marked notes that are all connected
     fun vibTargets(): Set<Int> {
@@ -438,7 +443,7 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
                         val h = hit(o)
                         val one = g.sel.singleOrNull()
                         linkAsk = -1
-                        if (!g.curve && h != null && one != null && h != one && g.notes.getOrNull(one)?.ch == g.ch) {
+                        if (h != null && one != null && h != one && g.notes.getOrNull(one)?.ch == g.ch) {
                             // 1.3.0: one note selected, another held: Connect slide is offered (the selection stays)
                             linkAsk = h; notePills = false
                         } else {
@@ -466,8 +471,8 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
                         dT = 0f; dP = 0f; dCurve = 0f; dTarget = 0f; dGlide = 0f
                         // the slop already travelled counts
                         when (mode) {
-                            Roll.CURVE -> { dCurve += acc.x / curvePx; dTarget -= acc.y / keyH }
-                            Roll.GLIDE -> dGlide -= acc.x / px() / maxOf(1L, g.notes[anchor].length)
+                            Roll.CURVE -> dCurve += acc.x / curvePx
+                            Roll.GLIDE -> { dGlide += acc.x / px() / maxOf(1L, g.notes[anchor].length); dTarget -= acc.y / keyH }
                             Roll.PAN -> { scrollT = (scrollT - acc.x / px()).coerceAtLeast(0f); top = (top + acc.y / keyH).coerceIn(10f, 127f) }
                             Roll.MOVE -> { dT += acc.x / px(); dP -= acc.y / keyH }
                             Roll.RESIZE, Roll.STRETCH -> dT += acc.x / px()
@@ -476,7 +481,7 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
                     }
                 }
                 var spanX = -1f; var spanY = -1f
-                var vibD0 = -1f; var vib0 = 0f
+                var vibD0 = -1f; var vib0 = 0f; var attX0 = 0f; var att0 = 0f
                 var heardStep = 0
                 // 0.89.0: a note (or a length) dragged to an edge carries the roll along: time sideways, pitch up and down
                 var lastP = o + acc
@@ -506,14 +511,24 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
                         // together, a stronger vibrato; apart, weaker until it is gone (a short buzz says so)
                         if (g.curve && mode != Roll.VIBRATO && mode != Roll.PINCH) {
                             val tg = vibTargets()
-                            if (tg.isNotEmpty()) { vibSet = tg; vib0 = tg.map { g.notes[it].vibrato }.average().toFloat(); vibNow = vib0; vibD0 = -1f; mode = Roll.VIBRATO }
+                            if (tg.isNotEmpty()) {
+                                vibSet = tg; vib0 = tg.map { g.notes[it].vibrato }.average().toFloat(); vibNow = vib0; vibD0 = -1f
+                                att0 = tg.map { g.notes[it].vibAttack }.average().toFloat(); attNow = att0
+                                mode = Roll.VIBRATO
+                            }
                         }
                         if (mode == Roll.VIBRATO) {
                             val dd = (pr[0].position - pr[1].position).getDistance()
-                            if (vibD0 < 0f) vibD0 = dd
+                            val cx = (pr[0].position.x + pr[1].position.x) / 2f
+                            if (vibD0 < 0f) { vibD0 = dd; attX0 = cx }
                             val nv = (vib0 + (vibD0 - dd) / vibPx).coerceIn(0f, 1f)
                             if (vibNow > 0f && nv <= 0f && g.buzz) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                             vibNow = nv
+                            // 1.4.0: both fingers sideways together — the vibrato's attack: to the right it grows in later, to
+                            // the left sooner, until it starts at once (a short buzz then too)
+                            val na = (att0 + (cx - attX0) / attPx).coerceIn(0f, 1f)
+                            if (attNow > 0f && na <= 0f && g.buzz) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                            attNow = na
                             pr.forEach { it.consume() }
                             continue
                         }
@@ -556,8 +571,9 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
                             val step = Math.round(dP)
                             if (step != heardStep && anchor in g.notes.indices && g.sel.size <= 1) { heardStep = step; sp.auditionMove(g.notes[anchor].pitch, step) }
                         }
-                        Roll.CURVE -> { dCurve += dl.x / curvePx; dTarget -= dl.y / keyH }
-                        Roll.GLIDE -> if (anchor in g.notes.indices) dGlide -= dl.x / px() / maxOf(1L, g.notes[anchor].length)
+                        // 1.4.0: the note's body: its curve (sideways); the dot: when it arrives (sideways) and where (up, down)
+                        Roll.CURVE -> dCurve += dl.x / curvePx
+                        Roll.GLIDE -> if (anchor in g.notes.indices) { dGlide += dl.x / px() / maxOf(1L, g.notes[anchor].length); dTarget -= dl.y / keyH }
                         Roll.RESIZE, Roll.STRETCH -> { dT += dl.x / px(); lastP = c.position; edgeCarry() }
                         Roll.VELOCITY -> vel = (vel - dl.y / g.velH).coerceIn(0.01f, 1f)
                         Roll.MARQUEE -> mB = c.position
@@ -578,16 +594,17 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
                     Roll.VELOCITY -> if (vel >= 0f) sp.setVelocity(vel)
                     // 1.3.0: a slide shaped — its curve and (not connected) where it goes; its glide; the vibrato pinched
                     Roll.CURVE -> g.notes.getOrNull(anchor)?.let { n ->
-                        val tied = com.kadrava.audio.cindy.SlideBend.linked(g.notes, anchor) >= 0
                         val nc = (n.slideCurve + dCurve).coerceIn(-1f, 1f)
-                        val nt = if (tied) n.slideTo else Math.round(n.slideTo + dTarget).toFloat().coerceIn(-com.kadrava.audio.cindy.SlideBend.MAX_SLIDE, com.kadrava.audio.cindy.SlideBend.MAX_SLIDE)
-                        if (nc != n.slideCurve || nt != n.slideTo) sp.editNote(anchor, "slide curve") { it.copy(slideCurve = nc, slideTo = nt) }
+                        if (nc != n.slideCurve) sp.editNote(anchor, "slide curve") { it.copy(slideCurve = nc) }
                     }
+                    // 1.4.0: the dot let go — when the glide arrives; where it goes (a connected slide goes to its note)
                     Roll.GLIDE -> g.notes.getOrNull(anchor)?.let { n ->
-                        val ng = (n.glide + dGlide).coerceIn(0.05f, 1f)
-                        if (ng != n.glide) sp.editNote(anchor, "glide") { it.copy(glide = ng) }
+                        val tied = com.kadrava.audio.cindy.SlideBend.linked(g.notes, anchor) >= 0
+                        val na = (arriveOf(n) + dGlide).coerceIn(0.05f, 1f)
+                        val nt = if (tied) n.slideTo else Math.round(n.slideTo + dTarget).toFloat().coerceIn(-com.kadrava.audio.cindy.SlideBend.MAX_SLIDE, com.kadrava.audio.cindy.SlideBend.MAX_SLIDE)
+                        if (na != n.arrive || nt != n.slideTo) sp.editNote(anchor, "slide") { it.copy(arrive = na, slideTo = nt) }
                     }
-                    Roll.VIBRATO -> if (vibNow >= 0f && vibSet.isNotEmpty()) { val v = vibNow; sp.editNotes(vibSet, "vibrato") { it.copy(vibrato = v) } }
+                    Roll.VIBRATO -> if (vibNow >= 0f && vibSet.isNotEmpty()) { val v = vibNow; val a = attNow; sp.editNotes(vibSet, "vibrato") { if (a >= 0f) it.copy(vibrato = v, vibAttack = a) else it.copy(vibrato = v) } }
                     Roll.MARQUEE -> if ((mB - mA).getDistance() > viewConfiguration.touchSlop) {
                         pasteMark = -1L
                         linkAsk = -1
@@ -598,7 +615,7 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
                     else -> {}
                 }
                 mode = Roll.NONE; dT = 0f; dP = 0f; vel = -1f; anchor = -1
-                dCurve = 0f; dTarget = 0f; dGlide = 0f; vibNow = -1f; vibSet = emptySet()
+                dCurve = 0f; dTarget = 0f; dGlide = 0f; vibNow = -1f; attNow = -1f; vibSet = emptySet()
             }
         }) {
         Canvas(Modifier.fillMaxSize().edgeDissolve({ sz -> floatArrayOf(g.gutter, g.ruler, sz.width, sz.height - g.velH) }, EDGE_FADE, TRACKER_SIDES).backdropSource(glassBd)
@@ -709,10 +726,10 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
                     // play; as it is being shaped, the shape under the finger
                     if (n.slide) {
                         val nn = when {
-                            (mode == Roll.CURVE) && i == anchor -> n.copy(slideCurve = (n.slideCurve + dCurve).coerceIn(-1f, 1f),
+                            mode == Roll.CURVE && i == anchor -> n.copy(slideCurve = (n.slideCurve + dCurve).coerceIn(-1f, 1f))
+                            mode == Roll.GLIDE && i == anchor -> n.copy(arrive = ((if (n.arrive >= 0f) n.arrive.coerceIn(0.05f, 1f) else 1f) + dGlide).coerceIn(0.05f, 1f),
                                 slideTo = if (slideTied[i]) n.slideTo else Math.round(n.slideTo + dTarget).toFloat())
-                            mode == Roll.GLIDE && i == anchor -> n.copy(glide = (n.glide + dGlide).coerceIn(0.05f, 1f))
-                            mode == Roll.VIBRATO && i in vibSet && vibNow >= 0f -> n.copy(vibrato = vibNow)
+                            mode == Roll.VIBRATO && i in vibSet && vibNow >= 0f -> n.copy(vibrato = vibNow, vibAttack = if (attNow >= 0f) attNow else n.vibAttack)
                             else -> n
                         }
                         val target = if (slideTied[i]) slideTarget[i] else nn.slideTo.coerceIn(-com.kadrava.audio.cindy.SlideBend.MAX_SLIDE, com.kadrava.audio.cindy.SlideBend.MAX_SLIDE)
@@ -729,13 +746,15 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
                         }
                         drawPath(line, Color(0x40FFFFFF), style = Stroke(with(d) { 3.4.dp.toPx() }, cap = StrokeCap.Round, join = StrokeJoin.Round))
                         drawPath(line, Color(0xFF050608), style = Stroke(with(d) { 1.7.dp.toPx() }, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                        // in the curves' mode, the glide's dot: where the note starts to glide (drag it sideways)
+                        // in the curves' mode, the slide's dot (1.4.0): where the glide arrives — sideways along the note, up
+                        // or down to the note it goes to (a connected one goes to its note: only sideways)
                         if (curveMode) {
                             val lenD = maxOf(1.0, len)
-                            val gx = xOf(st + lenD * (1.0 - nn.glide.coerceIn(0.05f, 1f)))
-                            if (gx in gutter..w) {
-                                drawCircle(Color(0xFF050608), g.dot * 0.7f, Offset(gx, y + keyH / 2))
-                                drawCircle(SWhite, g.dot * 0.7f, Offset(gx, y + keyH / 2), style = Stroke(1.5f))
+                            val gx = xOf(st + lenD * (if (nn.arrive >= 0f) nn.arrive.coerceIn(0.05f, 1f).toDouble() else 1.0))
+                            val gy = y + keyH / 2 - target * keyH
+                            if (gx in gutter..w && gy in ruler..gridBottom) {
+                                drawCircle(Color(0xFF050608), g.dot * 0.75f, Offset(gx, gy))
+                                drawCircle(SWhite, g.dot * 0.75f, Offset(gx, gy), style = Stroke(1.6f))
                             }
                         }
                     }
@@ -826,7 +845,7 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
         // held, or a group (two or more) — a note just drawn or tapped shows none
         val chosen = u.selected.mapNotNull { pat.notes.getOrNull(it) }.filter { it.ch == ch }
         val held = pat.notes.getOrNull(linkAsk)
-        if (held != null && mode == Roll.NONE && u.selected.size == 1 && boxW > 0f && !curveMode) {
+        if (held != null && mode == Roll.NONE && u.selected.size == 1 && boxW > 0f) {
             // 1.3.0: one note selected and another held — connect them in one slide
             val a = u.selected[0]; val b = linkAsk
             FloatingPills(xOf(held.start + held.length / 2.0), yOf(held.pitch) - g.dot * 2f, boxW, boxH - g.velH, listOf(

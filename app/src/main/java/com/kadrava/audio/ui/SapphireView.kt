@@ -70,7 +70,8 @@ internal val SBeat = Color(0x0FFFFFFF)
  */
 internal fun DrawScope.stxt(m: TextMeasurer, text: String, at: Offset, style: TextStyle) {
     if (text.isEmpty() || at.y < 0f || !com.kadrava.audio.waveform.TimelineMath.labelFits(at.x, at.y, size.width, size.height)) return
-    drawText(m.measure(androidx.compose.ui.text.AnnotatedString(text), style, overflow = androidx.compose.ui.text.style.TextOverflow.Clip, softWrap = false, maxLines = 1), topLeft = at)
+    // 1.4.0: in the language chosen in the gear (see Lang)
+    drawText(m.measure(androidx.compose.ui.text.AnnotatedString(Lang.t(text)), style, overflow = androidx.compose.ui.text.style.TextOverflow.Clip, softWrap = false, maxLines = 1), topLeft = at)
 }
 
 /**

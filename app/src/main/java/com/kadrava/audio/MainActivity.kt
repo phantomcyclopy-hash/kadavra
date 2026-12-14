@@ -23,6 +23,8 @@ class MainActivity : ComponentActivity() {
         com.kadrava.audio.project.BootSoundSpec.pending = com.kadrava.audio.project.BootSoundSpec.shouldPlay(savedInstanceState == null, prefs?.bootSound ?: true)
         // 1.2.0: the screen's way from the settings (portrait unless landscape was chosen in the gear)
         requestedOrientation = orientationOf(prefs?.landscape == true)
+        // 1.4.0: the language chosen in the gear, from the first frame
+        com.kadrava.audio.ui.Lang.code = prefs?.language ?: "en"
         // 1.3.0: full screen — the status and navigation bars away (a swipe from the edge shows them for a moment)
         showBars(this, prefs?.statusBar == true)
         setContent { WorkstationScreen() }

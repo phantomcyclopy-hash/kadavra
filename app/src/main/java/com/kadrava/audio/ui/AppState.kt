@@ -305,6 +305,8 @@ enum class SapphireView(val label: String) { GRID("Tracker"), ROLL("Piano roll")
 data class SapphireUiState(
     /** 1.2.0: the bar's ⚙ asked for General (SapphireStudio opens it and clears this). */
     val generalAsked: Boolean = false,
+    /** 1.4.0: a studio sheet asked from outside the studio (the landscape window's tempo and scale keys). */
+    val sheetAsk: String = "",
     /**
      * 1.2.0: the one module of the open channel (or the master) being edited — it takes the whole studio (the tempo row
      * steps aside, the header shrinks); "" none, every module folded to its name.

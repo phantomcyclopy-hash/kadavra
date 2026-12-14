@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -82,24 +83,8 @@ internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, 
     val n = song.channels.size
     val sel = u.ch.coerceIn(0, maxOf(0, n - 1))
     // the levels, read from the player about 16 times a second (falling back gently), drawn where they are read
-    val levels = remember { FloatArray(SSong.MAX_CHANNELS + 2) }
-    var beat by remember { mutableIntStateOf(0) }
-    val count by rememberUpdatedState(n)
-    LaunchedEffect(Unit) {
-        while (true) {
-            val p = sp.player()
-            var moved = false
-            for (ch in 0 until count) {
-                val v = p?.level(ch) ?: 0f
-                val nv = maxOf(v, levels[ch] * 0.75f).let { if (it < 1e-4f) 0f else it }
-                if (nv != levels[ch]) { levels[ch] = nv; moved = true }
-            }
-            val mv = maxOf(p?.level(NotePlayer.SCOPE_MASTER) ?: 0f, levels[SSong.MAX_CHANNELS + 1] * 0.75f).let { if (it < 1e-4f) 0f else it }
-            if (mv != levels[SSong.MAX_CHANNELS + 1]) { levels[SSong.MAX_CHANNELS + 1] = mv; moved = true }
-            if (moved) beat++
-            kotlinx.coroutines.delay(60)
-        }
-    }
+    val ml = rememberMixLevels(vm, n)
+    val levels = ml.levels
     fun holdMenu() = vm.pick("Every channel", listOf("Mute all", "Reset (nothing muted, nothing soloed)")) { i -> if (i == 0) sp.muteAll() else sp.clearMuteSolo() }
 
     // 1.2.0: the same mixer as Kadavra's and Lambda's — its header, its strips (number, two segmented meters, two round keys),
@@ -150,7 +135,7 @@ internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, 
                             // the channel's colour, a short line under its number
                             Box(Modifier.size(width = 16.dp, height = 2.dp).clip(CircleShape).background(col.copy(alpha = if (exists) (if (c?.mute == true) 0.3f else 0.9f) else 0.15f)))
                             Row(Modifier.height(44.dp).padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                val lv = if (exists) { beat; meterFraction(levels[ch]) } else 0f
+                                val lv = if (exists) { ml.beat; meterFraction(levels[ch]) } else 0f
                                 LevelMeterBar(lv, Modifier.width(7.dp).fillMaxSize(), segments = 12)
                                 LevelMeterBar(lv, Modifier.width(7.dp).fillMaxSize(), segments = 12)
                             }
@@ -173,7 +158,7 @@ internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, 
                 AeroText("M", size = 10.sp, color = Aero.Text, weight = FontWeight.Bold)
                 Spacer(Modifier.height(2.dp))
                 Row(Modifier.height(44.dp).padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    val lv = run { beat; meterFraction(levels[SSong.MAX_CHANNELS + 1]) }
+                    val lv = run { ml.beat; meterFraction(levels[SSong.MAX_CHANNELS + 1]) }
                     LevelMeterBar(lv, Modifier.width(7.dp).fillMaxSize(), segments = 12)
                     LevelMeterBar(lv, Modifier.width(7.dp).fillMaxSize(), segments = 12)
                 }
@@ -182,25 +167,151 @@ internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, 
         }
         if (open) {
             Spacer(Modifier.height(2.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (masterSel || n == 0) {
-                    val m = song.master.volume
-                    AeroSlider("MASTER VOLUME", dbText(m), m / 2f, { f -> sp.setMasterVolume(f * 2f) }, { db -> sp.setMasterVolume(Math.pow(10.0, db / 20.0).toFloat()) }, Modifier.weight(1f))
-                    // 0.95.0: Sapphire's master balance (the studio's, as Kadavra's and Lambda's M PAN)
-                    val mp = ui.session.masterPan
-                    AeroSlider("MASTER PAN", if (kotlin.math.abs(mp) < 0.005f) "C" else if (mp < 0) "L %d".format((-mp * 100).toInt()) else "R %d".format((mp * 100).toInt()),
-                        (mp + 1f) / 2f, { f -> vm.tracks.setMasterPan(f * 2f - 1f) }, { v -> vm.tracks.setMasterPan((v / 100.0).toFloat()) }, Modifier.weight(1f), default = 0.5f, centered = true)
-                } else {
-                    val c = song.channels[sel]
-                    AeroSlider("GAIN ${sel + 1}", String.format(Locale.US, "%+.1f dB", c.gain), (c.gain + 24f) / 48f, { f -> sp.setGainOf(sel, f * 48f - 24f) },
-                        { db -> sp.setGainOf(sel, db.toFloat()) }, Modifier.weight(1f), default = 0.5f)
-                    val pan = c.pan * 2f - 1f
-                    AeroSlider("PAN ${sel + 1}", if (kotlin.math.abs(pan) < 0.005f) "C" else if (pan < 0) "L %d".format((-pan * 100).toInt()) else "R %d".format((pan * 100).toInt()),
-                        c.pan, { f -> sp.setPanOf(sel, f) }, { v -> sp.setPanOf(sel, ((v / 100.0).toFloat() + 1f) / 2f) }, Modifier.weight(1f), default = 128f / 255f, centered = true)
-                    AeroSlider("VOLUME ${sel + 1}", dbText(c.volume), c.volume / 1.5f, { f -> sp.setVolumeOf(sel, f * 1.5f) },
-                        { db -> sp.setVolumeOf(sel, Math.pow(10.0, db / 20.0).toFloat()) }, Modifier.weight(1f), default = 1f / 1.5f)
-                }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { MixSliders(ui, vm, song, masterSel || n == 0, sel, Modifier.weight(1f)) }
+        }
+    }
+}
+
+/** The selected channel's gain, pan and volume — or, [master], the master's volume and pan — each laid out with [m]. */
+@Composable
+private fun MixSliders(ui: UiState, vm: KadavraViewModel, song: SSong, master: Boolean, sel: Int, m: Modifier) {
+    val sp = vm.sapphire
+    if (master || sel !in song.channels.indices) {
+        val v = song.master.volume
+        AeroSlider("MASTER VOLUME", dbText(v), v / 2f, { f -> sp.setMasterVolume(f * 2f) }, { db -> sp.setMasterVolume(Math.pow(10.0, db / 20.0).toFloat()) }, m)
+        // 0.95.0: Sapphire's master balance (the studio's, as Kadavra's and Lambda's M PAN)
+        val mp = ui.session.masterPan
+        AeroSlider("MASTER PAN", if (kotlin.math.abs(mp) < 0.005f) "C" else if (mp < 0) "L %d".format((-mp * 100).toInt()) else "R %d".format((mp * 100).toInt()),
+            (mp + 1f) / 2f, { f -> vm.tracks.setMasterPan(f * 2f - 1f) }, { x -> vm.tracks.setMasterPan((x / 100.0).toFloat()) }, m, default = 0.5f, centered = true)
+    } else {
+        val c = song.channels[sel]
+        AeroSlider("GAIN ${sel + 1}", String.format(Locale.US, "%+.1f dB", c.gain), (c.gain + 24f) / 48f, { f -> sp.setGainOf(sel, f * 48f - 24f) },
+            { db -> sp.setGainOf(sel, db.toFloat()) }, m, default = 0.5f)
+        val pan = c.pan * 2f - 1f
+        AeroSlider("PAN ${sel + 1}", if (kotlin.math.abs(pan) < 0.005f) "C" else if (pan < 0) "L %d".format((-pan * 100).toInt()) else "R %d".format((pan * 100).toInt()),
+            c.pan, { f -> sp.setPanOf(sel, f) }, { x -> sp.setPanOf(sel, ((x / 100.0).toFloat() + 1f) / 2f) }, m, default = 128f / 255f, centered = true)
+        AeroSlider("VOLUME ${sel + 1}", dbText(c.volume), c.volume / 1.5f, { f -> sp.setVolumeOf(sel, f * 1.5f) },
+            { db -> sp.setVolumeOf(sel, Math.pow(10.0, db / 20.0).toFloat()) }, m, default = 1f / 1.5f)
+    }
+}
+
+/** The channels' and the master's levels, read from the player about 16 times a second (falling back gently). */
+private class MixLevels { val levels = FloatArray(SSong.MAX_CHANNELS + 2); var beat by mutableIntStateOf(0) }
+
+@Composable
+private fun rememberMixLevels(vm: KadavraViewModel, n: Int): MixLevels {
+    val sp = vm.sapphire
+    val ml = remember { MixLevels() }
+    val count by rememberUpdatedState(n)
+    LaunchedEffect(Unit) {
+        val levels = ml.levels
+        while (true) {
+            val p = sp.player()
+            var moved = false
+            for (ch in 0 until count) {
+                val v = p?.level(ch) ?: 0f
+                val nv = maxOf(v, levels[ch] * 0.75f).let { if (it < 1e-4f) 0f else it }
+                if (nv != levels[ch]) { levels[ch] = nv; moved = true }
             }
+            val mv = maxOf(p?.level(NotePlayer.SCOPE_MASTER) ?: 0f, levels[SSong.MAX_CHANNELS + 1] * 0.75f).let { if (it < 1e-4f) 0f else it }
+            if (mv != levels[SSong.MAX_CHANNELS + 1]) { levels[SSong.MAX_CHANNELS + 1] = mv; moved = true }
+            if (moved) ml.beat++
+            kotlinx.coroutines.delay(60)
+        }
+    }
+    return ml
+}
+
+/**
+ * 1.4.0: the landscape window's mixer — the same mixer on its side, laid over the work at the right edge: MIXER and its
+ * keys on top (in two rows), then the channels one under the other (each its number, a line of its colour, two meters
+ * filling left to right, M over S), sliding under the master's row, which stays at the bottom. The words stay upright.
+ * While a channel is open its keyboard is at the bottom of the window instead (this column is not shown).
+ */
+@Composable
+internal fun SapphireMixerColumn(ui: UiState, vm: KadavraViewModel, song: SSong, open: Boolean, onToggle: () -> Unit, modifier: Modifier) {
+    val sp = vm.sapphire
+    val u = ui.sapphire
+    var masterSel by remember { mutableStateOf(false) }
+    val n = song.channels.size
+    val sel = u.ch.coerceIn(0, maxOf(0, n - 1))
+    val ml = rememberMixLevels(vm, n)
+    val levels = ml.levels
+    fun holdMenu() = vm.pick("Every channel", listOf("Mute all", "Reset (nothing muted, nothing soloed)")) { i -> if (i == 0) sp.muteAll() else sp.clearMuteSolo() }
+    GlassPane(modifier, padH = 7.dp, padV = 8.dp) {
+        AeroText("MIXER", Modifier.padding(start = 3.dp), size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
+        Spacer(Modifier.height(4.dp))
+        AeroButton("The master's meters: loudness (LUFS), true peak, correlation, goniometer, spectrum", vm.analysis::show, Modifier.fillMaxWidth(), minHeight = 26.dp) {
+            AeroText("Meters", size = 9.sp, weight = FontWeight.SemiBold, align = TextAlign.Center)
+        }
+        Spacer(Modifier.height(3.dp))
+        AeroButton(if (open) "Hide gain, pan and volume" else "Show the selected channel's (or the master's) gain, pan and volume", onToggle, Modifier.fillMaxWidth(), active = open, minHeight = 26.dp) {
+            AeroText(if (open) "Less" else "Gain · Pan · Volume", size = 9.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, maxLines = 1)
+        }
+        if (open) {
+            Spacer(Modifier.height(4.dp))
+            MixSliders(ui, vm, song, masterSel || n == 0, sel, Modifier.fillMaxWidth())
+        }
+        Spacer(Modifier.height(4.dp))
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val bd = com.kadrava.audio.ui.optics.rememberBackdrop()
+            val dens = androidx.compose.ui.platform.LocalDensity.current
+            val boxW = with(dens) { maxWidth.toPx() }
+            val boxH = with(dens) { maxHeight.toPx() }
+            Column(Modifier.fillMaxSize()
+                .edgeDissolve({ sz -> floatArrayOf(0f, 0f, sz.width, sz.height) }, MIXER_FADE, setOf(com.kadrava.audio.ui.optics.Side.BOTTOM))
+                .backdropSource(bd)
+                .verticalScroll(rememberScrollState())) {
+                for (ch in 0 until SSong.MAX_CHANNELS) {
+                    val exists = ch < n
+                    val c = song.channels.getOrNull(ch)
+                    val here = exists && !masterSel && ch == sel
+                    val col = if (exists) chColor(song, ch) else Aero.TextDim
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(RoundedCornerShape(12.dp))
+                            .background(if (here) Color(0x14FFFFFF) else Color.Transparent)
+                            .pointerInput(ch, exists) { detectTapGestures(onLongPress = { if (n > 0) holdMenu() }) { if (exists) { masterSel = false; sp.focusChannel(ch) } } }
+                            .semantics {
+                                contentDescription = if (exists) "Channel ${ch + 1}: ${SongEdits.chShortName(song, ch)}" else "Channel ${ch + 1} (not made)"
+                                if (exists) stateDescription = listOfNotNull(if (c?.mute == true) "muted" else null, if (c?.solo == true) "solo" else null).joinToString().ifEmpty { "on" }
+                            }
+                            .padding(horizontal = 3.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AeroText("${ch + 1}", Modifier.width(18.dp), size = 10.sp, color = if (exists) Aero.Text else Aero.TextDim.copy(alpha = 0.4f), weight = FontWeight.Bold, align = TextAlign.Center)
+                        // the channel's colour, a short line beside its number
+                        Box(Modifier.size(width = 2.dp, height = 16.dp).clip(CircleShape).background(col.copy(alpha = if (exists) (if (c?.mute == true) 0.3f else 0.9f) else 0.15f)))
+                        Spacer(Modifier.width(5.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            val lv = if (exists) { ml.beat; meterFraction(levels[ch]) } else 0f
+                            LevelMeterBar(lv, Modifier.fillMaxWidth().height(7.dp), vertical = false, segments = 12)
+                            LevelMeterBar(lv, Modifier.fillMaxWidth().height(7.dp), vertical = false, segments = 12)
+                        }
+                        Spacer(Modifier.width(5.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Dot("M", c?.mute == true, Aero.Warn, exists, "Mute channel ${ch + 1}") { sp.toggleMute(ch) }
+                            Dot("S", c?.solo == true, Aero.Good, exists, "Solo channel ${ch + 1}") { sp.toggleChannelSolo(ch) }
+                        }
+                    }
+                }
+                // the last row slides wholly out of the dissolving edge
+                Spacer(Modifier.height(MIXER_FADE))
+            }
+            if (boxW > 0f && boxH > 0f) com.kadrava.audio.ui.optics.EdgeBlur(bd, floatArrayOf(0f, 0f, boxW, boxH), com.kadrava.audio.ui.optics.Side.BOTTOM, MIXER_FADE)
+        }
+        // M: the master — its meters (tap: the sliders are the master's), held at the bottom
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (masterSel || n == 0) Color(0x14FFFFFF) else Color.Transparent)
+            .pointerInput(Unit) { detectTapGestures { masterSel = !masterSel } }
+            .semantics { contentDescription = if (masterSel) "Master chosen: tap for the selected channel" else "M: choose the master"; onClick { masterSel = !masterSel; true } }
+            .padding(horizontal = 3.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            AeroText("M", Modifier.width(18.dp), size = 10.sp, color = Aero.Text, weight = FontWeight.Bold, align = TextAlign.Center)
+            Spacer(Modifier.width(7.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                val lv = run { ml.beat; meterFraction(levels[SSong.MAX_CHANNELS + 1]) }
+                LevelMeterBar(lv, Modifier.fillMaxWidth().height(7.dp), vertical = false, segments = 12)
+                LevelMeterBar(lv, Modifier.fillMaxWidth().height(7.dp), vertical = false, segments = 12)
+            }
+            Spacer(Modifier.width(27.dp))
         }
     }
 }

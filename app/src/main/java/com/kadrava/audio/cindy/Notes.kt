@@ -88,6 +88,14 @@ data class SNote(
      */
     val linkDt: Long = 0L,
     val linkDp: Int = 0,
+    /**
+     * 1.4.0: where the glide arrives, as a share of the note (0.05..1): it leaves the note's pitch at once and reaches its
+     * target there (the dot in the piano roll), then holds. Below 0 (a 1.3.0 slide): the glide takes the last [glide] of
+     * the note, as it did.
+     */
+    val arrive: Float = -1f,
+    /** 1.4.0: the vibrato's attack — the share of the note (0..1) it takes to grow to its full depth (0: at once). */
+    val vibAttack: Float = 0f,
 ) {
     companion object {
         const val MAX_RATCHET = 16

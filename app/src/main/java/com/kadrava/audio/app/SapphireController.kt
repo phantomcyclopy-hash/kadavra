@@ -257,7 +257,7 @@ class SapphireController(internal val h: SessionHost) {
         val notes = u.selected.mapNotNull { SongEdits.pattern(s, u.pattern).notes.getOrNull(it) }
         if (notes.isEmpty()) return
         val on = !notes.all { it.slide }
-        setNotes(if (on) "slide" else "no slide") { n -> if (on) n.copy(slide = true) else n.copy(slide = false, linkDt = 0L, linkDp = 0) }
+        setNotes(if (on) "slide" else "no slide") { n -> if (on) com.kadrava.audio.cindy.SlideBend.turnOn(n) else n.copy(slide = false, linkDt = 0L, linkDp = 0) }
     }
 
     /** Note [i] of the block's pattern changed by [f] (one step of the history). */
@@ -375,6 +375,9 @@ class SapphireController(internal val h: SessionHost) {
     /** 1.2.0: the studio bar's ⚙ — General (the song's settings, export, import, the app). */
     fun askGeneral() = set { it.copy(generalAsked = true) }
     fun generalShown() = set { it.copy(generalAsked = false) }
+    /** 1.4.0: the studio opens its sheet [name] ("tempo", "scale") — asked from the landscape window's header. */
+    fun askSheet(name: String) = set { it.copy(sheetAsk = name) }
+    fun sheetShown() = set { it.copy(sheetAsk = "") }
 
     // ------------------------------------------------------------------ channels
 

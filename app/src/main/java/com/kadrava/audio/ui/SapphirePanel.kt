@@ -345,24 +345,24 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
     // ENVELOPE
     // LFO
     fun lfoCells(n: Int, o: com.kadrava.audio.cindy.LayerLfo, put: Layer.(com.kadrava.audio.cindy.LayerLfo) -> Layer): List<Cell> = listOf(
-        ButtonCell("LFO $n SHAPE", o.shape.name.lowercase()) { vm.pick("LFO $n shape", LfoShape.values().map { it.name.lowercase() }, o.shape.ordinal) { i -> upd("LFO shape") { it.put(o.copy(shape = LfoShape.values()[i])) } } },
-        SliderCell("LFO $n RATE", if (o.sync > 0) LFO_SYNC[o.sync].first else f1(o.rateHz, "Hz"), (ln(o.rateHz / 0.01) / ln(4000.0)).toFloat().coerceIn(0f, 1f),
+        ButtonCell("LFO SHAPE", o.shape.name.lowercase()) { vm.pick("LFO shape", LfoShape.values().map { it.name.lowercase() }, o.shape.ordinal) { i -> upd("LFO shape") { it.put(o.copy(shape = LfoShape.values()[i])) } } },
+        SliderCell("LFO RATE", if (o.sync > 0) LFO_SYNC[o.sync].first else f1(o.rateHz, "Hz"), (ln(o.rateHz / 0.01) / ln(4000.0)).toFloat().coerceIn(0f, 1f),
             { f -> upd("LFO rate") { it.put(o.copy(rateHz = 0.01 * 4000.0.pow(f.toDouble()), sync = 0)) } }, { x -> upd("LFO rate") { it.put(o.copy(rateHz = x.coerceIn(0.01, 40.0), sync = 0)) } }),
-        ButtonCell("LFO $n SYNC", LFO_SYNC[o.sync.coerceIn(0, LFO_SYNC.size - 1)].first) { vm.pick("LFO $n sync", LFO_SYNC.map { it.first }, o.sync) { i -> upd("LFO sync") { it.put(o.copy(sync = i)) } } },
-        SliderCell("LFO $n DELAY", f1(o.delayMs, "ms"), msFrac(o.delayMs), { f -> upd("LFO delay") { it.put(o.copy(delayMs = fracMs(f))) } }, { x -> upd("LFO delay") { it.put(o.copy(delayMs = x.coerceIn(0.0, 10000.0))) } }),
+        ButtonCell("LFO SYNC", LFO_SYNC[o.sync.coerceIn(0, LFO_SYNC.size - 1)].first) { vm.pick("LFO sync", LFO_SYNC.map { it.first }, o.sync) { i -> upd("LFO sync") { it.put(o.copy(sync = i)) } } },
+        SliderCell("LFO DELAY", f1(o.delayMs, "ms"), msFrac(o.delayMs), { f -> upd("LFO delay") { it.put(o.copy(delayMs = fracMs(f))) } }, { x -> upd("LFO delay") { it.put(o.copy(delayMs = x.coerceIn(0.0, 10000.0))) } }),
     )
     // 1.2.0: an LFO under its section — on/off; on: its picture, where it goes and how much, then its shape, rate, sync, delay
     fun lfoBlock(n: Int, src: ModSource, o: com.kadrava.audio.cindy.LayerLfo, put: Layer.(com.kadrava.audio.cindy.LayerLfo) -> Layer): List<Cell> {
         val r = com.kadrava.audio.cindy.LfoSlot.route(l, src)
-        val toggle = ButtonCell("LFO $n", if (r != null) "on" else "off") { upd(if (r != null) "LFO off" else "LFO on") { com.kadrava.audio.cindy.LfoSlot.toggle(it, src) } }
+        val toggle = ButtonCell("LFO", if (r != null) "on" else "off") { upd(if (r != null) "LFO off" else "LFO on") { com.kadrava.audio.cindy.LfoSlot.toggle(it, src) } }
         if (r == null) return listOf(toggle)
-        fun route(f: (ModRoute) -> ModRoute) = upd("LFO $n") { com.kadrava.audio.cindy.LfoSlot.update(it, src, f) }
+        fun route(f: (ModRoute) -> ModRoute) = upd("LFO") { com.kadrava.audio.cindy.LfoSlot.update(it, src, f) }
         return listOf(toggle,
             CustomCell { LfoMini(o, ui.session.tempo.bpm, col) },
-            ButtonCell("LFO $n TO", r.dest.name.lowercase().replace('_', ' ')) {
-                vm.pick("LFO $n moves", ModDest.values().map { it.name.lowercase().replace('_', ' ') }, r.dest.ordinal) { i -> route { it.copy(dest = ModDest.values()[i]) } }
+            ButtonCell("LFO TO", r.dest.name.lowercase().replace('_', ' ')) {
+                vm.pick("LFO moves", ModDest.values().map { it.name.lowercase().replace('_', ' ') }, r.dest.ordinal) { i -> route { it.copy(dest = ModDest.values()[i]) } }
             },
-            SliderCell("LFO $n AMOUNT", String.format(Locale.US, "%+.2f", r.amount), ((r.amount + 1) / 2).toFloat(),
+            SliderCell("LFO AMOUNT", String.format(Locale.US, "%+.2f", r.amount), ((r.amount + 1) / 2).toFloat(),
                 { f -> route { it.copy(amount = f * 2.0 - 1) } }, { x -> route { it.copy(amount = x.coerceIn(-1.0, 1.0)) } }),
         ) + lfoCells(n, o, put)
     }

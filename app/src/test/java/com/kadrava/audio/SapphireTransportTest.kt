@@ -91,9 +91,8 @@ class SapphireTransportTest {
         // no dissolving edge beside the heads, across (left) or down (top, 0.84.0): only the far sides
         assertTrue(studio.contains("private val TRACKER_EDGES = setOf(Side.RIGHT, Side.BOTTOM)"))
         assertTrue(studio.contains("EDGE_FADE, TRACKER_EDGES)") && studio.contains("for (side in TRACKER_EDGES) EdgeBlur("))
-        // the heads' S and M (0.86.0: the ▶ went, S plays the channel alone) and the channel screen's S
-        assertTrue(studio.contains("if (headKeyAt(ch, o) == 0) sp.toggleChannelSolo(ch) else sp.toggleMute(ch)"))
-        assertTrue(studio.contains("(0 until 2).map { k ->") && !studio.contains("\"▶\"") && !studio.contains("sp.playChannelBlock("))
+        // 1.4.0: the heads' S and M are gone (the mixer has them); the channel screen's S stays
+        assertFalse(studio.contains("headKeyAt(") || studio.contains("\"▶\"") || studio.contains("sp.playChannelBlock("))
         assertTrue(studio.contains("{ sp.toggleChannelSolo(ch) }"))
         // the piano roll: a drag in the selection's box moves it
         assertTrue(studio.contains("(hit(o) ?: inBox)"))

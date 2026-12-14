@@ -49,7 +49,9 @@ private val VELOCITY_NAMES = arrayOf("soft", "medium", "hard")
  * lifts or slides off, when the touch is cancelled, and when the screen closes.
  */
 @Composable
-internal fun PreviewKeyboard(vm: KadavraViewModel, ch: Int, col: Color, open: Boolean, modifier: Modifier = Modifier, fixed: Boolean = false) {
+internal fun PreviewKeyboard(vm: KadavraViewModel, ch: Int, col: Color, open: Boolean, modifier: Modifier = Modifier, fixed: Boolean = false,
+    /** 1.4.0: the landscape window's keyboard — three octaves, taller keys. */
+    octaves: Int = OCTAVES, keysH: androidx.compose.ui.unit.Dp = 72.dp) {
     val sp = vm.sapphire
     var lowC by rememberSaveable { mutableIntStateOf(48) }          // C3
     var velIdx by rememberSaveable { mutableIntStateOf(1) }
@@ -80,9 +82,9 @@ internal fun PreviewKeyboard(vm: KadavraViewModel, ch: Int, col: Color, open: Bo
             }
         }
         // 0.99.2: the keyboard's description on the frame that holds the keys' own nodes (on the canvas under them it was hidden)
-        if (open) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(72.dp)
-            .semantics { contentDescription = "Keyboard of channel ${ch + 1} from ${PreviewKeys.name(lowC)}, two octaves: touch keys to hear the channel; several fingers play a chord" }) {
-        Canvas(Modifier.fillMaxWidth().height(72.dp)
+        if (open) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(keysH)
+            .semantics { contentDescription = "Keyboard of channel ${ch + 1} from ${PreviewKeys.name(lowC)}, $octaves octaves: touch keys to hear the channel; several fingers play a chord" }) {
+        Canvas(Modifier.fillMaxWidth().height(keysH)
             .pointerInput(lowC, velIdx, ch) {
                 awaitEachGesture {
                     try {
@@ -91,7 +93,7 @@ internal fun PreviewKeyboard(vm: KadavraViewModel, ch: Int, col: Color, open: Bo
                             for (c in ev.changes) {
                                 val id = c.id.value
                                 val old = pressed[id]
-                                val now = if (c.pressed) PreviewKeys.keyAt(c.position.x, c.position.y, size.width.toFloat(), size.height.toFloat(), lowC, OCTAVES) else null
+                                val now = if (c.pressed) PreviewKeys.keyAt(c.position.x, c.position.y, size.width.toFloat(), size.height.toFloat(), lowC, octaves)?.takeIf { it <= 127 } else null
                                 if (now != old) {
                                     if (old != null) { pressed.remove(id); sp.keyUp(old) }
                                     if (now != null) { pressed[id] = now; sp.keyDown(ch, now, VELOCITIES[velIdx]) }
@@ -106,7 +108,7 @@ internal fun PreviewKeyboard(vm: KadavraViewModel, ch: Int, col: Color, open: Bo
                     }
                 }
             }) {
-            val n = PreviewKeys.whiteKeys(OCTAVES)
+            val n = PreviewKeys.whiteKeys(octaves)
             val kw = size.width / n
             val lit = pressed.values.toSet()
             val r = CornerRadius(4.dp.toPx())
@@ -129,7 +131,7 @@ internal fun PreviewKeyboard(vm: KadavraViewModel, ch: Int, col: Color, open: Bo
         val h = maxHeight
         val scope = androidx.compose.runtime.rememberCoroutineScope()
         // the black keys last: on top, so the accessibility layer finds each whole (a node covered by later ones is dropped)
-        for (k in remember(lowC) { PreviewKeys.places(lowC, OCTAVES).sortedBy { it.black } }) {
+        for (k in remember(lowC, octaves) { PreviewKeys.places(lowC, octaves).sortedBy { it.black } }) {
             androidx.compose.foundation.layout.Box(Modifier
                 .offset(x = w * k.x0)
                 .width(w * (k.x1 - k.x0))

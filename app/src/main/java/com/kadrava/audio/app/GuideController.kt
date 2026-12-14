@@ -62,6 +62,12 @@ class GuideController(internal val h: SessionHost) {
     /** 1.3.0: the phone's status bar shown or hidden (the app full screen). */
     fun toggleStatusBar() = prefs { it.copy(statusBar = !it.statusBar) }
 
+    /** 1.4.0: landscape as islands (the panels apart) or as the window (the default). */
+    fun toggleIslands() = prefs { it.copy(landscapeIslands = !it.landscapeIslands) }
+
+    /** 1.4.0: the app's language: "en", "pt" or "es". */
+    fun setLanguage(lang: String) = prefs { it.copy(language = lang) }
+
     /** 1.3.0: two quick taps delete a note; [groups]: the same for marked notes. */
     fun toggleTapTwice(groups: Boolean = false) = prefs { if (groups) it.copy(tapTwiceGroups = !it.tapTwiceGroups) else it.copy(tapTwiceDelete = !it.tapTwiceDelete) }
 

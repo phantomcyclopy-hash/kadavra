@@ -1,4 +1,26 @@
 # Changelog
+## 1.4.0 — the landscape window, Portuguese and Spanish
+- **The landscape window** (the default sideways): the whole screen one glass. At the top, the logo — eased a little
+  smaller, and back when the window goes — with the studios' keys under it; beside them the tempo, metre, metronome and
+  scale (Kadavra and Lambda: the module's arrows) and the studio's keys (Projects, New, Jobs, ⚙), and under those the
+  transport with Undo and Redo and the status. The work fills the rest: Sapphire's studio, or Kadavra's module and view.
+  **The mixer on its side** lies over the work at the right: MIXER and its keys on top in two rows, the channels one
+  under the other with their meters filling left to right and M over S, the master's row at the bottom, the words
+  upright. A channel open: its keyboard at the bottom centre, three octaves, taller keys; the channel's screen in the
+  middle, no wider than it needs. **Islands** (the gear) brings back the two columns of 1.2.0.
+- **Portuguese and Spanish** (⚙ → Language): the keys, titles, menus and settings; the audio world's words (Master,
+  Envelope, LFO, Pan, Solo, the parameters' names) stay; Jobs is Tarefas / Tareas. What TalkBack reads, the manual and
+  names stay as they are.
+- **Slides**: the dot is where the glide arrives — sideways along the note (when), up or down to the note it goes to (a
+  connected slide only sideways); dragging the note itself bends the curve. Connect slide works in the curves' mode too.
+  Two fingers sliding sideways together set the vibrato's attack (it grows in later or at once; a buzz at once). A 1.3.0
+  slide sounds as it did.
+- **Pictures**: the envelope and LFO on black, a solid faint grid, a white line, a little taller; the LFO is not
+  numbered.
+- **The Tracker**: no S and M in the heads (the mixer has them), the heads narrower; the heads' band starts under the bar
+  numbers (the corner is empty); one + only, after the last channel — it adds an instrument, audio, an empty channel or
+  a row of automation. The way time runs is named Up/Down or Left/Right.
+- **Sheets** sideways: centred, about three quarters of the screen at most (never edge to edge).
 ## 1.3.0 — slides and vibrato on notes, full screen
 - **Slides and vibrato** (Sapphire's piano roll): a selected note's **Slide** pill puts a black line on it. The
   curve key **∿** (where the scale was; only with a slide in the block) turns the roll to the curves: drag a sliding note
