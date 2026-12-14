@@ -135,7 +135,7 @@ class ScreensTest {
             // 0.89.0: the + after the last channel (in the heads)
             repeat(2) {
                 tap(By.desc("New channel: after the last one"), "the Tracker's +")
-                tap(By.text("Empty"), "Empty")
+                tap(By.text("Empty channel"), "Empty channel")
                 SystemClock.sleep(500)
             }
             clearCache()
