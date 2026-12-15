@@ -26,7 +26,8 @@ class OutputPlanTest {
     @Test fun safeModeKeepsTheOldSizes() {
         assertEquals(1024, OutputPlan.block(192, OutputPlan.Mode.SAFE))
         assertEquals(4, OutputPlan.startBlocks(OutputPlan.Mode.SAFE))
-        assertEquals(2, OutputPlan.startBlocks(OutputPlan.Mode.LOW))
+        // 1.5.2: four blocks to start with (two clicked at the first play on a busy phone)
+        assertEquals(4, OutputPlan.startBlocks(OutputPlan.Mode.LOW))
     }
 
     @Test fun theBufferGrowsOnlyAfterUnderrunsAndStopsAtItsLargest() {

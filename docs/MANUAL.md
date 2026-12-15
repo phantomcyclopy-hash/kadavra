@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.5.1)
+# Kadavra — manual (v1.5.2)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,9 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Steady playback** (1.5.2): the output starts with the buffer this phone needs and remembers it, so plays and
+  resumes do not click; the master's limiter turns peaks down before they arrive, so nothing clips; the meters fall
+  to nothing at a stop. A phone that still clicks: gear → **Steady output**.
 - **Edge to edge** (1.5.1): sideways the window takes the whole screen and its rows of keys never slide (on a narrow
   screen they are drawn a little smaller). In Kadavra and Lambda each place has its own time and there is no M. In
   Sapphire's channel the keyboard shows while an instrument or the arpeggiator is open.

@@ -207,7 +207,9 @@ private fun rememberMixLevels(vm: KadavraViewModel, n: Int): MixLevels {
     LaunchedEffect(Unit) {
         val levels = ml.levels
         while (true) {
-            val p = sp.player()
+            // 1.5.2: nothing is rendered while the output is off: the player's last picture would hold the meters up (in the
+            // yellow after a loud stop) — they fall instead
+            val p = if (vm.host.player.isPlaying) sp.player() else null
             var moved = false
             for (ch in 0 until count) {
                 val v = p?.level(ch) ?: 0f

@@ -22,7 +22,8 @@ object OutputPlan {
 
     const val MIN_BLOCK = 192
     const val MAX_BLOCK = 1024
-    const val START_BLOCKS = 2
+    /** 1.5.2: 4 (was 2: about 8 ms with the smallest blocks, under what a phone keeps without a gap at the first play). */
+    const val START_BLOCKS = 4
     /**
      * The device buffer's capacity in blocks (what the track is built with; the used part grows inside it). 1.5.0: 24 (was
      * 8) — with small blocks the buffer could only grow to ~40 ms, short of what a busy phone needs between two wakes of
@@ -71,6 +72,39 @@ object OutputPlan {
         }
 
         val frames: Int get() = blocks * block
+    }
+
+    /**
+     * 1.5.2: the block when the system did not give the low-latency path (a session rate that is not the phone's own, or a
+     * phone that refuses it): the track is then mixed by the system's ordinary mixer, which takes much larger pieces, so tiny
+     * blocks only wake the audio thread more often for nothing — about half the system's minimum buffer, a whole number of
+     * [base] blocks, at most [MAX_BLOCK].
+     */
+    fun normalBlock(base: Int, minBufFrames: Int): Int {
+        if (minBufFrames <= 0) return base
+        val want = min(MAX_BLOCK, minBufFrames / 2)
+        val n = max(1, want / max(1, base))
+        return min(MAX_BLOCK, max(base, n * base))
+    }
+
+    /**
+     * 1.5.2: the most blocks the buffer may grow to — [maxBlocks], or room for twice the system's minimum buffer when that is
+     * more (an ordinary track), never past twice [CAPACITY_BLOCKS].
+     */
+    fun maxBlocks(block: Int, minBufFrames: Int): Int =
+        max(maxBlocks(block), min(2 * CAPACITY_BLOCKS, (2 * max(0, minBufFrames) + block - 1) / block))
+
+    /**
+     * 1.5.2: blocks the buffer starts with. Until 1.5.1 every start began at two blocks and grew only after underruns, so each
+     * play (and each resume) clicked a few times while it grew again — always on a track the system mixes the ordinary way,
+     * whose minimum is far above two blocks. Now: never under the system's minimum on an ordinary track ([fast] false), and
+     * never under what this phone already needed ([learnedFrames], kept between plays).
+     */
+    fun startBlocks(mode: Mode, block: Int, fast: Boolean, minBufFrames: Int, learnedFrames: Int, max: Int): Int {
+        var f = startBlocks(mode) * block
+        if (!fast) f = max(f, minBufFrames)
+        f = max(f, learnedFrames)
+        return ((f + block - 1) / block).coerceIn(1, max)
     }
 
     /** Milliseconds of [frames] at [rate]. */

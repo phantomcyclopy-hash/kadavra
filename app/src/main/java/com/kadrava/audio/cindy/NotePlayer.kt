@@ -558,6 +558,12 @@ class NotePlayer(
         for (i in 0 until minOf(SCOPE, outL.size)) { val q = (at + i) and (SCOPE - 1); outL[i] = scopeL[c * SCOPE + q]; outR[i] = scopeR[c * SCOPE + q] }
     }
 
+    /**
+     * 1.5.2: the scopes and levels read as silence — called once the output has stopped (nothing renders any more, and the
+     * last picture stayed on the scopes and meters).
+     */
+    fun clearScopes() { java.util.Arrays.fill(scopeL, 0f); java.util.Arrays.fill(scopeR, 0f) }
+
     /** 0.91.0: how loud channel [ch] (or [SCOPE_MASTER]) was in its last [SCOPE] frames: the peak of both sides, 0... */
     fun level(ch: Int): Float {
         val c = when (ch) { SCOPE_KEYS -> nch; SCOPE_MASTER -> nch + 1; else -> ch.coerceIn(0, maxOf(0, nch - 1)) }

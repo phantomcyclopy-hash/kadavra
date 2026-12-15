@@ -183,7 +183,8 @@ class MixerTest {
         }
         val loud = Array(7) { MixTrack(it + 1, dc(0.9f)) }
         val out = render(Mixer(sr, MixerState(loud.toList())), 100)
-        assertTrue(out.all { abs(it) <= 1f && abs(it) > 0.8f })   // saturates at exactly 1, never above
+        // never above 1; 1.5.2: the limiter looks ahead, so a loud mix is held at the knee itself (it went just past it)
+        assertTrue(out.all { abs(it) <= 1f && abs(it) >= 0.8f - 1e-6f })
     }
 
     @Test fun metersReportTrackAndMasterPeaks() {

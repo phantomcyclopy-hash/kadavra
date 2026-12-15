@@ -87,10 +87,12 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
     @Volatile var state: MixerState = prepare(initial)
         set(value) { field = prepare(value) }
 
-    // 1.5.0: the master's safety limiter — its level follower (about 0.5 ms in, 150 ms out)
-    private var limEnv = 0f
-    private val limAttack = (1.0 - Math.exp(-1.0 / (0.0005 * sessionRate))).toFloat()
+    // 1.5.0: the master's safety limiter. 1.5.2: it looks ahead inside each block — the gain it ends at, the step it may fall
+    // by per frame on the way to a peak (down in about 1.5 ms) and the way back (about 150 ms); its gains for one block
+    private var limGain = 1f
+    private val limRamp = (1.0 / (0.0015 * sessionRate)).toFloat()
     private val limRelease = (1.0 - Math.exp(-1.0 / (0.15 * sessionRate))).toFloat()
+    private val limGains = FloatArray(LIM_CHUNK)
 
     /**
      * Attaches the resampling kernel each track needs at [sessionRate] and builds the processing graph (caller's thread; it
@@ -173,6 +175,12 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
     fun currentPosition(): Long { val s = pendingSeek; return if (s >= 0) s else position }
 
     /** Peak of track [id] (1..7) in the last rendered block: channel 0 = left, 1 = right. */
+    /**
+     * 1.5.2: the levels read as silence (after a stop: the audio thread no longer renders, and the meters kept showing the
+     * last block — sometimes in the yellow — until the next play).
+     */
+    fun clearPeaks() { peaks = FloatArray(PEAK_SLOTS) }
+
     fun trackPeak(id: Int, channel: Int): Float = peaks.getOrElse(id * 2 + channel) { 0f }
     val masterPeakL: Float get() = peaks[0]
     val masterPeakR: Float get() = peaks[1]
@@ -250,24 +258,20 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
             try { v.render(out, frames) } catch (e: Exception) { voiceError = "${e.javaClass.simpleName}: ${e.message}"; voices = voices - v }
         }
         val ml = st.masterLeft; val mr = st.masterRight
-        // 1.5.0: before the soft clip, a safety limiter rides the level down when the mix goes over the knee (fast in,
-        // slow out, both sides together) — what went over was bent by the clip and heard as distortion; below the knee
-        // nothing changes
-        var env = limEnv
-        for (i in 0 until frames) {
-            val l = out[2 * i] * ml; val r = out[2 * i + 1] * mr
-            val pk = maxOf(abs(l), abs(r))
-            env += (pk - env) * (if (pk > env) limAttack else limRelease)
-            val g = if (env > KNEE) KNEE / env else 1f
-            out[2 * i] = softClip(l * g); out[2 * i + 1] = softClip(r * g)
-        }
-        limEnv = if (env < 1e-6f) 0f else env
+        // 1.5.0: before the soft clip, a safety limiter rides the level down when the mix goes over the knee (both sides
+        // together) — what went over was bent by the clip and heard as distortion; below the knee nothing changes.
+        // 1.5.2: it sees the whole block first: each frame's most allowed gain (knee / its peak), spread backwards as a ramp
+        // so the level is already down when a peak arrives (no frame ever passes the knee, so the clip never bends it), then
+        // forwards with the slow way back. Below the knee every gain is exactly 1, as before.
+        var from = 0
+        while (from < frames) { val n = minOf(LIM_CHUNK, frames - from); limit(out, from, n, ml, mr); from += n }
         val tp0 = tap
         if (tp0 != null) {
             try { tp0.onBlock(out, frames) } catch (e: Exception) { voiceError = "recording tap: ${e.javaClass.simpleName}: ${e.message}"; tap = null }
         }
         meterTap?.write(out, frames)
-        if (click != null && play) for (i in 0 until frames * 2) out[i] = (out[i] + clickBuf[i]).coerceIn(-1f, 1f)
+        // 1.5.2: the click joins softly (it was cut at full scale: over a loud mix it clipped)
+        if (click != null && play) for (i in 0 until frames * 2) out[i] = softClip(out[i] + clickBuf[i])
         val ms = monitors
         if (ms.isNotEmpty()) {
             for (i in ms.indices) {
@@ -288,6 +292,31 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
         tp[1] = mR
         peaks = tp
         blocksRendered++
+    }
+
+    /**
+     * 1.5.2: the master's limiter over frames [from, from + n) of [out] (at most [LIM_CHUNK]): each frame's most allowed gain,
+     * spread backwards as a ramp (down in about 1.5 ms), then forwards with the slow way back; then the soft clip, which
+     * below the knee (every frame now) changes nothing.
+     */
+    private fun limit(out: FloatArray, from: Int, n: Int, ml: Float, mr: Float) {
+        val gs = limGains
+        var next = 1f
+        for (i in n - 1 downTo 0) {
+            val k = 2 * (from + i)
+            val pk = maxOf(abs(out[k] * ml), abs(out[k + 1] * mr))
+            val most = if (pk > KNEE) KNEE / pk else 1f
+            val b = minOf(most, next + limRamp)
+            gs[i] = b; next = b
+        }
+        var g = limGain
+        for (i in 0 until n) {
+            val back = if (g < 1f) minOf(1f, g + (1f - g) * limRelease + 1e-7f) else 1f
+            g = minOf(gs[i], back)
+            val k = 2 * (from + i)
+            out[k] = softClip(out[k] * ml * g); out[k + 1] = softClip(out[k + 1] * mr * g)
+        }
+        limGain = g
     }
 
     // result of [span] (audio thread only; fields, so nothing is allocated per block)
@@ -342,6 +371,8 @@ class Mixer(val sessionRate: Int, initial: MixerState = MixerState()) {
     companion object {
         /** F10.D (0.79.0): the longest block the metronome is mixed into (its buffer is made with the mixer). */
         const val MAX_CLICK_FRAMES = 8192
+        /** 1.5.2: the limiter looks ahead this many frames at a time (a longer block, a bounce, is taken in pieces). */
+        const val LIM_CHUNK = 4096
         /** How far ahead streamed tracks are loaded (session frames; about 2 s at 44.1 kHz). */
         const val PREFETCH_FRAMES = 88_200L
         /** How much of the loop start is kept loaded while looping (about 1 s). */

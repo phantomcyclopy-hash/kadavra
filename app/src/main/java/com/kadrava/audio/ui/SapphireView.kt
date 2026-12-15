@@ -88,6 +88,14 @@ internal fun DrawScope.stxtFree(m: TextMeasurer, text: String, at: Offset, style
 internal class Live {
     val l = Array(com.kadrava.audio.cindy.SSong.MAX_CHANNELS + 2) { FloatArray(NotePlayer.SCOPE) }
     val r = Array(com.kadrava.audio.cindy.SSong.MAX_CHANNELS + 2) { FloatArray(NotePlayer.SCOPE) }
+
+    /** 1.5.2: whether the scopes read (the song's [channels], the keys, the master) hold any sound — only those are looked at. */
+    fun anySound(channels: Int): Boolean {
+        fun loud(a: FloatArray): Boolean { for (v in a) if (v > 1e-5f || v < -1e-5f) return true; return false }
+        for (ch in 0 until minOf(channels, l.size)) if (loud(l[ch]) || loud(r[ch])) return true
+        for (k in intArrayOf(NotePlayer.SCOPE_KEYS, NotePlayer.SCOPE_MASTER)) if (k in l.indices && (loud(l[k]) || loud(r[k]))) return true
+        return false
+    }
 }
 
 /**
@@ -116,13 +124,17 @@ internal fun rememberLive(vm: KadavraViewModel, channels: Int): Pair<Live, LiveF
         while (true) {
             val p = vm.sapphire.player()
             var sounding = false
+            // 1.5.2: with the output off nothing renders: the player's last picture is not read (it held the scopes up, so
+            // the studio thought something sounded and redrew 20 times a second for as long as it stayed open)
+            val running = vm.host.player.isPlaying
             if (p != null) {
-                for (ch in 0 until channels) p.scope(ch, live.l[ch], live.r[ch])
-                p.scope(NotePlayer.SCOPE_KEYS, live.l[NotePlayer.SCOPE_KEYS], live.r[NotePlayer.SCOPE_KEYS])
-                p.scope(NotePlayer.SCOPE_MASTER, live.l[NotePlayer.SCOPE_MASTER], live.r[NotePlayer.SCOPE_MASTER])
+                if (running) {
+                    for (ch in 0 until channels) p.scope(ch, live.l[ch], live.r[ch])
+                    p.scope(NotePlayer.SCOPE_KEYS, live.l[NotePlayer.SCOPE_KEYS], live.r[NotePlayer.SCOPE_KEYS])
+                    p.scope(NotePlayer.SCOPE_MASTER, live.l[NotePlayer.SCOPE_MASTER], live.r[NotePlayer.SCOPE_MASTER])
+                } else if (wasSounding) { for (a in live.l) java.util.Arrays.fill(a, 0f); for (a in live.r) java.util.Arrays.fill(a, 0f) }
                 f.tickS.longValue = p.currentTick
-                for (a in live.l) for (v in a) if (v > 1e-5f || v < -1e-5f) { sounding = true; break }
-                if (!sounding) for (a in live.r) for (v in a) if (v > 1e-5f || v < -1e-5f) { sounding = true; break }
+                if (running) sounding = live.anySound(channels)
             } else f.tickS.longValue = -1L
             // the last silent frame is drawn once (the scopes go flat), then nothing until something changes
             if (vm.ui.value.playing || sounding || wasSounding) f.frameS.intValue++

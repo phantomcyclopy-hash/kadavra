@@ -180,8 +180,18 @@ class TransportController(internal val h: SessionHost) {
         h._pos.value = heard
         h._ui.update { if (it.playing) it.copy(playing = false) else it }
         releasePlayerIfIdle()
+        quietMeters()
         h.routing.finishRecording()
         h.cindy.finishRecording()
+    }
+
+    /**
+     * 1.5.2: after a stop or a pause the meters read nothing — the ticker that fed them ends with the playing, and they kept
+     * the last level (often in the yellow) until the next play.
+     */
+    internal fun quietMeters() {
+        if (!h.player.isPlaying) { h.mixer.clearPeaks(); h.sapphire.player()?.clearScopes() }
+        h._meters.value = Meters()
     }
 
     fun stop() {
@@ -194,6 +204,7 @@ class TransportController(internal val h: SessionHost) {
         h._pos.value = home
         h._ui.update { if (it.playing) it.copy(playing = false) else it }
         releasePlayerIfIdle()
+        quietMeters()
     }
 
     /** One audio thread serves the transport and every live voice: it runs while either is active. */
@@ -307,6 +318,8 @@ class TransportController(internal val h: SessionHost) {
                 }
                 delay(33)
             }
+            // 1.5.2: the ticker ends with the playing: what it last showed would stay on the meters
+            if (!h._ui.value.playing) h._meters.value = Meters()
             h.tickJob = null
         }
     }

@@ -1,4 +1,20 @@
 # Changelog
+## 1.5.2 — no stutter, no clipping
+- **No stutter at play**: each play began with a buffer of two small blocks (about 8 ms) that grew only after the
+  phone had clicked — at every play and every resume. A session at 44.1 kHz on a 48 kHz phone (the usual case) is not
+  given the system's low-latency path, so its track is mixed the ordinary way, whose minimum is far above that: it
+  clicked several times each time. Now the output asks which path it got: on the ordinary one it starts at the system's
+  minimum, with larger blocks (the audio thread wakes less often), and on any path it starts where this phone already
+  needed to be (kept while the app runs), its whole buffer filled before it starts. The low-latency path starts at four
+  blocks (was two).
+- **No clipping**: the master's limiter looks at the whole block before it plays it — each peak's gain is already
+  down when it arrives (in about 1.5 ms), so no frame ever passes the knee and the soft clip bends nothing; below the
+  knee every frame is untouched, as before. The metronome's click joins softly (it was cut at full scale over a loud mix).
+- **Meters fall at a stop**: they kept the last level (often in the yellow) after a stop or a pause, in every studio;
+  now they read nothing, and Sapphire's scopes go flat.
+- **Cooler when nothing plays**: after a stop Sapphire's studio kept seeing its last sound in the scopes and redrew
+  20 times a second for as long as it stayed open; it rests now.
+- Measured: nothing on the audio thread allocates memory while playing (mixer, Sapphire's player, every insert).
 ## 1.5.1 — the whole width, rows that never slide
 - **The whole width**: sideways the camera's hole no longer keeps a band clear at one side — the window takes the
   screen from edge to edge. The logo keeps its own width (the status in what is left after it) and stays on one line.

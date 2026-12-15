@@ -280,6 +280,20 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Output path, look-ahead limiter, quiet meters (1.5.2)
+- **`MixPlayer`** builds the track (capacity for the largest buffer of either block), then reads `performanceMode`: on the
+  ordinary path the block is `OutputPlan.normalBlock` (about half the system minimum) and the start is at least that
+  minimum; on every path at least `learned[rate/mode/block/path]`, the size the tuner grew to before (process-wide). The
+  part in use is filled before `play()` (never past what the device took, `PREFILL_MAX`). `pause()` clears the mixer's peaks.
+- **`OutputPlan`**: `normalBlock`, `maxBlocks(block, minBuf)`, `startBlocks(mode, block, fast, minBuf, learned, max)`;
+  `START_BLOCKS` 4.
+- **`Mixer.limit`** (per `LIM_CHUNK` frames, no allocation): a backward pass of the most allowed gain per frame, ramped by
+  `limRamp` (1.5 ms to full), then a forward pass with the 150 ms release towards exactly 1; then `softClip`. Output never
+  exceeds `KNEE`. The click is added through `softClip`.
+- **Meters**: `Mixer.clearPeaks`, `NotePlayer.clearScopes`, `TransportController.quietMeters` (stop, pause, ticker end);
+  Sapphire's mixer levels and `rememberLive` read the player only while the output runs (`Live.anySound` over the channels
+  read).
+
 ## Whole width, FitRow, each place on its own (1.5.1)
 - **Insets**: sideways the root pads only for the system bars (not the display cutout); `enableEdgeToEdge` already lets
   the window draw under the camera's hole.

@@ -69,7 +69,8 @@ class LiveVoiceTest {
         val m = Mixer(sr)
         m.voices = listOf(constVoice(0.9f), constVoice(0.9f), constVoice(0.9f))
         val o = render(m, 8)
-        assertTrue(o.all { abs(it) <= 1f && it > 0.8f })
+        // 1.5.2: the limiter looks ahead, so loud voices are held at the knee itself (they went just past it into the clip)
+        assertTrue(o.all { abs(it) <= 1f && it >= 0.8f - 1e-6f })
     }
 
     @Test fun safoVoiceSoundsBoundedAndFollowsParameterChangesWithoutAGlitch() {
