@@ -184,7 +184,7 @@ class ScreensTest {
             find(By.text("tone"), "the sampler module")
             // 0.88.0's + Layer under the sound's name: the sections may be below, scrolled to
             scrollTo(By.desc("Section SAMPLE"), "the sampler's SAMPLE section")
-            // 1.1.0: the channel's keyboard is in the mixer's place while the channel is open (always shown there)
+            // 1.1.0: the channel's keyboard is in the mixer's place while the channel is open; 1.5.1: while an instrument is open (the sampler is)
             find(By.descStartsWith("Keyboard of channel"), "the keyboard")
             shot("channel-keys")
             // 0.58.0: a drum machine — its pads, a block, a step turned on in the grid

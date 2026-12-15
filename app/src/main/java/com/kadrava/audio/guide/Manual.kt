@@ -172,6 +172,9 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Edge to edge** (1.5.1): sideways the window takes the whole screen and its rows of keys never slide (on a narrow
+  screen they are drawn a little smaller). In Kadavra and Lambda each place has its own time and there is no M. In
+  Sapphire's channel the keyboard shows while an instrument or the arpeggiator is open.
 - **The window, tidied** (1.5.0): sideways the status sits beside the logo and the mixer runs the full height at the
   right. Kadavra's Import turns into Eject once the track has its audio. In Sapphire a channel opens with one compact
   row (menu, name, its scope, close) — its volume and pan are in the mixer; the master's row is at the mixer's top. With
@@ -261,7 +264,8 @@ object Manual {
   **Preview** plays a short part.
 - **Import/Export**: WAV, FLAC or Opus; sample rate, dither, mono, tags and mastering under **Options**; every rendered
   export is measured and read back.
-- **M** in the mixer plays the open studio's places together (each studio on its own); the meters are under **Meters**.
+- **Each place on its own**: in Kadavra and Lambda each place is heard and seen on its own time (1.5.1: no M); the
+  meters are under **Meters**.
 - **Privacy**: Kadavra has no internet access and collects nothing; projects and recordings stay on the phone.
 """.trimIndent()
 }

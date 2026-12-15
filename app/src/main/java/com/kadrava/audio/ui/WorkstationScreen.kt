@@ -233,6 +233,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             sheetHost.items.isNotEmpty()
         val backdrop = com.kadrava.audio.ui.optics.rememberBackdrop()
         val bootBlurs = remember { arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(BOOT_BLUR_DP + 1) }
+        val conf = androidx.compose.ui.platform.LocalConfiguration.current
+        val sideways = conf.screenWidthDp > conf.screenHeightDp
         androidx.compose.foundation.layout.BoxWithConstraints(
             Modifier.fillMaxSize().then(if (covered) Modifier.backdropSource(backdrop).blur(12.dp) else Modifier)
                 // 0.70.0: behind the boot, the screen blurred, the blur dissolving as the logo comes home (Android 12+)
@@ -243,7 +245,9 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                         android.graphics.Shader.TileMode.CLAMP).asComposeRenderEffect().also { bootBlurs[step] = it }
                 } else Modifier)
                 // 1.3.0: the bars are hidden, so only the camera's notch (and the bars, when shown) is kept clear
-                .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.systemBars.union(androidx.compose.foundation.layout.WindowInsets.displayCutout))
+                // 1.5.1: sideways the camera's hole is a dot at one side: the app takes the whole width (only the bars kept clear)
+                .windowInsetsPadding(if (sideways) androidx.compose.foundation.layout.WindowInsets.systemBars
+                    else androidx.compose.foundation.layout.WindowInsets.systemBars.union(androidx.compose.foundation.layout.WindowInsets.displayCutout))
                 .padding(horizontal = 6.dp, vertical = 4.dp),
         ) {
             // 3. the selected module's panel, 4. the timeline (layout order of v0.17.0: the panel moved above the timeline)
@@ -388,33 +392,38 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                             Column(Modifier.weight(1f).fillMaxHeight()) {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                                     Column(Modifier.width(WINDOW_LEFT), verticalArrangement = Arrangement.spacedBy(WINDOW_GAP)) {
+                                        // 1.5.1: the logo at its own width (never squeezed), the status in what is left after it
                                         Row(Modifier.fillMaxWidth().height(WINDOW_KEY), verticalAlignment = Alignment.CenterVertically) {
-                                            Box(Modifier.weight(1f)) { headerAt(1) }
+                                            headerAt(1)
+                                            Spacer(Modifier.width(6.dp))
                                             StatusBar(ui, spec, track, meters, liveStats, inputStats, internalStats, designVersion(versionName), compact = true,
-                                                modifier = Modifier.widthIn(max = 96.dp))
+                                                modifier = Modifier.weight(1f))
                                         }
                                         barAt(1)
                                     }
-                                    Spacer(Modifier.width(12.dp))
+                                    Spacer(Modifier.width(WINDOW_SPLIT))
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WINDOW_GAP)) {
-                                        SpreadRow {
+                                        // 1.5.1: each row two groups that start and end with the rows above and below; they never slide
+                                        // sideways — on a screen too narrow for them they are drawn a little smaller (see FitRow)
+                                        FitRow {
                                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                                 if (sapphireHere) {
                                                     TempoCluster(vm, studioSong!!, ui.sapphire) { vm.sapphire.askSheet("tempo") }
                                                     ScaleKey(studioSong) { vm.sapphire.askSheet("scale") }
                                                 } else headerAt(2)
                                             }
-                                            Spacer(Modifier.width(10.dp))
                                             barAt(2)
                                         }
-                                        SpreadRow {
-                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        FitRow {
+                                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                                 TransportPanel(ui, vm, onMic, bare = true)
-                                                if (sapphireHere && ui.sapphire.solo) AeroText("SOLO", size = 10.sp, color = Aero.Danger, weight = FontWeight.SemiBold, maxLines = 1)
                                                 if (sapphireHere && ui.sapphire.exporting >= 0f) AeroText(String.format(java.util.Locale.US, "%.0f %%", ui.sapphire.exporting * 100), size = 10.sp, color = Aero.Accent, maxLines = 1)
                                             }
-                                            Spacer(Modifier.width(10.dp))
-                                            if (sapphireHere) HistoryArrows(vm, ui.history, WINDOW_KEY) else barAt(3)
+                                            // Sapphire: Undo and Redo, then the gear (as Kadavra and Lambda have it on this row)
+                                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                if (sapphireHere) HistoryArrows(vm, ui.history, WINDOW_KEY)
+                                                barAt(3)
+                                            }
                                         }
                                     }
                                 }
@@ -425,7 +434,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                                         Column(Modifier.fillMaxSize()) {
                                             SapphireStudio(ui, vm, studioSong!!, Modifier.weight(1f).fillMaxWidth())
                                             // a channel open: its keyboard at the bottom, in the middle — three octaves, taller keys
-                                            if (openCh >= 0) PreviewKeyboard(vm, openCh, chColor(studioSong, openCh), open = true,
+                                            // 1.5.1: only while an instrument (or the arpeggiator) is open
+                                            if (openCh >= 0 && keysForFocus(ui.sapphire.focusBox)) PreviewKeyboard(vm, openCh, chColor(studioSong, openCh), open = true,
                                                 modifier = Modifier.padding(top = 6.dp).widthIn(max = 780.dp).fillMaxWidth().align(Alignment.CenterHorizontally), fixed = true, octaves = 3, keysH = 88.dp)
                                         }
                                     } else {
@@ -545,22 +555,49 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
 internal fun Modifier.mixerBacking(): Modifier = this.clip(RoundedCornerShape(Aero.radius)).background(Color(0xF20A0C0F))
 
 /** 1.4.0: the landscape window's left block (the logo over the studios' keys) and its mixer column. */
-private val WINDOW_LEFT = 250.dp
+internal val WINDOW_LEFT = 250.dp
+/** 1.5.1: between the window header's left block and its rows (the channel's header keeps it too). */
+internal val WINDOW_SPLIT = 12.dp
 private val MIXER_COLUMN = 146.dp
 /** 1.5.0: the window's header keys — one height for all, the studios', the tempo's, the transport's — and their rows' gap. */
 internal val WINDOW_KEY = 38.dp
 private val WINDOW_GAP = 6.dp
 
 /**
- * 1.5.0: a row of the window's header: its first part at the left, its last at the right edge (so the two rows end
- * together), as wide as the room; on a phone too narrow for them, they slide instead.
+ * 1.5.1: a row of the window's header, [WINDOW_KEY] high and the whole width: its groups as wide as they are, the room
+ * left between them (the first at the left edge, the last at the right). It never slides: when they are wider than the
+ * row (a narrow screen) they are drawn smaller together, all of the same size, so every key is still there to be seen.
  */
 @Composable
-private fun SpreadRow(content: @Composable RowScope.() -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth().height(WINDOW_KEY)) {
-        val w = maxWidth
-        Row(Modifier.horizontalScroll(rememberScrollState()).widthIn(min = w).height(WINDOW_KEY),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, content = content)
+private fun FitRow(content: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content, Modifier.fillMaxWidth().height(WINDOW_KEY)) { ms, c ->
+        val loose = androidx.compose.ui.unit.Constraints(maxHeight = c.maxHeight)
+        val ps = ms.map { it.measure(loose) }
+        val total = ps.sumOf { it.width }
+        val minGap = 4.dp.roundToPx()
+        val need = total + minGap * maxOf(0, ps.size - 1)
+        val w = c.maxWidth
+        val k = if (need > w && need > 0) w.toFloat() / need else 1f
+        layout(w, c.maxHeight) {
+            if (k >= 1f) {
+                val gap = if (ps.size > 1) (w - total) / (ps.size - 1) else 0
+                var x = 0
+                for ((n, p) in ps.withIndex()) {
+                    // the last group's right edge on the row's (what the division leaves over goes into the gaps)
+                    val at = if (n == ps.size - 1 && n > 0) w - p.width else x
+                    p.place(at, (c.maxHeight - p.height) / 2)
+                    x += p.width + gap
+                }
+            } else {
+                var x = 0f
+                for (p in ps) {
+                    p.placeWithLayer(Math.round(x), (c.maxHeight - p.height) / 2) {
+                        scaleX = k; scaleY = k; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                    }
+                    x += (p.width + minGap) * k
+                }
+            }
+        }
     }
 }
 
@@ -587,14 +624,16 @@ private fun Header(
         }
         withStyle(SpanStyle(color = Palette.Fg)) { append(" 𝆯") }
     }
-    Row((if (part == 2) Modifier else Modifier.fillMaxWidth()).heightIn(min = (40 * logoScale).dp), verticalAlignment = Alignment.CenterVertically) {
+    // 1.5.1: the window's parts (1, 2) as wide as they are — the logo is never squeezed
+    Row((if (part != 0) Modifier else Modifier.fillMaxWidth()).heightIn(min = (40 * logoScale).dp), verticalAlignment = Alignment.CenterVertically) {
         if (part != 2) {
         // 0.69.0: the boot's dots land here: the logo tells where it is, and stays hidden and still while they fly
         KadavraLogo(hasAudio, playing, processing, error, progress, level,
             Modifier.size((34 * logoScale).dp).onGloballyPositioned { BootStage.logo = it.boundsInRoot() }.graphicsLayer { alpha = if (BootStage.active) 0f else 1f },
             dots = Iridescence.dots(studio), name = studio.title, holdStill = BootStage.active)
         Spacer(Modifier.width((12 * logoScale).dp))
-        BasicText(title, style = TextStyle(fontFamily = Term.font, fontSize = (18 * logoScale).sp))
+        // 1.5.1: one line always (the ✲ never falls under the name)
+        BasicText(title, style = TextStyle(fontFamily = Term.font, fontSize = (18 * logoScale).sp), softWrap = false, maxLines = 1)
         }
         if (part == 0) Spacer(Modifier.weight(1f))
         // navigation: the selected module and the arrows that move through the open session's modules (a session with a
@@ -669,11 +708,14 @@ private fun TrackBar(
                 else AeroButton(desc, onClick, enabled = enabled, active = active, minHeight = keyH) { AeroText(word, size = 11.sp, weight = FontWeight.SemiBold) }
             when (studio) {
                 com.kadrava.audio.engine.Studio.SAPPHIRE -> {
-                    key("Projects: Sapphire's songs as .kdv files in Documents/Kadavra/Projects — save, open, folders, import, export", "Projects", onClick = onSapphireProjects)
-                    key("A new, empty song in a free place of Sapphire", "New", enabled = !busy, onClick = onNewSong)
-                    JobsKey(ui, onJobs, keyH)
+                    // 1.5.1: in the window the gear is on the transport's row (part 3), the rest on the row above (part 2)
+                    if (part != 3) {
+                        key("Projects: Sapphire's songs as .kdv files in Documents/Kadavra/Projects — save, open, folders, import, export", "Projects", onClick = onSapphireProjects)
+                        key("A new, empty song in a free place of Sapphire", "New", enabled = !busy, onClick = onNewSong)
+                        JobsKey(ui, onJobs, keyH)
+                    }
                     // 1.2.0: the gear here too, as in Kadavra and Lambda — Sapphire's General
-                    key("Settings: the song's tempo, metre and scale, the Tracker, export, import, sample banks, the app", "⚙", onClick = onSettings)
+                    if (part != 2) key("Settings: the song's tempo, metre and scale, the Tracker, export, import, sample banks, the app", "⚙", onClick = onSettings)
                 }
                 else -> {
                     val kad = studio == com.kadrava.audio.engine.Studio.KADAVRA
@@ -764,7 +806,7 @@ private fun panText(p: Float) = if (kotlin.math.abs(p) < 0.005f) "C" else if (p 
 private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: KadavraViewModel, open: Boolean, overview: Boolean = false, preview: Boolean = false, onToggle: () -> Unit) {
     val sel = session.track(session.selectedTrack ?: -1)
     // 0.90.0: the numbers are the open studio's seven places (each studio has its own): a tap opens that place (an empty
-    // one is darker); M is that studio's mix — all its places together, its own master level
+    // one is darker). 1.5.1: no M — Kadavra and Lambda have no master, each place is heard on its own
     val st = session.studio
     AeroPanel(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -778,8 +820,8 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
                 AeroText("Meters", size = 9.sp, weight = FontWeight.SemiBold)
             }
             Spacer(Modifier.width(4.dp))
-            AeroButton(if (open) "Hide gain, pan and master" else "Show gain, pan and master", onToggle, minHeight = 24.dp) {
-                AeroText(if (open) "Less" else "Gain · Pan · Master", size = 9.sp, weight = FontWeight.SemiBold)
+            AeroButton(if (open) "Hide the place's gain and pan" else "Show the place's gain and pan", onToggle, minHeight = 24.dp) {
+                AeroText(if (open) "Less" else "Gain · Pan", size = 9.sp, weight = FontWeight.SemiBold)
             }
         }
         Spacer(Modifier.height(2.dp))
@@ -806,14 +848,7 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
                     }
                 }
             }
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (overview) Color(0x14FFFFFF) else Color.Transparent)
-                .clickable { if (!overview) vm.tracks.toggleOverview() }
-                .semantics { contentDescription = "M: the ${st.title} mix, its places together" }
-                .padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                AeroText("M", size = 10.sp, color = Aero.Text, weight = FontWeight.Bold)
-                StripMeters(0, meters, active = true)
-                Spacer(Modifier.height(24.dp))
-            }
+            // 1.5.1: no M — Kadavra and Lambda have no master: each place is heard and seen on its own
         }
         if (open) {
         Spacer(Modifier.height(2.dp))
@@ -825,7 +860,8 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
             if (!overview) AeroSlider("PAN ${sel?.slot ?: "-"}", panText(p), (p + 1f) / 2f, { f -> sel?.let { vm.tracks.setPan(it.id, f * 2f - 1f) } },
                 { v -> sel?.let { vm.tracks.setPan(it.id, (v / 100.0).toFloat()) } }, Modifier.weight(1f), enabled = sel != null, default = 0.5f, centered = true)
             val m = session.masterGain
-            AeroSlider("${st.title.uppercase()} M", gainText(m), m / 2f, { f -> vm.tracks.setMasterGain(f * 2f) },
+            // 1.5.1: no master any more; an older session's studio level shows only while it is off 0 dB, to bring it back
+            if (kotlin.math.abs(m - 1f) > 0.001f) AeroSlider("${st.title.uppercase()} M", gainText(m), m / 2f, { f -> vm.tracks.setMasterGain(f * 2f) },
                 { db -> vm.tracks.setMasterGain(10.0.pow(db / 20.0).toFloat()) }, Modifier.weight(1f))
             // 0.95.0: the studio's master balance, beside its level (the places' own gain and pan step aside for it)
             if (overview) {
@@ -859,8 +895,8 @@ private fun MixerColumn(session: SessionModel, meters: State<Meters>, vm: Kadavr
             }
         }
         Spacer(Modifier.height(3.dp))
-        AeroButton(if (open) "Hide gain, pan and master" else "Show gain, pan and master", onToggle, Modifier.fillMaxWidth(), active = open, minHeight = 26.dp) {
-            AeroText(if (open) "Less" else "Gain · Pan · Master", size = 9.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, maxLines = 1)
+        AeroButton(if (open) "Hide the place's gain and pan" else "Show the place's gain and pan", onToggle, Modifier.fillMaxWidth(), active = open, minHeight = 26.dp) {
+            AeroText(if (open) "Less" else "Gain · Pan", size = 9.sp, weight = FontWeight.SemiBold, align = TextAlign.Center, maxLines = 1)
         }
         if (open) {
             Spacer(Modifier.height(4.dp))
@@ -871,7 +907,8 @@ private fun MixerColumn(session: SessionModel, meters: State<Meters>, vm: Kadavr
             if (!overview) AeroSlider("PAN ${sel?.slot ?: "-"}", panText(p), (p + 1f) / 2f, { f -> sel?.let { vm.tracks.setPan(it.id, f * 2f - 1f) } },
                 { v -> sel?.let { vm.tracks.setPan(it.id, (v / 100.0).toFloat()) } }, Modifier.fillMaxWidth(), enabled = sel != null, default = 0.5f, centered = true)
             val m = session.masterGain
-            AeroSlider("${st.title.uppercase()} M", gainText(m), m / 2f, { f -> vm.tracks.setMasterGain(f * 2f) },
+            // 1.5.1: no master any more; an older session's studio level shows only while it is off 0 dB, to bring it back
+            if (kotlin.math.abs(m - 1f) > 0.001f) AeroSlider("${st.title.uppercase()} M", gainText(m), m / 2f, { f -> vm.tracks.setMasterGain(f * 2f) },
                 { db -> vm.tracks.setMasterGain(10.0.pow(db / 20.0).toFloat()) }, Modifier.fillMaxWidth())
             if (overview) {
                 val mp = session.masterPan
@@ -879,17 +916,7 @@ private fun MixerColumn(session: SessionModel, meters: State<Meters>, vm: Kadavr
                     { v -> vm.tracks.setMasterPan((v / 100.0).toFloat()) }, Modifier.fillMaxWidth(), default = 0.5f, centered = true)
             }
         }
-        Spacer(Modifier.height(4.dp))
-        // M: the studio's mix — 1.5.0: at the top, under the keys (as in Sapphire's)
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (overview) Color(0x14FFFFFF) else Color.Transparent)
-            .clickable { if (!overview) vm.tracks.toggleOverview() }
-            .semantics { contentDescription = "M: the ${st.title} mix, its places together" }
-            .padding(horizontal = 3.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            AeroText("M", Modifier.width(22.dp), size = 10.sp, color = Aero.Text, weight = FontWeight.Bold, align = TextAlign.Center)
-            Spacer(Modifier.width(3.dp))
-            StripMetersAcross(0, meters, active = true, Modifier.weight(1f))
-            Spacer(Modifier.width(27.dp))
-        }
+        // 1.5.1: no M row — Kadavra and Lambda have no master (each place is heard and seen on its own)
         Spacer(Modifier.height(4.dp))
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             for (k in 1..com.kadrava.audio.engine.Studio.PER_STUDIO) {
@@ -1080,7 +1107,7 @@ private fun StatusBar(ui: UiState, spec: EngineSpec, track: TrackModel?, meters:
     if (compact) {
         Column(modifier, horizontalAlignment = Alignment.End) {
             AeroText(text, size = 10.sp, color = if (bad) Aero.Danger else Aero.TextDim, maxLines = 1)
-            if (progress != null || ld is LoadState.Loading) AeroProgress(progress, Modifier.width(80.dp).padding(vertical = 2.dp))
+            if (progress != null || ld is LoadState.Loading) AeroProgress(progress, Modifier.fillMaxWidth().padding(vertical = 2.dp))
             else AeroText(version, size = 8.sp, color = Aero.TextDim.copy(alpha = 0.7f))
         }
         return

@@ -61,7 +61,7 @@ class V150Test {
 
     @Test fun theWindowIsTidied() {
         val ws = src("ui/WorkstationScreen.kt")
-        assertTrue("the rows spread to the same edges", ws.contains("fun SpreadRow"))
+        assertTrue("the rows spread to the same edges (1.5.1: FitRow, which never slides)", ws.contains("fun FitRow"))
         assertTrue("one key height", ws.contains("WINDOW_KEY"))
         assertFalse("Remove is gone (Eject does it)", ws.contains("\"Remove\""))
         assertTrue("Import becomes Eject once the track has its audio", ws.contains("hasAudio == true"))

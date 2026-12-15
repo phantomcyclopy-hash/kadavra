@@ -280,6 +280,18 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Whole width, FitRow, each place on its own (1.5.1)
+- **Insets**: sideways the root pads only for the system bars (not the display cutout); `enableEdgeToEdge` already lets
+  the window draw under the camera's hole.
+- **`FitRow`** (`WorkstationScreen.kt`): a custom `Layout` measuring its groups unbounded; when they fit they are placed
+  first at the left, last at the right, the rest of the room between; when they do not, they are placed with a layer
+  scaled by `width / need` (origin at their left middle). No scrolling anywhere in the header.
+- **`Session.durationFrames`** counts only the selected place (when one is selected): the view, the transport's end and
+  the markers follow it. The overview is no longer reachable from Kadavra's or Lambda's mixers.
+- **`keysForFocus(focus)`** (`SapphireChannel.kt`): true for an `INSTRUMENT:` or `ARP:` box; the window's keyboard and
+  the portrait mixer's place ask it. `WindowChannelHeader` uses `WINDOW_LEFT` and `WINDOW_SPLIT` like the header.
+- **`NoteEditor`**: `velH` is 0 while the block has no notes of its channel.
+
 ## Window tidied, limiter, lighter sound and UI (1.5.0)
 - **Window** (`WorkstationScreen.kt`): `GlassPane { Row { Column(header, body); mixer column } }`. The header's left
   block (`WINDOW_LEFT`) holds the logo with a compact `StatusBar` and the studio keys; the right block two `SpreadRow`s

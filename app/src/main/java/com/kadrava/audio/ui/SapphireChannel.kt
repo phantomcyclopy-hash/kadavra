@@ -184,7 +184,9 @@ internal fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: I
     })
     Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         // 1.2.0: a module open takes the whole studio — a slim header (≡, the name, Undo/Redo, ?, ˅) and the module below
-        if (focus.isNotEmpty()) FocusHeader(ui, vm, c.name.ifBlank { "Channel ${ch + 1}" }, col, onMenu = { channelMenu(vm, song, ch, full = true, extra = if (window) mixItems else emptyList()) }, onName = onName)
+        // 1.5.1: in the window a module open has no header at all (Undo, Redo and ? are around it; the name and ≡ come back
+        // when it is folded)
+        if (focus.isNotEmpty()) { if (!window) FocusHeader(ui, vm, c.name.ifBlank { "Channel ${ch + 1}" }, col, onMenu = { channelMenu(vm, song, ch, full = true, extra = if (window) mixItems else emptyList()) }, onName = onName) }
         else if (window) WindowChannelHeader(c.name.ifBlank { "Channel ${ch + 1}" }, col, live, f, ch, c.mute,
             onMenu = { channelMenu(vm, song, ch, full = true, extra = mixItems) }, onName = onName, onClose = sp::closeChannel)
         else ScreenHeader(c.name.ifBlank { "Channel ${ch + 1}" }, col,
@@ -225,6 +227,13 @@ internal fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: I
         }
     }
 }
+
+/**
+ * 1.5.1: the channel's keyboard shows only while a module that plays notes is open (an instrument, the arpeggiator);
+ * with every module folded the list has the whole height.
+ */
+internal fun keysForFocus(focus: String): Boolean =
+    focus.startsWith("${com.kadrava.audio.cindy.ChannelRack.BoxKind.INSTRUMENT.name}:") || focus.startsWith("${com.kadrava.audio.cindy.ChannelRack.BoxKind.ARP.name}:")
 
 /**
  * 1.2.0: a module just added opens at once (over the whole studio); a focused module that went away lets go. Kept by
@@ -364,17 +373,23 @@ private fun FocusHeader(ui: UiState, vm: KadavraViewModel, name: String, col: Co
  */
 @Composable
 private fun WindowChannelHeader(name: String, col: Color, live: Live, f: LiveF, ch: Int, mute: Boolean, onMenu: () -> Unit, onName: (() -> Unit)?, onClose: () -> Unit) {
-    Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        AeroButton("Menu: copy effects, the instrument or everything, paste, clear, clone, delete; the mix's automation", onMenu, minWidth = 36.dp, minHeight = 34.dp) {
-            AeroText("≡", size = 15.sp, weight = FontWeight.SemiBold, color = MENU_INK)
+    // 1.5.1: laid as the window's header above it — ≡ and the name under the studios' keys, the wave from where the
+    // transport starts to the ✕ at the right edge; its corners a little less round
+    Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(WINDOW_LEFT), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            AeroButton("Menu: copy effects, the instrument or everything, paste, clear, clone, delete; the mix's automation", onMenu, minWidth = 36.dp, minHeight = 34.dp) {
+                AeroText("≡", size = 15.sp, weight = FontWeight.SemiBold, color = MENU_INK)
+            }
+            Box(Modifier.weight(1f).height(34.dp).pointerInput(onName) { detectTapGestures { onName?.invoke() } }, contentAlignment = Alignment.CenterStart) {
+                Name3D(name, col)
+            }
         }
-        Box(Modifier.width(170.dp).height(34.dp).pointerInput(onName) { detectTapGestures { onName?.invoke() } }, contentAlignment = Alignment.CenterStart) {
-            Name3D(name, col)
-        }
-        Canvas(Modifier.weight(1f).height(34.dp).frost(ModuleShape, 0.5f)) {
+        Spacer(Modifier.width(WINDOW_SPLIT))
+        Canvas(Modifier.weight(1f).height(34.dp).frost(RoundedCornerShape(9.dp), 0.5f)) {
             f.first
             whiteScope(live.l[ch], live.r[ch], 8f, 3f, size.width - 16f, size.height - 6f, dim = mute)
         }
+        Spacer(Modifier.width(6.dp))
         AeroButton("Close: back to the Tracker", onClose, minWidth = 36.dp, minHeight = 34.dp) { AeroText("✕", size = 14.sp, weight = FontWeight.SemiBold) }
     }
 }
@@ -544,7 +559,9 @@ internal fun MasterScreen(ui: UiState, vm: KadavraViewModel, song: SSong, live: 
         vm.pick("Master", items.map { it.first }) { i -> items[i].second() }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        if (focus.isNotEmpty()) FocusHeader(ui, vm, "Master", SWhite, onMenu = menu, onName = null)
+        // 1.5.1: in the window a module open has no header at all (Undo, Redo and ? are around it; the name and ≡ come back
+        // when it is folded)
+        if (focus.isNotEmpty()) { if (!window) FocusHeader(ui, vm, "Master", SWhite, onMenu = menu, onName = null)
         else ScreenHeader("Master", SWhite, onMenu = menu, onName = null, onClose = sp::closeChannel)
         if (focus.isEmpty()) Canvas(Modifier.fillMaxWidth().height(44.dp).frost(ModuleShape, 0.5f)) {
             f.first

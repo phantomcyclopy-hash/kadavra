@@ -73,8 +73,9 @@ internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, 
     val sp = vm.sapphire
     val u = ui.sapphire
     // 1.1.0: while a channel is open (its settings), the mixer becomes that channel's keyboard; back to the mixer after
+    // 1.5.1: and only while an instrument (or the arpeggiator) is open — folded, the channel's list takes the room
     if (u.openChannel in song.channels.indices) {
-        AeroPanel(Modifier.fillMaxWidth()) {
+        if (keysForFocus(u.focusBox)) AeroPanel(Modifier.fillMaxWidth()) {
             PreviewKeyboard(vm, u.openChannel, chColor(song, u.openChannel), open = true, modifier = Modifier.fillMaxWidth(), fixed = true)
         }
         return
@@ -316,7 +317,8 @@ internal fun SapphireMixerColumn(ui: UiState, vm: KadavraViewModel, song: SSong,
         }
         // 1.5.0: at the bottom, the ? (the manual) — it left the header's corner
         Spacer(Modifier.height(4.dp))
-        AeroButton("Manual: Sapphire, its Tracker and every module", vm.guide::openWholeManual, Modifier.fillMaxWidth(), minHeight = 30.dp) {
+        // 1.5.1: the size of Kadavra's and Lambda's ?, at the left
+        AeroButton("Manual: Sapphire, its Tracker and every module", vm.guide::openWholeManual, Modifier.padding(start = 2.dp).width(36.dp), minHeight = 32.dp) {
             AeroText("?", weight = FontWeight.Bold, align = TextAlign.Center)
         }
     }

@@ -1,4 +1,20 @@
 # Changelog
+## 1.5.1 — the whole width, rows that never slide
+- **The whole width**: sideways the camera's hole no longer keeps a band clear at one side — the window takes the
+  screen from edge to edge. The logo keeps its own width (the status in what is left after it) and stays on one line.
+- **Rows that never slide**: the window's two rows of keys start and end together and never slide sideways; on a
+  screen too narrow for them they are drawn a little smaller, all keys still there. Sapphire's gear moved to the
+  transport's row, after Undo and Redo (as Kadavra and Lambda have it); the ? at the foot of its mixer is small, at
+  the left.
+- **Kadavra and Lambda, each place on its own**: the view's time is the selected place's own — a shorter audio is no
+  longer drawn against the longest one — and play ends where it ends. The mixer's **M** (the studio's master and its
+  screen) is gone; **Gain · Pan** opens the place's sliders. An older session whose studio level was moved still shows
+  that slider, to bring it back.
+- **Sapphire's channel in the window**: its header lines up with the window's — ≡ and the name under the studios' keys,
+  the wave (less round) from the transport to ✕. With a module open there is no header at all (Undo, Redo and ? are
+  around it). The **keyboard** shows only while an instrument (or the arpeggiator) is open, everywhere; folded, the
+  list takes the room.
+- **The piano roll** goes down to the bottom while its block has no notes; the velocities' lane comes with the first.
 ## 1.5.0 — a tidier window, a cleaner and lighter sound
 - **The landscape window, tidied**: the status (and the version) beside the logo; the mixer a column the whole height
   of the screen, always there (a channel open too). The rows beside the studio keys spread to the same edges, every key

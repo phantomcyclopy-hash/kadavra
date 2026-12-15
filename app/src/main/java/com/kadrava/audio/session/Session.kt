@@ -376,8 +376,9 @@ data class SessionModel(
 
     /** End of the last track on the timeline, in session frames. */
     val durationFrames: Long
-        // 0.90.0: the open studio's tracks (each studio plays its own)
-        get() = maxOf(tracks.filter { it.hasAudio && it.studio == studio }.maxOfOrNull {
+        // 0.90.0: the open studio's tracks (each studio plays its own). 1.5.1: the selected one's alone — each place is heard
+        // and seen on its own time (the studio's overview went), so a shorter audio is not stretched to the longest
+        get() = maxOf(tracks.filter { it.hasAudio && it.studio == studio && (selectedTrack == null || it.id == selectedTrack) }.maxOfOrNull {
             it.offsetFrames + Math.ceil(it.frames.toDouble() * sampleRate / it.sampleRate).toLong()
         } ?: 0L,
             // an instrument track lasts until its last recorded note, plus two seconds of release

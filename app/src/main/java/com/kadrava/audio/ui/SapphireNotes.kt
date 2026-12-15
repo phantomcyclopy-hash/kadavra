@@ -212,7 +212,10 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
     // 0.34.0: the block edited, the other channels' blocks sounding at the same time (as shadows), where the song is in it
     val clip = song.clips.getOrNull(u.clip)
     val shadows = remember(song, u.clip) { blockShadows(song, u.clip) }
-    g.gutter = with(d) { 30.dp.toPx() }; g.ruler = with(d) { 22.dp.toPx() }; g.velH = with(d) { 40.dp.toPx() }
+    // 1.5.1: the velocities' lane at the bottom only once the block has notes of its channel — empty, the roll goes down to
+    // the bottom
+    val velLane = if (pat.notes.any { it.ch == ch }) 1f else 0f
+    g.gutter = with(d) { 30.dp.toPx() }; g.ruler = with(d) { 22.dp.toPx() }; g.velH = with(d) { 40.dp.toPx() } * velLane
     g.edge = with(d) { 12.dp.toPx() }; g.dot = with(d) { 6.dp.toPx() }
     // 0.87.0: the view belongs to the block (and channel) opened — an edit that gives the block a pattern of its own no
     // longer resets it

@@ -294,7 +294,9 @@ private fun TrackerTab(ui: UiState, vm: KadavraViewModel, song: SSong, live: Liv
         val body = Modifier.weight(1f).fillMaxWidth()
         // 1.4.0: in the landscape window a channel's (or the master's) screen sits in the middle, no wider than it needs
         // (it takes more only when its content asks for it)
-        val screen = if (LocalWindowMode.current) Modifier.weight(1f).widthIn(max = 680.dp).fillMaxWidth().align(Alignment.CenterHorizontally) else body
+        // 1.5.1: the whole width again — the channel's header lines up with the window's (its name under the studios' keys,
+        // its wave under the transport)
+        val screen = body
         when {
             u.openChannel == MASTER_SCREEN -> MasterScreen(ui, vm, song, live, f, screen, onAdd)
             u.openChannel in song.channels.indices -> ChannelScreen(ui, vm, song, u.openChannel, live, f, screen, onName, onAdd)
