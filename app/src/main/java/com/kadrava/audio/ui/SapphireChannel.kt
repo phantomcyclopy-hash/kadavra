@@ -561,7 +561,7 @@ internal fun MasterScreen(ui: UiState, vm: KadavraViewModel, song: SSong, live: 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         // 1.5.1: in the window a module open has no header at all (Undo, Redo and ? are around it; the name and ≡ come back
         // when it is folded)
-        if (focus.isNotEmpty()) { if (!window) FocusHeader(ui, vm, "Master", SWhite, onMenu = menu, onName = null)
+        if (focus.isNotEmpty()) FocusHeader(ui, vm, "Master", SWhite, onMenu = menu, onName = null)
         else ScreenHeader("Master", SWhite, onMenu = menu, onName = null, onClose = sp::closeChannel)
         if (focus.isEmpty()) Canvas(Modifier.fillMaxWidth().height(44.dp).frost(ModuleShape, 0.5f)) {
             f.first
