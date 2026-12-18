@@ -1,0 +1,87 @@
+6765b6fa|- **SISTEMA**: El sistema caótico que dobla el banco: Lorenz, Rössler (espirales lentas), Hénon o el mapa logístico (más a saltos).
+8a8fa2e8|- **PASEO**: Cada parcial deriva en un paseo aleatorio lento (browniano), hasta ±2 semitonos: un drone vivo e inestable.
+837c4aa7|- **ANCHURA**: Anchura estéreo, de 0 a 1.
+c825dbc0|## Velazquez
+7b9b29e1|Convierte una imagen en sonido (no necesita audio). Cuatro modos leen luz, color y contraste como altura, volumen, ritmo y espacio.
+273ed8b8|### IMAGEN
+5fec040f|Cómo se lee la imagen: el modo, la dirección, la duración, la respuesta a la luminosidad y la semilla.
+3ae2c786|### MAPA (avanzado)
+05f777d3|Qué rasgo de la imagen guía el volumen, el panorama, los eventos y el peso del color; con qué detalle se lee.
+9925d516|### GRANO
+dac6fa5b|Modo GRAIN: la nube de granos moldeada por la imagen.
+f81f0dd5|### PASO
+cbc9f841|Modo STEP: la imagen como secuenciador por pasos.
+0d5f8363|### ARMONÍA
+9d7fd12a|Modo HARMONY: los colores de una ventana que recorre la imagen, como un acorde.
+517f9dbc|### AFINACIÓN (avanzado)
+10fe3723|El eje de altura: frecuencia más grave y más aguda, filas, tipo de eje, tónica y octavas.
+85643135|### SONIDO (avanzado)
+3b1c84f0|Anchura estéreo, armónicos, nivel y fundidos.
+58ad589c|- **EJE**: LOG: pasos musicales iguales entre filas. LIN: pasos iguales en Hz.
+77536ced|- **BPM**: Tempo de los pasos.
+1db4b36d|- **COLOR SEGÚN**: Qué fija la duración del grano en GRAIN, la de la nota en STEP y el peso en HARMONY: la saturación, como antes.
+30cb2d6c|- **DENSIDAD**: Cantidad de granos por segundo para una columna bien iluminada.
+c9a388c2|- **DESAFINACIÓN**: Desafinación entre los dos osciladores de cada nota, en cents (un chorus).
+f77690be|- **BORDES**: Cuánto añade granos el contraste local (bordes, textura), de 0 a 4.
+25c64807|- **EVENTOS SEGÚN**: GRAIN: qué añade granos además del nivel: los bordes, como antes, u otro rasgo.
+92244f64|- **GAMMA**: Respuesta a la luminosidad, de 0,25 a 4: por encima de 1 solo suenan las partes más claras; por debajo de 1 aparecen los medios tonos.
+ced0809a|- **GATE**: Luminosidad que necesita una celda para tocar una nota, de 0 a 1.
+ac288222|- **GLIDE**: Con qué suavidad cambia el acorde, en segundos.
+ebcc451c|- **GRANO**: Duración base del grano (ms); los colores vivos dan granos más cortos; los grises, más largos.
+76351688|- **AGUDOS**: La altura más aguda (fila superior), en Hz.
+50e8ba1f|- **HUMANO**: Desplazamiento aleatorio en el tiempo de cada nota, hasta 10 ms.
+21a22ba8|- **INVERTIR**: Lo oscuro suena fuerte y lo claro queda en silencio.
+c9a8204b|- **VARIACIÓN**: Desafinación aleatoria de cada grano, en cents.
+c740048f|- **DURACIÓN**: Duración del resultado, de 1 a 300 s; la imagen se estira sobre ella (STEP repite su patrón).
+82cb99da|- **NIVEL**: Nivel de salida en dB.
+5ba71719|- **NIVEL SEGÚN**: Qué rasgo de la imagen da el volumen (y las notas de STEP): la luminosidad, como antes, o el color, los bordes…
+ddb566b8|- **GRAVES**: La altura más grave (fila inferior), en Hz.
+e50d1635|- **MODO**: SPECTRAL: la imagen como espectrograma. GRAIN: nube de granos. STEP: secuenciador por pasos. HARMONY: colores como acorde.
+11f7e904|- **OCTAVAS**: Extensión de STEP y HARMONY en octavas, de 1 a 6.
+5661605d|- **PAN SEGÚN**: Qué sitúa cada sonido entre izquierda y derecha: lo propio del modo (color; STEP: altura), luminosidad, calidez (rojo−azul)…
+231245be|- **POR TIEMPO**: Pasos por pulso: 4 = semicorcheas.
+fae1557a|- **RESOLUCIÓN**: Cuántas columnas de tiempo se leen de la imagen: menos = más suave y tosco; auto = según el modo.
+8dfeb6d0|- **TÓNICA**: Nota tónica de STEP y HARMONY, en Hz.
+34108387|- **FILAS**: En cuántas filas de altura se divide la imagen, de 4 a 128.
+ced7315e|- **ESCALA**: Las notas que corresponden a las filas: cromática, mayor, menor, pentatónica o de tonos enteros.
+20cb490b|- **BARRIDO**: Dirección de lectura del tiempo: de izquierda a derecha, de derecha a izquierda, de arriba abajo o de abajo arriba.
+890476f9|- **PASOS**: En cuántas columnas (pasos) se corta la imagen, de 2 a 64.
+b605578c|- **SWING**: Retrasa uno de cada dos pasos en esta fracción de paso.
+fcef6e66|- **TIMBRE**: Añade el 2.º y 3.er armónicos a los senos puros, de 0 a 1.
+a2553d94|- **VOCES**: Cuántas notas del acorde suenan a la vez, de 1 a 12.
+bfc3ecfe|- **ANCHURA**: Cuánto abren los colores el sonido en estéreo, de 0 (mono) a 1.
+2110a1d9|- **VENTANA**: Anchura de la ventana que recorre la imagen, como fracción de su ancho.
+b73401aa|## Field
+f97e7480|El campo matemático de una semilla, oído y visto (no necesita audio): libre y deslizante, o al tempo, en la cuadrícula.
+b9f699bf|### FIELD
+2d48039d|La semilla, el tipo de campo, la voz que lo lee y el nivel.
+d4326bac|### TIEMPO
+e8e12993|Libre (una duración en segundos) o al tempo: compases, pasos, tempo y compás.
+0c6cb846|- **COMPASES**: Al tempo: cuántos compases dura, de 1 a 256.
+13efc23f|- **TIEMPOS**: Al tempo: pulsos por compás, de 1 a 32; 0 = el compás del proyecto.
+0f0185ba|- **BPM**: Al tempo: pulsos por minuto, de 20 a 400; proyecto = el tempo del proyecto.
+6706bb02|- **FAMILIA**: El tipo de campo: el de la propia semilla, o fractal, espiral, rejilla, interferencia, caótico, híbrido.
+ee3c57d4|- **DURACIÓN**: Libre: su duración, de 1 a 600 s; de la semilla = la de la propia semilla (30 a 180 s).
+d32dcd46|- **NIVEL**: Nivel de salida del resultado, en dB.
+c8439ccd|- **PASO**: Al tempo: continuo, o leído y golpeado cada negra, corchea, tresillo de corchea o semicorchea.
+62460b60|- **TIEMPO**: Libre: dura la DURACIÓN y se desliza. Tempo: dura los COMPASES al tempo y cae en la cuadrícula.
+785e948d|- **VOZ**: Armónica: una voz y sus armónicos. Conjunto: fundamental, parciales, sub y ruido granulado. O la de la semilla.
+d3f92695|## Biology
+452f97eb|Hace crecer un organismo sonoro sobre la pista seleccionada: granos, criaturas resonantes y una nube de ecos que la escuchan.
+1802b539|### CRECIMIENTO
+f2c53956|Cuánto organismo, cuánto del original debajo de él, y la semilla.
+137c3b76|### RECORRIDO
+abe9d7ee|Su fuerza al inicio y al final del audio, y la curva entre ambos.
+ce7e9b78|- **AL FINAL**: Su fuerza al final del audio, de 0 a 1.
+37284a0c|- **AL INICIO**: La fuerza del organismo al inicio del audio, de 0 a 1.
+fda72352|- **CURVA**: Cómo pasa de una fuerza a la otra: por debajo de 1, pronto; por encima de 1, tarde.
+07e576ee|- **DENSIDAD**: Cuánto crece el organismo: granos, criaturas y ecos, de 0 a 1.
+8af6f116|- **ORIGINAL**: Cuánto del audio original queda debajo del organismo, de 0 a 1.
+99d754f6|## Slicer
+012c1571|Corta la pista seleccionada en trozos (iguales, en los ataques, en los silencios, en la cuadrícula del tempo o a mano), los edita y los reordena. La pista no se modifica.
+1d447e68|### CORTAR
+fb60add2|Dónde caen los cortes, las divisiones, y cómo se reordenan e invierten los trozos.
+dfada442|### CORTE
+0be41e4c|Un trozo cada vez (tócalo en la onda): nivel, silencio, invertir, eliminar, repetir; exportar todos los trozos como archivos.
+e1923543|### UNIONES
+5b68f7a0|Cómo se unen los trozos: fundido cruzado y su curva, microfundidos, separación y si se conservan los trozos en silencio.

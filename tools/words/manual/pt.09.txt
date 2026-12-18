@@ -1,0 +1,74 @@
+3619f281|### ESPAÇO (avançado)
+331ef3a3|Silêncios aleatórios entre as fatias, e fatias que se sobrepõem à seguinte e soam juntas.
+b1dcea1d|### VARIAR (avançado)
+75a64999|Altura aleatória (em semitons, mantendo a duração) e velocidade aleatória (mantendo a altura) para algumas fatias.
+cfda0965|- **LIMPAR**: Remove todas as edições por fatia (nível, mudo, inverter, excluir, repetir).
+b8145ccc|- **LIMPAR CORTES**: Remove todos os cortes feitos à mão (MANUAL passa a tocar a faixa como uma fatia só).
+a3d44b61|- **EXCLUIR**: Esta fatia fica de fora do resultado e da exportação.
+dd12c599|- **DIVIDIR**: Cada fatia é cortada de novo nesse número de partes iguais (1 = como encontrada): rolls e gagueiras a partir das batidas.
+56afec1e|- **EXPORTAR**: Salva cada fatia como um WAV próprio numa pasta que você escolhe, em ordem, com seu nível e inversão; fatias não mexidas ficam exatas.
+338ee30c|- **INVERTER**: Esta fatia sempre toca ao contrário (independente do sorteio de INVERTER).
+942679ca|- **INTERVALO**: Silêncio inserido entre as fatias, de 0 a 2000 ms (com intervalo, o crossfade vira fade in/out).
+2aee53ed|- **GRADE**: GRID: uma fatia por passo no andamento da sessão, desde o início do áudio (compassos ou partes de um tempo).
+c59e93fc|- **NÍVEL**: O nível desta fatia, de −48 a +12 dB.
+bc5de88a|- **MICROFADE**: Um fade curto em cada borda de fatia, também nas fatias exportadas: sem cliques nos cortes secos (0 = as amostras exatas).
+948ed872|- **SILÊNCIO MÍN.**: SILENCE: o menor trecho quieto que separa dois sons; pausas menores ficam dentro de uma fatia.
+e44e62de|- **MODO**: Onde caem os cortes: fatias iguais, nos ataques, em volta dos silêncios, na grade do andamento ou à mão (toque longo na onda).
+bf1ed057|- **MUDO**: Esta fatia mantém seu lugar, mas fica em silêncio.
+48f4a0f8|- **ORDEM**: ORIG mantém a ordem, SHUFFLE embaralha (com semente), BACKWARD toca as fatias da última para a primeira.
+345cbeef|- **SOBREPOSIÇÃO**: Chance de uma fatia se sobrepor à seguinte: a próxima começa antes desta terminar e as duas soam juntas.
+c6297f46|- **DURAÇÃO SOBREP.**: Por quanto tempo as duas fatias soam juntas, de 1 a 4000 ms.
+2ce30cf1|- **LIMITE SOBREP.**: O máximo da fatia mais curta que uma sobreposição pode cobrir, de 5% a 100%, para que fatias curtas não sejam engolidas.
+7d66492c|- **AFINAÇÃO**: Chance de uma fatia ser transposta (a duração é mantida).
+3fdfa7be|- **AFINAÇÃO ALTA**: Maior transposição, em semitons (-24 a +24). Cada fatia escolhida recebe um número inteiro de semitons entre o mínimo e o máximo.
+1c6a124c|- **AFINAÇÃO BAIXA**: Menor transposição, em semitons (-24 a +24).
+f271adf9|- **REPETIR**: Esta fatia toca esse número de vezes a mais, uma depois da outra (antes de qualquer reordenação).
+ab4f60c7|- **INVERTER**: Chance de cada fatia tocar ao contrário.
+ea02fffc|- **SENS.**: ONSETS: quão pequeno pode ser um ataque e ainda cortar. Baixo = só batidas fortes, alto = qualquer mudança pequena.
+7f24648d|- **FORMA**: A curva do crossfade: potência igual (padrão), linear ou curva em S (as duas mantêm o nível do material que continua).
+61bdcf53|- **DURAÇÃO SILÊNCIO**: Duração desses silêncios, de 1 a 4000 ms.
+292c0c1a|- **VAR. SILÊNCIO**: Quanto cada silêncio é encurtado ao acaso: 0% = sempre a DURAÇÃO SILÊNCIO, 100% = qualquer valor de 0 até ela.
+0729dd2b|- **SILÊNCIO**: Chance de um silêncio depois de cada fatia (além do INTERVALO).
+3a3a8396|- **MUDO**: KEEP mantém todas as fatias; DROP descarta as fatias mais baixas que o LIMIAR.
+da251869|- **VAR. TAMANHO**: Quanto as durações das fatias diferem: 0% = iguais, 100% = variam até ±90%.
+40506122|- **FATIA**: A fatia em edição, pelo seu número no corte (ou toque nela na onda).
+346c0243|- **FATIAS**: Em quantas fatias a faixa é cortada, de 2 a 512.
+c46dfd58|- **VELOCIDADE**: Chance de uma fatia tocar mais rápido ou mais devagar (a altura é mantida).
+d98957f3|- **QTD. VELOCIDADE**: Até onde a velocidade pode ir: 50% = 0,5x a 2x, 100% = 0,25x a 4x.
+a35dff0f|- **TEMPO**: O andamento e a fórmula de compasso da sessão que a GRADE segue (mude nas configurações do projeto).
+990271e7|- **LIMIAR**: Nível abaixo do qual uma fatia conta como silenciosa, em dB RMS.
+8065aec6|- **CROSSFADE**: Crossfade de potência igual em cada junção, de 0 a 200 ms (0 = cortes secos).
+07a8d3ab|## Merge
+8014c9b7|Mescla até sete faixas, fatia por fatia, num som novo: A é a faixa selecionada, B a G são escolhidas aqui. Uma sequência de cortes, nunca uma soma.
+e2ed784f|### FONTES
+09be1dec|A e B, a parte de B, em quantas fatias cada uma é cortada, quantos pedaços; ADICIONAR traz mais faixas.
+f81b4214|### MIX
+c617530f|Uma fonte por vez (SRC): seu nível, posição e chance de soar; de C a G também faixa, peso e fatias.
+172a4f7f|### ORDEM
+cfdc2070|Como as fontes se alternam, se embaralham e se invertem.
+9f28b782|### TRANSIÇÕES
+0a415931|Crossfade e sua curva, intervalo, o envelope de cada pedaço e a duração do resultado.
+f48940b1|- **A**: Fonte A: a faixa selecionada (selecione outra faixa para trocá-la).
+86cded13|- **ADICIONAR**: Adiciona outra faixa com áudio como fonte (C, D… até sete no total) e a mostra em MIX.
+5d01f746|- **B**: Fonte B: toque para passar pelas outras faixas que têm áudio.
+c137a9ca|- **PARTE DE B**: Parte dos pedaços tirada de B: 0% = só A, 100% = só B.
+395466f5|- **CHANCE**: A chance de cada pedaço desta fonte soar; os outros mantêm seu lugar em silêncio.
+58107a2e|- **CHANCE A**: A chance de cada pedaço de A soar; os outros mantêm seu lugar em silêncio (com semente): padrões quebrados e esparsos.
+4007c862|- **CHANCE B**: A chance de cada pedaço de B soar; os outros mantêm seu lugar em silêncio (com semente).
+376138bd|- **PROF. DO ENV.**: O quanto o ENVELOPE afunda: 100% a partir do silêncio, 50% só até a metade.
+93d5a5f8|- **ENVELOPE**: O nível de cada pedaço ao longo da sua duração: plano, crescendo, decaindo ou em arco. Molda cada transição.
+a9a3d8d1|- **INTERVALO**: Silêncio entre os pedaços, de 0 a 2000 ms.
+1a30f469|- **NÍVEL**: O nível desta fonte no resultado.
+9b1e7eb2|- **NÍVEL A**: O nível de A no resultado (só nos pedaços dela).
+18aee86e|- **NÍVEL B**: O nível de B no resultado (só nos pedaços dela).
+fca61a14|- **PAN**: Onde os pedaços desta fonte ficam entre esquerda e direita (um resultado estéreo).
+f58f2f06|- **PAN A**: Onde os pedaços de A ficam entre esquerda e direita (um resultado estéreo).
+5c2af51f|- **PAN B**: Onde os pedaços de B ficam entre esquerda e direita (um resultado estéreo).
+c734c87c|- **PADRÃO**: ALT intercala A e B por igual, RANDOM escolhe ao acaso, A>B põe A primeiro, B>A põe B primeiro.
+9505ce63|- **PEDAÇOS**: Quantas fatias o resultado tem, de 2 a 1024 (as fontes se repetem se preciso).
+df5e9029|- **REMOVER**: Tira esta fonte da mescla (a faixa não é alterada).
+cc227749|- **INVERTER**: Chance de cada pedaço tocar ao contrário.
+0bac5bc9|- **FORMA**: A curva do crossfade entre os pedaços: potência igual (padrão), linear ou curva em S.
+b439c87b|- **EMBARALHAR**: NONE mantém a ordem de cada fonte, EACH embaralha cada fonte separadamente, ALL embaralha todos os pedaços juntos.
+aef422da|- **VAR. TAMANHO**: Quanto as durações das fatias diferem dentro de cada fonte.
+a9ec92d7|- **FATIAS**: Em quantas fatias esta fonte é cortada.

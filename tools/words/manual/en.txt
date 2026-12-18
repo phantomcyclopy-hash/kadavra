@@ -1,0 +1,631 @@
+473a0aae|# Kadavra — manual (v{v})
+f8e07987|Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
+305fe230|## Getting around
+dce3f13d|- **Tracks** sit along the top: add one (+), choose its kind — Kadavra (audio and its modules), Lambda (noise, drones, pictures), Sapphire (composition). The selected track's session decides which modules the panel offers.
+53cd9d57|- **Modules** are chosen with ‹ › at the top. Each has pages (tabs) and shows its main controls first; **Show more**, under them, opens every page, group and control (**Show less** closes them; kept per module). The panel scrolls when it is taller than the screen. No tips cover the screen (0.75): when in doubt, the **?** — at the top of each module, and in Sapphire's top row — opens this manual. A double tap on a slider puts it back to its default, and while one is dragged its value floats above it (with "fine" when the finger moved away from the slider for finer steps).
+10610aa1|- **The waveform** (0.77) is where audio is edited. **Tap**: the playhead goes there. **Drag** with one finger: pan; two fingers: zoom. **Long press a region**: it is selected — drag its **edges** to trim it, its round **fade handles** (top corners) to set its fades, or **long press and drag** its body to move it; edges snap to other edges, the playhead and the markers. **Long press and drag** anywhere else: a time selection, whose **edges** can be dragged too. Dragging an edge or a fade with the finger moved above or below the row is finer (and does not snap). The keys above the waveform follow what is selected — a region (split, duplicate, reverse, gain, delete…), a time selection (fade in, fade out, silence, crop, trim, copy, cut, paste, delete, loop, normalise; all of Twilight is its own module) — and **⋯** shows every key. Undo ↶ and Redo ↷ are always there; scrubbing is switched in the ⚙.
+0ea89635|- **In Sapphire** (0.78) **Undo** ↶ and **Redo** ↷ are always in the top row: in the Tracker, the piano roll, a channel, the master. A channel's screen has a **keyboard** at the bottom (**⌨ Keys** opens or folds it; remembered): several fingers play chords, a finger sliding across plays each key it passes; − and + change the octave, Vel how hard it plays. It plays through the channel's instrument, effects and the master, so a change is heard at once. In the piano roll, one selected note has its own length dot; with several, one dot at the selection's lower right shows their common length (or "mixed") and changes them all; the ring at its upper right stretches them in proportion.
+af654300|- **Playing** (0.81): the key beside the transport says how playback reads — **→ Forward** keeps going past the end until you stop, **↺ Loop** goes back to where play started when the content (or the end marker) ends. ⟳ still loops between the markers.
+06dedf82|- **The Tracker's heads** (0.81) have **S** (solo: only soloed channels sound) and **M** (mute) — since 0.86 two round keys of light frosted glass, lit in their colour when on; across, the scope fills the head's lower half. A channel's screen has S beside M. In the piano roll, a drag anywhere in a selection's box moves every selected note.
+b75fb84b|- **The master's column** (0.84) is the Tracker's first — at the left (down) or the top (across), as wide as a channel: its name and its scope; tap its head for its screen. It is not a channel, so it cannot be moved or removed, and channels dragged onto it land first after it.
+f147978e|- **The master's automation, in blocks** (0.85): the master's own column holds the blocks of its volume — the mix (0.86). A tap on an empty place of it: + Block here (four beats, at the level there), or + Automation row for the tempo or its effects, in rows (AUTO M) beside it, as a channel's. Tap a block to select it, again to draw it; drag it along; hold it for Edit, Length, Delete. Blocks of a row cannot overlap; outside them the curve holds. A song with master curves from before gets one block per curve, over its points (the same sound).
+d617af01|- **A new song starts with no channels** (0.87): the Tracker's **+** adds what the song needs, one at a time — a block (on a new instrument channel, at the playhead), audio (a new audio channel), an empty channel, a mix block on the master, or a master automation row. Heads show a brief name: the channel's own, or its number and what it plays.
+88450121|- **The master works as a channel** (0.87): a tap on an empty place of it gives the same small menu — + Block (the mix in its column; the row's in a row), + Automation (the tempo, its effects), Paste; a hold and a move marks its blocks with the channels' (moved, copied, deleted together); a selected block has a length dot at its end.
+2c5593c9|- **The view** (0.87): More… → View: follows the needle (only while the song plays; a finger on the grid pauses it for a moment) or stays where you leave it. A tap on a block, a selection or an edit never moves it, in the Tracker or in the piano roll. Names near the edge run on under its dissolving side instead of breaking into a column of letters.
+2c942752|- **A channel's column is all its blocks'** (0.85): the narrow volume strip at its right is gone. A channel's volume is automated as anything else: + Automation → Mix → Volume, in its own row.
+9c0723b4|- **Add forward / Add backward** (0.85): a channel's menu (hold its head, or its screen's ≡) adds an empty channel right after it (to its right, or under it across) or right before it.
+9e8a5ed6|- **A note's options** (0.85): Copy, Delete, Snap, More… show when a note is held, or for a group of two or more notes — not when a note is drawn or tapped. They float clear of the group's stretch ring and length dot.
+90cf1f6a|- **Marking blocks** (0.84): hold on the Tracker's grid and move the finger: the blocks it passes over are marked together (a block already selected joins them) and a light box surrounds them. A drag anywhere in that box moves them all, in time and across channels (automation blocks keep their row). Their pills (0.86): **Copy** (as they are placed), **Delete**, **Done**; an empty place's quick menu then has **Paste**: the first block there, the lowest channel that one, the others where they sat. A tap on an empty place lets them go; a tap on a block selects it alone. Held still and lifted, a block still opens its menu, an empty place its quick menu.
+4ddf678e|- **Drawing while playing** (0.84): while the song plays, notes drawn or moved in the piano roll are silent (they sound when the needle reaches them); stopped, one guide note sounds at a time as a note is dragged up or down. **↺ Loop** goes back as soon as the last block ends; started in the silence after it, that silence is played out once first.
+5a8b65d0|- **Sapphire channels** start empty. Tap a channel's head in the Tracker for its screen and **+ Add** modules: instruments (Kadavra Console, oscillator, FM synth, plucked string, sampler, SoundFont, drum machine, modular patch), the arpeggiator, effects. Every module joins the sound at its place, top to bottom, and nothing is replaced: an effect works on what comes before it, so in oscillator → Wagner → oscillator the second oscillator is dry. Drag a box to reorder; its ≡ copies (paste on any channel with + Add), duplicates or removes it.
+89461f34|- **Kadavra Console** (0.63): + Add → Kadavra Console — the app's own sound bank, round and soft, at a console's 32 kHz: the 128 General MIDI instruments by family (piano, chromatic percussion, organ, guitar, bass, strings, ensemble, brass, reed, pipe, synth lead, pad and effects, ethnic, percussive, sound effects), the Kadavra voices (Upright Piano, Glossy EP, Aqua Vibes, Bossa Nylon, Bossa Upright, Spiccato Strings, Breathy Flute, Aero Pad, Sky Choir, Glass Bell, Bubbles, Water Kalimba, Sparkle, Console Chirp) and three kits on the General MIDI drum map (Console, Bossa with brushes, cross-stick and surdo, Aero with water drops and glass). It plays as a SoundFont module (envelope, tone, level). It is in the bank's SoundFont list too. Credits: piano, Salamander Grand Piano V3 by Alexander Holm (CC-BY 3.0); strings, brass, woodwinds and upright piano, VSCO 2 Community Edition by Versilian Studios (CC0); mallets, harp, harpsichord, sax, kalimba and percussion, VCSL (CC0); the rest synthesized by Kadavra.
+c93b8052|- **Console Bank 2** (0.82): the instruments answer the touch. The piano has four recorded dynamics, the struck and plucked instruments a softer, darker strike, the recordings their soft and loud takes: play softly and the sound changes, not only its level. Strings, brass and woodwinds are recordings now. Telephone rings while held; the old one is Console Chirp. At full velocity every other instrument sounds as before, and songs made with the first bank keep it.
+8fdfb3d1|- **Automation channels** (0.64): in the Tracker, + Automation (a tap on an empty place) adds an automation channel beside the channel, as wide as a channel, for one of its parameters; its head says AUTO and what it moves, and a translucent line marks the parameter's default value. Its blocks show their curve; Edit opens it to draw: with **✎ Draw** on, a finger drawn across makes the curve, point joined to point by straight lines (a zigzag that follows the finger, never steps; what it passes over is replaced), two fingers move and zoom; **✋ Move** scrolls with one finger as before. A tap adds a point, a drag moves one, a hold changes its shape (step, line, curves); the default value shows as a translucent line across. Since 0.83, an automated delay or reverb setting is worked out beside the playback, not inside it, so a moving lane does not risk a click; a render still applies it in place, the same every time.
+2299af3f|- **The Tracker across** (0.66; in General since 1.2.0): General (the ⚙ on the bar) → TRACKER **⇅ Down** / **⇆ Across** — time left to right, the channels in rows, their heads on the left, bar numbers on top, automation channels as rows under their channel; notes and curves rise upwards. Everything works the same, turned; the choice is remembered.
+5cf17098|- **Boot sound** (0.67–0.75): when the app opens, once it has loaded, Kadavra's sound plays and the logo comes alive in under a second — its plump, shining dots come from all around on the sound's hit, each alive on its own, circle in around the top left faster and faster, then gather into the logo with a light recoil, their shine fading, where the logo is born; the screen behind sharpens from a blur. Timed by the sound itself (not when the screen turns). The Manual's **Boot sound** key turns it off or on. The logo's dots are faintly pearly, with no shadow (0.74).
+a7d84768|- **The bank of sounds**: SoundFonts and samples you import stay in the app for every song (+ Add → SoundFont or Sampler lists them, with Import). A SoundFont module shows its preset large (‹ ›, Presets… with a search) and has its own envelope, tone and level; "Keep in bank" keeps a module with its settings. A song copies what it uses.
+debb07de|- **Other instrument formats** (0.61): Import… in the SoundFont list takes a .sf2, an **.sf3** (its compressed samples decoded) or a **.zip** (or .dslibrary) of **SFZ** or **DecentSampler** instruments with their samples — each becomes a preset of one SoundFont in the bank: key and velocity zones, root keys, tuning, volume, pan, loops and the volume envelope are kept (not filters, modulation, release triggers or keyswitches; of round robins, the first).
+6df584d1|- **The sampler**: + Add → Sampler takes a sample from the bank, any audio file (WAV, MP3, FLAC, OGG…) or a track at the playhead. On SAMPLE, drag S and E to keep a moment of it, L to loop it; Normalize, Find note (ROOT in tune), Reverse, fades, Slices (at the transients or equal, one per key), once or held, its own pitch or the keys'.
+3f572e80|- **The drum machine**: + Add → Drum machine. PADS: 16 pads (tap one to hear and edit it), each a synthesized drum (kick, snare, clap, hats, toms, rim, cowbell, cymbal, clave, zap, noise, water drop, shaker) or a sample (bank, a track, any audio file), with tune, decay, level and pan; PAD: tone, snap, drive, choke group (the closed hat cuts the open one), reverse, a sample's start and end; KIT: Boom, Punch, Synthwave, Bossa (felt kick, cross-stick, brush, shaker, surdo, agogô, triangle, pandeiro; a little swing), Aero (round kick, snap, water drops, bubble, glass, chime, shimmer), Crushed, Lo-fi, Trap, Techno. STEPS: a grid of the pads over the channel's block (+ 1 bar makes one): tap a step on or off, hold it to edit it — velocity, chance, ratchet (the hit repeated inside the step, its pitch and velocity rolling), grid (1/8, 1/16, 1/32, triplets), swing, fill a pad (every step, off-beats, beats…). The steps are ordinary notes: the Tracker and the piano roll show them too. A step can play its pad **backwards** (REVERSE; the keys an octave and a third above the pads, 52–67, play them backwards).
+2278eb03|- **Breaks**: KIT → Slice a break… — a loop (from the bank, a track at the playhead, or any audio file) cut at its hits or into 8 or 16 equal slices onto the pads (they cut each other), tuned so it lasts 1, 2 or 4 bars at the song's tempo, and its own order written into a new block, ready to be rearranged, rolled and reversed.
+83a59278|- **Stutter** (+ Add → Breaks & dirt): a beat repeat — every beat, 2 beats, bar…, from WHERE for HOW LONG, a slice of GRID (1/4 to 1/64, triplets) is caught and repeated, each repeat FADEd and PITCHed further, backwards if asked, with a CHANCE decided the same way every time. **Crusher**: drive into a shape (soft, hard, fold, rectify), sample rate, bits, tone, output. Both work on tracks, buses and the master too, on the song's beat.
+56ed95eb|- **Synthwave** (0.62): + Add → **FM synth** (two operators: RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — electric pianos, bells, basses), oscillators with up to 7 unison voices (a supersaw); effects **Chorus** (modes I, II, I+II or free) and **Pump** (the level ducks on every beat, 1/8, 1/2 or bar and comes back along a curve: sidechain pumping in time with the song).
+76ff0a08|- **Deeper modules, no presets** (0.65): sounds are built, not picked — + Add offers modules only. **Plucked string** (Karplus–Strong): BRIGHTNESS (felt to pick), RING (seconds to fade at middle C; low notes ring longer), POSITION (near the bridge thin, the middle round); with the envelope, filter, LFOs and modulation of any module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+b02c1284|- **The gear by pages** (1.5.3): the studio's own settings first, then Screen, Language (English, Português, Español, 日本語), Sound and Diagnostics. A key with several values opens a small list of them.
+b156528d|- **Steady playback** (1.5.2): the output starts with the buffer this phone needs and remembers it, so plays and resumes do not click; the master's limiter turns peaks down before they arrive, so nothing clips; the meters fall to nothing at a stop. A phone that still clicks: gear → **Steady output**.
+a2492671|- **Edge to edge** (1.5.1): sideways the window takes the whole screen and its rows of keys never slide (on a narrow screen they are drawn a little smaller). In Kadavra and Lambda each place has its own time and there is no M. In Sapphire's channel the keyboard shows while an instrument or the arpeggiator is open.
+510906e3|- **The window, tidied** (1.5.0): sideways the status sits beside the logo and the mixer runs the full height at the right. Kadavra's Import turns into Eject once the track has its audio. In Sapphire a channel opens with one compact row (menu, name, its scope, close) — its volume and pan are in the mixer; the master's row is at the mixer's top. With the Tracker left to right the grid's key is in its corner. The master has a limiter: loud mixes are turned down instead of clipping.
+b7b672c3|- **The landscape window** (1.4.0): sideways the app is one window — the mixer on its side at the right, a channel's keyboard at the bottom; ⚙ → Islands for the old columns. ⚙ → Language: Português, Español. Slides: the dot is where the glide arrives (sideways and up or down); two fingers sideways: the vibrato's attack.
+99d5d6ca|- **Slides** (1.3.0): in the piano roll, Slide on a note, then ∿ to shape it — drag it, its dot, pinch for vibrato; hold a second note to connect. Two quick taps delete a note (General → NOTES). Full screen: ⚙ → Status bar.
+5e3e23f4|- **One module at a time** (1.2.0): in a Sapphire channel tap a module's name to open it over the whole studio; the ˅ in its head (1.3.0) brings the rest back. LFO 1 is under ENVELOPE, LFO 2 under FILTER. Tap a note for its keys; hold empty space to mark where to paste. Automation draws with ✎ on. **Landscape** is in the ⚙.
+955e26ec|- **Studios on their own** (1.1.0): each studio plays and exports by itself. **⚙** in every studio: export, scrubbing, the app's settings and diagnostics. **Process** puts its result in place; **Preview** plays it. **What to do** is behind the ?. In Sapphire an open channel's keyboard is at the bottom, in the mixer's place.
+071af147|- **Kadavra 1.0** (1.0.0): the first complete version — everything above, together.
+f5336e78|- **Effects** (0.99.5): **Dynamic EQ** (+ Add → EQ), **Tape delay** and **Convolver** (+ Add → Space), and Wagner's rooms Studio, Spring and Vast. The convolver is the heaviest effect: on a slower phone keep its LENGTH short.
+5210faa2|- **More sounds** (0.99.4): twelve new instrument presets (‹ › on a layered instrument), drum kits Lo-fi, Trap and Techno, and VARIATION on a SoundFont (each note slightly different, for repeated notes that sound played).
+5ea2835e|- **Mixing tools** (0.99.3): **Multiband**, **De-esser** and **Transient** in + Add → Level. A **Compressor** or **Gate** on a channel can listen to another channel: tap **Key: self** on its box to choose (the kick ducking the bass). In the piano roll, ⋯ → **More edits…**: quantize (full or half way), swing, humanize, crescendo, velocities, reverse, invert, strum.
+662170e1|- **Keyboard and TalkBack** (0.99.2): with TalkBack, every key of a channel's keyboard is named as your finger finds it; a double tap plays it.
+76b312c2|- **Low latency** (0.99.1): what you play is heard sooner — the output's buffer is as small as the phone allows. If playback clicks on your phone, turn on **Steady output** (Manual's keys): a bigger buffer, a little more delay.
+24a56641|- **Songs as .kdv files** (0.99): Sapphire → **Projects** keeps each song as a .kdv in **Documents/Kadavra/Projects** (allow it once): folders, save, open, rename, colour, move, duplicate, delete; **Import** songs or a folder of them; **Export** some or all, with the audio inside or without. Opening one finds its sounds in the app, your sample folders or the phone. **Sample folders** (General → Sample bank…): any folders of the phone with sounds, as many as you like.
+716f0eec|- **Microphone and loop** (0.98): the **microphone** icon beside record records into the selected place; the **signal** icon in the bar lets you hear it. **Loop** comes back to the start when the last bar ends.
+9a34b39e|- **Field video** (0.97, Lambda): Export… → **Field video** makes an MP4 of the Field — the field moving, the point its sound reads, and that sound.
+fc160249|- **Console Bank 3** (0.96): the Kadavra Console has six more families of its own — **Experimental**, **Breakcore**, **Hyperpop**, **Dreamcore**, **Console era**, **Nostalgia** — and the **Breakcore**, **Hyperpop**, **Chip** and **Lo-fi** kits. Songs made before keep the bank they were made with.
+28ad6150|- **Export sheet, master balance** (0.95): Kadavra's and Lambda's **Export…** asks WHAT, WHERE (the phone, Sapphire, a sample bank), RANGE and QUALITY, then **Export now**. In M, **M PAN** balances the studio's mix (Sapphire: MASTER PAN in its mixer). General → **CHANNEL HEADS**: Gain, Pan, Volume shown in the Tracker's heads.
+933dfba1|- **Wavetable** and **Granular** (0.94): + Add → **Wavetable** — up to eight frames, each a cycle drawn with a finger or its harmonics' bars (additive); **POSITION** morphs between them (MOD → pulse width moves it); Shape…, Smooth, Drawn ↔ Harmonics, + Frame. + Add → **Granular** — a sample in grains: GRAIN POS (the line on the waveform), GRAIN SIZE, DENSITY, SPRAY, SCAN (0 freezes it), PITCH RAND, WIDTH; MOD → sample start moves the grains' place.
+cbe00748|- **Field** and **Biology** (0.93, Lambda): Field turns a seed into a mathematical field, shown in its panel and heard with a **harmonic** or an **ensemble** voice — **free** (it glides for its length) or **to the tempo** (BARS, and a STEP that reads and strikes it on the grid). Biology grows a sound organism over the selected track: grains, resonant creatures and echoes that listen to it, from a strength AT START to one AT END along a CURVE.
+7df51e75|- **Projects** (0.92): Sapphire's songs live in folders on the phone (Kadavra/Projects): **Save** (into its folder; it also saves itself a few seconds after each change), **Save as new…**, **Open**, **Rename** (the folder too), **Colour**, **+ New song**. Audio clips can be up to twenty minutes: past two they are read from the storage as they play.
+f68650c0|- **Sapphire's mixer** (0.91): up to 64 channels at the bottom while Sapphire is open — each lit with its level, **M** and **S**; seven at once, the others sliding under the master. Hold a strip: **Mute all** or **Reset**. The column on the right is the selected channel's volume (or the master's, with M chosen); **Gain · Pan · Volume** opens its sliders. The studios are switched by the keys under the header (KADAVRA, SAPPHIRE, LAMBDA).
+8b0f0a2c|- **Three studios** (0.90): the header is fixed — Kadavra, Sapphire, Lambda — and a tap opens one where it was left. Each has its own seven places: the mixer's **1–7** (a tap opens a place; empty ones are darker) and **M**, the studio's mix with its own master. Kadavra and Lambda's **Export…** sends this audio, the mix or every audio to the phone, to Sapphire (a new audio channel) or to a sample bank. Sapphire keeps the projects.
+5fd0dd58|- **General** (0.89): the ⚙ by the Tracker — the song's tempo, metre, rows per beat and scale; **Export…** (the song's mix, each channel, or MIDI; the bars; to a folder of the phone, to Kadavra, or to a sample bank; WAV 16, 24 or 32-bit float), **Import…**, **Sample banks…**. New channels come from the **+** after the last channel and the **+** on the line after the selected one. A block, a group or a note dragged to an edge carries the view along.
+6c00903e|- **Sample banks** (0.89): folders of sounds on the phone, in a Kadavra folder chosen once. Each has a name (its folder's: renaming one renames the folder) and a colour. An audio channel's + Audio: **Import audio** (straight in), **Import to sample bank**, **Import from sample bank** (New brings a file in and keeps it there).
+bd2a8b21|- **Motion** (0.88; its section left in 1.1.0 — the sounds keep their motions, MOD moves parameters): an oscillator, FM or plucked layer's **MOTION** section has a tab per parameter — VOL, CUT, RES, PITCH, PAN, PW, RESO — each with an **Envelope** (delay, attack, hold, decay, sustain, release, amount in the parameter's units) and an **LFO** (shape — sine, triangle, saw, square, random, drift, ramp — speed or tempo, delay, attack, amount, global: all notes on one LFO, or each its own). The graph draws it moving; a • marks tabs that move. SOURCE → **+ Wave** puts up to three more waves under the layer (shape, interval, fine, level), all under its envelopes and filter. FILTER → **RESONATOR**: a comb tuned to the note (ratio, semitones, ring, damp). The sound's head has **+ Layer** for a layer of its own scheme.
+28140fa5|- **Audio channels**: + Channel → Audio channel (or + Add on an empty channel → Audio channel). Its clips are audio, no notes: **● Rec** records the microphone from the playhead while the song plays (use headphones), or bring audio from the bank, a Kadavra track, or any file (Import…); in the Tracker, an empty place of the channel offers + Audio there. A clip moves and resizes like a block. On the channel's screen: GAIN, PITCH, MODE — **tape** (its own speed; pitch moves it) or **warp** (stretched to the clip: it follows the tempo and the grid, pitch apart; FIT to 1–16 bars), LENGTH as it lasts, START in the file, fades, REVERSE, LOOP. Effects and automation as on any channel.
+5e82ebb9|- **Ratchets on any note**: RATCHET, ROLL PITCH and ROLL VELOCITY are on the NOTE page (and the drum grid's step).
+5ddf729e|- **What to do** (behind the ?) lists things to do ("stretch a sound", "clean noise", "make a drone", "write a song") and opens the studio and module that do them.
+22e721ff|- **Process** renders the module over the track (or a range) and puts the result in place (Undo takes it back); **Preview** plays a short part.
+7ff308cb|- **Import/Export**: WAV, FLAC or Opus; sample rate, dither, mono, tags and mastering under **Options**; every rendered export is measured and read back.
+c892db9c|- **Each place on its own**: in Kadavra and Lambda each place is heard and seen on its own time (1.5.1: no M); the meters are under **Meters**.
+e9a1d0a5|- **Privacy**: Kadavra has no internet access and collects nothing; projects and recordings stay on the phone.
+0ae3a4da|## Mouton
+c3184fc5|Spectral time stretch: Extreme (smooth clouds, up to 100x) or Vocoder (attacks kept, freeze, smear, pitch).
+3144e2be|### STRETCH
+15ff8b0d|The mode, how much longer the sound becomes, and (Extreme) its window and seed or (Vocoder) pitch.
+8f4e9c9b|### VOCODER
+9bd4e913|The vocoder's analysis (FFT size, overlap, window), smear and the spectral freeze.
+b1c5c1c1|### SLICES (advanced)
+b604dee9|Cuts the input into slices and reorders them before this module processes it (a pre-stage).
+4b262dc1|### Controls
+fbe8b9fe|- **ATTACKS**: Vocoder: attacks are kept as they are instead of being smeared by the stretch.
+106a7694|- **FACTOR**: How many slices the input is cut into before processing (2 to 512); they are reordered at random (seeded).
+47358db3|- **FFT**: Vocoder analysis size: larger = finer pitch, smoother pads; smaller = sharper timing. Auto: by the rate.
+00fe1d85|- **FREEZE**: Vocoder: holds the sound at FREEZE AT for this long (0 = no freeze); the rest plays as stretched.
+d01c4911|- **FREEZE AT**: Where the spectral freeze holds: 0 = the start, 1 = the end of the material.
+7dbf3732|- **MODE**: Extreme: Paulstretch (smooth clouds, any length). Vocoder: a phase vocoder that keeps attacks, freeze, smear and pitch.
+06e708cd|- **OVERLAP**: Vocoder overlap: 8× is smoother on long stretches, 4× is lighter.
+9a6c82a8|- **PITCH**: Vocoder: shifts the pitch in semitones keeping the duration.
+c44bf98c|- **SEED**: The random seed: the same seed and settings always give the same result; change it for a new variation.
+d45965fc|- **SHAPE**: Vocoder window: Hann (default) or Blackman-Harris (cleaner separation of close partials).
+d80cecf0|- **SLICES**: Turns the slice pre-stage on or off. Off: the module processes the input as it is.
+d118e6c9|- **SMEAR**: Vocoder: smears the spectrum over time; higher = more washed, ghostly.
+f647d032|- **STRETCH**: Length factor, 1x to 100x. 8x turns 10 s into 80 s. Pitch stays the same; attacks dissolve into texture.
+9fcbded2|- **VARIATION**: How much the slice lengths differ: 0 = equal slices, 1 = lengths vary by up to ±90%.
+2d4867b0|- **WINDOW**: Analysis window, 0.05 to 1 s. Short windows keep more rhythm but sound grainy; long windows give smooth, blurred drones.
+5dc71550|## Safo
+e7c359db|Advanced granular synthesis: thousands of tiny grains read from a track or the microphone, offline (Process) or live (Live).
+efc2075b|### GRANULATION
+5d73b5f2|The grains themselves: their size, how many per second, how scattered in time, space and pitch.
+9f9d6be7|### WAVEFORM
+7ae1b479|Where in the source the grains are read: the loop region, its playback speed, the reading mode and the output length.
+c1f6a965|### ENV (advanced)
+4ac5e508|The shape of each grain's envelope: how it fades in and out.
+72f37989|### FX (advanced)
+e0d88d00|Effects after the grains: Magic effects, reverb and freeze.
+b43f6b5d|### SHAPE (advanced)
+e035d2de|Each grain: its own filter, a random level, positions snapped to places, the chance it plays.
+cf1a1db5|### MOD (advanced)
+5ad0ae27|An LFO and an envelope over the length, each moving position, pitch, size, density, pan or filter.
+06d8fdfd|### LAYER
+380aae55|A second source mixed in (another track), and Safo's presets: choose, save, delete.
+e9531dfd|### PERFORM
+2767b25f|Big controls to play live: a pad (across: where it reads, up: pitch) and FREEZE.
+f57ef487|### INPUT (advanced)
+919d3d86|Live from the microphone: how long the granulated window is and how far behind the newest audio it ends.
+c94e34a8|- **AMOUNT**: How much of the Magic effect is applied, 0 to 1.
+6455612a|- **BACK**: Microphone: how far behind the newest audio the window ends, 0 to 600 s; older than 1 min needs a recording.
+319d1913|- **CHANCE**: The chance each grain plays: lower = sparser, broken textures.
+fa695b61|- **CUT SPREAD**: Each grain's filter frequency moved at random by up to this many octaves: a sparkling, varied cloud.
+6598e4b5|- **CUTOFF**: The grains' filter frequency.
+cede8f83|- **DECAY**: Exponential fade across each grain: 0 = none, 1 = strong (percussive grains).
+b216b330|- **DELETE**: Deletes one of your presets.
+23f20213|- **DENSITY**: Grains started per second, 1 to 500 Hz. Low values give separate clicks or notes, high values a continuous cloud.
+fbf12d48|- **DEVIATION**: Random delay of each grain's start (0 to 1 of the time between grains): 0 = regular pulse, 1 = scattered.
+876e7dea|- **END**: End of the loop region in the source (time).
+b70d2c3c|- **ENV**: Inner envelope of each grain: Hann (smooth), triangle, Gauss (soft and narrow) or rectangle (hard edges, clicks).
+4c5c4f8c|- **ENV CYCLES**: How many times the envelope repeats inside one grain: more cycles = a tremolo inside the grain.
+cd538a33|- **ENV DEPTH**: How much (and which way) the envelope moves its target (0 = off).
+4e2025ce|- **ENV PHASE**: Where the grain envelope starts within its cycle (0 to 1).
+2577f02c|- **ENV SHAPE**: The envelope's shape: rising, falling, or rising then falling.
+2b438e17|- **ENV TO**: What the envelope over the whole length moves (it repeats live).
+67e0afe5|- **FILTER**: Each grain through its own filter: low-pass (darker), high-pass (thinner) or band-pass (a pitched band).
+0537e2c5|- **FOCUS**: PROB mode: how strongly grains concentrate on the loudest parts (positions drawn in proportion to level^(3 x FOCUS)).
+1ba1a1fd|- **FREEZE**: Live: holds the current reverb and material while it plays.
+7c676c70|- **FREEZE AT**: Offline: freezes the reverb at this share of the result, then lets it ring ('off' = never).
+682ac787|- **GLISS**: Pitch glide across each grain, in semitones from its start to its end.
+a74b94ad|- **GRAINS**: Rhythmic pattern: play this many grains, then skip SILENCE grains.
+ecda96f5|- **GRAINSIZE**: Length of each grain, 5 ms to 1 s. Short grains buzz and blur the pitch; long grains keep the source recognisable.
+07dd5742|- **JITTER**: Fast random pitch wobble per grain, up to ± this many semitones.
+4104916c|- **LAYER**: A second source for Process/Preview: another track with audio, mixed in by LAYER MIX.
+a3e1e28a|- **LAYER MIX**: A second source (LAYER: another track) mixed in, with its own seed (Process/Preview).
+4c79ae96|- **LAYER PITCH**: The second source's pitch, added to PITCH.
+1a3ca691|- **LENGTH**: Length of the offline result in seconds (Process and Preview).
+b31674d3|- **LFO DEPTH**: How much the LFO moves its target (0 = off). Applied as each grain starts: never a click.
+fedca71c|- **LFO RATE**: How fast the LFO moves.
+5293fc32|- **LFO TO**: What the LFO moves: read position, pitch, grain size, density, pan or the grain filter.
+ba839998|- **LFO WAVE**: The LFO's wave: sine, triangle or a random level per cycle.
+94c10732|- **LOOP**: Cloud mode: what happens at the loop edges: wrap to the start, ping-pong, or ping-pong with grains read backwards on the way back.
+d89d58d3|- **LVL SPREAD**: Each grain's level lowered at random by up to this much: uneven, natural clouds.
+5fe545c3|- **MAGIC**: An effect on the grains: chorus, tremolo, Haas widening, phased delay or vibrato.
+4833673b|- **PANNING**: Random left/right position per grain: 0 = centred, 1 = fully spread.
+e27805d5|- **PITCH**: Transposition of every grain in semitones, by resampling.
+83c8cd48|- **PRESET**: Starting points (cloud, shimmer, rain, stutter, frozen pad…) and the presets you saved; the loop and length stay.
+5b1573a2|- **QUANTISE**: Read positions snapped to this many places of the loop (0 = anywhere): rhythmic, repeating grains.
+ffda2483|- **RAMP**: Skews the grain envelope: negative = quick attack and long fade, positive = slow swell and quick end.
+931428d8|- **RESO**: The grains' filter resonance.
+11974120|- **REVERB**: Amount of reverb on the grain cloud, 0 to 1.
+9082b556|- **REVERSE**: Probability that a grain is read backwards, 0 to 1.
+10124af1|- **RND READ**: Random offset of where each grain reads, as a share of the loop: 0 = follows the playhead, 1 = anywhere in the loop.
+e5cf9821|- **S&H**: Sample & hold: random values (read offset, pan, pitch) are drawn again only every N grains (1 = every grain).
+1c11b00f|- **SAVE**: Saves Safo's settings as a preset of this session (new, or replacing one of yours).
+a5035023|- **SILENCE**: Rhythmic pattern: grains skipped after each group of GRAINS. 0 = no gaps.
+5b303b91|- **SMOOTH**: Low-pass filter on the output (Hz); 'off' at 20 kHz. Softens harsh or clicky grain clouds.
+c03556e8|- **SOURCE**: Where grains read: CLOUD moves through the loop at SPEED; PROB favours loud parts (FOCUS); FIELD drifts, moving read and pitch (TURB).
+eb87938f|- **SPEED**: Cloud mode: how fast the read position moves through the loop (1 = original speed, 0 = frozen, negative = backwards).
+b7affdb3|- **SPREAD**: Fixed random pitch offset per grain, up to ± this many semitones (a chord-like cloud).
+7be466e0|- **START**: Start of the loop region in the source (time).
+a376673f|- **TURB**: FIELD mode: speed and turbulence of the point that drives read position and pitch.
+4a33a9af|- **WINDOW**: Microphone: length of the audio the grains read, 2 to 120 s. Past one minute it needs a recording running.
+593fa5c0|## Charon
+ea638533|Parametric equaliser: eight bands (bells, shelves, pass filters, notch, tilt) drawn as a curve, with an analyser, M/S and L/R.
+f3795102|### BAND
+080b6e97|The open band: on, type, frequency, gain, Q, slope, side and solo. Drag its point on the curve.
+ad331ffd|### EQ
+bb22e283|The whole equaliser: stereo mode, output, A/B comparison, presets, the analyser, reset.
+3ea65873|- **A/B**: Switches between two settings, A and B, to compare them; the one not heard is kept.
+d08e5e36|- **ANALYSER**: The spectrum behind the curve: the track at the playhead before Charon, after it, both, or off.
+7ea7f920|- **BELL**: Bell (peak): raises or lowers a region around its frequency.
+b888567c|- **BOOST**: Band 1's boost (+) or cut (−), ±24 dB: bells, shelves and tilt. The pass filters and the notch have none.
+130ed3fc|- **BP**: Band-pass: keeps only a region around its frequency.
+58b4c046|- **COPY**: Copies the setting heard to the other one (A to B, or B to A).
+c1ce2ef9|- **FREQ**: Band 1's frequency, 20 Hz to 20 kHz: the centre of a bell, notch or band-pass; the corner of a shelf or pass filter.
+eb6e7153|- **HI**: High shelf: raises or lowers everything above its frequency.
+ac8019b3|- **HP**: High-pass: removes what is below its frequency (12 to 48 dB per octave).
+0024387f|- **LO**: Low shelf: raises or lowers everything below its frequency.
+fcb3ef9b|- **LP**: Low-pass: removes what is above its frequency (12 to 48 dB per octave).
+1b200a7a|- **MODE**: Stereo: every band on both channels. Left/Right: bands per channel. Mid/Side: bands on the centre (L+R) or the sides (L−R).
+06c0cb80|- **NOTCH**: Notch: removes a narrow region (hum, a whistle, a resonance).
+fda7999e|- **ON**: Band 1 on or off; off, it does nothing (its settings are kept).
+3b674b71|- **OUTPUT**: Level after the bands, ±24 dB: to match the loudness before and after (A/B by ear, not by volume).
+6ac9b22a|- **PK**: Bell (peak): raises or lowers a region around its frequency.
+54889451|- **PRESET**: Starting points (vocal, low cut, air, hum notch, M/S …) and the presets you saved.
+4324a72f|- **Q**: Band 1's width, 0.1 to 18: low = broad and gentle, high = narrow (bells, notch); for pass filters above 0.71 a resonant peak.
+1270783e|- **RESET**: Every band back to its default (flat), Stereo mode, output 0 dB.
+e55dc738|- **SAVE**: Saves the setting heard as a preset of this session (new, or replacing one of yours).
+d543855b|- **SIDE**: In Left/Right or Mid/Side mode: band 1 works on both sides, only on left (or mid), or only on right (or side).
+9b0e5165|- **SLOPE**: Band 1's steepness as a high- or low-pass: 12, 24, 36 or 48 dB per octave.
+db0d9234|- **SOLO**: Hear one band alone (its region as a band-pass, or the pass filter itself), to find what to cut. Process ignores it.
+e73de0f2|- **TILT**: Tilt: brighter or darker, turning the whole spectrum about its frequency.
+88310cc6|- **TYPE**: Band 1's shape: bell, low or high shelf, high- or low-pass, band-pass, notch, or tilt (tilts the whole spectrum about its frequency).
+12d13631|## Wagner
+7d7953cc|Reverb: rooms (room, hall, plate, chamber, cathedral, ambience) or convolution with an impulse response WAV.
+cb711ddd|### SPACE
+f1048ced|The mode, the room, its decay, size, pre-delay, diffusion, modulation, width and mix.
+ff1a3101|### COLOUR
+eb8d9db3|Early reflections, low and high decay, damping, ducking, freeze and reverse.
+988f014b|### IR
+96a7827a|Convolution: import an impulse response WAV, trim, normalise or reverse it.
+d43aa4c2|- **DAMP**: High-frequency absorption, 0 to 0.95: higher = darker, softer walls.
+297cc61b|- **DIFFUSE**: Diffusion of the early sound, 0 to 1: low = distinct echoes, high = smooth wash.
+b98bba25|- **DUCK**: Lowers the reverb while the dry sound is loud and lets it bloom in the gaps: clearer words and attacks.
+b374f9ff|- **EARLY**: Early reflections against the late reverb: 0 = only the tail, 1 = only the first reflections (closeness, the room's walls).
+d71ea7fd|- **FREEZE**: Holds the reverb as it is, without end; what comes in no longer enters. A pad from any moment.
+28afa8a6|- **HIGH DECAY**: How long the highs ring compared with the decay time: below ×1 the tail darkens as it fades (above 3 kHz), like real rooms.
+a29d4aa0|- **IMPORT**: Chooses a WAV as the impulse response (copied into the project); the mode turns to Convolution.
+d8a1bc3c|- **IR LENGTH**: Uses only this much of the impulse response (off = all of it, up to 20 s): a shorter tail.
+16321f9f|- **IR REVERSE**: Plays the impulse response backwards: the space swells up instead of dying away.
+ce385702|- **IR START**: Skips the start of the impulse response (silence before it, or the direct sound).
+876cbbac|- **LOW DECAY**: How long the lows ring compared with the decay time: ×2 = twice as long below 200 Hz (warm), ×0.5 = half (tight).
+4477999c|- **MIX**: Dry/wet balance, 0 to 1.
+d722ada8|- **MOD**: Slow modulation of the delay lines, 0 to 1: removes metallic ringing, adds a chorus-like shimmer.
+bc8b994d|- **MODE**: Algorithmic (the rooms) or Convolution: the sound of a real space or device from an impulse response WAV.
+2a40904c|- **NORMALISE**: Brings the impulse response to a standard energy, so its loudness does not depend on how it was recorded.
+bc43655e|- **PRE-DLY**: Gap before the reverb starts, 0 to 250 ms (separates the dry sound from the room).
+d344e049|- **REVERSE**: Reverse reverb (Process only): the tail swells up into each sound instead of following it.
+c06ba83c|- **ROOM**: The room: its delays and early reflections. Choosing one also sets the decay, size, pre-delay and the rest it suggests.
+b28737a7|- **RT60**: Decay time: seconds for the reverb to fall by 60 dB, 0.1 to 30 s.
+2ad85713|- **SIZE**: Room size, 0.3 to 3: scales the delay lengths (bigger = more spacious and slower echo density).
+a1f2aac5|- **TAIL**: Extra time added after the input so the reverb can ring out, 0 to 30 s.
+2c530e2a|- **WIDTH**: Stereo width of the reverb, 0 (mono) to 1.
+0e999bf6|## Heisenberg
+c8b50b95|Delay and distortion in one: echoes that can be filtered and pitch-shifted on every repeat, plus saturation, wave folding and bit crushing.
+50995c7c|### DELAY
+9fe26897|The echoes: time (free or synced to the tempo), feedback per side, mix, ping-pong, taps.
+1af9ee07|### LOOP
+bbe30979|What happens to each repeat: filters, pitch, saturation, wobble; freeze; the tail.
+3ada231e|### DIST
+c81e36fa|Distortion: shape, drive, mix, level, the bit crusher, and 2x/4x oversampling.
+bd2639d6|- **BITS**: Bit crusher resolution, 1 to 16 bits (fewer = harsher).
+9af4f2f3|- **BPM**: The tempo synced delays follow (the session's, set when it runs).
+ef742271|- **DRIVE**: How hard the signal is pushed into the curve, 0 to 1.
+94d434b2|- **FB DRIVE**: Saturation inside the loop: each repeat a little dirtier and rounder.
+ede45d0a|- **FB HIGH**: High-pass filter in the echo loop (20 Hz to 2 kHz, 'off' at 20 Hz): each repeat gets thinner.
+ce26c5f2|- **FB LOW**: Low-pass filter in the echo loop (200 Hz to 20 kHz, 'off' at 20 kHz): each repeat gets darker.
+90c60836|- **FEEDBACK**: How much of each echo returns: 0 = a single echo, 0.95 = very long trails.
+09fad644|- **FEEDBACK R**: The right side's feedback when LINK is off: repeats that last longer on one side.
+a6b738fc|- **FEEL**: With SYNC: straight, dotted (×1.5) or triplet (×2/3).
+16ef66a7|- **FREEZE**: Holds what is in the delay and repeats it without end; the input stops going in.
+4f9110bc|- **LEVEL**: Output level after the distortion, -24 to +12 dB.
+e22c0879|- **LINK**: On: both sides repeat with FEEDBACK. Off: the right side has its own amount (FEEDBACK R).
+4d61c835|- **MIX**: Dry/wet balance of the echoes, 0 to 1.
+cfb0abd0|- **MOD DEPTH**: Wobbles the delay time by up to this much: chorus-like, tape-like repeats.
+f71ba03c|- **MOD RATE**: How fast MOD DEPTH wobbles the time.
+cbd78e06|- **ORDER**: Whether the distortion comes before (pre) or after (post) the delay.
+5574ee19|- **PING**: Ping-pong: echoes alternate between left and right.
+91e583fd|- **QUALITY**: Runs the distortion at 2× or 4× the rate: HARD and FOLD stop making harsh aliases. A little more CPU.
+c5ee89b6|- **RATE**: Bit crusher sample hold, 1 to 64 (higher = lower effective sample rate).
+346c8aa1|- **SHAPE**: Distortion curve: soft clip, hard clip, asymmetric, wave fold or bit crush. No oversampling yet: hard, fold and crush alias.
+2d4f039f|- **SHIFT**: Pitch shift applied again on every repeat, -12 to +12 semitones (rising or falling spirals).
+b6a31242|- **SYNC**: The delay as a note value at the session's tempo (1/4 = one beat). Free: TIME in ms.
+e2e63e62|- **TAIL**: Extra time added after the input so the echoes can ring out, 0 to 10 s.
+36ccd732|- **TAPS**: 1 to 4 echoes spread evenly over the time, alternating sides, the later ones louder: rhythmic patterns.
+d344d8cb|- **TIME**: Time between echoes, 1 to 2000 ms.
+ff74207b|## Guglielmo
+acc79453|Noise and drone generator (needs no audio): a resonant filter bank, a wall of micro-oscillators, chaos and feedback.
+63c64c93|### BANK
+1133c353|The resonant bank: noise rings at the partials of a root note.
+a8531c1f|### WALL
+b25014da|A wall of slightly detuned oscillators around the harmonics.
+224a6e30|### CHAOS (advanced)
+40d5637c|A chaotic movement of the pitches (Lorenz, Rössler, Hénon, logistic), random walks, a feedback loop.
+0825730f|### STRIKE
+007cc859|Struck strings, bells or metal bars over the drone: what strikes, how often, how long they ring.
+145e870c|### OUT
+384b4e44|Length, stereo width, level, fades and seed of the result.
+e329438f|- **BRIGHT**: Brighter: the higher partials last longer and sound louder.
+16dfc229|- **CHAOS**: How much the Lorenz attractor bends the pitches, 0 to 1 (up to about ±3 semitones).
+273f7de3|- **COLOR**: Colour of that noise, 0 = white (bright) to 1 = brown (dark).
+e4950aa4|- **COLOUR**: The noise's colour: white (flat), pink (−3 dB/oct), brown (−6), blue (+3), violet (+6); Blend = COLOR's mix as before.
+ae795fb4|- **COUNT**: Number of micro-oscillators in the wall, 0 to 128.
+1a1e99f4|- **EXCITER**: What strikes them: a pluck (sharp), a noise burst (breathy) or a mallet (soft).
+fd798f77|- **FADE**: Fade in and out, in seconds.
+1cb5fbe4|- **FEEDBACK**: A saturating cross-feedback loop, 0 to 1: adds howl and grit.
+c4778422|- **HITS**: About how many strikes a second (randomly spaced).
+6fb09a89|- **LENGTH**: Length of the result in seconds.
+3d8b4138|- **LEVEL**: Level of the wall of micro-oscillators, 0 to 1.
+98af5eb2|- **MODES**: How many partials of the root ring, 1 to 16.
+b0afe9de|- **NOISE**: Level of the noise that excites the bank, 0 to 1.
+30c4eda2|- **Q**: Resonance of the bank, 5 to 1000: higher = purer, more whistling tones.
+cf43b9fa|- **RATE**: Speed of the chaotic movement, 0.01 to 10 (1 = natural speed).
+4fd8da1b|- **RAW NOISE**: The coloured noise straight to the output (not only through the resonant bank).
+3ba53cab|- **RING**: How long each strike rings, in seconds (to −60 dB).
+6c764736|- **ROOT**: Fundamental of the drone, 20 to 2000 Hz.
+bbc4c41d|- **SPREAD**: Detuning of the wall's oscillators, up to this many cents (beating, thickness).
+61a0c4b5|- **STRETCH**: Inharmonicity, 0 to 1: 0 = pure harmonics, higher = bell-like, stretched partials.
+e5f6edb1|- **STRIKE**: Struck resonators over the drone: a plucked string, a bell or a metal bar, at ROOT and its harmonics.
+a9464042|- **STRIKE LVL**: The strikes' level.
+6765b6fa|- **SYSTEM**: The chaotic system that bends the bank: Lorenz, Rössler (slow spirals), Hénon or the logistic map (jumpier).
+8a8fa2e8|- **WALK**: Each partial drifts in a slow random walk (Brownian), up to ±2 semitones: a living, unstable drone.
+837c4aa7|- **WIDTH**: Stereo width, 0 to 1.
+c825dbc0|## Velazquez
+7b9b29e1|Turns a picture into sound (needs no audio). Four modes read light, colour and contrast as pitch, loudness, rhythm and space.
+273ed8b8|### IMAGE
+5fec040f|How the picture is read: the mode, the direction, the length, the lightness response and the seed.
+3ae2c786|### MAP (advanced)
+05f777d3|Which feature of the picture drives loudness, pan, events and colour weight; how finely it is read.
+9925d516|### GRAIN
+dac6fa5b|GRAIN mode: the grain cloud shaped by the picture.
+f81f0dd5|### STEP
+cbc9f841|STEP mode: the picture as a step sequencer.
+0d5f8363|### HARMONY
+9d7fd12a|HARMONY mode: the colours of a travelling window as a chord.
+517f9dbc|### PITCH (advanced)
+10fe3723|The pitch axis: lowest and highest frequency, rows, axis type, root and octaves.
+85643135|### SOUND (advanced)
+3b1c84f0|Stereo width, harmonics, level and fades.
+58ad589c|- **AXIS**: LOG: equal musical steps between rows. LIN: equal steps in Hz.
+77536ced|- **BPM**: Tempo of the steps.
+1db4b36d|- **COLOUR FROM**: What sets GRAIN's grain length, STEP's note length and HARMONY's weight: saturation as before.
+30cb2d6c|- **DENSITY**: Grain budget per second for a well-lit column.
+c9a388c2|- **DETUNE**: Detune between the two oscillators of each note, in cents (a chorus).
+f77690be|- **EDGES**: How much local contrast (edges, texture) adds grains, 0 to 4.
+25c64807|- **EVENTS FROM**: GRAIN: what adds grains besides the level: edges as before, or another feature.
+92244f64|- **GAMMA**: Lightness response, 0.25 to 4: above 1 only the brightest parts sound, below 1 mid-tones come up.
+ced0809a|- **GATE**: Lightness a cell needs to play a note, 0 to 1.
+ac288222|- **GLIDE**: How smoothly the chord changes, in seconds.
+ebcc451c|- **GRAIN**: Base grain length (ms); vivid colours make shorter grains, greys longer ones.
+76351688|- **HIGH**: Highest pitch (top row), in Hz.
+50e8ba1f|- **HUMAN**: Random timing offset of each note, up to 10 ms.
+21a22ba8|- **INVERT**: Dark becomes loud and light becomes silent.
+c9a8204b|- **JITTER**: Random detune of each grain, in cents.
+c740048f|- **LENGTH**: Length of the result, 1 to 300 s; the picture is stretched over it (STEP repeats its pattern).
+82cb99da|- **LEVEL**: Output level in dB.
+5ba71719|- **LEVEL FROM**: Which feature of the picture makes the loudness (and STEP's notes): lightness as before, or colour, edges…
+ddb566b8|- **LOW**: Lowest pitch (bottom row), in Hz.
+e50d1635|- **MODE**: SPECTRAL: picture as a spectrogram. GRAIN: grain cloud. STEP: step sequencer. HARMONY: colours as a chord.
+11f7e904|- **OCTAVES**: Range of STEP and HARMONY in octaves, 1 to 6.
+5661605d|- **PAN FROM**: What places each sound left–right: the mode's default (colour; STEP: pitch), lightness, warmth (red−blue)…
+231245be|- **PER BEAT**: Steps per beat: 4 = sixteenth notes.
+fae1557a|- **RESOLUTION**: How many time columns are read from the picture: fewer = smoother and coarser; auto = by the mode.
+8dfeb6d0|- **ROOT**: Root note of STEP and HARMONY, in Hz.
+34108387|- **ROWS**: How many pitch rows the picture is divided into, 4 to 128.
+ced7315e|- **SCALE**: The notes the rows map to: chromatic, major, minor, pentatonic or whole tone.
+20cb490b|- **SCAN**: Reading direction of time: left to right, right to left, top to bottom or bottom to top.
+890476f9|- **STEPS**: How many columns (steps) the picture is cut into, 2 to 64.
+b605578c|- **SWING**: Delays every second step by this share of a step.
+fcef6e66|- **TIMBRE**: Adds 2nd and 3rd harmonics to the pure sines, 0 to 1.
+a2553d94|- **VOICES**: How many notes of the chord sound at once, 1 to 12.
+bfc3ecfe|- **WIDTH**: How far the colours spread the sound in stereo, 0 (mono) to 1.
+2110a1d9|- **WINDOW**: Width of the window that travels across the picture, as a share of its width.
+b73401aa|## Field
+f97e7480|A seed's mathematical field, heard and seen (needs no audio): free and gliding, or to the tempo, on the grid.
+b9f699bf|### FIELD
+2d48039d|The seed, the kind of field, the voice that reads it and the level.
+d4326bac|### TIME
+e8e12993|Free (a length in seconds) or to the tempo: bars, steps, tempo and metre.
+0c6cb846|- **BARS**: To the tempo: how many bars it lasts, 1 to 256.
+13efc23f|- **BEATS**: To the tempo: beats a bar, 1 to 32; 0 = the project's metre.
+0f0185ba|- **BPM**: To the tempo: beats a minute, 20 to 400; project = the project's tempo.
+6706bb02|- **FAMILY**: The kind of field: the seed's own, or fractal, spiral, grid, interference, chaotic, hybrid.
+ee3c57d4|- **LENGTH**: Free: its length, 1 to 600 s; seed's = the seed's own (30 to 180 s).
+d32dcd46|- **LEVEL**: Output level of the result, in dB.
+c8439ccd|- **STEP**: To the tempo: smooth, or read and struck once a quarter, eighth, eighth triplet or sixteenth.
+62460b60|- **TIME**: Free: it lasts LENGTH and glides. Tempo: it lasts BARS at the tempo and falls on the grid.
+785e948d|- **VOICE**: Harmonic: one voice and its harmonics. Ensemble: fundamental, partials, sub and grain noise. Or the seed's.
+d3f92695|## Biology
+452f97eb|Grows a sound organism over the selected track: grains, resonant creatures and an echo cloud that listen to it.
+1802b539|### GROWTH
+f2c53956|How much organism, how much of the original under it, and the seed.
+137c3b76|### COURSE
+abe9d7ee|Its strength at the start and at the end of the audio, and the curve between.
+ce7e9b78|- **AT END**: Its strength at the end of the audio, 0 to 1.
+37284a0c|- **AT START**: The organism's strength at the start of the audio, 0 to 1.
+fda72352|- **CURVE**: How it moves from one strength to the other: below 1 early, above 1 late.
+07e576ee|- **DENSITY**: How much of the organism grows: grains, creatures and echoes, 0 to 1.
+8af6f116|- **ORIGINAL**: How much of the original audio stays under the organism, 0 to 1.
+99d754f6|## Slicer
+012c1571|Cuts the selected track into slices (equal, attacks, silences, tempo grid or by hand), edits and rearranges them. The track is not changed.
+1d447e68|### CUT
+fb60add2|Where the cuts fall, divisions, and how the slices are reordered and reversed.
+dfada442|### SLICE
+0be41e4c|One slice at a time (tap it on the wave): level, mute, flip, delete, repeat; export all slices as files.
+e1923543|### JOINS
+5b68f7a0|How the slices are joined: crossfade and its curve, microfades, gap, and whether silent slices are kept.
+3619f281|### SPACE (advanced)
+331ef3a3|Random silences between slices, and slices that overlap the next one and sound together.
+b1dcea1d|### VARY (advanced)
+75a64999|Random pitch (in semitones, length kept) and speed (pitch kept) for some of the slices.
+cfda0965|- **CLEAR**: Removes every per-slice edit (level, mute, flip, delete, repeat).
+b8145ccc|- **CLEAR CUTS**: Removes every cut made by hand (MANUAL then plays the track as one slice).
+a3d44b61|- **DELETE**: This slice is left out of the result and of the export.
+dd12c599|- **DIVIDE**: Each slice cut again into this many equal parts (1 = as found): rolls and stutters from hits.
+56afec1e|- **EXPORT**: Saves each slice as its own WAV in a folder you pick, in order, with its level and flip; untouched slices are exact.
+338ee30c|- **FLIP**: This slice always plays backwards (whatever REVERSE draws).
+942679ca|- **GAP**: Silence inserted between slices, 0 to 2000 ms (with a gap the crossfade becomes a fade in/out).
+2aee53ed|- **GRID**: GRID: one slice per step at the session's tempo, from the start of the audio (bars or parts of a beat).
+c59e93fc|- **LEVEL**: This slice's level, −48 to +12 dB.
+bc5de88a|- **MICROFADE**: A short fade at every slice edge, also on exported slices: no clicks at hard cuts (0 = the exact samples).
+948ed872|- **MIN SIL**: SILENCE: the shortest quiet stretch that separates two sounds; shorter pauses stay inside a slice.
+e44e62de|- **MODE**: Where the cuts fall: equal slices, at the attacks, around silences, on the tempo grid, or by hand (long press the wave).
+bf1ed057|- **MUTE**: This slice keeps its place but is silent.
+48f4a0f8|- **ORDER**: ORIG keeps the order, SHUFFLE mixes it (seeded), BACKWARD plays the slices from last to first.
+345cbeef|- **OVERLAP**: Chance that a slice overlaps the next: the next one starts before this one ends and both sound together.
+c6297f46|- **OVL LENGTH**: How long the two slices sound together, 1 to 4000 ms.
+2ce30cf1|- **OVL LIMIT**: The most of the shorter slice an overlap may cover, 5% to 100%, so short slices are not swallowed.
+7d66492c|- **PITCH**: Chance that a slice is transposed (its length is kept).
+3fdfa7be|- **PITCH HI**: Highest transposition, in semitones (-24 to +24). Each chosen slice gets a whole number of semitones between LO and HI.
+1c6a124c|- **PITCH LO**: Lowest transposition, in semitones (-24 to +24).
+f271adf9|- **REPEAT**: This slice plays this many more times, one after another (before any reordering).
+ab4f60c7|- **REVERSE**: Chance that each slice plays backwards.
+ea02fffc|- **SENS**: ONSETS: how small an attack still cuts. Low = only strong hits, high = every small change.
+7f24648d|- **SHAPE**: The crossfade curve: equal power (default), linear or S-curve (both keep the level of material that continues).
+61bdcf53|- **SIL LENGTH**: Length of those silences, 1 to 4000 ms.
+292c0c1a|- **SIL VAR**: How much each silence is shortened at random: 0% = always SIL LENGTH, 100% = anywhere from 0 to it.
+0729dd2b|- **SILENCE**: Chance of a silence after each slice (on top of GAP).
+3a3a8396|- **SILENT**: KEEP all slices, or DROP the slices quieter than THRESH.
+da251869|- **SIZE VAR**: How much the slice lengths differ: 0% = equal, 100% = lengths vary by up to ±90%.
+40506122|- **SLICE**: The slice being edited, by its number in the cut (also: tap it on the wave).
+346c0243|- **SLICES**: How many slices the track is cut into, 2 to 512.
+c46dfd58|- **SPEED**: Chance that a slice plays faster or slower (its pitch is kept).
+d98957f3|- **SPEED AMT**: How far the speed may go: 50% = 0.5x to 2x, 100% = 0.25x to 4x.
+a35dff0f|- **TEMPO**: The session's tempo and metre that GRID follows (change it in the project settings).
+990271e7|- **THRESH**: Level below which a slice counts as silent, in dB RMS.
+8065aec6|- **XFADE**: Equal-power crossfade at each join, 0 to 200 ms (0 = hard cuts).
+07a8d3ab|## Merge
+8014c9b7|Merges up to seven tracks slice by slice into a new sound: A is the selected track, B to G are chosen here. A sequence of cuts, never a sum.
+e2ed784f|### SOURCES
+09be1dec|A and B, the share of B, how many slices each is cut into, how many pieces; ADD brings in more tracks.
+f81b4214|### MIX
+c617530f|One source at a time (SRC): its level, place and chance of sounding; for C to G also track, weight and slices.
+172a4f7f|### ORDER
+cfdc2070|How the sources alternate, shuffle and reverse.
+9f28b782|### TRANSITIONS
+0a415931|Crossfade and its curve, gap, each piece's envelope, and how long the result is.
+f48940b1|- **A**: Source A: the selected track (select another track to change it).
+86cded13|- **ADD**: Adds another track with audio as a source (C, D… up to seven in all) and shows it on MIX.
+5d01f746|- **B**: Source B: tap to cycle through the other tracks that have audio.
+c137a9ca|- **B SHARE**: Share of the pieces taken from B: 0% = only A, 100% = only B.
+395466f5|- **CHANCE**: The chance each of this source's pieces sounds; the others keep their place silent.
+58107a2e|- **CHANCE A**: The chance each of A's pieces sounds; the others keep their place silent (seeded): broken, sparse patterns.
+4007c862|- **CHANCE B**: The chance each of B's pieces sounds; the others keep their place silent (seeded).
+376138bd|- **ENV DEPTH**: How deep ENVELOPE dips: 100 % from silence, 50 % only to half.
+93d5a5f8|- **ENVELOPE**: Each piece's level over its length: flat, swelling, decaying or arched. Shapes every transition.
+a9a3d8d1|- **GAP**: Silence between pieces, 0 to 2000 ms.
+1a30f469|- **LEVEL**: This source's level in the result.
+9b1e7eb2|- **LEVEL A**: A's level in the result (its pieces only).
+18aee86e|- **LEVEL B**: B's level in the result (its pieces only).
+fca61a14|- **PAN**: Where this source's pieces sit left–right (a stereo result).
+f58f2f06|- **PAN A**: Where A's pieces sit left–right (a stereo result).
+5c2af51f|- **PAN B**: Where B's pieces sit left–right (a stereo result).
+c734c87c|- **PATTERN**: ALT interleaves A and B evenly, RANDOM picks at random, A>B puts A first, B>A puts B first.
+9505ce63|- **PIECES**: How many slices the result has, 2 to 1024 (sources repeat if needed).
+df5e9029|- **REMOVE**: Takes this source out of the merge (the track is not touched).
+cc227749|- **REVERSE**: Chance that each piece plays backwards.
+0bac5bc9|- **SHAPE**: The crossfade curve between pieces: equal power (default), linear or S-curve.
+b439c87b|- **SHUFFLE**: NONE keeps each source's order, EACH shuffles each source on its own, ALL shuffles all pieces together.
+aef422da|- **SIZE VAR**: How much the slice lengths differ within each source.
+a9ec92d7|- **SLICES**: How many slices this source is cut into.
+5161ebeb|- **SLICES A**: How many slices A is cut into, 2 to 256.
+36b43c56|- **SLICES B**: How many slices B is cut into, 2 to 256.
+b3bb8332|- **SRC**: Which source MIX shows: tap to go through A, B, C…
+36523a24|- **SYNC**: FREE: PIECES pieces. A, LONGEST, SHORTEST: as long as that source; pieces are added until it is reached.
+f1e38932|- **TRACK**: The track this source reads: tap for the next free track with audio.
+088f559b|- **WEIGHT**: How often this source is used, on the scale of A (1 − B SHARE) and B (B SHARE).
+fb1ad0dd|- **XFADE**: Equal-power crossfade at each join, 0 to 200 ms.
+280284ab|## Twilight
+81976f84|Precise editing and restoration of the selected track. Select on the timeline (long press and drag); Process applies the chosen operation.
+3a932df3|### EDIT
+1e5d292a|Selection, clipboard, arrangement and pasting, all on regions: exact to the sample, undone at once.
+78e910f4|### LEVEL
+f64eaf25|Gain, normalisation, fade-in and fade-out with their lengths and curves, envelopes, DC, soft clip, measurement.
+59c74c70|### DYNAMICS
+c185f361|Gate, expander, compressor and true-peak limiter over the selection.
+766351cd|Tempo with the pitch kept, pitch with the duration kept, tape speed, fit to a length, BPM to BPM.
+b7673242|### RESTORE
+051f73e4|Noise reduction, de-hum, de-click, de-pop, de-clip, rumble, voice clean-up and silences.
+8ebd98d4|### ANALYSIS
+c4542c26|How the timeline shows the track (wave, spectrogram, spectrum), measurement and the before/after map.
+d3a2f91f|### CHANNELS (advanced)
+08260f36|Swap, mono, one side, polarity, balance, split to tracks, mono and stereo files.
+aed0fcd5|### MARKS (advanced)
+186fdd67|Markers: add, move between, remove; attacks and beats found in the audio.
+46a941d1|### HISTORY (advanced)
+324c99dd|Every step that can be undone, newest first: go back to any of them.
+9ef08406|- **+ MARKER**: A marker at the playhead.
+cb2489db|- **ALL**: Selects the whole track.
+47192ed9|- **ANALYSE**: Mean spectrum of the selection and its strongest frequency (shown in the Spectrum view).
+0b76c88d|- **ATTACKS**: A marker at every attack found in the selection (or the track).
+76e7057a|- **B/A MAP**: Shows or hides the small before/after map in the lower right corner of the timeline.
+c7e0871d|- **BACK**: Goes back to before this step (it and everything after it is undone).
+2a8cf5ab|- **BEATS**: Measures the tempo of the audio, marks the beats and puts the tempo in FROM of BPM → BPM.
+9c6f705d|- **CHANNELS**: Channels the rendering operations and polarity act on: both, left only or right only.
+1957a6c0|- **CLEAR**: Removes the selection.
+be000995|- **CLEAR ENV**: Removes the volume envelopes of the regions the selection touches.
+af93c694|- **CLEAR MARKS**: Removes every marker.
+de1666da|- **COPY**: Keeps the selection in the clipboard (no audio is copied: regions point at the same files).
+1983cd56|- **CROP**: Keeps only the selection of the whole track.
+922b0430|- **CUT**: Removes the selection and keeps it in the clipboard.
+9acd70b5|- **DEL MARK**: Removes the marker nearest to the playhead.
+08f78cfe|- **DELETE**: Removes the selection; with ripple what follows closes the gap.
+64ec1be3|- **DUP**: Puts a copy of the selection right after it.
+a77fa3dc|- **EDGE IN**: Moves the start of the region nearest to the playhead to the playhead.
+b87265d6|- **EDGE OUT**: Moves the end of the region nearest to the playhead to the playhead.
+4b21179f|- **END**: End of the selection in seconds: type it, or nudge it by 10 ms.
+b1817674|- **FORGET**: Forgets the profile; noise reduction then estimates it from the quietest passages.
+58d190ed|- **INSERT**: Inserts silence as long as the selection at its start.
+68a72baa|- **JOIN**: Joins regions that continue each other; others are rendered into one file.
+78f63a8d|- **L ONLY**: The left side on both.
+d1e29a94|- **LEARN**: Learns the noise profile from the selection: select a pause that holds only the noise.
+f9762bf0|- **LENGTH**: Length of the selection in seconds (the start stays).
+f7318fd0|- **LOOP**: Puts the loop markers on the selection and turns the loop on.
+13f6051f|- **MARK**: A marker at each silence found with the SILENCES settings.
+0148eb7b|- **MARK ▶**: Moves the playhead to the next marker.
+7de776f9|- **MATCH**: A/B plays the original at the loudness of the result (fair comparison), or as it is.
+802ce5bb|- **MEASURE**: Peak, true peak, RMS, DC, loudness (LUFS) and clipped samples of the selection.
+15c7e801|- **MONO**: Left and right averaged, on both sides.
+95147768|- **MOVE**: Moves the selection to the playhead.
+bc4090b1|- **NORMAL**: Channels as recorded.
+bca076d5|- **PASTE**: Pastes at the selection start or the playhead; how is set by the PASTE operation (insert, overwrite, mix).
+7e5d1c72|- **POLARITY**: Inverts the polarity of the selection, on the channels chosen in CHANNELS.
+62160bb5|- **R ONLY**: The right side on both.
+3f436a45|- **REDO**: Redoes the step just undone.
+8c39b94b|- **REGION**: Selects the region under the playhead.
+4f87c8c0|- **REMOVE**: Removes the silences (what follows moves up).
+f4823e01|- **REVERSE**: Plays the selection backwards, exactly.
+903fa46b|- **RIPPLE**: On: deleting or inserting moves what follows. Off: the rest stays in place.
+a3679c5a|- **SHORTEN**: Shortens each silence to the keep length.
+5daf9a3c|- **SILENCE**: Silences the selection; nothing moves.
+b0b5ea91|- **SPLIT**: Cuts the regions at the playhead.
+ba6e2f67|- **SPLIT CH**: Puts left and right on two new tracks.
+4959ba09|- **START**: Start of the selection in seconds: type it, or nudge it by 10 ms.
+e24d10db|- **SWAP**: Swaps left and right of the selection.
+f6b7dc8a|- **S–E**: Selects between the start and end markers of the transport.
+15dc9404|- **TRIM**: Trims the regions the selection touches to it.
+7474c77c|- **UNDO**: Undoes the last step.
+b4300238|- **VIEW**: How the timeline shows the selected track: waveform, spectrogram, or the spectrum of the selection.
+4bfd20d6|- **◀ MARK**: Moves the playhead to the previous marker.
+cfbf9dd0|## Sapphire
+9da32d11|Compose on this Sapphire track: a modular instrument or SoundFonts, played from the keys, MIDI, sequencers or the tracker; Process renders it.
+884b1d48|### SONG
+e3b71941|The tracker song: its instruments (modular patches or SoundFont presets), channels, rows per beat, speed.
+930ce133|### PATTERN
+859dca45|The pattern shown in the tracker, its length, new or cloned patterns, and the order they play in.
+86716541|### RACK
+91179cd2|The modules of the patch. Connect by two taps: an output, then a lit input. Tap a module's name for its controls.
+27be08ed|### CABLES (advanced)
+83ca60a7|Every connection, from output to input; ✕ removes one. 'late' cables close a loop one sub-block later.
+05f884dc|### VOICE
+5a682abd|How notes become voices: mono, legato or poly, unison, detune, stereo spread, portamento.
+0f28b705|### KEYS
+d0d57c70|Play with several fingers; REC keeps the notes played while the transport runs.
+00284ad1|### PATCH
+c550416c|A new instrument, the four examples, and presets kept in the session.
+ba44861c|- **ARP**: The channel's arpeggiator: off, up, down, up-down, order (as played), random, chord. Its held notes become a pattern on the grid of ARP RATE.
+c2b912fe|- **ARP GATE**: How long each arpeggiated note lasts, as a share of its step.
+0306e3ef|- **ARP LATCH**: On: the last chord keeps playing after the keys are up, until a new chord.
+648dab0c|- **ARP OCTAVES**: How many octaves the arpeggio climbs (1 to 4).
+0ef03fe0|- **ARP RATE**: Length of each arpeggiator step: 1/4, 1/8, 1/16, 1/32 or triplets.
+9d73f9fa|- **ARP SWING**: Delays every second step, up to half a step.
+366d499a|- **ATTACK**: How long a note takes to reach full level.
+43aa86a7|- **BASS**: Example: mono bass, saw and sub through a ladder with its envelope, legato glide.
+bd3fdac7|- **BEATS**: Length of the pattern being edited, in beats.
+97dbb69c|- **CHANNEL**: The channel the CHANNEL page sets (the tracker cursor's channel).
+ddff89ed|- **CHANNELS**: Channels of the tracker (7 to 16); each plays one note at a time with the instrument its notes name.
+ef23c5b6|- **CHORD**: On: the cursor stays after a note, so the next notes make a chord.
+0e2e1e07|- **CLONE**: Adds a copy of the shown pattern to the song (and to the end of the order).
+6d21c644|- **CUTOFF**: Where the filter starts to act.
+abb961be|- **DECAY**: How long it then takes to fall to SUSTAIN.
+164a7048|- **DELAY**: Moves the note later inside its row.
+e59e5ed2|- **DETUNE**: How far the unison voices are detuned, in cents (outer voices).
+932fcb78|- **DRONE**: Example: low saw, fifth and pink noise through a resonant ladder moving slowly; hold a key.
+67c73b4c|- **DROP**: Removes the pattern being edited (and its clips in the arrangement).
+0f3b2df9|- **ENV AMOUNT**: How many octaves the filter envelope opens (or closes) the cutoff.
+45570afe|- **ENVELOPE**: A SoundFont module's envelope: the file's own, or custom (ATTACK, DECAY, SUSTAIN, RELEASE for every note, from the preset's own).
+61e03f17|- **FADE IN**: A fade at the start of the part kept, so it does not click.
+ba288975|- **FADE OUT**: A fade at the end of the part kept.
+cb6f7547|- **FILTER**: A SoundFont module's filter: off, low-pass, high-pass, band-pass or notch, shaped by CUTOFF and RESONANCE.
+8e764f2f|- **FINE**: Fine tuning in cents: of the selected notes, or of the whole sound on a layer or a SoundFont module.
+c0c24c1a|- **FX 1**: The channel's first effect (Charon EQ, Heisenberg, Wagner, compressor, gate, limiter) with its default settings; tap to change it.
+d12007e9|- **FX 1 MIX**: From the dry channel (0 %) to only the effect (100 %).
+6c09df61|- **FX 2**: The channel's second effect, after the first.
+20f5b88d|- **FX 2 MIX**: From the dry channel (0 %) to only the effect (100 %).
+9e60daed|- **FX EDIT**: Which of the channel's two effects the sliders below change.
+3a179e08|- **FX MIX**: From the dry channel (0 %) to only the effect (100 %).
+30a642c8|- **GAIN**: The sample's own gain, in dB (Normalize sets it so the part kept peaks at 0 dB).
+fd914c5f|- **GATE**: How much of its length the note sounds (the rest is silence before the next).
+c6077d26|- **GLIDE**: Portamento: time for the pitch to move to a new note.
+7118b304|- **INSTRUMENT**: The instrument the selected notes play.
+e476dae5|- **KEY TRACK**: How much the cutoff follows the key played.
+f91e4373|- **LEGATO GLIDE**: On: glide only from a held note to the next. Off: every note glides.
+1c8c05c2|- **LENGTH**: How long the selected notes last, in rows.
+caadb1b2|- **LEVEL**: The level of a layer or a SoundFont module, in dB.
+57d8e17d|- **LOOP FADE**: A crossfade over the loop's end into its start, so the loop does not click.
+9e258c13|- **MIDI**: MIDI devices connected (USB or Bluetooth): their notes play the selected instrument track.
+80e77958|- **MODE**: mono: one note, each retriggers; legato: one note, held notes glide without retriggering; poly: one voice per note.
+75db9429|- **NEW**: PATCH: makes the empty track an instrument, or reloads the basic voice. PATTERN: adds an empty pattern to the song.
+160477b4|- **NEW LENGTH**: How long a typed note lasts, in rows.
+c3271ab3|- **NOTES**: The notes recorded on the track: they play with the transport and go into Process and exports; tap to clear.
+f0cc32d7|- **OCTAVE**: The keyboard's lowest C.
+74a31536|- **PAD**: Example: poly pad, two saws per voice, unison 2, slow filter LFO, long envelope.
+d936304f|- **PAN**: Left or right (on a SoundFont module, added to each sample's own place).
+734f5aa5|- **PANIC**: Silences every instrument (a stuck note).
+ac882857|- **PATTERN**: The pattern shown and edited in the tracker.
+5e0ecc73|- **PEDAL**: The sustain pedal of the channel at the cursor: down, up, none. While it is down, note ends wait for it.
+75a7a64f|- **PITCH**: Follows the keys (ROOT plays it as it is), or its own pitch on every key. Slices always keep their own pitch.
+41c0a167|- **PLAY**: A sample played while the key is held (with its release), or once to its end whatever the key does (drums, hits).
+a271f1f7|- **PRINT ARP**: Writes what the channel's arpeggiator plays as notes in the pattern, and turns the arpeggiator off.
+24c1335b|- **PROBABILITY**: How likely the note is to play each time (decided by the song's seed: a render sounds as heard).
+6ebe624c|- **QUANTIZE**: Moves the selected notes onto the rows.
+8eb6c393|- **REC**: On: notes played while the transport runs are kept on the track (Stop stores them; Undo removes them).
+709c1141|- **RELEASE**: How long the note fades once the key is let go.
+b0b2c636|- **REMOVE**: Turns the track back into an empty track (undo brings the instrument back).
+2ac494c0|- **RENDER CH**: Renders only this channel of the song (its arpeggiator and effects included) to a new audio track for Kadavra.
+4cbe40db|- **RESONANCE**: How much the filter rings at its cutoff.
+bb290659|- **ROOT**: The key at which the sample plays at its own pitch (or the scale's first note on SONG).
+04fc54c3|- **ROWS**: Length of the shown pattern in rows (1 to 256).
+16cd81d5|- **ROWS/BEAT**: Rows per beat of the session tempo: 4 makes each row a sixteenth note in 4/4.
+3cae10d6|- **SAVE PRESET**: Keeps this patch in the session under its name, to load on any instrument track.
+ff9e8536|- **SCALE**: The song's scale (14 built in). With SCALE LOCK on, typed notes land on it.
+ba68328d|- **SCALE LOCK**: On: a note typed off the scale is written on the nearest note of the scale (ties go down).
+924320a6|- **SEQUENCE**: Example: an 8-step melody and a Euclidean hat that play with the transport (press Play).
+090b07f9|- **SONG**: Makes a song of notes for this track (tracker, piano roll, curves, arrangement).
+e5faf274|- **SPEED**: Ticks per row: how finely slides, vibrato, delays and retriggers move (Axx changes it in the song).
+12ff7ec0|- **SPREAD**: How far the unison voices are spread left and right.
+3d833932|- **START**: Where in the sample the notes start.
+fa4ade62|- **STEP**: How many rows the cursor moves after a typed note.
+2d8bd2b7|- **SUSTAIN**: The level held while the key is down.
+553ed9e7|- **TRACKER**: On: the instrument becomes a tracker song (its patch is instrument 01). Off: back to the single patch (Undo restores the song).
+2794c945|- **TRANSPOSE**: Moves the selected notes by semitones; on a SoundFont module, the whole preset (±24).
+9e73d9d6|- **UNISON**: Oscillators per voice, detuned (DETUNE) and spread across the stereo field.
+9fbb84dd|- **VELOCITY**: How hard the on-screen keys play. On a layer or a SoundFont module: how much velocity changes the level (0 %: always full).
+c4f8e026|- **VIEW**: What the view area shows in Sapphire: the timeline or the tracker.
+e4bac32e|- **VOICES**: Notes at once in poly mode (with unison, notes × unison is at most 16). On a SoundFont module: 1 to 32 (a stereo sample uses two).
+5861bcbb|- **VOLUME**: Level of the instrument before the track's fader.
+b96c2cee|- **WAVE**: The oscillator's shape: saw, square (with PULSE WIDTH), triangle, sine, noise.

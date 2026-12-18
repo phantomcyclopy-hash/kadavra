@@ -1,0 +1,74 @@
+3619f281|### ESPACIO (avanzado)
+331ef3a3|Silencios aleatorios entre trozos, y trozos que se solapan con el siguiente y suenan juntos.
+b1dcea1d|### VARIAR (avanzado)
+75a64999|Altura aleatoria (en semitonos, conservando la duración) y velocidad aleatoria (conservando la altura) para algunos trozos.
+cfda0965|- **BORRAR**: Quita todas las ediciones por trozo (nivel, silencio, invertir, eliminar, repetir).
+b8145ccc|- **BORRAR CORTES**: Quita todos los cortes hechos a mano (MANUAL pasa a tocar la pista como un solo trozo).
+a3d44b61|- **ELIMINAR**: Este trozo queda fuera del resultado y de la exportación.
+dd12c599|- **DIVIDIR**: Cada trozo se vuelve a cortar en este número de partes iguales (1 = tal como se encontró): redobles y tartamudeos a partir de los golpes.
+56afec1e|- **EXPORTAR**: Guarda cada trozo como su propio WAV en una carpeta que elijas, en orden, con su nivel e inversión; los trozos sin tocar quedan exactos.
+338ee30c|- **INVERTIR**: Este trozo siempre suena al revés (sea cual sea el sorteo de INVERTIR).
+942679ca|- **HUECO**: Silencio insertado entre trozos, de 0 a 2000 ms (con hueco, el fundido cruzado se vuelve fundido de entrada y salida).
+2aee53ed|- **REJILLA**: GRID: un trozo por paso al tempo de la sesión, desde el inicio del audio (compases o partes de un pulso).
+c59e93fc|- **NIVEL**: El nivel de este trozo, de −48 a +12 dB.
+bc5de88a|- **MICROFUNDIDO**: Un fundido corto en cada borde de trozo, también en los exportados: sin clics en los cortes secos (0 = las muestras exactas).
+948ed872|- **SILENCIO MÍN.**: SILENCE: el tramo silencioso más corto que separa dos sonidos; las pausas más cortas quedan dentro de un trozo.
+e44e62de|- **MODO**: Dónde caen los cortes: trozos iguales, en los ataques, alrededor de los silencios, en la rejilla del tempo o a mano (mantén pulsada la onda).
+bf1ed057|- **SILENCIAR**: Este trozo conserva su lugar pero queda en silencio.
+48f4a0f8|- **ORDEN**: ORIG conserva el orden, SHUFFLE lo mezcla (con semilla), BACKWARD toca los trozos del último al primero.
+345cbeef|- **SOLAPAMIENTO**: Probabilidad de que un trozo se solape con el siguiente: el siguiente empieza antes de que este acabe y suenan juntos.
+c6297f46|- **DURACIÓN SOLAP.**: Cuánto tiempo suenan juntos los dos trozos, de 1 a 4000 ms.
+2ce30cf1|- **LÍMITE SOLAP.**: Lo máximo del trozo más corto que puede cubrir un solapamiento, de 5% a 100%, para que los trozos cortos no queden tapados.
+7d66492c|- **AFINACIÓN**: Probabilidad de que un trozo se transponga (se conserva su duración).
+3fdfa7be|- **TONO ALTO**: Transposición máxima, en semitonos (-24 a +24). Cada trozo elegido recibe un número entero de semitonos entre el mínimo y el máximo.
+1c6a124c|- **TONO BAJO**: Transposición mínima, en semitonos (-24 a +24).
+f271adf9|- **REPETIR**: Este trozo suena este número de veces más, uno tras otro (antes de cualquier reordenación).
+ab4f60c7|- **INVERTIR**: Probabilidad de que cada trozo suene al revés.
+ea02fffc|- **SENS.**: ONSETS: lo pequeño que puede ser un ataque y aun así cortar. Bajo = solo golpes fuertes, alto = cualquier cambio pequeño.
+7f24648d|- **FORMA**: La curva del fundido cruzado: igual potencia (por defecto), lineal o curva en S (ambas mantienen el nivel del material que continúa).
+61bdcf53|- **DURACIÓN SILENCIO**: Duración de esos silencios, de 1 a 4000 ms.
+292c0c1a|- **VAR. SILENCIO**: Cuánto se acorta al azar cada silencio: 0% = siempre DURACIÓN SILENCIO, 100% = cualquier valor de 0 hasta ella.
+0729dd2b|- **SILENCIO**: Probabilidad de un silencio tras cada trozo (además del HUECO).
+3a3a8396|- **SILENCIO**: KEEP conserva todos los trozos; DROP descarta los más bajos que el UMBRAL.
+da251869|- **VAR. TAMAÑO**: Cuánto difieren las duraciones de los trozos: 0% = iguales, 100% = varían hasta ±90%.
+40506122|- **CORTE**: El trozo que se edita, por su número en el corte (también: tócalo en la onda).
+346c0243|- **CORTES**: En cuántos trozos se corta la pista, de 2 a 512.
+c46dfd58|- **VELOCIDAD**: Probabilidad de que un trozo suene más rápido o más lento (se conserva su altura).
+d98957f3|- **CANT. VELOCIDAD**: Hasta dónde puede llegar la velocidad: 50% = de 0,5x a 2x, 100% = de 0,25x a 4x.
+a35dff0f|- **TEMPO**: El tempo y el compás de la sesión que sigue la REJILLA (cámbialos en los ajustes del proyecto).
+990271e7|- **UMBRAL**: Nivel por debajo del cual un trozo cuenta como silencio, en dB RMS.
+8065aec6|- **FUNDIDO CRUZADO**: Fundido cruzado de igual potencia en cada unión, de 0 a 200 ms (0 = cortes secos).
+07a8d3ab|## Merge
+8014c9b7|Fusiona hasta siete pistas trozo a trozo en un sonido nuevo: A es la pista seleccionada; de B a G se eligen aquí. Una secuencia de cortes, nunca una suma.
+e2ed784f|### FUENTES
+09be1dec|A y B, la parte de B, en cuántos trozos se corta cada una, cuántas piezas; AÑADIR trae más pistas.
+f81b4214|### MEZCLA
+c617530f|Una fuente cada vez (SRC): su nivel, posición y probabilidad de sonar; de C a G también pista, peso y trozos.
+172a4f7f|### ORDEN
+cfdc2070|Cómo se alternan, mezclan e invierten las fuentes.
+9f28b782|### TRANSICIONES
+0a415931|Fundido cruzado y su curva, hueco, la envolvente de cada pieza y la duración del resultado.
+f48940b1|- **A**: Fuente A: la pista seleccionada (selecciona otra pista para cambiarla).
+86cded13|- **AÑADIR**: Añade otra pista con audio como fuente (C, D… hasta siete en total) y la muestra en MEZCLA.
+5d01f746|- **B**: Fuente B: toca para recorrer las otras pistas que tienen audio.
+c137a9ca|- **PARTE DE B**: Parte de las piezas tomadas de B: 0% = solo A, 100% = solo B.
+395466f5|- **PROBABILIDAD**: La probabilidad de que suene cada pieza de esta fuente; las demás conservan su lugar en silencio.
+58107a2e|- **PROBAB. A**: La probabilidad de que suene cada pieza de A; las demás conservan su lugar en silencio (con semilla): patrones rotos y escasos.
+4007c862|- **PROBAB. B**: La probabilidad de que suene cada pieza de B; las demás conservan su lugar en silencio (con semilla).
+376138bd|- **PROF. DE ENV.**: Cuánto baja la ENVOLVENTE: 100 % desde el silencio, 50 % solo hasta la mitad.
+93d5a5f8|- **ENVOLVENTE**: El nivel de cada pieza a lo largo de su duración: plano, creciente, decreciente o en arco. Da forma a cada transición.
+a9a3d8d1|- **HUECO**: Silencio entre piezas, de 0 a 2000 ms.
+1a30f469|- **NIVEL**: El nivel de esta fuente en el resultado.
+9b1e7eb2|- **NIVEL A**: El nivel de A en el resultado (solo en sus piezas).
+18aee86e|- **NIVEL B**: El nivel de B en el resultado (solo en sus piezas).
+fca61a14|- **PAN**: Dónde se sitúan las piezas de esta fuente entre izquierda y derecha (un resultado estéreo).
+f58f2f06|- **PAN A**: Dónde se sitúan las piezas de A entre izquierda y derecha (un resultado estéreo).
+5c2af51f|- **PAN B**: Dónde se sitúan las piezas de B entre izquierda y derecha (un resultado estéreo).
+c734c87c|- **PATRÓN**: ALT intercala A y B por igual, RANDOM elige al azar, A>B pone A primero, B>A pone B primero.
+9505ce63|- **TROZOS**: Cuántas piezas tiene el resultado, de 2 a 1024 (las fuentes se repiten si hace falta).
+df5e9029|- **QUITAR**: Saca esta fuente de la fusión (la pista no se toca).
+cc227749|- **INVERTIR**: Probabilidad de que cada pieza suene al revés.
+0bac5bc9|- **FORMA**: La curva del fundido cruzado entre piezas: igual potencia (por defecto), lineal o curva en S.
+b439c87b|- **MEZCLAR**: NONE conserva el orden de cada fuente, EACH mezcla cada fuente por separado, ALL mezcla todas las piezas juntas.
+aef422da|- **VAR. TAMAÑO**: Cuánto difieren las duraciones de los trozos dentro de cada fuente.
+a9ec92d7|- **CORTES**: En cuántos trozos se corta esta fuente.

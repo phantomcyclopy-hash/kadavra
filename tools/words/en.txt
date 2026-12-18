@@ -1,0 +1,1256 @@
+1|projects
+2|new
+3|jobs
+4|import
+5|eject
+6|remove
+7|export
+8|export all
+9|export now
+10|export options
+11|export check
+12|export every song
+13|export to kadavra
+14|cancel export
+15|general
+16|manual
+17|what to do
+18|open
+19|close
+20|done
+21|cancel
+22|save
+23|save as
+24|save here
+25|save as template
+26|load
+27|delete
+28|copy
+29|copied
+30|paste
+31|paste here
+32|paste after it
+33|paste at the cursor
+34|paste at the needle
+35|cut
+36|duplicate
+37|clone
+38|rename
+39|reset
+40|clear
+41|undo
+42|redo
+43|more
+44|less
+45|show more
+46|show less
+47|keep
+48|keep it
+49|discard
+50|dismiss
+51|change
+52|edit
+53|move
+54|move up
+55|move down
+56|move to
+57|merge
+58|split
+59|select
+60|select nothing
+61|stop selecting
+62|make
+63|add
+64|add:
+65|none
+66|all
+67|both
+68|everything
+69|yes
+70|no
+71|fit
+72|snap
+73|search
+74|title
+75|type
+76|file
+77|folder
+78|new folder
+79|open the folder
+80|make the folder here
+81|date
+82|image
+83|pick an image
+84|screen
+85|tools
+86|landscape
+87|islands
+88|status bar
+89|light effects
+90|boot sound
+91|steady output
+92|diagnostics
+93|diagnostics of this phone
+94|measure this phone
+95|language
+96|scrub
+97|sound in and out
+98|notes
+99|tap twice
+100|… marked notes too
+101|buzz
+102|vibrato gone
+103|head
+104|up/down
+105|left/right
+106|sample folders
+107|sample banks
+108|sample bank
+109|in the app
+110|play
+111|pause
+112|stop
+113|forward
+114|loop
+115|result
+116|mixer
+117|meters
+118|routing
+119|gain
+120|volume
+121|mute
+122|unmute
+123|mute all
+124|every channel
+125|reset (nothing muted, nothing soloed)
+126|master volume
+127|master pan
+128|keys
+129|vel soft
+130|vel medium
+131|vel hard
+132|live
+133|stop live
+134|process
+135|preview
+136|ready
+137|metre and tempo
+138|metre
+139|project tempo
+140|tempo curve
+141|project
+142|the project's
+143|the project's metre
+144|scale
+145|root
+146|time signature
+147|grid
+148|block
+149|blocks
+150|channel
+151|channels
+152|new channel
+153|empty channel
+154|audio channel
+155|instrument (with a block at the playhead)
+156|audio (record or bring audio)
+157|automation (a row for the master)
+158|automate the master
+159|another automation
+160|automation
+161|automate
+162|automation row (tempo, effects)
+163|block here
+164|no block yet
+165|song
+166|new song
+167|pattern
+168|clone channel
+169|delete channel
+170|channel to the left
+171|channel to the right
+172|add a module
+173|add to the master
+174|instrument
+175|effects
+176|effect
+177|audio
+178|layer
+179|new layer
+180|remove this layer
+181|drum machine
+182|oscillator
+183|arpeggiator
+184|modules
+185|module
+186|this module
+187|copy module
+188|copy effects
+189|copy instrument
+190|copy everything
+191|paste effects
+192|clear effects
+193|on: tap to bypass
+194|bypassed: tap to turn on
+195|source
+196|filter
+197|level
+198|voices
+199|voice
+200|lfo to
+201|lfo amount
+202|amount
+203|octave
+204|semitone
+205|fine
+206|sample
+207|samples
+208|slices
+209|normalize
+210|reverse
+211|find note
+212|pitch
+213|fade in
+214|fade out
+215|loop fade
+216|while the key is held
+217|follows the keys
+218|piano roll
+219|slide
+220|no slide
+221|connect slide
+222|curves
+223|edit notes
+224|delete the selected notes
+225|copy the selected notes
+226|quantize to the grid
+227|octave up
+228|octave down
+229|up an octave
+230|down an octave
+231|up a semitone
+232|down a semitone
+233|velocity
+234|length
+235|no jobs yet.
+236|nothing here yet.
+237|open this project
+238|rename this project
+239|import songs
+240|import a folder
+241|import audio
+242|import zip
+243|export zip
+244|choose a bank
+245|from a sample bank
+246|search the phone
+247|presets
+248|tracker
+249|timeline
+250|to module
+251|track
+252|place
+253|spectrum
+254|spectrogram
+255|1 bar
+256|1 beat
+257|2 bars
+258|4 bars
+259|8 bars
+260|16 bars
+261|2 beats
+262|1/2 bar
+263|1/2 beat
+264|1/3 beat
+265|1/4 beat
+266|1/4 triplet
+267|1/8 triplet
+268|1/8 dotted
+269|1/16 triplet
+270|1/16 triplets
+271|16 (clean)
+272|a at b's loudness
+273|a grey · b colour
+274|a modular patch
+275|a preset
+276|a to b
+277|a: before
+278|b: after
+279|b to a
+280|a wav…
+281|adsr
+282|adv
+283|after
+284|after (through the curve)
+285|after it
+286|after itself
+287|album
+288|algorithmic
+289|all off
+290|alt
+291|ambience
+292|amp delay
+293|amp hold
+294|analyse
+295|analyser
+296|analyser behind the curve
+297|analysis
+298|another wave under this layer
+299|another wave, same envelopes
+300|any note can be drawn
+301|arch
+302|arp
+303|arp gate
+304|arp latch
+305|arp octaves
+306|arp rate
+307|arp swing
+308|arpeggiator rate
+309|artist
+310|as is
+311|as it lasts
+312|as played
+313|as preset
+314|as recorded
+315|asym
+316|at end
+317|at most
+318|at playhead
+319|at start
+320|at the cursor
+321|attack
+322|attacks
+323|attenuverter
+324|audio for channel
+325|audio only
+326|auto
+327|auto m
+328|automate (channel
+329|automate channel
+330|avg
+331|axis
+332|b share
+333|back
+334|backward
+335|balance
+336|band
+337|band-pass
+338|bank
+339|bar
+340|bars
+341|basic voice
+342|bass
+343|beat
+344|beats
+345|before
+346|before (the track at the playhead)
+347|before/after: preview an operation
+348|bell
+349|below
+350|between markers
+351|between the markers
+352|bipolar
+353|bits
+354|blackman-harris
+355|blend
+356|blue
+357|blues
+358|boost
+359|bp
+360|bpm
+361|bright
+362|bright space
+363|brightness
+364|bring
+365|brown
+366|bus
+367|byp
+368|cables
+369|cathedral
+370|ceiling
+371|centre
+372|cents
+373|ch
+374|chamber
+375|chance
+376|chance a
+377|chance b
+378|changed
+379|chaos
+380|chaotic
+381|charon presets
+382|choke
+383|choose
+384|choose a sample folder…
+385|chord
+386|chorus
+387|chrom
+388|chromatic
+389|classic
+390|clear cuts
+391|clear env
+392|clear its steps
+393|clear marks
+394|click
+395|clip level
+396|clock
+397|clock div
+398|cloud
+399|color
+400|colour
+401|colour from
+402|comment
+403|compressor
+404|constant
+405|convolution
+406|convolver
+407|corr
+408|count
+409|course
+410|crop
+411|crush
+412|crusher
+413|curve
+414|custom
+415|cut spread
+416|cut when loud
+417|cutoff
+418|cuts
+419|cv
+420|cv amount
+421|damp
+422|dark space
+423|db/oct
+424|de-esser
+425|decay
+426|default
+427|del
+428|del mark
+429|del point
+430|del pt
+431|delay
+432|delay time
+433|delete which preset
+434|deleted
+435|density
+436|depth
+437|depth decay
+438|depth hold
+439|detect
+440|detune
+441|deviation
+442|diffuse
+443|dist
+444|dither (16 and 24 bits)
+445|divide
+446|division
+447|dorian
+448|dotted
+449|down
+450|drawn
+451|drive
+452|drone
+453|drop
+454|duck
+455|dup
+456|duplicated:
+457|dynamic eq
+458|dynamics
+459|each
+460|early
+461|echo
+462|edge in
+463|edge out
+464|edges
+465|edited
+466|else
+467|empty
+468|end
+469|end to playhead
+470|engines' speed only (about 1 min)
+471|ensemble
+472|env
+473|env amount
+474|env cycles
+475|env depth
+476|env phase
+477|env shape
+478|env to
+479|envelope
+480|envelopes
+481|eq
+482|equal
+483|equal power
+484|euclid
+485|events from
+486|every
+487|every 2nd step
+488|every 4th step (on the beat)
+489|every 8th step
+490|every step
+491|exciter
+492|exponential
+493|export into
+494|export… (choose the folder)
+495|export… (choose where)
+496|extreme
+497|factor
+498|fade
+499|fall
+500|family
+501|fast
+502|fb drive
+503|fb high
+504|fb low
+505|feedback
+506|feedback r
+507|feel
+508|fft
+509|fill pad
+510|filter delay
+511|filter hold
+512|filters
+513|fit the clip to
+514|flat
+515|flip
+516|flutter
+517|fm
+518|fm depth
+519|fold
+520|follow
+521|follower
+522|forget
+523|fractal
+524|frame
+525|frames a second.
+526|frames missed
+527|free
+528|free (time in ms)
+529|freeze
+530|freeze (playhead held still)
+531|freeze at
+532|freeze:
+533|freq
+534|from
+535|from a track
+536|from a track:
+537|from bar
+538|frozen
+539|full
+540|full diagnostic — long (about 12 min: heat, slowing down, memory)
+541|full diagnostic — quick (about 4 min)
+542|fx
+543|fx edit
+544|fx mix
+545|gain b
+546|gamma
+547|gap
+548|gate
+549|gate tool
+550|gauss
+551|glide
+552|gliss
+553|glue:
+554|grain
+555|grain pos
+556|grain size
+557|grains
+558|grainsize
+559|granular
+560|granulation
+561|green
+562|growth
+563|haas
+564|hall
+565|hann
+566|hard
+567|hard clip
+568|harmonic
+569|harmonic minor
+570|harmonics
+571|harmony
+572|hidden
+573|high
+574|high decay
+575|high gain
+576|high shelf
+577|high thresh
+578|high-pass
+579|history
+580|hits
+581|hold
+582|how long
+583|how the clip plays
+584|hp
+585|hue
+586|human
+587|hybrid
+588|i (slow)
+589|i + ii (fast shimmer)
+590|ii (deeper)
+591|impulse response
+592|in
+593|in curve
+594|in the bank
+595|input
+596|insert
+597|inserts (in order; the signal goes through each)
+598|interference
+599|interval
+600|into notes
+601|inv
+602|invert
+603|inverter
+604|ir
+605|ir length
+606|ir reverse
+607|ir start
+608|is empty
+609|is missing
+610|it lasts
+611|item
+612|items
+613|its own (soundfont or patch)
+614|its own on every key
+615|jitter
+616|join
+617|joins
+618|kbit/s
+619|keep in bank
+620|keep on play
+621|keep selection
+622|key high
+623|key low
+624|key track
+625|key: self
+626|khz
+627|kit level
+628|knee
+629|ladder
+630|latch
+631|layer mix
+632|layer pitch
+633|learn
+634|left on both
+635|legato glide
+636|len
+637|level a
+638|level b
+639|level from
+640|levels
+641|lfo
+642|lfo delay
+643|lfo depth
+644|lfo moves
+645|lfo rate
+646|lfo shape
+647|lfo sync
+648|lfo wave
+649|lift when loud
+650|lift when quiet
+651|lightness
+652|limiter
+653|lin
+654|lin depth
+655|lin fm
+656|linear
+657|link
+658|listen
+659|lock
+660|locrian
+661|log
+662|logistic
+663|longer than
+664|longest
+665|lookahead
+666|low
+667|low / mid
+668|low decay
+669|low gain
+670|low shelf
+671|low thresh
+672|low-pass
+673|lp
+674|lufs
+675|lvl spread
+676|lydian
+677|m pan
+678|magic
+679|magnet
+680|mains
+681|major
+682|major pentatonic
+683|make one
+684|makeup
+685|mallet
+686|map
+687|mark
+688|mark ▶
+689|◀ mark
+690|marks
+691|master
+692|master · tempo
+693|master · volume (the mix)
+694|mastering
+695|match
+696|max length
+697|measure
+698|melodic minor
+699|metal
+700|meters · master m
+701|microfade
+702|mid / high
+703|mid / side
+704|mid gain
+705|mid thresh
+706|midi
+707|min sil
+708|minor
+709|minor pentatonic
+710|mix
+711|mixolydian
+712|mod
+713|mod depth
+714|mod rate
+715|mode
+716|mode default
+717|mode:
+718|modes
+719|modulation
+720|mono
+721|ms
+722|mst
+723|multiband
+724|multiple
+725|nearest
+726|new length
+727|new project from a template
+728|next
+729|no cables yet
+730|no clips yet
+731|no image
+732|no inserts: add one below.
+733|no kadavra track has audio
+734|no note selected: tap one in the tracker or the piano roll
+735|no points: the control's own value is used.
+736|no problem found
+737|no sample yet.
+738|no selection
+739|no soundfont yet
+740|no spectrum yet
+741|no track has audio
+742|no video
+743|noise
+744|noise profile
+745|normal
+746|normalise
+747|notch
+748|note
+749|note bend
+750|note expr
+751|notes drawn and played stay in the scale
+752|nothing
+753|nothing between the markers
+754|nothing moves
+755|nothing sounds in the mix
+756|nothing to export
+757|nothing to mix
+758|nothing to play
+759|nothing was recorded
+760|now in kadavra
+761|octaves
+762|of
+763|of a bar
+764|off
+765|off (silent)
+766|off-beats (2nd of each pair)
+767|off: silence
+768|offset
+769|ok
+770|old projects
+771|on
+772|on (tracker, piano roll…)
+773|on track
+774|on: backwards
+775|on: the cursor stays
+776|once, to its end
+777|onsets
+778|open now
+779|operation
+780|order
+781|orig
+782|original
+783|out
+784|out curve
+785|output
+786|output and sends
+787|output:
+788|overlap
+789|overwrite
+790|ovl length
+791|ovl limit
+792|pad
+793|pan
+794|pan a
+795|pan b
+796|pan from
+797|panic
+798|panning
+799|patch
+800|peak
+801|pedal
+802|penta
+803|per beat
+804|perform
+805|phase
+806|phase dly
+807|phrygian
+808|pick a picture to turn into sound
+809|picture
+810|pieces
+811|ping
+812|ping-rev
+813|pink
+814|pitch hi
+815|pitch lo
+816|pitch rand
+817|plate
+818|pluck
+819|plucked string
+820|polarity
+821|poly ·
+822|position
+823|post
+824|power
+825|pre
+826|pre-delay
+827|pre-dly
+828|preset
+829|presets in this session
+830|prev.
+831|previous
+832|print arp
+833|print it into notes
+834|prob
+835|probability
+836|profile
+837|project deleted
+838|project exported
+839|project imported:
+840|pulse
+841|pulse width
+842|pulses
+843|pump
+844|pwm
+845|quality
+846|quant
+847|quantise
+848|quantize
+849|quantizer
+850|queued:
+851|r / side
+852|r only
+853|l / mid
+854|l / mono
+855|l only
+856|rack
+857|ramp
+858|random
+859|range
+860|ratchet
+861|rate
+862|rate mod
+863|ratio
+864|raw noise
+865|reading…
+866|rec
+867|recorded
+868|recorded the output:
+869|rect
+870|rectify
+871|red
+872|red−blue
+873|reduce
+874|region
+875|regions
+876|release
+877|remove (songs keep their copy)
+878|remove bus
+879|render ch
+880|replace
+881|res
+882|reset on play
+883|reso
+884|reso damp
+885|reso ratio
+886|reso ring
+887|reso tune
+888|resolution
+889|resonance
+890|resonator
+891|resonator ratio
+892|response
+893|rest
+894|restore
+895|retrig
+896|rev
+897|reverb
+898|right on both
+899|ring
+900|ripple
+901|rise
+902|rise-fall
+903|rms
+904|rnd read
+905|roll pitch
+906|roll velocity
+907|room
+908|room (sets the decay, size and the rest it suggests)
+909|rotate
+910|route
+911|rows
+912|rows / beat
+913|rows per beat (the piano roll's grid)
+914|rows/beat
+915|row…
+916|rt60
+917|run
+918|s-curve
+919|safo presets (the loop and length stay)
+920|sample rate
+921|samples in the bank
+922|saturation
+923|save here as…
+924|save preset
+925|saw
+926|scale lock
+927|scan
+928|scrub: off
+929|scrub: on
+930|second source (another track)
+931|seed
+932|seed's
+933|select a region first
+934|selection
+935|semitones
+936|send to sapphire (a new audio channel)
+937|send → b
+938|sends need a bus: + bus above.
+939|sens
+940|sensitivity
+941|sequence
+942|sequencing
+943|shape
+944|shape from this point
+945|shape…
+946|shift
+947|shorten
+948|shortest
+949|shown
+950|shuffle
+951|side
+952|sil length
+953|sil var
+954|silence
+955|silences
+956|silent
+957|sine
+958|size
+959|size var
+960|slew
+961|slice
+962|slice a break: cut it
+963|slice a break…
+964|slices a
+965|slices b
+966|slices from
+967|slope
+968|smear
+969|smooth
+970|soft
+971|soft clip
+972|solo
+973|sound
+974|soundfonts
+975|soundfonts in the bank
+976|soundfont…
+977|sounds
+978|sources
+979|space
+980|spec
+981|spectral
+982|spectral: the instant's spectrum sustained, a smooth pad
+983|grain: a short grain repeated, like a stopped tape
+984|speech
+985|speed
+986|speed amt
+987|spiral
+988|split (only the band)
+989|split ch
+990|spray
+991|spread
+992|spring
+993|square
+994|src
+995|standard
+996|start
+997|start to playhead
+998|step
+999|step length
+1000|step seq
+1001|steps
+1002|steps of
+1003|steps ›
+1004|‹ steps
+1005|stereo
+1006|stereo mode
+1007|straight
+1008|strike
+1009|strike lvl
+1010|string
+1011|studio
+1012|stutter
+1013|sub
+1014|sum
+1015|sum on both
+1016|sustain
+1017|swap
+1018|swell
+1019|swing
+1020|symmetry
+1021|sync
+1022|system
+1023|tags (empty: none written)
+1024|tail
+1025|take it off
+1026|tape
+1027|tape delay
+1028|tape: its own speed; pitch moves the speed
+1029|taps
+1030|target
+1031|template saved:
+1032|template:
+1033|tempo
+1034|tempo block
+1035|the break
+1036|the clip
+1037|the soundfont's own
+1038|the song's own · drag ↕ or type
+1039|the project's · drag ↕ or type
+1040|this engine is not available yet.
+1041|thresh
+1042|threshold
+1043|tilt
+1044|timbre
+1045|time
+1046|times
+1047|to
+1048|to bar
+1049|to bars
+1050|to clipboard
+1051|to kadavra
+1052|to playhead
+1053|to the rows
+1054|to ▏
+1055|tone
+1056|tpdf: what every export used before. right for almost everything.
+1057|transient
+1058|transitions
+1059|transport
+1060|transpose
+1061|tremolo
+1062|tri
+1063|triangle
+1064|trig
+1065|trim
+1066|triplet
+1067|true peak
+1068|tune
+1069|two new tracks
+1070|under the playhead
+1071|unison
+1072|up
+1073|up-down
+1074|utilities
+1075|variation
+1076|vary
+1077|vast
+1078|vca
+1079|vco
+1080|vel
+1081|vel high
+1082|vel low
+1083|vibrato
+1084|video · track
+1085|view
+1086|violet
+1087|vocoder
+1088|voice mode
+1089|voice phase
+1090|vowel
+1091|walk
+1092|wall
+1093|warp (tempo)
+1094|warp: follows the tempo
+1095|wave
+1096|waveform
+1097|wavetable
+1098|wet
+1099|where
+1100|white
+1101|whole
+1102|whole tone
+1103|whole track
+1104|wide (the whole sound)
+1105|width
+1106|window
+1107|with the audio inside (opens on any phone)
+1108|without audio (smaller: the sounds are looked for where it is opened)
+1109|works on
+1110|works with at most
+1111|wow
+1112|wrap
+1113|write
+1114|xfade
+1115|· fixed
+1116|· kit
+1117|· more edits
+1118|· reversed
+1119|· row
+1120|· scan
+1121|· ● automation armed
+1122|‹ back
+1123|→ a lit input
+1124|→ markers
+1125|→ markers + tempo
+1126|▶ a before
+1127|▶ b after
+1128|▶ video · track
+1129|○ metro
+1130|● metro
+1131|● rec
+1132|+db
+1133|−db
+1134|marker
+1135|point
+1136|queue
+1137|send
+1138|allow the projects folder
+1139|an older channel without instruments
+1140|automation mode
+1141|b/a map
+1142|bent down
+1143|bent up
+1144|cannot open the picker:
+1145|cannot write the recording:
+1146|copy this report and send it; it is what lets the problem be fixed. nothing leaves the device by itself.
+1147|could not apply the result:
+1148|could not be read
+1149|could not open the project:
+1150|direction
+1151|engines' speed (about 1 min)
+1152|every master parameter has its row
+1153|everything that sounds
+1154|no modules
+1155|export project:
+1156|fft size
+1157|files
+1158|full diagnostic — long (about 12 min)
+1159|has no audio between the markers
+1160|import project:
+1161|internal recording failed:
+1162|kadavra is full: choose a track for the mix
+1163|key: t
+1164|left
+1165|right
+1166|left / right
+1167|live safo needs audio on the selected track (or use the microphone input)
+1168|loudness target
+1169|merge: choose track b (another track with audio)
+1170|merge: no other free track with audio
+1171|merge: no other track with audio to add
+1172|merge: put audio on another track to use it as b
+1173|merge: seven sources at most
+1174|merge: track a (the selected track) needs audio
+1175|microphone could not be initialized
+1176|new project:
+1177|no dither: exact for audio that already is 16- or 24-bit; quiet fades may grain.
+1178|no presets in this session: save preset keeps the patch under its name.
+1179|no sample folder yet: choose folders of the phone with your sounds (wav, mp3, flac, ogg, m4a…).
+1180|no track has audio between the markers
+1181|no track has video: import a video file first
+1182|none yet. import a .sf2: it stays here for every song.
+1183|none yet. import an audio file or take one from a track: it stays here for every song.
+1184|not loaded:
+1185|note length
+1186|nothing of this module can be automated
+1187|peak hold
+1188|playback error:
+1189|press delete again to remove this project and its audio for good
+1190|recording failed:
+1191|select a note (tracker or piano roll) to draw its curves
+1192|session rate
+1193|shaped: about 16 db less noise below 5 khz, more above 12 khz. for 16-bit masters.
+1194|show
+1195|sidechain
+1196|slicer: the selected track needs audio
+1197|sound out
+1198|source b
+1199|spectrum averaging
+1200|split: the playhead is not over a region of the selected track
+1201|stop playback-related tasks (recording, live, monitor, processing) to change the session rate
+1202|stop the microphone recording first
+1203|stop the recording first
+1204|tap a region on the timeline first
+1205|tap here to place the pattern being edited
+1206|tempo curve on
+1207|that result is gone
+1208|the app's bank: in every song
+1209|the microphone permission was not granted: recording and live input need it
+1210|the open project cannot be deleted: open another one first
+1211|the project could not be deleted completely
+1212|the selected track has no audio
+1213|the session could not be saved:
+1214|the session is full: put the mix on (its audio is replaced)
+1215|this engine needs audio on the selected track
+1216|track longer than about 3 min (stereo): live safo reads it from storage and may stutter
+1217|velazquez: pick an image first
+1218|wagner: import an impulse response (a wav) for convolution
+1219|wagner: mix 0, nothing to do
+1220|heisenberg: mix 0 and shape off, nothing to do
+1221|charon: nothing to change (every band flat or off)
+1222|wait for the running job
+1223|wait for the running task (or stop the recording) first
+1224|wait for the running task first
+1225|wait for the running task to finish
+1226|warp: stretched to the clip — follows the tempo, pitch apart
+1227|apply, export or discard the waiting result first: the benchmark uses the processing slot
+1228|apply, export or discard the waiting result first: the diagnostic uses the processing slot
+1229|−14 lufs · streaming
+1230|−16 lufs · podcasts
+1231|−23 lufs · broadcast
+1232|−9 lufs · loud masters
+1233|attacks → markers
+1234|crossfade at the cut
+1235|de-click
+1236|de-clip
+1237|de-hum
+1238|de-pop and impulsive noise
+1239|envelope point
+1240|expander
+1241|fades
+1242|fit to duration
+1243|join into one file
+1244|mono → stereo
+1245|noise gate
+1246|noise reduction
+1247|pitch (duration kept)
+1248|remove dc offset
+1249|repeat
+1250|rumble filter
+1251|speed and pitch (tape)
+1252|stereo → mono file
+1253|tempo (pitch kept)
+1254|voice clean-up
+1255|expression
+1256|stretch

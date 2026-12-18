@@ -1,0 +1,74 @@
+3619f281|### ESPACE (avancé)
+331ef3a3|Des silences aléatoires entre les tranches, et des tranches qui chevauchent la suivante et sonnent ensemble.
+b1dcea1d|### VARIER (avancé)
+75a64999|Hauteur aléatoire (en demi-tons, durée conservée) et vitesse aléatoire (hauteur conservée) pour certaines tranches.
+cfda0965|- **EFFACER** : Retire toutes les modifications par tranche (niveau, muet, inversion, suppression, répétition).
+b8145ccc|- **EFFACER LES COUPES** : Retire toutes les coupes faites à la main (MANUAL joue alors la piste comme une seule tranche).
+a3d44b61|- **SUPPRIMER** : Cette tranche est exclue du résultat et de l'export.
+dd12c599|- **DIVISER** : Chaque tranche est redécoupée en ce nombre de parts égales (1 = telle quelle) : roulements et bégaiements à partir des frappes.
+56afec1e|- **EXPORTER** : Enregistre chaque tranche dans son propre WAV, dans un dossier que vous choisissez, dans l'ordre, avec son niveau et son inversion ; les tranches non touchées restent exactes.
+338ee30c|- **INVERSER** : Cette tranche joue toujours à l'envers (quel que soit le tirage d'INVERSER).
+942679ca|- **ÉCART** : Silence inséré entre les tranches, de 0 à 2000 ms (avec un écart, le fondu enchaîné devient un fondu d'entrée/sortie).
+2aee53ed|- **GRILLE** : GRID : une tranche par pas au tempo de la session, depuis le début de l'audio (mesures ou fractions de temps).
+c59e93fc|- **NIVEAU** : Le niveau de cette tranche, de −48 à +12 dB.
+bc5de88a|- **MICROFONDU** : Un court fondu à chaque bord de tranche, aussi sur les tranches exportées : pas de clic aux coupes franches (0 = les échantillons exacts).
+948ed872|- **SILENCE MIN.** : SILENCE : le plus court passage calme qui sépare deux sons ; les pauses plus courtes restent dans une tranche.
+e44e62de|- **MODE** : Où tombent les coupes : tranches égales, aux attaques, autour des silences, sur la grille du tempo, ou à la main (appui long sur l'onde).
+bf1ed057|- **MUET** : Cette tranche garde sa place mais reste silencieuse.
+48f4a0f8|- **ORDRE** : ORIG garde l'ordre, SHUFFLE le mélange (avec graine), BACKWARD joue les tranches de la dernière à la première.
+345cbeef|- **CHEVAUCHEMENT** : Probabilité qu'une tranche chevauche la suivante : celle-ci commence avant la fin de la précédente et les deux sonnent ensemble.
+c6297f46|- **DURÉE CHEVAUCH.** : Combien de temps les deux tranches sonnent ensemble, de 1 à 4000 ms.
+2ce30cf1|- **LIMITE CHEVAUCH.** : La part maximale de la tranche la plus courte qu'un chevauchement peut couvrir, de 5 % à 100 %, pour que les tranches courtes ne soient pas englouties.
+7d66492c|- **HAUTEUR** : Probabilité qu'une tranche soit transposée (sa durée est conservée).
+3fdfa7be|- **HAUTEUR HAUTE** : Transposition maximale, en demi-tons (-24 à +24). Chaque tranche choisie reçoit un nombre entier de demi-tons entre le minimum et le maximum.
+1c6a124c|- **HAUTEUR BASSE** : Transposition minimale, en demi-tons (-24 à +24).
+f271adf9|- **RÉPÉTER** : Cette tranche joue ce nombre de fois en plus, l'une après l'autre (avant tout réordonnancement).
+ab4f60c7|- **INVERSER** : Probabilité que chaque tranche joue à l'envers.
+ea02fffc|- **SENS.** : ONSETS : à quel point une attaque peut être faible et encore couper. Bas = seulement les frappes fortes, haut = le moindre changement.
+7f24648d|- **FORME** : La courbe du fondu enchaîné : puissance égale (par défaut), linéaire ou en S (les deux gardent le niveau du matériau qui continue).
+61bdcf53|- **DURÉE SILENCE** : Durée de ces silences, de 1 à 4000 ms.
+292c0c1a|- **VAR. SILENCE** : De combien chaque silence est raccourci au hasard : 0 % = toujours DURÉE SILENCE, 100 % = n'importe où entre 0 et elle.
+0729dd2b|- **SILENCE** : Probabilité d'un silence après chaque tranche (en plus de l'ÉCART).
+3a3a8396|- **MUET** : KEEP garde toutes les tranches ; DROP retire celles plus faibles que le SEUIL.
+da251869|- **VAR. TAILLE** : À quel point les durées des tranches diffèrent : 0 % = égales, 100 % = jusqu'à ±90 %.
+40506122|- **TRANCHE** : La tranche en cours de modification, par son numéro dans la découpe (ou appuyez dessus sur l'onde).
+346c0243|- **TRANCHES** : En combien de tranches la piste est découpée, de 2 à 512.
+c46dfd58|- **VITESSE** : Probabilité qu'une tranche joue plus vite ou plus lentement (sa hauteur est conservée).
+d98957f3|- **QTÉ VITESSE** : Jusqu'où la vitesse peut aller : 50 % = de 0,5x à 2x, 100 % = de 0,25x à 4x.
+a35dff0f|- **TEMPO** : Le tempo et la métrique de la session que suit la GRILLE (à changer dans les réglages du projet).
+990271e7|- **SEUIL** : Niveau sous lequel une tranche compte comme silencieuse, en dB RMS.
+8065aec6|- **FONDU ENCHAÎNÉ** : Fondu enchaîné à puissance égale à chaque jonction, de 0 à 200 ms (0 = coupes franches).
+07a8d3ab|## Merge
+8014c9b7|Fusionne jusqu'à sept pistes tranche par tranche en un nouveau son : A est la piste sélectionnée, B à G se choisissent ici. Une suite de coupes, jamais une somme.
+e2ed784f|### SOURCES
+09be1dec|A et B, la part de B, en combien de tranches chacune est découpée, combien de morceaux ; AJOUTER apporte d'autres pistes.
+f81b4214|### MIX
+c617530f|Une source à la fois (SRC) : son niveau, sa place et sa probabilité de sonner ; pour C à G aussi la piste, le poids et les tranches.
+172a4f7f|### ORDRE
+cfdc2070|Comment les sources alternent, se mélangent et s'inversent.
+9f28b782|### TRANSITIONS
+0a415931|Fondu enchaîné et sa courbe, écart, l'enveloppe de chaque morceau et la durée du résultat.
+f48940b1|- **A** : Source A : la piste sélectionnée (sélectionnez une autre piste pour la changer).
+86cded13|- **AJOUTER** : Ajoute une autre piste avec de l'audio comme source (C, D… jusqu'à sept en tout) et l'affiche dans MIX.
+5d01f746|- **B** : Source B : appuyez pour passer d'une piste avec audio à l'autre.
+c137a9ca|- **PART DE B** : Part des morceaux pris dans B : 0 % = seulement A, 100 % = seulement B.
+395466f5|- **PROBABILITÉ** : La probabilité que chaque morceau de cette source sonne ; les autres gardent leur place en silence.
+58107a2e|- **PROBABILITÉ A** : La probabilité que chaque morceau de A sonne ; les autres gardent leur place en silence (avec graine) : motifs brisés et clairsemés.
+4007c862|- **PROBABILITÉ B** : La probabilité que chaque morceau de B sonne ; les autres gardent leur place en silence (avec graine).
+376138bd|- **PROF. D'ENV.** : De combien l'ENVELOPPE plonge : 100 % depuis le silence, 50 % seulement jusqu'à la moitié.
+93d5a5f8|- **ENVELOPPE** : Le niveau de chaque morceau sur sa durée : plat, montant, descendant ou en arche. Façonne chaque transition.
+a9a3d8d1|- **ÉCART** : Silence entre les morceaux, de 0 à 2000 ms.
+1a30f469|- **NIVEAU** : Le niveau de cette source dans le résultat.
+9b1e7eb2|- **NIVEAU A** : Le niveau de A dans le résultat (sur ses morceaux seulement).
+18aee86e|- **NIVEAU B** : Le niveau de B dans le résultat (sur ses morceaux seulement).
+fca61a14|- **PAN** : Où se placent les morceaux de cette source entre gauche et droite (un résultat stéréo).
+f58f2f06|- **PAN A** : Où se placent les morceaux de A entre gauche et droite (un résultat stéréo).
+5c2af51f|- **PAN B** : Où se placent les morceaux de B entre gauche et droite (un résultat stéréo).
+c734c87c|- **MOTIF** : ALT alterne A et B régulièrement, RANDOM choisit au hasard, A>B met A d'abord, B>A met B d'abord.
+9505ce63|- **MORCEAUX** : Combien de tranches compte le résultat, de 2 à 1024 (les sources se répètent si besoin).
+df5e9029|- **RETIRER** : Retire cette source de la fusion (la piste n'est pas touchée).
+cc227749|- **INVERSER** : Probabilité que chaque morceau joue à l'envers.
+0bac5bc9|- **FORME** : La courbe du fondu enchaîné entre les morceaux : puissance égale (par défaut), linéaire ou en S.
+b439c87b|- **MÉLANGER** : NONE garde l'ordre de chaque source, EACH mélange chaque source séparément, ALL mélange tous les morceaux ensemble.
+aef422da|- **VAR. TAILLE** : À quel point les durées des tranches diffèrent au sein de chaque source.
+a9ec92d7|- **TRANCHES** : En combien de tranches cette source est découpée.

@@ -1,0 +1,71 @@
+47358db3|- **FFT**: Tamaño de análisis del Vocoder: mayor = afinación más fina, pads más suaves; menor = tiempo más preciso. Auto: según la frecuencia.
+00fe1d85|- **CONGELAR**: Vocoder: mantiene el sonido en CONGELAR EN durante este tiempo (0 = sin congelación); el resto suena estirado.
+d01c4911|- **CONGELAR EN**: Dónde se mantiene la congelación espectral: 0 = el inicio, 1 = el final del material.
+7dbf3732|- **MODO**: Extreme: Paulstretch (nubes suaves, cualquier duración). Vocoder: un vocoder de fase que conserva ataques, congelación, difuminado y altura.
+06e708cd|- **SOLAPAMIENTO**: Solapamiento del Vocoder: 8× es más suave en estiramientos largos, 4× es más ligero.
+9a6c82a8|- **AFINACIÓN**: Vocoder: cambia la altura en semitonos conservando la duración.
+c44bf98c|- **SEMILLA**: La semilla aleatoria: la misma semilla con los mismos ajustes da siempre el mismo resultado; cámbiala para una variación nueva.
+d45965fc|- **FORMA**: Ventana del Vocoder: Hann (por defecto) o Blackman-Harris (separa mejor los parciales cercanos).
+d80cecf0|- **CORTES**: Activa o desactiva la etapa previa de cortes. Desactivada: el módulo procesa la entrada tal cual.
+d118e6c9|- **DIFUMINAR**: Vocoder: difumina el espectro en el tiempo; más alto = más lavado, fantasmal.
+f647d032|- **ESTIRAMIENTO**: Factor de duración, de 1x a 100x. 8x convierte 10 s en 80 s. La altura no cambia; los ataques se disuelven en textura.
+9fcbded2|- **VARIACIÓN**: Cuánto difieren las duraciones de los cortes: 0 = cortes iguales, 1 = las duraciones varían hasta ±90%.
+2d4867b0|- **VENTANA**: Ventana de análisis, de 0,05 a 1 s. Las ventanas cortas conservan más ritmo pero suenan granuladas; las largas dan drones suaves y difusos.
+5dc71550|## Safo
+e7c359db|Síntesis granular avanzada: miles de granos diminutos leídos de una pista o del micrófono, sin conexión (Procesar) o en directo (En directo).
+efc2075b|### GRANULACIÓN
+5d73b5f2|Los granos en sí: su tamaño, cuántos por segundo, cuán dispersos en el tiempo, el espacio y la altura.
+9f9d6be7|### FORMA DE ONDA
+7ae1b479|De qué parte de la fuente se leen los granos: la región del bucle, su velocidad de lectura, el modo de lectura y la duración de salida.
+c1f6a965|### ENV. (avanzado)
+4ac5e508|La forma de la envolvente de cada grano: cómo entra y sale.
+72f37989|### FX (avanzado)
+e0d88d00|Efectos tras los granos: efectos Magia, reverb y congelación.
+b43f6b5d|### FORMA (avanzado)
+e035d2de|Cada grano: su propio filtro, un nivel aleatorio, posiciones ajustadas a puntos, la probabilidad de sonar.
+cf1a1db5|### MOD. (avanzado)
+5ad0ae27|Un LFO y una envolvente a lo largo de la duración, cada uno moviendo posición, altura, tamaño, densidad, panorama o filtro.
+06d8fdfd|### CAPA
+380aae55|Una segunda fuente mezclada (otra pista) y los presets de Safo: elegir, guardar, eliminar.
+e9531dfd|### INTERPRETAR
+2767b25f|Controles grandes para tocar en directo: un pad (en horizontal: dónde lee; en vertical: altura) y CONGELAR.
+f57ef487|### ENTRADA (avanzado)
+919d3d86|En directo desde el micrófono: cuánto dura la ventana granulada y cuán atrás del audio más reciente termina.
+c94e34a8|- **CANTIDAD**: Cuánto efecto Magia se aplica, de 0 a 1.
+6455612a|- **ATRÁS**: Micrófono: cuán atrás del audio más reciente termina la ventana, de 0 a 600 s; más de 1 min atrás requiere una grabación.
+319d1913|- **PROBABILIDAD**: La probabilidad de que suene cada grano: menor = texturas más escasas y rotas.
+fa695b61|- **DISPERSIÓN DE CORTE**: La frecuencia del filtro de cada grano se mueve al azar hasta este número de octavas: una nube chispeante y variada.
+6598e4b5|- **CORTE**: La frecuencia del filtro de los granos.
+cede8f83|- **CAÍDA**: Fundido exponencial a lo largo de cada grano: 0 = ninguno, 1 = fuerte (granos percusivos).
+b216b330|- **ELIMINAR**: Elimina uno de tus presets.
+23f20213|- **DENSIDAD**: Granos iniciados por segundo, de 1 a 500 Hz. Los valores bajos dan clics o notas separadas; los altos, una nube continua.
+fbf12d48|- **DESVIACIÓN**: Retardo aleatorio del inicio de cada grano (0 a 1 del tiempo entre granos): 0 = pulso regular, 1 = disperso.
+876e7dea|- **FIN**: Final de la región del bucle en la fuente (tiempo).
+b70d2c3c|- **ENV.**: Envolvente interna de cada grano: Hann (suave), triángulo, Gauss (suave y estrecha) o rectángulo (bordes duros, clics).
+4c5c4f8c|- **CICLOS DE ENV.**: Cuántas veces se repite la envolvente dentro de un grano: más ciclos = un trémolo dentro del grano.
+cd538a33|- **PROF. DE ENV.**: Cuánto (y en qué sentido) mueve la envolvente su destino (0 = desactivado).
+4e2025ce|- **FASE DE ENV.**: Dónde empieza la envolvente del grano dentro de su ciclo (0 a 1).
+2577f02c|- **FORMA DE ENV.**: La forma de la envolvente: subiendo, bajando, o subiendo y luego bajando.
+2b438e17|- **ENV. A**: Qué mueve la envolvente a lo largo de toda la duración (en directo se repite).
+67e0afe5|- **FILTRO**: Cada grano pasa por su propio filtro: paso bajo (más oscuro), paso alto (más fino) o paso banda (una banda afinada).
+0537e2c5|- **ENFOQUE**: Modo PROB: cuánto se concentran los granos en las partes más fuertes (posiciones elegidas en proporción a nivel^(3 x ENFOQUE)).
+1ba1a1fd|- **CONGELAR**: En directo: mantiene la reverb y el material actuales mientras suena.
+7c676c70|- **CONGELAR EN**: Sin conexión: congela la reverb en esta fracción del resultado y luego la deja sonar ('off' = nunca).
+682ac787|- **GLISS.**: Deslizamiento de altura a lo largo de cada grano, en semitonos del inicio al final.
+a74b94ad|- **GRANOS**: Patrón rítmico: suenan tantos granos y luego se saltan SILENCIO granos.
+ecda96f5|- **TAM. GRANO**: Duración de cada grano, de 5 ms a 1 s. Los granos cortos zumban y difuminan la altura; los largos mantienen reconocible la fuente.
+07dd5742|- **VARIACIÓN**: Oscilación de altura rápida y aleatoria por grano, hasta ± este número de semitonos.
+4104916c|- **CAPA**: Una segunda fuente para Procesar/Vista previa: otra pista con audio, mezclada mediante MEZCLA DE CAPAS.
+a3e1e28a|- **MEZCLA DE CAPAS**: Una segunda fuente (CAPA: otra pista) mezclada, con su propia semilla (Procesar/Vista previa).
+4c79ae96|- **TONO DE LA CAPA**: La altura de la segunda fuente, sumada a AFINACIÓN.
+1a3ca691|- **DURACIÓN**: Duración del resultado sin conexión en segundos (Procesar y Vista previa).
+b31674d3|- **PROF. DEL LFO**: Cuánto mueve el LFO su destino (0 = desactivado). Se aplica al empezar cada grano: nunca un clic.
+fedca71c|- **VELOCIDAD DEL LFO**: Lo rápido que se mueve el LFO.
+5293fc32|- **LFO A**: Qué mueve el LFO: posición de lectura, altura, tamaño de grano, densidad, panorama o el filtro del grano.
+ba839998|- **ONDA DEL LFO**: La onda del LFO: seno, triángulo o un nivel aleatorio por ciclo.
+94c10732|- **BUCLE**: Modo nube: qué ocurre en los bordes del bucle: volver al inicio, ida y vuelta, o ida y vuelta con los granos leídos al revés a la vuelta.
+d89d58d3|- **DISPERSIÓN NIVEL**: El nivel de cada grano se baja al azar hasta esta cantidad: nubes irregulares y naturales.
+5fe545c3|- **MAGIA**: Un efecto sobre los granos: chorus, trémolo, ensanchamiento Haas, delay con fase o vibrato.
+4833673b|- **PANEO**: Posición izquierda/derecha aleatoria por grano: 0 = centrado, 1 = totalmente abierto.
+e27805d5|- **AFINACIÓN**: Transposición de cada grano en semitonos, por remuestreo.
+83c8cd48|- **PRESET**: Puntos de partida (nube, brillo, lluvia, tartamudeo, pad congelado…) y los presets que guardaste; el bucle y la duración se mantienen.

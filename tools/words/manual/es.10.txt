@@ -1,0 +1,88 @@
+5161ebeb|- **CORTES A**: En cuántos trozos se corta A, de 2 a 256.
+36b43c56|- **CORTES B**: En cuántos trozos se corta B, de 2 a 256.
+b3bb8332|- **FUENTE**: Qué fuente muestra MEZCLA: toca para pasar por A, B, C…
+36523a24|- **SINCR.**: FREE: TROZOS piezas. A, LONGEST, SHORTEST: tan largo como esa fuente; se añaden piezas hasta alcanzarla.
+f1e38932|- **PISTA**: La pista que lee esta fuente: toca para ir a la siguiente pista libre con audio.
+088f559b|- **PESO**: Con qué frecuencia se usa esta fuente, en la escala de A (1 − PARTE DE B) y B (PARTE DE B).
+fb1ad0dd|- **FUNDIDO CRUZADO**: Fundido cruzado de igual potencia en cada unión, de 0 a 200 ms.
+280284ab|## Twilight
+81976f84|Edición precisa y restauración de la pista seleccionada. Selecciona en la línea de tiempo (mantén pulsado y arrastra); Procesar aplica la operación elegida.
+3a932df3|### EDITAR
+1e5d292a|Selección, portapapeles, arreglo y pegado, todo sobre regiones: exacto a la muestra, deshecho al instante.
+78e910f4|### NIVEL
+f64eaf25|Ganancia, normalización, fundidos de entrada y salida con sus duraciones y curvas, envolventes, DC, recorte suave, medición.
+59c74c70|### DINÁMICA
+c185f361|Gate, expansor, compresor y limitador de true peak sobre la selección.
+766351cd|Tempo conservando la altura, altura conservando la duración, velocidad de cinta, ajustar a una duración, de BPM a BPM.
+b7673242|### RESTAURAR
+051f73e4|Reducción de ruido, eliminación de zumbido, clics, pops y saturación, rumble, limpieza de voz y silencios.
+8ebd98d4|### ANÁLISIS
+c4542c26|Cómo muestra la pista la línea de tiempo (onda, espectrograma, espectro), medición y el mapa antes/después.
+d3a2f91f|### CANALES (avanzado)
+08260f36|Intercambiar, mono, un solo lado, polaridad, balance, separar en pistas, archivos mono y estéreo.
+aed0fcd5|### MARCAS (avanzado)
+186fdd67|Marcadores: añadir, saltar entre ellos, quitar; ataques y pulsos encontrados en el audio.
+46a941d1|### HISTORIAL (avanzado)
+324c99dd|Cada paso que puede deshacerse, del más reciente al más antiguo: vuelve a cualquiera de ellos.
+9ef08406|- **+ MARCADOR**: Un marcador en el cursor.
+cb2489db|- **TODO**: Selecciona toda la pista.
+47192ed9|- **ANALIZAR**: Espectro medio de la selección y su frecuencia más fuerte (se muestra en la vista Espectro).
+0b76c88d|- **ATAQUES**: Un marcador en cada ataque encontrado en la selección (o en la pista).
+76e7057a|- **MAPA B/A**: Muestra u oculta el pequeño mapa antes/después en la esquina inferior derecha de la línea de tiempo.
+c7e0871d|- **ATRÁS**: Vuelve a antes de este paso (él y todo lo posterior se deshace).
+2a8cf5ab|- **TIEMPOS**: Mide el tempo del audio, marca los pulsos y pone el tempo en FROM de BPM → BPM.
+9c6f705d|- **CANALES**: Canales sobre los que actúan las operaciones de renderizado y la polaridad: ambos, solo el izquierdo o solo el derecho.
+1957a6c0|- **BORRAR**: Quita la selección.
+be000995|- **BORRAR ENV.**: Quita las envolventes de volumen de las regiones que toca la selección.
+af93c694|- **BORRAR MARCAS**: Quita todos los marcadores.
+de1666da|- **COPIAR**: Guarda la selección en el portapapeles (no se copia audio: las regiones apuntan a los mismos archivos).
+1983cd56|- **RECORTAR**: Conserva solo la selección de toda la pista.
+922b0430|- **CORTAR**: Quita la selección y la guarda en el portapapeles.
+9acd70b5|- **ELIM. MARCA**: Quita el marcador más cercano al cursor.
+08f78cfe|- **ELIMINAR**: Quita la selección; con ripple, lo que sigue cierra el hueco.
+64ec1be3|- **DUPL.**: Pone una copia de la selección justo después de ella.
+a77fa3dc|- **BORDE ENTRADA**: Lleva el inicio de la región más cercana al cursor hasta el cursor.
+b87265d6|- **BORDE SALIDA**: Lleva el final de la región más cercana al cursor hasta el cursor.
+4b21179f|- **FIN**: Final de la selección en segundos: escríbelo o ajústalo de 10 en 10 ms.
+b1817674|- **OLVIDAR**: Olvida el perfil; la reducción de ruido lo estima entonces a partir de los pasajes más silenciosos.
+58d190ed|- **INSERTAR**: Inserta al inicio de la selección un silencio tan largo como ella.
+68a72baa|- **UNIR**: Une regiones que se continúan; las demás se renderizan en un solo archivo.
+78f63a8d|- **SOLO I**: El lado izquierdo en ambos.
+d1e29a94|- **APRENDER**: Aprende el perfil de ruido a partir de la selección: selecciona una pausa que solo tenga ruido.
+f9762bf0|- **DURACIÓN**: Duración de la selección en segundos (el inicio se mantiene).
+f7318fd0|- **BUCLE**: Pone los marcadores de bucle en la selección y activa el bucle.
+13f6051f|- **MARCAR**: Un marcador en cada silencio encontrado con los ajustes de SILENCIOS.
+0148eb7b|- **MARCAR ▶**: Lleva el cursor al marcador siguiente.
+7de776f9|- **IGUALAR**: A/B reproduce el original al volumen del resultado (comparación justa), o tal cual.
+802ce5bb|- **MEDIR**: Pico, true peak, RMS, DC, sonoridad (LUFS) y muestras saturadas de la selección.
+15c7e801|- **MONO**: Izquierdo y derecho promediados, en ambos lados.
+95147768|- **MOVER**: Mueve la selección al cursor.
+bc4090b1|- **NORMAL**: Canales tal como se grabaron.
+bca076d5|- **PEGAR**: Pega en el inicio de la selección o en el cursor; el modo lo fija la operación PEGAR (insertar, sobrescribir, mezclar).
+7e5d1c72|- **POLARIDAD**: Invierte la polaridad de la selección, en los canales elegidos en CANALES.
+62160bb5|- **SOLO D**: El lado derecho en ambos.
+3f436a45|- **REHACER**: Rehace el paso que acabas de deshacer.
+8c39b94b|- **REGIÓN**: Selecciona la región bajo el cursor.
+4f87c8c0|- **QUITAR**: Quita los silencios (lo que sigue se adelanta).
+f4823e01|- **INVERTIR**: Reproduce la selección al revés, con exactitud.
+903fa46b|- **RIPPLE**: Activado: eliminar o insertar mueve lo que sigue. Desactivado: el resto se queda en su sitio.
+a3679c5a|- **ACORTAR**: Acorta cada silencio hasta la duración que se conserva.
+5daf9a3c|- **SILENCIO**: Silencia la selección; nada se mueve.
+b0b5ea91|- **DIVIDIR**: Corta las regiones en el cursor.
+ba6e2f67|- **SEPARAR CANAL**: Pone izquierdo y derecho en dos pistas nuevas.
+4959ba09|- **INICIO**: Inicio de la selección en segundos: escríbelo o ajústalo de 10 en 10 ms.
+e24d10db|- **INTERCAMBIAR**: Intercambia izquierdo y derecho en la selección.
+f6b7dc8a|- **S–E**: Selecciona entre los marcadores de inicio y fin del transporte.
+15dc9404|- **RECORTAR**: Recorta hasta la selección las regiones que toca.
+7474c77c|- **DESHACER**: Deshace el último paso.
+b4300238|- **VISTA**: Cómo muestra la línea de tiempo la pista seleccionada: forma de onda, espectrograma o el espectro de la selección.
+4bfd20d6|- **◀ MARCAR**: Lleva el cursor al marcador anterior.
+cfbf9dd0|## Sapphire
+9da32d11|Compón en esta pista de Sapphire: un instrumento modular o SoundFonts, tocados con las teclas, MIDI, secuenciadores o el tracker; Procesar lo renderiza.
+884b1d48|### CANCIÓN
+e3b71941|La canción del tracker: sus instrumentos (patches modulares o presets de SoundFont), canales, filas por pulso, velocidad.
+930ce133|### PATRÓN
+859dca45|El patrón que muestra el tracker, su duración, patrones nuevos o clonados y el orden en que suenan.
+86716541|### RACK
+91179cd2|Los módulos del patch. Conecta con dos toques: una salida y luego una entrada iluminada. Toca el nombre de un módulo para ver sus controles.
+27be08ed|### CABLES (avanzado)

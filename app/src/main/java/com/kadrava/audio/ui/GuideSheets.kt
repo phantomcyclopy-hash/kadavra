@@ -69,7 +69,11 @@ private fun SettingsBand(t: String) = AeroText(t, size = 10.sp, weight = FontWei
 @Composable
 internal fun ManualSheet(ui: UiState, vm: KadavraViewModel) {
     var whole by remember { mutableStateOf(ui.manualWhole) }
-    val text = remember(whole, ui.selectedEngine) { if (whole) Manual.all("") else Manual.module(ui.selectedEngine ?: "").ifEmpty { Manual.all("") } }
+    val lang = Lang.code
+    val text = remember(whole, ui.selectedEngine, lang) {
+        // 1.5.4: in the chosen language (blocks with no translation stay in English)
+        if (whole) Manual.all("", lang) else Manual.module(ui.selectedEngine ?: "", lang).ifEmpty { Manual.all("", lang) }
+    }
     Sheet("Manual", vm.guide::closeManual) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // 1.1.0: What to do first (it was Tasks, on Kadavra's bar); the app's settings moved to the gear

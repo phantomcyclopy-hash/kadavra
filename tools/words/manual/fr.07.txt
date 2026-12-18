@@ -1,0 +1,78 @@
+4477999c|- **MIX** : Équilibre entre son direct et traité, de 0 à 1.
+d722ada8|- **MOD.** : Modulation lente des lignes de retard, de 0 à 1 : supprime la résonance métallique et ajoute un miroitement façon chorus.
+bc8b994d|- **MODE** : Algorithmique (les salles) ou Convolution : le son d'un espace ou d'un appareil réel d'après une réponse impulsionnelle en WAV.
+2a40904c|- **NORMALISER** : Ramène la réponse impulsionnelle à une énergie standard, pour que son volume ne dépende pas de sa façon d'être enregistrée.
+bc43655e|- **PRÉ-DÉLAI** : Écart avant le début de la réverbération, de 0 à 250 ms (sépare le son direct de la salle).
+d344e049|- **INVERSER** : Réverbération inversée (Traiter seulement) : la queue enfle jusqu'à chaque son au lieu de le suivre.
+c06ba83c|- **PIÈCE** : La salle : ses retards et ses réflexions précoces. En choisir une règle aussi le déclin, la taille, le pré-délai et le reste qu'elle suggère.
+b28737a7|- **RT60** : Temps de déclin : secondes pour que la réverbération baisse de 60 dB, de 0,1 à 30 s.
+2ad85713|- **TAILLE** : Taille de la salle, de 0,3 à 3 : met à l'échelle la longueur des retards (plus grand = plus spacieux, densité d'échos plus lente).
+a1f2aac5|- **QUEUE** : Temps ajouté après l'entrée pour laisser la réverbération s'éteindre, de 0 à 30 s.
+2c530e2a|- **LARGEUR** : Largeur stéréo de la réverbération, de 0 (mono) à 1.
+0e999bf6|## Heisenberg
+c8b50b95|Délai et distorsion réunis : des échos filtrables et transposables à chaque répétition, plus saturation, repli d'onde et réduction de bits.
+50995c7c|### DÉLAI
+9fe26897|Les échos : temps (libre ou calé sur le tempo), réinjection par côté, mix, ping-pong, répétitions.
+1af9ee07|### BOUCLE
+bbe30979|Ce qui arrive à chaque répétition : filtres, hauteur, saturation, ondulation ; gel ; la queue.
+3ada231e|### DIST.
+c81e36fa|Distorsion : forme, saturation, mix, niveau, le bit crusher et le suréchantillonnage 2x/4x.
+bd2639d6|- **BITS** : Résolution du bit crusher, de 1 à 16 bits (moins = plus rêche).
+9af4f2f3|- **BPM** : Le tempo que suivent les délais synchronisés (celui de la session, fixé à l'exécution).
+ef742271|- **SATURATION** : Avec quelle force le signal est poussé dans la courbe, de 0 à 1.
+94d434b2|- **SATURATION FB** : Saturation dans la boucle : chaque répétition un peu plus sale et plus ronde.
+ede45d0a|- **FB AIGUS** : Filtre passe-haut dans la boucle d'écho (20 Hz à 2 kHz, « off » à 20 Hz) : chaque répétition s'amincit.
+ce26c5f2|- **FB GRAVES** : Filtre passe-bas dans la boucle d'écho (200 Hz à 20 kHz, « off » à 20 kHz) : chaque répétition s'assombrit.
+90c60836|- **RÉINJECTION** : Part de chaque écho qui revient : 0 = un seul écho, 0,95 = des traînées très longues.
+09fad644|- **RÉINJECTION D** : La réinjection du côté droit quand LIER est désactivé : des répétitions qui durent plus d'un côté.
+a6b738fc|- **GROOVE** : Avec SYNC : normal, pointé (×1,5) ou triolet (×2/3).
+16ef66a7|- **FIGER** : Maintient ce qui est dans le délai et le répète sans fin ; l'entrée n'y entre plus.
+4f9110bc|- **NIVEAU** : Niveau de sortie après la distorsion, de -24 à +12 dB.
+e22c0879|- **LIER** : Activé : les deux côtés répètent avec RÉINJECTION. Désactivé : le côté droit a sa propre valeur (RÉINJECTION D).
+4d61c835|- **MIX** : Équilibre entre son direct et échos, de 0 à 1.
+cfb0abd0|- **PROF. DE MOD.** : Fait onduler le temps de délai jusqu'à cette valeur : des répétitions façon chorus ou bande.
+f71ba03c|- **VITESSE DE MOD.** : La vitesse à laquelle PROF. DE MOD. fait onduler le temps.
+cbd78e06|- **ORDRE** : Si la distorsion vient avant (pré) ou après (post) le délai.
+5574ee19|- **PING** : Ping-pong : les échos alternent entre gauche et droite.
+91e583fd|- **QUALITÉ** : Fait tourner la distorsion à 2× ou 4× la fréquence : HARD et FOLD cessent de créer un repliement rêche. Un peu plus de CPU.
+c5ee89b6|- **VITESSE** : Maintien d'échantillon du bit crusher, de 1 à 64 (plus haut = fréquence d'échantillonnage effective plus basse).
+346c8aa1|- **FORME** : Courbe de distorsion : écrêtage doux, écrêtage dur, asymétrique, repli d'onde ou réduction de bits. Pas encore de suréchantillonnage : dur, repli et réduction créent du repliement.
+2d4f039f|- **DÉCALER** : Transposition réappliquée à chaque répétition, de -12 à +12 demi-tons (spirales montantes ou descendantes).
+b6a31242|- **SYNC** : Le délai en valeur de note au tempo de la session (1/4 = un temps). Libre : TEMPS en ms.
+e2e63e62|- **QUEUE** : Temps ajouté après l'entrée pour laisser les échos s'éteindre, de 0 à 10 s.
+36ccd732|- **RÉPÉTITIONS** : De 1 à 4 échos répartis également dans le temps, en alternant les côtés, les derniers plus forts : des motifs rythmiques.
+d344d8cb|- **TEMPS** : Temps entre les échos, de 1 à 2000 ms.
+ff74207b|## Guglielmo
+acc79453|Générateur de bruit et de drones (n'a pas besoin d'audio) : une banque de filtres résonants, un mur de micro-oscillateurs, chaos et réinjection.
+63c64c93|### BANQUE
+1133c353|La banque résonante : le bruit résonne sur les partiels d'une note fondamentale.
+a8531c1f|### MUR
+b25014da|Un mur d'oscillateurs légèrement désaccordés autour des harmoniques.
+224a6e30|### CHAOS (avancé)
+40d5637c|Un mouvement chaotique des hauteurs (Lorenz, Rössler, Hénon, logistique), des marches aléatoires, une boucle de réinjection.
+0825730f|### FRAPPE
+007cc859|Cordes frappées, cloches ou barres de métal sur le drone : ce qui frappe, à quelle fréquence, combien de temps ça résonne.
+145e870c|### SORTIE
+384b4e44|Durée, largeur stéréo, niveau, fondus et graine du résultat.
+e329438f|- **BRILLANT** : Plus brillant : les partiels aigus durent plus longtemps et sonnent plus fort.
+16dfc229|- **CHAOS** : De combien l'attracteur de Lorenz courbe les hauteurs, de 0 à 1 (jusqu'à environ ±3 demi-tons).
+273f7de3|- **COULEUR** : Couleur de ce bruit, de 0 = blanc (brillant) à 1 = brun (sombre).
+e4950aa4|- **COULEUR** : La couleur du bruit : blanc (plat), rose (−3 dB/oct), brun (−6), bleu (+3), violet (+6) ; Mélange = le mélange de COULEUR comme avant.
+ae795fb4|- **NOMBRE** : Nombre de micro-oscillateurs dans le mur, de 0 à 128.
+1a1e99f4|- **EXCITATEUR** : Ce qui les frappe : un pincement (net), une bouffée de bruit (soufflée) ou une mailloche (douce).
+fd798f77|- **FONDU** : Fondu d'entrée et de sortie, en secondes.
+1cb5fbe4|- **RÉINJECTION** : Une boucle de réinjection croisée saturante, de 0 à 1 : ajoute hurlement et grain.
+c4778422|- **FRAPPES** : Environ combien de frappes par seconde (espacées au hasard).
+6fb09a89|- **DURÉE** : Durée du résultat en secondes.
+3d8b4138|- **NIVEAU** : Niveau du mur de micro-oscillateurs, de 0 à 1.
+98af5eb2|- **MODES** : Combien de partiels de la fondamentale résonnent, de 1 à 16.
+b0afe9de|- **BRUIT** : Niveau du bruit qui excite la banque, de 0 à 1.
+30c4eda2|- **Q** : Résonance de la banque, de 5 à 1000 : plus haut = sons plus purs, plus sifflants.
+cf43b9fa|- **VITESSE** : Vitesse du mouvement chaotique, de 0,01 à 10 (1 = vitesse naturelle).
+4fd8da1b|- **BRUIT BRUT** : Le bruit coloré directement en sortie (pas seulement à travers la banque résonante).
+3ba53cab|- **TENUE** : Combien de temps chaque frappe résonne, en secondes (jusqu'à −60 dB).
+6c764736|- **TONIQUE** : Fondamentale du drone, de 20 à 2000 Hz.
+bbc4c41d|- **ÉTENDUE** : Désaccord des oscillateurs du mur, jusqu'à ce nombre de cents (battements, épaisseur).
+61a0c4b5|- **ÉTIREMENT** : Inharmonicité, de 0 à 1 : 0 = harmoniques pures, plus haut = partiels étirés, comme une cloche.
+e5f6edb1|- **FRAPPE** : Résonateurs frappés sur le drone : une corde pincée, une cloche ou une barre de métal, sur la TONIQUE et ses harmoniques.
+a9464042|- **NIVEAU DE FRAPPE** : Le niveau des frappes.

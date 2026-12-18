@@ -1,6 +1,7 @@
 package com.kadrava.audio.ui
 
 import com.kadrava.audio.ui.optics.backdropSource
+import com.kadrava.audio.ui.optics.edgeDissolve
 
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -938,8 +939,18 @@ private fun MixerColumn(session: SessionModel, meters: State<Meters>, vm: Kadavr
             }
         }
         // 1.5.1: no M row — Kadavra and Lambda have no master (each place is heard and seen on its own)
-        Spacer(Modifier.height(4.dp))
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+        // 1.5.4: the places dissolve softly under the keys above and at the foot (as Sapphire's channels), a blurred copy
+        // rising where they fade (they were cut at the keys)
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        val bd = com.kadrava.audio.ui.optics.rememberBackdrop()
+        val dens = androidx.compose.ui.platform.LocalDensity.current
+        val boxW = with(dens) { maxWidth.toPx() }
+        val boxH = with(dens) { maxHeight.toPx() }
+        Column(Modifier.fillMaxSize()
+            .edgeDissolve({ sz -> floatArrayOf(0f, 0f, sz.width, sz.height) }, MIXER_FADE, setOf(com.kadrava.audio.ui.optics.Side.TOP, com.kadrava.audio.ui.optics.Side.BOTTOM))
+            .backdropSource(bd)
+            .verticalScroll(rememberScrollState())) {
+            Spacer(Modifier.height(MIXER_FADE))
             for (k in 1..com.kadrava.audio.engine.Studio.PER_STUDIO) {
                 val id = st.base + k
                 val t = session.track(id)
@@ -966,6 +977,12 @@ private fun MixerColumn(session: SessionModel, meters: State<Meters>, vm: Kadavr
                     }
                 }
             }
+            Spacer(Modifier.height(MIXER_FADE))
+        }
+        if (boxW > 0f && boxH > 0f) {
+            com.kadrava.audio.ui.optics.EdgeBlur(bd, floatArrayOf(0f, 0f, boxW, boxH), com.kadrava.audio.ui.optics.Side.TOP, MIXER_FADE)
+            com.kadrava.audio.ui.optics.EdgeBlur(bd, floatArrayOf(0f, 0f, boxW, boxH), com.kadrava.audio.ui.optics.Side.BOTTOM, MIXER_FADE)
+        }
         }
     }
 }

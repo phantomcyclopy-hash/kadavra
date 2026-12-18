@@ -277,9 +277,11 @@ internal fun SapphireMixerColumn(ui: UiState, vm: KadavraViewModel, song: SSong,
             val boxW = with(dens) { maxWidth.toPx() }
             val boxH = with(dens) { maxHeight.toPx() }
             Column(Modifier.fillMaxSize()
-                .edgeDissolve({ sz -> floatArrayOf(0f, 0f, sz.width, sz.height) }, MIXER_FADE, setOf(com.kadrava.audio.ui.optics.Side.BOTTOM))
+                // 1.5.4: the channels dissolve softly under the master's row too (they were cut there)
+                .edgeDissolve({ sz -> floatArrayOf(0f, 0f, sz.width, sz.height) }, MIXER_FADE, setOf(com.kadrava.audio.ui.optics.Side.TOP, com.kadrava.audio.ui.optics.Side.BOTTOM))
                 .backdropSource(bd)
                 .verticalScroll(rememberScrollState())) {
+                Spacer(Modifier.height(MIXER_FADE))
                 for (ch in 0 until SSong.MAX_CHANNELS) {
                     val exists = ch < n
                     val c = song.channels.getOrNull(ch)
@@ -315,7 +317,10 @@ internal fun SapphireMixerColumn(ui: UiState, vm: KadavraViewModel, song: SSong,
                 // the last row slides wholly out of the dissolving edge
                 Spacer(Modifier.height(MIXER_FADE))
             }
-            if (boxW > 0f && boxH > 0f) com.kadrava.audio.ui.optics.EdgeBlur(bd, floatArrayOf(0f, 0f, boxW, boxH), com.kadrava.audio.ui.optics.Side.BOTTOM, MIXER_FADE)
+            if (boxW > 0f && boxH > 0f) {
+                com.kadrava.audio.ui.optics.EdgeBlur(bd, floatArrayOf(0f, 0f, boxW, boxH), com.kadrava.audio.ui.optics.Side.TOP, MIXER_FADE)
+                com.kadrava.audio.ui.optics.EdgeBlur(bd, floatArrayOf(0f, 0f, boxW, boxH), com.kadrava.audio.ui.optics.Side.BOTTOM, MIXER_FADE)
+            }
         }
         // 1.5.0: at the bottom, the ? (the manual) — it left the header's corner
         Spacer(Modifier.height(4.dp))
@@ -336,4 +341,4 @@ internal fun Dot(word: String, on: Boolean, tint: Color, enabled: Boolean, desc:
 }
 
 /** 0.95.0: how wide the band is where strips dissolve under the master. */
-private val MIXER_FADE = 28.dp
+internal val MIXER_FADE = 28.dp
