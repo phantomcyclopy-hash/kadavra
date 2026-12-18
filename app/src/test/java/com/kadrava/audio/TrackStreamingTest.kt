@@ -104,10 +104,11 @@ class TrackStreamingTest {
         var loaded = 0
         for (k in 0 until 40) {
             // the wish moves but no new block starts: only the (4 + 8 spare) buffers may ever be filled
+            // (1.5.3: and the loop start's own [loopSlots], 4 here — its pool is part of the same fixed memory)
             s.want(1, k * 1000L, k * 1000L + 1000)
             loaded += s.feedOnce()
         }
-        assertTrue("got $loaded", loaded <= 12)
+        assertTrue("got $loaded", loaded <= 12 + s.loopSlots)
     }
 
     @Test fun afterASeekTheMixerWaitsForTheAudioInsteadOfStuttering() {

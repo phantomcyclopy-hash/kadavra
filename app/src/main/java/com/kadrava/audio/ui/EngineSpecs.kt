@@ -108,11 +108,19 @@ private fun specSlider(spec: ParamSpec, v: Double, label: String = spec.label, s
 private fun <P> boundSlider(b: ParamBinding<P>, p: P, update: ((P) -> P) -> Unit): SliderCell =
     specSlider(b.spec, b.get(p)) { v -> update { b.set(it, v) } }
 
-/** A toggle or choice from the parameter model: each press moves to the next value, wrapping round. */
-private fun <P> boundButton(b: ParamBinding<P>, p: P, enabled: Boolean, key: String?, update: ((P) -> P) -> Unit): ButtonCell {
+/**
+ * A toggle or choice from the parameter model. A toggle switches with each press; 1.5.3: a choice opens a small list of
+ * its values (it went round with each press, the wanted one often several presses away).
+ */
+private fun <P> boundButton(vm: KadavraViewModel, b: ParamBinding<P>, p: P, enabled: Boolean, key: String?, update: ((P) -> P) -> Unit): ButtonCell {
     val s = b.spec
-    return ButtonCell(s.label, s.format(b.get(p)), enabled, key, s.id) {
-        update { cur -> val c = b.get(cur); b.set(cur, if (c + 1 > s.max) s.min else c + 1) }
+    val now = b.get(p)
+    return ButtonCell(s.label, s.format(now), enabled, key, s.id) {
+        val cs = s.choices
+        if (cs == null || cs.size <= 2 && s.toggle) update { cur -> val c = b.get(cur); b.set(cur, if (c + 1 > s.max) s.min else c + 1) }
+        else vm.pick(s.label, (s.min.toInt()..s.max.toInt()).map { s.format(it.toDouble()) }, (now.toInt() - s.min.toInt())) { i ->
+            update { cur -> b.set(cur, (s.min.toInt() + i).toDouble()) }
+        }
     }
 }
 
@@ -147,17 +155,17 @@ fun moutonSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec
     val up: ((PaulstretchParams) -> PaulstretchParams) -> Unit = { f -> vm.modules.moutonX(f) }
     val b = busy(ui)
     val main = listOfNotNull<Cell>(
-        boundButton(m.mode, params, !b, "mode", up),
+        boundButton(vm, m.mode, params, !b, "mode", up),
         specSlider(m.stretch.spec, ui.stretch) { vm.modules.setStretch(it) },
         if (!pv) specSlider(m.windowSeconds.spec, ui.windowSeconds) { vm.modules.setWindow(it) } else null,
         if (!pv) NumberCell("SEED", "${ui.seed}", { vm.modules.setSeed(it.toLong()) }, vm.modules::prevSeed, vm.modules::nextSeed, !b) else null,
         if (pv) boundSlider(m.pitch, params, up) else null,
-        if (pv) boundButton(m.transients, params, !b, "attacks", up) else null,
+        if (pv) boundButton(vm, m.transients, params, !b, "attacks", up) else null,
     )
     val vocoder = listOf<Cell>(
-        boundButton(m.fftSize, params, !b, "fft", up),
-        boundButton(m.overlap, params, !b, "overlap", up),
-        boundButton(m.window, params, !b, "window", up),
+        boundButton(vm, m.fftSize, params, !b, "fft", up),
+        boundButton(vm, m.overlap, params, !b, "overlap", up),
+        boundButton(vm, m.window, params, !b, "window", up),
         boundSlider(m.blur, params, up),
         boundSlider(m.freezeSeconds, params, up),
         boundSlider(m.freezeAt, params, up),
@@ -312,21 +320,21 @@ fun safoSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
     // the shape parameter only acts in PROBABILITY (focus) and VECTOR_FIELD (turbulence); in cloud mode it does nothing, so no control
     val shapeLabel: String? = when (sp.mode) { SafoMode.STOCHASTIC -> null; SafoMode.PROBABILITY -> "FOCUS"; SafoMode.VECTOR_FIELD -> "TURB" }
     val wave2 = listOfNotNull<Cell>(
-        boundButton(sf.loopMode, sp, !b, "loop", up),
-        boundButton(sf.mode, sp, !b, "source", up),
+        boundButton(vm, sf.loopMode, sp, !b, "loop", up),
+        boundButton(vm, sf.mode, sp, !b, "source", up),
         boundSlider(sf.durationSeconds, sp, up),
         shapeLabel?.let { label -> specSlider(sf.shape.spec, sp.shape, label) { v -> up { p -> sf.shape.set(p, v) } } },
         NumberCell("SEED", "${sp.seed}", { v -> vm.modules.safo { it.copy(seed = max(0L, v.toLong())) } },
             { vm.modules.safo { it.copy(seed = max(0L, it.seed - 1)) } }, { vm.modules.safo { it.copy(seed = it.seed + 1) } }, !b),
     )
     val env = listOf<Cell>(
-        boundButton(sf.envShape, sp, !b, "env", up),
+        boundButton(vm, sf.envShape, sp, !b, "env", up),
         boundSlider(sf.decay, sp, up),
         boundSlider(sf.ramp, sp, up),
     )
     val fx1 = listOf<Cell>(
         boundSlider(sf.smoothHz, sp, up),
-        boundButton(sf.magic, sp, !b, "magic", up),
+        boundButton(vm, sf.magic, sp, !b, "magic", up),
         boundSlider(sf.magicAmount, sp, up),
     )
     val fx2 = listOf<Cell>(
@@ -347,11 +355,11 @@ fun safoSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec {
     )
     // 0.39.0 (F6.5): per-grain shaping, modulation, a second source and presets, and a performance pad
     val shape = listOf<Cell>(
-        boundButton(sf.grainFilter, sp, !b, "gfilter", up), boundSlider(sf.filterHz, sp, up), boundSlider(sf.filterSpread, sp, up),
+        boundButton(vm, sf.grainFilter, sp, !b, "gfilter", up), boundSlider(sf.filterHz, sp, up), boundSlider(sf.filterSpread, sp, up),
         boundSlider(sf.filterQ, sp, up), boundSlider(sf.ampSpread, sp, up), boundSlider(sf.quantize, sp, up), boundSlider(sf.probability, sp, up),
     )
-    val modLfo = listOf<Cell>(boundButton(sf.lfoTarget, sp, !b, "lfoto", up), boundButton(sf.lfoShape, sp, !b, "lfowave", up), boundSlider(sf.lfoRate, sp, up), boundSlider(sf.lfoDepth, sp, up))
-    val modEnv = listOf<Cell>(boundButton(sf.envTarget, sp, !b, "envto", up), boundButton(sf.envMod, sp, !b, "envshape", up), boundSlider(sf.envDepth, sp, up))
+    val modLfo = listOf<Cell>(boundButton(vm, sf.lfoTarget, sp, !b, "lfoto", up), boundButton(vm, sf.lfoShape, sp, !b, "lfowave", up), boundSlider(sf.lfoRate, sp, up), boundSlider(sf.lfoDepth, sp, up))
+    val modEnv = listOf<Cell>(boundButton(vm, sf.envTarget, sp, !b, "envto", up), boundButton(vm, sf.envMod, sp, !b, "envshape", up), boundSlider(sf.envDepth, sp, up))
     val others = ui.session.tracks.filter { it.hasAudio && it.id != ui.session.selectedTrack }
     val layerName = ui.session.track(ui.safoLayer)?.takeIf { it.hasAudio }?.name ?: "none"
     val user = ui.safoPresets
@@ -422,26 +430,26 @@ fun heisenbergSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): Engine
             !b, "sync", h.sync.spec.id) {
             vm.pick("Delay time", listOf("Free (TIME in ms)") + HeisenbergParams.SYNC_VALUES.map { "1/$it of a bar" }, hp.sync) { i -> up { it.copy(sync = i) } }
         },
-        if (synced) boundButton(h.syncFeel, hp, !b, "feel", up) else boundSlider(h.delayMs, hp, up),
+        if (synced) boundButton(vm, h.syncFeel, hp, !b, "feel", up) else boundSlider(h.delayMs, hp, up),
         boundSlider(h.feedback, hp, up),
-        boundButton(h.linkFeedback, hp, !b, "link", up),
+        boundButton(vm, h.linkFeedback, hp, !b, "link", up),
         if (!hp.linkFeedback) boundSlider(h.feedbackR, hp, up) else null,
         boundSlider(h.delayMix, hp, up),
     )
-    val delay2 = listOf<Cell>(boundButton(h.pingPong, hp, !b, "ping", up), boundSlider(h.taps, hp, up))
+    val delay2 = listOf<Cell>(boundButton(vm, h.pingPong, hp, !b, "ping", up), boundSlider(h.taps, hp, up))
     val loop1 = listOf<Cell>(
         boundSlider(h.fbLowHz, hp, up), boundSlider(h.fbHighHz, hp, up), boundSlider(h.shift, hp, up), boundSlider(h.fbDrive, hp, up),
     )
-    val loop2 = listOf<Cell>(boundSlider(h.modDepthMs, hp, up), boundSlider(h.modRateHz, hp, up), boundButton(h.freeze, hp, !b, "freeze", up), boundSlider(h.tailSeconds, hp, up))
+    val loop2 = listOf<Cell>(boundSlider(h.modDepthMs, hp, up), boundSlider(h.modRateHz, hp, up), boundButton(vm, h.freeze, hp, !b, "freeze", up), boundSlider(h.tailSeconds, hp, up))
     val dist = listOf<Cell>(
-        boundButton(h.shape, hp, !b, "shape", up),
+        boundButton(vm, h.shape, hp, !b, "shape", up),
         boundSlider(h.drive, hp, up),
         boundSlider(h.distMix, hp, up),
         boundSlider(h.levelDb, hp, up),
         boundSlider(h.bits, hp, up),
         boundSlider(h.rate, hp, up),
-        boundButton(h.distAfter, hp, !b, "order", up),
-        boundButton(h.oversample, hp, !b, "quality", up),
+        boundButton(vm, h.distAfter, hp, !b, "order", up),
+        boundButton(vm, h.oversample, hp, !b, "quality", up),
     )
     return EngineSpec(
         pages = listOf(ModulePage("DELAY", listOf(delay1, delay2)), ModulePage("LOOP", listOf(loop1, loop2)), ModulePage("DIST", listOf(dist)), slicesPage(ui, vm)),
@@ -474,7 +482,7 @@ fun wagnerSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec
     val up: ((WagnerParams) -> WagnerParams) -> Unit = { f -> vm.modules.wag(f) }
     val conv = wp.mode == 1
     val space1 = listOfNotNull<Cell>(
-        boundButton(w.mode, wp, !b, "mode", up),
+        boundButton(vm, w.mode, wp, !b, "mode", up),
         if (!conv) ButtonCell(w.room.spec.label, wp.room.label, !b, "room", w.room.spec.id) {
             vm.pick("Room (sets the decay, size and the rest it suggests)", WagnerRoom.entries.map { it.label }, wp.room.ordinal) { i -> vm.modules.wagRoom(WagnerRoom.entries[i]) }
         } else null,
@@ -491,15 +499,15 @@ fun wagnerSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec
         if (!conv) boundSlider(w.highRatio, wp, up) else null,
         if (!conv) boundSlider(w.damp, wp, up) else null,
         boundSlider(w.duck, wp, up),
-        if (!conv) boundButton(w.freeze, wp, !b, "freeze", up) else null,
-        boundButton(w.reverse, wp, !b, "reverse", up),
+        if (!conv) boundButton(vm, w.freeze, wp, !b, "freeze", up) else null,
+        boundButton(vm, w.reverse, wp, !b, "reverse", up),
     )
     val ir = listOf<Cell>(
         ButtonCell("IMPORT", ui.wagIr.removePrefix("ir_").removeSuffix(".wav").ifBlank { "a WAV…" }.take(18), !b, "ir") { irPicker.launch(arrayOf("audio/wav", "audio/x-wav", "audio/*")) },
         boundSlider(w.irStartMs, wp, up),
         boundSlider(w.irLengthMs, wp, up),
-        boundButton(w.irNormalise, wp, !b, "normalise", up),
-        boundButton(w.irReverse, wp, !b, "irrev", up),
+        boundButton(vm, w.irNormalise, wp, !b, "normalise", up),
+        boundButton(vm, w.irReverse, wp, !b, "irrev", up),
     )
     val problem = estimate?.exceptionOrNull()?.message
         ?: if (wp.isNoOp) "mix 0: nothing to do" else if (conv && ui.wagIr.isBlank()) "convolution: import an impulse response (IR page)" else null
@@ -532,16 +540,16 @@ fun guglielmoSpec(ui: UiState, vm: KadavraViewModel): EngineSpec {
         boundSlider(g.stretch, gp, up),
         boundSlider(g.q, gp, up),
         boundSlider(g.noiseLevel, gp, up),
-        boundButton(g.noiseType, gp, !b, "ncolour", up),
+        boundButton(vm, g.noiseType, gp, !b, "ncolour", up),
         if (gp.noiseType == 0) boundSlider(g.noiseColor, gp, up) else boundSlider(g.noiseRaw, gp, up),
     )
     val wall = listOf<Cell>(boundSlider(g.wallCount, gp, up), boundSlider(g.wallLevel, gp, up), boundSlider(g.wallSpread, gp, up))
-    val chaos = listOf<Cell>(boundButton(g.attractor, gp, !b, "system", up), boundSlider(g.chaos, gp, up), boundSlider(g.chaosRate, gp, up),
+    val chaos = listOf<Cell>(boundButton(vm, g.attractor, gp, !b, "system", up), boundSlider(g.chaos, gp, up), boundSlider(g.chaosRate, gp, up),
         boundSlider(g.walk, gp, up), boundSlider(g.feedback, gp, up))
     // 0.39.0: struck strings, bells and metal over the drone
     val strike = listOfNotNull<Cell>(
-        boundButton(g.strike, gp, !b, "strike", up),
-        if (gp.strike != 0) boundButton(g.exciter, gp, !b, "exciter", up) else null,
+        boundButton(vm, g.strike, gp, !b, "strike", up),
+        if (gp.strike != 0) boundButton(vm, g.exciter, gp, !b, "exciter", up) else null,
         if (gp.strike != 0) boundSlider(g.strikeRate, gp, up) else null,
         if (gp.strike != 0) boundSlider(g.strikeDecay, gp, up) else null,
         if (gp.strike != 0) boundSlider(g.strikeBright, gp, up) else null,
@@ -607,15 +615,15 @@ fun fieldSpec(ui: UiState, vm: KadavraViewModel): EngineSpec {
     val field = listOf<Cell>(
         NumberCell("SEED", "${fp.seed}", { v -> up { it.copy(seed = max(0L, v.toLong())) } },
             { up { it.copy(seed = max(0L, it.seed - 1)) } }, { up { it.copy(seed = it.seed + 1) } }, !b),
-        boundButton(g.family, fp, !b, "family", up),
-        boundButton(g.voice, fp, !b, "voice", up),
+        boundButton(vm, g.family, fp, !b, "family", up),
+        boundButton(vm, g.voice, fp, !b, "voice", up),
         boundSlider(g.levelDb, fp, up),
     )
     val time = listOfNotNull<Cell>(
-        boundButton(g.tempo, fp, !b, "time", up),
+        boundButton(vm, g.tempo, fp, !b, "time", up),
         if (!fp.tempo) boundSlider(g.durationSeconds, fp, up) else null,
         if (fp.tempo) boundSlider(g.bars, fp, up) else null,
-        if (fp.tempo) boundButton(g.step, fp, !b, "step", up) else null,
+        if (fp.tempo) boundButton(vm, g.step, fp, !b, "step", up) else null,
         if (fp.tempo) boundSlider(g.bpm, fp, up) else null,
         if (fp.tempo) boundSlider(g.beatsPerBar, fp, up) else null,
     )
@@ -675,7 +683,11 @@ private fun VelazquezHeader(ui: UiState, vm: KadavraViewModel, preview: ImageBit
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
             Modifier.size(width = 96.dp, height = 64.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x14FFFFFF))
-                .pointerInput(info) { detectTapGestures { if (info != null) vm.modules.velShow((ui.velShow + 1) % (com.kadrava.audio.velazquez.VelFeature.entries.size)) } },
+                .pointerInput(info) { detectTapGestures { if (info != null) {
+                    // 1.5.3: what to see, chosen from a list (it went round with each tap)
+                    val fs = com.kadrava.audio.velazquez.VelFeature.entries
+                    vm.pick("Show", listOf("Picture") + fs.take(fs.size - 1).map { it.label }, ui.velShow) { i -> vm.modules.velShow(i) }
+                } } },
             contentAlignment = Alignment.Center,
         ) {
             if (map != null) {
@@ -743,10 +755,10 @@ fun velazquezSpec(ui: UiState, vm: KadavraViewModel, preview: ImageBitmap?, onPi
     val vz = VelazquezParamSpecs
     val up: ((VelazquezParams) -> VelazquezParams) -> Unit = { f -> vm.modules.vel(f) }
     val image = listOf<Cell>(
-        boundButton(vz.mode, vp, !b, null, up),
-        boundButton(vz.scan, vp, !b, null, up),
+        boundButton(vm, vz.mode, vp, !b, null, up),
+        boundButton(vm, vz.scan, vp, !b, null, up),
         boundSlider(vz.durationSeconds, vp, up),
-        boundButton(vz.invert, vp, !b, null, up),
+        boundButton(vm, vz.invert, vp, !b, null, up),
         boundSlider(vz.gamma, vp, up),
         NumberCell("SEED", "${vp.seed}", { v -> upd { it.copy(seed = max(0L, v.toLong())) } },
             { upd { it.copy(seed = max(0L, it.seed - 1)) } }, { upd { it.copy(seed = it.seed + 1) } }, !b),
@@ -755,7 +767,7 @@ fun velazquezSpec(ui: UiState, vm: KadavraViewModel, preview: ImageBitmap?, onPi
         boundSlider(vz.fMinHz, vp, up),
         boundSlider(vz.fMaxHz, vp, up),
         boundSlider(vz.rows, vp, up),
-        boundButton(vz.logFreq, vp, !b, null, up),
+        boundButton(vm, vz.logFreq, vp, !b, null, up),
         boundSlider(vz.rootHz, vp, up),
         boundSlider(vz.octaves, vp, up),
     )
@@ -769,7 +781,7 @@ fun velazquezSpec(ui: UiState, vm: KadavraViewModel, preview: ImageBitmap?, onPi
             boundSlider(vz.bpm, vp, up),
             boundSlider(vz.steps, vp, up),
             boundSlider(vz.stepsPerBeat, vp, up),
-            boundButton(vz.scale, vp, !b, null, up),
+            boundButton(vm, vz.scale, vp, !b, null, up),
             boundSlider(vz.gate, vp, up),
             boundSlider(vz.swing, vp, up),
             boundSlider(vz.humanize, vp, up),
@@ -780,9 +792,9 @@ fun velazquezSpec(ui: UiState, vm: KadavraViewModel, preview: ImageBitmap?, onPi
     }
     // 0.39.0: which feature drives what, and how finely the picture is read
     val map = listOf<Cell>(
-        boundButton(vz.mapLevel, vp, !b, null, up), boundButton(vz.mapPan, vp, !b, null, up),
-        boundButton(vz.mapEvents, vp, !b, null, up), boundButton(vz.mapColour, vp, !b, null, up),
-        boundButton(vz.resolution, vp, !b, null, up),
+        boundButton(vm, vz.mapLevel, vp, !b, null, up), boundButton(vm, vz.mapPan, vp, !b, null, up),
+        boundButton(vm, vz.mapEvents, vp, !b, null, up), boundButton(vm, vz.mapColour, vp, !b, null, up),
+        boundButton(vm, vz.resolution, vp, !b, null, up),
     )
     val pages = listOfNotNull(ModulePage("IMAGE", listOf(image)), modePage, ModulePage("MAP", listOf(map)), ModulePage("PITCH", listOf(pitch)), ModulePage("SOUND", listOf(sound)))
     val hasImage = ui.velImage != null
@@ -819,14 +831,14 @@ fun slicerSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.sessi
     val byMode: List<Cell> = when (p.mode) {
         SliceMode.EQUAL -> listOf(boundSlider(sl.slices, p, up), boundSlider(sl.sizeVariation, p, up))
         SliceMode.ONSETS -> listOf(boundSlider(sl.sensitivity, p, up))
-        SliceMode.GRID -> listOf(boundButton(sl.grid, p, !b, null, up),
+        SliceMode.GRID -> listOf(boundButton(vm, sl.grid, p, !b, null, up),
             ButtonCell("TEMPO", String.format(java.util.Locale.US, "%.1f BPM %d/%d", ui.session.bpm, ui.session.beatsPerBar, ui.session.beatUnit), false) {})
         SliceMode.SILENCE -> listOf(boundSlider(sl.silenceDb, p, up), boundSlider(sl.silenceMinMs, p, up))
         SliceMode.MANUAL -> listOf(ButtonCell("CLEAR CUTS", "${ui.slicerEdits.cuts.size} cuts", !b && ui.slicerEdits.cuts.isNotEmpty()) { vm.modules.slicerClearCuts() })
     }
-    val cut = listOf<Cell>(boundButton(sl.mode, p, !b, null, up)) + byMode + listOf<Cell>(
+    val cut = listOf<Cell>(boundButton(vm, sl.mode, p, !b, null, up)) + byMode + listOf<Cell>(
         boundSlider(sl.divide, p, up),
-        boundButton(sl.order, p, !b, null, up),
+        boundButton(vm, sl.order, p, !b, null, up),
         boundSlider(sl.reverseChance, p, up),
         NumberCell("SEED", "${p.seed}", { v -> upd { it.copy(seed = max(0L, v.toLong())) } },
             { upd { it.copy(seed = max(0L, it.seed - 1)) } }, { upd { it.copy(seed = it.seed + 1) } }, !b),
@@ -848,10 +860,10 @@ fun slicerSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.sessi
     )
     val joins = listOf<Cell>(
         boundSlider(sl.crossfadeMs, p, up),
-        boundButton(sl.shape, p, !b, null, up),
+        boundButton(vm, sl.shape, p, !b, null, up),
         boundSlider(sl.microfadeMs, p, up),
         boundSlider(sl.gapMs, p, up),
-        boundButton(sl.dropSilent, p, !b, null, up),
+        boundButton(vm, sl.dropSilent, p, !b, null, up),
         boundSlider(sl.silenceDb, p, up),
     )
     val space = listOf<Cell>(
@@ -960,7 +972,11 @@ fun mergeSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.sessio
     fun name(t: com.kadrava.audio.session.TrackModel?) = t?.let { "${it.id} ${it.name}" } ?: "—"
     val sources = listOf<Cell>(
         ButtonCell("A", name(track?.takeIf { it.hasAudio }), false) {},
-        ButtonCell("B", bTrack?.let { name(it) } ?: "CHOOSE", !b) { vm.modules.cycleMergeB() },
+        // 1.5.3: B, the source shown and its track chosen from lists (they went round with each tap)
+        ButtonCell("B", bTrack?.let { name(it) } ?: "CHOOSE", !b) {
+            val cs = vm.modules.mergeCandidates()
+            if (cs.isEmpty()) vm.modules.cycleMergeB() else vm.pick("Source B", cs.map { name(it) }, cs.indexOfFirst { it.id == bTrack?.id }) { i -> vm.modules.setMergeB(cs[i].id) }
+        },
         boundSlider(mg.ratio, p, up),
         boundSlider(mg.slicesA, p, up),
         boundSlider(mg.slicesB, p, up),
@@ -972,7 +988,10 @@ fun mergeSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.sessio
         0 -> name(track)
         1 -> name(bTrack)
         else -> name(ui.session.track(ui.mergeMore[sel - 2].track))
-    }, !b) { vm.modules.mergeNextSel() }
+    }, !b) {
+        val n = 2 + ui.mergeMore.size
+        vm.pick("Source", (0 until n).map { k -> "${letters[k]} " + when (k) { 0 -> name(track); 1 -> name(bTrack); else -> name(ui.session.track(ui.mergeMore[k - 2].track)) } }, sel) { i -> vm.modules.mergeSetSel(i) }
+    }
     val mix: List<Cell> = when (sel) {
         0 -> listOf(srcCell, boundSlider(mg.gainADb, p, up), boundSlider(mg.panA, p, up), boundSlider(mg.chanceA, p, up))
         1 -> listOf(srcCell, boundSlider(mg.gainBDb, p, up), boundSlider(mg.panB, p, up), boundSlider(mg.chanceB, p, up))
@@ -981,7 +1000,10 @@ fun mergeSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.sessio
             val ms = MergeSourceSpecs
             listOf(
                 srcCell,
-                ButtonCell("TRACK", name(ui.session.track(m.track)), !b) { vm.modules.mergeCycleTrack() },
+                ButtonCell("TRACK", name(ui.session.track(m.track)), !b) {
+                    val ts = vm.modules.mergeTrackChoices()
+                    if (ts.isEmpty()) vm.modules.mergeCycleTrack() else vm.pick("Track", ts.map { name(it) }, ts.indexOfFirst { it.id == m.track }) { i -> vm.modules.mergeSetTrack(ts[i].id) }
+                },
                 lslider("WEIGHT", ms.weight, m.weight) { v -> vm.modules.mergeSource { it.copy(weight = v) } },
                 lslider("SLICES", ms.slices, m.slices.toDouble()) { v -> vm.modules.mergeSource { it.copy(slices = v.toInt()) } },
                 lslider("LEVEL", ms.gainDb, m.gainDb) { v -> vm.modules.mergeSource { it.copy(gainDb = v) } },
@@ -992,8 +1014,8 @@ fun mergeSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.sessio
         }
     }
     val order = listOf<Cell>(
-        boundButton(mg.pattern, p, !b, null, up),
-        boundButton(mg.shuffle, p, !b, null, up),
+        boundButton(vm, mg.pattern, p, !b, null, up),
+        boundButton(vm, mg.shuffle, p, !b, null, up),
         boundSlider(mg.reverseChance, p, up),
         boundSlider(mg.sizeVariation, p, up),
         NumberCell("SEED", "${p.seed}", { v -> upd { it.copy(seed = max(0L, v.toLong())) } },
@@ -1001,11 +1023,11 @@ fun mergeSpec(ui: UiState, vm: KadavraViewModel, track: com.kadrava.audio.sessio
     )
     val transitions = listOf<Cell>(
         boundSlider(mg.crossfadeMs, p, up),
-        boundButton(mg.shape, p, !b, null, up),
+        boundButton(vm, mg.shape, p, !b, null, up),
         boundSlider(mg.gapMs, p, up),
-        boundButton(mg.envelope, p, !b, null, up),
+        boundButton(vm, mg.envelope, p, !b, null, up),
         boundSlider(mg.envelopeDepth, p, up),
-        boundButton(mg.sync, p, !b, null, up),
+        boundButton(vm, mg.sync, p, !b, null, up),
     )
     val valid = runCatching { p.validate(); ui.mergeMore.forEach { it.validate() } }
     val hasA = track?.hasAudio == true

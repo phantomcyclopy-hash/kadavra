@@ -280,6 +280,21 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Loop start's own slots, Japanese, lists, gear pages (1.5.3)
+- **`StreamedPcmSource`**: window 0 (the play position) in `table` (`slots`), window 1 (the loop start) in its own
+  `loopTable` (`loopSlots`, a quarter); `chunk(c)` reads either; `feedOnce` loads each window into its own table, so
+  they never evict each other; the buffer pool is `slots + loopSlots + SPARE`.
+- **`Words`**: four columns (en | pt | es | ja), the table in two constants (a class-file constant holds 64 KB at most);
+  `NAMES` adds `ja`.
+- **Lists**: `boundButton(vm, …)` opens `vm.pick` for a choice parameter (a toggle still switches); setters added where
+  only cycles existed (`TwilightController.setMask/setView/setOp`, `CindyController.setMode`, `RoutingController.setKey/
+  setOutput/setMode`, `SapphireController.setPointShape/setFx`, `RegionController.setFade/setStep`,
+  `TempoController.setSessionRate`, `ModuleController.setMergeB/mergeSetSel/mergeSetTrack`); `PickerOverlay` at most
+  `PICKER_MAX_W` (380 dp) wide.
+- **`GearPages`** (`GearPages.kt`): page keys of one width in rows of up to four, `GearRow`/`GearSwitch`/`GearAction`;
+  `appGearPages` (Screen, Language, Sound, Diagnostics) after each studio's own pages.
+- **`UnderLayer`** (root): every overlay under another one (or under a list) drawn blurred.
+
 ## Output path, look-ahead limiter, quiet meters (1.5.2)
 - **`MixPlayer`** builds the track (capacity for the largest buffer of either block), then reads `performanceMode`: on the
   ordinary path the block is `OutputPlan.normalBlock` (about half the system minimum) and the start is at least that

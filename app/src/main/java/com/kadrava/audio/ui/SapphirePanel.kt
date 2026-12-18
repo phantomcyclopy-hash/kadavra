@@ -135,8 +135,9 @@ fun sapphirePages(ui: UiState, vm: KadavraViewModel, song: SSong): List<ModulePa
         SliderCell("ARP SWING", pct(arp.swing), arp.swing.toFloat(), { sp.setArpSwing(it.toDouble()) }, { sp.setArpSwing(it / 100.0) }),
         ButtonCell("ARP LATCH", if (arp.latch) "ON" else "off", enabled = arp.on) { sp.toggleArpLatch() },
         ButtonCell("PRINT ARP", "into notes", enabled = arp.on, onClick = sp::printArp),
-        ButtonCell("FX 1", fxName(0)) { sp.cycleFx(0) },
-        ButtonCell("FX 2", fxName(1)) { sp.cycleFx(1) },
+        // 1.5.3: each chosen from a list (they went round with each tap)
+        ButtonCell("FX 1", fxName(0)) { pickFx(vm, 0, fxName(0)) },
+        ButtonCell("FX 2", fxName(1)) { pickFx(vm, 1, fxName(1)) },
         NumberCell("FX EDIT", "slot ${slot + 1}: ${fxName(slot)}", { sp.selectFx(it.toInt() - 1) }, { sp.selectFx(0) }, { sp.selectFx(1) }),
         SliderCell("FX MIX", fx?.let { pct(it.mix) } ?: "—", (fx?.mix ?: 0.0).toFloat(), { sp.setFxMix(slot, it.toDouble()) }, { sp.setFxMix(slot, it / 100.0) }),
     ) + fxCells + listOf(
@@ -536,9 +537,9 @@ private fun Sf2Pick(vm: KadavraViewModel, l: Layer, song: SSong) {
     val known = (song.instruments.filter { it.isSf2 }.map { it.sf2 } + song.instruments.flatMap { i -> i.layers.filter { it.source == LayerSource.SF2 }.map { it.sf2 } }).filter { it.isNotBlank() }.distinct()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         AeroText(if (l.sf2.isBlank()) "no SoundFont yet" else l.sf2, Modifier.weight(1f), size = 10.sp, color = Aero.TextDim, maxLines = 1)
-        if (known.size > 1) PChip("The next SoundFont of the project", "next") {
-            val nx = known[(known.indexOf(l.sf2) + 1) % known.size]
-            vm.sapphire.layer("layer SoundFont") { it.copy(sf2 = nx, bank = 0, preset = 0) }
+        // 1.5.3: the project's SoundFonts in a list (it went to the next one with each tap)
+        if (known.size > 1) PChip("The project's SoundFonts: choose one from a list", "SoundFonts…") {
+            vm.pick("SoundFonts", known, known.indexOf(l.sf2)) { i -> vm.sapphire.layer("layer SoundFont") { it.copy(sf2 = known[i], bank = 0, preset = 0) } }
         }
         PChip("Choose a SoundFont file (copied into the project)", ".sf2…") { pick.launch(arrayOf("audio/x-soundfont", "audio/sf2", "application/x-soundfont", "application/octet-stream", "*/*")) }
     }
@@ -562,3 +563,10 @@ internal fun pickArpMode(vm: KadavraViewModel, arp: com.kadrava.audio.cindy.ArpS
 internal fun pickArpRate(vm: KadavraViewModel, arp: com.kadrava.audio.cindy.ArpSettings) =
     vm.pick("Arpeggiator rate", ARP_RATES.map { it.first }, arp.rate) { i -> vm.sapphire.cycleArpRate(i - arp.rate) }
 
+
+/** 1.5.3: the effect of a channel's slot, chosen from a list (it went round with each tap). */
+private fun pickFx(vm: KadavraViewModel, slot: Int, now: String) {
+    val ks = vm.sapphire.fxChoices
+    val names = ks.map { it?.label ?: "none" }
+    vm.pick("FX ${slot + 1}", names, names.indexOf(now)) { i -> vm.sapphire.setFx(slot, ks[i]) }
+}

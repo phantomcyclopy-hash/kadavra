@@ -142,15 +142,26 @@ class TwilightController(internal val h: SessionHost) {
         return TimeText.parse(text, rate(t), null, t.offsetFrames, h.sessionRate)
     }
 
+    /** 1.5.3: the channels, chosen from a list (it went round with each tap). */
+    fun setMask(m: ChannelMask) = set { it.copy(mask = m) }
     fun cycleMask() = set { it.copy(mask = ChannelMask.values()[(it.mask.ordinal + 1) % ChannelMask.values().size]) }
     fun toggleRipple() = set { it.copy(ripple = !it.ripple) }
     fun setValue(id: String, v: Double) = set { it.copy(values = it.values + (id to v)) }
     fun toggleMatched() = set { it.copy(abMatched = !it.abMatched) }
+    /** 1.5.3: the view, chosen from a list. */
+    fun setView(v: TwilightView) {
+        set { it.copy(view = v) }
+        if (st().view == TwilightView.SPECTRUM) analyseSpectrum()
+        if (st().view != TwilightView.SPECTROGRAM) { spectroJob?.cancel(); spectro = null }
+    }
     fun cycleView() {
         set { it.copy(view = TwilightView.values()[(it.view.ordinal + 1) % TwilightView.values().size]) }
         if (st().view == TwilightView.SPECTRUM) analyseSpectrum()
         if (st().view != TwilightView.SPECTROGRAM) { spectroJob?.cancel(); spectro = null }
     }
+
+    /** 1.5.3: a page's operation, chosen from a list. */
+    fun setOp(page: String, id: String) = set { s -> s.copy(ops = s.ops + (page to id)) }
 
     /** The next operation of a page of the module panel. */
     fun nextOp(page: String, ids: List<String>) = set { s ->

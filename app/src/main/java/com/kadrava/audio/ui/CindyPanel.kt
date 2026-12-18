@@ -56,7 +56,9 @@ fun cindySpec(ui: UiState, vm: KadavraViewModel, track: TrackModel?): EngineSpec
         pages.add(ModulePage("CABLES", listOf(listOf(CustomCell { Cables(vm, p) }))))
         val v = p.voice
         pages.add(ModulePage("VOICE", listOf(listOf(
-            ButtonCell("MODE", v.mode.name.lowercase(), helpId = null, onClick = c::cycleMode),
+            ButtonCell("MODE", v.mode.name.lowercase(), helpId = null, onClick = {
+                vm.pick("Voice mode", VoiceMode.values().map { it.name.lowercase() }, v.mode.ordinal) { i -> c.setMode(VoiceMode.values()[i]) }
+            }),
             NumberCell("VOICES", if (v.mode == VoiceMode.POLY) "${v.voices}" else "1", { c.setVoices(it.toInt()) }, { c.setVoices(v.voices - 1) }, { c.setVoices(v.voices + 1) }, enabled = v.mode == VoiceMode.POLY),
             NumberCell("UNISON", "${v.unison}", { c.setUnison(it.toInt()) }, { c.setUnison(v.unison - 1) }, { c.setUnison(v.unison + 1) }),
             SliderCell("DETUNE", String.format(Locale.US, "%.0f ct", v.detune), (v.detune / 100.0).toFloat(), { c.setDetune(it * 100.0) }, { c.setDetune(it) }),
@@ -184,9 +186,10 @@ private fun ParamControl(vm: KadavraViewModel, m: PatchModule, s: ParamSpec) {
     if (s.choices != null || s.toggle) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AeroText(s.label, Modifier.weight(1f), size = 10.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
-            Chip("${s.label}: tap for the next value", s.format(v)) {
-                val next = if (s.toggle) (if (v >= 0.5) 0.0 else 1.0) else (v + 1).let { if (it > s.max) s.min else it }
-                vm.cindy.setParam(m.id, s.field, next)
+            // 1.5.3: a choice from a list (it went round with each tap); on/off still one tap
+            Chip(if (s.toggle) "${s.label}: tap to switch" else "${s.label}: choose from a list", s.format(v)) {
+                if (s.toggle) vm.cindy.setParam(m.id, s.field, if (v >= 0.5) 0.0 else 1.0)
+                else { val cs = s.choices!!; vm.pick(s.label, cs, v.toInt().coerceIn(0, cs.size - 1)) { i -> vm.cindy.setParam(m.id, s.field, i.toDouble()) } }
             }
         }
     } else {

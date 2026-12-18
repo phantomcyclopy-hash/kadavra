@@ -43,10 +43,12 @@ object TwilightPanel {
     fun opOf(ui: UiState, page: String): String? = pageOps[page]?.let { ids -> ui.twilight.ops[page]?.takeIf { it in ids } ?: ids.first() }
 }
 
-private fun specCell(s: ParamSpec, v: Double, set: (Double) -> Unit): Cell =
-    if (s.choices != null || s.toggle) {
-        val n = if (s.toggle) 2 else s.choices!!.size
-        ButtonCell(s.label, s.format(v), helpId = s.id) { set(((v.toInt() + 1) % n).toDouble()) }
+private fun specCell(vm: KadavraViewModel, s: ParamSpec, v: Double, set: (Double) -> Unit): Cell =
+    if (s.toggle) ButtonCell(s.label, s.format(v), helpId = s.id) { set(if (v >= 0.5) 0.0 else 1.0) }
+    // 1.5.3: a choice from a list (it went round with each tap)
+    else if (s.choices != null) ButtonCell(s.label, s.format(v), helpId = s.id) {
+        val cs = s.choices!!
+        vm.pick(s.label, cs, v.toInt().coerceIn(0, cs.size - 1)) { i -> set(i.toDouble()) }
     } else SliderCell(s.label, s.format(v), s.toFraction(v).toFloat(), { f -> set(s.quantize(s.fromFraction(f.toDouble()))) }, { t -> set(s.fromTyped(t)) }, helpId = s.id)
 
 private fun opCells(ui: UiState, vm: KadavraViewModel, page: String): List<Cell> {
@@ -54,8 +56,11 @@ private fun opCells(ui: UiState, vm: KadavraViewModel, page: String): List<Cell>
     val id = TwilightPanel.opOf(ui, page) ?: return emptyList()
     val op = TwilightOps.find(id) ?: return emptyList()
     val cells = ArrayList<Cell>()
-    cells.add(ButtonCell("OPERATION", op.label, helpId = "twilight.op.$id") { vm.twilight.nextOp(page, ids) })
-    for (s in op.specs) cells.add(specCell(s, ui.twilight.values[s.id] ?: s.default) { vm.twilight.setValue(s.id, it) })
+    // 1.5.3: every choice from a list (they went round with each tap)
+    cells.add(ButtonCell("OPERATION", op.label, helpId = "twilight.op.$id") {
+        vm.pick("Operation", ids.map { TwilightOps.find(it)?.label ?: it }, ids.indexOf(id)) { i -> vm.twilight.setOp(page, ids[i]) }
+    })
+    for (s in op.specs) cells.add(specCell(vm, s, ui.twilight.values[s.id] ?: s.default) { vm.twilight.setValue(s.id, it) })
     return cells
 }
 
@@ -82,7 +87,7 @@ fun twilightSpec(ui: UiState, vm: KadavraViewModel, track: TrackModel?): EngineS
         ButtonCell("S–E", "between markers", t?.hasAudio == true) { tv.selectMarkers() },
         ButtonCell("CLEAR", "no selection", sel != null) { tv.clearSelection() },
         ButtonCell("RIPPLE", if (tw.ripple) "on" else "off") { tv.toggleRipple() },
-        ButtonCell("CHANNELS", maskText) { tv.cycleMask() },
+        ButtonCell("CHANNELS", maskText) { vm.pick("Channels", listOf("L+R", "left", "right"), tw.mask.ordinal) { i -> tv.setMask(ChannelMask.values()[i]) } },
     )
     val clip = listOf<Cell>(
         ButtonCell("CUT", "to clipboard", sel != null) { tv.cut() },
@@ -117,7 +122,7 @@ fun twilightSpec(ui: UiState, vm: KadavraViewModel, track: TrackModel?): EngineS
         ButtonCell("REMOVE", "silences", t?.hasAudio == true) { tv.silences(2) },
     )
     val analysis = listOf<Cell>(
-        ButtonCell("VIEW", tw.view.label) { tv.cycleView() },
+        ButtonCell("VIEW", tw.view.label) { vm.pick("View", TwilightView.values().map { it.label }, tw.view.ordinal) { i -> tv.setView(TwilightView.values()[i]) } },
         ButtonCell("ANALYSE", if (tw.spectrumPeakHz > 0) String.format(Locale.US, "peak %.0f Hz", tw.spectrumPeakHz) else "spectrum", t?.hasAudio == true) { tv.analyseSpectrum() },
         ButtonCell("MEASURE", "levels", t?.hasAudio == true) { tv.measure() },
         ButtonCell("B/A MAP", if (tw.showAbMap) "shown" else "hidden") { tv.toggleAbMap() },
@@ -131,7 +136,7 @@ fun twilightSpec(ui: UiState, vm: KadavraViewModel, track: TrackModel?): EngineS
         ButtonCell("NORMAL", "as recorded", sel != null) { tv.channelMap(ChannelMap.NORMAL) },
         ButtonCell("POLARITY", maskText, sel != null) { tv.polarity() },
         ButtonCell("SPLIT CH", "two new tracks", t?.channels == 2) { tv.splitChannels() },
-        ButtonCell("CHANNELS", maskText) { tv.cycleMask() },
+        ButtonCell("CHANNELS", maskText) { vm.pick("Channels", listOf("L+R", "left", "right"), tw.mask.ordinal) { i -> tv.setMask(ChannelMask.values()[i]) } },
     )
     val marks = listOf<Cell>(
         ButtonCell("+ MARKER", "at playhead", t != null) { tv.addMarker() },

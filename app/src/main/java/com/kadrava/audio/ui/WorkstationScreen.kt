@@ -410,9 +410,13 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                                                 if (sapphireHere) {
                                                     TempoCluster(vm, studioSong!!, ui.sapphire) { vm.sapphire.askSheet("tempo") }
                                                     ScaleKey(studioSong) { vm.sapphire.askSheet("scale") }
+                                                    // 1.5.3: Projects, New and Jobs beside the scale; the ? alone at the row's end
+                                                    barAt(2)
                                                 } else headerAt(2)
                                             }
-                                            barAt(2)
+                                            if (sapphireHere) AeroButton("Manual: Sapphire, its Tracker and every module", vm.guide::openWholeManual, Modifier.width(WINDOW_KEY), minHeight = WINDOW_KEY) {
+                                                AeroText("?", weight = FontWeight.Bold, align = TextAlign.Center)
+                                            } else barAt(2)
                                         }
                                         FitRow {
                                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -512,7 +516,19 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         // 0.92.0: the file and folder pickers the banks, projects and exports ask for — answered here, in every studio
         BankAsks(vm)
         CompositionLocalProvider(com.kadrava.audio.ui.optics.LocalBackdrop provides backdrop) {
+        // 1.5.3: windows over windows — each one under another is blurred too (a list opened from the gear's sheet showed the
+        // sheet sharp through it). Top first: the list, then the studios' sheets, then the sheets below in their order.
+        val pickerUp = vm.picker.value != null
+        val hostUp = sheetHost.items.isNotEmpty()
+        val reportsUp = ui.exportReports.isNotEmpty()
+        val manualAbove = reportsUp || hostUp || pickerUp
+        val tasksAbove = ui.manualOpen || manualAbove
+        val settingsAbove = ui.tasksOpen || tasksAbove
+        val optionsAbove = ui.settingsOpen || settingsAbove
+        val metersAbove = ui.exportOptionsOpen || optionsAbove
+        val firstAbove = metersOpen || metersAbove
         val shownCrash = crashText
+        UnderLayer(firstAbove) {
         if (shownCrash != null) CrashOverlay(shownCrash, onDismiss = { CrashLog.clear(); crashText = null })
         else if (ui.projectsOpen) ProjectsOverlay(ui, vm, onExportZip = { id, name -> zipProject = id; zipExporter.launch(name) }, onImportZip = { zipImporter.launch(arrayOf("application/zip", "application/octet-stream")) })
         else if (jobsOpen) JobsOverlay(ui, vm) { jobsOpen = false }
@@ -526,17 +542,20 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 TextOverlay("Diagnostic (also saved as diagnostic.txt)", "The sound check, the engines, real time, heat and memory on this phone. Copy it and send it: it says what holds up and what does not.", t, vm.projects::closeBenchmark)
             else TextOverlay("Benchmark (also saved as benchmark.txt)", "How fast each engine runs on this phone. Copy it and send it: the next phases are sized from these numbers.", t, vm.projects::closeBenchmark)
         }
+        }
         // a list to choose from, over everything (0.34.0)
         // 0.44.0: the master's meters and the export check
-        if (metersOpen) MetersSheet(vm) { }
-        if (ui.exportOptionsOpen) ExportOptionsSheet(ui, vm)
+        if (metersOpen) UnderLayer(metersAbove) { MetersSheet(vm) { } }
+        if (ui.exportOptionsOpen) UnderLayer(optionsAbove) { ExportOptionsSheet(ui, vm) }
         // 0.49.0 (F9.6, F9.4): tasks, the manual, and the welcome the first time
-        if (ui.settingsOpen) StudioSettingsSheet(ui, vm) { exportSheet = true }
-        if (ui.tasksOpen) TasksSheet(vm)
-        if (ui.manualOpen) ManualSheet(ui, vm)
-        if (ui.exportReports.isNotEmpty()) ExportReportSheet(ui.exportReports) { vm.export.closeReport() }
-        // 1.5.0: a studio's sheet, centred over the whole screen (the rest blurred behind it)
-        for (sheetC in sheetHost.items.values.toList()) sheetC()
+        if (ui.settingsOpen) UnderLayer(settingsAbove) { StudioSettingsSheet(ui, vm) { exportSheet = true } }
+        if (ui.tasksOpen) UnderLayer(tasksAbove) { TasksSheet(vm) }
+        if (ui.manualOpen) UnderLayer(manualAbove) { ManualSheet(ui, vm) }
+        if (reportsUp) UnderLayer(hostUp || pickerUp) { ExportReportSheet(ui.exportReports) { vm.export.closeReport() } }
+        // 1.5.0: a studio's sheet, centred over the whole screen (the rest blurred behind it); 1.5.3: one under another (or
+        // under a list) blurred too
+        val hostSheets = sheetHost.items.values.toList()
+        hostSheets.forEachIndexed { i, sheetC -> UnderLayer(pickerUp || i < hostSheets.size - 1) { sheetC() } }
         vm.picker.value?.let { p -> PickerOverlay(p) { vm.picker.value = null } }
         }
         // 0.57.0: over everything, a slider's value while it is dragged
@@ -556,6 +575,8 @@ internal fun Modifier.mixerBacking(): Modifier = this.clip(RoundedCornerShape(Ae
 
 /** 1.4.0: the landscape window's left block (the logo over the studios' keys) and its mixer column. */
 internal val WINDOW_LEFT = 250.dp
+/** 1.5.3: the widest a list to choose from gets. */
+internal val PICKER_MAX_W = 380.dp
 /** 1.5.1: between the window header's left block and its rows (the channel's header keeps it too). */
 internal val WINDOW_SPLIT = 12.dp
 private val MIXER_COLUMN = 146.dp
@@ -1171,13 +1192,23 @@ private fun CrashOverlay(text: String, onDismiss: () -> Unit) {
 }
 
 /**
+ * 1.5.3: a window that another one covers: blurred like the screen under it (only the one on top is sharp). Nothing is
+ * wrapped when nothing covers it.
+ */
+@Composable
+private fun UnderLayer(covered: Boolean, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().then(if (covered) Modifier.blur(12.dp) else Modifier)) { content() }
+}
+
+/**
  * A list to choose from (0.34.0): instead of tapping a key over and over to go through the options, every option at once;
  * the one in use marked. Tapping outside closes it.
  */
 @Composable
 internal fun PickerOverlay(p: Picker, onClose: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color(0x8C000000)).pointerInput(p) { detectTapGestures { onClose() } }.systemBarsPadding().padding(24.dp), contentAlignment = Alignment.Center) {
-        FrostPanel(Modifier.widthIn(max = sheetMaxWidth()).fillMaxWidth().heightIn(max = 520.dp).pointerInput(p) { detectTapGestures { } }, title = p.title) {
+        // 1.5.3: a small list, as wide as a list needs (it took most of a sideways screen)
+        FrostPanel(Modifier.widthIn(max = minOf(sheetMaxWidth(), PICKER_MAX_W)).fillMaxWidth().heightIn(max = 520.dp).pointerInput(p) { detectTapGestures { } }, title = p.title) {
             // 0.53.0: a long list (a SoundFont's presets) gets a search
             var q by remember(p) { mutableStateOf("") }
             if (p.options.size > 12) {

@@ -515,6 +515,19 @@ object SongEdits {
         return Curve((outside + chosen.map { CurvePoint(it.first, it.second, CurveShape.LINEAR) }).sortedBy { it.tick })
     }
 
+    /** 1.5.3: the point's segment set to one of the four ways (0 step, 1 straight, 2 bent one way, 3 the other). */
+    fun setShape(c: Curve, i: Int, way: Int): Curve = Curve(c.points.mapIndexed { k, pt ->
+        if (k != i) pt else when (way) {
+            0 -> pt.copy(shape = CurveShape.STEP, tension = 0f)
+            1 -> pt.copy(shape = CurveShape.LINEAR, tension = 0f)
+            2 -> pt.copy(shape = CurveShape.CURVED, tension = 0.5f)
+            else -> pt.copy(shape = CurveShape.CURVED, tension = -0.5f)
+        }
+    })
+
+    /** Which of the four ways [pt] is (see [setShape]). */
+    fun shapeOf(pt: CurvePoint): Int = when { pt.shape == CurveShape.STEP -> 0; pt.shape == CurveShape.LINEAR -> 1; pt.tension > 0f -> 2; else -> 3 }
+
     /** The point's segment: step → linear → curved (bending one way, then the other) → step. */
     fun cycleShape(c: Curve, i: Int): Curve = Curve(c.points.mapIndexed { k, pt ->
         if (k != i) pt else when {

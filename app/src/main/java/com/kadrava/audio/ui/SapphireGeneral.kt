@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -96,59 +97,57 @@ internal fun BankName(name: String, color: Int, size: Int = 13) {
 @Composable
 internal fun GeneralSheet(vm: KadavraViewModel, song: SSong, onExport: () -> Unit, onBanks: () -> Unit, onClose: () -> Unit) {
     val sp = vm.sapphire
+    val ui = vm.ui.collectAsState().value
+    val pr = ui.prefs
+    // 1.5.3: by page — the song, the Tracker, the files, then the app's pages (they were one long sheet ending in APP)
     SheetFrame("General", onClose) {
-        // 1.1.0: no sliding when everything fits (it used to slide with nothing more to show); 1.2.0: it scrolls only when
-        // it does not fit (landscape, a small screen)
-        val gs = rememberScrollState()
-        val maxH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.78f).dp
-        Column(Modifier.fillMaxWidth().heightIn(max = maxH).verticalScroll(gs, enabled = gs.maxValue > 0), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Band("SONG")
-            BpmBox(vm, sp.bpm(), song.bpm <= 0)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                PChip("Follow the project's tempo (the song has none of its own)", "Project tempo", active = song.bpm <= 0) { sp.setBpm(0.0) }
-                PChip("The tempo curve: the tempo changing along the song", if (song.tempo.isEmpty) "Tempo curve…" else "Tempo curve ✓") { onClose(); sp.openMasterAutomation(LaneRanges.TEMPO) }
-            }
-            val rpb = listOf(1, 2, 3, 4, 6, 8, 12, 16)
-            CellGrid(listOf(
-                ButtonCell("METRE", "${sp.beatsPerBar()}/${sp.beatUnit()}" + if (song.beatsPerBar <= 0) " (project)" else "") { pickMetre(vm, song) },
-                ButtonCell("ROWS / BEAT", "${song.lpb}") { vm.pick("Rows per beat (the piano roll's grid)", rpb.map { "$it" }, rpb.indexOf(song.lpb)) { i -> sp.setLpb(rpb[i]) } },
-                ButtonCell("SCALE", song.scale) { pickScale(vm, song) },
-                ButtonCell("ROOT", Scales.ROOTS[Math.floorMod(song.scaleRoot, 12)]) { pickRoot(vm, song) },
-                ButtonCell("SCALE LOCK", if (song.scaleLock) "ON" else "off") { sp.toggleScaleLock() },
-            ))
-            // 0.95.0: what the Tracker's channel heads show besides the name, S and M
-            Band("TRACKER")
-            val pr = vm.ui.collectAsState().value.prefs
-            val hm = pr.headMix
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                // 1.2.0: the Tracker's way here (it was a key over the Tracker): down (time downwards) or across (to the right).
-                // 1.4.0: named for the way time runs — Up/Down, Left/Right
+        GearPages(listOf(
+            GearPage("Song", "Settings page: the song — tempo, metre, rows per beat, scale") {
+                GearBand("TEMPO")
+                BpmBox(vm, sp.bpm(), song.bpm <= 0)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AeroButton("Follow the project's tempo (the song has none of its own)", { sp.setBpm(0.0) }, Modifier.weight(1f), active = song.bpm <= 0, minHeight = 38.dp) {
+                        AeroText("Project tempo", Modifier.fillMaxWidth(), size = 12.sp, align = TextAlign.Center)
+                    }
+                    AeroButton("The tempo curve: the tempo changing along the song", { onClose(); sp.openMasterAutomation(LaneRanges.TEMPO) }, Modifier.weight(1f), active = !song.tempo.isEmpty, minHeight = 38.dp) {
+                        AeroText(if (song.tempo.isEmpty) "Tempo curve…" else "Tempo curve ✓", Modifier.fillMaxWidth(), size = 12.sp, align = TextAlign.Center)
+                    }
+                }
+                GearBand("SONG")
+                val rpb = listOf(1, 2, 3, 4, 6, 8, 12, 16)
+                GearRow("The song's metre: choose it from a list", "Metre", "${sp.beatsPerBar()}/${sp.beatUnit()}" + if (song.beatsPerBar <= 0) " (project)" else "", { pickMetre(vm, song) })
+                GearRow("Rows per beat (the piano roll's grid): choose from a list", "Rows / beat", "${song.lpb}", {
+                    vm.pick("Rows per beat (the piano roll's grid)", rpb.map { "$it" }, rpb.indexOf(song.lpb)) { i -> sp.setLpb(rpb[i]) }
+                })
+                GearRow("The song's scale: choose it from a list", "Scale", song.scale, { pickScale(vm, song) })
+                GearRow("The scale's root: choose it from a list", "Root", Scales.ROOTS[Math.floorMod(song.scaleRoot, 12)], { pickRoot(vm, song) })
+                GearSwitch("Scale lock: notes drawn and played stay in the scale", "Scale lock", song.scaleLock, { sp.toggleScaleLock() })
+            },
+            GearPage("Tracker", "Settings page: the Tracker — its way, what the heads show, the notes' taps") {
+                GearBand("TRACKER")
+                // 1.2.0: the Tracker's way (it was a key over the Tracker); 1.4.0: named for the way time runs; 1.5.3: from a list
                 val across = pr.horizontalTracker
-                PChip(if (across) "The Tracker across: time to the right, the channels in rows. Tap: time downwards" else "The Tracker down: time downwards, the channels in columns. Tap: time to the right",
-                    if (across) "⇆ Left/Right" else "⇅ Up/Down", active = true) { vm.guide.setHorizontalTracker(!across) }
+                GearRow(if (across) "The Tracker across: time to the right, the channels in rows — choose the way from a list" else "The Tracker down: time downwards, the channels in columns — choose the way from a list",
+                    "Direction", if (across) "⇆ Left/Right" else "⇅ Up/Down", {
+                        vm.pick("Direction", listOf("⇅ Up/Down", "⇆ Left/Right"), if (across) 1 else 0) { i -> vm.guide.setHorizontalTracker(i == 1) }
+                    })
+                // 0.95.0: what the Tracker's channel heads show besides the name, S and M
+                val hm = pr.headMix
                 for ((k, word) in listOf("gain" to "Gain", "pan" to "Pan", "volume" to "Volume"))
-                    PChip(if (k in hm) "Channel heads show the $k: tap to hide it" else "Show each channel's $k in its head", "Head: $word", active = k in hm) { vm.guide.toggleHeadMix(k) }
-            }
-            // 1.3.0: the piano roll's notes — two quick taps delete (a note; marked notes too), the vibrato's buzz
-            Band("NOTES")
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                PChip(if (pr.tapTwiceDelete) "Two quick taps on a note delete it: tap to turn off" else "Two quick taps on a note delete it: off, tap to turn on",
-                    "Tap twice: delete", active = pr.tapTwiceDelete) { vm.guide.toggleTapTwice() }
-                PChip(if (pr.tapTwiceGroups) "Two quick taps on marked notes delete them all: tap to turn off" else "Two quick taps on marked notes delete them all: off, tap to turn on",
-                    "… marked notes too", active = pr.tapTwiceGroups && pr.tapTwiceDelete, enabled = pr.tapTwiceDelete) { vm.guide.toggleTapTwice(groups = true) }
-                PChip(if (pr.vibratoBuzz) "A short buzz when a pinch takes a note's vibrato away: tap to turn off" else "A short buzz when a pinch takes a note's vibrato away: off, tap to turn on",
-                    "Buzz: vibrato gone", active = pr.vibratoBuzz) { vm.guide.toggleVibratoBuzz() }
-            }
-            Band("SOUND IN AND OUT")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                AeroButton("Export: the song, each channel, or MIDI — to the phone, to Kadavra, or to a sample bank", onExport, Modifier.weight(1f), minHeight = 44.dp) { AeroText("Export…", size = 12.sp, weight = FontWeight.SemiBold) }
-                AeroButton("Import: audio, an instrument, a sampler", { importPick(vm, song) }, Modifier.weight(1f), minHeight = 44.dp) { AeroText("Import…", size = 12.sp, weight = FontWeight.SemiBold) }
-                AeroButton("The sample banks: folders of sounds on the phone", onBanks, Modifier.weight(1f), minHeight = 44.dp) { AeroText("Sample banks…", size = 12.sp, weight = FontWeight.SemiBold) }
-            }
-            // 1.1.0: the app's own settings and the diagnostics, in every studio's gear
-            Band("APP")
-            AppSettingsRow(vm.ui.collectAsState().value, vm) { onClose() }
-        }
+                    GearSwitch(if (k in hm) "Channel heads show the $k: tap to hide it" else "Show each channel's $k in its head", "Head: $word", k in hm, { vm.guide.toggleHeadMix(k) })
+                // 1.3.0: the piano roll's notes — two quick taps delete (a note; marked notes too), the vibrato's buzz
+                GearBand("NOTES")
+                GearSwitch("Two quick taps on a note delete it", "Tap twice: delete", pr.tapTwiceDelete, { vm.guide.toggleTapTwice() })
+                GearSwitch("Two quick taps on marked notes delete them all", "… marked notes too", pr.tapTwiceGroups && pr.tapTwiceDelete, { vm.guide.toggleTapTwice(groups = true) }, enabled = pr.tapTwiceDelete)
+                GearSwitch("A short buzz when a pinch takes a note's vibrato away", "Buzz: vibrato gone", pr.vibratoBuzz, { vm.guide.toggleVibratoBuzz() })
+            },
+            GearPage("Files", "Settings page: sound in and out — export, import, the sample banks") {
+                GearBand("SOUND IN AND OUT")
+                GearAction("Export: the song, each channel, or MIDI — to the phone, to Kadavra, or to a sample bank", "Export…", onExport)
+                GearAction("Import: audio, an instrument, a sampler", "Import…", { importPick(vm, song) })
+                GearAction("The sample banks: folders of sounds on the phone", "Sample banks…", onBanks)
+            },
+        ) + appGearPages(ui, vm) { onClose() })
     }
 }
 

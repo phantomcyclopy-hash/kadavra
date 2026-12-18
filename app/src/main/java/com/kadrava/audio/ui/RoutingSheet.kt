@@ -106,7 +106,10 @@ private fun InsertsSection(ui: UiState, vm: KadavraViewModel) {
             Chip("Bypass: the signal skips the insert (the latency compensation follows)", "Byp", slot.bypass) { vm.routing.toggleBypass(slot.id) }
             Chip("Earlier in the chain", "▲", false, enabled = i > 0) { vm.routing.moveInsert(slot.id, -1) }
             Chip("Later in the chain", "▼", false, enabled = i < list.size - 1) { vm.routing.moveInsert(slot.id, 1) }
-            if (slot.kind.keyed) Chip("Sidechain: what the detector listens to (its own signal or another track, before that track's inserts)", if (slot.key == 0) "Key: self" else "Key: T${slot.key}", slot.key != 0) { vm.routing.cycleKey(slot.id) }
+            if (slot.kind.keyed) Chip("Sidechain: what the detector listens to (its own signal or another track, before that track's inserts)", if (slot.key == 0) "Key: self" else "Key: T${slot.key}", slot.key != 0) {
+                val ks = vm.routing.keyOptions()
+                vm.pick("Sidechain", ks.map { if (it == 0) "Key: self" else "Key: T$it" }, ks.indexOf(slot.key)) { i -> vm.routing.setKey(slot.id, ks[i]) }
+            }
             Chip("Remove this insert (and its automation)", "✕", false) { vm.routing.removeInsert(slot.id) }
         }
         if (ui.routing.expanded == slot.id) InsertParams(slot, vm)
@@ -138,7 +141,7 @@ private fun TrackRouting(ui: UiState, vm: KadavraViewModel, id: Int) {
     val t = s.track(id) ?: return
     SectionTitle("OUTPUT AND SENDS")
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Chip("Where the track goes after its fader: the master or a bus", "Output: " + if (t.output == 0) "Master" else "B${t.output}", t.output != 0) { vm.routing.cycleOutput() }
+        Chip("Where the track goes after its fader: the master or a bus", "Output: " + if (t.output == 0) "Master" else "B${t.output}", t.output != 0) { pickOutput(vm, t.output) }
         Chip("A send to a bus (a copy of the signal at its own level)", "+ Send", false, enabled = s.buses.isNotEmpty() && t.sends.size < s.buses.size) { vm.routing.addSend() }
     }
     if (s.buses.isEmpty()) AeroText("Sends need a bus: + Bus above.", size = 10.sp, color = Aero.TextDim)
@@ -161,7 +164,7 @@ private fun BusSection(ui: UiState, vm: KadavraViewModel, id: Int) {
         Chip("Mute the bus", "M", b.mute) { vm.routing.toggleBusMute(id) }
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Chip("Where the bus goes: the master or another bus (loops are refused)", "Output: " + if (b.output == 0) "Master" else "B${b.output}", b.output != 0) { vm.routing.cycleOutput() }
+        Chip("Where the bus goes: the master or another bus (loops are refused)", "Output: " + if (b.output == 0) "Master" else "B${b.output}", b.output != 0) { pickOutput(vm, b.output) }
         Chip("Remove the bus: what went to it goes to the master; sends to it are removed", "Remove bus", false) { vm.routing.removeBus(id) }
     }
 }
@@ -214,7 +217,9 @@ private fun AutomationSection(ui: UiState, vm: KadavraViewModel) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         val mode = lane?.mode ?: AutoMode.READ
         Chip("OFF ignores the lane; READ plays it; WRITE replaces it from the first move to Stop; LATCH from the first move on; TOUCH only while the control moves",
-            "Mode: ${mode.name}", mode != AutoMode.OFF && mode != AutoMode.READ) { vm.routing.cycleMode(target) }
+            "Mode: ${mode.name}", mode != AutoMode.OFF && mode != AutoMode.READ) {
+            vm.pick("Automation mode", AutoMode.values().map { it.name }, mode.ordinal) { i -> vm.routing.setMode(target, AutoMode.values()[i]) }
+        }
         Chip("A point at the playhead with the control's present value", "+ Point", false) { vm.routing.addPoint(target, currentValue(s, target, vm)) }
         Chip("Remove every point of this lane", "Clear", false, enabled = lane?.points?.isNotEmpty() == true) { vm.routing.clearLane(target) }
     }
@@ -222,4 +227,10 @@ private fun AutomationSection(ui: UiState, vm: KadavraViewModel) {
         (lane?.points?.size ?: 0).let { n -> if (n == 0) "No points: the control's own value is used." else "$n points. With a lane, the control is followed; in WRITE, LATCH or TOUCH, move the control while playing to record." },
         size = 10.sp, color = Aero.TextDim, maxLines = 3,
     )
+}
+
+/** 1.5.3: the output, chosen from a list (it went round with each tap). */
+private fun pickOutput(vm: KadavraViewModel, now: Int) {
+    val os = vm.routing.outputOptions()
+    vm.pick("Output", os.map { if (it == 0) "Master" else "B$it" }, os.indexOf(now)) { i -> vm.routing.setOutput(os[i]) }
 }

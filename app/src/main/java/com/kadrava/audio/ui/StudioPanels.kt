@@ -104,8 +104,8 @@ fun EditBar(ui: UiState, vm: KadavraViewModel, modifier: Modifier = Modifier) {
                 StudioKeys.SPLIT -> EditKey("Split the region under the playhead at the playhead", "Split", vm.regions::split, enabled = canRegion)
                 StudioKeys.DELETE -> EditKey("Delete the selected region (long press a region on the waveform to select it)", "Delete", vm.regions::delete, enabled = canRegion)
                 StudioKeys.DUP -> EditKey("Copy the selected region right after itself", "Dup", vm.regions::duplicate, enabled = canRegion)
-                StudioKeys.FADE_IN -> EditKey("Fade-in of the selected region: none, 10 ms, 50 ms, 200 ms, 1 s, 3 s", "Fade in" + (r?.takeIf { it.fadeIn > 0 }?.let { " ${it.fadeIn * 1000 / it.sampleRate}ms" } ?: ""), vm.regions::cycleFadeIn, enabled = canRegion)
-                StudioKeys.FADE_OUT -> EditKey("Fade-out of the selected region: none, 10 ms, 50 ms, 200 ms, 1 s, 3 s", "Fade out" + (r?.takeIf { it.fadeOut > 0 }?.let { " ${it.fadeOut * 1000 / it.sampleRate}ms" } ?: ""), vm.regions::cycleFadeOut, enabled = canRegion)
+                StudioKeys.FADE_IN -> EditKey("Fade-in of the selected region: none, 10 ms, 50 ms, 200 ms, 1 s, 3 s", "Fade in" + (r?.takeIf { it.fadeIn > 0 }?.let { " ${it.fadeIn * 1000 / it.sampleRate}ms" } ?: ""), { pickFade(vm, true) }, enabled = canRegion)
+                StudioKeys.FADE_OUT -> EditKey("Fade-out of the selected region: none, 10 ms, 50 ms, 200 ms, 1 s, 3 s", "Fade out" + (r?.takeIf { it.fadeOut > 0 }?.let { " ${it.fadeOut * 1000 / it.sampleRate}ms" } ?: ""), { pickFade(vm, false) }, enabled = canRegion)
                 StudioKeys.REV -> EditKey("Play the selected region backwards", "Rev", vm.regions::toggleReverse, enabled = canRegion, active = r?.reverse == true)
                 StudioKeys.GAIN_DOWN -> EditKey("Region 1 dB quieter", "−dB", { vm.regions.nudgeGain(-1) }, enabled = canRegion)
                 StudioKeys.GAIN_UP -> EditKey("Region 1 dB louder", "+dB", { vm.regions.nudgeGain(1) }, enabled = canRegion)
@@ -113,7 +113,10 @@ fun EditBar(ui: UiState, vm: KadavraViewModel, modifier: Modifier = Modifier) {
                 StudioKeys.LATER -> EditKey("Move the region $step later" + if (s.magnet) " (it stops at the first edge on its way)" else "", "▶", { vm.regions.nudge(1) }, enabled = canRegion)
                 StudioKeys.TO_PLAYHEAD -> EditKey("Move the region so it starts at the playhead", "To ▏", vm.regions::moveToPlayhead, enabled = canRegion)
                 StudioKeys.TRIM -> EditKey("Keep only the part of the region inside the time selection (or the markers)", "Trim", vm.regions::trim, enabled = canRegion)
-                StudioKeys.STEP -> EditKey("How far ◀ and ▶ move a region: 10 ms, 100 ms or 1 s", "Step $step", vm.regions::cycleStep)
+                StudioKeys.STEP -> EditKey("How far ◀ and ▶ move a region: 10 ms, 100 ms or 1 s", "Step $step", {
+                    val ss = com.kadrava.audio.session.SessionModel.NUDGE_STEPS
+                    vm.pick("Step", ss.map { "Step " + com.kadrava.audio.session.RegionMoves.label(it) }, ss.indexOf(s.nudgeMs)) { i -> vm.regions.setStep(ss[i]) }
+                })
                 StudioKeys.MAGNET -> EditKey("Magnet: region moves stop at other regions' edges, the playhead and the markers instead of passing them", "Magnet", vm.regions::toggleMagnet, active = s.magnet)
                 StudioKeys.BPM_DOWN -> EditKey("Slower by 1 BPM", "−", { vm.tempo.nudgeBpm(-1.0) })
                 StudioKeys.TAP -> EditKey("Tap repeatedly to set the tempo", "${formatBpm(s.bpm)} BPM", vm.tempo::tap)
@@ -129,7 +132,10 @@ fun EditBar(ui: UiState, vm: KadavraViewModel, modifier: Modifier = Modifier) {
                 }, enabled = ui.scrub)
                 StudioKeys.SOLO -> EditKey("Solo: only the block being edited, over and over (the rest of the song and the other tracks are silent)", "Solo", vm.sapphire::toggleSolo, active = ui.sapphire.solo)
                 StudioKeys.CLICK -> EditKey("Metronome click during playback (never recorded nor exported)", "Click", vm.tempo::toggleMetronome, active = s.metronome)
-                StudioKeys.RATE -> EditKey("Session rate: 44.1 or 48 kHz (tracks keep their own)", "${s.sampleRate / 1000.0} kHz", vm.tempo::cycleSessionRate)
+                StudioKeys.RATE -> EditKey("Session rate: 44.1 or 48 kHz (tracks keep their own)", "${s.sampleRate / 1000.0} kHz", {
+                    val rs = com.kadrava.audio.session.SessionModel.RATES
+                    vm.pick("Session rate", rs.map { "${it / 1000.0} kHz" }, rs.indexOf(s.sampleRate)) { i -> vm.tempo.setSessionRate(rs[i]) }
+                })
             }
         }
         if (studio != com.kadrava.audio.engine.Studio.SAPPHIRE) EditKey(if (more) "Back to the keys for what is selected" else "Every edit key: regions, nudges, step, magnet, rate", if (more) "‹" else "⋯", { more = !more }, active = more)
@@ -352,3 +358,9 @@ object ModuleRegistry {
 
 private val FREEZE_NAMES = listOf("off", "grain", "spectral")
 
+
+/** 1.5.3: a region's fade, chosen from a list (it went round with each tap). */
+private fun pickFade(vm: KadavraViewModel, fadeIn: Boolean) {
+    val ms = vm.regions.fadeChoicesMs
+    vm.pick(if (fadeIn) "Fade in" else "Fade out", ms.map { if (it <= 0.0) "none" else if (it >= 1000.0) "${(it / 1000).let { s -> if (s == Math.floor(s)) s.toInt().toString() else s.toString() }} s" else "${it.toInt()} ms" }) { i -> vm.regions.setFade(fadeIn, ms[i]) }
+}

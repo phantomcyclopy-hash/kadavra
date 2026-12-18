@@ -1,4 +1,23 @@
 # Changelog
+## 1.5.3 — no gaps while looping, Japanese, lists instead of cycles, the gear by pages
+- **No gaps while looping**: with Loop on, every 9 seconds or so the playback fell silent for up to a second, in
+  bursts. The disk streamer keeps the loop's start loaded beside the next two seconds; both lived in one ring of 96
+  pieces, and every 96 pieces (9 s) the play position landed on the loop start's places — the two took them from each
+  other on every round, the audio read silence. The loop start has its own places now (measured: no silent block, and
+  356 loads in 30 s instead of 8 500).
+- **Japanese**, beside Portuguese (Brazil) and Spanish; and in all three every module's settings and values, the
+  lists, the sheets and the messages — the audio world's words as the localised studios name them, the modules' names
+  and Kadavra's own words as they are.
+- **Lists instead of cycles**: every key that went round its values with each tap (a module's mode, window, shape…,
+  the Routing's output, sidechain and automation mode, the meters' FFT, averaging, hold and target, fades, nudge step,
+  session rate, the tracker's step and length, a channel's FX, the keyboard's velocity, Merge's sources, Velazquez's
+  view, a curve point's shape) opens a small list of them; on/off stays one tap. The lists are small (not the width of
+  the screen).
+- **The gear by pages**: the studio's own first (Kadavra and Lambda: sound out and waveform; Sapphire: Song, Tracker,
+  Files), then **Screen**, **Language**, **Sound** and **Diagnostics** — no sliding row named APP; each setting a row
+  with its value, the Tracker's direction from a list.
+- **A window over another blurs it** (a list over the gear's sheet showed the sheet sharp through it).
+- **Sapphire's ?** at the end of the window's top row, Projects, New and Jobs beside the scale (off the mixer's foot).
 ## 1.5.2 — no stutter, no clipping
 - **No stutter at play**: each play began with a buffer of two small blocks (about 8 ms) that grew only after the
   phone had clicked — at every play and every resume. A session at 44.1 kHz on a 48 kHz phone (the usual case) is not

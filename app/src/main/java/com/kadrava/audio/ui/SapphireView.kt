@@ -237,8 +237,13 @@ private fun NoteKeys(ui: UiState, vm: KadavraViewModel, roll: Boolean) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
         VKey("Edit: the keys write notes at the cursor (off: they only sound)", "Edit", u.edit) { sp.toggleEdit() }
         VKey("Chord: the cursor stays after a note, so the next ones stack on it", "Chord", u.chord) { sp.toggleChord() }
-        VKey("How long a typed note lasts, in rows (tap: longer)", "Len ${u.length}") { sp.setLength(if (u.length >= 16) 1 else u.length * 2) }
-        VKey("Rows the cursor moves after a note (tap: next)", "Step ${u.step}") { sp.setStep((u.step + 1) % 9) }
+        // 1.5.3: both chosen from a list (they went round with each tap)
+        VKey("How long a typed note lasts, in rows (choose from a list)", "Len ${u.length}") {
+            val ls = listOf(1, 2, 4, 8, 16); vm.pick("Note length", ls.map { "Len $it" }, ls.indexOf(u.length)) { i -> sp.setLength(ls[i]) }
+        }
+        VKey("Rows the cursor moves after a note (choose from a list)", "Step ${u.step}") {
+            vm.pick("Step", (0..8).map { "Step $it" }, u.step) { i -> sp.setStep(i) }
+        }
         if (!roll) {
             VKey("Up one row", "▲") { sp.move(-1, 0) }
             VKey("Down one row", "▼") { sp.move(1, 0) }

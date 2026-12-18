@@ -256,7 +256,11 @@ internal fun CurveKeys(ui: UiState, vm: KadavraViewModel, song: SSong) {
     val params = remember(song, u.ch, whole) { if (whole) LaneRanges.masterParams(song) else LaneRanges.params(song, u.ch) }
     val hasNote = u.selected.isNotEmpty() && !whole
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-        EKey("The curve's point: step, straight, bent one way, bent the other", "Shape", enabled = u.point >= 0) { sp.cyclePointShape(u.point) }
+        // 1.5.3: the four ways in a list (it went round with each tap)
+        EKey("The curve's point: step, straight, bent one way, bent the other", "Shape", enabled = u.point >= 0) {
+            val at = u.point
+            vm.pick("Shape", listOf("Step", "Straight", "Bent up", "Bent down")) { i -> sp.setPointShape(at, i) }
+        }
         EKey("Remove the selected point", "Del pt", enabled = u.point >= 0) { sp.removePoint(u.point) }
         EKey("Remove the whole curve", "Clear") { sp.clearCurve() }
         if (!whole) {

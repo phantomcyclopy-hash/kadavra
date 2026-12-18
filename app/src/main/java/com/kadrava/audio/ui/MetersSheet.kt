@@ -95,14 +95,14 @@ internal fun MetersSheet(vm: KadavraViewModel, onClose: () -> Unit) {
             // settings
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 val sizes = listOf(1024, 2048, 4096, 8192)
-                EditKey("FFT size: finer frequencies, slower response", "FFT ${st.fftSize}", { vm.analysis.settings { it.copy(fftSize = sizes[(sizes.indexOf(it.fftSize) + 1) % sizes.size]) } })
-                EditKey("Spectrum averaging", "AVG ${st.average.label}", { vm.analysis.settings { it.copy(average = SpectrumAverage.entries[(it.average.ordinal + 1) % SpectrumAverage.entries.size]) } })
-                EditKey("How long peaks hold", "HOLD ${st.hold.label}", { vm.analysis.settings { it.copy(hold = PeakHold.entries[(it.hold.ordinal + 1) % PeakHold.entries.size]) } })
+                EditKey("FFT size: finer frequencies, slower response", "FFT ${st.fftSize}", { vm.pick("FFT size", sizes.map { "FFT $it" }, sizes.indexOf(st.fftSize)) { i -> vm.analysis.settings { it.copy(fftSize = sizes[i]) } } })
+                EditKey("Spectrum averaging", "AVG ${st.average.label}", { vm.pick("Spectrum averaging", SpectrumAverage.entries.map { "AVG ${it.label}" }, st.average.ordinal) { i -> vm.analysis.settings { it.copy(average = SpectrumAverage.entries[i]) } } })
+                EditKey("How long peaks hold", "HOLD ${st.hold.label}", { vm.pick("Peak hold", PeakHold.entries.map { "HOLD ${it.label}" }, st.hold.ordinal) { i -> vm.analysis.settings { it.copy(hold = PeakHold.entries[i]) } } })
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 val targets = listOf(-14.0, -16.0, -23.0, -9.0)
                 EditKey("The loudness to compare with: −14 streaming, −16 podcasts, −23 broadcast (EBU R128), −9 loud masters",
-                    String.format(Locale.US, "TARGET %.0f", st.targetLufs), { vm.analysis.settings { it.copy(targetLufs = targets[(targets.indexOf(it.targetLufs) + 1) % targets.size]) } })
+                    String.format(Locale.US, "TARGET %.0f", st.targetLufs), { vm.pick("Loudness target", listOf("−14 LUFS · streaming", "−16 LUFS · podcasts", "−23 LUFS · broadcast", "−9 LUFS · loud masters"), targets.indexOf(st.targetLufs)) { i -> vm.analysis.settings { it.copy(targetLufs = targets[i]) } } })
                 EditKey("Start the integrated loudness again each time playing starts", if (st.resetOnPlay) "RESET ON PLAY" else "KEEP ON PLAY",
                     { vm.analysis.settings { it.copy(resetOnPlay = !it.resetOnPlay) } }, active = st.resetOnPlay)
                 EditKey("Start every reading again (integrated, range, maxima, holds)", "Reset", { vm.analysis.reset() })

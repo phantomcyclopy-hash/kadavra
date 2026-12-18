@@ -319,10 +319,7 @@ internal fun SapphireMixerColumn(ui: UiState, vm: KadavraViewModel, song: SSong,
         }
         // 1.5.0: at the bottom, the ? (the manual) — it left the header's corner
         Spacer(Modifier.height(4.dp))
-        // 1.5.1: the size of Kadavra's and Lambda's ?, at the left
-        AeroButton("Manual: Sapphire, its Tracker and every module", vm.guide::openWholeManual, Modifier.padding(start = 2.dp).width(36.dp), minHeight = 32.dp) {
-            AeroText("?", weight = FontWeight.Bold, align = TextAlign.Center)
-        }
+        // 1.5.3: the ? went to the window's top row (at its end)
     }
 }
 

@@ -29,7 +29,7 @@ interface Prefetchable {
  *   **immutable** object by one reference store into a direct-mapped table ([slots] entries); the audio thread reads it after
  *   one atomic load, which also makes its samples visible (safe on ARM).
  * - A replaced chunk's buffer is reused only after the reader has started two more blocks (each [want] of window 0 counts one
- *   block), so a buffer is never refilled while it may be read. Memory is fixed: ([slots] + [SPARE]) chunks.
+ *   block), so a buffer is never refilled while it may be read. Memory is fixed: ([slots] + [loopSlots] + [SPARE]) chunks.
  * - [read] returns silence for anything not loaded and counts it in [misses]; the mixer avoids that after a seek by waiting
  *   until [isReady] (pre-roll).
  */
@@ -37,15 +37,23 @@ class StreamedPcmSource(
     val file: File, override val sampleRate: Int, override val channels: Int,
     val format: SampleFormat = SampleFormat.PCM16, private val headerBytes: Long = 0L,
     val chunkFrames: Int = DEFAULT_CHUNK, val slots: Int = DEFAULT_SLOTS,
+    /** 1.5.3: the loop start's own slots (window 1), apart from the play position's. */
+    val loopSlots: Int = max(4, slots / 4),
 ) : PcmSource, Prefetchable, Closeable {
     private class Chunk(val index: Long, val data: FloatArray)
 
     override val frames: Long = max(0L, file.length() - headerBytes) / (format.bytes * channels)
     private val chunkCount = (frames + chunkFrames - 1) / chunkFrames
     private val table = AtomicReferenceArray<Chunk?>(slots)
+    /**
+     * 1.5.3: the loop start's chunks. Until 1.5.2 both windows shared [table]: about every [slots] chunks (9 s) the play
+     * position's next chunks fell on the slots of the loop start, the two windows took them from each other on every round
+     * of the disk thread, and the audio read silence for up to a second — a gap every 9 s while looping.
+     */
+    private val loopTable = AtomicReferenceArray<Chunk?>(loopSlots)
 
     // disk-thread-only state
-    private val free = ArrayDeque<FloatArray>().apply { repeat(slots + SPARE) { add(FloatArray(chunkFrames * channels)) } }
+    private val free = ArrayDeque<FloatArray>().apply { repeat(slots + loopSlots + SPARE) { add(FloatArray(chunkFrames * channels)) } }
     private val retired = ArrayDeque<Pair<FloatArray, Long>>()
     private var raf: RandomAccessFile? = null
     private var bytes = ByteArray(0)
@@ -62,6 +70,16 @@ class StreamedPcmSource(
 
     /** The longest stretch that always fits (both windows together must stay under this). */
     val capacityFrames: Long get() = (slots - 2L) * chunkFrames
+    /** 1.5.3: the same for the loop start's window. */
+    val loopCapacityFrames: Long get() = (loopSlots - 2L) * chunkFrames
+
+    /** The chunk [c] if loaded, in either table (null otherwise). */
+    private fun chunk(c: Long): Chunk? {
+        val a = table.get((c % slots).toInt())
+        if (a != null && a.index == c) return a
+        val b = loopTable.get((c % loopSlots).toInt())
+        return if (b != null && b.index == c) b else null
+    }
 
     override fun want(window: Int, start: Long, end: Long) {
         wantStart[window] = start
@@ -77,8 +95,7 @@ class StreamedPcmSource(
         var c = a / chunkFrames
         val last = (b - 1) / chunkFrames
         while (c <= last) {
-            val ch = table.get((c % slots).toInt())
-            if (ch == null || ch.index != c) return false
+            if (chunk(c) == null) return false
             c++
         }
         return true
@@ -93,8 +110,8 @@ class StreamedPcmSource(
             val c = f / chunkFrames
             val inChunk = (f - c * chunkFrames).toInt()
             val n = min((chunkFrames - inChunk).toLong(), b - f).toInt()
-            val ch = table.get((c % slots).toInt())
-            if (ch != null && ch.index == c) {
+            val ch = chunk(c)
+            if (ch != null) {
                 System.arraycopy(ch.data, inChunk * channels, out, ((f - startFrame) * channels).toInt(), n * channels)
             } else {
                 misses.incrementAndGet()
@@ -110,18 +127,18 @@ class StreamedPcmSource(
     }
 
     /** Loads one chunk (disk thread). */
-    private fun load(c: Long): Boolean {
+    private fun load(c: Long, tbl: AtomicReferenceArray<Chunk?>, n: Int): Boolean {
         val buf = takeBuffer() ?: return false
         val r = raf ?: RandomAccessFile(file, "r").also { raf = it }
         val first = c * chunkFrames
-        val n = min(chunkFrames.toLong(), frames - first).toInt()
-        val need = n * channels * format.bytes
+        val len = min(chunkFrames.toLong(), frames - first).toInt()
+        val need = len * channels * format.bytes
         if (bytes.size < need) bytes = ByteArray(chunkFrames * channels * format.bytes)
         r.seek(headerBytes + first * channels * format.bytes)
         r.readFully(bytes, 0, need)
-        SampleDecoder.decode(bytes, 0, n * channels, format, buf, 0)
-        if (n < chunkFrames) java.util.Arrays.fill(buf, n * channels, buf.size, 0f)
-        val old = table.getAndSet((c % slots).toInt(), Chunk(c, buf))
+        SampleDecoder.decode(bytes, 0, len * channels, format, buf, 0)
+        if (len < chunkFrames) java.util.Arrays.fill(buf, len * channels, buf.size, 0f)
+        val old = tbl.getAndSet((c % n).toInt(), Chunk(c, buf))
         if (old != null) retired.addLast(old.data to readerBlocks)
         loads.incrementAndGet()
         return true
@@ -139,13 +156,15 @@ class StreamedPcmSource(
         for (w in 0..1) {
             val s = max(0L, wantStart[w])
             val e = min(frames, wantEnd[w])
-            if (e <= s || e - s > capacityFrames) continue
+            // 1.5.3: each window in its own table (they no longer take each other's slots)
+            val tbl = if (w == 0) table else loopTable
+            val n = if (w == 0) slots else loopSlots
+            if (e <= s || e - s > (if (w == 0) capacityFrames else loopCapacityFrames)) continue
             var c = s / chunkFrames
             val last = (e - 1) / chunkFrames
             while (c <= last && c < chunkCount) {
-                val ch = table.get((c % slots).toInt())
-                if (ch == null || ch.index != c) {
-                    if (!load(c)) return loaded                    // reader not advancing: wait for it
+                if (chunk(c) == null) {
+                    if (!load(c, tbl, n)) return loaded            // reader not advancing: wait for it
                     loaded++
                 }
                 c++

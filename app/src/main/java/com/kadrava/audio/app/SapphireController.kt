@@ -365,6 +365,8 @@ class SapphireController(internal val h: SessionHost) {
     fun movePoint(i: Int, tick: Long, value: Float) = editCurve("move point") { SongEdits.movePoint(it, i, tick, value) }
     fun removePoint(i: Int) { editCurve("remove point") { SongEdits.removePoint(it, i) }; set { it.copy(point = -1) } }
     fun cyclePointShape(i: Int) = editCurve("curve shape") { SongEdits.cycleShape(it, i) }
+    /** 1.5.3: the point's way, chosen from a list. */
+    fun setPointShape(i: Int, way: Int) = editCurve("curve shape") { SongEdits.setShape(it, i, way) }
     fun clearCurve() { editCurve("clear curve") { Curve() }; set { it.copy(point = -1) } }
     /** 0.64.0: a stroke drawn across the lane ((tick, value) as drawn): it replaces what it passes over, joined by lines. */
     fun drawStroke(stroke: List<Pair<Long, Float>>, lo: Float, hi: Float, minGap: Long) {
@@ -437,6 +439,21 @@ class SapphireController(internal val h: SessionHost) {
     fun selectFx(slot: Int) = set { it.copy(fxSlot = slot.coerceIn(0, TrackerChannel.MAX_FX - 1)) }
 
     /** The effect in [slot]: none → Charon → Heisenberg → Wagner → compressor → gate → limiter → none. */
+    /** 1.5.3: the effects a channel's slot can hold, in the list's order (null: none). */
+    val fxChoices: List<InsertKind?> get() = listOf<InsertKind?>(null) + InsertKind.values().toList()
+    /** 1.5.3: the effect in [slot], chosen from a list. */
+    fun setFx(slot: Int, kind: InsertKind?) = channel("channel effect") { c ->
+        val list = c.fx.toMutableList()
+        while (list.size <= slot) list.add(InsertSlot(id = list.size + 1, bypass = true))
+        val cur = list[slot].takeIf { !it.bypass }?.kind
+        list[slot] = when {
+            kind == null -> list[slot].copy(bypass = true)
+            kind == cur -> list[slot]
+            else -> InsertSlot(id = slot + 1, kind = kind, mix = if (!list[slot].bypass) list[slot].mix else 0.35)
+        }
+        c.copy(fx = list.take(TrackerChannel.MAX_FX))
+    }
+
     fun cycleFx(slot: Int, d: Int = 1) = channel("channel effect") { c ->
         val kinds = listOf<InsertKind?>(null) + InsertKind.values().toList()
         val cur = c.fx.getOrNull(slot)?.takeIf { !it.bypass }?.kind

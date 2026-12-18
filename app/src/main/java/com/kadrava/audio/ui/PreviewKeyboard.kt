@@ -77,7 +77,10 @@ internal fun PreviewKeyboard(vm: KadavraViewModel, ch: Int, col: Color, open: Bo
                 AeroText("+", weight = FontWeight.Bold, align = androidx.compose.ui.text.style.TextAlign.Center)
             }
             Spacer(Modifier.weight(1f))
-            AeroButton("How hard the keys play: ${VELOCITY_NAMES[velIdx]} (tap for the next)", { velIdx = (velIdx + 1) % VELOCITIES.size }, minHeight = 28.dp) {
+            // 1.5.3: chosen from a list (it went round with each tap)
+            AeroButton("How hard the keys play: ${VELOCITY_NAMES[velIdx]} (choose from a list)", {
+                vm.pick("Velocity", VELOCITY_NAMES.map { "Vel $it" }, velIdx) { i -> velIdx = i }
+            }, minHeight = 28.dp) {
                 AeroText("Vel ${VELOCITY_NAMES[velIdx]}", size = 10.sp, weight = FontWeight.SemiBold)
             }
         }

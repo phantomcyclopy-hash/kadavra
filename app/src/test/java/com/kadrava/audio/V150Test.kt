@@ -69,7 +69,9 @@ class V150Test {
         assertTrue("a compact channel header in the window", ch.contains("fun WindowChannelHeader"))
         val sheets = src("ui/SapphireSheets.kt")
         assertTrue("sheets over everything", sheets.contains("class SheetHost") && sheets.contains("fun OverAll"))
-        assertTrue("the mixer's ? at its foot", src("ui/SapphireMixer.kt").contains("openWholeManual"))
+        // 1.5.3: the ? moved from the mixer's foot to the end of the window's top row (as asked)
+        assertTrue("Sapphire's ? in the window's top row", src("ui/WorkstationScreen.kt").contains("if (sapphireHere) AeroButton(\"Manual: Sapphire, its Tracker and every module\", vm.guide::openWholeManual"))
+        assertFalse("not at the mixer's foot any more", src("ui/SapphireMixer.kt").contains("openWholeManual"))
         val studio = src("ui/SapphireStudio.kt")
         assertTrue("across, the grid's key in the Tracker's corner", studio.contains("if (horiz) Box(Modifier.align(Alignment.TopStart)"))
     }

@@ -53,14 +53,19 @@ class TempoController(internal val h: SessionHost) {
 
     /** 44.1 kHz ↔ 48 kHz. Only while nothing plays, records, runs live or is being processed. */
     fun cycleSessionRate() {
+        val all = SessionModel.RATES
+        setSessionRate(all[(all.indexOf(h._ui.value.session.sampleRate) + 1) % all.size])
+    }
+
+    /** 1.5.3: the session rate, chosen from a list. */
+    fun setSessionRate(next: Int) {
         val u = h._ui.value
+        if (next == u.session.sampleRate) return
         val busy = u.process is ProcessState.Running || u.export is ExportState.Running || u.load is LoadState.Loading ||
             u.rec is RecState.On || u.irec !is InternalRecState.Off || u.live != LiveState.Off || u.monitor
         if (busy) { h.setMessage("stop playback-related tasks (recording, live, monitor, processing) to change the session rate"); return }
         if (u.preview != PreviewState.Off) h.jobs.stopListening()
         h.transport.stop()
-        val all = SessionModel.RATES
-        val next = all[(all.indexOf(u.session.sampleRate) + 1) % all.size]
         CrashLog.crumb("session rate $next")
         h._ui.update { it.copy(session = it.session.withRate(next), message = "session rate: ${next / 1000.0} kHz (tracks keep their own rate)") }
         h.ensureRate(next)

@@ -389,6 +389,19 @@ class ModuleController(internal val h: SessionHost) {
         h._ui.update { it.copy(mergeMore = it.mergeMore + com.kadrava.audio.tools.MergeSource(track = t.id), mergeSel = 2 + it.mergeMore.size, process = idleIfFinished(it.process)) }
     }
 
+    /** 1.5.3: the source the MIX page shows, chosen from a list. */
+    fun mergeSetSel(i: Int) = h._ui.update { it.copy(mergeSel = i.coerceIn(0, 1 + it.mergeMore.size)) }
+    /** 1.5.3: B, chosen from a list. */
+    fun setMergeB(id: Int) = h._ui.update { it.copy(mergeB = id, process = idleIfFinished(it.process)) }
+    /** 1.5.3: the tracks the shown further source may take (the free ones and its own). */
+    fun mergeTrackChoices(): List<TrackModel> {
+        val s = h._ui.value; val i = s.mergeSel - 2
+        val own = s.mergeMore.getOrNull(i)?.track
+        return (mergeFree() + listOfNotNull(own?.let { s.session.track(it) })).distinctBy { it.id }.sortedBy { it.id }
+    }
+    /** 1.5.3: the shown further source's track, chosen from a list. */
+    fun mergeSetTrack(id: Int) = mergeSource { it.copy(track = id) }
+
     /** The MIX page shows the next source (A, B, C…). */
     fun mergeNextSel() = h._ui.update { it.copy(mergeSel = (it.mergeSel + 1) % (2 + it.mergeMore.size)) }
 

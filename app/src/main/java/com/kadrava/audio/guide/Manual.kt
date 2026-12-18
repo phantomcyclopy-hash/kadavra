@@ -172,6 +172,8 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **The gear by pages** (1.5.3): the studio's own settings first, then Screen, Language (English, Português, Español,
+  日本語), Sound and Diagnostics. A key with several values opens a small list of them.
 - **Steady playback** (1.5.2): the output starts with the buffer this phone needs and remembers it, so plays and
   resumes do not click; the master's limiter turns peaks down before they arrive, so nothing clips; the meters fall
   to nothing at a stop. A phone that still clicks: gear → **Steady output**.

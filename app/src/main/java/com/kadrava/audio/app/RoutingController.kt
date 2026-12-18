@@ -96,12 +96,35 @@ class RoutingController(internal val h: SessionHost) {
     }
 
     /** The sidechain of a dynamics insert: its own signal, then each other track in turn. */
+    /** 1.5.3: what the sidechain may listen to (0 = itself, else a track's id) — the list it is chosen from. */
+    fun keyOptions(): List<Int> = listOf(0) + h._ui.value.session.tracks.map { it.id }.filter { "t$it" != owner() }
+    fun setKey(slot: Int, key: Int) = update("sidechain") { s ->
+        withInserts(s, owner()) { l -> l.map { if (it.id == slot && it.kind.keyed) it.copy(key = key) else it } }
+    }
+
     fun cycleKey(slot: Int) = update("sidechain") { s ->
         val ids = listOf(0) + s.tracks.map { it.id }.filter { "t$it" != owner() }
         withInserts(s, owner()) { l -> l.map { if (it.id == slot && it.kind.keyed) it.copy(key = ids[(ids.indexOf(it.key) + 1) % ids.size]) else it } }
     }
 
     // ------------------------------------------------------------------ outputs, sends, buses
+
+    /** 1.5.3: where the open track or bus may go (0 = the master, else a bus's id) — the list it is chosen from. */
+    fun outputOptions(): List<Int> {
+        val o = owner(); val s = h._ui.value.session
+        val targets = listOf(0) + s.buses.map { it.id }
+        return if (o.startsWith("b")) targets.filter { it != o.drop(1).toIntOrNull() } else targets
+    }
+    fun setOutput(to: Int) {
+        val o = owner()
+        update("output") { s ->
+            when {
+                o.startsWith("t") -> { val id = o.drop(1).toInt(); s.copy(tracks = s.tracks.map { if (it.id == id) it.copy(output = to) else it }) }
+                o.startsWith("b") -> { val id = o.drop(1).toInt(); if (to == id) s else s.copy(buses = s.buses.map { if (it.id == id) it.copy(output = to) else it }) }
+                else -> s
+            }
+        }
+    }
 
     fun cycleOutput() {
         val o = owner()
@@ -175,6 +198,8 @@ class RoutingController(internal val h: SessionHost) {
     }
 
     /** OFF → READ → WRITE → LATCH → TOUCH. */
+    /** 1.5.3: the lane's mode, chosen from a list. */
+    fun setMode(target: String, m: AutoMode) = withLane(target, "automation mode") { it.copy(mode = m) }
     fun cycleMode(target: String) = withLane(target, "automation mode") { it.copy(mode = AutoMode.values()[(it.mode.ordinal + 1) % AutoMode.values().size]) }
 
     /** A point at the playhead with value [v]. */

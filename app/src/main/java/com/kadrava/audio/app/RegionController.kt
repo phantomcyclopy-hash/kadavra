@@ -124,6 +124,17 @@ class RegionController(internal val h: SessionHost) {
         return if (i < 0) 0L else Math.round(fadeSteps[i] * rate / 1000.0)
     }
 
+    /** 1.5.3: the fade lengths offered in the list, in ms (0: none). */
+    val fadeChoicesMs: List<Double> get() = fadeSteps.map { it.toDouble() }
+    /** 1.5.3: the selected region's fade in or out set to [ms] (chosen from a list), within the region. */
+    fun setFade(fadeIn: Boolean, ms: Double) = edit(if (fadeIn) "fade in" else "fade out") { t, r ->
+        val f = Math.round(ms * r.sampleRate / 1000.0)
+        if (fadeIn) RegionEdits.setFades(t, r.id, minOf(f, r.length - r.fadeOut), r.fadeOut)
+        else RegionEdits.setFades(t, r.id, r.fadeIn, minOf(f, r.length - r.fadeIn))
+    }
+    /** 1.5.3: how far a nudge moves, chosen from a list. */
+    fun setStep(ms: Int) = h._ui.update { it.copy(session = it.session.copy(nudgeMs = ms)) }
+
     fun cycleFadeIn() = edit("fade in") { t, r -> RegionEdits.setFades(t, r.id, minOf(nextFade(r.fadeIn, r.sampleRate), r.length - r.fadeOut), r.fadeOut) }
     fun cycleFadeOut() = edit("fade out") { t, r -> RegionEdits.setFades(t, r.id, r.fadeIn, minOf(nextFade(r.fadeOut, r.sampleRate), r.length - r.fadeIn)) }
 

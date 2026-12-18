@@ -185,6 +185,8 @@ class CindyController(internal val h: SessionHost) {
         p.copy(voice = v.copy(unison = uni, voices = v.voices.coerceIn(1, VoiceSettings.MAX_VOICES / uni)))
     }
 
+    /** 1.5.3: the voice mode, chosen from a list. */
+    fun setMode(m: VoiceMode) = voice("voice mode") { it.copy(mode = m) }
     fun cycleMode() = voice("voice mode") { it.copy(mode = VoiceMode.values()[(it.mode.ordinal + 1) % VoiceMode.values().size]) }
     fun setVoices(n: Int) = voice("voices") { it.copy(voices = n) }
     fun setUnison(n: Int) = voice("unison") { it.copy(unison = n) }
