@@ -1,11 +1,12 @@
-# Kadavra (v1.5.8)
+# Kadavra (v1.5.9)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
-Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
+Application ID `com.kadavra` · minSdk 26 · target Galaxy A55.
 
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v1.5.9**: the app's ID spelled right — com.kadavra — before it reaches Google Play.
 - **v1.5.8**: every text on screen translated (what each addable module does, messages, history steps, meters, export checks), and the dB numbers beside the waveform lined up.
 - **v1.5.7**: ready for Google Play: Android 16 as the target, the signed app bundle from the release workflow, and the store's icon, feature graphic and screenshots.
 - **v1.5.6**: five themes — Kadavra, Negative, White, Celeste and Dorfic (the last three keep the colours) — the light of every touch on the keys, softer sliders, and animations that can be turned off.

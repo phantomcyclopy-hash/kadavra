@@ -1,0 +1,1 @@
+The app's ID is now com.kadavra (it was misspelled). On a phone that has an earlier Kadavra, this one installs as a new app beside it: export your projects from the old one first. Also: the drum kit's name line translated.

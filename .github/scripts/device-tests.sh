@@ -22,10 +22,10 @@ LOGPID=$!
 ( i=0; while true; do i=$((i+1)); timeout 15 adb exec-out screencap -p > "$OUT/timeline/$(printf %03d $i).png" 2>/dev/null || true; sleep 8; done ) &
 SHOTPID=$!
 # 0.66.0: 35 minutes — the runners vary (the same walk took 9 and 21 minutes)
-timeout 35m adb shell am instrument -w -r com.kadrava.audio.test/androidx.test.runner.AndroidJUnitRunner > "$OUT/instrument.txt" 2>&1
+timeout 35m adb shell am instrument -w -r com.kadavra.test/androidx.test.runner.AndroidJUnitRunner > "$OUT/instrument.txt" 2>&1
 kill $SHOTPID $LOGPID 2>/dev/null || true
 timeout 60 adb pull /data/local/tmp/kadavra-shots "$OUT/shots" || true
-timeout 20 adb shell dumpsys meminfo com.kadrava.audio > "$OUT/meminfo.txt" 2>&1 || true
+timeout 20 adb shell dumpsys meminfo com.kadavra > "$OUT/meminfo.txt" 2>&1 || true
 find "$OUT" -name "*.png" -size 0 -delete
 # the run passed when the runner says so
 if grep -q "INSTRUMENTATION_CODE: -1" "$OUT/instrument.txt" && ! grep -qE "INSTRUMENTATION_STATUS_CODE: -2|INSTRUMENTATION_FAILED|FAILURES" "$OUT/instrument.txt"; then status=0; else status=1; fi

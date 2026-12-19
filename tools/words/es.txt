@@ -1721,3 +1721,4 @@
 1737|La prueba de sonido, los motores, el tiempo real, el calor y la memoria en este teléfono. Cópialo y envíalo: dice qué aguanta y qué no.
 1738|Benchmark (también guardado como benchmark.txt)
 1739|Qué tan rápido va cada motor en este teléfono. Cópialo y envíalo: las próximas fases se dimensionan con estos números.
+1740|kit {=}

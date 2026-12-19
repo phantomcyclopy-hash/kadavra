@@ -1,4 +1,12 @@
 # Changelog
+## 1.5.9 — the app's ID spelled right: com.kadavra
+- **The app's ID is com.kadavra** (it was misspelled com.kadrava.audio), fixed before the app reaches Google Play,
+  where an ID can never change. The code follows it: every package is com.kadavra.
+- **On a phone that has an earlier Kadavra** this version installs as a **new app** beside it: Android sees another
+  app. The old one's settings, current session, projects kept inside it and sample bank stay with it — export the
+  projects you want (Projects → Export) and import them here; songs in Documents/Kadavra/Projects open as they are
+  (allow the folder once again). Then the old app can be uninstalled.
+- The drum kit's line ("kit Punch") translated.
 ## 1.5.8 — what each addable module does, the messages and steps, in every language; the dB numbers lined up
 - **Translated, all of it**: the line under each instrument and effect in **+ Add** (what it does), the sections, the
   limits ("a channel holds 4 instruments at most"); the **messages** at the bottom of the screen; the **steps** of the history

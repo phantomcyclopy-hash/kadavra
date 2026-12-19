@@ -1,0 +1,396 @@
+package com.kadavra.dsp
+
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.tanh
+
+enum class DistShape(val label: String) {
+    OFF("off"), SOFT("soft"), HARD("hard"), ASYM("asym"), FOLD("fold"), CRUSH("crush");
+
+    fun next(): DistShape = entries[(ordinal + 1) % entries.size]
+}
+
+/**
+ * Heisenberg: delay and distortion in one stream effect.
+ * Delay: [delayMs] (or, with [sync] on, a note value at [bpm]: 1/1 … 1/32, straight, dotted or triplet), [feedback] (max
+ * 0.95; the right channel's own [feedbackR] when [linkFeedback] is off), [delayMix], optional [pingPong]; up to four [taps]
+ * spread evenly over the time; the time modulated by [modDepthMs] at [modRateHz] (chorus-like repeats); the feedback path
+ * has a low-pass ([fbLowHz], 20000 = off), a high-pass ([fbHighHz], 20 = off), a pitch shifter ([shift] semitones, again
+ * on every repeat) and a saturation ([fbDrive]); a soft limiter keeps the loop stable. [freeze] holds what is in the
+ * buffer and repeats it without end (the input no longer goes in). [tailSeconds] extends the output so the repeats ring out.
+ * Distortion: [shape] with [drive] (0..30 dB), [distMix], [levelDb]; CRUSH uses [bits] and [rate] (sample hold).
+ * [distAfter] puts the distortion after the delay instead of before it. [oversample] runs the distortion at 2× or 4× the
+ * rate (half-band filters) so HARD and FOLD alias far less; the offline engine compensates its small delay.
+ */
+data class HeisenbergParams(
+    val delayMs: Double = 350.0,
+    val feedback: Double = 0.4,
+    val delayMix: Double = 0.4,
+    val pingPong: Boolean = false,
+    val fbLowHz: Double = 20000.0,
+    val fbHighHz: Double = 20.0,
+    val shift: Double = 0.0,
+    val tailSeconds: Double = 2.0,
+    val shape: DistShape = DistShape.OFF,
+    val drive: Double = 0.3,
+    val distMix: Double = 1.0,
+    val levelDb: Double = 0.0,
+    val bits: Int = 8,
+    val rate: Int = 1,
+    val distAfter: Boolean = false,
+    // 0.38.0 (F6.3)
+    val oversample: Int = 1,
+    /** 0: free time ([delayMs]); 1..6: a note value 1/1, 1/2, 1/4, 1/8, 1/16, 1/32 at [bpm]. */
+    val sync: Int = 0,
+    /** 0 straight, 1 dotted (×1.5), 2 triplet (×2/3). */
+    val syncFeel: Int = 0,
+    /** The tempo the synced time follows (the session's, set when processing). */
+    val bpm: Double = 120.0,
+    val linkFeedback: Boolean = true,
+    val feedbackR: Double = 0.4,
+    val taps: Int = 1,
+    val modDepthMs: Double = 0.0,
+    val modRateHz: Double = 0.5,
+    val fbDrive: Double = 0.0,
+    val freeze: Boolean = false,
+) {
+    val isNoOp: Boolean get() = delayMix == 0.0 && shape == DistShape.OFF
+
+    /** The delay time in ms: [delayMs], or the synced note value at [bpm]. */
+    fun timeMs(): Double = if (sync == 0) delayMs else syncedMs(bpm, sync, syncFeel)
+
+    fun validate() {
+        fun r(name: String, v: Double, lo: Double, hi: Double) {
+            if (!v.isFinite() || v < lo || v > hi) throw InvalidParamException("$name must be between $lo and $hi (got $v).")
+        }
+        r("delay time (ms)", delayMs, 1.0, 2000.0)
+        r("feedback", feedback, 0.0, 0.95)
+        r("delay mix", delayMix, 0.0, 1.0)
+        r("feedback low-pass (Hz)", fbLowHz, 200.0, 20000.0)
+        r("feedback high-pass (Hz)", fbHighHz, 20.0, 2000.0)
+        r("shift (st)", shift, -12.0, 12.0)
+        r("tail (s)", tailSeconds, 0.0, 10.0)
+        r("drive", drive, 0.0, 1.0)
+        r("distortion mix", distMix, 0.0, 1.0)
+        r("level (dB)", levelDb, -24.0, 12.0)
+        if (bits < 1 || bits > 16) throw InvalidParamException("bits must be between 1 and 16 (got $bits).")
+        if (rate < 1 || rate > 64) throw InvalidParamException("rate must be between 1 and 64 (got $rate).")
+        if (oversample != 1 && oversample != 2 && oversample != 4) throw InvalidParamException("oversampling must be 1, 2 or 4 (got $oversample).")
+        if (sync !in 0..SYNC_VALUES.size) throw InvalidParamException("sync must be off or one of ${SYNC_VALUES.size} note values (got $sync).")
+        if (syncFeel !in 0..2) throw InvalidParamException("feel must be straight, dotted or triplet (got $syncFeel).")
+        r("tempo (BPM)", bpm, 20.0, 400.0)
+        r("right feedback", feedbackR, 0.0, 0.95)
+        if (taps !in 1..MAX_TAPS) throw InvalidParamException("taps must be between 1 and $MAX_TAPS (got $taps).")
+        r("modulation depth (ms)", modDepthMs, 0.0, 10.0)
+        r("modulation rate (Hz)", modRateHz, 0.05, 10.0)
+        r("feedback drive", fbDrive, 0.0, 1.0)
+        if (sync != 0 && timeMs() > MAX_TIME_MS) throw InvalidParamException("at $bpm BPM ${syncLabel(sync, syncFeel)} is longer than ${MAX_TIME_MS / 1000} s: pick a shorter value.")
+    }
+
+    fun tailFrames(sampleRate: Int): Long = Math.round(tailSeconds * sampleRate)
+
+    companion object {
+        const val MAX_TAPS = 4
+        const val MAX_TIME_MS = 4000.0
+        /** The note values of [sync] (1-based), as fractions of a whole note. */
+        val SYNC_VALUES = listOf(1, 2, 4, 8, 16, 32)
+        val FEELS = listOf("straight", "dotted", "triplet")
+
+        /** A note value's length in ms at [bpm] (a quarter = one beat). */
+        fun syncedMs(bpm: Double, sync: Int, feel: Int): Double {
+            val den = SYNC_VALUES[(sync - 1).coerceIn(0, SYNC_VALUES.size - 1)]
+            val k = when (feel) { 1 -> 1.5; 2 -> 2.0 / 3.0; else -> 1.0 }
+            return 60000.0 / bpm * 4.0 / den * k
+        }
+
+        fun syncLabel(sync: Int, feel: Int): String =
+            if (sync == 0) "free" else "1/${SYNC_VALUES[(sync - 1).coerceIn(0, SYNC_VALUES.size - 1)]}" + when (feel) { 1 -> " dotted"; 2 -> " triplet"; else -> "" }
+    }
+}
+
+/** Classic two-tap rotating-delay pitch shifter (used inside the delay's feedback path). */
+class PitchShifter(sampleRate: Int) {
+    private val window = (0.06 * sampleRate).toInt().coerceAtLeast(64)
+    private val buf = FloatArray(window * 2 + 8)
+    private var pos = 0
+    private var phase = 0.0
+
+    private fun read(d: Double): Float {
+        val rp = pos - 1 - d
+        val fl = floor(rp)
+        val fr = (rp - fl).toFloat()
+        val i0 = ((fl.toInt() % buf.size) + buf.size) % buf.size
+        val i1 = (i0 + 1) % buf.size
+        return buf[i0] * (1 - fr) + buf[i1] * fr
+    }
+
+    fun process(x: Float, ratio: Double): Float {
+        buf[pos] = x
+        pos = (pos + 1) % buf.size
+        val p1 = phase
+        val p2 = (phase + 0.5) % 1.0
+        val g1 = sin(PI * p1).let { (it * it).toFloat() }
+        val g2 = sin(PI * p2).let { (it * it).toFloat() }
+        val y = read(p1 * window) * g1 + read(p2 * window) * g2
+        phase = ((phase + (1.0 - ratio) / window) % 1.0 + 1.0) % 1.0
+        return y
+    }
+}
+
+/** The per-sample effect, stereo in/out through [outL]/[outR]. Safe to drive live: [setParams] may be called between samples. */
+class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
+    var outL = 0f
+        private set
+    var outR = 0f
+        private set
+
+    private var p = initial
+    private val maxLen = (HeisenbergParams.MAX_TIME_MS / 1000.0 * sr).toInt() + (0.012 * sr).toInt() + 8
+    private val lineL = DelayLine(maxLen)
+    private val lineR = DelayLine(maxLen)
+    private val lpL = OnePole.forCutoff(20000.0, sr)
+    private val lpR = OnePole.forCutoff(20000.0, sr)
+    private val hpL = OnePole.forCutoff(20.0, sr)
+    private val hpR = OnePole.forCutoff(20.0, sr)
+    private val psL = PitchShifter(sr)
+    private val psR = PitchShifter(sr)
+    private var gain = 1f
+    private var outGain = 1f
+    private var ratio = 1.0
+    private var quantSteps = 128f
+    private var timeSamples = 1f
+    private var modDepth = 0f
+    private var modInc = 0.0
+    private var modPhase = 0.0
+    private var fbK = 1f
+    private val held = FloatArray(2)
+    private val holdLeft = IntArray(2)
+    private val dcX = FloatArray(2)
+    private val dcY = FloatArray(2)
+    // oversampling of the distortion (per channel), and the dry path delayed to match it
+    // B9 (0.83.0): one pair per factor (1, 2, 4) and the dry lines at the longest latency, made here, so a change of
+    // oversampling arriving on the audio thread only switches (and clears) what exists
+    private val osBy = arrayOf(arrayOf(Oversampler(1), Oversampler(1)), arrayOf(Oversampler(2), Oversampler(2)), arrayOf(Oversampler(4), Oversampler(4)))
+    private var os = osBy[0]
+    private val dryLat = DelayLine(osBy[2][0].latency + 4)
+    private val dryLatR = DelayLine(osBy[2][0].latency + 4)
+    private var lat = 0
+    private var shapeCh = 0
+    private val shaper = Oversampler.Shaper { v -> shapeAt(v, shapeCh) }
+
+    /** Samples the output lags the input by (oversampling; 0 without). */
+    val latency: Int get() = lat
+
+    init { setParams(initial) }
+
+    fun setParams(np: HeisenbergParams) {
+        val crushOrOff = np.shape == DistShape.CRUSH || np.shape == DistShape.OFF
+        val f = if (crushOrOff) 1 else np.oversample
+        if (f != os[0].factor) {
+            os = osBy[if (f >= 4) 2 else if (f == 2) 1 else 0]
+            os[0].reset(); os[1].reset()
+            lat = os[0].latency
+            dryLat.clear(); dryLatR.clear()
+        }
+        p = np
+        lpL.setCutoff(np.fbLowHz, sr); lpR.setCutoff(np.fbLowHz, sr)
+        hpL.setCutoff(np.fbHighHz, sr); hpR.setCutoff(np.fbHighHz, sr)
+        gain = 10.0.pow(np.drive * 30.0 / 20.0).toFloat()
+        outGain = 10.0.pow(np.levelDb / 20.0).toFloat()
+        ratio = 2.0.pow(np.shift / 12.0)
+        quantSteps = 2.0.pow(np.bits - 1.0).toFloat()
+        timeSamples = (np.timeMs() * sr / 1000.0).toFloat().coerceIn(1f, (maxLen - (0.011 * sr).toInt() - 4).toFloat())
+        modDepth = (np.modDepthMs * sr / 1000.0).toFloat()
+        modInc = 2 * PI * np.modRateHz / sr
+        fbK = (1.0 + 4.0 * np.fbDrive).toFloat()
+    }
+
+    private fun fold(v: Float): Float {
+        var t = (v + 1f) % 4f
+        if (t < 0f) t += 4f
+        return 1f - abs(t - 2f)
+    }
+
+    // antiderivative anti-aliasing (with oversampling): the previous input of each channel at the higher rate
+    private val adaaPrev = DoubleArray(2)
+
+    /** The triangle fold's antiderivative (period 4, zero at every fold point of value −1). */
+    private fun foldInt(v: Double): Double {
+        var t = (v + 1.0) % 4.0
+        if (t < 0.0) t += 4.0
+        return if (t <= 2.0) (t - 1) * (t - 1) / 2 - 0.5 else 0.5 - (3 - t) * (3 - t) / 2
+    }
+
+    private fun hardInt(v: Double): Double = if (abs(v) <= 1.0) v * v / 2 else abs(v) - 0.5
+
+    /**
+     * FOLD and HARD with oversampling: first-order antiderivative anti-aliasing (the mean of the shaper between two samples,
+     * (F(x) − F(x′)) / (x − x′)): their corners alias far less; without oversampling the plain shapes (as before 0.38.0).
+     */
+    private fun adaa(v: Double, ch: Int, fold: Boolean): Float {
+        val prev = adaaPrev[ch]
+        adaaPrev[ch] = v
+        val d = v - prev
+        if (abs(d) < 1e-7) { val mid = (v + prev) / 2; return if (fold) fold(mid.toFloat()) else mid.coerceIn(-1.0, 1.0).toFloat() }
+        return ((if (fold) foldInt(v) - foldInt(prev) else hardInt(v) - hardInt(prev)) / d).toFloat()
+    }
+
+    /** The shaper alone (no mix), at whatever rate it is called. */
+    private fun shapeAt(x: Float, ch: Int): Float {
+        val c = p
+        val v = x * gain
+        if (lat > 0 && (c.shape == DistShape.FOLD || c.shape == DistShape.HARD)) return adaa(v.toDouble(), ch, c.shape == DistShape.FOLD)
+        return when (c.shape) {
+            DistShape.SOFT -> tanh(v.toDouble()).toFloat()
+            DistShape.HARD -> v.coerceIn(-1f, 1f)
+            DistShape.ASYM -> if (v >= 0f) tanh(v.toDouble()).toFloat() else tanh(v * 0.4).toFloat()
+            DistShape.FOLD -> fold(v)
+            DistShape.CRUSH -> {
+                if (holdLeft[ch] <= 0) {
+                    held[ch] = (v.coerceIn(-1f, 1f) * quantSteps).roundToInt() / quantSteps
+                    holdLeft[ch] = c.rate
+                }
+                holdLeft[ch]--
+                held[ch]
+            }
+            DistShape.OFF -> x
+        }
+    }
+
+    private fun dist(x: Float, ch: Int): Float {
+        val c = p
+        if (c.shape == DistShape.OFF) return x
+        shapeCh = ch
+        var y = os[ch].process(x, shaper)
+        if (c.shape == DistShape.ASYM) {   // asymmetric shaping adds DC: remove it (0.9 leaves headroom for the shift)
+            y *= 0.9f
+            val out = y - dcX[ch] + 0.995f * dcY[ch]
+            dcX[ch] = y; dcY[ch] = out
+            y = out
+        }
+        // the dry part waits as long as the oversampled path
+        val dry = if (lat == 0) x else { val dl = if (ch == 0) dryLat else dryLatR; dl.write(x); dl.read(lat - 1f) }
+        return dry * (1f - c.distMix.toFloat()) + y * c.distMix.toFloat()
+    }
+
+    /** The loop's soft limit: unchanged up to ±1, then bending towards ±2 (never runs away), clamped at ±4. */
+    private fun limit(x: Float): Float {
+        val a = abs(x)
+        if (a <= 1f) return x
+        val e = a - 1f
+        return (1f + e / (1f + e)) * (if (x < 0f) -1f else 1f)
+    }
+
+    private fun feedbackPath(d: Float, lp: OnePole, hp: OnePole, ps: PitchShifter, amount: Float): Float {
+        var f = d
+        if (p.fbLowHz < 19999.0) f = lp.process(f)
+        if (p.fbHighHz > 20.5) f -= hp.process(f)
+        if (p.shift != 0.0) f = ps.process(f, ratio)
+        if (p.fbDrive > 0.0) f = (tanh((f * fbK).toDouble()) / fbK).toFloat()
+        return limit(f).coerceIn(-4f, 4f) * amount
+    }
+
+    fun process(inL: Float, inR: Float) {
+        var l = inL
+        var r = inR
+        if (p.shape != DistShape.OFF && !p.distAfter) { l = dist(l, 0); r = dist(r, 1) }
+
+        val d = timeSamples
+        val m = if (modDepth > 0f && !p.freeze) {
+            val v = modDepth * (0.5f + 0.5f * sin(modPhase).toFloat())
+            modPhase += modInc; if (modPhase > 2 * PI) modPhase -= 2 * PI
+            v
+        } else 0f
+        val dl: Float; val dr: Float
+        if (p.freeze) {
+            // the buffer goes round unchanged (whole samples: no interpolation dulling it)
+            val di = Math.round(d).toFloat()
+            dl = lineL.read(di - 1f); dr = lineR.read(di - 1f)
+            lineL.write(dl); lineR.write(dr)
+        } else {
+            dl = lineL.read(d - 1f + m)
+            dr = lineR.read(d - 1f + m)
+            val fbL = p.feedback.toFloat()
+            val fbR = if (p.linkFeedback) fbL else p.feedbackR.toFloat()
+            val fl = feedbackPath(dl, lpL, hpL, psL, fbL)
+            val fr = feedbackPath(dr, lpR, hpR, psR, fbR)
+            if (p.pingPong) {
+                lineL.write((l + r) * 0.5f + fr)
+                lineR.write(fl)
+            } else {
+                lineL.write(l + fl)
+                lineR.write(r + fr)
+            }
+        }
+        // what is heard: the last tap (the full time), and the earlier ones spread evenly, quieter the earlier they are
+        var wl = dl; var wr = dr
+        val n = p.taps
+        if (n > 1) for (k in 1 until n) {
+            val t = d * k / n
+            val g = 0.4f + 0.6f * k / n
+            // alternate sides: odd taps lean left, even taps right
+            val gl = if (k % 2 == 1) g else g * 0.35f
+            val gr = if (k % 2 == 1) g * 0.35f else g
+            wl += gl * lineL.read(t - 1f + m)
+            wr += gr * lineR.read(t - 1f + m)
+        }
+        val mix = p.delayMix.toFloat()
+        var oL = l + mix * wl
+        var oR = r + mix * wr
+
+        if (p.shape != DistShape.OFF && p.distAfter) { oL = dist(oL, 0); oR = dist(oR, 1) }
+        outL = oL * outGain
+        outR = oR * outGain
+    }
+}
+
+/** Offline run: output is always stereo, length = input + tail. */
+class HeisenbergEngine(private val p: HeisenbergParams) {
+
+    fun outputFrames(inputFrames: Long, sampleRate: Int): Long = inputFrames + p.tailFrames(sampleRate)
+
+    fun run(
+        source: PcmSource,
+        sink: SampleSink,
+        onProgress: (Float) -> Unit = {},
+        cancelled: () -> Boolean = { false },
+    ): Long {
+        p.validate()
+        val ch = source.channels
+        if (ch !in 1..2) throw LimitException("Only mono or stereo audio is supported.")
+        if (source.frames <= 0L) throw InvalidParamException("The audio is empty.")
+        val total = outputFrames(source.frames, source.sampleRate)
+        val fx = HeisenbergFx(source.sampleRate, p)
+        val block = 4096
+        val inBuf = FloatArray(block * ch)
+        val out = FloatArray(block * 2)
+        // oversampling delays the output a little: run that much further and drop as much from the start (aligned)
+        var skip = fx.latency
+        var pos = 0L
+        var inPos = 0L
+        while (pos < total) {
+            if (cancelled()) throw ProcessingCancelled()
+            val m = minOf(block.toLong(), total - pos + skip).toInt()
+            source.read(inPos, m, inBuf)
+            inPos += m
+            var o = 0
+            for (f in 0 until m) {
+                val l = inBuf[f * ch]
+                val r = if (ch == 2) inBuf[f * 2 + 1] else l
+                fx.process(l, r)
+                if (skip > 0) { skip--; continue }
+                out[2 * o] = if (fx.outL.isFinite()) fx.outL else 0f
+                out[2 * o + 1] = if (fx.outR.isFinite()) fx.outR else 0f
+                o++
+            }
+            if (o > 0) sink.write(out, o)
+            pos += o
+            onProgress(minOf(1.0, pos.toDouble() / total).toFloat())
+        }
+        return total
+    }
+}

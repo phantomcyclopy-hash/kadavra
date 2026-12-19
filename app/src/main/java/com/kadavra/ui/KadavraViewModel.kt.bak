@@ -1,0 +1,1177 @@
+package com.kadavra.ui
+
+import android.Manifest
+import android.app.Application
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.SystemClock
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.kadavra.audio.DecodeException
+import com.kadavra.audio.MixPlayer
+import com.kadavra.audio.WaveformData
+import com.kadavra.audio.WaveformDecoder
+import com.kadavra.dsp.EqEngine
+import com.kadavra.dsp.EqParams
+import com.kadavra.dsp.GuglielmoEngine
+import com.kadavra.dsp.GuglielmoParams
+import com.kadavra.dsp.HeisenbergEngine
+import com.kadavra.dsp.HeisenbergParams
+import com.kadavra.dsp.InvalidParamException
+import com.kadavra.dsp.LimitException
+import com.kadavra.dsp.OfflinePlanner
+import com.kadavra.dsp.OfflineRenderer
+import com.kadavra.dsp.PaulstretchEngine
+import com.kadavra.dsp.PaulstretchParams
+import com.kadavra.dsp.PaulstretchPlanner
+import com.kadavra.dsp.PaulstretchRenderer
+import com.kadavra.dsp.PcmSource
+import com.kadavra.dsp.ProcessingCancelled
+import com.kadavra.dsp.RawPcmFileSource
+import com.kadavra.dsp.ResampledPcmSource
+import com.kadavra.dsp.SafoEngine
+import com.kadavra.dsp.SafoParams
+import com.kadavra.dsp.SampleSink
+import com.kadavra.dsp.SliceParams
+import com.kadavra.dsp.SlicedPcmSource
+import com.kadavra.dsp.Slicer
+import com.kadavra.dsp.TruncatedPcmSource
+import com.kadavra.dsp.WagnerEngine
+import com.kadavra.dsp.WagnerParams
+import com.kadavra.dsp.WavFormat
+import com.kadavra.diag.CrashLog
+import com.kadavra.engine.EngineCatalog
+import com.kadavra.record.AudioInput
+import com.kadavra.session.MonitorVoice
+import com.kadavra.session.SafoVoice
+import com.kadavra.session.EngineSettings
+import com.kadavra.session.MixBounce
+import com.kadavra.session.MixTrack
+import com.kadavra.session.Mixer
+import com.kadavra.session.MixerState
+import com.kadavra.session.SessionModel
+import com.kadavra.session.SourceKind
+import com.kadavra.session.TrackCache
+import com.kadavra.session.TrackModel
+import com.kadavra.util.dbfsText
+import com.kadavra.util.formatClock
+import com.kadavra.waveform.PeakPyramid
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.OutputStream
+import kotlin.math.abs
+import kotlin.math.log10
+import kotlin.math.max
+
+/**
+ * Session host: the tracks and their audio (PCM caches on disk), the central mixer and player, the engines' parameters
+ * for the selected track, processing, preview, live Safo and export. Everything that sounds goes through [Mixer].
+ */
+class KadavraViewModel(app: Application) : AndroidViewModel(app) {
+    private val _ui = MutableStateFlow(UiState())
+    val ui: StateFlow<UiState> = _ui.asStateFlow()
+
+    private val _pos = MutableStateFlow(0L)
+    /** Transport position in session frames (what is heard). Kept apart from [ui] so 30 Hz ticks do not recompose the screen. */
+    val positionFrames: StateFlow<Long> = _pos.asStateFlow()
+
+    private val _meters = MutableStateFlow(Meters())
+    val meters: StateFlow<Meters> = _meters.asStateFlow()
+
+    private val _liveStats = MutableStateFlow(LiveStats())
+    val liveStats: StateFlow<LiveStats> = _liveStats.asStateFlow()
+
+    val sessionRate: Int = SessionModel.DEFAULT_RATE
+    private val mixer = Mixer(sessionRate)
+    private val player = MixPlayer(mixer) { msg -> launchSafe { pausePlayback(); setMessage("playback error: $msg") } }
+
+    private val cacheRoot: File get() = getApplication<Application>().cacheDir
+    private val trackCache = TrackCache(File(cacheRoot, "kadavra-session"))
+    private val workDir: File get() = File(cacheRoot, "kadavra-work")
+    private val exportDir: File get() = File(cacheRoot, "kadavra-export")
+
+    private val waveforms = HashMap<Int, WaveformData>()
+    private val pyramids = HashMap<Int, PeakPyramid>()
+    private val sources = HashMap<Int, RawPcmFileSource>()
+    private val sourcePaths = HashMap<Int, String>()
+
+    private var previewSource: RawPcmFileSource? = null
+    private var previewPyramid: PeakPyramid? = null
+    private var previewFrames = 0L
+    private var previewRate = 44100
+    private var previewChannels = 2
+
+    private var loadJob: Job? = null
+    private var tickJob: Job? = null
+    private var procJob: Job? = null
+    private var exportJob: Job? = null
+    private var previewJob: Job? = null
+    private var liveJob: Job? = null
+    private var voice: SafoVoice? = null
+    private var liveSrc: RawPcmFileSource? = null
+    private var monitorVoice: MonitorVoice? = null
+    private var input: AudioInput? = null
+    private var recTrackId = -1
+    private var recFile: File? = null
+    private var recStartMs = 0L
+
+    private val _inputStats = MutableStateFlow(InputStats())
+    /** Microphone readouts (level, recording time, lost samples), polled while the input is in use. */
+    val inputStats: StateFlow<InputStats> = _inputStats.asStateFlow()
+
+    /**
+     * Nothing launched here may close the app: an exception that escapes a coroutine is recorded (CrashLog) and shown in the
+     * status bar instead of reaching the thread's uncaught handler.
+     */
+    private val safeHandler = CoroutineExceptionHandler { _, e ->
+        CrashLog.recordHandled("a background task", e)
+        _ui.update { it.copy(message = "internal error: ${e.javaClass.simpleName}: ${e.message ?: ""}".trim()) }
+    }
+
+    private fun launchSafe(block: suspend CoroutineScope.() -> Unit): Job = viewModelScope.launch(safeHandler, block = block)
+
+    // ---------------------------------------------------------------- read helpers for the UI
+
+    fun pyramid(id: Int): PeakPyramid? =
+        if (_ui.value.preview == PreviewState.On && id == _ui.value.session.selectedTrack) previewPyramid else pyramids[id]
+
+    fun waveform(id: Int?): WaveformData? = if (id == null) null else waveforms[id]
+
+    /** The tracks as the timeline shows them: while a result is being previewed it replaces the selected track's row. */
+    fun tracksForDisplay(): List<TrackModel> {
+        val u = _ui.value
+        if (u.preview != PreviewState.On) return u.session.tracks
+        return u.session.tracks.map {
+            if (it.id == u.session.selectedTrack)
+                it.copy(kind = SourceKind.PROCESSED, cacheFile = "preview", sampleRate = previewRate, channels = previewChannels,
+                    frames = previewFrames, offsetFrames = 0L, name = "Result", selStart = -1L, selEnd = -1L)
+            else it
+        }
+    }
+
+    fun durationFrames(): Long =
+        if (_ui.value.preview == PreviewState.On) previewFrames * sessionRate / max(1, previewRate) else _ui.value.session.durationFrames
+
+    fun selectedTrack(): TrackModel? = _ui.value.session.selectedTrack?.let { _ui.value.session.track(it) }
+
+    private fun setMessage(m: String?) = _ui.update { it.copy(message = m) }
+
+    // ---------------------------------------------------------------- per-track engine settings
+
+    private fun currentSettings(): EngineSettings {
+        val u = _ui.value
+        return EngineSettings(
+            mouton = PaulstretchParams(u.stretch, u.windowSeconds, u.seed), safo = u.safo, heisenberg = u.heis, wagner = u.wag,
+            guglielmo = u.gug, eqGains = u.eqGains,
+            slices = SliceParams(factor = u.sliceFactor, sizeVariation = u.sliceVariation, seed = u.seed), slicesEnabled = u.slicesEnabled,
+        )
+    }
+
+    private fun applySettings(s: EngineSettings, u: UiState): UiState = u.copy(
+        stretch = s.mouton.stretch, windowSeconds = s.mouton.windowSeconds, seed = s.mouton.seed,
+        safo = s.safo, heis = s.heisenberg, wag = s.wagner, gug = s.guglielmo, eqGains = s.eqGains,
+        sliceFactor = s.slices.factor, sliceVariation = s.slices.sizeVariation, slicesEnabled = s.slicesEnabled,
+    )
+
+    private fun saveSelectedSettings() {
+        val sel = _ui.value.session.selectedTrack ?: return
+        val settings = currentSettings()
+        _ui.update { u -> u.copy(session = try { u.session.withTrack(sel) { it.copy(settings = settings) } } catch (_: InvalidParamException) { u.session }) }
+    }
+
+    // ---------------------------------------------------------------- tracks
+
+    fun selectTrack(id: Int) {
+        CrashLog.crumb("selectTrack $id")
+        val u = _ui.value
+        if (u.session.selectedTrack == id || u.session.track(id) == null) return
+        if (u.preview != PreviewState.Off) stopListening()
+        stopLive()
+        saveSelectedSettings()
+        _ui.update { cur ->
+            val t = cur.session.track(id)!!
+            applySettings(t.settings, cur.copy(session = cur.session.copy(selectedTrack = id), process = idleIfFinished(cur.process), message = null))
+        }
+    }
+
+    fun addTrack() {
+        CrashLog.crumb("addTrack")
+        try {
+            val before = _ui.value.session.tracks.map { it.id }.toSet()
+            saveSelectedSettings()
+            val s = _ui.value.session.addTrack()
+            val newId = s.tracks.first { it.id !in before }.id
+            _ui.update { it.copy(session = s) }
+            selectTrack(newId)
+        } catch (e: LimitException) {
+            setMessage(e.message)
+        }
+    }
+
+    fun removeTrack(id: Int) {
+        CrashLog.crumb("removeTrack $id")
+        if (_ui.value.session.track(id) == null) return
+        stopLive()
+        if (_ui.value.preview != PreviewState.Off) stopListening()
+        dropTrackAudio(id)
+        _ui.update { u ->
+            var s = u.session.removeTrack(id)
+            if (s.tracks.isEmpty()) s = s.addTrack()
+            val sel = s.track(s.selectedTrack ?: s.tracks.first().id)!!
+            applySettings(sel.settings, u.copy(session = s.copy(selectedTrack = sel.id), process = ProcessState.Idle, waveVersion = u.waveVersion + 1))
+        }
+        rebuildMixer()
+    }
+
+    /** Removes the selected track's audio (the track stays, empty). Imported files are never touched. */
+    fun eject() {
+        CrashLog.crumb("eject")
+        val id = _ui.value.session.selectedTrack ?: return
+        loadJob?.cancel(); procJob?.cancel(); previewJob?.cancel()
+        stopLive()
+        if (_ui.value.preview != PreviewState.Off) stopListening()
+        dropTrackAudio(id)
+        _ui.update { u ->
+            u.copy(
+                session = u.session.withTrack(id) { it.copy(kind = SourceKind.EMPTY, sourceLabel = null, cacheFile = null, sampleRate = 0, channels = 0, frames = 0, selStart = -1, selEnd = -1, name = "Track $id") },
+                load = LoadState.Idle, process = ProcessState.Idle, message = null, waveVersion = u.waveVersion + 1,
+            )
+        }
+        rebuildMixer()
+        if (_ui.value.session.durationFrames == 0L) pausePlayback()
+    }
+
+    private fun dropTrackAudio(id: Int) {
+        trackCache.delete(id)
+        pyramids.remove(id)
+        waveforms.remove(id)
+        closeLater(sources.remove(id))
+        sourcePaths.remove(id)
+    }
+
+    fun setGain(id: Int, v: Float) = updateTrack(id) { it.copy(gain = v.coerceIn(0f, 4f)) }
+    fun setPan(id: Int, v: Float) = updateTrack(id) { it.copy(pan = v.coerceIn(-1f, 1f)) }
+    fun toggleMute(id: Int) = updateTrack(id) { it.copy(mute = !it.mute) }
+    fun toggleSolo(id: Int) = updateTrack(id) { it.copy(solo = !it.solo) }
+    fun setMasterGain(v: Float) { _ui.update { it.copy(session = it.session.copy(masterGain = v.coerceIn(0f, 2f))) }; rebuildMixer() }
+
+    private fun updateTrack(id: Int, f: (TrackModel) -> TrackModel) {
+        try { _ui.update { it.copy(session = it.session.withTrack(id, f)) } } catch (_: InvalidParamException) { return }
+        rebuildMixer()
+    }
+
+    /** Sets (or clears, when [b] <= [a]) the selected region of a track; the range is given in session frames. */
+    fun setSelection(id: Int, a: Long, b: Long) {
+        val t = _ui.value.session.track(id) ?: return
+        var s = -1L
+        var e = -1L
+        if (b > a && t.hasAudio) {
+            s = ((a - t.offsetFrames).coerceAtLeast(0L) * t.sampleRate / sessionRate).coerceIn(0L, t.frames)
+            e = ((b - t.offsetFrames).coerceAtLeast(0L) * t.sampleRate / sessionRate).coerceIn(0L, t.frames)
+            if (e <= s) { s = -1L; e = -1L }
+        }
+        updateTrack(id) { it.copy(selStart = s, selEnd = e) }
+    }
+
+    private fun selectionRangeInSession(): Pair<Long, Long>? {
+        val t = selectedTrack() ?: return null
+        if (!t.hasSelection) return null
+        return (t.offsetFrames + t.selStart * sessionRate / t.sampleRate) to (t.offsetFrames + t.selEnd * sessionRate / t.sampleRate)
+    }
+
+    // ---------------------------------------------------------------- mixer wiring
+
+    private fun closeLater(src: RawPcmFileSource?) {
+        if (src == null) return
+        launchSafe { delay(400); try { src.close() } catch (_: Exception) {} }
+    }
+
+    private fun sourceFor(t: TrackModel): RawPcmFileSource? {
+        val path = t.cacheFile ?: return null
+        val have = sources[t.id]
+        if (have != null && sourcePaths[t.id] == path) return have
+        return try {
+            RawPcmFileSource(File(path), t.sampleRate, t.channels).also {
+                closeLater(have); sources[t.id] = it; sourcePaths[t.id] = path
+            }
+        } catch (_: Exception) { null }
+    }
+
+    private fun rebuildMixer() {
+        val u = _ui.value
+        val s = u.session
+        val previewOn = u.preview == PreviewState.On && previewSource != null
+        val tracks: List<MixTrack> = if (previewOn) {
+            listOf(MixTrack(s.selectedTrack ?: 1, previewSource!!))
+        } else {
+            s.tracks.filter { it.hasAudio }.mapNotNull { t -> sourceFor(t)?.let { MixTrack(t.id, it, t.gain, t.pan, t.mute, t.solo, t.offsetFrames) } }
+        }
+        mixer.state = MixerState(tracks, s.masterGain, s.loop && !previewOn, s.loopStart, s.loopEnd)
+    }
+
+    // ---------------------------------------------------------------- import
+
+    fun importAudio(uri: Uri) {
+        CrashLog.crumb("importAudio")
+        val id = _ui.value.session.selectedTrack ?: return
+        loadJob?.cancel()
+        stopLive()
+        if (_ui.value.preview != PreviewState.Off) stopListening()
+        _ui.update { it.copy(load = LoadState.Loading(null, "decoding"), message = null) }
+        loadJob = launchSafe {
+            try {
+                val name = queryName(uri)
+                val file = withContext(Dispatchers.IO) { trackCache.prepare(id) }
+                val wf = withContext(Dispatchers.IO) {
+                    FileOutputStream(file).buffered(1 shl 16).use { sink ->
+                        WaveformDecoder.decode(getApplication(), uri, pcmSink = sink) { p ->
+                            _ui.update { s -> if (s.load is LoadState.Loading) s.copy(load = LoadState.Loading(p, "decoding")) else s }
+                        }
+                    }
+                }
+                if (wf.channels !in 1..2) throw LimitException("only mono or stereo audio is supported")
+                if (wf.frames <= 0L) throw DecodeException("the file has no audio")
+                _ui.update { it.copy(load = LoadState.Loading(null, "building waveform")) }
+                commitTrackAudio(id, SourceKind.IMPORTED, name, name.substringBeforeLast('.', name).take(28), file, wf.sampleRate, wf.channels, wf.frames, null)
+                _ui.update { it.copy(load = LoadState.Idle) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _ui.update { it.copy(load = LoadState.Error(e.message ?: e.javaClass.simpleName)) }
+            }
+        }
+    }
+
+    fun cancelLoad() {
+        if (_ui.value.load !is LoadState.Loading) return
+        loadJob?.cancel()
+        _ui.update { it.copy(load = LoadState.Idle, message = "import cancelled") }
+    }
+
+    /** Puts PCM already written in [file] on track [id]: builds its waveform pyramid and refreshes the mixer. */
+    private suspend fun commitTrackAudio(
+        id: Int, kind: SourceKind, label: String, displayName: String,
+        file: File, rate: Int, channels: Int, frames: Long, engineId: String?,
+    ) {
+        stopLive()
+        val pyr = withContext(Dispatchers.Default) {
+            RawPcmFileSource(file, rate, channels).use { PeakPyramid.build(it, cancelled = { !isActive }) }
+        }
+        closeLater(sources.remove(id)); sourcePaths.remove(id)
+        pyramids[id] = pyr
+        waveforms[id] = waveformOf(pyr, rate, channels, frames)
+        _ui.update { u ->
+            val session = try {
+                u.session.withTrack(id) {
+                    it.copy(kind = kind, sourceLabel = label, name = displayName, cacheFile = file.path, sampleRate = rate,
+                        channels = channels, frames = frames, selStart = -1L, selEnd = -1L, engineId = engineId ?: it.engineId)
+                }
+            } catch (_: InvalidParamException) { u.session }
+            u.copy(session = session, waveVersion = u.waveVersion + 1)
+        }
+        rebuildMixer()
+    }
+
+    private fun waveformOf(p: PeakPyramid, rate: Int, channels: Int, frames: Long): WaveformData {
+        val n = 2000
+        val peaks = FloatArray(n)
+        val buf = FloatArray(n * 2)
+        for (c in 0 until channels) {
+            p.query(0, max(1L, frames), n, c, buf)
+            for (i in 0 until n) peaks[i] = max(peaks[i], max(abs(buf[2 * i]), abs(buf[2 * i + 1])))
+        }
+        return WaveformData(peaks, frames * 1000 / rate, rate, channels, "pcm", frames)
+    }
+
+    // ---------------------------------------------------------------- transport
+
+    fun play() {
+        if (durationFrames() <= 0L) { setMessage("nothing to play: import audio or generate a sound"); return }
+        CrashLog.crumb("play (preview=${_ui.value.preview}, tracks=${_ui.value.session.tracks.count { it.hasAudio }})")
+        rebuildMixer()
+        if (mixer.position >= durationFrames()) mixer.seek(0)
+        mixer.transportOn = true
+        ensurePlayer()
+        _ui.update { it.copy(playing = true, message = null) }
+        ensureTicker()
+    }
+
+    fun pause() = pausePlayback()
+
+    /** The tracks stop sounding and the transport holds where it was heard; live voices (Safo, monitor) keep going. */
+    private fun pausePlayback() {
+        mixer.transportOn = false
+        val heard = if (player.isPlaying) player.soundingPosition() else mixer.position
+        mixer.seek(heard)
+        _pos.value = heard
+        _ui.update { if (it.playing) it.copy(playing = false) else it }
+        releasePlayerIfIdle()
+    }
+
+    fun stop() {
+        CrashLog.crumb("stop")
+        mixer.transportOn = false
+        mixer.seek(0)
+        _pos.value = 0
+        _ui.update { if (it.playing) it.copy(playing = false) else it }
+        releasePlayerIfIdle()
+    }
+
+    /** One audio thread serves the transport and every live voice: it runs while either is active. */
+    private fun ensurePlayer() { if (!player.isPlaying) player.play() }
+
+    private fun releasePlayerIfIdle() {
+        if (!_ui.value.playing && mixer.voices.isEmpty()) player.pause()
+    }
+
+    fun rewind() { mixer.seek(0); _pos.value = 0 }
+
+    fun seek(frame: Long) {
+        val f = frame.coerceIn(0L, max(0L, durationFrames()))
+        mixer.seek(f)
+        _pos.value = f
+    }
+
+    fun toggleLoop() {
+        val s = _ui.value.session
+        val on = !s.loop
+        var ls = s.loopStart
+        var le = s.loopEnd
+        if (on) {
+            val sel = selectionRangeInSession()
+            if (sel != null) { ls = sel.first; le = sel.second } else { ls = 0L; le = durationFrames() }
+        }
+        _ui.update { it.copy(session = s.copy(loop = on && le > ls, loopStart = ls, loopEnd = le)) }
+        rebuildMixer()
+    }
+
+    fun loopToSelection() {
+        val sel = selectionRangeInSession() ?: run { setMessage("select a region first (long press and drag on a track)"); return }
+        _ui.update { it.copy(session = it.session.copy(loop = true, loopStart = sel.first, loopEnd = sel.second)) }
+        rebuildMixer()
+    }
+
+    private fun ensureTicker() {
+        if (tickJob?.isActive == true) return
+        tickJob = launchSafe {
+            while (isActive) {
+                try {
+                    val u = _ui.value
+                    val inputBusy = u.rec is RecState.On || u.monitor || (u.live == LiveState.On && u.liveInput)
+                    if (!(u.playing || u.live == LiveState.On || inputBusy)) break
+                    if (player.isPlaying) {
+                        if (u.playing) _pos.value = player.soundingPosition()
+                        val tp = FloatArray(Mixer.PEAK_SLOTS)
+                        for (id in 1..SessionModel.MAX_TRACKS) { tp[id * 2] = mixer.trackPeak(id, 0); tp[id * 2 + 1] = mixer.trackPeak(id, 1) }
+                        _meters.value = Meters(mixer.masterPeakL, mixer.masterPeakR, tp, player.load)
+                    }
+                    if (u.playing) {
+                        val end = durationFrames()
+                        if (!mixer.state.loopActive && end > 0 && mixer.position >= end + 2048) { stop(); _meters.value = Meters() }
+                    }
+                    voice?.let { _liveStats.value = LiveStats(it.load, it.peakL, it.peakR, it.readFraction) }
+                    input?.let { inp ->
+                        val ms = if (u.rec is RecState.On) SystemClock.elapsedRealtime() - recStartMs else 0L
+                        _inputStats.value = InputStats(inp.level, ms, inp.droppedFileSamples)
+                    }
+                    mixer.voiceError?.let { err ->
+                        mixer.voiceError = null
+                        CrashLog.crumb("live voice removed: $err")
+                        voice = null
+                        _ui.update { it.copy(live = LiveState.Off, monitor = false, message = "a live source stopped: $err") }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    CrashLog.recordHandled("the ticker", e)
+                }
+                delay(33)
+            }
+            tickJob = null
+        }
+    }
+
+    /** 0..1 loudness of what is sounding now, for the logo (mixer master peak, or the live output). */
+    fun levelNow(): Float {
+        val u = _ui.value
+        if (u.live == LiveState.On) return dbToLevel(max(_liveStats.value.peakL, _liveStats.value.peakR))
+        if (!u.playing) return 0f
+        return dbToLevel(max(mixer.masterPeakL, mixer.masterPeakR))
+    }
+
+    private fun dbToLevel(peak: Float): Float = if (peak <= 1e-5f) 0f else ((20f * log10(peak) + 50f) / 50f).coerceIn(0f, 1f)
+
+    // ---------------------------------------------------------------- result: listen, apply
+
+    fun listenResult(autoPlay: Boolean = false) {
+        CrashLog.crumb("listenResult autoPlay=$autoPlay")
+        val done = _ui.value.process as? ProcessState.Done ?: return
+        if (_ui.value.preview == PreviewState.Loading) return
+        stopLive()
+        pausePlayback()
+        closePreview()
+        _ui.update { it.copy(preview = PreviewState.Loading, message = null) }
+        previewJob = launchSafe {
+            try {
+                val header = WavFormat.HEADER_SIZE.toLong()
+                val src = RawPcmFileSource(done.file, done.sampleRate, done.channels, header)
+                val pyr = withContext(Dispatchers.Default) {
+                    RawPcmFileSource(done.file, done.sampleRate, done.channels, header).use { PeakPyramid.build(it, cancelled = { !isActive }) }
+                }
+                previewSource = src; previewPyramid = pyr
+                previewFrames = src.frames; previewRate = done.sampleRate; previewChannels = done.channels
+                _ui.update { it.copy(preview = PreviewState.On, waveVersion = it.waveVersion + 1) }
+                rebuildMixer()
+                mixer.seek(0); _pos.value = 0
+                if (autoPlay) play()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                closePreview()
+                _ui.update { it.copy(preview = PreviewState.Off, message = "cannot play the result: ${e.message ?: e.javaClass.simpleName}") }
+            }
+        }
+    }
+
+    fun stopListening() {
+        CrashLog.crumb("stopListening")
+        previewJob?.cancel()
+        pausePlayback()
+        closePreview()
+        _ui.update { it.copy(preview = PreviewState.Off, waveVersion = it.waveVersion + 1) }
+        rebuildMixer()
+        mixer.seek(0); _pos.value = 0
+    }
+
+    private fun closePreview() {
+        closeLater(previewSource)
+        previewSource = null
+        previewPyramid = null
+    }
+
+    /**
+     * Puts the finished result on a track: the selected one (replacing its audio, so results can be processed again and
+     * again) or, with [newTrack], on a new track. The result file is only read; originals are never touched.
+     */
+    fun applyResult(newTrack: Boolean) {
+        CrashLog.crumb("applyResult newTrack=$newTrack")
+        val done = _ui.value.process as? ProcessState.Done ?: return
+        if (newTrack && _ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { setMessage("a session holds at most ${SessionModel.MAX_TRACKS} tracks"); return }
+        stopLive()
+        if (_ui.value.preview != PreviewState.Off) stopListening()
+        if (newTrack) addTrack()
+        val id = _ui.value.session.selectedTrack ?: return
+        launchSafe {
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    val out = trackCache.prepare(id)
+                    FileInputStream(done.file).use { input ->
+                        input.skip(WavFormat.HEADER_SIZE.toLong())
+                        FileOutputStream(out).buffered(1 shl 16).use { input.copyTo(it) }
+                    }
+                    out
+                }
+                val kind = if (EngineCatalogCaps.generates(done.engine)) SourceKind.GENERATED else SourceKind.PROCESSED
+                commitTrackAudio(id, kind, done.suggestedName, done.suggestedName.removeSuffix(".wav").take(28), file, done.sampleRate, done.channels, done.frames, done.engine)
+                _ui.update { it.copy(process = ProcessState.Idle, message = "applied to track $id") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                setMessage("could not apply the result: ${e.message ?: e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- engines and modules
+
+    fun moveEngine(delta: Int) {
+        val list = EngineCatalog.all
+        val i = list.indexOfFirst { it.id == _ui.value.selectedEngine }.coerceAtLeast(0)
+        val next = list[((i + delta) % list.size + list.size) % list.size]
+        if (next.id != "safo") stopLive()
+        _ui.update { it.copy(selectedEngine = next.id, page = 0, sub = 0, message = null) }
+    }
+
+    fun setPage(i: Int) = _ui.update { it.copy(page = i, sub = 0) }
+    fun setSub(i: Int) = _ui.update { it.copy(sub = i) }
+
+    private fun idleIfFinished(p: ProcessState): ProcessState = if (p is ProcessState.Failed) ProcessState.Idle else p
+
+    fun setStretch(v: Double) = _ui.update { it.copy(stretch = v, process = idleIfFinished(it.process)) }
+    fun setWindow(v: Double) = _ui.update { it.copy(windowSeconds = v, process = idleIfFinished(it.process)) }
+    fun setSeed(v: Long) = _ui.update { it.copy(seed = v.coerceAtLeast(0L), process = idleIfFinished(it.process)) }
+    fun nextSeed() = _ui.update { it.copy(seed = it.seed + 1, process = idleIfFinished(it.process)) }
+    fun prevSeed() = _ui.update { it.copy(seed = maxOf(0L, it.seed - 1), process = idleIfFinished(it.process)) }
+    fun setSlices(enabled: Boolean) = _ui.update { it.copy(slicesEnabled = enabled, process = idleIfFinished(it.process)) }
+    fun setSliceFactor(v: Int) = _ui.update { it.copy(sliceFactor = v, process = idleIfFinished(it.process)) }
+    fun setSliceVariation(v: Double) = _ui.update { it.copy(sliceVariation = v, process = idleIfFinished(it.process)) }
+    fun setEqGain(i: Int, db: Double) = _ui.update {
+        it.copy(eqGains = it.eqGains.toMutableList().also { g -> g[i] = db }, process = idleIfFinished(it.process))
+    }
+    fun resetEq() = _ui.update { it.copy(eqGains = List(6) { 0.0 }, process = idleIfFinished(it.process)) }
+
+    /** Changes Safo parameters; a running live player hears them immediately. */
+    fun safo(f: (SafoParams) -> SafoParams) {
+        _ui.update { it.copy(safo = f(it.safo), process = idleIfFinished(it.process)) }
+        voice?.params = _ui.value.safo
+    }
+
+    fun heis(f: (HeisenbergParams) -> HeisenbergParams) = _ui.update { it.copy(heis = f(it.heis), process = idleIfFinished(it.process)) }
+    fun wag(f: (WagnerParams) -> WagnerParams) = _ui.update { it.copy(wag = f(it.wag), process = idleIfFinished(it.process)) }
+    fun gug(f: (GuglielmoParams) -> GuglielmoParams) = _ui.update { it.copy(gug = f(it.gug), process = idleIfFinished(it.process)) }
+
+    fun setLiveFreeze(on: Boolean) {
+        _ui.update { it.copy(liveFrozen = on) }
+        voice?.frozen = on
+        if (_ui.value.liveInput) input?.window?.frozen = on
+    }
+
+    // ---------------------------------------------------------------- offline processing
+
+    fun startMouton(preview: Boolean = false) {
+        val s = _ui.value
+        val params = PaulstretchParams(s.stretch, s.windowSeconds, s.seed)
+        startOffline(
+            tag = "mouton_${String.format(java.util.Locale.US, "%.1f", params.stretch)}x" + if (preview) "_preview" else "",
+            stage = "mouton",
+            check = { fr, ch, sr, free -> PaulstretchPlanner.plan(params, fr, ch, sr, free) },
+            produce = { src, sink, prog, canc -> PaulstretchEngine(params).run(src, sink, prog, canc) },
+            preview = preview, truncateInputSeconds = PREVIEW_IN_MOUTON_S, engine = "mouton",
+        )
+    }
+
+    fun startMose(preview: Boolean = false) {
+        val eq = EqParams.default.withGains(_ui.value.eqGains)
+        if (eq.isFlat) { setMessage("mose: all bands flat"); return }
+        startOffline(
+            tag = "mose" + if (preview) "_preview" else "",
+            stage = "mose",
+            check = { fr, ch, sr, free -> PaulstretchPlanner.plan(PaulstretchParams(stretch = 1.0), fr, ch, sr, free) },
+            produce = { src, sink, prog, canc -> EqEngine(eq).run(src, sink, prog, canc) },
+            note = { sr -> val sk = EqEngine.skipped(eq, sr).size; if (sk == 0) "" else " $sk band(s) above 0.45 x rate skipped" },
+            preview = preview, truncateInputSeconds = PREVIEW_IN_MOSE_S, engine = "mose",
+        )
+    }
+
+    fun startHeisenberg(preview: Boolean = false) {
+        val hp = _ui.value.heis
+        if (hp.isNoOp) { setMessage("heisenberg: mix 0 and shape off, nothing to do"); return }
+        startOffline(
+            tag = "heisenberg" + if (preview) "_preview" else "",
+            stage = "heisenberg",
+            check = { fr, _, sr, free -> OfflinePlanner.plan(fr, fr + hp.tailFrames(sr), 2, sr, free) },
+            produce = { src, sink, prog, canc -> HeisenbergEngine(hp).run(src, sink, prog, canc) },
+            outChannels = 2, preview = preview, truncateInputSeconds = PREVIEW_IN_MOSE_S, engine = "heisenberg",
+        )
+    }
+
+    fun startWagner(preview: Boolean = false) {
+        val wp = _ui.value.wag
+        if (wp.isNoOp) { setMessage("wagner: mix 0, nothing to do"); return }
+        startOffline(
+            tag = "wagner" + if (preview) "_preview" else "",
+            stage = "wagner",
+            check = { fr, _, sr, free -> OfflinePlanner.plan(fr, fr + wp.tailFrames(sr), 2, sr, free) },
+            produce = { src, sink, prog, canc -> WagnerEngine(wp).run(src, sink, prog, canc) },
+            outChannels = 2, preview = preview, truncateInputSeconds = PREVIEW_IN_MOSE_S, engine = "wagner",
+        )
+    }
+
+    fun startSafo(preview: Boolean = false) {
+        val full = _ui.value.safo
+        val sp = if (preview) full.copy(durationSeconds = minOf(full.durationSeconds, PREVIEW_OUT_S)) else full
+        startOffline(
+            tag = "safo" + if (preview) "_preview" else "",
+            stage = "safo",
+            check = { fr, _, sr, free -> OfflinePlanner.plan(fr, sp.outputFrames(sr), 2, sr, free) },
+            produce = { src, sink, prog, canc -> SafoEngine(sp).run(src, sink, prog, canc) },
+            useSlices = false, outChannels = 2, preview = preview, engine = "safo",
+        )
+    }
+
+    /** Guglielmo needs no input audio: it generates sound for the selected track (which may be empty). */
+    fun startGuglielmo(preview: Boolean = false) {
+        CrashLog.crumb("startGuglielmo preview=$preview")
+        val full = _ui.value.gug
+        val gp = if (preview) full.copy(durationSeconds = minOf(full.durationSeconds, PREVIEW_OUT_S)) else full
+        startGenerative(
+            tag = "guglielmo" + if (preview) "_preview" else "", stage = "guglielmo", sampleRate = GuglielmoEngine.SAMPLE_RATE,
+            check = { free -> OfflinePlanner.plan(1, gp.outputFrames(), 2, GuglielmoEngine.SAMPLE_RATE, free) },
+            produce = { sink, prog, canc -> GuglielmoEngine(gp).generate(sink, prog, canc) },
+            preview = preview, engine = "guglielmo",
+        )
+    }
+
+    private fun startOffline(
+        tag: String, stage: String,
+        check: (frames: Long, channels: Int, sampleRate: Int, freeBytes: Long) -> Unit,
+        produce: (PcmSource, SampleSink, (Float) -> Unit, () -> Boolean) -> Long,
+        note: (sampleRate: Int) -> String = { "" },
+        useSlices: Boolean = true, outChannels: Int? = null, preview: Boolean = false,
+        truncateInputSeconds: Double? = null, engine: String,
+    ) {
+        val s = _ui.value
+        val track = selectedTrack()
+        CrashLog.crumb("startOffline engine=$engine preview=$preview")
+        if (track == null || !track.hasAudio) { setMessage("this engine needs audio on the selected track"); return }
+        if (s.process is ProcessState.Running || s.export is ExportState.Running) return
+        if (s.preview != PreviewState.Off) stopListening()
+        val slices: SliceParams? = if (useSlices && s.slicesEnabled) SliceParams(factor = s.sliceFactor, sizeVariation = s.sliceVariation, seed = s.seed) else null
+        val baseName = track.name
+        val started = SystemClock.elapsedRealtime()
+        var lastP = -1f
+        fun report(st: String, p: Float) {
+            if (p - lastP >= 0.005f || p >= 1f) {
+                lastP = p
+                _ui.update { if (it.process is ProcessState.Running) it.copy(process = ProcessState.Running(st, p, started)) else it }
+            }
+        }
+        _ui.update { it.copy(process = ProcessState.Running("preparing", 0f, started), message = null) }
+        procJob = launchSafe {
+            try {
+                val done = runOffline(track, slices, baseName, tag, stage, check, produce, note, outChannels,
+                    if (preview) truncateInputSeconds else null, engine, ::report)
+                _ui.update { it.copy(process = done) }
+                if (preview) listenResult(autoPlay = true)
+            } catch (e: CancellationException) {
+                _ui.update { it.copy(process = ProcessState.Idle, message = "processing cancelled") }
+                throw e
+            } catch (e: Throwable) {
+                failProcess(e)
+            }
+        }
+    }
+
+    private fun failProcess(e: Throwable) {
+        when (e) {
+            is ProcessingCancelled -> _ui.update { it.copy(process = ProcessState.Idle, message = "processing cancelled") }
+            is InvalidParamException -> _ui.update { it.copy(process = ProcessState.Failed(e.message ?: "invalid parameters")) }
+            is LimitException -> _ui.update { it.copy(process = ProcessState.Failed(e.message ?: "limit exceeded")) }
+            is DecodeException -> _ui.update { it.copy(process = ProcessState.Failed(e.message ?: "decode failed")) }
+            else -> _ui.update { it.copy(process = ProcessState.Failed("processing failed: ${e.message ?: e.javaClass.simpleName} (check free space)")) }
+        }
+    }
+
+    fun cancelProcessing() {
+        if (_ui.value.process !is ProcessState.Running) return
+        procJob?.cancel()
+        _ui.update { it.copy(process = ProcessState.Idle, message = "cancelling") }
+    }
+
+    private suspend fun runOffline(
+        track: TrackModel, slices: SliceParams?, baseName: String, tag: String, stage: String,
+        check: (Long, Int, Int, Long) -> Unit,
+        produce: (PcmSource, SampleSink, (Float) -> Unit, () -> Boolean) -> Long,
+        note: (Int) -> String, outChannels: Int?, truncateSeconds: Double?, engine: String,
+        report: (String, Float) -> Unit,
+    ): ProcessState.Done = withContext(Dispatchers.IO) {
+        val job = this.coroutineContext[Job]!!
+        val cancelled = { !job.isActive }
+        val work = workDir
+        work.deleteRecursively()
+        work.mkdirs()
+        val out = File(work, "output.wav")
+        var ok = false
+        try {
+            check(track.frames, track.channels, track.sampleRate, work.usableSpace)
+            val r = RawPcmFileSource(File(track.cacheFile!!), track.sampleRate, track.channels).use { raw ->
+                val base: PcmSource = if (truncateSeconds != null) TruncatedPcmSource(raw, (truncateSeconds * raw.sampleRate).toLong()) else raw
+                slices?.validate()
+                val src: PcmSource = if (slices != null) SlicedPcmSource(base, Slicer.plan(base.frames, base.sampleRate, slices)) else base
+                OfflineRenderer.render(outChannels ?: track.channels, track.sampleRate, out, work, { p ->
+                    report(if (p < 0.85f) stage else "writing", p)
+                }, cancelled) { sink, prog -> produce(src, sink, prog, cancelled) }
+            }
+            ok = true
+            ProcessState.Done(out, summaryOf(r.outputFrames, r.sampleRate, r.channels, r.peak, r.gain, (if (truncateSeconds != null) " preview" else "") +
+                (if (slices != null) " ${minOf(slices.factor.toLong(), track.frames)} slices" else "") + note(r.sampleRate)),
+                "${baseName}_$tag.wav", r.sampleRate, r.channels, r.outputFrames, engine)
+        } finally {
+            if (!ok) out.delete()
+        }
+    }
+
+    private fun summaryOf(frames: Long, rate: Int, ch: Int, peak: Float, gain: Float, extra: String): String {
+        val secs = frames.toDouble() / rate
+        val outPeak = minOf(peak, PaulstretchRenderer.PEAK_CEILING)
+        val gainNote = if (gain < 1f) " (lowered from ${dbfsText(peak)} dB)" else ""
+        return "${formatClock((secs * 1000).toLong())} ${rate}Hz ${ch}ch peak ${dbfsText(outPeak)}dB$extra$gainNote"
+    }
+
+    private fun startGenerative(
+        tag: String, stage: String, sampleRate: Int,
+        check: (freeBytes: Long) -> Unit,
+        produce: (SampleSink, (Float) -> Unit, () -> Boolean) -> Long,
+        preview: Boolean, engine: String,
+    ) {
+        val s = _ui.value
+        if (s.process is ProcessState.Running || s.export is ExportState.Running) return
+        if (s.preview != PreviewState.Off) stopListening()
+        val started = SystemClock.elapsedRealtime()
+        var lastP = -1f
+        fun report(st: String, p: Float) {
+            if (p - lastP >= 0.005f || p >= 1f) {
+                lastP = p
+                _ui.update { if (it.process is ProcessState.Running) it.copy(process = ProcessState.Running(st, p, started)) else it }
+            }
+        }
+        _ui.update { it.copy(process = ProcessState.Running("preparing", 0f, started), message = null) }
+        procJob = launchSafe {
+            try {
+                val done = withContext(Dispatchers.IO) {
+                    val job = this.coroutineContext[Job]!!
+                    val cancelled = { !job.isActive }
+                    val work = workDir
+                    work.deleteRecursively()
+                    work.mkdirs()
+                    val out = File(work, "output.wav")
+                    var ok = false
+                    try {
+                        check(work.usableSpace)
+                        val r = OfflineRenderer.render(2, sampleRate, out, work, { p -> report(if (p < 0.85f) stage else "writing", p) }, cancelled) { sink, prog -> produce(sink, prog, cancelled) }
+                        ok = true
+                        ProcessState.Done(out, summaryOf(r.outputFrames, r.sampleRate, r.channels, r.peak, r.gain, if (preview) " preview" else ""),
+                            "$tag.wav", r.sampleRate, r.channels, r.outputFrames, engine)
+                    } finally {
+                        if (!ok) out.delete()
+                    }
+                }
+                _ui.update { it.copy(process = done) }
+                if (preview) listenResult(autoPlay = true)
+            } catch (e: CancellationException) {
+                _ui.update { it.copy(process = ProcessState.Idle, message = "processing cancelled") }
+                throw e
+            } catch (e: Throwable) {
+                failProcess(e)
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- Safo live
+
+    fun toggleLive() { if (_ui.value.live == LiveState.Off) startLive() else stopLive() }
+
+    fun setLiveInput(on: Boolean) {
+        if (_ui.value.liveInput == on) return
+        if (_ui.value.live != LiveState.Off) stopLive()
+        _ui.update { it.copy(liveInput = on, message = null) }
+    }
+
+    /**
+     * Safo as a voice of the mixer, reading the selected track or the live input window. It plays together with the transport
+     * (same audio thread, same master and limiter); its parameters can be changed while it sounds.
+     */
+    private fun startLive() {
+        val u = _ui.value
+        CrashLog.crumb("startLive (input=${u.liveInput})")
+        var raw: RawPcmFileSource? = null
+        val src: com.kadavra.dsp.PcmSource
+        val peaks: FloatArray?
+        try {
+            if (u.liveInput) {
+                val err = ensureInput()
+                if (err != null) { setMessage(err); return }
+                src = input!!.window
+                peaks = null
+            } else {
+                val t = selectedTrack()
+                if (t == null || !t.hasAudio) { setMessage("live Safo needs audio on the selected track (or use the microphone input)"); return }
+                if (u.preview != PreviewState.Off) stopListening()
+                raw = RawPcmFileSource(File(t.cacheFile!!), t.sampleRate, t.channels)
+                src = if (raw.sampleRate != sessionRate) ResampledPcmSource(raw, sessionRate) else raw
+                peaks = waveforms[t.id]?.peaks
+            }
+            val v = SafoVoice(src, u.safo, peaks)
+            v.frozen = u.liveFrozen
+            if (u.liveInput) input?.window?.frozen = u.liveFrozen
+            voice?.let { mixer.voices = mixer.voices - it }
+            closeLater(liveSrc)
+            voice = v
+            liveSrc = raw
+            mixer.voices = mixer.voices + v
+            ensurePlayer()
+            _ui.update { it.copy(live = LiveState.On, message = null) }
+            ensureTicker()
+        } catch (e: Exception) {
+            try { raw?.close() } catch (_: Exception) {}
+            CrashLog.recordHandled("startLive", e)
+            setMessage("live: ${e.message ?: e.javaClass.simpleName}")
+        }
+    }
+
+    fun stopLive() {
+        val v = voice
+        if (v != null) {
+            mixer.voices = mixer.voices - v
+            voice = null
+            closeLater(liveSrc)
+            liveSrc = null
+        }
+        _liveStats.value = LiveStats()
+        if (_ui.value.live != LiveState.Off) _ui.update { it.copy(live = LiveState.Off) }
+        input?.window?.frozen = false
+        releasePlayerIfIdle()
+        closeInputIfIdle()
+    }
+
+    // ---------------------------------------------------------------- microphone: recording and monitoring
+
+    fun micGranted(): Boolean =
+        getApplication<Application>().checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    fun micDenied() = setMessage("the microphone permission was not granted: recording and live input need it")
+
+    /** Opens the microphone if it is not open. Returns null or a message for the status bar. */
+    private fun ensureInput(): String? {
+        if (input?.isOpen == true) return null
+        input?.close(); input = null
+        if (!micGranted()) return "the microphone permission is needed"
+        val inp = AudioInput { msg -> launchSafe { onInputError(msg) } }
+        val err = inp.open()
+        if (err != null) return err
+        input = inp
+        return null
+    }
+
+    private fun closeInputIfIdle() {
+        val u = _ui.value
+        if (u.rec is RecState.Off && !u.monitor && !(u.live == LiveState.On && u.liveInput)) {
+            input?.close(); input = null
+            _inputStats.value = InputStats()
+        }
+    }
+
+    private fun onInputError(msg: String) {
+        CrashLog.crumb("input error: $msg")
+        if (_ui.value.rec is RecState.On) stopRecording()
+        if (_ui.value.monitor) setMonitor(false)
+        if (_ui.value.live == LiveState.On && _ui.value.liveInput) stopLive()
+        setMessage(msg)
+    }
+
+    /**
+     * Records the microphone into the selected track when it is empty, otherwise into a new track. The file is written by a
+     * separate thread; when a slow disk cannot keep up, samples are dropped and reported, never the audio thread stalled.
+     * Other tracks may play meanwhile (overdubbing); use headphones, since the microphone would pick up the speakers.
+     */
+    fun startRecording() {
+        val u = _ui.value
+        if (u.rec is RecState.On) return
+        if (u.process is ProcessState.Running || u.export is ExportState.Running || u.load is LoadState.Loading) { setMessage("wait for the running task to finish"); return }
+        CrashLog.crumb("startRecording")
+        val err = ensureInput()
+        if (err != null) { setMessage(err); return }
+        var t = selectedTrack()
+        if (t == null || t.hasAudio) {
+            if (_ui.value.session.tracks.size >= SessionModel.MAX_TRACKS) { setMessage("all ${SessionModel.MAX_TRACKS} tracks are used: eject or remove one first"); closeInputIfIdle(); return }
+            addTrack()
+            t = selectedTrack()
+        }
+        val id = t?.id ?: return
+        if (_ui.value.preview != PreviewState.Off) stopListening()
+        val file = trackCache.prepare(id)
+        try {
+            input!!.startFile(FileOutputStream(file).buffered(1 shl 16))
+        } catch (e: IOException) {
+            setMessage("cannot write the recording: ${e.message}"); closeInputIfIdle(); return
+        }
+        recTrackId = id; recFile = file; recStartMs = SystemClock.elapsedRealtime()
+        _ui.update { it.copy(rec = RecState.On(id), message = null) }
+        ensureTicker()
+    }
+
+    fun stopRecording() {
+        val file = recFile
+        val inp = input
+        if (_ui.value.rec !is RecState.On || file == null || inp == null) return
+        CrashLog.crumb("stopRecording")
+        val id = recTrackId
+        val res = inp.stopFile()
+        recFile = null
+        _ui.update { it.copy(rec = RecState.Off) }
+        if (res.frames <= 0L) {
+            file.delete()
+            setMessage(res.error?.let { "recording failed: $it" } ?: "nothing was recorded")
+            closeInputIfIdle()
+            return
+        }
+        launchSafe {
+            try {
+                commitTrackAudio(id, SourceKind.RECORDED, "recording", "Rec $id", file, inp.sampleRate, 1, res.frames, null)
+                val secs = res.frames.toDouble() / inp.sampleRate
+                val lost = if (res.droppedSamples > 0) " — ${res.droppedSamples} samples were lost (the device could not keep up)" else ""
+                setMessage("recorded ${formatClock((secs * 1000).toLong())} on track $id$lost")
+            } finally {
+                closeInputIfIdle()
+            }
+        }
+    }
+
+    /** Hears the microphone through the mixer. Off by default: with speakers it feeds back. */
+    fun setMonitor(on: Boolean) {
+        if (_ui.value.monitor == on) return
+        if (on) {
+            val err = ensureInput()
+            if (err != null) { setMessage(err); return }
+            val inp = input ?: return
+            inp.monitorRing.skip(inp.monitorRing.available())
+            inp.monitoring = true
+            val mv = MonitorVoice(inp.monitorRing)
+            monitorVoice = mv
+            mixer.voices = mixer.voices + mv
+            ensurePlayer()
+            _ui.update { it.copy(monitor = true, message = "monitoring: use headphones to avoid feedback") }
+            ensureTicker()
+        } else {
+            monitorVoice?.let { mixer.voices = mixer.voices - it }
+            monitorVoice = null
+            input?.monitoring = false
+            _ui.update { it.copy(monitor = false) }
+            releasePlayerIfIdle()
+            closeInputIfIdle()
+        }
+    }
+
+    // ---------------------------------------------------------------- export (WAV only: Android has no MP3 encoder)
+
+    private fun runExport(label: String, uri: Uri, suffix: String, write: suspend (OutputStream, (Float) -> Unit) -> Unit) {
+        if (_ui.value.export is ExportState.Running) return
+        exportJob?.cancel()
+        _ui.update { it.copy(export = ExportState.Running(label, 0f), message = null) }
+        exportJob = launchSafe {
+            try {
+                withContext(Dispatchers.IO) {
+                    val os = getApplication<Application>().contentResolver.openOutputStream(uri, "w") ?: throw IOException("cannot open the chosen destination")
+                    os.buffered(1 shl 16).use { dst -> write(dst) { p -> _ui.update { s -> if (s.export is ExportState.Running) s.copy(export = ExportState.Running(label, p)) else s } } }
+                }
+                _ui.update { it.copy(export = ExportState.Idle, message = "exported $suffix") }
+            } catch (e: CancellationException) {
+                discardPartial(uri)
+                _ui.update { it.copy(export = ExportState.Idle, message = "export cancelled") }
+                throw e
+            } catch (e: Exception) {
+                discardPartial(uri)
+                _ui.update { it.copy(export = ExportState.Idle, message = "export failed: ${e.message ?: e.javaClass.simpleName}") }
+            }
+        }
+    }
+
+    /** The finished render, exactly as rendered (WAV). */
+    fun exportResultTo(uri: Uri) {
+        val done = _ui.value.process as? ProcessState.Done ?: return
+        runExport("result", uri, "result") { dst, progress -> copyStream(FileInputStream(done.file), done.file.length(), dst, progress, 0f, 1f) }
+    }
+
+    /** The selected track's audio as a 16-bit WAV at the track's own rate. */
+    fun exportTrackTo(uri: Uri) {
+        val t = selectedTrack()?.takeIf { it.hasAudio } ?: run { setMessage("the selected track has no audio"); return }
+        runExport("track ${t.id}", uri, "track ${t.id}") { dst, progress ->
+            dst.write(WavFormat.pcm16Header(t.sampleRate, t.channels, t.frames))
+            copyStream(FileInputStream(File(t.cacheFile!!)), t.frames * t.channels * 2L, dst, progress, 0f, 1f)
+        }
+    }
+
+    /** The whole session mixed down through the mixer (gains, pans, mutes, solos, offsets, master and limiter). */
+    fun exportMixTo(uri: Uri) {
+        val session = _ui.value.session
+        val total = session.durationFrames
+        if (total <= 0L) { setMessage("nothing to export"); return }
+        runExport("mix", uri, "mix") { dst, progress ->
+            val dir = exportDir
+            dir.deleteRecursively(); dir.mkdirs()
+            val tmp = File(dir, "mix.wav")
+            val opened = ArrayList<RawPcmFileSource>()
+            try {
+                val tracks = session.tracks.filter { it.hasAudio }.map { t ->
+                    val src = RawPcmFileSource(File(t.cacheFile!!), t.sampleRate, t.channels).also { opened.add(it) }
+                    MixTrack(t.id, src, t.gain, t.pan, t.mute, t.solo, t.offsetFrames)
+                }
+                val state = MixerState(tracks, session.masterGain, false, 0, 0)
+                val job = currentCoroutineContext()[Job]!!
+                OfflineRenderer.render(2, sessionRate, tmp, dir, { p -> progress(p * 0.7f) }, { !job.isActive }) { sink, prog ->
+                    MixBounce.render(state, sessionRate, total, sink, prog) { !job.isActive }
+                }
+                copyStream(FileInputStream(tmp), tmp.length(), dst, progress, 0.7f, 1f)
+            } finally {
+                opened.forEach { try { it.close() } catch (_: Exception) {} }
+                dir.deleteRecursively()
+            }
+        }
+    }
+
+    private suspend fun copyStream(input: FileInputStream, bytes: Long, dst: OutputStream, progress: (Float) -> Unit, from: Float, to: Float) {
+        input.use { src ->
+            val buf = ByteArray(1 shl 16)
+            var copied = 0L
+            while (copied < bytes) {
+                currentCoroutineContext().ensureActive()
+                val n = src.read(buf, 0, minOf(buf.size.toLong(), bytes - copied).toInt())
+                if (n < 0) break
+                dst.write(buf, 0, n)
+                copied += n
+                progress(from + (to - from) * copied.toFloat() / max(1L, bytes))
+            }
+        }
+    }
+
+    fun cancelExport() { exportJob?.cancel() }
+
+    /** Removes only the (incomplete) document this app just created at the user's chosen destination. */
+    private fun discardPartial(uri: Uri) {
+        try { DocumentsContract.deleteDocument(getApplication<Application>().contentResolver, uri) } catch (_: Exception) {}
+    }
+
+    // ---------------------------------------------------------------- internals
+
+    private fun queryName(uri: Uri): String {
+        val q: String? = try {
+            getApplication<Application>().contentResolver
+                .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        } catch (_: Exception) { null }
+        return q ?: uri.lastPathSegment ?: "audio"
+    }
+
+    override fun onCleared() {
+        loadJob?.cancel(); procJob?.cancel(); exportJob?.cancel(); previewJob?.cancel(); liveJob?.cancel(); tickJob?.cancel()
+        if (_ui.value.rec is RecState.On) { try { input?.stopFile() } catch (_: Exception) {} }
+        stopLive()
+        setMonitor(false)
+        input?.close()
+        player.stop()
+        closePreview()
+        sources.values.forEach { try { it.close() } catch (_: Exception) {} }
+        sources.clear()
+        try { trackCache.clear(); workDir.deleteRecursively(); exportDir.deleteRecursively() } catch (_: Exception) {}
+    }
+
+    private companion object {
+        const val PREVIEW_OUT_S = 8.0
+        const val PREVIEW_IN_MOUTON_S = 4.0
+        const val PREVIEW_IN_MOSE_S = 10.0
+    }
+}
+
+/** Which engines generate sound by themselves (answers come from the engine capability table). */
+private object EngineCatalogCaps {
+    fun generates(engineId: String): Boolean = com.kadavra.session.EngineCaps.find(engineId)?.canGenerate == true
+}

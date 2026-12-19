@@ -280,6 +280,11 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The ID (1.5.9)
+- `applicationId` and `namespace` com.kadavra; every source package com.kadavra.* (main, test, androidTest moved with git,
+  backups included); the device walk's runner com.kadavra.test; tools/words/build.py writes com/kadavra/guide.
+- No saved format records a class name, so projects, sessions and .kdv songs read as before.
+
 ## Words: templates, missing pieces, the walk's list (1.5.8)
 - **`Words`**: entries with `{}` (translated if the table knows it, as "channel 3") or `{=}` (kept as typed) match sentences
   with something of their own; pieces joined by " · " are translated one by one first; `missing(code, text)` lists the

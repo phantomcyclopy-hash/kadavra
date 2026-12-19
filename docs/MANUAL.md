@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.5.8)
+# Kadavra — manual (v1.5.9)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **The app's ID** (1.5.9): com.kadavra — on a phone with an earlier Kadavra it installs as a new app; export your projects from the old one and import them here.
 - **Everything translated** (1.5.8): what each module you can add does, the messages and the history's steps, in every language; the dB numbers beside the waveform lined up.
 - **Android 16** (1.5.7): Kadavra now targets Android 16, as Google Play asks; nothing changes in how it is used.
 - **Themes and touch** (1.5.6): ⚙ → Screen → **Theme** — Kadavra, Negative, White, Celeste, Dorfic (the last three keep

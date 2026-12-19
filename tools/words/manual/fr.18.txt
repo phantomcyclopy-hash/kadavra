@@ -1,0 +1,1 @@
+b87d76ff|- **L'ID de l'app** (1.5.9) : com.kadavra — sur un téléphone qui a un Kadavra précédent, elle s'installe comme une nouvelle app ; exportez vos projets depuis l'ancienne et importez-les ici.

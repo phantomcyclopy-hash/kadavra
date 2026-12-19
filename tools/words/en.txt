@@ -1721,3 +1721,4 @@
 1737|The sound check, the engines, real time, heat and memory on this phone. Copy it and send it: it says what holds up and what does not.
 1738|Benchmark (also saved as benchmark.txt)
 1739|How fast each engine runs on this phone. Copy it and send it: the next phases are sized from these numbers.
+1740|kit {=}

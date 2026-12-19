@@ -4,7 +4,7 @@ Velazquez reads a picture and turns it into sound with a fixed, documented corre
 parameters. It is not a random sound attached to a picture: the same picture, parameters and seed always give the same audio
 (tested), and every mapping below is covered by a test in `VelazquezTest`.
 
-Code: `app/src/main/java/com/kadrava/audio/velazquez/` (`ImageGrid`, `VelazquezParams`, `VelazquezEngine`). Pure Kotlin, no Android.
+Code: `app/src/main/java/com/kadavra/velazquez/` (`ImageGrid`, `VelazquezParams`, `VelazquezEngine`). Pure Kotlin, no Android.
 
 ## How the picture is read
 

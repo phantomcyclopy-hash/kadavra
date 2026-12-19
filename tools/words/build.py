@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Builds app/src/main/java/com/kadrava/audio/guide/WordTables.kt from the files here (1.5.4).
+Builds app/src/main/java/com/kadavra/guide/WordTables.kt from the files here (1.5.4).
 
 - en.txt: every word or phrase the screen shows, one per line: "id|English".
 - <code>.txt (pt, es, ja, zh, hi, fr, ar, ru, bn, ko, ur): "id|translation" for the same ids. A missing id, or an empty
@@ -14,7 +14,7 @@ Run it after editing any of them:  python3 tools/words/build.py
 import os, sys, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "..", "app", "src", "main", "java", "com", "kadrava", "audio", "guide", "WordTables.kt")
+OUT = os.path.join(HERE, "..", "..", "app", "src", "main", "java", "com", "kadavra", "guide", "WordTables.kt")
 CODES = ["pt", "es", "ja", "zh", "hi", "fr", "ar", "ru", "bn", "ko", "ur"]
 CHUNK = 40000  # bytes of UTF-8 per constant (a class-file constant holds 64 KB at most)
 
@@ -95,7 +95,7 @@ def main():
         getters.append(f"        \"manual-{code}\" -> {emit('MANUAL_' + code.upper(), mlines)}")
         report.append(f"{code}: {len(lines)}/{len(en)} words, {len(mlines)} manual blocks")
     src = (
-        "package com.kadrava.audio.guide\n\n"
+        "package com.kadavra.guide\n\n"
         "/**\n"
         " * 1.5.4: the words and the manual in every language, as text — made by tools/words/build.py from the text files beside it\n"
         " * (edit those and run it; not this file). \"en\": \"id|English\"; a language: \"id|translation\"; \"manual-<code>\":\n"

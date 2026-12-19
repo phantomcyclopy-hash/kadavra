@@ -1721,3 +1721,4 @@
 1737|O teste de som, os motores, o tempo real, o calor e a memória neste celular. Copie e envie: ele mostra o que aguenta e o que não aguenta.
 1738|Benchmark (também salvo como benchmark.txt)
 1739|A velocidade de cada motor neste celular. Copie e envie: as próximas fases são dimensionadas a partir destes números.
+1740|kit {=}
