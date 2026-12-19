@@ -16,7 +16,10 @@ class V151Test {
 
     @Test fun theWindowTakesTheWholeWidth() {
         val ws = src("ui/WorkstationScreen.kt")
-        assertTrue("sideways the camera's hole is not kept clear", ws.contains("if (sideways) androidx.compose.foundation.layout.WindowInsets.systemBars"))
+        // 1.5.5: by the Safe area page's Camera choice, whose default ("auto") still leaves the hole's side to the app sideways
+        assertTrue("sideways the camera's hole is not kept clear", ws.contains("if (!Display.clearOfCutout(ui.prefs.cutout, sideways)) androidx.compose.foundation.layout.WindowInsets.systemBars"))
+        assertFalse(com.kadrava.audio.ui.DisplayMath.clearOfCutout(com.kadrava.audio.project.AppPrefs().cutout, true))
+        assertTrue(com.kadrava.audio.ui.DisplayMath.clearOfCutout(com.kadrava.audio.project.AppPrefs().cutout, false))
         assertTrue("the header's rows never slide", ws.contains("fun FitRow") && !ws.contains("fun SpreadRow"))
         val fit = ws.substringAfter("private fun FitRow").substringBefore("\n}\n")
         assertFalse(fit.contains("horizontalScroll"))

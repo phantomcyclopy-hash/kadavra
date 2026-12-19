@@ -1,0 +1,1 @@
+d8f77e53|- **Pantalla** (1.5.5): ⚙ → Pantalla → **Rotación** (Automático: gira con el teléfono; Vertical; Horizontal) y **Tema** (Negro, Gris oscuro, Claro). ⚙ → **Área segura**: espacio libre arriba, abajo y a los lados, el agujero de la cámara, el **Tamaño** de toda la app y sus **Esquinas**, más rectas o más redondeadas.

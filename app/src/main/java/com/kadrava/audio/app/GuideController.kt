@@ -56,8 +56,29 @@ class GuideController(internal val h: SessionHost) {
     fun toggleHeadMix(what: String) = prefs { it.copy(headMix = if (what in it.headMix) it.headMix - what else listOf("gain", "pan", "volume").filter { k -> k in it.headMix || k == what }) }
         fun setMore(on: Boolean) { val id = h._ui.value.selectedEngine ?: return; prefs { it.withMore(id, on) } }
 
-    /** 1.2.0: landscape or portrait (the screen turns at once; the layout follows it). */
-    fun toggleLandscape() = prefs { it.copy(landscape = !it.landscape) }
+    /** 1.2.0: landscape or portrait (the screen turns at once; the layout follows it). 1.5.5: see [setOrientation]. */
+    fun toggleLandscape() = setOrientation(if (h._ui.value.prefs.orientation == "sideways") "upright" else "sideways")
+
+    /** 1.5.5: the screen's way: "auto" (turns with the phone), "upright" or "sideways". */
+    fun setOrientation(o: String) = prefs { it.copy(orientation = o, landscape = o == "sideways") }
+
+    /** 1.5.5: the colours: "black", "grey" or "light". */
+    fun setTheme(t: String) = prefs { it.copy(theme = t) }
+
+    /** 1.5.5: display scaling (0.8 to 1.25). */
+    fun setUiScale(s: Float) = prefs { it.copy(uiScale = s.coerceIn(0.8f, 1.25f)) }
+
+    /** 1.5.5: the rounding of the app's limits: "auto", "square", "slight", "rounded" or "round". */
+    fun setCorners(c: String) = prefs { it.copy(corners = c) }
+
+    /** 1.5.5: the safe area's extra room ("top", "bottom" or "sides"), 0 to 48 dp. */
+    fun setSafe(edge: String, dp: Int) = prefs {
+        val v = dp.coerceIn(0, 48)
+        when (edge) { "top" -> it.copy(safeTop = v); "bottom" -> it.copy(safeBottom = v); else -> it.copy(safeSides = v) }
+    }
+
+    /** 1.5.5: the camera's hole: "auto", "clear" or "ignore". */
+    fun setCutout(c: String) = prefs { it.copy(cutout = c) }
 
     /** 1.3.0: the phone's status bar shown or hidden (the app full screen). */
     fun toggleStatusBar() = prefs { it.copy(statusBar = !it.statusBar) }

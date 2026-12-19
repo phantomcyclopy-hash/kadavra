@@ -36,12 +36,12 @@ object Palette {
         com.kadrava.audio.engine.Studio.KADAVRA -> Rainbow
         com.kadrava.audio.engine.Studio.LAMBDA -> LambdaBlues
         com.kadrava.audio.engine.Studio.SAPPHIRE -> SapphireReds
-    }
+    }.map { Display.keep(it) }  // 1.5.5: the same letters under any theme
 
     /** The colour that marks a track of [studio] (the dot under its number): the waveform colour, blue, red. */
     fun mark(studio: com.kadrava.audio.engine.Studio): Color = when (studio) {
         com.kadrava.audio.engine.Studio.KADAVRA -> Aero.Wave
-        com.kadrava.audio.engine.Studio.LAMBDA -> Color(0xFF2E8BFF)
-        com.kadrava.audio.engine.Studio.SAPPHIRE -> Color(0xFFFF2A3C)
+        com.kadrava.audio.engine.Studio.LAMBDA -> Display.keep(Color(0xFF2E8BFF))
+        com.kadrava.audio.engine.Studio.SAPPHIRE -> Display.keep(Color(0xFFFF2A3C))
     }
 }

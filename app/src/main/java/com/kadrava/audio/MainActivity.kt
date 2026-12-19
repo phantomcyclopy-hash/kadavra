@@ -21,8 +21,10 @@ class MainActivity : ComponentActivity() {
         // once the app has loaded, its wave drawn into the screen
         val prefs = try { com.kadrava.audio.project.AppPrefsStore(java.io.File(filesDir, "app-prefs.json")).load() } catch (_: Exception) { null }
         com.kadrava.audio.project.BootSoundSpec.pending = com.kadrava.audio.project.BootSoundSpec.shouldPlay(savedInstanceState == null, prefs?.bootSound ?: true)
-        // 1.2.0: the screen's way from the settings (portrait unless landscape was chosen in the gear)
-        requestedOrientation = orientationOf(prefs?.landscape == true)
+        // 1.2.0: the screen's way from the settings; 1.5.5: turning with the phone unless upright or sideways was chosen
+        requestedOrientation = com.kadrava.audio.ui.Display.orientationOf(prefs?.orientation ?: "auto")
+        // 1.5.5: the colours (black, dark grey or light) from the first frame
+        com.kadrava.audio.ui.Display.applyTheme(this, prefs?.theme ?: "black")
         // 1.4.0: the language chosen in the gear, from the first frame
         com.kadrava.audio.ui.Lang.code = prefs?.language ?: "en"
         // 1.3.0: full screen — the status and navigation bars away (a swipe from the edge shows them for a moment)
@@ -43,9 +45,8 @@ class MainActivity : ComponentActivity() {
             } catch (_: Exception) {}
         }
 
-        /** 1.2.0: the requested orientation for the setting (sideways either way when landscape). */
-        fun orientationOf(landscape: Boolean) = if (landscape) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        /** 1.2.0: the requested orientation for the setting (sideways either way when landscape). 1.5.5: [com.kadrava.audio.ui.Display.orientationOf]. */
+        fun orientationOf(landscape: Boolean) = com.kadrava.audio.ui.Display.orientationOf(if (landscape) "sideways" else "upright")
     }
 
     /**

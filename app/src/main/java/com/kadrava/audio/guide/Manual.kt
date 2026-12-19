@@ -230,6 +230,9 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Display** (1.5.5): ⚙ → Screen → **Rotation** (Automatic: turns with the phone; Upright; Sideways) and **Theme**
+  (Black, Dark grey, Light). ⚙ → **Safe area**: room kept clear at the top, bottom and sides, the camera's hole, the
+  **Size** of the whole app and its **Corners**, squarer or rounder.
 - **Eleven languages** (1.5.4): Gear → Language — English, Português, Español, Français, Русский, 中文, 日本語, 한국어,
   हिन्दी, বাংলা, العربية, اردو. The whole screen and this manual change with it. In the mixers the channels fade softly
   under the row above.

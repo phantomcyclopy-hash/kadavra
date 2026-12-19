@@ -1254,3 +1254,71 @@
 1254|voice clean-up
 1255|expression
 1256|stretch
+1257|Rotation
+1258|Automatic
+1259|turns with the phone
+1260|Upright
+1261|Sideways
+1262|Theme
+1263|Black
+1264|Dark grey
+1265|Light
+1266|Safe area
+1267|Top
+1268|Bottom
+1269|Sides
+1270|Camera
+1271|clear upright, not sideways
+1272|Keep clear
+1273|Ignore
+1274|Display scaling
+1275|Corners
+1276|the screen's own corners
+1277|Almost square
+1278|Slight
+1279|Rounded
+1280|Very rounded
+1281|Stretch a sound
+1282|Make it many times longer — a pad, an ambience — or slow it with its pitch kept.
+1283|Turn a sound into a texture
+1284|Grains of the sound, scattered in time, space and pitch; playable live.
+1285|Cut, copy and fade a part
+1286|Select time on the waveform, then cut, copy, paste, fade, silence or crop it.
+1287|Even out the loud and the soft
+1288|Compress, limit or gate the selected track.
+1289|Change speed or pitch
+1290|Faster or slower with the pitch kept, higher or lower with the length kept, or both like tape.
+1291|Fix the channels
+1292|Swap left and right, make it mono, keep one side, flip polarity, balance.
+1293|Look inside a sound
+1294|The waveform as a spectrogram or a spectrum, and its measurements.
+1295|Weave several sounds together
+1296|Up to seven tracks cut in slices and woven: shares, chances, order, crossfades.
+1297|Clean noise, hum and clicks
+1298|Noise reduction, de-hum, de-click, rumble, voice clean-up on the selected track.
+1299|Fix the level
+1300|Gain, normalise, fades in and out, soft clip — measured.
+1301|Shape the tone (EQ)
+1302|Bass, presence, air: bands drawn on a curve over the analyser.
+1303|Add space (reverb)
+1304|A room, a hall, a plate — or your own impulse response.
+1305|Add echoes
+1306|Delays in time with the tempo, ping-pong, taps; distortion.
+1307|Slice and rearrange
+1308|Cut at the attacks or the beat, reorder, reverse, export the slices.
+1309|Make a drone
+1310|A resonant bank and a wall of oscillators (a Lambda track).
+1311|Hear a mathematical field
+1312|A seed becomes a field you see and hear, free or on the bar (a Lambda track).
+1313|Grow an organism over a sound
+1314|Grains, creatures and echoes that listen to the selected audio (Lambda).
+1315|Turn a picture into sound
+1316|A photo read as a spectrogram, a grain cloud or a sequence (a Lambda track).
+1317|Master for streaming
+1318|Every export mastered to −14 LUFS with a −1 dBTP ceiling (then export the mix).
+1319|Share a small file
+1320|Exports become small files for messages (Opus where the phone has it, else FLAC), mastered.
+1321|Measure the loudness
+1322|The master's meters: LUFS, true peak, spectrum, correlation.
+1323|Write a song
+1324|Blocks, notes, instruments and a mixer: Sapphire.

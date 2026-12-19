@@ -25,7 +25,7 @@ internal object WordTables {
         "manual-fr" -> MANUAL_FR_1 + "\n" + MANUAL_FR_2 + "\n" + MANUAL_FR_3
         "ar" -> AR_1
         "manual-ar" -> MANUAL_AR_1 + "\n" + MANUAL_AR_2 + "\n" + MANUAL_AR_3
-        "ru" -> RU_1
+        "ru" -> RU_1 + "\n" + RU_2
         "manual-ru" -> MANUAL_RU_1 + "\n" + MANUAL_RU_2 + "\n" + MANUAL_RU_3 + "\n" + MANUAL_RU_4
         "bn" -> BN_1 + "\n" + BN_2
         "manual-bn" -> MANUAL_BN_1 + "\n" + MANUAL_BN_2 + "\n" + MANUAL_BN_3 + "\n" + MANUAL_BN_4 + "\n" + MANUAL_BN_5
@@ -1293,6 +1293,74 @@ internal object WordTables {
 1254|voice clean-up
 1255|expression
 1256|stretch
+1257|Rotation
+1258|Automatic
+1259|turns with the phone
+1260|Upright
+1261|Sideways
+1262|Theme
+1263|Black
+1264|Dark grey
+1265|Light
+1266|Safe area
+1267|Top
+1268|Bottom
+1269|Sides
+1270|Camera
+1271|clear upright, not sideways
+1272|Keep clear
+1273|Ignore
+1274|Display scaling
+1275|Corners
+1276|the screen's own corners
+1277|Almost square
+1278|Slight
+1279|Rounded
+1280|Very rounded
+1281|Stretch a sound
+1282|Make it many times longer — a pad, an ambience — or slow it with its pitch kept.
+1283|Turn a sound into a texture
+1284|Grains of the sound, scattered in time, space and pitch; playable live.
+1285|Cut, copy and fade a part
+1286|Select time on the waveform, then cut, copy, paste, fade, silence or crop it.
+1287|Even out the loud and the soft
+1288|Compress, limit or gate the selected track.
+1289|Change speed or pitch
+1290|Faster or slower with the pitch kept, higher or lower with the length kept, or both like tape.
+1291|Fix the channels
+1292|Swap left and right, make it mono, keep one side, flip polarity, balance.
+1293|Look inside a sound
+1294|The waveform as a spectrogram or a spectrum, and its measurements.
+1295|Weave several sounds together
+1296|Up to seven tracks cut in slices and woven: shares, chances, order, crossfades.
+1297|Clean noise, hum and clicks
+1298|Noise reduction, de-hum, de-click, rumble, voice clean-up on the selected track.
+1299|Fix the level
+1300|Gain, normalise, fades in and out, soft clip — measured.
+1301|Shape the tone (EQ)
+1302|Bass, presence, air: bands drawn on a curve over the analyser.
+1303|Add space (reverb)
+1304|A room, a hall, a plate — or your own impulse response.
+1305|Add echoes
+1306|Delays in time with the tempo, ping-pong, taps; distortion.
+1307|Slice and rearrange
+1308|Cut at the attacks or the beat, reorder, reverse, export the slices.
+1309|Make a drone
+1310|A resonant bank and a wall of oscillators (a Lambda track).
+1311|Hear a mathematical field
+1312|A seed becomes a field you see and hear, free or on the bar (a Lambda track).
+1313|Grow an organism over a sound
+1314|Grains, creatures and echoes that listen to the selected audio (Lambda).
+1315|Turn a picture into sound
+1316|A photo read as a spectrogram, a grain cloud or a sequence (a Lambda track).
+1317|Master for streaming
+1318|Every export mastered to −14 LUFS with a −1 dBTP ceiling (then export the mix).
+1319|Share a small file
+1320|Exports become small files for messages (Opus where the phone has it, else FLAC), mastered.
+1321|Measure the loudness
+1322|The master's meters: LUFS, true peak, spectrum, correlation.
+1323|Write a song
+1324|Blocks, notes, instruments and a mixer: Sapphire.
 """
 
     private const val PT_1 = """
@@ -1384,7 +1452,7 @@ internal object WordTables {
 86|Paisagem
 87|Ilhas
 88|Barra de status
-89|Efeitos de luz
+89|Efeitos leves
 90|Som de abertura
 91|Saída estável
 92|Diagnóstico
@@ -2552,6 +2620,74 @@ internal object WordTables {
 1254|Limpeza de voz
 1255|Expressão
 1256|Alongamento
+1257|Rotação
+1258|Automático
+1259|gira com o celular
+1260|Vertical
+1261|Horizontal
+1262|Tema
+1263|Preto
+1264|Cinza-escuro
+1265|Claro
+1266|Área segura
+1267|Em cima
+1268|Embaixo
+1269|Laterais
+1270|Câmera
+1271|desviar na vertical, não na horizontal
+1272|Sempre desviar
+1273|Ignorar
+1274|Escala da tela
+1275|Cantos
+1276|os cantos da própria tela
+1277|Quase retos
+1278|Leves
+1279|Arredondados
+1280|Bem arredondados
+1281|Alongar um som
+1282|Deixe-o muitas vezes mais longo — um pad, uma ambiência — ou mais lento sem mudar a afinação.
+1283|Transformar um som em textura
+1284|Grãos do som espalhados no tempo, no espaço e na afinação; dá para tocar ao vivo.
+1285|Cortar, copiar e fazer fade num trecho
+1286|Selecione um trecho na forma de onda e corte, copie, cole, faça fade, silencie ou recorte.
+1287|Equilibrar o alto e o baixo
+1288|Comprima, limite ou aplique um gate na faixa selecionada.
+1289|Mudar a velocidade ou a afinação
+1290|Mais rápido ou mais lento sem mudar a afinação, mais agudo ou mais grave sem mudar a duração, ou os dois juntos, como numa fita.
+1291|Ajustar os canais
+1292|Troque esquerdo e direito, deixe em mono, fique com um lado só, inverta a polaridade, ajuste o balanço.
+1293|Olhar dentro de um som
+1294|A forma de onda como espectrograma ou espectro, com as suas medições.
+1295|Entrelaçar vários sons
+1296|Até sete faixas cortadas em fatias e entrelaçadas: proporções, chances, ordem, crossfades.
+1297|Limpar ruído, zumbido e cliques
+1298|Redução de ruído, remoção de zumbido e de cliques, ronco grave e limpeza de voz na faixa selecionada.
+1299|Acertar o volume
+1300|Ganho, normalização, fade de entrada e de saída, clip suave — tudo medido.
+1301|Moldar o timbre (EQ)
+1302|Graves, presença, brilho: bandas desenhadas numa curva sobre o analisador.
+1303|Dar espaço (reverb)
+1304|Uma sala, um salão, uma placa — ou a sua própria resposta ao impulso.
+1305|Adicionar ecos
+1306|Delays no tempo da música, ping-pong, repetições; distorção.
+1307|Fatiar e reorganizar
+1308|Corte nos ataques ou na batida, reordene, inverta, exporte as fatias.
+1309|Criar um drone
+1310|Um banco ressonante e uma parede de osciladores (numa faixa Lambda).
+1311|Ouvir um campo matemático
+1312|Uma semente vira um campo que você vê e ouve, livre ou no compasso (numa faixa Lambda).
+1313|Fazer um organismo crescer sobre um som
+1314|Grãos, criaturas e ecos que escutam o áudio selecionado (Lambda).
+1315|Transformar uma imagem em som
+1316|Uma foto lida como espectrograma, nuvem de grãos ou sequência (numa faixa Lambda).
+1317|Masterizar para streaming
+1318|Toda exportação masterizada em −14 LUFS com teto de −1 dBTP (depois exporte a mixagem).
+1319|Compartilhar um arquivo pequeno
+1320|As exportações viram arquivos pequenos para mensagens (Opus, se o celular tiver; senão FLAC), já masterizados.
+1321|Medir a intensidade sonora
+1322|Os medidores do master: LUFS, true peak, espectro, correlação.
+1323|Compor uma música
+1324|Blocos, notas, instrumentos e um mixer: o Sapphire.
 """
 
     private const val MANUAL_PT_1 = """
@@ -3193,6 +3329,7 @@ e4bac32e|- **VOZES**: Notas ao mesmo tempo no modo poli (com uníssono, notas ×
 5861bcbb|- **VOLUME**: Nível do instrumento antes do fader da faixa.
 b96c2cee|- **ONDA**: A forma do oscilador: dente de serra, quadrada (com LARGURA DE PULSO), triângulo, senoide, ruído.
 64c25603|- **Onze idiomas** (1.5.4): ⚙ → Idioma — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو. A tela inteira e este manual mudam junto. Nos mixers, os canais somem suavemente sob a fileira de cima.
+d8f77e53|- **Tela** (1.5.5): ⚙ → Tela → **Rotação** (Automático: gira com o celular; Vertical; Horizontal) e **Tema** (Preto, Cinza-escuro, Claro). ⚙ → **Área segura**: espaço livre em cima, embaixo e nas laterais, o furo da câmera, o **Tamanho** do app inteiro e os seus **Cantos**, mais retos ou mais arredondados.
 """
 
     private const val ES_1 = """
@@ -3284,7 +3421,7 @@ b96c2cee|- **ONDA**: A forma do oscilador: dente de serra, quadrada (com LARGURA
 86|Horizontal
 87|Islas
 88|Barra de estado
-89|Efectos de luz
+89|Efectos ligeros
 90|Sonido de inicio
 91|Salida estable
 92|Diagnóstico
@@ -4452,6 +4589,74 @@ b96c2cee|- **ONDA**: A forma do oscilador: dente de serra, quadrada (com LARGURA
 1254|Limpieza de voz
 1255|Expresión
 1256|Estiramiento
+1257|Rotación
+1258|Automático
+1259|gira con el teléfono
+1260|Vertical
+1261|Horizontal
+1262|Tema
+1263|Negro
+1264|Gris oscuro
+1265|Claro
+1266|Área segura
+1267|Arriba
+1268|Abajo
+1269|Lados
+1270|Cámara
+1271|esquivar en vertical, no en horizontal
+1272|Esquivar siempre
+1273|Ignorar
+1274|Escala de pantalla
+1275|Esquinas
+1276|las esquinas de la propia pantalla
+1277|Casi rectas
+1278|Suaves
+1279|Redondeadas
+1280|Muy redondeadas
+1281|Estirar un sonido
+1282|Hazlo muchas veces más largo — un pad, un ambiente — o más lento sin cambiar la afinación.
+1283|Convertir un sonido en textura
+1284|Granos del sonido repartidos en el tiempo, el espacio y la afinación; se puede tocar en directo.
+1285|Cortar, copiar y hacer fade en una parte
+1286|Selecciona un tramo en la forma de onda y córtalo, cópialo, pégalo, haz un fade, siléncialo o recórtalo.
+1287|Igualar lo fuerte y lo suave
+1288|Comprime, limita o aplica un gate a la pista seleccionada.
+1289|Cambiar la velocidad o la afinación
+1290|Más rápido o más lento sin cambiar la afinación, más agudo o más grave sin cambiar la duración, o ambas cosas, como una cinta.
+1291|Arreglar los canales
+1292|Intercambia izquierda y derecha, pásalo a mono, quédate con un lado, invierte la polaridad, ajusta el balance.
+1293|Mirar dentro de un sonido
+1294|La forma de onda como espectrograma o espectro, con sus mediciones.
+1295|Entretejer varios sonidos
+1296|Hasta siete pistas cortadas en trozos y entretejidas: proporciones, probabilidades, orden, crossfades.
+1297|Limpiar ruido, zumbido y clics
+1298|Reducción de ruido, quitar zumbido y clics, retumbe grave y limpieza de voz en la pista seleccionada.
+1299|Ajustar el nivel
+1300|Ganancia, normalización, fades de entrada y salida, clip suave — todo medido.
+1301|Dar forma al tono (EQ)
+1302|Graves, presencia, aire: bandas dibujadas en una curva sobre el analizador.
+1303|Añadir espacio (reverb)
+1304|Una sala, un auditorio, una placa — o tu propia respuesta al impulso.
+1305|Añadir ecos
+1306|Delays al tempo de la canción, ping-pong, repeticiones; distorsión.
+1307|Trocear y reordenar
+1308|Corta en los ataques o en el pulso, reordena, invierte, exporta los cortes.
+1309|Crear un drone
+1310|Un banco resonante y un muro de osciladores (en una pista Lambda).
+1311|Escuchar un campo matemático
+1312|Una semilla se convierte en un campo que ves y oyes, libre o al compás (en una pista Lambda).
+1313|Hacer crecer un organismo sobre un sonido
+1314|Granos, criaturas y ecos que escuchan el audio seleccionado (Lambda).
+1315|Convertir una imagen en sonido
+1316|Una foto leída como espectrograma, nube de granos o secuencia (en una pista Lambda).
+1317|Masterizar para streaming
+1318|Cada exportación masterizada a −14 LUFS con techo de −1 dBTP (luego exporta la mezcla).
+1319|Compartir un archivo pequeño
+1320|Las exportaciones se vuelven archivos pequeños para mensajes (Opus si el teléfono lo tiene; si no, FLAC), ya masterizados.
+1321|Medir la sonoridad
+1322|Los medidores del master: LUFS, true peak, espectro, correlación.
+1323|Escribir una canción
+1324|Bloques, notas, instrumentos y un mezclador: Sapphire.
 """
 
     private const val MANUAL_ES_1 = """
@@ -5093,6 +5298,7 @@ e4bac32e|- **VOCES**: Notas simultáneas en modo poli (con unísono, notas × un
 5861bcbb|- **VOLUMEN**: Nivel del instrumento antes del fader de la pista.
 b96c2cee|- **ONDA**: La forma del oscilador: sierra, cuadrada (con ANCHO DE PULSO), triángulo, seno, ruido.
 64c25603|- **Once idiomas** (1.5.4): ⚙ → Idioma — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو. Toda la pantalla y este manual cambian con él. En los mezcladores, los canales se desvanecen suavemente bajo la fila de arriba.
+d8f77e53|- **Pantalla** (1.5.5): ⚙ → Pantalla → **Rotación** (Automático: gira con el teléfono; Vertical; Horizontal) y **Tema** (Negro, Gris oscuro, Claro). ⚙ → **Área segura**: espacio libre arriba, abajo y a los lados, el agujero de la cámara, el **Tamaño** de toda la app y sus **Esquinas**, más rectas o más redondeadas.
 """
 
     private const val JA_1 = """
@@ -6352,6 +6558,74 @@ b96c2cee|- **ONDA**: La forma del oscilador: sierra, cuadrada (con ANCHO DE PULS
 1254|音声クリーンアップ
 1255|表情
 1256|ストレッチ
+1257|画面の向き
+1258|自動
+1259|端末の向きに合わせる
+1260|縦向き
+1261|横向き
+1262|テーマ
+1263|ブラック
+1264|ダークグレー
+1265|ライト
+1266|セーフエリア
+1267|上
+1268|下
+1269|左右
+1270|カメラ
+1271|縦向きでは避け、横向きでは避けない
+1272|常に避ける
+1273|無視
+1274|表示サイズ
+1275|角の丸み
+1276|画面そのものの角に合わせる
+1277|ほぼ直角
+1278|控えめ
+1279|丸め
+1280|大きく丸め
+1281|音を伸ばす
+1282|何倍にも長くする——パッドや環境音に——あるいはピッチを保ったまま遅くします。
+1283|音をテクスチャーにする
+1284|音のグレインを時間・空間・ピッチの中に散らします。ライブで演奏できます。
+1285|一部をカット・コピー・フェード
+1286|波形で範囲を選び、カット、コピー、ペースト、フェード、無音化、トリミングします。
+1287|大きい音と小さい音をそろえる
+1288|選択中のトラックをコンプレッサー、リミッター、ゲートで処理します。
+1289|速度やピッチを変える
+1290|ピッチを保ったまま速く・遅く、長さを保ったまま高く・低く、またはテープのように両方一緒に。
+1291|チャンネルを整える
+1292|左右の入れ替え、モノ化、片側だけ残す、極性の反転、バランス調整。
+1293|音の中をのぞく
+1294|波形をスペクトログラムやスペクトラムで表示し、測定値も示します。
+1295|いくつもの音を織り合わせる
+1296|最大7つのトラックをスライスに切って織り合わせます:配分、確率、順序、クロスフェード。
+1297|ノイズ・ハム・クリックを取る
+1298|選択中のトラックにノイズリダクション、ハム除去、デクリック、低域のゴロつき除去、声のクリーンアップ。
+1299|音量を整える
+1300|ゲイン、ノーマライズ、フェードイン・アウト、ソフトクリップ——すべて測定付き。
+1301|音色を整える(EQ)
+1302|低域、プレゼンス、空気感:アナライザーの上の曲線でバンドを描きます。
+1303|空間を加える(リバーブ)
+1304|ルーム、ホール、プレート——または自分のインパルス応答。
+1305|エコーを加える
+1306|テンポに合わせたディレイ、ピンポン、タップ、ディストーション。
+1307|スライスして並べ替える
+1308|アタックや拍で切り、並べ替え、逆再生し、スライスを書き出します。
+1309|ドローンを作る
+1310|共鳴バンクとオシレーターの壁(Lambda トラックで)。
+1311|数学の場を聴く
+1312|シードが見て聴ける場になります。自由に、または小節に合わせて(Lambda トラックで)。
+1313|音の上に生命体を育てる
+1314|選んだオーディオに耳を傾けるグレイン、生き物、エコー(Lambda)。
+1315|画像を音にする
+1316|写真をスペクトログラム、グレインの雲、シーケンスとして読み取ります(Lambda トラックで)。
+1317|配信向けにマスタリング
+1318|書き出しをすべて −14 LUFS、上限 −1 dBTP でマスタリング(そのあとミックスを書き出します)。
+1319|小さなファイルで共有
+1320|書き出しがメッセージ向けの小さなファイルになります(端末にあれば Opus、なければ FLAC)。マスタリング済み。
+1321|ラウドネスを測る
+1322|マスターのメーター:LUFS、トゥルーピーク、スペクトラム、相関。
+1323|曲を作る
+1324|ブロック、ノート、楽器、ミキサー:Sapphire。
 """
 
     private const val MANUAL_JA_1 = """
@@ -6993,6 +7267,7 @@ e4bac32e|- **ボイス**:ポリモードでの同時発音数(ユニゾン使用
 5861bcbb|- **ボリューム**:トラックのフェーダーより前の楽器のレベル。
 b96c2cee|- **波形**:オシレーターの形:ノコギリ、矩形(パルス幅 付き)、三角、サイン、ノイズ。
 64c25603|- **11の言語** (1.5.4):⚙ → 言語 — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو。画面全体とこのマニュアルが切り替わります。ミキサーでは、チャンネルが上の列の下でやわらかく消えていきます。
+d8f77e53|- **表示** (1.5.5):⚙ → 画面 → **画面の向き**(自動:端末の向きに合わせる/縦向き/横向き)と **テーマ**(ブラック、ダークグレー、ライト)。⚙ → **セーフエリア**:上・下・左右に空けておく余白、カメラの穴、アプリ全体の **サイズ**、そして **角の丸み**(より角ばった画面にも、より丸い画面にも)。
 """
 
     private const val ZH_1 = """
@@ -8246,6 +8521,74 @@ b96c2cee|- **波形**:オシレーターの形:ノコギリ、矩形(パルス�
 1254|人声清理
 1255|表情
 1256|拉伸
+1257|旋转
+1258|自动
+1259|随手机旋转
+1260|竖屏
+1261|横屏
+1262|主题
+1263|黑色
+1264|深灰
+1265|浅色
+1266|安全区域
+1267|顶部
+1268|底部
+1269|两侧
+1270|摄像头
+1271|竖屏时避开，横屏时不避开
+1272|始终避开
+1273|忽略
+1274|显示缩放
+1275|边角
+1276|跟随屏幕本身的圆角
+1277|近乎直角
+1278|略圆
+1279|圆润
+1280|很圆
+1281|拉伸声音
+1282|把它拉长许多倍——做成铺底或氛围——或在保持音高的同时放慢。
+1283|把声音变成纹理
+1284|声音的颗粒在时间、空间和音高中散开；可以实时演奏。
+1285|剪切、复制和淡变一段
+1286|在波形上选中一段时间，然后剪切、复制、粘贴、淡变、静音或裁剪。
+1287|平衡响亮与轻柔
+1288|对所选音轨进行压缩、限制或门限处理。
+1289|改变速度或音高
+1290|保持音高变快或变慢，保持时长变高或变低，或像磁带一样两者一起变。
+1291|修正声道
+1292|交换左右、变成单声道、只保留一侧、翻转极性、调整平衡。
+1293|看看声音的内部
+1294|以声谱图或频谱显示波形，并给出各项测量。
+1295|把几个声音编织在一起
+1296|最多七条音轨切成片段再编织：比例、概率、顺序、交叉淡变。
+1297|清除噪声、嗡声和咔嗒声
+1298|对所选音轨进行降噪、去嗡声、去咔嗒声、去低频隆隆声和人声清理。
+1299|调整电平
+1300|增益、标准化、淡入淡出、软削波——都带测量。
+1301|塑造音色（EQ）
+1302|低音、临场感、空气感：在分析器上方的曲线里画出频段。
+1303|加入空间感（混响）
+1304|房间、大厅、板式——或你自己的脉冲响应。
+1305|加入回声
+1306|跟随速度的延迟、乒乓、抽头；失真。
+1307|切片和重新排列
+1308|在起音或节拍处切开，重新排序、倒放，导出切片。
+1309|做一个持续音
+1310|一组共振器和一面振荡器墙（在 Lambda 音轨上）。
+1311|聆听一个数学场
+1312|一个种子变成你能看见也能听见的场，可以自由运行或跟随小节（在 Lambda 音轨上）。
+1313|在声音上培育一个有机体
+1314|聆听所选音频的颗粒、生物和回声（Lambda）。
+1315|把图片变成声音
+1316|把照片当作声谱图、颗粒云或序列来读取（在 Lambda 音轨上）。
+1317|为流媒体做母带
+1318|每次导出都处理到 −14 LUFS，峰值上限 −1 dBTP（然后导出混音）。
+1319|分享一个小文件
+1320|导出变成适合消息发送的小文件（手机支持时用 Opus，否则用 FLAC），并已做母带处理。
+1321|测量响度
+1322|主输出的电平表：LUFS、真峰值、频谱、相关性。
+1323|写一首歌
+1324|片段、音符、乐器和混音台：Sapphire。
 """
 
     private const val MANUAL_ZH_1 = """
@@ -8884,6 +9227,7 @@ e4bac32e|- **复音数**：复音模式下同时发声的音符数（使用齐�
 5861bcbb|- **音量**：乐器在轨道推子之前的电平。
 b96c2cee|- **波形**：振荡器的波形：锯齿、方波（配合 脉宽）、三角、正弦、噪声。
 64c25603|- **十一种语言** (1.5.4)：⚙ → 语言 — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو。整个界面和本手册都会随之切换。在混音台中，通道会在上方一排下面柔和地淡出。
+d8f77e53|- **显示** (1.5.5)：⚙ → 屏幕 → **旋转**（自动：随手机旋转；竖屏；横屏）和 **主题**（黑色、深灰、浅色）。⚙ → **安全区域**：在顶部、底部和两侧留出空白，处理摄像头开孔，调整整个应用的 **大小** 和 **边角**，更方或更圆。
 """
 
     private const val HI_1 = """
@@ -10140,6 +10484,74 @@ b96c2cee|- **波形**：振荡器的波形：锯齿、方波（配合 脉宽）�
 1254|आवाज़ की सफ़ाई
 1255|एक्सप्रेशन
 1256|स्ट्रेच
+1257|घुमाव
+1258|स्वचालित
+1259|फ़ोन के साथ घूमता है
+1260|खड़ा
+1261|आड़ा
+1262|थीम
+1263|काली
+1264|गहरी स्लेटी
+1265|हल्की
+1266|सुरक्षित क्षेत्र
+1267|ऊपर
+1268|नीचे
+1269|किनारे
+1270|कैमरा
+1271|खड़े में बचाएं, आड़े में नहीं
+1272|हमेशा बचाएं
+1273|अनदेखा करें
+1274|डिस्प्ले का आकार
+1275|कोने
+1276|स्क्रीन के अपने कोने
+1277|लगभग सीधे
+1278|हल्के गोल
+1279|गोल
+1280|बहुत गोल
+1281|आवाज़ को लंबा करें
+1282|इसे कई गुना लंबा करें — एक पैड, एक माहौल — या पिच वही रखते हुए धीमा करें।
+1283|आवाज़ को टेक्सचर बनाएं
+1284|आवाज़ के ग्रेन समय, जगह और पिच में बिखेरें; लाइव बजा सकते हैं।
+1285|किसी हिस्से को काटें, कॉपी करें और फ़ेड करें
+1286|वेवफ़ॉर्म पर समय चुनें, फिर काटें, कॉपी करें, पेस्ट करें, फ़ेड करें, चुप करें या क्रॉप करें।
+1287|तेज़ और धीमी आवाज़ को बराबर करें
+1288|चुने हुए ट्रैक को कंप्रेस करें, लिमिट करें या गेट लगाएं।
+1289|स्पीड या पिच बदलें
+1290|पिच वही रखते हुए तेज़ या धीमा, लंबाई वही रखते हुए ऊंचा या नीचा, या टेप की तरह दोनों एक साथ।
+1291|चैनल ठीक करें
+1292|बायां और दायां बदलें, मोनो बनाएं, एक ही तरफ़ रखें, पोलैरिटी उलटें, बैलेंस करें।
+1293|आवाज़ के अंदर देखें
+1294|वेवफ़ॉर्म को स्पेक्ट्रोग्राम या स्पेक्ट्रम की तरह, उसके माप के साथ।
+1295|कई आवाज़ों को साथ बुनें
+1296|सात तक ट्रैक टुकड़ों में कटकर बुने जाते हैं: हिस्से, संभावना, क्रम, क्रॉसफ़ेड।
+1297|शोर, गुनगुनाहट और क्लिक साफ़ करें
+1298|चुने हुए ट्रैक पर शोर कम करना, हम हटाना, क्लिक हटाना, नीची गड़गड़ाहट और आवाज़ की सफ़ाई।
+1299|लेवल ठीक करें
+1300|गेन, नॉर्मलाइज़, फ़ेड इन और आउट, सॉफ़्ट क्लिप — सब नापकर।
+1301|सुर का रंग गढ़ें (EQ)
+1302|बेस, प्रेज़ेंस, हवा: एनालाइज़र के ऊपर एक कर्व पर बनाए गए बैंड।
+1303|जगह का एहसास जोड़ें (रिवर्ब)
+1304|एक कमरा, एक हॉल, एक प्लेट — या आपका अपना इम्पल्स रिस्पॉन्स।
+1305|गूंज जोड़ें
+1306|टेम्पो के साथ चलने वाले डिले, पिंग-पोंग, टैप; डिस्टॉर्शन।
+1307|टुकड़े करें और फिर से सजाएं
+1308|अटैक या बीट पर काटें, क्रम बदलें, उलटा करें, टुकड़े एक्सपोर्ट करें।
+1309|ड्रोन बनाएं
+1310|एक रेज़ोनेंट बैंक और ऑसिलेटरों की दीवार (Lambda ट्रैक पर)।
+1311|एक गणितीय क्षेत्र सुनें
+1312|एक सीड ऐसा क्षेत्र बन जाता है जिसे आप देखते और सुनते हैं, आज़ाद या बार के साथ (Lambda ट्रैक पर)।
+1313|आवाज़ पर एक जीव उगाएं
+1314|ग्रेन, जीव और गूंज जो चुने हुए ऑडियो को सुनते हैं (Lambda)।
+1315|तस्वीर को आवाज़ में बदलें
+1316|एक फ़ोटो को स्पेक्ट्रोग्राम, ग्रेन के बादल या सीक्वेंस की तरह पढ़ा जाता है (Lambda ट्रैक पर)।
+1317|स्ट्रीमिंग के लिए मास्टर करें
+1318|हर एक्सपोर्ट −14 LUFS पर, −1 dBTP की सीमा के साथ मास्टर होता है (फिर मिक्स एक्सपोर्ट करें)।
+1319|एक छोटी फ़ाइल शेयर करें
+1320|एक्सपोर्ट मैसेज के लिए छोटी फ़ाइलें बन जाते हैं (फ़ोन में हो तो Opus, नहीं तो FLAC), मास्टर किए हुए।
+1321|लाउडनेस नापें
+1322|मास्टर के मीटर: LUFS, ट्रू पीक, स्पेक्ट्रम, कोरिलेशन।
+1323|गाना लिखें
+1324|ब्लॉक, नोट, इंस्ट्रूमेंट और एक मिक्सर: Sapphire।
 """
 
     private const val MANUAL_HI_1 = """
@@ -10787,6 +11199,7 @@ e4bac32e|- **वॉइस**: पॉली मोड में एक साथ �
 5861bcbb|- **वॉल्यूम**: ट्रैक के फ़ेडर से पहले इंस्ट्रूमेंट का लेवल।
 b96c2cee|- **वेव**: ऑसिलेटर का आकार: सॉ, स्क्वेयर (पल्स विड्थ के साथ), त्रिकोण, साइन, नॉइज़।
 64c25603|- **ग्यारह भाषाएं** (1.5.4): ⚙ → भाषा — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو। पूरी स्क्रीन और यह मैनुअल साथ में बदल जाते हैं। मिक्सर में चैनल ऊपर वाली पंक्ति के नीचे धीरे-धीरे धुंधले होकर ओझल होते हैं।
+d8f77e53|- **डिस्प्ले** (1.5.5): ⚙ → स्क्रीन → **घुमाव** (स्वचालित: फ़ोन के साथ घूमता है; खड़ा; आड़ा) और **थीम** (काली, गहरी स्लेटी, हल्की)। ⚙ → **सुरक्षित क्षेत्र**: ऊपर, नीचे और किनारों पर खाली छोड़ी जगह, कैमरे का छेद, पूरे ऐप का **साइज़** और उसके **कोने**, ज़्यादा सीधे या ज़्यादा गोल।
 """
 
     private const val FR_1 = """
@@ -12040,6 +12453,74 @@ b96c2cee|- **वेव**: ऑसिलेटर का आकार: सॉ, स
 1254|Nettoyage de la voix
 1255|Expression
 1256|Étirement
+1257|Rotation
+1258|Automatique
+1259|tourne avec le téléphone
+1260|Portrait
+1261|Paysage
+1262|Thème
+1263|Noir
+1264|Gris foncé
+1265|Clair
+1266|Zone sûre
+1267|Haut
+1268|Bas
+1269|Côtés
+1270|Caméra
+1271|éviter en portrait, pas en paysage
+1272|Toujours éviter
+1273|Ignorer
+1274|Mise à l'échelle
+1275|Coins
+1276|les coins de l'écran lui-même
+1277|Presque droits
+1278|Légers
+1279|Arrondis
+1280|Très arrondis
+1281|Étirer un son
+1282|Le rendre bien plus long — une nappe, une ambiance — ou le ralentir sans changer sa hauteur.
+1283|Faire d'un son une texture
+1284|Des grains du son dispersés dans le temps, l'espace et la hauteur ; jouable en direct.
+1285|Couper, copier et faire un fondu
+1286|Sélectionnez un passage sur la forme d'onde, puis coupez, copiez, collez, faites un fondu, rendez-le muet ou recadrez.
+1287|Équilibrer le fort et le faible
+1288|Compressez, limitez ou appliquez un gate à la piste sélectionnée.
+1289|Changer la vitesse ou la hauteur
+1290|Plus vite ou plus lent sans changer la hauteur, plus aigu ou plus grave sans changer la durée, ou les deux comme une bande.
+1291|Corriger les canaux
+1292|Inverser gauche et droite, passer en mono, garder un seul côté, inverser la polarité, régler la balance.
+1293|Regarder à l'intérieur d'un son
+1294|La forme d'onde en spectrogramme ou en spectre, avec ses mesures.
+1295|Entrelacer plusieurs sons
+1296|Jusqu'à sept pistes coupées en tranches et entrelacées : parts, probabilités, ordre, fondus enchaînés.
+1297|Nettoyer bruit, ronflement et clics
+1298|Réduction de bruit, suppression du ronflement et des clics, grondement, nettoyage de la voix sur la piste sélectionnée.
+1299|Corriger le niveau
+1300|Gain, normalisation, fondus d'entrée et de sortie, écrêtage doux — le tout mesuré.
+1301|Sculpter le timbre (EQ)
+1302|Basses, présence, air : des bandes tracées sur une courbe au-dessus de l'analyseur.
+1303|Ajouter de l'espace (réverb)
+1304|Une pièce, une salle, une plaque — ou votre propre réponse impulsionnelle.
+1305|Ajouter des échos
+1306|Des délais calés sur le tempo, ping-pong, répétitions ; distorsion.
+1307|Découper et réarranger
+1308|Couper aux attaques ou sur le temps, réordonner, inverser, exporter les tranches.
+1309|Créer un drone
+1310|Un banc résonant et un mur d'oscillateurs (sur une piste Lambda).
+1311|Écouter un champ mathématique
+1312|Une graine devient un champ que vous voyez et entendez, libre ou calé sur la mesure (sur une piste Lambda).
+1313|Faire pousser un organisme sur un son
+1314|Des grains, des créatures et des échos qui écoutent l'audio sélectionné (Lambda).
+1315|Transformer une image en son
+1316|Une photo lue comme un spectrogramme, un nuage de grains ou une séquence (sur une piste Lambda).
+1317|Masteriser pour le streaming
+1318|Chaque export masterisé à −14 LUFS avec un plafond de −1 dBTP (exportez ensuite le mix).
+1319|Partager un petit fichier
+1320|Les exports deviennent de petits fichiers pour les messages (Opus si le téléphone l'a, sinon FLAC), masterisés.
+1321|Mesurer la sonie
+1322|Les indicateurs du master : LUFS, true peak, spectre, corrélation.
+1323|Écrire un morceau
+1324|Des blocs, des notes, des instruments et un mixeur : Sapphire.
 """
 
     private const val MANUAL_FR_1 = """
@@ -12681,6 +13162,7 @@ e4bac32e|- **VOIX** : Notes simultanées en mode poly (avec unisson, notes × un
 5861bcbb|- **VOLUME** : Niveau de l'instrument avant le fader de la piste.
 b96c2cee|- **ONDE** : La forme de l'oscillateur : dent de scie, carré (avec LARGEUR D'IMPULSION), triangle, sinus, bruit.
 64c25603|- **Onze langues** (1.5.4) : ⚙ → Langue — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو. Tout l'écran et ce manuel changent avec elle. Dans les mélangeurs, les canaux s'estompent en douceur sous la rangée du dessus.
+d8f77e53|- **Affichage** (1.5.5) : ⚙ → Écran → **Rotation** (Automatique : tourne avec le téléphone ; Portrait ; Paysage) et **Thème** (Noir, Gris foncé, Clair). ⚙ → **Zone sûre** : de la place laissée libre en haut, en bas et sur les côtés, le trou de la caméra, la **Taille** de toute l'app et ses **Coins**, plus droits ou plus arrondis.
 """
 
     private const val AR_1 = """
@@ -13934,6 +14416,74 @@ b96c2cee|- **ONDE** : La forme de l'oscillateur : dent de scie, carré (avec LAR
 1254|تنظيف الصوت
 1255|التعبير
 1256|تمديد زمني
+1257|التدوير
+1258|تلقائي
+1259|يدور مع الهاتف
+1260|عمودي
+1261|أفقي
+1262|السمة
+1263|أسود
+1264|رمادي داكن
+1265|فاتح
+1266|المنطقة الآمنة
+1267|الأعلى
+1268|الأسفل
+1269|الجانبان
+1270|الكاميرا
+1271|تجنّبها عموديًا لا أفقيًا
+1272|تجنّبها دائمًا
+1273|تجاهل
+1274|حجم العرض
+1275|الزوايا
+1276|زوايا الشاشة نفسها
+1277|شبه قائمة
+1278|انحناء خفيف
+1279|مستديرة
+1280|مستديرة جدًا
+1281|إطالة صوت
+1282|اجعله أطول بأضعاف — خلفية صوتية أو جوّ — أو أبطئه مع الحفاظ على طبقته.
+1283|تحويل صوت إلى نسيج
+1284|حبيبات من الصوت تتناثر في الزمن والمكان والطبقة؛ يمكن العزف بها مباشرة.
+1285|قصّ جزء ونسخه وإضافة تلاشٍ إليه
+1286|حدّد مقطعًا على شكل الموجة، ثم قصّه أو انسخه أو الصقه أو أضف إليه تلاشيًا أو اكتمه أو اقتطعه.
+1287|موازنة الصاخب والهادئ
+1288|اضغط المسار المحدّد أو حدّه أو مرّره عبر بوابة.
+1289|تغيير السرعة أو الطبقة
+1290|أسرع أو أبطأ مع الحفاظ على الطبقة، أعلى أو أخفض مع الحفاظ على المدة، أو الاثنان معًا كالشريط.
+1291|إصلاح القنوات
+1292|تبديل اليسار واليمين، التحويل إلى أحادي، الإبقاء على جانب واحد، قلب القطبية، التوازن.
+1293|النظر داخل الصوت
+1294|شكل الموجة كمخطط طيف أو كطيف، مع قياساته.
+1295|نسج عدة أصوات معًا
+1296|حتى سبعة مسارات تُقطَّع شرائح وتُنسج: الحصص، الاحتمالات، الترتيب، التلاشي المتقاطع.
+1297|تنظيف الضجيج والطنين والنقرات
+1298|تقليل الضجيج، إزالة الطنين والنقرات، الهدير المنخفض، وتنقية الصوت البشري في المسار المحدّد.
+1299|ضبط المستوى
+1300|الكسب، تسوية المستوى، التلاشي داخلًا وخارجًا، القصّ الناعم — وكل ذلك مقاس.
+1301|تشكيل النبرة (EQ)
+1302|الجهير، الحضور، الهواء: نطاقات تُرسم على منحنى فوق المحلِّل.
+1303|إضافة مساحة (صدى الغرفة)
+1304|غرفة، قاعة، صفيحة — أو استجابتك النبضية الخاصة.
+1305|إضافة أصداء
+1306|تأخيرات متوافقة مع الإيقاع، صدى متنقل بين الجانبين، تكرارات؛ تشويه.
+1307|التقطيع وإعادة الترتيب
+1308|القطع عند الضربات أو على النبض، إعادة الترتيب، العكس، تصدير الشرائح.
+1309|صنع صوت ممتد
+1310|بنك رنّان وجدار من المذبذبات (على مسار Lambda).
+1311|الاستماع إلى حقل رياضي
+1312|تتحول بذرة إلى حقل تراه وتسمعه، حرًّا أو على المازورة (على مسار Lambda).
+1313|إنماء كائن فوق صوت
+1314|حبيبات ومخلوقات وأصداء تُصغي إلى الصوت المحدّد (Lambda).
+1315|تحويل صورة إلى صوت
+1316|صورة تُقرأ كمخطط طيف أو سحابة حبيبات أو تسلسل (على مسار Lambda).
+1317|الماسترينغ للبثّ
+1318|كل تصدير يُعالَج حتى −14 LUFS بسقف −1 dBTP (ثم صدّر المزيج).
+1319|مشاركة ملف صغير
+1320|تتحول الصادرات إلى ملفات صغيرة للرسائل (Opus إن كان في الهاتف، وإلا FLAC)، بعد الماسترينغ.
+1321|قياس شدة الصوت
+1322|مقاييس الماستر: LUFS، الذروة الحقيقية، الطيف، الترابط.
+1323|كتابة أغنية
+1324|كتل ونوتات وآلات ومازج: Sapphire.
 """
 
     private const val MANUAL_AR_1 = """
@@ -14575,6 +15125,7 @@ e4bac32e|- **الأصوات**: النوتات المتزامنة في الوضع
 5861bcbb|- **مستوى الصوت**: مستوى الآلة قبل فادر المسار.
 b96c2cee|- **موجة**: شكل المذبذب: منشاري، مربع (مع عرض النبضة)، مثلث، جيبي، ضجيج.
 64c25603|- **إحدى عشرة لغة** (1.5.4): ⚙ ← اللغة — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو. تتغيّر الشاشة كلها وهذا الدليل معها. وفي الخلّاطات تتلاشى القنوات بنعومة تحت الصف الذي فوقها.
+d8f77e53|- **العرض** (1.5.5): ⚙ ← الشاشة ← **التدوير** (تلقائي: يدور مع الهاتف؛ عمودي؛ أفقي) و**السمة** (أسود، رمادي داكن، فاتح). ⚙ ← **المنطقة الآمنة**: مساحة تُترك فارغة في الأعلى والأسفل وعلى الجانبين، وثقب الكاميرا، و**حجم** التطبيق كله و**زواياه**، أقرب إلى القائمة أو أكثر استدارة.
 """
 
     private const val RU_1 = """
@@ -15828,6 +16379,77 @@ b96c2cee|- **موجة**: شكل المذبذب: منشاري، مربع (مع ع
 1254|Очистка голоса
 1255|Выразительность
 1256|Растяжение
+1257|Поворот
+1258|Авто
+1259|поворачивается вместе с телефоном
+1260|Вертикально
+1261|Горизонтально
+1262|Тема
+1263|Чёрная
+1264|Тёмно-серая
+1265|Светлая
+1266|Безопасная зона
+1267|Сверху
+1268|Снизу
+1269|По бокам
+1270|Камера
+1271|обходить вертикально, но не горизонтально
+1272|Всегда обходить
+1273|Не учитывать
+1274|Масштаб экрана
+1275|Углы
+1276|углы самого экрана
+1277|Почти прямые
+1278|Слегка скруглённые
+1279|Скруглённые
+1280|Сильно скруглённые
+1281|Растянуть звук
+1282|Сделать его во много раз длиннее — пэд, атмосферу — или замедлить, сохранив высоту.
+1283|Превратить звук в текстуру
+1284|Гранулы звука, рассыпанные во времени, пространстве и по высоте; можно играть вживую.
+1285|Вырезать, скопировать и сделать затухание
+1286|Выделите фрагмент на форме волны, затем вырежьте, скопируйте, вставьте, сделайте затухание, заглушите или обрежьте.
+1287|Выровнять громкое и тихое
+1288|Сожмите, ограничьте или пропустите через гейт выбранную дорожку.
+1289|Изменить скорость или высоту
+1290|Быстрее или медленнее с той же высотой, выше или ниже с той же длительностью, или и то и другое, как на ленте.
+1291|Поправить каналы
+1292|Поменять левый и правый местами, сделать моно, оставить одну сторону, перевернуть полярность, настроить баланс.
+1293|Заглянуть внутрь звука
+1294|Форма волны как спектрограмма или спектр, с её измерениями.
+1295|Сплести несколько звуков
+1296|До семи дорожек, нарезанных на кусочки и сплетённых: доли, вероятности, порядок, кроссфейды.
+1297|Убрать шум, фон и щелчки
+1298|Шумоподавление, удаление сетевого фона и щелчков, гула и очистка голоса на выбранной дорожке.
+1299|Выставить уровень
+1300|Усиление, нормализация, нарастание и затухание, мягкий клиппинг — всё с измерением.
+1301|Настроить тембр (EQ)
+1302|Низы, присутствие, воздух: полосы, нарисованные кривой поверх анализатора.
+1303|Добавить пространство (реверб)
+"""
+
+    private const val RU_2 = """
+1304|Комната, зал, пластина — или ваша собственная импульсная характеристика.
+1305|Добавить эхо
+1306|Задержки в темп песни, пинг-понг, отводы; дисторшн.
+1307|Нарезать и переставить
+1308|Резать по атакам или по долям, переставлять, разворачивать, экспортировать срезы.
+1309|Создать дрон
+1310|Резонансный банк и стена осцилляторов (на дорожке Lambda).
+1311|Услышать математическое поле
+1312|Сид превращается в поле, которое видно и слышно, свободно или по тактам (на дорожке Lambda).
+1313|Вырастить организм на звуке
+1314|Гранулы, существа и эхо, которые слушают выбранное аудио (Lambda).
+1315|Превратить картинку в звук
+1316|Фото, прочитанное как спектрограмма, облако гранул или последовательность (на дорожке Lambda).
+1317|Мастеринг для стриминга
+1318|Каждый экспорт мастерится до −14 LUFS с потолком −1 dBTP (затем экспортируйте микс).
+1319|Поделиться небольшим файлом
+1320|Экспорт превращается в небольшие файлы для сообщений (Opus, если телефон его поддерживает, иначе FLAC), уже после мастеринга.
+1321|Измерить громкость
+1322|Индикаторы мастера: LUFS, true peak, спектр, корреляция.
+1323|Написать песню
+1324|Блоки, ноты, инструменты и микшер: Sapphire.
 """
 
     private const val MANUAL_RU_1 = """
@@ -16472,6 +17094,7 @@ e4bac32e|- **ГОЛОСА**: Одновременных нот в режиме p
 5861bcbb|- **ГРОМКОСТЬ**: Уровень инструмента до фейдера дорожки.
 b96c2cee|- **ВОЛНА**: Форма осциллятора: пила, меандр (с ШИРИНОЙ ИМПУЛЬСА), треугольник, синус, шум.
 64c25603|- **Одиннадцать языков** (1.5.4): ⚙ → Язык — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو. Вместе с ним меняются весь экран и это руководство. В микшерах каналы плавно растворяются под верхним рядом.
+d8f77e53|- **Экран** (1.5.5): ⚙ → Экран → **Поворот** (Авто: поворачивается вместе с телефоном; Вертикально; Горизонтально) и **Тема** (Чёрная, Тёмно-серая, Светлая). ⚙ → **Безопасная зона**: свободное место сверху, снизу и по бокам, вырез камеры, **Размер** всего приложения и его **Углы** — прямее или круглее.
 """
 
     private const val BN_1 = """
@@ -17728,6 +18351,74 @@ b96c2cee|- **ВОЛНА**: Форма осциллятора: пила, меан
 1254|কণ্ঠ পরিষ্কার
 1255|এক্সপ্রেশন
 1256|স্ট্রেচ
+1257|ঘোরানো
+1258|স্বয়ংক্রিয়
+1259|ফোনের সঙ্গে ঘোরে
+1260|খাড়া
+1261|আড়াআড়ি
+1262|থিম
+1263|কালো
+1264|গাঢ় ধূসর
+1265|হালকা
+1266|নিরাপদ এলাকা
+1267|ওপরে
+1268|নিচে
+1269|দুই পাশে
+1270|ক্যামেরা
+1271|খাড়া অবস্থায় এড়িয়ে চলে, আড়াআড়িতে নয়
+1272|সবসময় এড়িয়ে চলুন
+1273|উপেক্ষা করুন
+1274|ডিসপ্লের আকার
+1275|কোণ
+1276|স্ক্রিনের নিজের কোণ
+1277|প্রায় সোজা
+1278|হালকা গোল
+1279|গোল
+1280|বেশি গোল
+1281|শব্দ লম্বা করুন
+1282|এটাকে অনেক গুণ লম্বা করুন — একটা প্যাড, একটা আবহ — অথবা পিচ ঠিক রেখে ধীর করুন।
+1283|শব্দকে টেক্সচারে বদলান
+1284|শব্দের গ্রেইন সময়, জায়গা আর পিচে ছড়িয়ে দিন; লাইভ বাজানো যায়।
+1285|একটা অংশ কাটুন, কপি করুন, ফেড দিন
+1286|ওয়েভফর্মে সময় বেছে নিন, তারপর কাটুন, কপি করুন, পেস্ট করুন, ফেড দিন, চুপ করান বা ছেঁটে ফেলুন।
+1287|জোরালো আর মৃদু শব্দ সমান করুন
+1288|বেছে নেওয়া ট্র্যাকে কম্প্রেস, লিমিট বা গেট দিন।
+1289|গতি বা পিচ বদলান
+1290|পিচ ঠিক রেখে দ্রুত বা ধীর, দৈর্ঘ্য ঠিক রেখে উঁচু বা নিচু, অথবা টেপের মতো দুটোই একসঙ্গে।
+1291|চ্যানেল ঠিক করুন
+1292|বাঁ আর ডান অদলবদল, মোনো করা, একটা দিক রাখা, পোলারিটি উল্টানো, ব্যালান্স।
+1293|শব্দের ভেতরে দেখুন
+1294|ওয়েভফর্মকে স্পেকট্রোগ্রাম বা স্পেকট্রাম হিসেবে, তার মাপজোখসহ।
+1295|কয়েকটা শব্দ একসঙ্গে বুনুন
+1296|সাতটা পর্যন্ত ট্র্যাক টুকরো করে কেটে বোনা হয়: ভাগ, সম্ভাবনা, ক্রম, ক্রসফেড।
+1297|নয়েজ, গুঞ্জন আর ক্লিক পরিষ্কার করুন
+1298|বেছে নেওয়া ট্র্যাকে নয়েজ কমানো, গুঞ্জন সরানো, ক্লিক সরানো, নিচু গুমগুম আর কণ্ঠ পরিষ্কার।
+1299|লেভেল ঠিক করুন
+1300|গেইন, নরমালাইজ, ফেড ইন ও আউট, সফট ক্লিপ — সব মেপে।
+1301|সুরের রং গড়ুন (EQ)
+1302|বেস, প্রেজেন্স, বাতাস: অ্যানালাইজারের ওপরে একটা বক্ররেখায় আঁকা ব্যান্ড।
+1303|জায়গার আবহ যোগ করুন (রিভার্ব)
+1304|একটা ঘর, একটা হল, একটা প্লেট — অথবা আপনার নিজের ইমপালস রেসপন্স।
+1305|প্রতিধ্বনি যোগ করুন
+1306|টেম্পোর সঙ্গে মেলানো ডিলে, পিং-পং, ট্যাপ; ডিস্টরশন।
+1307|টুকরো করে নতুন করে সাজান
+1308|অ্যাটাক বা বিটে কাটুন, ক্রম বদলান, উল্টে দিন, টুকরোগুলো এক্সপোর্ট করুন।
+1309|একটা ড্রোন বানান
+1310|একটা রেজোন্যান্ট ব্যাংক আর অসিলেটরের দেয়াল (Lambda ট্র্যাকে)।
+1311|একটা গাণিতিক ক্ষেত্র শুনুন
+1312|একটা সিড এমন এক ক্ষেত্র হয়ে যায় যা আপনি দেখেন ও শোনেন, মুক্তভাবে বা বার ধরে (Lambda ট্র্যাকে)।
+1313|শব্দের ওপর একটা জীব বাড়িয়ে তুলুন
+1314|গ্রেইন, প্রাণী আর প্রতিধ্বনি, যারা বেছে নেওয়া অডিও শোনে (Lambda)।
+1315|ছবিকে শব্দে বদলান
+1316|একটা ছবি পড়া হয় স্পেকট্রোগ্রাম, গ্রেইনের মেঘ বা সিকোয়েন্স হিসেবে (Lambda ট্র্যাকে)।
+1317|স্ট্রিমিংয়ের জন্য মাস্টার করুন
+1318|প্রতিটি এক্সপোর্ট −14 LUFS-এ, −1 dBTP সীমাসহ মাস্টার হয় (তারপর মিক্স এক্সপোর্ট করুন)।
+1319|একটা ছোট ফাইল শেয়ার করুন
+1320|এক্সপোর্টগুলো মেসেজের জন্য ছোট ফাইল হয়ে যায় (ফোনে থাকলে Opus, না থাকলে FLAC), মাস্টার করা।
+1321|লাউডনেস মাপুন
+1322|মাস্টারের মিটার: LUFS, ট্রু পিক, স্পেকট্রাম, কোরিলেশন।
+1323|একটা গান লিখুন
+1324|ব্লক, নোট, যন্ত্র আর একটা মিক্সার: Sapphire।
 """
 
     private const val MANUAL_BN_1 = """
@@ -18375,6 +19066,7 @@ e4bac32e|- **ভয়েস**: পলি মোডে একসাথে বা
 5861bcbb|- **ভলিউম**: ট্র্যাকের ফেডারের আগে ইনস্ট্রুমেন্টের লেভেল।
 b96c2cee|- **ওয়েভ**: অসিলেটরের আকার: করাত, বর্গ (পালস উইডথসহ), ত্রিভুজ, সাইন, নয়েজ।
 64c25603|- **এগারোটি ভাষা** (1.5.4): ⚙ → ভাষা — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو। পুরো স্ক্রিন আর এই ম্যানুয়াল একসঙ্গে বদলে যায়। মিক্সারে চ্যানেলগুলো ওপরের সারির নিচে আলতো করে মিলিয়ে যায়।
+d8f77e53|- **ডিসপ্লে** (1.5.5): ⚙ → স্ক্রিন → **ঘোরানো** (স্বয়ংক্রিয়: ফোনের সঙ্গে ঘোরে; খাড়া; আড়াআড়ি) আর **থিম** (কালো, গাঢ় ধূসর, হালকা)। ⚙ → **নিরাপদ এলাকা**: ওপরে, নিচে আর দুই পাশে ফাঁকা রাখা জায়গা, ক্যামেরার ছিদ্র, পুরো অ্যাপের **সাইজ** আর তার **কোণ**, বেশি সোজা বা বেশি গোল।
 """
 
     private const val KO_1 = """
@@ -19628,6 +20320,74 @@ b96c2cee|- **ওয়েভ**: অসিলেটরের আকার: কর
 1254|음성 정리
 1255|표현
 1256|스트레치
+1257|화면 회전
+1258|자동
+1259|휴대폰 방향을 따름
+1260|세로
+1261|가로
+1262|테마
+1263|블랙
+1264|다크 그레이
+1265|라이트
+1266|안전 영역
+1267|위쪽
+1268|아래쪽
+1269|양옆
+1270|카메라
+1271|세로일 때만 피하고 가로일 때는 피하지 않음
+1272|항상 피함
+1273|무시
+1274|화면 배율
+1275|모서리
+1276|화면 자체의 모서리에 맞춤
+1277|거의 직각
+1278|살짝
+1279|둥글게
+1280|많이 둥글게
+1281|소리 늘이기
+1282|몇 배나 길게 만들거나——패드, 앰비언스로——피치는 그대로 두고 느리게 합니다.
+1283|소리를 텍스처로 바꾸기
+1284|소리의 그레인을 시간, 공간, 피치에 흩뿌립니다. 실시간으로 연주할 수 있습니다.
+1285|구간 자르기·복사·페이드
+1286|파형에서 시간을 선택한 뒤 자르기, 복사, 붙여넣기, 페이드, 무음, 잘라내기를 합니다.
+1287|큰 소리와 작은 소리 고르게
+1288|선택한 트랙을 압축하거나 제한하거나 게이트로 처리합니다.
+1289|속도나 피치 바꾸기
+1290|피치는 그대로 빠르게 또는 느리게, 길이는 그대로 높게 또는 낮게, 아니면 테이프처럼 둘 다.
+1291|채널 바로잡기
+1292|좌우 바꾸기, 모노로 만들기, 한쪽만 남기기, 극성 뒤집기, 밸런스 조절.
+1293|소리 속 들여다보기
+1294|파형을 스펙트로그램이나 스펙트럼으로 보고, 측정값도 확인합니다.
+1295|여러 소리를 엮기
+1296|최대 일곱 트랙을 조각으로 잘라 엮습니다: 비율, 확률, 순서, 크로스페이드.
+1297|노이즈·험·클릭 지우기
+1298|선택한 트랙에 노이즈 제거, 험 제거, 클릭 제거, 저음 웅웅거림 제거, 목소리 정리.
+1299|레벨 맞추기
+1300|게인, 노멀라이즈, 페이드 인·아웃, 소프트 클립——모두 측정과 함께.
+1301|음색 다듬기 (EQ)
+1302|저음, 존재감, 공기감: 분석기 위 곡선에 밴드를 그립니다.
+1303|공간감 더하기 (리버브)
+1304|방, 홀, 플레이트——또는 직접 가져온 임펄스 응답.
+1305|에코 더하기
+1306|템포에 맞춘 딜레이, 핑퐁, 탭, 디스토션.
+1307|잘라서 다시 배열하기
+1308|어택이나 박자에서 자르고, 순서를 바꾸고, 뒤집고, 조각을 내보냅니다.
+1309|드론 만들기
+1310|공명 뱅크와 오실레이터의 벽 (Lambda 트랙에서).
+1311|수학적 장 듣기
+1312|시드가 보고 들을 수 있는 장이 됩니다. 자유롭게 또는 마디에 맞춰 (Lambda 트랙에서).
+1313|소리 위에 생명체 키우기
+1314|선택한 오디오를 듣는 그레인, 생명체, 에코 (Lambda).
+1315|그림을 소리로 바꾸기
+1316|사진을 스펙트로그램, 그레인 구름, 시퀀스로 읽습니다 (Lambda 트랙에서).
+1317|스트리밍용 마스터링
+1318|모든 내보내기를 −14 LUFS, 상한 −1 dBTP로 마스터링합니다 (그다음 믹스를 내보내세요).
+1319|작은 파일로 공유하기
+1320|내보내기가 메시지용 작은 파일이 됩니다 (휴대폰에 있으면 Opus, 없으면 FLAC). 마스터링도 됩니다.
+1321|라우드니스 재기
+1322|마스터의 미터: LUFS, 트루 피크, 스펙트럼, 상관도.
+1323|곡 쓰기
+1324|블록, 노트, 악기, 믹서: Sapphire.
 """
 
     private const val MANUAL_KO_1 = """
@@ -20269,6 +21029,7 @@ e4bac32e|- **보이스**: 폴리 모드의 동시 발음 수(유니즌 사용 �
 5861bcbb|- **볼륨**: 트랙 페이더 앞의 악기 레벨.
 b96c2cee|- **파형**: 오실레이터 모양: 톱니, 사각(펄스 폭과 함께), 삼각, 사인, 노이즈.
 64c25603|- **11개 언어** (1.5.4): ⚙ → 언어 — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو. 화면 전체와 이 설명서가 함께 바뀝니다. 믹서에서는 채널이 위쪽 줄 아래로 부드럽게 사라집니다.
+d8f77e53|- **화면 표시** (1.5.5): ⚙ → 화면 → **화면 회전** (자동: 휴대폰 방향을 따름, 세로, 가로)과 **테마** (블랙, 다크 그레이, 라이트). ⚙ → **안전 영역**: 위쪽·아래쪽·양옆에 비워 둘 여백, 카메라 구멍, 앱 전체의 **크기**, 그리고 더 각지거나 더 둥근 **모서리**.
 """
 
     private const val UR_1 = """
@@ -21522,6 +22283,74 @@ b96c2cee|- **파형**: 오실레이터 모양: 톱니, 사각(펄스 폭과 함�
 1254|آواز کی صفائی
 1255|ایکسپریشن
 1256|اسٹریچ
+1257|گھماؤ
+1258|خودکار
+1259|فون کے ساتھ گھومتا ہے
+1260|عمودی
+1261|افقی
+1262|تھیم
+1263|سیاہ
+1264|گہرا سرمئی
+1265|ہلکا
+1266|محفوظ حصہ
+1267|اوپر
+1268|نیچے
+1269|اطراف
+1270|کیمرہ
+1271|عمودی میں بچائیں، افقی میں نہیں
+1272|ہمیشہ بچائیں
+1273|نظرانداز کریں
+1274|ڈسپلے کا سائز
+1275|کونے
+1276|اسکرین کے اپنے کونے
+1277|تقریباً سیدھے
+1278|ہلکے گول
+1279|گول
+1280|زیادہ گول
+1281|آواز کو لمبا کریں
+1282|اسے کئی گنا لمبا کریں — ایک پیڈ، ایک ماحول — یا پچ وہی رکھتے ہوئے آہستہ کریں۔
+1283|آواز کو ٹیکسچر بنائیں
+1284|آواز کے گرینز وقت، جگہ اور پچ میں بکھیریں؛ لائیو بجا سکتے ہیں۔
+1285|کسی حصے کو کاٹیں، کاپی کریں اور فیڈ کریں
+1286|ویوفارم پر وقت چنیں، پھر کاٹیں، کاپی کریں، پیسٹ کریں، فیڈ کریں، خاموش کریں یا تراشیں۔
+1287|تیز اور دھیمی آواز برابر کریں
+1288|منتخب ٹریک کو کمپریس کریں، محدود کریں یا گیٹ لگائیں۔
+1289|رفتار یا پچ بدلیں
+1290|پچ وہی رکھ کر تیز یا آہستہ، لمبائی وہی رکھ کر اونچا یا نیچا، یا ٹیپ کی طرح دونوں ایک ساتھ۔
+1291|چینل ٹھیک کریں
+1292|بایاں اور دایاں بدلیں، مونو بنائیں، ایک ہی طرف رکھیں، پولیرٹی الٹیں، توازن کریں۔
+1293|آواز کے اندر دیکھیں
+1294|ویوفارم بطور اسپیکٹروگرام یا اسپیکٹرم، اس کی پیمائشوں کے ساتھ۔
+1295|کئی آوازیں ایک ساتھ بُنیں
+1296|سات تک ٹریک ٹکڑوں میں کٹ کر بُنے جاتے ہیں: حصے، امکانات، ترتیب، کراس فیڈ۔
+1297|شور، گنگناہٹ اور کلکس صاف کریں
+1298|منتخب ٹریک پر شور کم کرنا، گنگناہٹ اور کلکس ہٹانا، نیچی گڑگڑاہٹ اور آواز کی صفائی۔
+1299|لیول ٹھیک کریں
+1300|گین، نارملائز، فیڈ اِن اور آؤٹ، سافٹ کلپ — سب ناپ کر۔
+1301|آواز کا رنگ سنواریں (EQ)
+1302|بیس، پریزنس، ہوا: اینالائزر کے اوپر ایک خم پر بنائے گئے بینڈ۔
+1303|جگہ کا احساس شامل کریں (ریورب)
+1304|ایک کمرہ، ایک ہال، ایک پلیٹ — یا آپ کا اپنا امپلس رسپانس۔
+1305|گونج شامل کریں
+1306|ٹیمپو کے ساتھ چلنے والے ڈیلے، پنگ پونگ، ٹیپس؛ ڈسٹارشن۔
+1307|ٹکڑے کریں اور دوبارہ ترتیب دیں
+1308|اٹیک یا بیٹ پر کاٹیں، ترتیب بدلیں، الٹا کریں، ٹکڑے ایکسپورٹ کریں۔
+1309|ڈرون بنائیں
+1310|ایک ریزونینٹ بینک اور آسیلیٹرز کی دیوار (Lambda ٹریک پر)۔
+1311|ایک ریاضیاتی میدان سنیں
+1312|ایک سیڈ ایسا میدان بن جاتا ہے جسے آپ دیکھتے اور سنتے ہیں، آزاد یا بار کے ساتھ (Lambda ٹریک پر)۔
+1313|آواز پر ایک جاندار اگائیں
+1314|گرینز، مخلوقات اور گونجیں جو منتخب آڈیو کو سنتی ہیں (Lambda)۔
+1315|تصویر کو آواز میں بدلیں
+1316|ایک تصویر بطور اسپیکٹروگرام، گرینز کے بادل یا سیکوئنس پڑھی جاتی ہے (Lambda ٹریک پر)۔
+1317|اسٹریمنگ کے لیے ماسٹر کریں
+1318|ہر ایکسپورٹ −14 LUFS پر، −1 dBTP کی حد کے ساتھ ماسٹر ہوتا ہے (پھر مکس ایکسپورٹ کریں)۔
+1319|ایک چھوٹی فائل شیئر کریں
+1320|ایکسپورٹس پیغامات کے لیے چھوٹی فائلیں بن جاتے ہیں (فون میں ہو تو Opus، ورنہ FLAC)، ماسٹر شدہ۔
+1321|لاؤڈنیس ناپیں
+1322|ماسٹر کے میٹر: LUFS، ٹرو پیک، اسپیکٹرم، کوریلیشن۔
+1323|گانا لکھیں
+1324|بلاکس، نوٹس، آلات اور ایک مکسر: Sapphire۔
 """
 
     private const val MANUAL_UR_1 = """
@@ -22163,5 +22992,6 @@ e4bac32e|- **آوازیں**: پولی موڈ میں ایک ساتھ بجنے و�
 5861bcbb|- **والیوم**: ٹریک کے فیڈر سے پہلے انسٹرومنٹ کا لیول۔
 b96c2cee|- **ویو**: آسیلیٹر کی شکل: آرا، مربع (پلس کی چوڑائی کے ساتھ)، مثلث، سائن، شور۔
 64c25603|- **گیارہ زبانیں** (1.5.4): ⚙ ← زبان — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو۔ پوری اسکرین اور یہ دستی کتاب ساتھ بدل جاتی ہیں۔ مکسر میں چینل اوپر والی قطار کے نیچے نرمی سے مدھم ہو جاتے ہیں۔
+d8f77e53|- **ڈسپلے** (1.5.5): ⚙ ← اسکرین ← **گھماؤ** (خودکار: فون کے ساتھ گھومتا ہے؛ عمودی؛ افقی) اور **تھیم** (سیاہ، گہرا سرمئی، ہلکا)۔ ⚙ ← **محفوظ حصہ**: اوپر، نیچے اور اطراف میں خالی چھوڑی گئی جگہ، کیمرے کا سوراخ، پوری ایپ کا **سائز** اور اس کے **کونے**، زیادہ سیدھے یا زیادہ گول۔
 """
 }

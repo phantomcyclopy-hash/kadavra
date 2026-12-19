@@ -1,4 +1,16 @@
 # Changelog
+## 1.5.5 — What to do translated, the screen turning with the phone, safe area and display scaling, light and dark grey
+- **What to do translated**: the list behind the ? (what you want to do, and what each does under it) in all eleven
+  languages beside English.
+- **The screen turns with the phone**, now the default: ⚙ → Screen → **Rotation** — Automatic (as the phone's own
+  rotation setting allows), Upright or Sideways (the old Landscape switch). A phone that had landscape chosen starts on
+  Automatic.
+- **Safe area** (a page of its own in the ⚙): extra room kept clear at the **Top**, **Bottom** and **Sides** (0 to 48 dp),
+  the **Camera** hole (kept clear upright only, always or never); **Display scaling**: the **Size** of the whole app (80 to
+  125 %) and its **Corners** — almost square, slight, rounded (as before), very rounded, or the screen's own corners.
+- **Themes**: ⚙ → Screen → **Theme** — Black (as designed), **Dark grey** or **Light**; the titles' letters and the
+  studios' colours stay as they are under each.
+- Portuguese: the glass's Light effects are *Efeitos leves*.
 ## 1.5.4 — eleven languages with their manuals, the mixers' channels fading under the row above
 - **Eleven languages**: French, Russian, Chinese (Simplified), Korean, Hindi, Bengali, Arabic and Urdu join
   Portuguese (Brazil), Spanish and Japanese — every word on screen (settings, values, lists, sheets, messages) and

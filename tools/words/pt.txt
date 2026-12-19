@@ -86,7 +86,7 @@
 86|Paisagem
 87|Ilhas
 88|Barra de status
-89|Efeitos de luz
+89|Efeitos leves
 90|Som de abertura
 91|Saída estável
 92|Diagnóstico
@@ -1254,3 +1254,71 @@
 1254|Limpeza de voz
 1255|Expressão
 1256|Alongamento
+1257|Rotação
+1258|Automático
+1259|gira com o celular
+1260|Vertical
+1261|Horizontal
+1262|Tema
+1263|Preto
+1264|Cinza-escuro
+1265|Claro
+1266|Área segura
+1267|Em cima
+1268|Embaixo
+1269|Laterais
+1270|Câmera
+1271|desviar na vertical, não na horizontal
+1272|Sempre desviar
+1273|Ignorar
+1274|Escala da tela
+1275|Cantos
+1276|os cantos da própria tela
+1277|Quase retos
+1278|Leves
+1279|Arredondados
+1280|Bem arredondados
+1281|Alongar um som
+1282|Deixe-o muitas vezes mais longo — um pad, uma ambiência — ou mais lento sem mudar a afinação.
+1283|Transformar um som em textura
+1284|Grãos do som espalhados no tempo, no espaço e na afinação; dá para tocar ao vivo.
+1285|Cortar, copiar e fazer fade num trecho
+1286|Selecione um trecho na forma de onda e corte, copie, cole, faça fade, silencie ou recorte.
+1287|Equilibrar o alto e o baixo
+1288|Comprima, limite ou aplique um gate na faixa selecionada.
+1289|Mudar a velocidade ou a afinação
+1290|Mais rápido ou mais lento sem mudar a afinação, mais agudo ou mais grave sem mudar a duração, ou os dois juntos, como numa fita.
+1291|Ajustar os canais
+1292|Troque esquerdo e direito, deixe em mono, fique com um lado só, inverta a polaridade, ajuste o balanço.
+1293|Olhar dentro de um som
+1294|A forma de onda como espectrograma ou espectro, com as suas medições.
+1295|Entrelaçar vários sons
+1296|Até sete faixas cortadas em fatias e entrelaçadas: proporções, chances, ordem, crossfades.
+1297|Limpar ruído, zumbido e cliques
+1298|Redução de ruído, remoção de zumbido e de cliques, ronco grave e limpeza de voz na faixa selecionada.
+1299|Acertar o volume
+1300|Ganho, normalização, fade de entrada e de saída, clip suave — tudo medido.
+1301|Moldar o timbre (EQ)
+1302|Graves, presença, brilho: bandas desenhadas numa curva sobre o analisador.
+1303|Dar espaço (reverb)
+1304|Uma sala, um salão, uma placa — ou a sua própria resposta ao impulso.
+1305|Adicionar ecos
+1306|Delays no tempo da música, ping-pong, repetições; distorção.
+1307|Fatiar e reorganizar
+1308|Corte nos ataques ou na batida, reordene, inverta, exporte as fatias.
+1309|Criar um drone
+1310|Um banco ressonante e uma parede de osciladores (numa faixa Lambda).
+1311|Ouvir um campo matemático
+1312|Uma semente vira um campo que você vê e ouve, livre ou no compasso (numa faixa Lambda).
+1313|Fazer um organismo crescer sobre um som
+1314|Grãos, criaturas e ecos que escutam o áudio selecionado (Lambda).
+1315|Transformar uma imagem em som
+1316|Uma foto lida como espectrograma, nuvem de grãos ou sequência (numa faixa Lambda).
+1317|Masterizar para streaming
+1318|Toda exportação masterizada em −14 LUFS com teto de −1 dBTP (depois exporte a mixagem).
+1319|Compartilhar um arquivo pequeno
+1320|As exportações viram arquivos pequenos para mensagens (Opus, se o celular tiver; senão FLAC), já masterizados.
+1321|Medir a intensidade sonora
+1322|Os medidores do master: LUFS, true peak, espectro, correlação.
+1323|Compor uma música
+1324|Blocos, notas, instrumentos e um mixer: o Sapphire.

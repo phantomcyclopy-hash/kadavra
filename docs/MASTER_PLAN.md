@@ -66,7 +66,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 1.5.4
+## 2. Real state of 1.5.5
 
 Separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there; since 0.55.0 this includes the screens walk on an Android 14 emulator), **A55** (checked on the phone).
@@ -101,7 +101,7 @@ collected. **Optimisations confirmed in code and CI**: tracks streamed by a disk
 when silent; the turning logo's pearls and the boot's lights stamped from sprites made once (0.74.1, 0.75.0: the emulator's
 screens walk back from over 25 to about 6.5 minutes); the boot waits for calm frames. Known late allocations on the audio
 thread: two (section 3.3, B6), fixed in 0.79.0; one more found then (B9, effect-parameter automation), fixed in 0.83.0 by a worker thread. What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 1024 of the 1028 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 1030 of the 1034 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -324,6 +324,13 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 1.5.5**:
+- ⚙ → Language → any but English → ? → What to do: every task and its line under it translated.
+- Turn the phone (its rotation lock off): the app turns with it; ⚙ → Screen → Rotation → Upright / Sideways hold it.
+- ⚙ → Screen → Theme → Light, Dark grey, Black: the whole screen changes, meters and logo colours still clear.
+- ⚙ → Safe area: Top 24 dp moves the app down; Size 80 % / 125 % shrinks / grows everything; Corners Almost square / Very
+  rounded change the window's and panels' rounding; Camera → Keep clear sideways leaves the hole's side free.
 
 **A55 checklist for 1.5.4**:
 - Gear → Language: twelve rows; Français, Русский, 中文(简体), 한국어, हिन्दी, বাংলা, العربية, اردو each change the whole screen.

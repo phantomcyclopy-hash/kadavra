@@ -1248,3 +1248,71 @@
 1254|Nettoyage de la voix
 1255|Expression
 1256|Étirement
+1257|Rotation
+1258|Automatique
+1259|tourne avec le téléphone
+1260|Portrait
+1261|Paysage
+1262|Thème
+1263|Noir
+1264|Gris foncé
+1265|Clair
+1266|Zone sûre
+1267|Haut
+1268|Bas
+1269|Côtés
+1270|Caméra
+1271|éviter en portrait, pas en paysage
+1272|Toujours éviter
+1273|Ignorer
+1274|Mise à l'échelle
+1275|Coins
+1276|les coins de l'écran lui-même
+1277|Presque droits
+1278|Légers
+1279|Arrondis
+1280|Très arrondis
+1281|Étirer un son
+1282|Le rendre bien plus long — une nappe, une ambiance — ou le ralentir sans changer sa hauteur.
+1283|Faire d'un son une texture
+1284|Des grains du son dispersés dans le temps, l'espace et la hauteur ; jouable en direct.
+1285|Couper, copier et faire un fondu
+1286|Sélectionnez un passage sur la forme d'onde, puis coupez, copiez, collez, faites un fondu, rendez-le muet ou recadrez.
+1287|Équilibrer le fort et le faible
+1288|Compressez, limitez ou appliquez un gate à la piste sélectionnée.
+1289|Changer la vitesse ou la hauteur
+1290|Plus vite ou plus lent sans changer la hauteur, plus aigu ou plus grave sans changer la durée, ou les deux comme une bande.
+1291|Corriger les canaux
+1292|Inverser gauche et droite, passer en mono, garder un seul côté, inverser la polarité, régler la balance.
+1293|Regarder à l'intérieur d'un son
+1294|La forme d'onde en spectrogramme ou en spectre, avec ses mesures.
+1295|Entrelacer plusieurs sons
+1296|Jusqu'à sept pistes coupées en tranches et entrelacées : parts, probabilités, ordre, fondus enchaînés.
+1297|Nettoyer bruit, ronflement et clics
+1298|Réduction de bruit, suppression du ronflement et des clics, grondement, nettoyage de la voix sur la piste sélectionnée.
+1299|Corriger le niveau
+1300|Gain, normalisation, fondus d'entrée et de sortie, écrêtage doux — le tout mesuré.
+1301|Sculpter le timbre (EQ)
+1302|Basses, présence, air : des bandes tracées sur une courbe au-dessus de l'analyseur.
+1303|Ajouter de l'espace (réverb)
+1304|Une pièce, une salle, une plaque — ou votre propre réponse impulsionnelle.
+1305|Ajouter des échos
+1306|Des délais calés sur le tempo, ping-pong, répétitions ; distorsion.
+1307|Découper et réarranger
+1308|Couper aux attaques ou sur le temps, réordonner, inverser, exporter les tranches.
+1309|Créer un drone
+1310|Un banc résonant et un mur d'oscillateurs (sur une piste Lambda).
+1311|Écouter un champ mathématique
+1312|Une graine devient un champ que vous voyez et entendez, libre ou calé sur la mesure (sur une piste Lambda).
+1313|Faire pousser un organisme sur un son
+1314|Des grains, des créatures et des échos qui écoutent l'audio sélectionné (Lambda).
+1315|Transformer une image en son
+1316|Une photo lue comme un spectrogramme, un nuage de grains ou une séquence (sur une piste Lambda).
+1317|Masteriser pour le streaming
+1318|Chaque export masterisé à −14 LUFS avec un plafond de −1 dBTP (exportez ensuite le mix).
+1319|Partager un petit fichier
+1320|Les exports deviennent de petits fichiers pour les messages (Opus si le téléphone l'a, sinon FLAC), masterisés.
+1321|Mesurer la sonie
+1322|Les indicateurs du master : LUFS, true peak, spectre, corrélation.
+1323|Écrire un morceau
+1324|Des blocs, des notes, des instruments et un mixeur : Sapphire.

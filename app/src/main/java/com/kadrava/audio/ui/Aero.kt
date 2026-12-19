@@ -138,8 +138,9 @@ object Aero {
         Font(R.font.inter_semibold, FontWeight.SemiBold),
         Font(R.font.inter_bold, FontWeight.Bold),
     )
-    val radius: Dp = 20.dp
-    val shape = RoundedCornerShape(radius)
+    /** 1.5.5: the rounding of the app's limits, from the gear's Safe area page ([Display.corner]; 20 dp as before). */
+    val radius: Dp get() = Display.corner
+    val shape get() = RoundedCornerShape(radius)
     val buttonShape = RoundedCornerShape(14.dp)
 }
 

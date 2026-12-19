@@ -209,11 +209,32 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     LaunchedEffect(twilightOn, session.selectedTrack, ui.twilight.view, ui.waveVersion) { if (twilightOn) vm.twilight.refreshSpectrogram() }
     val displayTracks = vm.tracks.tracksForDisplay()
 
-    // 1.2.0: the setting turns the screen (the layout follows the screen's way, below)
+    // 1.2.0: the setting turns the screen (the layout follows the screen's way, below); 1.5.5: by default it turns with the phone
     val act = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
-    LaunchedEffect(ui.prefs.landscape) {
-        val want = com.kadrava.audio.MainActivity.orientationOf(ui.prefs.landscape)
+    LaunchedEffect(ui.prefs.orientation) {
+        val want = Display.orientationOf(ui.prefs.orientation)
         if (act != null && act.requestedOrientation != want) act.requestedOrientation = want
+    }
+    // 1.5.5: the colours (black, dark grey, light) over the whole window
+    LaunchedEffect(ui.prefs.theme) { if (act != null) Display.applyTheme(act, ui.prefs.theme) }
+    // 1.5.5: display scaling — every dp and sp of the app larger or smaller; the screen's size in dp follows it
+    val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+    val baseConf = androidx.compose.ui.platform.LocalConfiguration.current
+    val uiScale = ui.prefs.uiScale.takeIf { it.isFinite() }?.coerceIn(0.8f, 1.25f) ?: 1f
+    val scaledDensity = remember(baseDensity, uiScale) { androidx.compose.ui.unit.Density(baseDensity.density * uiScale, baseDensity.fontScale) }
+    val scaledConf = remember(baseConf, uiScale, baseConf.screenWidthDp, baseConf.screenHeightDp, baseConf.orientation) {
+        if (uiScale == 1f) baseConf else android.content.res.Configuration(baseConf).apply {
+            screenWidthDp = (baseConf.screenWidthDp / uiScale).toInt(); screenHeightDp = (baseConf.screenHeightDp / uiScale).toInt()
+            smallestScreenWidthDp = (baseConf.smallestScreenWidthDp / uiScale).toInt()
+        }
+    }
+    // 1.5.5: the rounding of the limits; "auto" reads the screen's own corner (Android 12 and later)
+    val rootView = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(ui.prefs.corners, uiScale, baseConf.orientation) {
+        val px = if (android.os.Build.VERSION.SDK_INT >= 31) try {
+            rootView.rootWindowInsets?.getRoundedCorner(android.view.RoundedCorner.POSITION_TOP_LEFT)?.radius
+        } catch (_: Exception) { null } else null
+        Display.corner = Display.cornerOf(ui.prefs.corners, px?.takeIf { it > 0 }?.let { it / scaledDensity.density })
     }
     // 1.4.0: the words in the language chosen in the gear
     LaunchedEffect(ui.prefs.language) { Lang.code = ui.prefs.language }
@@ -223,7 +244,8 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     // 1.5.0: the studios' sheets, drawn over everything (see SheetHost)
     val sheetHost = remember { SheetHost() }
     CompositionLocalProvider(LocalReducedMotion provides reduced, com.kadrava.audio.ui.optics.LocalLightEffects provides ui.prefs.lightEffects,
-        LocalFloatLayer provides floatLayer, LocalSheetHost provides sheetHost) {
+        LocalFloatLayer provides floatLayer, LocalSheetHost provides sheetHost,
+        androidx.compose.ui.platform.LocalDensity provides scaledDensity, androidx.compose.ui.platform.LocalConfiguration provides scaledConf) {
     ProvideOptics(reduced) { optics ->
     Box(Modifier.fillMaxSize().background(Aero.Bg).opticalRoot(optics)) {
         // 0.36.0: what is behind a list, a sheet or a report is blurred (Android 12 and later); 0.41.0: and the liquid glass
@@ -247,9 +269,10 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                 } else Modifier)
                 // 1.3.0: the bars are hidden, so only the camera's notch (and the bars, when shown) is kept clear
                 // 1.5.1: sideways the camera's hole is a dot at one side: the app takes the whole width (only the bars kept clear)
-                .windowInsetsPadding(if (sideways) androidx.compose.foundation.layout.WindowInsets.systemBars
+                // 1.5.5: the camera's hole as the Safe area page says (by default as before), and the safe area's own room
+                .windowInsetsPadding(if (!Display.clearOfCutout(ui.prefs.cutout, sideways)) androidx.compose.foundation.layout.WindowInsets.systemBars
                     else androidx.compose.foundation.layout.WindowInsets.systemBars.union(androidx.compose.foundation.layout.WindowInsets.displayCutout))
-                .padding(horizontal = 6.dp, vertical = 4.dp),
+                .padding(start = (6 + ui.prefs.safeSides).dp, end = (6 + ui.prefs.safeSides).dp, top = (4 + ui.prefs.safeTop).dp, bottom = (4 + ui.prefs.safeBottom).dp),
         ) {
             // 3. the selected module's panel, 4. the timeline (layout order of v0.17.0: the panel moved above the timeline)
             // heights: the panel and the view share it equally; expanded, the panel takes the larger share; the view expanded,

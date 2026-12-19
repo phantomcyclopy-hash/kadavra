@@ -1,0 +1,1 @@
+d8f77e53|- **Affichage** (1.5.5) : ⚙ → Écran → **Rotation** (Automatique : tourne avec le téléphone ; Portrait ; Paysage) et **Thème** (Noir, Gris foncé, Clair). ⚙ → **Zone sûre** : de la place laissée libre en haut, en bas et sur les côtés, le trou de la caméra, la **Taille** de toute l'app et ses **Coins**, plus droits ou plus arrondis.

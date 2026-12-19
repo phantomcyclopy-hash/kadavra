@@ -280,6 +280,18 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Display: rotation, themes, scaling, safe area (1.5.5)
+- **`AppPrefs`**: `orientation` ("auto" by default; `landscape` read past), `theme`, `uiScale`, `corners`, `safeTop` /
+  `safeBottom` / `safeSides`, `cutout`; setters in `GuideController`.
+- **`Display`** (`ui/Display.kt`): `orientationOf` (auto = `SCREEN_ORIENTATION_USER`, the manifest's too), `corner`
+  (state read by `Aero.radius`), `applyTheme` — a hardware layer on the window's decor view whose paint carries the
+  theme's `ColorMatrixColorFilter` (none for black), the bars' icons dark on light; `keep` pre-compensates the identity
+  colours (`Palette.letters` / `mark`). **`DisplayMath`**: the choices and the matrices (grey: c' = 0.12 + 0.88·c; light:
+  c' = c + 0.95 − 1.88·Y, Y Rec. 709), Android-free.
+- **Scaling**: `WorkstationScreen` provides a `LocalDensity` multiplied by `uiScale` and a `LocalConfiguration` whose
+  screen dp follow it; the root padding adds the safe area; the camera hole by `DisplayMath.clearOfCutout`.
+- **Words**: the tasks' titles and lines and the new settings (ids 1257–1324).
+
 ## Words for eleven languages, the manual by blocks, the mixers' fade (1.5.4)
 - **`tools/words/`**: `en.txt` (id|English) and one `<code>.txt` per language; `build.py` writes `WordTables.kt`
   (each language a few class-file constants; `WordTables.text(name)`), so only the chosen language is parsed (`Words`'

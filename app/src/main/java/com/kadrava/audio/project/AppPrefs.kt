@@ -25,8 +25,28 @@ data class AppPrefs(
     val bootSound: Boolean = true,
     /** 0.99.1: steady output — the 0.98 buffer sizes (more delay) for a phone that clicks with the small ones. */
     val steadyOutput: Boolean = false,
-    /** 1.2.0: the whole app in landscape (portrait is the default). */
+    /** 1.2.0: the whole app in landscape (portrait is the default). 1.5.5: read past — [orientation] took its place. */
     val landscape: Boolean = false,
+    /**
+     * 1.5.5: the screen's way — "auto" (the default: it turns with the phone, as the phone's own rotation setting allows),
+     * "upright" or "sideways".
+     */
+    val orientation: String = "auto",
+    /** 1.5.5: the colours — "black" (the default), "grey" (dark grey) or "light". */
+    val theme: String = "black",
+    /** 1.5.5: display scaling — the whole interface larger or smaller (1 = as designed). */
+    val uiScale: Float = 1f,
+    /**
+     * 1.5.5: the rounding of the app's limits (the window, the panels) — "auto" (the screen's own corners, where the phone
+     * tells them), "square", "slight", "rounded" (the default, as before) or "round".
+     */
+    val corners: String = "rounded",
+    /** 1.5.5: the safe area — extra room kept clear at the top, the bottom and the sides, in dp. */
+    val safeTop: Int = 0,
+    val safeBottom: Int = 0,
+    val safeSides: Int = 0,
+    /** 1.5.5: the camera's hole — "auto" (kept clear upright, not sideways, as before), "clear" (always) or "ignore". */
+    val cutout: String = "auto",
     /** 1.3.0: the phone's status bar (clock, battery) shown; off by default — the app takes the whole screen. */
     val statusBar: Boolean = false,
     /**

@@ -89,13 +89,44 @@ internal fun GearAction(desc: String, word: String, onClick: () -> Unit, enabled
 internal fun appGearPages(ui: UiState, vm: KadavraViewModel, onRun: () -> Unit): List<GearPage> = listOf(
     GearPage("Screen", "Settings page: the screen — landscape, islands, the status bar, the glass's effects") {
         GearBand("SCREEN")
-        // 1.2.0: the screen's way — portrait (the default) or landscape
-        GearSwitch("Landscape: the whole app across the phone held sideways; off: upright", "Landscape", ui.prefs.landscape, { vm.guide.toggleLandscape() })
+        // 1.2.0: the screen's way — portrait (the default) or landscape; 1.5.5: by default it turns with the phone
+        val ways = listOf("Automatic: turns with the phone", "Upright", "Sideways")
+        val way = Display.ORIENTATIONS.indexOf(ui.prefs.orientation).coerceAtLeast(0)
+        GearRow("Rotation: the screen's way — automatic (turns with the phone), upright or sideways; choose from a list", "Rotation",
+            ways[way].substringBefore(':'), { vm.pick("Rotation", ways, way) { i -> vm.guide.setOrientation(Display.ORIENTATIONS[i]) } })
+        // 1.5.5: the colours — black (as designed), dark grey or light
+        val themes = listOf("Black", "Dark grey", "Light")
+        val th = Display.THEMES.indexOf(ui.prefs.theme).coerceAtLeast(0)
+        GearRow("Theme: the app's colours — black, dark grey or light; choose from a list", "Theme", themes[th],
+            { vm.pick("Theme", themes, th) { i -> vm.guide.setTheme(Display.THEMES[i]) } })
         // 1.4.0: sideways as islands (the panels apart, two columns) instead of the window
         GearSwitch("Islands: sideways, the panels apart in two columns; off: one window, the work filling it", "Islands", ui.prefs.landscapeIslands, { vm.guide.toggleIslands() })
         // 1.3.0: the app takes the whole screen; the status bar back if wanted
         GearSwitch("Status bar: the phone's clock and battery shown above the app; off: the whole screen is the app's", "Status bar", ui.prefs.statusBar, { vm.guide.toggleStatusBar() })
         GearSwitch("Light effects: the glass without live refraction, blur or shadows — for phones whose graphics struggle", "Light effects", ui.prefs.lightEffects, { vm.guide.toggleLightEffects() })
+    },
+    // 1.5.5: the safe area (the room kept clear at the screen's limits) and display scaling (size, the limits' rounding)
+    GearPage("Safe area", "Settings page: the safe area and display scaling — margins, the camera's hole, size, the corners' rounding") {
+        GearBand("SAFE AREA")
+        val margins = Display.MARGINS.map { "$it dp" }
+        for ((edge, name, v) in listOf(Triple("top", "Top", ui.prefs.safeTop), Triple("bottom", "Bottom", ui.prefs.safeBottom), Triple("sides", "Sides", ui.prefs.safeSides))) {
+            val at = Display.MARGINS.indexOf(v)
+            GearRow("Safe area, $edge: extra room kept clear at the screen's $edge; choose from a list", name, "$v dp",
+                { vm.pick(name, margins, at) { i -> vm.guide.setSafe(edge, Display.MARGINS[i]) } }, active = v > 0)
+        }
+        val holes = listOf("Automatic: clear upright, not sideways", "Keep clear", "Ignore")
+        val hole = Display.CUTOUTS.indexOf(ui.prefs.cutout).coerceAtLeast(0)
+        GearRow("Camera: the app kept clear of the camera's hole — automatically (upright only), always or never; choose from a list", "Camera",
+            holes[hole].substringBefore(':'), { vm.pick("Camera", holes, hole) { i -> vm.guide.setCutout(Display.CUTOUTS[i]) } })
+        GearBand("DISPLAY SCALING")
+        val sc = Display.SCALES.indexOfFirst { kotlin.math.abs(it - ui.prefs.uiScale) < 0.01f }.let { if (it < 0) 2 else it }
+        val scales = Display.SCALES.map { "${Math.round(it * 100)}%" }
+        GearRow("Size: the whole app larger or smaller; choose from a list", "Size", scales[sc],
+            { vm.pick("Size", scales, sc) { i -> vm.guide.setUiScale(Display.SCALES[i]) } }, active = sc != 2)
+        val corners = listOf("Automatic: the screen's own corners", "Almost square", "Slight", "Rounded", "Very rounded")
+        val co = Display.CORNERS.indexOf(ui.prefs.corners).let { if (it < 0) 3 else it }
+        GearRow("Corners: the rounding of the app's limits — square for squarer screens, round for rounder ones; choose from a list", "Corners",
+            corners[co].substringBefore(':'), { vm.pick("Corners", corners, co) { i -> vm.guide.setCorners(Display.CORNERS[i]) } })
     },
     GearPage("Language", "Settings page: the app's language") {
         GearBand("LANGUAGE")
