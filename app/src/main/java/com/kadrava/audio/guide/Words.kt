@@ -31,8 +31,30 @@ object Words {
         return r
     }
 
+    /**
+     * 1.5.8: the pieces of [s] that [c]'s table has no words for — empty when every piece is known (a word the same in that
+     * language counts as known when the table has it). The device walk and the tests list what is left with it.
+     */
+    fun missing(c: String, s: String): List<String> {
+        val d = dict(c) ?: return emptyList()
+        return gaps(s, d)
+    }
+
+    private fun gaps(s: String, d: Map<String, String>): List<String> {
+        if (s.none { it.isLetter() }) return emptyList()
+        if (exact(s, d) != null || template(s, d) != null) return emptyList()
+        for (sep in listOf(" · ", ": ", " / ")) if (s.contains(sep)) return s.split(sep).map { it.trim() }.filter { it.isNotEmpty() }.flatMap { gaps(it, d) }
+        val lead = s.takeWhile { !it.isLetter() }
+        val trail = s.takeLastWhile { !it.isLetter() && it != ')' }
+        if ((lead.isNotEmpty() || trail.isNotEmpty()) && lead.length + trail.length < s.length) return gaps(s.substring(lead.length, s.length - trail.length), d)
+        return listOf(s)
+    }
+
     private fun translate(s: String, d: Map<String, String>): String? {
         exact(s, d)?.let { return it }
+        template(s, d)?.let { return it }
+        // 1.5.8: pieces joined by " · " first, each whole ("3 more pages · 21 more controls": the number belongs to its piece)
+        if (s.contains(" · ")) pieces(s, " · ", d)?.let { return it }
         // what is around the words: "+ " or "⇅ " before, "…", ":", " 3" after
         val lead = s.takeWhile { !it.isLetter() }
         val trail = s.takeLastWhile { !it.isLetter() && it != ')' }
@@ -42,11 +64,59 @@ object Words {
         }
         for (sep in listOf(" · ", ": ", " / ")) {
             if (!s.contains(sep)) continue
-            val parts = s.split(sep)
-            val out = parts.map { p -> if (p.isEmpty()) p else (translate(p, d) ?: p) }
-            if (out != parts) return out.joinToString(sep)
+            pieces(s, sep, d)?.let { return it }
         }
         return null
+    }
+
+    /** [s] cut at [sep], each piece translated without the spaces around it; null if no piece changed. */
+    private fun pieces(s: String, sep: String, d: Map<String, String>): String? {
+        val parts = s.split(sep)
+        val out = parts.map { p ->
+            val core = p.trim()
+            if (core.isEmpty()) p else translate(core, d)?.let { p.substring(0, p.indexOf(core)) + it + p.substring(p.indexOf(core) + core.length) } ?: p
+        }
+        return if (out != parts) out.joinToString(sep) else null
+    }
+
+    /**
+     * 1.5.8: a sentence with something of its own in it — a name, a number, a search ("Add to {}", "Nothing matches
+     * \"{=}\"."): the table's entries with {} or {=} match around it; each {} is translated if the table knows it (else
+     * kept, as a name is), each {=} kept as it is, and put in order where the translation has its placeholders.
+     */
+    private fun template(s: String, d: Map<String, String>): String? {
+        val ts = templates(d)
+        if (ts.isEmpty()) return null
+        for ((re, out) in ts) {
+            val m = re.matchEntire(s) ?: continue
+            // a placeholder holds one piece: what is joined by " · " is translated piece by piece (below)
+            if (m.groupValues.drop(1).any { " · " in it }) continue
+            val keep = verbatim[re] ?: BooleanArray(0)
+            var r = out
+            for ((i, g) in m.groupValues.drop(1).withIndex()) {
+                val at = PLACE.find(r) ?: break
+                r = r.replaceRange(at.range, if (keep.getOrElse(i) { false }) g else translate(g, d) ?: g)
+            }
+            return if (s.firstOrNull()?.isUpperCase() == true && r.firstOrNull()?.isLowerCase() == true) r.replaceFirstChar { it.uppercaseChar() } else r
+        }
+        return null
+    }
+
+    /** {} is translated if the table knows it (a channel's default name); {=} is kept as typed (a search). */
+    private val PLACE = Regex("\\{=?\\}")
+    private val templateCache = java.util.IdentityHashMap<Map<String, String>, List<Pair<Regex, String>>>()
+    private val verbatim = java.util.IdentityHashMap<Regex, BooleanArray>()
+
+    private fun templates(d: Map<String, String>): List<Pair<Regex, String>> = synchronized(templateCache) {
+        templateCache.getOrPut(d) {
+            d.entries.filter { PLACE.containsMatchIn(it.key) && PLACE.containsMatchIn(it.value) }
+                .sortedByDescending { it.key.replace(PLACE, "").length }   // the most specific first
+                .map { (k, v) ->
+                    val re = Regex(k.split(PLACE).joinToString("(.+?)") { Regex.escape(it) }, RegexOption.IGNORE_CASE)
+                    synchronized(verbatim) { verbatim[re] = PLACE.findAll(k).map { it.value == "{=}" }.toList().toBooleanArray() }
+                    re to v
+                }
+        }
     }
 
     private fun exact(s: String, d: Map<String, String>): String? {

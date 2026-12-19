@@ -1321,3 +1321,397 @@
 1327|Dorfic
 1328|Animations
 1329|le design noir
+1330|le module copié, avec ses réglages, à la fin
+1331|la banque de sons intégrée : 128 instruments ronds et doux (General MIDI) qui répondent au toucher, cordes, cuivres et bois enregistrés, voix bossa nova et Frutiger Aero, kits de batterie
+1332|un oscillateur à façonner : onde, unisson, filtre (formant aussi), drive, enveloppes, LFO, modulation
+1333|Synthé FM
+1334|deux opérateurs avec rétroaction : pianos électriques, cloches, basses (les années 80)
+1335|une corde pincée qu'on laisse résonner (Karplus–Strong) : guitares, harpes, kotos, basses — brillance, résonance, position
+1336|des cycles dessinés à la main ou bâtis d'harmoniques, fondus l'un dans l'autre : cristallins, vocaux, numériques, évolutifs
+1337|un échantillon en grains : nuages, instants figés, textures — où, combien de temps, combien, à quel point dispersés
+1338|Échantillonneur
+1339|un échantillon de la banque de l'app, ou un .wav de votre téléphone, réparti sur le clavier
+1340|de la banque de l'app ou d'un fichier — .sf2, .sf3, SFZ ou DecentSampler (.zip) : pianos, cordes, batterie, General MIDI
+1341|16 pads — batterie synthétisée (boom, punch, lo-fi, trap, techno…) ou échantillons — et une grille de pas : swing, répétitions, roulements
+1342|Patch modulaire
+1343|construisez un son avec des modules et des câbles
+1344|enregistrez ou importez de l'audio ici (voix, montées, boucles, effets) : pas de notes — clips, effets, automation
+1345|Effets de note
+1346|joue les accords tenus en motifs : montant, descendant, aléatoire, pas
+1347|EQ paramétrique : jusqu'à 16 bandes, plateaux, filtres, stéréo ou mid/side
+1348|une bande qui suit le niveau : coupe une résonance seulement quand elle sonne, relève une bande seulement quand c'est doux
+1349|égalise le niveau : seuil, taux, attaque, relâchement
+1350|rend muet ce qui passe sous un seuil : bruit, repisse, queues
+1351|un plafond qu'aucune crête ne dépasse (true peak), avec anticipation
+1352|trois bandes compressées séparément, chacune avec son gain : graves, médiums, aigus
+1353|atténue les « s » et les « t » durs d'une voix : fréquence, seuil, plage, écoute
+1354|l'attaque et le maintien de chaque frappe, plus forts ou plus doux : une batterie plus percutante ou plus douce
+1355|Écho et espace
+1356|délai (synchronisé, multitap, modulé, figé) et distorsion
+1357|un écho à bande : pleurage et scintillement, répétitions plus sombres et saturées, libre ou en rythme
+1358|réverbération à convolution sur les espaces propres à Kadavra : pièce, salle, plaque, cathédrale, brillant, sombre
+1359|Breaks et saleté
+1360|beat repeat : saisit une tranche du temps et la répète — roulements, glitches, fills (breakcore)
+1361|bitcrusher et distorsion : bits, fréquence d'échantillonnage, drive, wavefold, redressement
+1362|Mouvement
+1363|le chorus des années 80 (modes I, II, I+II) : nappes larges, leads scintillants
+1364|ducking en rythme (pompage sidechain) sans grosse caisse à écouter
+1365|Instruments gardés
+1366|Fichiers SoundFont
+1367|déjà sur ce canal
+1368|un canal contient au plus {} instruments
+1369|{} effets au plus : retirez-en un d'abord
+1370|Rien ne correspond à « {=} ».
+1371|Ajouter à {}
+1372|début de l'échantillon
+1373|fin de l'échantillon
+1374|début de la boucle
+1375|fin de la boucle
+1376|accord du pad
+1377|durée du pad
+1378|déclin du pad
+1379|niveau du pad
+1380|panoramique du pad
+1381|timbre du pad
+1382|claquement du pad
+1383|drive du pad
+1384|étouffement du pad
+1385|pad à l'envers
+1386|début du pad
+1387|fin du pad
+1388|couche activée
+1389|rapport FM
+1390|déclin FM
+1391|maintien FM
+1392|rétroaction FM
+1393|déclenchement unique
+1394|hauteur fixe
+1395|gain de l'échantillon
+1396|position dans la table
+1397|position du grain
+1398|densité des grains
+1399|dispersion des grains
+1400|balayage des grains
+1401|hauteur des grains
+1402|largeur des grains
+1403|brillance de la corde
+1404|résonance de la corde
+1405|position sur la corde
+1406|onde sub
+1407|LFO coupé
+1408|LFO activé
+1409|mode du filtre
+1410|enveloppe du filtre
+1411|niveau de la couche
+1412|panoramique de la couche
+1413|sensibilité à la vélocité
+1414|zone de touches
+1415|zone de vélocité
+1416|volume de l'instrument
+1417|SoundFont de la couche
+1418|aucune région sous la tête de lecture
+1419|placez d'abord les marqueurs de début et de fin
+1420|la fin doit venir après le début
+1421|le presse-papiers est vide
+1422|ces régions ne se suivent pas : rendu en un seul fichier
+1423|fondu enchaîné : placez la tête de lecture sur une coupe entre deux régions
+1424|aucune région ici
+1425|certaines régions ont atteint la limite de +12 dB
+1426|la gauche et la droite sont sur deux nouvelles pistes
+1427|normalisé, mais certaines régions ont touché la limite de +12 dB
+1428|une sélection est silencieuse (ou trop courte pour le LUFS) : laissée telle quelle
+1429|sélectionnez d'abord un passage de bruit seul (une pause)
+1430|aucun silence trouvé avec ces réglages
+1431|raccourcir les silences
+1432|supprimer les silences
+1433|aucun marqueur dans ce sens
+1434|appuyez d'abord sur Aperçu
+1435|cette opération agit tout de suite : pas besoin d'aperçu
+1436|la piste est vide
+1437|sélectionnez d'abord la boîte à rythmes
+1438|découper un break
+1439|nouveau bloc
+1440|vider le pad
+1441|sélectionnez d'abord une piste avec de l'audio
+1442|rien à envoyer
+1443|remettre : traitez d'abord la sélection envoyée dans un module
+1444|remettre : la piste d'origine a changé de durée ; renvoyez la sélection
+1445|remettre
+1446|sélectionnez une piste Sapphire
+1447|supprimer des notes
+1448|déplacer des notes
+1449|dupliquer des notes
+1450|rien de sélectionné à copier
+1451|pédale de sustain
+1452|écrire l'arpège en notes
+1453|nouveau motif
+1454|dupliquer le motif
+1455|retirer le motif
+1456|durée du motif
+1457|placer le motif
+1458|déplacer le clip
+1459|durée du clip
+1460|transposer le clip
+1461|retirer le clip
+1462|dupliquer le clip
+1463|bloc plus long
+1464|couper le canal
+1465|canal en solo
+1466|volume du canal
+1467|panoramique du canal
+1468|gain du canal
+1469|réinitialiser muet et solo
+1470|lignes par temps
+1471|ajouter l'arpégiateur
+1472|retirer l'arpégiateur
+1473|retirer l'instrument
+1474|tonique de la gamme
+1475|99 instruments au plus
+1476|preset en couches
+1477|preset SoundFont
+1478|Kadavra Console n'a pas pu s'ouvrir
+1479|pas de hauteur nette dans la partie gardée : réglez ROOT à la main
+1480|pas de transitoires nets : essayez des tranches égales
+1481|cette piste n'a pas d'audio
+1482|l'audio de la piste a disparu
+1483|cet audio est vide
+1484|Sapphire n'a pas pu s'ouvrir
+1485|nom du canal
+1486|ajouter une couche
+1487|retirer la couche
+1488|échantillon de la couche
+1489|décodage des échantillons du SF3…
+1490|lecture des instruments de l'archive…
+1491|étirer les notes
+1492|durées des notes
+1493|caler sur la gamme
+1494|sélectionnez d'abord des notes
+1495|legato
+1496|dupliquer une octave plus haut
+1497|dupliquer une octave plus bas
+1498|ajouter un canal
+1499|retirer le canal
+1500|déplacer le canal
+1501|couleur du canal
+1502|instrument du canal
+1503|ajouter un instrument
+1504|retirer le module
+1505|déplacer le module
+1506|dupliquer le module
+1507|copiez d'abord un module (son ≡)
+1508|coller le module
+1509|instrument propre
+1510|déplacer la couche
+1511|ajouter un effet
+1512|retirer l'effet
+1513|déplacer l'effet
+1514|tempo du morceau
+1515|temps par mesure
+1516|aucun canal n'a de notes
+1517|exporté dans cette piste : les modules de Kadavra et le mix l'entendent
+1518|le MIDI va au téléphone ou dans une banque
+1519|aucun canal n'a rien à jouer
+1520|ligne d'automation
+1521|retirer la ligne d'automation
+1522|bloc d'automation
+1523|déplacer des blocs
+1524|un bloc du master chevaucherait un autre de sa ligne
+1525|copiez d'abord des blocs
+1526|coller les blocs
+1527|nouveau canal avec un bloc
+1528|déplacer le bloc
+1529|durée du bloc
+1530|étirer le bloc
+1531|bloc vers le haut
+1532|bloc vers le bas
+1533|dupliquer le bloc
+1534|supprimer le bloc
+1535|bloc à part
+1536|bloc copié
+1537|copiez d'abord un bloc
+1538|coller le bloc
+1539|automation du master
+1540|ligne d'automation du master
+1541|retirer la ligne d'automation du master
+1542|bloc d'automation du master
+1543|un autre bloc de cette ligne est déjà là
+1544|déplacer le bloc du master
+1545|durée du bloc du master
+1546|supprimer le bloc du master
+1547|sélectionnez un bloc (touchez-le dans le Tracker) pour l'entendre seul
+1548|copiez d'abord un canal (ou ses effets ou son instrument)
+1549|coller sur le canal
+1550|vider le canal
+1551|copiez d'abord un effet
+1552|nom et couleur du canal
+1553|effets du master copiés
+1554|copiez d'abord des effets
+1555|nouveau canal audio
+1556|clip audio
+1557|une piste enregistre : arrêtez-la d'abord
+1558|durée naturelle
+1559|ce rendu TWILIGHT est déjà dans sa piste
+1560|Kadavra est plein
+1561|sélectionnez une piste Sapphire (+ → Sapphire)
+1562|l'instrument (ou la couche) sélectionné n'est pas un patch modulaire : il n'a pas de rack
+1563|non autorisé
+1564|sélectionnez d'abord une piste d'instrument (PATCH → Nouvel instrument)
+1565|le patch a déjà son KEYS
+1566|un patch n'a qu'un KEYS
+1567|touchez d'abord une sortie, puis cette entrée
+1568|sélectionnez une piste d'instrument pour la jouer
+1569|sélectionnez une piste d'instrument pour enregistrer ses notes
+1570|enregistrement coupé
+1571|sélectionnez une piste d'instrument pour le rendu
+1572|rien à rendre
+1573|un aperçu TWILIGHT : appliquez-le depuis TWILIGHT
+1574|écriture
+1575|sans lui, le dossier Projects ne peut pas être créé
+1576|ouvrez d'abord un morceau Sapphire
+1577|enregistré
+1578|tous les sons ont été trouvés
+1579|aucun .kdv parmi eux
+1580|un dossier que vous avez choisi garde son nom ici (renommez-le dans les Fichiers du téléphone)
+1581|Coller sur un autre canal
+1582|introuvable
+1583|ajoutez le dossier où ils se trouvent (Banques d'échantillons → + Dossier) et rouvrez le morceau
+1600|pads
+1601|kit
+1602|attaque de l'ampli
+1603|déclin de l'ampli
+1604|maintien de l'ampli
+1605|relâchement de l'ampli
+1606|restauration de la session
+1607|Vos morceaux sont gardés en fichiers .kdv dans Documents/Kadavra/Projects sur le téléphone — vous les voyez dans les Fichiers du téléphone, et ils restent si Kadavra est supprimé. Autorisez-le une fois : touchez Autoriser, puis « Utiliser ce dossier ».
+1608|{=} page de plus
+1609|{=} pages de plus
+1610|{=} réglage de plus
+1611|{=} réglages de plus
+1612|{=} (projet)
+1613|{=} s sur {=} s gardées
+1614|{=} canaux au plus
+1615|impossible d'ouvrir le sélecteur : {=}
+1616|{=} agit tout de suite : Traiter, puis annulez si cela ne vous plaît pas
+1617|la session n'a pas pu être enregistrée : {=}
+1618|{=} : sélectionnez d'abord de l'audio
+1619|{=} silences marqués
+1620|{=} : attendez la fin des tâches (et enregistrements) en cours
+1621|impossible d'ouvrir le projet : {=}
+1622|nouveau projet : {=}
+1623|modèle enregistré : {=}
+1624|projet importé : {=}
+1625|non chargé : {=}
+1626|terminez l'enregistrement interne avant de {=}
+1627|les {=} places de Kadavra sont prises : éjectez ou retirez-en une d'abord
+1628|impossible d'écrire l'enregistrement : {=}
+1629|{=} utilise déjà ses {=} places : éjectez-en ou retirez-en une d'abord
+1630|Kadavra travaille avec {=} au plus à la fois
+1631|{=} envoyé sur la piste {=}
+1632|envoi impossible : {=}
+1633|remettre : le résultat est à {=} Hz et la piste à {=} Hz
+1634|{=} notes copiées
+1635|le canal {=} n'a pas de bloc
+1636|non ajouté : {=}
+1637|« {=} » gardé dans la banque
+1638|non gardé : {=}
+1639|{=} tranches, à partir de {=}
+1640|{=} tranches aux transitoires, à partir de {=}
+1641|décodage de {=}…
+1642|non pris : {=}
+1643|le morceau Sapphire a déjà ses {=} canaux
+1644|{=} retiré de la banque (les morceaux gardent leur copie)
+1645|{=} retiré de la banque
+1646|{=} couches au plus
+1647|Kadavra est plein ({=} audios au plus) : éjectez-en un d'abord
+1648|{=} canaux laissés de côté : plus de place pour d'autres pistes
+1649|{=} canaux exportés en pistes audio
+1650|l'export a échoué : {=}
+1651|{=}.mid exporté
+1652|{=} fichiers exportés
+1653|le canal {=} a déjà cette ligne
+1654|{=} : automation à côté du canal {=}
+1655|{=} blocs copiés
+1656|supprimer {=} blocs
+1657|{=} des blocs n'avaient nulle part où se poser
+1658|le canal {=} n'a pas encore de bloc
+1659|impossible d'enregistrer : {=}
+1660|enregistrement dans le canal {=}
+1661|la prise n'a pas pu être gardée : {=}
+1662|en file : {=} ({=} en attente)
+1663|erreur de lecture : {=}
+1664|Sapphire travaille avec {=} morceaux au plus à la fois
+1665|la piste {=} joue {=} : KEYS pour jouer, RACK pour le changer
+1666|un patch contient {=} modules au plus
+1667|{=} notes enregistrées
+1668|preset « {=} » gardé dans la session
+1669|la vidéo n'a pas pu être gardée ({=}) : audio seulement
+1670|réponse impulsionnelle {=} : {=} s
+1671|non chargé : {=} (il faut un WAV)
+1672|{=} travaille avec {=} au plus à la fois : éjectez ou retirez-en un d'abord
+1673|impossible d'appliquer le résultat : {=}
+1674|wagner : la réponse impulsionnelle {=} n'a pas pu être lue
+1675|ce doit être le dossier {=} — touchez « Utiliser ce dossier » là-bas
+1676|le dossier n'a pas pu être gardé : {=}
+1677|le dossier Projects n'a pas pu être lu : {=}
+1678|« {=} » ouvert
+1679|{=} projets apportés (leurs dossiers restent où ils étaient)
+1680|la piste {=} n'a pas d'audio entre les marqueurs
+1681|le fichier vidéo de la piste {=} a disparu
+1682|les dossiers d'échantillons n'ont pas pu être lus : {=}
+1683|non renommé : {=}
+1684|la banque n'a pas pu être lue : {=}
+1685|gardé dans « {=} »
+1686|non gardé dans la banque : {=}
+1687|non créé dans la banque : {=}
+1688|{=} est introuvable
+1689|{=} : illisible
+1690|{=} sons n'existent que dans Kadavra : sans l'audio, un autre téléphone ne les aura pas
+1691|réverbération : pièces, premières réflexions, gel
+1692|Ajouter → Coller, sur n'importe quel canal
+1693|il faut deux places libres dans Kadavra
+1694|jouez pendant que le transport tourne ; Stop garde les notes
+1695|réglez une durée de fondu d'entrée ou de sortie
+1696|la piste a changé entre-temps
+1697|la piste est mono
+1698|trop peu d'audio ici
+1699|Sapphire — rien d'exporté pour l'instant
+1700|morceau du tracker — vide
+1701|morceau Sapphire — aucun clip placé
+1702|momentané
+1703|court terme
+1704|intégré
+1705|relu depuis son emplacement
+1706|identique
+1707|différent
+1708|n'a pas pu être relu depuis son emplacement
+1709|FLAC décodé à nouveau
+1710|CRC, MD5 et chaque échantillon concordent
+1711|différence
+1712|Aux transitoires
+1713|Pas de tranches
+1714|Ouvrir dans Sapphire
+1715|Un dossier du téléphone
+1716|pas encore enregistré comme morceau
+1717|avancé
+1718|{=} coup
+1719|poly
+1720|tout signal
+1721|{=} sous-bloc de retard (ferme une boucle)
+1722|sans dither
+1723|dither TPDF
+1724|dither mis en forme
+1725|sans tags
+1726|tags
+1727|la piste sélectionnée est vide
+1728|cette page fonctionne avec ses touches
+1729|Audio (un nouveau canal audio)
+1730|Audio, gardé aussi dans une banque d'échantillons
+1731|un fichier audio comme instrument
+1732|Kadavra s'est fermé de façon inattendue la dernière fois
+1733|enregistrement de la prise
+1734|préparation du résultat
+1735|l'app est passée en arrière-plan
+1736|Diagnostic (aussi enregistré dans diagnostic.txt)
+1737|Le test du son, les moteurs, le temps réel, la chaleur et la mémoire de ce téléphone. Copiez-le et envoyez-le : il dit ce qui tient et ce qui ne tient pas.
+1738|Benchmark (aussi enregistré dans benchmark.txt)
+1739|La vitesse de chaque moteur sur ce téléphone. Copiez-le et envoyez-le : les prochaines phases sont dimensionnées d'après ces chiffres.

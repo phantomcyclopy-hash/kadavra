@@ -1,0 +1,1 @@
+dd25a170|- **Tudo traduzido** (1.5.8): o que faz cada módulo que dá para adicionar, as mensagens e os passos do histórico, em todos os idiomas; os números de dB ao lado da onda alinhados.

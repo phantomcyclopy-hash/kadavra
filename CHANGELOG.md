@@ -1,4 +1,14 @@
 # Changelog
+## 1.5.8 — what each addable module does, the messages and steps, in every language; the dB numbers lined up
+- **Translated, all of it**: the line under each instrument and effect in **+ Add** (what it does), the sections, the
+  limits ("a channel holds 4 instruments at most"); the **messages** at the bottom of the screen; the **steps** of the history
+  ("delete notes", "move block"…); the meters' headings, the export's checks, the dither choices, the diagnostic report —
+  about 400 more texts in each of the eleven languages. Sentences with a name or a number in them are translated around it
+  ("Add to Channel 3", "3 more pages · 21 more controls"); what you type (a search) and names (songs, channels, pads,
+  tracks) stay as they are.
+- **The dB numbers** beside the waveform (Kadavra and Lambda): right-aligned in their column, digit under digit, each
+  centred on its line by its own height, with a true minus sign (−12).
+- The track's name on the waveform is no longer passed through the translation (a track called "Drums" stays "Drums").
 ## 1.5.7 — ready for Google Play: Android 16 as the target, the app bundle, the store's art
 - **Android 16** as the target (API 36, as Google Play asks of new apps and updates since 31 August 2026), built with
   the Android Gradle plugin 8.12.2 on Gradle 8.13. The app was already drawn edge to edge, handles no back key of its own

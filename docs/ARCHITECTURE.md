@@ -280,6 +280,16 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Words: templates, missing pieces, the walk's list (1.5.8)
+- **`Words`**: entries with `{}` (translated if the table knows it, as "channel 3") or `{=}` (kept as typed) match sentences
+  with something of their own; pieces joined by " · " are translated one by one first; `missing(code, text)` lists the
+  pieces a table has no words for.
+- **`Lang.recordMisses`**: the device walk turns it on; each piece on screen that the tables lack is logged once
+  (`KadavraWords`), so the next pass translates exactly what is left.
+- **Canvases**: `drawLabel` and `stxtFree` translate too; the dB labels are measured, right-aligned (tabular figures) and
+  centred on their lines (`drawDbLabel`).
+- Words 1330–1739 (add sheet, messages and history steps, meters and checks).
+
 ## Google Play (1.5.7)
 - **Build**: compileSdk / targetSdk 36, AGP 8.12.2, Gradle 8.13 (wrapper and the three workflows).
 - **release.yml**: `assembleRelease bundleRelease`; the bundle verified with `jarsigner` and refused if signed with a debug key;

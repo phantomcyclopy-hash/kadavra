@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.5.7)
+# Kadavra — manual (v1.5.8)
 
 Feito a partir das próprias descrições do app sobre seus módulos, páginas e controles. No app: ? no painel de um módulo.
 
@@ -34,6 +34,7 @@ Feito a partir das próprias descrições do app sobre seus módulos, páginas e
 - **Stutter** (+ Adicionar → Breaks e sujeira): um beat repeat — a cada tempo, 2 tempos, compasso…, a partir de ONDE e POR QUANTO TEMPO, uma fatia da GRADE (1/4 a 1/64, tercinas) é capturada e repetida, cada repetição com mais FADE e PITCH, ao contrário se pedido, com uma CHANCE decidida sempre do mesmo jeito. **Crusher**: drive numa forma (suave, dura, dobra, retificação), taxa de amostragem, bits, timbre, saída. Os dois funcionam também em faixas, buses e no master, no tempo da música.
 - **Synthwave** (0.62): + Adicionar → **Sintetizador FM** (dois operadores: RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — pianos elétricos, sinos, baixos), osciladores com até 7 vozes em uníssono (um supersaw); efeitos **Chorus** (modos I, II, I+II ou livre) e **Pump** (o nível abaixa a cada tempo, 1/8, 1/2 ou compasso e volta por uma curva: o "bombeamento" de sidechain no tempo da música).
 - **Módulos mais profundos, sem presets** (0.65): sons são construídos, não escolhidos — + Adicionar oferece só módulos. **Corda dedilhada** (Karplus–Strong): BRIGHTNESS (de feltro a palheta), RING (segundos até sumir no dó central; notas graves soam mais), POSITION (perto do cavalete, fino; no meio, redondo); com o envelope, filtro, LFOs e modulação de qualquer módulo — violões, harpas, kotos, baixos, sinos dedilhados. Todo módulo de oscilador, FM e corda tem um modo de filtro **FORMANT** (três ressonâncias de vogal: o controle de corte vira VOWEL, u o a e i, e se move com o envelope do filtro, LFOs e modulação — baixos que falam, coros, varreduras de vogal) e **DRIVE** (saturação depois do filtro).
+- **Tudo traduzido** (1.5.8): o que faz cada módulo que dá para adicionar, as mensagens e os passos do histórico, em todos os idiomas; os números de dB ao lado da onda alinhados.
 - **Android 16** (1.5.7): o Kadavra agora tem como alvo o Android 16, como o Google Play pede; nada muda no uso.
 - **Temas e toque** (1.5.6): ⚙ → Tela → **Tema** — Kadavra, Negativo, Branco, Celeste, Dorfic (os três últimos mantêm as cores das bolinhas e dos medidores); todo toque acende a tecla em que encosta; **Animações** desligadas: tudo muda na hora.
 - **Tela** (1.5.5): ⚙ → Tela → **Rotação** (Automático: gira com o celular; Vertical; Horizontal) e **Tema** (Preto, Cinza-escuro, Claro). ⚙ → **Área segura**: espaço livre em cima, embaixo e nas laterais, o furo da câmera, o **Tamanho** do app inteiro e os seus **Cantos**, mais retos ou mais arredondados.

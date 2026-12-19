@@ -1327,3 +1327,397 @@
 1327|Dorfic
 1328|Animações
 1329|o design preto
+1330|o módulo copiado, com as configurações, no fim
+1331|o banco de sons embutido: 128 instrumentos redondos e suaves (General MIDI) que respondem ao toque, cordas, metais e madeiras gravados, vozes de bossa nova e Frutiger Aero, kits de bateria
+1332|um oscilador para moldar: onda, uníssono, filtro (formante também), drive, envelopes, LFOs, modulação
+1333|Sintetizador FM
+1334|dois operadores com realimentação: pianos elétricos, sinos, baixos (anos 80)
+1335|uma corda beliscada que fica vibrando (Karplus–Strong): violões, harpas, kotos, baixos — brilho, vibração, posição
+1336|ciclos desenhados à mão ou feitos de harmônicos, que se transformam um no outro: vítreos, vocais, digitais, em evolução
+1337|uma amostra em grãos: nuvens, momentos congelados, texturas — onde, quanto dura, quantos, quão espalhados
+1338|Sampler
+1339|uma amostra do banco do app, ou um .wav do seu celular, espalhada pelo teclado
+1340|do banco do app ou de um arquivo — .sf2, .sf3, SFZ ou DecentSampler (.zip): pianos, cordas, bateria, General MIDI
+1341|16 pads — bateria sintetizada (boom, punch, lo-fi, trap, techno…) ou amostras — e uma grade de passos: swing, repetições, rufos
+1342|Patch modular
+1343|monte um som com módulos e cabos
+1344|grave ou importe áudio aqui (vozes, risers, loops, efeitos): sem notas — clipes, efeitos, automação
+1345|Efeitos de nota
+1346|toca os acordes segurados como padrões: subindo, descendo, aleatório, passos
+1347|EQ paramétrico: até 16 bandas, shelves, filtros, estéreo ou mid/side
+1348|uma banda que se move com o nível: corta uma ressonância só quando ela soa, realça uma banda só quando está baixa
+1349|equilibra o nível: limiar, razão, ataque, liberação
+1350|silencia o que fica abaixo de um limiar: ruído, vazamento, caudas
+1351|um teto que nenhum pico ultrapassa (true peak), com antecipação
+1352|três bandas comprimidas separadamente, cada uma com o seu ganho: graves, médios, agudos
+1353|abaixa os sons ásperos de "s" e "t" de uma voz: frequência, limiar, alcance, escuta
+1354|o ataque e a sustentação de cada batida, mais fortes ou mais suaves: bateria mais marcante ou mais macia
+1355|Eco e espaço
+1356|delay (sincronizado, multitap, modulado, congelado) e distorção
+1357|um eco de fita: wow e flutter, repetições mais escuras e saturadas, livre ou no tempo
+1358|reverb de convolução com os espaços do próprio Kadavra: sala, salão, placa, catedral, brilhante, escuro
+1359|Quebras e sujeira
+1360|beat repeat: captura uma fatia no tempo e a repete — rufos, glitches, viradas (breakcore)
+1361|bitcrusher e distorção: bits, taxa de amostragem, drive, wavefold, retificação
+1362|Movimento
+1363|o chorus dos anos 80 (modos I, II, I+II): pads largos, leads cintilantes
+1364|ducking no tempo (sidechain pumping) sem precisar de um bumbo para escutar
+1365|Instrumentos guardados
+1366|Arquivos SoundFont
+1367|já está neste canal
+1368|um canal leva no máximo {} instrumentos
+1369|no máximo {} efeitos: remova um primeiro
+1370|Nada corresponde a "{=}".
+1371|Adicionar a {}
+1372|início da amostra
+1373|fim da amostra
+1374|início do loop
+1375|fim do loop
+1376|afinação do pad
+1377|duração do pad
+1378|decaimento do pad
+1379|nível do pad
+1380|pan do pad
+1381|timbre do pad
+1382|estalo do pad
+1383|drive do pad
+1384|corte do pad
+1385|pad ao contrário
+1386|início do pad
+1387|fim do pad
+1388|camada ligada
+1389|razão FM
+1390|decaimento FM
+1391|sustentação FM
+1392|realimentação FM
+1393|disparo único
+1394|afinação fixa
+1395|ganho da amostra
+1396|posição na tabela
+1397|posição do grão
+1398|densidade dos grãos
+1399|espalhamento dos grãos
+1400|varredura dos grãos
+1401|afinação dos grãos
+1402|largura dos grãos
+1403|brilho da corda
+1404|vibração da corda
+1405|posição da corda
+1406|onda sub
+1407|LFO desligado
+1408|LFO ligado
+1409|modo do filtro
+1410|envelope do filtro
+1411|nível da camada
+1412|pan da camada
+1413|sensibilidade à velocidade
+1414|zona de teclas
+1415|zona de velocidade
+1416|volume do instrumento
+1417|SoundFont da camada
+1418|nenhuma região sob a agulha
+1419|marque o início e o fim primeiro
+1420|o fim precisa vir depois do início
+1421|a área de transferência está vazia
+1422|estas regiões não continuam uma a outra: renderizando-as num só arquivo
+1423|crossfade: ponha a agulha num corte entre duas regiões
+1424|nenhuma região aí
+1425|algumas regiões chegaram ao limite de +12 dB
+1426|esquerdo e direito estão em duas faixas novas
+1427|normalizado, mas algumas regiões bateram no limite de +12 dB
+1428|uma seleção está em silêncio (ou curta demais para LUFS): ficou como estava
+1429|selecione primeiro um trecho só de ruído (uma pausa)
+1430|nenhum silêncio encontrado com estes ajustes
+1431|encurtar silêncios
+1432|remover silêncios
+1433|nenhum marcador nessa direção
+1434|toque em Prévia primeiro
+1435|esta operação age na hora: não precisa de prévia
+1436|a faixa está vazia
+1437|selecione a bateria eletrônica primeiro
+1438|fatiar um break
+1439|novo bloco
+1440|limpar pad
+1441|selecione primeiro uma faixa com áudio
+1442|nada para enviar
+1443|devolver: processe primeiro a seleção enviada num módulo
+1444|devolver: a faixa original mudou de duração; envie a seleção de novo
+1445|devolver
+1446|selecione uma faixa do Sapphire
+1447|apagar notas
+1448|mover notas
+1449|duplicar notas
+1450|nada selecionado para copiar
+1451|pedal de sustentação
+1452|gravar o arpejo em notas
+1453|novo padrão
+1454|duplicar padrão
+1455|remover padrão
+1456|duração do padrão
+1457|colocar padrão
+1458|mover clipe
+1459|duração do clipe
+1460|transpor clipe
+1461|remover clipe
+1462|duplicar clipe
+1463|bloco mais longo
+1464|silenciar canal
+1465|canal em solo
+1466|volume do canal
+1467|pan do canal
+1468|ganho do canal
+1469|zerar mudo e solo
+1470|linhas por tempo
+1471|adicionar arpejador
+1472|remover arpejador
+1473|remover instrumento
+1474|tônica da escala
+1475|no máximo 99 instrumentos
+1476|preset em camadas
+1477|preset de SoundFont
+1478|não foi possível abrir o Kadavra Console
+1479|nenhuma afinação clara no trecho mantido: defina ROOT à mão
+1480|nenhum transiente claro: tente fatias iguais
+1481|essa faixa não tem áudio
+1482|o áudio da faixa sumiu
+1483|esse áudio está vazio
+1484|não foi possível abrir o Sapphire
+1485|nome do canal
+1486|adicionar camada
+1487|remover camada
+1488|amostra da camada
+1489|decodificando as amostras do SF3…
+1490|lendo os instrumentos do arquivo…
+1491|alongar notas
+1492|durações das notas
+1493|encaixar na escala
+1494|selecione notas primeiro
+1495|legato
+1496|duplicar uma oitava acima
+1497|duplicar uma oitava abaixo
+1498|adicionar canal
+1499|remover canal
+1500|mover canal
+1501|cor do canal
+1502|instrumento do canal
+1503|adicionar instrumento
+1504|remover módulo
+1505|mover módulo
+1506|duplicar módulo
+1507|copie um módulo primeiro (no seu ≡)
+1508|colar módulo
+1509|instrumento próprio
+1510|mover camada
+1511|adicionar efeito
+1512|remover efeito
+1513|mover efeito
+1514|andamento da música
+1515|tempos por compasso
+1516|nenhum canal tem notas
+1517|exportado para esta faixa: os módulos do Kadavra e o mix ouvem
+1518|o MIDI vai para o celular ou para um banco
+1519|nenhum canal tem algo para tocar
+1520|linha de automação
+1521|remover linha de automação
+1522|bloco de automação
+1523|mover blocos
+1524|um bloco do master ficaria sobre outro da mesma linha
+1525|copie blocos primeiro
+1526|colar blocos
+1527|novo canal com um bloco
+1528|mover bloco
+1529|duração do bloco
+1530|alongar bloco
+1531|bloco acima
+1532|bloco abaixo
+1533|duplicar bloco
+1534|apagar bloco
+1535|bloco próprio
+1536|bloco copiado
+1537|copie um bloco primeiro
+1538|colar bloco
+1539|automação do master
+1540|linha de automação do master
+1541|remover linha de automação do master
+1542|bloco de automação do master
+1543|já há outro bloco desta linha aí
+1544|mover bloco do master
+1545|duração do bloco do master
+1546|apagar bloco do master
+1547|selecione um bloco (toque nele no Tracker) para ouvi-lo sozinho
+1548|copie um canal (ou os seus efeitos ou o instrumento) primeiro
+1549|colar no canal
+1550|limpar canal
+1551|copie um efeito primeiro
+1552|nome e cor do canal
+1553|efeitos do master copiados
+1554|copie efeitos primeiro
+1555|novo canal de áudio
+1556|clipe de áudio
+1557|uma faixa está gravando: pare-a primeiro
+1558|duração natural
+1559|essa renderização do TWILIGHT já está na faixa
+1560|o Kadavra está cheio
+1561|selecione uma faixa do Sapphire (+ → Sapphire)
+1562|o instrumento (ou camada) selecionado não é um patch modular: não tem rack
+1563|não permitido
+1564|selecione primeiro uma faixa de instrumento (PATCH → Novo instrumento)
+1565|o patch já tem o seu KEYS
+1566|um patch tem um só KEYS
+1567|toque primeiro numa saída, depois nesta entrada
+1568|selecione uma faixa de instrumento para tocá-la
+1569|selecione uma faixa de instrumento para gravar as notas
+1570|gravação desligada
+1571|selecione uma faixa de instrumento para renderizar
+1572|nada para renderizar
+1573|uma prévia do TWILIGHT: aplique-a pelo TWILIGHT
+1574|gravando
+1575|sem isso a pasta Projects não pode ser criada
+1576|abra uma música do Sapphire primeiro
+1577|salvo
+1578|todos os sons foram encontrados
+1579|nenhum .kdv entre eles
+1580|uma pasta que você escolheu mantém o nome aqui (renomeie-a nos Arquivos do celular)
+1581|Colar em outro canal
+1582|não encontrado
+1583|adicione a pasta onde eles estão (Bancos de amostras → + Pasta) e abra a música de novo
+1600|pads
+1601|kit
+1602|ataque do amp
+1603|decaimento do amp
+1604|sustentação do amp
+1605|liberação do amp
+1606|restaurando a sessão
+1607|As suas músicas ficam guardadas como arquivos .kdv em Documents/Kadavra/Projects no celular — você as vê nos Arquivos do celular, e elas continuam lá se o Kadavra for removido. Permita uma vez: toque em Permitir e depois em "Usar esta pasta".
+1608|mais {=} página
+1609|mais {=} páginas
+1610|mais {=} controle
+1611|mais {=} controles
+1612|{=} (projeto)
+1613|{=} s de {=} s mantidos
+1614|no máximo {=} canais
+1615|não foi possível abrir o seletor: {=}
+1616|{=} age na hora: Processar, e desfaça se não gostar
+1617|não foi possível salvar a sessão: {=}
+1618|{=}: selecione um trecho de áudio primeiro
+1619|{=} silêncios marcados
+1620|{=}: espere as tarefas (e gravações) em andamento terminarem
+1621|não foi possível abrir o projeto: {=}
+1622|novo projeto: {=}
+1623|modelo salvo: {=}
+1624|projeto importado: {=}
+1625|não carregado: {=}
+1626|termine a gravação interna antes de {=}
+1627|os {=} lugares do Kadavra estão ocupados: ejete ou remova um primeiro
+1628|não foi possível gravar: {=}
+1629|{=} já usa os seus {=} lugares: ejete ou remova um primeiro
+1630|o Kadavra trabalha com no máximo {=} ao mesmo tempo
+1631|{=} enviado para a faixa {=}
+1632|não foi possível enviar: {=}
+1633|devolver: o resultado está em {=} Hz e a faixa em {=} Hz
+1634|{=} notas copiadas
+1635|o canal {=} não tem bloco
+1636|não adicionado: {=}
+1637|"{=}" guardado no banco
+1638|não guardado: {=}
+1639|{=} fatias, a partir de {=}
+1640|{=} fatias nos transientes, a partir de {=}
+1641|decodificando {=}…
+1642|não pego: {=}
+1643|a música do Sapphire já tem todos os seus {=} canais
+1644|{=} removido do banco (as músicas mantêm a sua cópia)
+1645|{=} removido do banco
+1646|no máximo {=} camadas
+1647|o Kadavra está cheio (no máximo {=} áudios): ejete um primeiro
+1648|{=} canais ficaram de fora: não há espaço para mais faixas
+1649|{=} canais exportados como faixas de áudio
+1650|a exportação falhou: {=}
+1651|{=}.mid exportado
+1652|{=} arquivos exportados
+1653|o canal {=} já tem essa linha
+1654|{=}: automação ao lado do canal {=}
+1655|{=} blocos copiados
+1656|apagar {=} blocos
+1657|{=} dos blocos não tinham onde cair
+1658|o canal {=} ainda não tem bloco
+1659|não é possível gravar: {=}
+1660|gravando no canal {=}
+1661|não foi possível guardar a tomada: {=}
+1662|na fila: {=} ({=} esperando)
+1663|erro de reprodução: {=}
+1664|o Sapphire trabalha com no máximo {=} músicas ao mesmo tempo
+1665|a faixa {=} toca {=}: KEYS para tocar, RACK para mudar
+1666|um patch leva no máximo {=} módulos
+1667|{=} notas gravadas
+1668|preset "{=}" guardado na sessão
+1669|não foi possível guardar o vídeo ({=}): só o áudio
+1670|resposta ao impulso {=}: {=} s
+1671|não carregado: {=} (é preciso um WAV)
+1672|{=} trabalha com no máximo {=} ao mesmo tempo: ejete ou remova um primeiro
+1673|não foi possível aplicar o resultado: {=}
+1674|wagner: não foi possível ler a resposta ao impulso {=}
+1675|precisa ser a pasta {=} — toque em "Usar esta pasta" lá
+1676|não foi possível guardar a pasta: {=}
+1677|não foi possível ler a pasta Projects: {=}
+1678|"{=}" aberto
+1679|{=} projetos trazidos (as pastas ficam onde estavam)
+1680|a faixa {=} não tem áudio entre os marcadores
+1681|o arquivo de vídeo da faixa {=} sumiu
+1682|não foi possível ler as pastas de amostras: {=}
+1683|não renomeado: {=}
+1684|não foi possível ler o banco: {=}
+1685|guardado em "{=}"
+1686|não guardado no banco: {=}
+1687|não criado no banco: {=}
+1688|{=} está faltando
+1689|{=}: ilegível
+1690|{=} sons existem só no Kadavra: sem o áudio, outro celular vai ficar sem eles
+1691|reverb: salas, primeiras reflexões, congelamento
+1692|Adicionar → Colar, em qualquer canal
+1693|precisa de dois lugares livres no Kadavra
+1694|toque enquanto o transporte roda; Parar mantém as notas
+1695|defina uma duração de fade de entrada ou de saída
+1696|a faixa mudou nesse meio-tempo
+1697|a faixa é mono
+1698|pouco áudio aí
+1699|Sapphire — nada exportado ainda
+1700|música do tracker — vazia
+1701|música do Sapphire — nenhum clipe colocado
+1702|momentâneo
+1703|curto prazo
+1704|integrado
+1705|lido de volta do seu lugar
+1706|idêntico
+1707|diferente
+1708|não foi possível ler de volta do seu lugar
+1709|FLAC decodificado de novo
+1710|CRCs, MD5 e todas as amostras conferem
+1711|diferença
+1712|Nos transientes
+1713|Sem fatias
+1714|Abrir no Sapphire
+1715|Uma pasta do celular
+1716|ainda não salva como música
+1717|avançado
+1718|{=} batida
+1719|poli
+1720|qualquer sinal
+1721|{=} sub-bloco de atraso (fecha um loop)
+1722|sem dither
+1723|dither TPDF
+1724|dither moldado
+1725|sem tags
+1726|tags
+1727|a faixa selecionada está vazia
+1728|esta página funciona com as suas teclas
+1729|Áudio (um novo canal de áudio)
+1730|Áudio, guardado também num banco de amostras
+1731|um arquivo de áudio como instrumento
+1732|O Kadavra fechou de forma inesperada da última vez
+1733|salvando a gravação
+1734|preparando o resultado
+1735|o app foi para o segundo plano
+1736|Diagnóstico (também salvo como diagnostic.txt)
+1737|O teste de som, os motores, o tempo real, o calor e a memória neste celular. Copie e envie: ele mostra o que aguenta e o que não aguenta.
+1738|Benchmark (também salvo como benchmark.txt)
+1739|A velocidade de cada motor neste celular. Copie e envie: as próximas fases são dimensionadas a partir destes números.

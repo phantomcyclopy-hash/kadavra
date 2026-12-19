@@ -108,7 +108,8 @@ object TimelineMath {
             val d = amp * vZoom * laneH / 2f                 // distance from the centre line in pixels
             if (d < minGapPx || last - d < minGapPx) continue
             last = d
-            val label = if (db == 0) "0" else db.toString()
+            // 1.5.8: a true minus sign (U+2212), as the rest of the app writes it
+            val label = if (db == 0) "0" else "\u2212${-db}"
             out.add(amp to label)
             out.add(-amp to label)
         }

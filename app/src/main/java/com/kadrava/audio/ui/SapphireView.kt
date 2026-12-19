@@ -81,7 +81,8 @@ internal fun DrawScope.stxt(m: TextMeasurer, text: String, at: Offset, style: Te
  */
 internal fun DrawScope.stxtFree(m: TextMeasurer, text: String, at: Offset, style: TextStyle) {
     if (text.isEmpty() || !at.x.isFinite() || !at.y.isFinite()) return
-    drawText(m.measure(text, style), topLeft = at)
+    // 1.5.8: its words in the chosen language too (a value's unit or name: "off", "Extreme")
+    drawText(m.measure(Lang.t(text), style), topLeft = at)
 }
 
 /** The scopes and the play position, read from the player about 20 times a second while the view is shown. */

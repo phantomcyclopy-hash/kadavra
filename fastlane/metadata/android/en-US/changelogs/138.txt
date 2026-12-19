@@ -1,0 +1,1 @@
+Everything on screen translated: the line under each instrument and effect you can add, the messages at the bottom, the steps of the history, the meters' headings, the export checks — in all eleven languages beside English. The dB numbers beside the waveform now line up, each centred on its line.

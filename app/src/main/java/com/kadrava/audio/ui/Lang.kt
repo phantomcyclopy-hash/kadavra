@@ -30,7 +30,9 @@ object Lang {
 
     private fun noteMiss(s: String) {
         if (s.none { it.isLetter() } || missed.containsKey(s)) return
-        if (com.kadrava.audio.guide.Words.t("pt", s) != s || com.kadrava.audio.guide.Words.t("ja", s) != s) return
-        if (missed.putIfAbsent(s, true) == null) android.util.Log.i("KadavraWords", "MISS|" + s.replace('\n', '⏎'))
+        missed[s] = true
+        // the pieces the tables do not know (in Japanese, whose words always differ from the English)
+        for (p in com.kadrava.audio.guide.Words.missing("ja", s))
+            if (missed.putIfAbsent("\u0000" + p, true) == null) android.util.Log.i("KadavraWords", "MISS|" + p.replace('\n', '⏎'))
     }
 }

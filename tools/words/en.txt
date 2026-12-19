@@ -1327,3 +1327,397 @@
 1327|Dorfic
 1328|Animations
 1329|the black design
+1330|the module copied, with its settings, at the end
+1331|the built-in sound bank: 128 round, soft instruments (General MIDI) that answer the touch, recorded strings, brass and woodwinds, bossa nova and Frutiger Aero voices, drum kits
+1332|one oscillator to shape: wave, unison, filter (formant too), drive, envelopes, LFOs, modulation
+1333|FM synth
+1334|two operators with feedback: electric pianos, bells, basses (the 80s)
+1335|a string plucked and left to ring (Karplus–Strong): guitars, harps, kotos, basses — brightness, ring, position
+1336|cycles drawn by hand or built from harmonics, morphed one into the next: glassy, vocal, digital, evolving
+1337|a sample in grains: clouds, frozen moments, textures — where, how long, how many, how scattered
+1338|Sampler
+1339|a sample from the app's bank, or a .wav from your phone, across the keyboard
+1340|from the app's bank or a file — .sf2, .sf3, SFZ or DecentSampler (.zip): pianos, strings, drums, General MIDI
+1341|16 pads — synthesized drums (boom, punch, lo-fi, trap, techno…) or samples — and a step grid: swing, ratchets, rolls
+1342|Modular patch
+1343|build a sound from modules and cables
+1344|record or import audio here (vocals, risers, loops, effects): no notes — clips, effects, automation
+1345|Note effects
+1346|plays held chords as patterns: up, down, random, steps
+1347|parametric EQ: up to 16 bands, shelves, filters, stereo or mid/side
+1348|one band that moves with the level: cuts a resonance only when it rings, lifts a band only when quiet
+1349|evens out the level: threshold, ratio, attack, release
+1350|silences what falls below a threshold: noise, bleed, tails
+1351|a ceiling no peak passes (true peak), with look-ahead
+1352|three bands compressed apart, each with its own gain: lows, mids, highs
+1353|turns down harsh "s" and "t" sounds of a voice: frequency, threshold, range, listen
+1354|the attack and the sustain of each hit, louder or softer: punchier or softer drums
+1355|Echo & space
+1356|delay (synced, multitap, modulated, freeze) and distortion
+1357|a tape echo: wow and flutter, darker and saturated repeats, free or on the beat
+1358|convolution reverb on Kadavra's own spaces: room, hall, plate, cathedral, bright, dark
+1359|Breaks & dirt
+1360|beat repeat: catches a slice in time and repeats it — rolls, glitches, fills (breakcore)
+1361|bitcrusher and distortion: bits, sample rate, drive, wavefold, rectify
+1362|Movement
+1363|the 80s chorus (modes I, II, I+II): wide pads, shimmering leads
+1364|ducking on the beat (sidechain pumping) without a kick to listen to
+1365|Kept instruments
+1366|SoundFont files
+1367|already on this channel
+1368|a channel holds {} instruments at most
+1369|{} effects at most: remove one first
+1370|Nothing matches "{=}".
+1371|Add to {}
+1372|sample start
+1373|sample end
+1374|loop start
+1375|loop end
+1376|pad tune
+1377|pad length
+1378|pad decay
+1379|pad level
+1380|pad pan
+1381|pad tone
+1382|pad snap
+1383|pad drive
+1384|pad choke
+1385|pad reverse
+1386|pad start
+1387|pad end
+1388|layer on
+1389|FM ratio
+1390|FM decay
+1391|FM sustain
+1392|FM feedback
+1393|one shot
+1394|fixed pitch
+1395|sample gain
+1396|table position
+1397|grain position
+1398|grain density
+1399|grain spray
+1400|grain scan
+1401|grain pitch
+1402|grain width
+1403|pluck brightness
+1404|pluck ring
+1405|pluck position
+1406|sub wave
+1407|LFO off
+1408|LFO on
+1409|filter mode
+1410|filter envelope
+1411|layer level
+1412|layer pan
+1413|velocity sensitivity
+1414|key zone
+1415|velocity zone
+1416|instrument volume
+1417|layer SoundFont
+1418|no region under the playhead
+1419|set the start and end markers first
+1420|the end must come after the start
+1421|the clipboard is empty
+1422|these regions do not continue each other: rendering them into one file
+1423|crossfade: put the playhead on a cut between two regions
+1424|no region there
+1425|some regions reached the +12 dB limit
+1426|left and right are on two new tracks
+1427|normalised, but some regions hit the +12 dB limit
+1428|a selection is silent (or too short for LUFS): left as it was
+1429|select a stretch of noise alone (a pause) first
+1430|no silence found with these settings
+1431|shorten silences
+1432|remove silences
+1433|no marker that way
+1434|press Preview first
+1435|this operation acts at once: no preview needed
+1436|the track is empty
+1437|select the drum machine first
+1438|slice a break
+1439|new block
+1440|clear pad
+1441|select a track with audio first
+1442|nothing to send
+1443|put back: process the sent selection in a module first
+1444|put back: the original track changed length; send the selection again
+1445|put back
+1446|select a Sapphire track
+1447|delete notes
+1448|move notes
+1449|duplicate notes
+1450|nothing selected to copy
+1451|sustain pedal
+1452|print arpeggio
+1453|new pattern
+1454|duplicate pattern
+1455|remove pattern
+1456|pattern length
+1457|place pattern
+1458|move clip
+1459|clip length
+1460|transpose clip
+1461|remove clip
+1462|duplicate clip
+1463|longer block
+1464|mute channel
+1465|solo channel
+1466|channel volume
+1467|channel pan
+1468|channel gain
+1469|reset mute and solo
+1470|rows per beat
+1471|add arpeggiator
+1472|remove arpeggiator
+1473|remove instrument
+1474|scale root
+1475|at most 99 instruments
+1476|layered preset
+1477|SoundFont preset
+1478|Kadavra Console could not be opened
+1479|no clear pitch in the part kept: set ROOT by hand
+1480|no clear transients: try equal slices
+1481|that track has no audio
+1482|the track's audio is missing
+1483|that audio is empty
+1484|Sapphire could not open
+1485|channel name
+1486|add layer
+1487|remove layer
+1488|layer sample
+1489|decoding the SF3's samples…
+1490|reading the instruments in the archive…
+1491|stretch notes
+1492|note lengths
+1493|snap to scale
+1494|select notes first
+1495|legato
+1496|duplicate an octave up
+1497|duplicate an octave down
+1498|add channel
+1499|remove channel
+1500|move channel
+1501|channel colour
+1502|channel instrument
+1503|add instrument
+1504|remove module
+1505|move module
+1506|duplicate module
+1507|copy a module first (its ≡)
+1508|paste module
+1509|own instrument
+1510|move layer
+1511|add effect
+1512|remove effect
+1513|move effect
+1514|song tempo
+1515|beats per bar
+1516|no channel has notes
+1517|exported into this track: Kadavra's modules and the mix hear it
+1518|MIDI goes to the phone or a bank
+1519|no channel has anything to play
+1520|automation row
+1521|remove automation row
+1522|automation block
+1523|move blocks
+1524|a master block would overlap another of its row
+1525|copy blocks first
+1526|paste blocks
+1527|new channel with a block
+1528|move block
+1529|block length
+1530|stretch block
+1531|block up
+1532|block down
+1533|duplicate block
+1534|delete block
+1535|block of its own
+1536|block copied
+1537|copy a block first
+1538|paste block
+1539|master automation
+1540|master automation row
+1541|remove master automation row
+1542|master automation block
+1543|another block of this row is there
+1544|move master block
+1545|master block length
+1546|delete master block
+1547|select a block (tap it in the Tracker) to hear it alone
+1548|copy a channel (or its effects or instrument) first
+1549|paste on channel
+1550|clear channel
+1551|copy an effect first
+1552|channel name and colour
+1553|the master's effects copied
+1554|copy effects first
+1555|new audio channel
+1556|audio clip
+1557|a track is recording: stop it first
+1558|natural length
+1559|that TWILIGHT render is already in its track
+1560|Kadavra is full
+1561|select a Sapphire track (+ → Sapphire)
+1562|the selected instrument (or layer) is not a modular patch: it has no rack
+1563|not allowed
+1564|select an instrument track first (PATCH → New instrument)
+1565|the patch already has its KEYS
+1566|a patch has one KEYS
+1567|tap an output first, then this input
+1568|select an instrument track to play it
+1569|select an instrument track to record its notes
+1570|recording off
+1571|select an instrument track to render
+1572|nothing to render
+1573|a TWILIGHT preview: apply it from TWILIGHT
+1574|writing
+1575|without it the Projects folder cannot be made
+1576|open a Sapphire song first
+1577|saved
+1578|every sound was found
+1579|no .kdv among them
+1580|a folder you chose keeps its name here (rename it in the phone's Files)
+1581|Paste on another channel
+1582|not found
+1583|add the folder they are in (Sample banks → + Folder) and open the song again
+1600|pads
+1601|kit
+1602|amp attack
+1603|amp decay
+1604|amp sustain
+1605|amp release
+1606|restoring the session
+1607|Your songs are kept as .kdv files in Documents/Kadavra/Projects on the phone — you see them in the phone's Files, and they stay if Kadavra is removed. Allow it once: tap Allow, then "Use this folder".
+1608|{=} more page
+1609|{=} more pages
+1610|{=} more control
+1611|{=} more controls
+1612|{=} (project)
+1613|{=} s of {=} s kept
+1614|at most {=} channels
+1615|cannot open the picker: {=}
+1616|{=} acts at once: Process, and undo if you do not like it
+1617|the session could not be saved: {=}
+1618|{=}: select some audio first
+1619|{=} silences marked
+1620|{=}: wait for the running tasks (and recordings) to finish
+1621|could not open the project: {=}
+1622|new project: {=}
+1623|template saved: {=}
+1624|project imported: {=}
+1625|not loaded: {=}
+1626|finish the internal recording before you {=}
+1627|Kadavra's {=} places are used: eject or remove one first
+1628|cannot write the recording: {=}
+1629|{=}'s {=} places are used: eject or remove one first
+1630|Kadavra works with at most {=} at once
+1631|sent {=} to track {=}
+1632|could not send: {=}
+1633|put back: the result is at {=} Hz and the track at {=} Hz
+1634|{=} notes copied
+1635|channel {=} has no block
+1636|not added: {=}
+1637|"{=}" kept in the bank
+1638|not kept: {=}
+1639|{=} slices, on {=} and up
+1640|{=} slices at the transients, on {=} and up
+1641|decoding {=}…
+1642|not taken: {=}
+1643|Sapphire's song has all its {=} channels
+1644|{=} removed from the bank (songs keep their copy)
+1645|{=} removed from the bank
+1646|at most {=} layers
+1647|Kadavra is full (at most {=} audios): eject one first
+1648|{=} channels left out: no room for more tracks
+1649|exported {=} channels as audio tracks
+1650|export failed: {=}
+1651|exported {=}.mid
+1652|exported {=} files
+1653|channel {=} already has that row
+1654|{=}: automation beside channel {=}
+1655|{=} blocks copied
+1656|delete {=} blocks
+1657|{=} of the blocks had no place to land on
+1658|channel {=} has no block yet
+1659|cannot record: {=}
+1660|recording into channel {=}
+1661|the take could not be kept: {=}
+1662|queued: {=} ({=} waiting)
+1663|playback error: {=}
+1664|Sapphire works with at most {=} songs at once
+1665|track {=} plays {=}: KEYS to play, RACK to change it
+1666|a patch holds at most {=} modules
+1667|{=} notes recorded
+1668|preset "{=}" kept in the session
+1669|the video could not be kept ({=}): audio only
+1670|impulse response {=}: {=} s
+1671|not loaded: {=} (a WAV is needed)
+1672|{=} works with at most {=} at once: eject or remove one first
+1673|could not apply the result: {=}
+1674|wagner: the impulse response {=} could not be read
+1675|it must be the folder {=} — tap "Use this folder" there
+1676|the folder could not be kept: {=}
+1677|the Projects folder could not be read: {=}
+1678|opened "{=}"
+1679|{=} projects brought (their folders stay where they were)
+1680|track {=} has no audio between the markers
+1681|the video file of track {=} is missing
+1682|the sample folders could not be read: {=}
+1683|not renamed: {=}
+1684|the bank could not be read: {=}
+1685|kept in "{=}"
+1686|not kept in the bank: {=}
+1687|not made in the bank: {=}
+1688|{=} is missing
+1689|{=}: unreadable
+1690|{=} sounds exist only in Kadavra: without audio, another phone will miss them
+1691|reverb: rooms, early reflections, freeze
+1692|Add → Paste, on any channel
+1693|needs two free places in Kadavra
+1694|play while the transport runs; Stop keeps the notes
+1695|set a fade-in or fade-out length
+1696|the track changed meanwhile
+1697|the track is mono
+1698|too little audio there
+1699|Sapphire — nothing exported yet
+1700|tracker song — empty
+1701|Sapphire song — no clips placed
+1702|momentary
+1703|short-term
+1704|integrated
+1705|read back from its place
+1706|identical
+1707|different
+1708|could not be read back from its place
+1709|FLAC decoded again
+1710|CRCs, MD5 and every sample match
+1711|mismatch
+1712|At the transients
+1713|No slices
+1714|Open in Sapphire
+1715|A folder of the phone
+1716|not saved as a song yet
+1717|advanced
+1718|{=} hit
+1719|poly
+1720|any signal
+1721|{=} sub-block late (closes a loop)
+1722|no dither
+1723|TPDF dither
+1724|shaped dither
+1725|no tags
+1726|tags
+1727|the selected track is empty
+1728|this page works with its keys
+1729|Audio (a new audio channel)
+1730|Audio, kept in a sample bank too
+1731|an audio file as an instrument
+1732|Kadavra closed unexpectedly last time
+1733|saving the recording
+1734|preparing the result
+1735|the app went to the background
+1736|Diagnostic (also saved as diagnostic.txt)
+1737|The sound check, the engines, real time, heat and memory on this phone. Copy it and send it: it says what holds up and what does not.
+1738|Benchmark (also saved as benchmark.txt)
+1739|How fast each engine runs on this phone. Copy it and send it: the next phases are sized from these numbers.

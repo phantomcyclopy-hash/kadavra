@@ -567,9 +567,26 @@ private val NameDimStyle = NameStyle.copy(color = Aero.TrackNameDim)
  * (canvas width - x) by (canvas height - y), so a label that starts at or beyond the canvas edge (a ruler mark at the right
  * end, a row label on a row cut off at the bottom) crashed with "maxWidth(-7)". Such a label is simply not drawn.
  */
-private fun DrawScope.drawLabel(m: TextMeasurer, text: String, x: Float, y: Float, style: TextStyle) {
+private fun DrawScope.drawLabel(m: TextMeasurer, text: String, x: Float, y: Float, style: TextStyle, translate: Boolean = true) {
     if (!TimelineMath.labelFits(x, y, size.width, size.height)) return
-    drawText(m, text, Offset(x, y), style)
+    // 1.5.8: in the chosen language ("empty", "Sapphire — nothing exported yet"); a track's name stays as it was written
+    drawText(m, if (translate) Lang.t(text) else text, Offset(x, y), style)
+}
+
+/** The dB scale's numbers: tabular figures, so that a column of them lines up digit under digit. */
+private val DbStyle = SmallStyle.copy(fontFeatureSettings = "tnum")
+
+/**
+ * 1.5.8: a dB number at the line [y]: right-aligned against the gutter's edge ([right]) and centred on the line by its own
+ * measured height (it sat a little below, and the column was ragged on the left: "0" against "−12"), kept inside its lane
+ * ([top], [height]) where the line is the lane's edge.
+ */
+private fun DrawScope.drawDbLabel(m: TextMeasurer, text: String, right: Float, y: Float, top: Float, height: Float) {
+    val lay = m.measure(text, DbStyle)
+    val x = right - lay.size.width
+    val ty = TimelineMath.labelTop(y, lay.size.height.toFloat(), top, height)
+    if (x < 0f || !TimelineMath.labelFits(x, ty, size.width, size.height)) return
+    drawText(lay, topLeft = Offset(x, ty))
 }
 
 private fun DrawScope.drawTimeline(
@@ -596,7 +613,8 @@ private fun DrawScope.drawTimeline(
 
     // ruler; the unit of the gridline labels sits above them
     drawRect(Color(0x0DFFFFFF), Offset(gutter, 0f), Size(w, ruler))
-    drawLabel(m, "dB", 2.dp.toPx(), 4.dp.toPx(), small)
+    // 1.5.8: the unit right-aligned over its column of numbers, centred in the ruler's height
+    drawDbLabel(m, "dB", gutter - 4.dp.toPx(), ruler / 2f, 0f, ruler)
     if (grid == null) {
         for (t in TimelineMath.ticks(v, rate, w)) {
             val x = gutter + TimelineMath.xOf(v, t.frame, w)
@@ -644,13 +662,12 @@ private fun DrawScope.drawTimeline(
             // dB gridlines per lane (stereo rows have two), spaced so the labels never overlap, whatever V+ does
             val lanes = if (pyr != null && pyr.channels == 2 && rowH >= 56.dp.toPx()) 2 else 1
             val laneH = rowH / lanes
-            val labelH = 11.dp.toPx()
             for (lane in 0 until lanes) {
                 val laneTop = top + lane * laneH
                 for ((amp, label) in TimelineMath.dbTicks(vZoom, laneH, 12.dp.toPx())) {
                     val y = laneTop + TimelineMath.yOf(amp, laneH, vZoom)
                     drawLine(Color(0x14FFFFFF), Offset(gutter, y), Offset(gutter + w, y), px)
-                    drawLabel(m, label, 2.dp.toPx(), TimelineMath.labelTop(y, labelH, laneTop, laneH), small)
+                    drawDbLabel(m, label, gutter - 4.dp.toPx(), y, laneTop, laneH)
                 }
             }
         }
@@ -663,7 +680,7 @@ private fun DrawScope.drawTimeline(
                 drawLane(l, v, w, gutter, top, rowH, px, AutoPan, sel) { p -> ((p.coerceIn(-1.0, 1.0) + 1.0) / 2.0).toFloat() }
             }
         }
-        drawLabel(m, "${t.id} ${t.name}", gutter + 6.dp.toPx(), top + 3.dp.toPx(), if (sel) NameStyle else NameDimStyle)
+        drawLabel(m, "${t.id} ${t.name}", gutter + 6.dp.toPx(), top + 3.dp.toPx(), if (sel) NameStyle else NameDimStyle, translate = false)
         val ls = if (sel) liveSel else null
         if (t.hasSelection || ls != null) {
             val a = ls?.get(0) ?: (t.offsetFrames + t.selStart * rate / max(1, t.sampleRate))
