@@ -1,4 +1,14 @@
 # Changelog
+## 1.5.4 — eleven languages with their manuals, the mixers' channels fading under the row above
+- **Eleven languages**: French, Russian, Chinese (Simplified), Korean, Hindi, Bengali, Arabic and Urdu join
+  Portuguese (Brazil), Spanish and Japanese — every word on screen (settings, values, lists, sheets, messages) and
+  **the manual**: the ? sheets (a module's and the whole manual) open in the chosen language, block by block, the
+  English kept only where a block has no translation yet. Arabic and Urdu are written right to left inside the same
+  window.
+- **Portuguese as it is spoken**: Alongamento (not Esticamento), and other words reread — a struck sound's ring is
+  its Vibração, a pattern's DROP is Descartar, the Twilight's INSERT is Inserir; Spanish slices are Cortes.
+- **The mixers fade**: the channels slide under the master (Kadavra) or under the keys above (Sapphire's column)
+  with a soft blur at the edge, instead of a hard cut.
 ## 1.5.3 — no gaps while looping, Japanese, lists instead of cycles, the gear by pages
 - **No gaps while looping**: with Loop on, every 9 seconds or so the playback fell silent for up to a second, in
   bursts. The disk streamer keeps the loop's start loaded beside the next two seconds; both lived in one ring of 96

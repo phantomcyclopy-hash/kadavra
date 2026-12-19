@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
  * through [t] (the words themselves: [com.kadrava.audio.guide.Words]).
  */
 object Lang {
-    /** "en", "pt", "es" or "ja" — a snapshot state: whatever reads a word is redrawn when the language changes. */
+    /** a code of [com.kadrava.audio.guide.Words.NAMES] ("en", "pt", "fr", "zh"…) — a snapshot state: whatever reads a word is redrawn when the language changes. */
     var code by mutableStateOf("en")
 
     /** The languages offered, as each names itself. */

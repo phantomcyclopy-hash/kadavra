@@ -280,6 +280,17 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Words for eleven languages, the manual by blocks, the mixers' fade (1.5.4)
+- **`tools/words/`**: `en.txt` (id|English) and one `<code>.txt` per language; `build.py` writes `WordTables.kt`
+  (each language a few class-file constants; `WordTables.text(name)`), so only the chosen language is parsed (`Words`'
+  lazy `dict`). `Words.NAMES`: twelve languages.
+- **The manual by blocks**: `Manual.blocks(md)` (a heading, a list item with its lines, a paragraph), `Manual.key`
+  (CRC-32 of the block); `tools/words/manual/en.txt` holds the English blocks (rewritten by `V154Test` when the manual
+  changes) and `manual/<code>*.txt` the translations, merged and checked by `build.py` into `manual-<code>`;
+  `Manual.all(version, lang)` / `Manual.module(id, lang)` translate block by block, English where a block is missing.
+- **Mixers**: `MIXER_FADE` (28 dp); the channel lists `edgeDissolve` TOP and BOTTOM under an `EdgeBlur` of the same
+  backdrop, a spacer of the same height at each end.
+
 ## Loop start's own slots, Japanese, lists, gear pages (1.5.3)
 - **`StreamedPcmSource`**: window 0 (the play position) in `table` (`slots`), window 1 (the loop start) in its own
   `loopTable` (`loopSlots`, a quarter); `chunk(c)` reads either; `feedOnce` loads each window into its own table, so

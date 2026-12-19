@@ -1,0 +1,87 @@
+6765b6fa|- **SYSTÈME** : Le système chaotique qui courbe la banque : Lorenz, Rössler (spirales lentes), Hénon ou la suite logistique (plus saccadée).
+8a8fa2e8|- **MARCHE** : Chaque partiel dérive selon une marche aléatoire lente (brownienne), jusqu'à ±2 demi-tons : un drone vivant et instable.
+837c4aa7|- **LARGEUR** : Largeur stéréo, de 0 à 1.
+c825dbc0|## Velazquez
+7b9b29e1|Transforme une image en son (n'a pas besoin d'audio). Quatre modes lisent la lumière, la couleur et le contraste comme hauteur, volume, rythme et espace.
+273ed8b8|### IMAGE
+5fec040f|Comment l'image est lue : le mode, la direction, la durée, la réponse à la luminosité et la graine.
+3ae2c786|### CARTE (avancé)
+05f777d3|Quelle caractéristique de l'image pilote le volume, le panoramique, les événements et le poids des couleurs ; avec quelle finesse elle est lue.
+9925d516|### GRAIN
+dac6fa5b|Mode GRAIN : le nuage de grains façonné par l'image.
+f81f0dd5|### PAS
+cbc9f841|Mode STEP : l'image comme séquenceur pas à pas.
+0d5f8363|### HARMONIE
+9d7fd12a|Mode HARMONY : les couleurs d'une fenêtre qui parcourt l'image, jouées en accord.
+517f9dbc|### HAUTEUR (avancé)
+10fe3723|L'axe des hauteurs : fréquence la plus grave et la plus aiguë, lignes, type d'axe, tonique et octaves.
+85643135|### SON (avancé)
+3b1c84f0|Largeur stéréo, harmoniques, niveau et fondus.
+58ad589c|- **AXE** : LOG : pas musicaux égaux entre les lignes. LIN : pas égaux en Hz.
+77536ced|- **BPM** : Tempo des pas.
+1db4b36d|- **COULEUR SELON** : Ce qui fixe la durée du grain en GRAIN, celle de la note en STEP et le poids en HARMONY : la saturation, comme avant.
+30cb2d6c|- **DENSITÉ** : Quantité de grains par seconde pour une colonne bien éclairée.
+c9a388c2|- **DÉSACCORD** : Désaccord entre les deux oscillateurs de chaque note, en cents (un chorus).
+f77690be|- **CONTOURS** : Combien le contraste local (contours, texture) ajoute de grains, de 0 à 4.
+25c64807|- **ÉVÉNEMENTS SELON** : GRAIN : ce qui ajoute des grains en plus du niveau : les contours, comme avant, ou une autre caractéristique.
+92244f64|- **GAMMA** : Réponse à la luminosité, de 0,25 à 4 : au-dessus de 1, seules les parties les plus claires sonnent ; en dessous, les demi-teintes ressortent.
+ced0809a|- **GATE** : Luminosité dont une cellule a besoin pour jouer une note, de 0 à 1.
+ac288222|- **GLIDE** : Douceur avec laquelle l'accord change, en secondes.
+ebcc451c|- **GRAIN** : Durée de base du grain (ms) ; les couleurs vives donnent des grains plus courts, les gris des plus longs.
+76351688|- **AIGUS** : Hauteur la plus aiguë (ligne du haut), en Hz.
+50e8ba1f|- **HUMAIN** : Décalage temporel aléatoire de chaque note, jusqu'à 10 ms.
+21a22ba8|- **INVERSER** : Le sombre devient fort et le clair devient silencieux.
+c9a8204b|- **VARIATION** : Désaccord aléatoire de chaque grain, en cents.
+c740048f|- **DURÉE** : Durée du résultat, de 1 à 300 s ; l'image est étirée dessus (STEP répète son motif).
+82cb99da|- **NIVEAU** : Niveau de sortie en dB.
+5ba71719|- **NIVEAU SELON** : Quelle caractéristique de l'image fait le volume (et les notes de STEP) : la luminosité, comme avant, ou la couleur, les contours…
+ddb566b8|- **GRAVES** : Hauteur la plus grave (ligne du bas), en Hz.
+e50d1635|- **MODE** : SPECTRAL : l'image comme spectrogramme. GRAIN : nuage de grains. STEP : séquenceur pas à pas. HARMONY : couleurs en accord.
+11f7e904|- **OCTAVES** : Étendue de STEP et HARMONY en octaves, de 1 à 6.
+5661605d|- **PAN SELON** : Ce qui place chaque son entre gauche et droite : le choix du mode (couleur ; STEP : hauteur), luminosité, chaleur (rouge−bleu)…
+231245be|- **PAR TEMPS** : Pas par temps : 4 = doubles croches.
+fae1557a|- **RÉSOLUTION** : Combien de colonnes de temps sont lues dans l'image : moins = plus doux et plus grossier ; auto = selon le mode.
+8dfeb6d0|- **TONIQUE** : Note de base de STEP et HARMONY, en Hz.
+34108387|- **LIGNES** : En combien de lignes de hauteur l'image est divisée, de 4 à 128.
+ced7315e|- **GAMME** : Les notes associées aux lignes : chromatique, majeure, mineure, pentatonique ou par tons.
+20cb490b|- **BALAYAGE** : Sens de lecture du temps : de gauche à droite, de droite à gauche, de haut en bas ou de bas en haut.
+890476f9|- **PAS** : En combien de colonnes (pas) l'image est découpée, de 2 à 64.
+b605578c|- **SWING** : Retarde un pas sur deux de cette fraction de pas.
+fcef6e66|- **TIMBRE** : Ajoute les 2e et 3e harmoniques aux sinus purs, de 0 à 1.
+a2553d94|- **VOIX** : Combien de notes de l'accord sonnent à la fois, de 1 à 12.
+bfc3ecfe|- **LARGEUR** : À quel point les couleurs écartent le son en stéréo, de 0 (mono) à 1.
+2110a1d9|- **FENÊTRE** : Largeur de la fenêtre qui parcourt l'image, en fraction de sa largeur.
+b73401aa|## Field
+f97e7480|Le champ mathématique d'une graine, entendu et vu (n'a pas besoin d'audio) : libre et glissant, ou au tempo, sur la grille.
+b9f699bf|### FIELD
+2d48039d|La graine, le type de champ, la voix qui le lit et le niveau.
+d4326bac|### TEMPS
+e8e12993|Libre (une durée en secondes) ou au tempo : mesures, pas, tempo et métrique.
+0c6cb846|- **MESURES** : Au tempo : combien de mesures il dure, de 1 à 256.
+13efc23f|- **TEMPS** : Au tempo : temps par mesure, de 1 à 32 ; 0 = la métrique du projet.
+0f0185ba|- **BPM** : Au tempo : battements par minute, de 20 à 400 ; projet = le tempo du projet.
+6706bb02|- **FAMILLE** : Le type de champ : celui de la graine, ou fractal, spirale, grille, interférence, chaotique, hybride.
+ee3c57d4|- **DURÉE** : Libre : sa durée, de 1 à 600 s ; celle de la graine = la durée propre à la graine (30 à 180 s).
+d32dcd46|- **NIVEAU** : Niveau de sortie du résultat, en dB.
+c8439ccd|- **PAS** : Au tempo : continu, ou lu et frappé à chaque noire, croche, triolet de croches ou double croche.
+62460b60|- **TEMPS** : Libre : il dure la DURÉE et glisse. Tempo : il dure les MESURES au tempo et tombe sur la grille.
+785e948d|- **VOIX** : Harmonique : une voix et ses harmoniques. Ensemble : fondamentale, partiels, sub et bruit granuleux. Ou celle de la graine.
+d3f92695|## Biology
+452f97eb|Fait pousser un organisme sonore sur la piste sélectionnée : grains, créatures résonantes et un nuage d'échos qui l'écoutent.
+1802b539|### CROISSANCE
+f2c53956|Quelle part d'organisme, quelle part de l'original dessous, et la graine.
+137c3b76|### PARCOURS
+abe9d7ee|Son intensité au début et à la fin de l'audio, et la courbe entre les deux.
+ce7e9b78|- **À LA FIN** : Son intensité à la fin de l'audio, de 0 à 1.
+37284a0c|- **AU DÉBUT** : L'intensité de l'organisme au début de l'audio, de 0 à 1.
+fda72352|- **COURBE** : Comment il passe d'une intensité à l'autre : en dessous de 1, tôt ; au-dessus de 1, tard.
+07e576ee|- **DENSITÉ** : Quelle part de l'organisme pousse : grains, créatures et échos, de 0 à 1.
+8af6f116|- **ORIGINAL** : Quelle part de l'audio original reste sous l'organisme, de 0 à 1.
+99d754f6|## Slicer
+012c1571|Découpe la piste sélectionnée en tranches (égales, aux attaques, aux silences, sur la grille du tempo ou à la main), les modifie et les réarrange. La piste n'est pas modifiée.
+1d447e68|### COUPER
+fb60add2|Où tombent les coupes, les divisions, et comment les tranches sont réordonnées et inversées.
+dfada442|### TRANCHE
+0be41e4c|Une tranche à la fois (appuyez dessus sur l'onde) : niveau, muet, inverser, supprimer, répéter ; exporter toutes les tranches en fichiers.
+e1923543|### JONCTIONS
+5b68f7a0|Comment les tranches sont jointes : fondu enchaîné et sa courbe, micro-fondus, écart, et si les tranches silencieuses sont gardées.

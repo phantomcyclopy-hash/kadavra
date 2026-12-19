@@ -30,11 +30,69 @@ object Manual {
     /** The whole manual. */
     fun all(version: String): String {
         val sb = StringBuilder()
-        sb.append("# Kadavra — manual (v").append(version).append(")\n\n")
+        sb.append(TITLE.replace("{v}", version)).append("\n\n")
         sb.append("Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.\n\n")
         sb.append(INTRO).append("\n\n")
         for (e in EngineCatalog.all.filter { it.implemented }) module(e.id).takeIf { it.isNotEmpty() }?.let { sb.append(it) }
         return sb.toString()
+    }
+
+    /** 1.5.4: the whole manual in a language ("en", "pt", "fr"…); blocks with no translation stay in English. */
+    fun all(version: String, lang: String): String =
+        if (lang == "en") all(version) else localize(all("{v}"), lang).replace("{v}", version)
+
+    /** 1.5.4: one module's manual in a language. */
+    fun module(id: String, lang: String): String = if (lang == "en") module(id) else localize(module(id), lang)
+
+    private const val TITLE = "# Kadavra — manual (v{v})"
+
+    /**
+     * 1.5.4: the manual's blocks — a heading, a list item (with the lines that continue it) or a paragraph — each on one
+     * line; "" where the text had a blank line. Translations are kept per block, keyed by [key].
+     */
+    fun blocks(md: String): List<String> {
+        val out = ArrayList<String>()
+        var cur: StringBuilder? = null
+        fun flush() { cur?.let { out.add(it.toString()) }; cur = null }
+        for (raw in md.lines()) {
+            val l = raw.trimEnd()
+            when {
+                l.isBlank() -> { flush(); if (out.lastOrNull() != "") out.add("") }
+                l.startsWith("#") || l.startsWith("- ") -> { flush(); cur = StringBuilder(l.trim()) }
+                cur != null -> cur!!.append(' ').append(l.trim())
+                else -> cur = StringBuilder(l.trim())
+            }
+            if (l.startsWith("#")) flush()
+        }
+        flush()
+        return out
+    }
+
+    /** The key of a block: the CRC-32 of its English text, as eight hex digits. */
+    fun key(block: String): String {
+        val c = java.util.zip.CRC32(); c.update(block.toByteArray(Charsets.UTF_8))
+        return "%08x".format(c.value)
+    }
+
+    private val tables = HashMap<String, Map<String, String>>()
+    private fun table(lang: String): Map<String, String> = synchronized(tables) {
+        tables.getOrPut(lang) {
+            WordTables.text("manual-$lang").lineSequence().mapNotNull { l ->
+                val i = l.indexOf('|'); if (i == 8) l.substring(0, 8) to l.substring(9) else null
+            }.toMap()
+        }
+    }
+
+    /** How many of [md]'s blocks [lang] translates, and how many there are. */
+    fun coverage(md: String, lang: String): Pair<Int, Int> {
+        val t = table(lang); val b = blocks(md).filter { it.isNotEmpty() }
+        return b.count { key(it) in t } to b.size
+    }
+
+    /** [md] with every block [lang] translates replaced by its translation. */
+    fun localize(md: String, lang: String): String {
+        val t = table(lang)
+        return blocks(md).joinToString("\n") { b -> if (b.isEmpty()) "" else t[key(b)] ?: b }
     }
 
     private val INTRO = """
@@ -172,6 +230,9 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Eleven languages** (1.5.4): Gear → Language — English, Português, Español, Français, Русский, 中文, 日本語, 한국어,
+  हिन्दी, বাংলা, العربية, اردو. The whole screen and this manual change with it. In the mixers the channels fade softly
+  under the row above.
 - **The gear by pages** (1.5.3): the studio's own settings first, then Screen, Language (English, Português, Español,
   日本語), Sound and Diagnostics. A key with several values opens a small list of them.
 - **Steady playback** (1.5.2): the output starts with the buffer this phone needs and remembers it, so plays and

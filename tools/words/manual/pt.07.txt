@@ -1,0 +1,78 @@
+4477999c|- **MIX**: Equilíbrio entre som seco e processado, de 0 a 1.
+d722ada8|- **MOD.**: Modulação lenta das linhas de atraso, de 0 a 1: tira o zumbido metálico e acrescenta um brilho parecido com chorus.
+bc8b994d|- **MODO**: Algorítmico (as salas) ou Convolução: o som de um espaço ou aparelho real a partir de uma resposta ao impulso em WAV.
+2a40904c|- **NORMALIZAR**: Leva a resposta ao impulso a uma energia padrão, para que o volume não dependa de como ela foi gravada.
+bc43655e|- **PRÉ-DLY**: Intervalo antes de o reverb começar, de 0 a 250 ms (separa o som seco da sala).
+d344e049|- **INVERTER**: Reverb invertido (só em Processar): a cauda cresce até cada som em vez de vir depois dele.
+c06ba83c|- **SALA**: A sala: seus atrasos e reflexões iniciais. Escolher uma também define o decaimento, tamanho, pré-delay e o resto que ela sugere.
+b28737a7|- **RT60**: Tempo de decaimento: segundos para o reverb cair 60 dB, de 0,1 a 30 s.
+2ad85713|- **TAMANHO**: Tamanho da sala, de 0,3 a 3: escala as durações dos atrasos (maior = mais espaçoso e com densidade de ecos mais lenta).
+a1f2aac5|- **CAUDA**: Tempo extra acrescentado depois da entrada para o reverb terminar de soar, de 0 a 30 s.
+2c530e2a|- **LARGURA**: Largura estéreo do reverb, de 0 (mono) a 1.
+0e999bf6|## Heisenberg
+c8b50b95|Delay e distorção num só: ecos que podem ser filtrados e mudar de altura a cada repetição, mais saturação, dobra de onda e redução de bits.
+50995c7c|### DELAY
+9fe26897|Os ecos: tempo (livre ou sincronizado ao andamento), feedback por lado, mix, pingue-pongue, taps.
+1af9ee07|### LOOP
+bbe30979|O que acontece a cada repetição: filtros, altura, saturação, oscilação; congelamento; a cauda.
+3ada231e|### DIST.
+c81e36fa|Distorção: forma, drive, mix, nível, o bit crusher e superamostragem 2x/4x.
+bd2639d6|- **BITS**: Resolução do bit crusher, de 1 a 16 bits (menos = mais áspero).
+9af4f2f3|- **BPM**: O andamento que os delays sincronizados seguem (o da sessão, definido na hora de rodar).
+ef742271|- **DRIVE**: Com que força o sinal é empurrado para a curva, de 0 a 1.
+94d434b2|- **DRIVE DO FB**: Saturação dentro do loop: cada repetição um pouco mais suja e arredondada.
+ede45d0a|- **FB AGUDOS**: Filtro passa-alta no loop de eco (20 Hz a 2 kHz, 'desligado' em 20 Hz): cada repetição fica mais fina.
+ce26c5f2|- **FB GRAVES**: Filtro passa-baixa no loop de eco (200 Hz a 20 kHz, 'desligado' em 20 kHz): cada repetição fica mais escura.
+90c60836|- **FEEDBACK**: Quanto de cada eco volta: 0 = um único eco, 0,95 = rastros muito longos.
+09fad644|- **FEEDBACK D**: O feedback do lado direito quando VINCULAR está desligado: repetições que duram mais de um lado.
+a6b738fc|- **LEVADA**: Com SYNC: normal, pontuado (×1,5) ou tercina (×2/3).
+16ef66a7|- **CONGELAR**: Segura o que está no delay e repete sem fim; a entrada para de entrar.
+4f9110bc|- **NÍVEL**: Nível de saída depois da distorção, de -24 a +12 dB.
+e22c0879|- **VINCULAR**: Ligado: os dois lados repetem com FEEDBACK. Desligado: o lado direito tem sua própria quantidade (FEEDBACK D).
+4d61c835|- **MIX**: Equilíbrio entre seco e ecos, de 0 a 1.
+cfb0abd0|- **PROF. DA MOD.**: Faz o tempo do delay oscilar até esse tanto: repetições como chorus ou fita.
+f71ba03c|- **TAXA DA MOD.**: A velocidade com que a PROF. DA MOD. faz o tempo oscilar.
+cbd78e06|- **ORDEM**: Se a distorção vem antes (pré) ou depois (pós) do delay.
+5574ee19|- **PING**: Pingue-pongue: os ecos alternam entre esquerda e direita.
+91e583fd|- **QUALIDADE**: Roda a distorção a 2× ou 4× a taxa: HARD e FOLD deixam de gerar aliasing áspero. Um pouco mais de CPU.
+c5ee89b6|- **TAXA**: Retenção de amostras do bit crusher, de 1 a 64 (mais alto = taxa de amostragem efetiva menor).
+346c8aa1|- **FORMA**: Curva da distorção: clip suave, clip duro, assimétrica, dobra de onda ou redução de bits. Ainda sem superamostragem: duro, dobra e redução geram aliasing.
+2d4f039f|- **DESLOCAR**: Mudança de altura aplicada de novo a cada repetição, de -12 a +12 semitons (espirais que sobem ou descem).
+b6a31242|- **SYNC**: O delay como valor de nota no andamento da sessão (1/4 = um tempo). Livre: TEMPO em ms.
+e2e63e62|- **CAUDA**: Tempo extra acrescentado depois da entrada para os ecos terminarem de soar, de 0 a 10 s.
+36ccd732|- **TAPS**: De 1 a 4 ecos espalhados por igual no tempo, alternando lados, os últimos mais altos: padrões rítmicos.
+d344d8cb|- **TEMPO**: Tempo entre ecos, de 1 a 2000 ms.
+ff74207b|## Guglielmo
+acc79453|Gerador de ruído e drones (não precisa de áudio): um banco de filtros ressonantes, uma parede de micro-osciladores, caos e feedback.
+63c64c93|### BANCO
+1133c353|O banco ressonante: o ruído ressoa nos parciais de uma nota fundamental.
+a8531c1f|### PAREDE
+b25014da|Uma parede de osciladores levemente desafinados em volta dos harmônicos.
+224a6e30|### CAOS (avançado)
+40d5637c|Um movimento caótico das alturas (Lorenz, Rössler, Hénon, logístico), passeios aleatórios, um loop de feedback.
+0825730f|### BATIDA
+007cc859|Cordas percutidas, sinos ou barras de metal sobre o drone: o que golpeia, com que frequência, quanto tempo soam.
+145e870c|### SAÍDA
+384b4e44|Duração, largura estéreo, nível, fades e semente do resultado.
+e329438f|- **BRILHANTE**: Mais brilhante: os parciais agudos duram mais e soam mais alto.
+16dfc229|- **CAOS**: Quanto o atrator de Lorenz entorta as alturas, de 0 a 1 (até cerca de ±3 semitons).
+273f7de3|- **COR**: Cor desse ruído, de 0 = branco (brilhante) a 1 = marrom (escuro).
+e4950aa4|- **COR**: A cor do ruído: branco (plano), rosa (−3 dB/oit.), marrom (−6), azul (+3), violeta (+6); Mistura = a mescla de COR como antes.
+ae795fb4|- **CONTAGEM**: Número de micro-osciladores na parede, de 0 a 128.
+1a1e99f4|- **EXCITADOR**: O que os golpeia: um dedilhado (seco), um sopro de ruído (soprado) ou uma baqueta (macia).
+fd798f77|- **FADE**: Fade de entrada e de saída, em segundos.
+1cb5fbe4|- **FEEDBACK**: Um loop de feedback cruzado que satura, de 0 a 1: acrescenta uivo e aspereza.
+c4778422|- **BATIDAS**: Mais ou menos quantas batidas por segundo (espaçadas ao acaso).
+6fb09a89|- **DURAÇÃO**: Duração do resultado em segundos.
+3d8b4138|- **NÍVEL**: Nível da parede de micro-osciladores, de 0 a 1.
+98af5eb2|- **MODOS**: Quantos parciais da fundamental ressoam, de 1 a 16.
+b0afe9de|- **RUÍDO**: Nível do ruído que excita o banco, de 0 a 1.
+30c4eda2|- **Q**: Ressonância do banco, de 5 a 1000: mais alto = tons mais puros, mais assobiados.
+cf43b9fa|- **TAXA**: Velocidade do movimento caótico, de 0,01 a 10 (1 = velocidade natural).
+4fd8da1b|- **RUÍDO BRUTO**: O ruído colorido direto na saída (não só pelo banco ressonante).
+3ba53cab|- **VIBRAÇÃO**: Quanto tempo cada batida soa, em segundos (até −60 dB).
+6c764736|- **TÔNICA**: Fundamental do drone, de 20 a 2000 Hz.
+bbc4c41d|- **ABERTURA**: Desafinação dos osciladores da parede, até esse número de cents (batimento, espessura).
+61a0c4b5|- **ALONGAMENTO**: Inarmonicidade, de 0 a 1: 0 = harmônicos puros, mais alto = parciais alongados, como de sino.
+e5f6edb1|- **BATIDA**: Ressonadores percutidos sobre o drone: uma corda dedilhada, um sino ou uma barra de metal, na TÔNICA e nos seus harmônicos.
+a9464042|- **NÍVEL DA BATIDA**: O nível das batidas.

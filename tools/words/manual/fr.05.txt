@@ -1,0 +1,71 @@
+47358db3|- **FFT** : Taille d'analyse du Vocoder : plus grande = hauteur plus fine, nappes plus douces ; plus petite = timing plus net. Auto : selon la fréquence.
+00fe1d85|- **FIGER** : Vocoder : maintient le son à FIGER À pendant cette durée (0 = pas de gel) ; le reste est joué étiré.
+d01c4911|- **FIGER À** : Où le gel spectral se maintient : 0 = le début, 1 = la fin du matériau.
+7dbf3732|- **MODE** : Extreme : Paulstretch (nuages doux, toute durée). Vocoder : un vocodeur de phase qui garde les attaques, le gel, l'étalement et la hauteur.
+06e708cd|- **CHEVAUCHEMENT** : Recouvrement du Vocoder : 8× est plus doux sur les longs étirements, 4× est plus léger.
+9a6c82a8|- **HAUTEUR** : Vocoder : transpose en demi-tons en gardant la durée.
+c44bf98c|- **GRAINE** : La graine aléatoire : même graine et mêmes réglages donnent toujours le même résultat ; changez-la pour une nouvelle variation.
+d45965fc|- **FORME** : Fenêtre du Vocoder : Hann (par défaut) ou Blackman-Harris (sépare mieux les partiels proches).
+d80cecf0|- **TRANCHES** : Active ou désactive le pré-traitement en tranches. Désactivé : le module traite l'entrée telle quelle.
+d118e6c9|- **ÉTALEMENT** : Vocoder : étale le spectre dans le temps ; plus haut = plus délavé, fantomatique.
+f647d032|- **ÉTIREMENT** : Facteur de durée, de 1x à 100x. 8x transforme 10 s en 80 s. La hauteur ne change pas ; les attaques se fondent en texture.
+9fcbded2|- **VARIATION** : À quel point les longueurs des tranches diffèrent : 0 = tranches égales, 1 = longueurs variant jusqu'à ±90 %.
+2d4867b0|- **FENÊTRE** : Fenêtre d'analyse, de 0,05 à 1 s. Les fenêtres courtes gardent plus de rythme mais sonnent granuleuses ; les longues donnent des drones doux et flous.
+5dc71550|## Safo
+e7c359db|Synthèse granulaire avancée : des milliers de grains minuscules lus depuis une piste ou le micro, hors ligne (Traiter) ou en direct (Direct).
+efc2075b|### GRANULATION
+5d73b5f2|Les grains eux-mêmes : leur taille, combien par seconde, à quel point ils sont dispersés dans le temps, l'espace et la hauteur.
+9f9d6be7|### FORME D'ONDE
+7ae1b479|Où les grains sont lus dans la source : la région de boucle, sa vitesse de lecture, le mode de lecture et la durée de sortie.
+c1f6a965|### ENV. (avancé)
+4ac5e508|La forme de l'enveloppe de chaque grain : comment il apparaît et disparaît.
+72f37989|### FX (avancé)
+e0d88d00|Effets après les grains : effets Magie, réverbération et gel.
+b43f6b5d|### FORME (avancé)
+e035d2de|Chaque grain : son propre filtre, un niveau aléatoire, des positions calées sur des points, sa probabilité de jouer.
+cf1a1db5|### MOD. (avancé)
+5ad0ae27|Un LFO et une enveloppe sur toute la durée, chacun faisant varier position, hauteur, taille, densité, panoramique ou filtre.
+06d8fdfd|### COUCHE
+380aae55|Une seconde source mélangée (une autre piste) et les presets de Safo : choisir, enregistrer, supprimer.
+e9531dfd|### JOUER
+2767b25f|De grandes commandes pour jouer en direct : un pad (horizontal : où il lit ; vertical : hauteur) et FIGER.
+f57ef487|### ENTRÉE (avancé)
+919d3d86|En direct depuis le micro : la durée de la fenêtre granulée et à quelle distance derrière l'audio le plus récent elle se termine.
+c94e34a8|- **QUANTITÉ** : Dose d'effet Magie appliquée, de 0 à 1.
+6455612a|- **RETOUR** : Micro : à quelle distance derrière l'audio le plus récent la fenêtre se termine, de 0 à 600 s ; au-delà d'1 min, il faut un enregistrement.
+319d1913|- **PROBABILITÉ** : La probabilité que chaque grain joue : plus bas = textures plus clairsemées, brisées.
+fa695b61|- **DISPERSION DE COUPE** : La fréquence du filtre de chaque grain est déplacée au hasard jusqu'à ce nombre d'octaves : un nuage scintillant et varié.
+6598e4b5|- **COUPURE** : La fréquence du filtre des grains.
+cede8f83|- **DÉCLIN** : Fondu exponentiel sur chaque grain : 0 = aucun, 1 = fort (grains percussifs).
+b216b330|- **SUPPRIMER** : Supprime l'un de vos presets.
+23f20213|- **DENSITÉ** : Grains lancés par seconde, de 1 à 500 Hz. Des valeurs basses donnent des clics ou notes séparés, des valeurs hautes un nuage continu.
+fbf12d48|- **ÉCART** : Retard aléatoire du début de chaque grain (0 à 1 du temps entre grains) : 0 = pulsation régulière, 1 = dispersé.
+876e7dea|- **FIN** : Fin de la région de boucle dans la source (temps).
+b70d2c3c|- **ENV.** : Enveloppe interne de chaque grain : Hann (douce), triangle, Gauss (douce et étroite) ou rectangle (bords nets, clics).
+4c5c4f8c|- **CYCLES D'ENV.** : Combien de fois l'enveloppe se répète dans un grain : plus de cycles = un trémolo dans le grain.
+cd538a33|- **PROF. D'ENV.** : De combien (et dans quel sens) l'enveloppe fait varier sa cible (0 = désactivé).
+4e2025ce|- **PHASE D'ENV.** : Où l'enveloppe du grain commence dans son cycle (0 à 1).
+2577f02c|- **FORME D'ENV.** : La forme de l'enveloppe : montante, descendante, ou montante puis descendante.
+2b438e17|- **ENV. VERS** : Ce que l'enveloppe sur toute la durée fait varier (en direct, elle se répète).
+67e0afe5|- **FILTRE** : Chaque grain passe par son propre filtre : passe-bas (plus sombre), passe-haut (plus fin) ou passe-bande (une bande accordée).
+0537e2c5|- **FOCUS** : Mode PROB : à quel point les grains se concentrent sur les passages les plus forts (positions tirées en proportion de niveau^(3 x FOCUS)).
+1ba1a1fd|- **FIGER** : Direct : maintient la réverbération et le matériau actuels pendant la lecture.
+7c676c70|- **FIGER À** : Hors ligne : fige la réverbération à cette fraction du résultat, puis la laisse résonner (« off » = jamais).
+682ac787|- **GLISS.** : Glissement de hauteur sur chaque grain, en demi-tons du début à la fin.
+a74b94ad|- **GRAINS** : Motif rythmique : jouer ce nombre de grains, puis sauter SILENCE grains.
+ecda96f5|- **TAILLE GRAIN** : Durée de chaque grain, de 5 ms à 1 s. Les grains courts bourdonnent et brouillent la hauteur ; les longs gardent la source reconnaissable.
+07dd5742|- **VARIATION** : Oscillation rapide et aléatoire de hauteur par grain, jusqu'à ± ce nombre de demi-tons.
+4104916c|- **COUCHE** : Une seconde source pour Traiter/Aperçu : une autre piste avec de l'audio, mélangée via MIX DES COUCHES.
+a3e1e28a|- **MIX DES COUCHES** : Une seconde source (COUCHE : une autre piste) mélangée, avec sa propre graine (Traiter/Aperçu).
+4c79ae96|- **HAUTEUR DE LA COUCHE** : La hauteur de la seconde source, ajoutée à HAUTEUR.
+1a3ca691|- **DURÉE** : Durée du résultat hors ligne en secondes (Traiter et Aperçu).
+b31674d3|- **PROF. DU LFO** : De combien le LFO fait varier sa cible (0 = désactivé). Appliqué au départ de chaque grain : jamais de clic.
+fedca71c|- **VITESSE DU LFO** : La vitesse du LFO.
+5293fc32|- **LFO VERS** : Ce que le LFO fait varier : position de lecture, hauteur, taille de grain, densité, panoramique ou filtre du grain.
+ba839998|- **ONDE DU LFO** : L'onde du LFO : sinus, triangle ou un niveau aléatoire par cycle.
+94c10732|- **BOUCLE** : Mode nuage : ce qui se passe aux bords de la boucle : retour au début, aller-retour, ou aller-retour avec des grains lus à l'envers au retour.
+d89d58d3|- **DISPERSION DU NIVEAU** : Le niveau de chaque grain est baissé au hasard jusqu'à cette valeur : des nuages irréguliers et naturels.
+5fe545c3|- **MAGIE** : Un effet sur les grains : chorus, trémolo, élargissement Haas, délai déphasé ou vibrato.
+4833673b|- **PANORAMIQUE** : Position gauche/droite aléatoire par grain : 0 = au centre, 1 = totalement écarté.
+e27805d5|- **HAUTEUR** : Transposition de chaque grain en demi-tons, par rééchantillonnage.
+83c8cd48|- **PRÉRÉGLAGE** : Points de départ (nuage, scintillement, pluie, bégaiement, nappe figée…) et vos presets enregistrés ; la boucle et la durée restent.

@@ -1,0 +1,66 @@
+5b1573a2|- **QUANTIZAR**: Posições de leitura encaixadas nesse número de pontos do loop (0 = em qualquer lugar): grãos rítmicos e repetidos.
+ffda2483|- **RAMPA**: Inclina o envelope do grão: negativo = ataque rápido e fade longo, positivo = crescimento lento e fim rápido.
+931428d8|- **RESSON.**: A ressonância do filtro dos grãos.
+11974120|- **REVERB**: Quantidade de reverb na nuvem de grãos, de 0 a 1.
+9082b556|- **INVERTER**: Probabilidade de um grão ser lido ao contrário, de 0 a 1.
+10124af1|- **LEITURA ALEAT.**: Deslocamento aleatório de onde cada grão lê, como fração do loop: 0 = segue o cursor, 1 = em qualquer ponto do loop.
+e5cf9821|- **S&H**: Sample & hold: valores aleatórios (deslocamento de leitura, pan, altura) só são sorteados de novo a cada N grãos (1 = todo grão).
+1c11b00f|- **SALVAR**: Salva os ajustes do Safo como um preset desta sessão (novo, ou substituindo um dos seus).
+a5035023|- **SILÊNCIO**: Padrão rítmico: grãos pulados depois de cada grupo de GRÃOS. 0 = sem pausas.
+5b303b91|- **SUAVE**: Filtro passa-baixa na saída (Hz); 'desligado' em 20 kHz. Suaviza nuvens de grãos ásperas ou com cliques.
+c03556e8|- **FONTE**: De onde os grãos leem: CLOUD percorre o loop na VELOCIDADE; PROB favorece as partes altas (FOCO); FIELD deriva, movendo leitura e altura (TURB).
+eb87938f|- **VELOCIDADE**: Modo nuvem: quão rápido a posição de leitura percorre o loop (1 = velocidade original, 0 = congelado, negativo = ao contrário).
+b7affdb3|- **ABERTURA**: Deslocamento fixo e aleatório de altura por grão, até ± esse número de semitons (uma nuvem como um acorde).
+7be466e0|- **INÍCIO**: Início da região de loop na fonte (tempo).
+a376673f|- **TURB**: Modo FIELD: velocidade e turbulência do ponto que conduz a posição de leitura e a altura.
+4a33a9af|- **JANELA**: Microfone: duração do áudio que os grãos leem, de 2 a 120 s. Acima de um minuto, precisa de uma gravação em andamento.
+593fa5c0|## Charon
+ea638533|Equalizador paramétrico: oito bandas (sinos, shelves, filtros de passagem, notch, tilt) desenhadas como uma curva, com analisador, M/S e L/R.
+f3795102|### BANDA
+080b6e97|A banda aberta: ligada, tipo, frequência, ganho, Q, inclinação, lado e solo. Arraste seu ponto na curva.
+ad331ffd|### EQ
+bb22e283|O equalizador inteiro: modo estéreo, saída, comparação A/B, presets, o analisador, redefinir.
+3ea65873|- **A/B**: Alterna entre dois ajustes, A e B, para compará-los; o que não está sendo ouvido fica guardado.
+d08e5e36|- **ANALISADOR**: O espectro atrás da curva: a faixa no cursor antes do Charon, depois dele, os dois ou desligado.
+7ea7f920|- **SINO**: Sino (pico): realça ou atenua uma região em volta da sua frequência.
+b888567c|- **REALCE**: Realce (+) ou corte (−) da banda 1, ±24 dB: sinos, shelves e tilt. Os filtros de passagem e o notch não têm.
+130ed3fc|- **BP**: Passa-banda: mantém só uma região em volta da sua frequência.
+58b4c046|- **COPIAR**: Copia o ajuste que está tocando para o outro (A para B, ou B para A).
+c1ce2ef9|- **FREQ.**: Frequência da banda 1, de 20 Hz a 20 kHz: o centro de um sino, notch ou passa-banda; o ponto de virada de um shelf ou filtro de passagem.
+eb6e7153|- **HI**: Shelf de agudos: realça ou atenua tudo acima da sua frequência.
+ac8019b3|- **HP**: Passa-alta: remove o que está abaixo da sua frequência (12 a 48 dB por oitava).
+0024387f|- **LO**: Shelf de graves: realça ou atenua tudo abaixo da sua frequência.
+fcb3ef9b|- **LP**: Passa-baixa: remove o que está acima da sua frequência (12 a 48 dB por oitava).
+1b200a7a|- **MODO**: Estéreo: toda banda nos dois canais. Esquerda/Direita: bandas por canal. Mid/Side: bandas no centro (L+R) ou nas laterais (L−R).
+06c0cb80|- **NOTCH**: Notch: remove uma região estreita (zumbido, um apito, uma ressonância).
+fda7999e|- **LIGADO**: Banda 1 ligada ou desligada; desligada, não faz nada (seus ajustes ficam guardados).
+3b674b71|- **SAÍDA**: Nível depois das bandas, ±24 dB: para igualar o volume antes e depois (A/B pelo ouvido, não pelo volume).
+6ac9b22a|- **PK**: Sino (pico): realça ou atenua uma região em volta da sua frequência.
+54889451|- **PRESET**: Pontos de partida (voz, corte de graves, ar, notch de zumbido, M/S…) e os presets que você salvou.
+4324a72f|- **Q**: Largura da banda 1, de 0,1 a 18: baixo = largo e suave, alto = estreito (sinos, notch); em filtros de passagem, acima de 0,71 forma um pico ressonante.
+1270783e|- **REDEFINIR**: Todas as bandas voltam ao padrão (plano), modo Estéreo, saída 0 dB.
+e55dc738|- **SALVAR**: Salva o ajuste que está tocando como um preset desta sessão (novo, ou substituindo um dos seus).
+d543855b|- **SIDE**: Nos modos Esquerda/Direita ou Mid/Side: a banda 1 age nos dois lados, só na esquerda (ou mid) ou só na direita (ou side).
+9b0e5165|- **INCLINAÇÃO**: A inclinação da banda 1 como passa-alta ou passa-baixa: 12, 24, 36 ou 48 dB por oitava.
+db0d9234|- **SOLO**: Ouça uma banda sozinha (sua região como passa-banda, ou o próprio filtro de passagem) para achar o que cortar. Processar ignora isso.
+e73de0f2|- **INCLINAÇÃO**: Tilt: mais brilhante ou mais escuro, girando o espectro inteiro em torno da sua frequência.
+88310cc6|- **TIPO**: A forma da banda 1: sino, shelf de graves ou agudos, passa-alta ou passa-baixa, passa-banda, notch ou tilt (inclina o espectro inteiro em torno da sua frequência).
+12d13631|## Wagner
+7d7953cc|Reverb: salas (sala, hall, plate, câmara, catedral, ambiência) ou convolução com uma resposta ao impulso em WAV.
+cb711ddd|### ESPAÇO
+f1048ced|O modo, a sala, seu decaimento, tamanho, pré-delay, difusão, modulação, largura e mix.
+ff1a3101|### COR
+eb8d9db3|Reflexões iniciais, decaimento de graves e agudos, amortecimento, ducking, congelamento e inversão.
+988f014b|### IR
+96a7827a|Convolução: importe uma resposta ao impulso em WAV, apare, normalize ou inverta.
+d43aa4c2|- **AMORTECIMENTO**: Absorção dos agudos, de 0 a 0,95: mais alto = paredes mais escuras e macias.
+297cc61b|- **DIFUSÃO**: Difusão do som inicial, de 0 a 1: baixa = ecos distintos, alta = um véu liso.
+b98bba25|- **DUCKING**: Abaixa o reverb enquanto o som seco está alto e o deixa florescer nas pausas: palavras e ataques mais claros.
+b374f9ff|- **REFL. INICIAIS**: Reflexões iniciais contra o reverb tardio: 0 = só a cauda, 1 = só as primeiras reflexões (proximidade, as paredes da sala).
+d71ea7fd|- **CONGELAR**: Segura o reverb como está, sem fim; o que chega depois não entra mais. Um pad a partir de qualquer momento.
+28afa8a6|- **DECAIM. AGUDOS**: Quanto tempo os agudos soam em relação ao tempo de decaimento: abaixo de ×1 a cauda escurece enquanto some (acima de 3 kHz), como em salas reais.
+a29d4aa0|- **IMPORTAR**: Escolhe um WAV como resposta ao impulso (copiado para o projeto); o modo passa para Convolução.
+d8a1bc3c|- **DURAÇÃO DO IR**: Usa só esse tanto da resposta ao impulso (desligado = tudo, até 20 s): uma cauda mais curta.
+16321f9f|- **IR INVERTIDO**: Toca a resposta ao impulso ao contrário: o espaço cresce em vez de morrer.
+ce385702|- **INÍCIO DO IR**: Pula o começo da resposta ao impulso (o silêncio antes dela, ou o som direto).
+876cbbac|- **DECAIM. GRAVES**: Quanto tempo os graves soam em relação ao tempo de decaimento: ×2 = o dobro abaixo de 200 Hz (quente), ×0,5 = metade (seco).

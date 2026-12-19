@@ -1,0 +1,1256 @@
+1|Projetos
+2|Novo
+3|Tarefas
+4|Importar
+5|Ejetar
+6|Remover
+7|Exportar
+8|Exportar tudo
+9|Exportar agora
+10|Opções de exportação
+11|Checagem da exportação
+12|Exportar todas as músicas
+13|Exportar para o Kadavra
+14|Cancelar exportação
+15|Geral
+16|Manual
+17|O que fazer
+18|Abrir
+19|Fechar
+20|Pronto
+21|Cancelar
+22|Salvar
+23|Salvar como
+24|Salvar aqui
+25|Salvar como modelo
+26|Carregar
+27|Excluir
+28|Copiar
+29|Copiado
+30|Colar
+31|Colar aqui
+32|Colar depois
+33|Colar no cursor
+34|Colar na agulha
+35|Cortar
+36|Duplicar
+37|Clonar
+38|Renomear
+39|Redefinir
+40|Limpar
+41|Desfazer
+42|Refazer
+43|Mais
+44|Menos
+45|Mostrar mais
+46|Mostrar menos
+47|Manter
+48|Manter
+49|Descartar
+50|Dispensar
+51|Trocar
+52|Editar
+53|Mover
+54|Subir
+55|Descer
+56|Mover para
+57|Juntar
+58|Dividir
+59|Selecionar
+60|Nada selecionado
+61|Parar seleção
+62|Criar
+63|Adicionar
+64|Adicionar:
+65|Nenhum
+66|Tudo
+67|Ambos
+68|Tudo
+69|Sim
+70|Não
+71|Ajustar
+72|Encaixar
+73|Buscar
+74|Título
+75|Tipo
+76|Arquivo
+77|Pasta
+78|Nova pasta
+79|Abrir a pasta
+80|Criar a pasta aqui
+81|Data
+82|Imagem
+83|Escolher imagem
+84|Tela
+85|Ferramentas
+86|Paisagem
+87|Ilhas
+88|Barra de status
+89|Efeitos de luz
+90|Som de abertura
+91|Saída estável
+92|Diagnóstico
+93|Diagnóstico deste celular
+94|Medir este celular
+95|Idioma
+96|Scrub
+97|Som: entrada e saída
+98|Notas
+99|Dois toques
+100|… notas marcadas também
+101|Vibrar
+102|sem vibrato
+103|Cabeçalho
+104|Cima/Baixo
+105|Esq./Dir.
+106|Pastas de samples
+107|Bancos de samples
+108|Banco de samples
+109|No app
+110|Tocar
+111|Pausar
+112|Parar
+113|Avançar
+114|Loop
+115|Resultado
+116|Mixer
+117|Medidores
+118|Roteamento
+119|Ganho
+120|Volume
+121|Mudo
+122|Ativar som
+123|Silenciar tudo
+124|Todos os canais
+125|Redefinir (nada mudo, nada em solo)
+126|Volume master
+127|Pan master
+128|Teclas
+129|Vel suave
+130|Vel média
+131|Vel forte
+132|Ao vivo
+133|Parar ao vivo
+134|Processar
+135|Prévia
+136|pronto
+137|Compasso e andamento
+138|Compasso
+139|Tempo do projeto
+140|Curva de tempo
+141|Projeto
+142|O do projeto
+143|O compasso do projeto
+144|Escala
+145|Tônica
+146|Fórmula de compasso
+147|Grade
+148|Bloco
+149|Blocos
+150|Canal
+151|Canais
+152|Novo canal
+153|Canal vazio
+154|Canal de áudio
+155|Instrumento (com um bloco na agulha)
+156|Áudio (gravar ou trazer áudio)
+157|Automação (uma linha para o master)
+158|Automatizar o master
+159|Outra automação
+160|Automação
+161|Automatizar
+162|Linha de automação (tempo, efeitos)
+163|Bloco aqui
+164|Nenhum bloco ainda
+165|Música
+166|Nova música
+167|Padrão
+168|Clonar canal
+169|Excluir canal
+170|Canal à esquerda
+171|Canal à direita
+172|Adicionar um módulo
+173|Adicionar ao master
+174|Instrumento
+175|Efeitos
+176|Efeito
+177|Áudio
+178|Camada
+179|Nova camada
+180|Remover esta camada
+181|Bateria eletrônica
+182|Oscilador
+183|Arpejador
+184|Módulos
+185|Módulo
+186|Este módulo
+187|Copiar módulo
+188|Copiar efeitos
+189|Copiar instrumento
+190|Copiar tudo
+191|Colar efeitos
+192|Limpar efeitos
+193|Ligado: toque para bypass
+194|Em bypass: toque para ligar
+195|Fonte
+196|Filtro
+197|Nível
+198|Vozes
+199|Voz
+200|LFO para
+201|Quantidade do LFO
+202|Quantidade
+203|Oitava
+204|Semitom
+205|Fino
+206|Sample
+207|Samples
+208|Fatias
+209|Normalizar
+210|Inverter
+211|Detectar nota
+212|Afinação
+213|Fade in
+214|Fade out
+215|Fade do loop
+216|enquanto a tecla é segurada
+217|segue as teclas
+218|Piano roll
+219|Slide
+220|Sem slide
+221|Conectar slide
+222|Curvas
+223|Editar notas
+224|Excluir as notas selecionadas
+225|Copiar as notas selecionadas
+226|Quantizar na grade
+227|Oitava acima
+228|Oitava abaixo
+229|Uma oitava acima
+230|Uma oitava abaixo
+231|Um semitom acima
+232|Um semitom abaixo
+233|Velocidade
+234|Duração
+235|Nenhuma tarefa ainda.
+236|Nada aqui ainda.
+237|Abrir este projeto
+238|Renomear este projeto
+239|Importar músicas
+240|Importar uma pasta
+241|Importar áudio
+242|Importar ZIP
+243|Exportar ZIP
+244|Escolher um banco
+245|De um banco de samples
+246|Buscar no celular
+247|Presets
+248|Tracker
+249|Linha do tempo
+250|Para o módulo
+251|Faixa
+252|Lugar
+253|Espectro
+254|Espectrograma
+255|1 compasso
+256|1 tempo
+257|2 compassos
+258|4 compassos
+259|8 compassos
+260|16 compassos
+261|2 tempos
+262|1/2 compasso
+263|1/2 tempo
+264|1/3 tempo
+265|1/4 tempo
+266|1/4 tercina
+267|1/8 tercina
+268|1/8 pontuada
+269|1/16 tercina
+270|1/16 tercinas
+271|16 (limpo)
+272|A no volume de B
+273|A cinza · B cor
+274|Um patch modular
+275|um preset
+276|A para B
+277|A: antes
+278|B: depois
+279|B para A
+280|Um WAV…
+281|ADSR
+282|Avançar
+283|depois
+284|Depois (pela curva)
+285|depois dele
+286|logo depois
+287|Álbum
+288|Algorítmico
+289|tudo desligado
+290|Alt.
+291|Ambiência
+292|Atraso amp.
+293|Hold amp.
+294|Analisar
+295|Analisador
+296|Analisador atrás da curva
+297|Análise
+298|Outra onda sob esta camada
+299|outra onda, mesmos envelopes
+300|qualquer nota pode ser desenhada
+301|Arco
+302|Arp
+303|Gate do arp
+304|Trava do arp
+305|Oitavas do arp
+306|Taxa do arp
+307|Swing do arp
+308|Taxa do arpejador
+309|Artista
+310|como está
+311|enquanto dura
+312|como tocado
+313|como preset
+314|como gravado
+315|Assimétr.
+316|No fim
+317|no máximo
+318|na agulha
+319|No início
+320|no cursor
+321|Ataque
+322|Ataques
+323|Atenuversor
+324|Áudio do canal
+325|Só áudio
+326|Auto
+327|Auto M
+328|Automatizar (canal
+329|Automatizar canal
+330|Méd.
+331|Eixo
+332|Parte de B
+333|Voltar
+334|Para trás
+335|Balanço
+336|Banda
+337|Passa-banda
+338|Banco
+339|Compasso
+340|Compassos
+341|Voz básica
+342|Baixo
+343|Tempo
+344|Tempos
+345|antes
+346|Antes (a faixa na agulha)
+347|antes/depois: prévia de uma operação
+348|Sino
+349|Abaixo
+350|entre marcadores
+351|Entre os marcadores
+352|Bipolar
+353|Bits
+354|Blackman-Harris
+355|Mistura
+356|Azul
+357|blues
+358|Realce
+359|BP
+360|BPM
+361|Brilhante
+362|Espaço brilhante
+363|Brilho
+364|Trazer
+365|Marrom
+366|Bus
+367|Bypass
+368|Cabos
+369|Catedral
+370|Teto
+371|Centro
+372|Cents
+373|Can.
+374|Câmara
+375|Chance
+376|Chance A
+377|Chance B
+378|Alterado
+379|Caos
+380|caótico
+381|Presets do Charon
+382|Corte mútuo
+383|Escolher
+384|Escolher uma pasta de samples…
+385|Acorde
+386|Chorus
+387|Crom.
+388|cromática
+389|Clássico
+390|Limpar cortes
+391|Limpar env.
+392|Limpar seus passos
+393|Limpar marcas
+394|Clique
+395|Nível de clip
+396|Clock
+397|Divisor de clock
+398|nuvem
+399|Cor
+400|Cor
+401|Cor a partir de
+402|Comentário
+403|Compressor
+404|Constante
+405|Convolução
+406|Convolver
+407|Corr.
+408|Contagem
+409|Percurso
+410|Recortar
+411|esmagar
+412|Crusher
+413|Curva
+414|personalizada
+415|Dispersão do corte
+416|cortar quando alto
+417|Corte
+418|cortes
+419|CV
+420|Quantidade de CV
+421|Amortecimento
+422|Espaço escuro
+423|dB/oit
+424|De-esser
+425|Decaimento
+426|padrão
+427|Excl.
+428|Excl. marca
+429|Excl. ponto
+430|Excluir ponto
+431|Delay
+432|Tempo do delay
+433|Excluir qual preset
+434|Excluído
+435|Densidade
+436|Profundidade
+437|Decaimento da prof.
+438|Hold da prof.
+439|Detectar
+440|Desafinação
+441|Desvio
+442|Difusão
+443|Dist.
+444|Dither (16 e 24 bits)
+445|Dividir
+446|Divisão
+447|dórico
+448|pontuada
+449|baixo
+450|Desenhado
+451|Drive
+452|Drone
+453|Descartar
+454|Ducking
+455|Dupl.
+456|duplicado:
+457|EQ dinâmico
+458|Dinâmica
+459|Cada
+460|Refl. iniciais
+461|Eco
+462|Borda entrada
+463|Borda saída
+464|Bordas
+465|editado
+466|senão
+467|vazio
+468|Fim
+469|fim na agulha
+470|Só a velocidade dos motores (cerca de 1 min)
+471|conjunto
+472|Env.
+473|Quantidade do env.
+474|Ciclos do env.
+475|Prof. do env.
+476|Fase do env.
+477|Forma do env.
+478|Env. para
+479|Envelope
+480|envelopes
+481|EQ
+482|Igual
+483|potência igual
+484|Euclidiano
+485|Eventos a partir de
+486|A cada
+487|A cada 2 passos
+488|A cada 4 passos (no tempo)
+489|A cada 8 passos
+490|Todo passo
+491|Excitador
+492|exponencial
+493|Exportar para
+494|Exportar… (escolher a pasta)
+495|Exportar… (escolher onde)
+496|Extremo
+497|Fator
+498|Fade
+499|Queda
+500|Família
+501|rápido
+502|Drive do FB
+503|FB agudos
+504|FB graves
+505|Feedback
+506|Feedback D
+507|Levada
+508|FFT
+509|Preencher pad
+510|Atraso do filtro
+511|Hold do filtro
+512|Filtros
+513|Ajustar o clipe a
+514|Plano
+515|Inverter
+516|Flutter
+517|FM
+518|Prof. de FM
+519|Dobra
+520|Seguir
+521|Seguidor
+522|Esquecer
+523|fractal
+524|Quadro
+525|quadros por segundo.
+526|quadros perdidos
+527|Livre
+528|Livre (tempo em ms)
+529|Congelar
+530|Congelar (agulha parada)
+531|Congelar em
+532|Congelar:
+533|Freq.
+534|De
+535|De uma faixa
+536|De uma faixa:
+537|Do compasso
+538|Congelado
+539|completo
+540|Diagnóstico completo — longo (cerca de 12 min: calor, lentidão, memória)
+541|Diagnóstico completo — rápido (cerca de 4 min)
+542|FX
+543|Editar FX
+544|Mix do FX
+545|Ganho B
+546|Gama
+547|Intervalo
+548|Gate
+549|Ferramenta de gate
+550|gauss
+551|Glide
+552|Gliss.
+553|Cola:
+554|Grão
+555|Pos. do grão
+556|Tamanho do grão
+557|Grãos
+558|Tam. grão
+559|Granular
+560|Granulação
+561|Verde
+562|Crescimento
+563|haas
+564|Hall
+565|Hann
+566|forte
+567|clip duro
+568|harmônico
+569|menor harmônica
+570|Harmônicos
+571|Harmonia
+572|oculto
+573|Agudos
+574|Decaim. agudos
+575|Ganho agudos
+576|Shelf agudo
+577|Limiar agudos
+578|Passa-alta
+579|Histórico
+580|Batidas
+581|Hold
+582|Duração
+583|Como o clipe toca
+584|HP
+585|Matiz
+586|Humano
+587|híbrido
+588|I (lento)
+589|I + II (brilho rápido)
+590|II (mais fundo)
+591|resposta ao impulso
+592|Entrada
+593|Curva de entrada
+594|no banco
+595|Entrada
+596|Inserir
+597|INSERTS (em ordem; o sinal passa por cada um)
+598|interferência
+599|Intervalo
+600|em notas
+601|Inv.
+602|Inverter
+603|Inversor
+604|IR
+605|Duração do IR
+606|IR invertido
+607|Início do IR
+608|está vazio
+609|está faltando
+610|Dura
+611|item
+612|itens
+613|O próprio (SoundFont ou patch)
+614|o próprio em cada tecla
+615|Variação
+616|Unir
+617|Uniões
+618|kbit/s
+619|Guardar no banco
+620|Manter ao tocar
+621|manter seleção
+622|Tecla mais alta
+623|Tecla mais baixa
+624|Seguir teclado
+625|Key: próprio
+626|kHz
+627|Nível do kit
+628|Joelho
+629|Ladder
+630|Trava
+631|Mix das camadas
+632|Afinação da camada
+633|Aprender
+634|esquerdo nos dois
+635|Glide legato
+636|Dur.
+637|Nível A
+638|Nível B
+639|Nível a partir de
+640|níveis
+641|LFO
+642|Atraso do LFO
+643|Prof. do LFO
+644|O LFO move
+645|Taxa do LFO
+646|Forma do LFO
+647|Sync do LFO
+648|Onda do LFO
+649|elevar quando alto
+650|elevar quando baixo
+651|Luminosidade
+652|Limitador
+653|Lin.
+654|Prof. linear
+655|FM linear
+656|linear
+657|Vincular
+658|Ouvir
+659|Travar
+660|lócrio
+661|Log.
+662|Logística
+663|Maior que
+664|Mais longo
+665|Antecipação
+666|Graves
+667|Graves / Médios
+668|Decaim. graves
+669|Ganho graves
+670|Shelf grave
+671|Limiar graves
+672|Passa-baixa
+673|LP
+674|LUFS
+675|Dispersão do nível
+676|lídio
+677|Pan M
+678|Mágica
+679|Ímã
+680|Rede elétrica
+681|maior
+682|pentatônica maior
+683|criar uma
+684|Compensação
+685|Baqueta
+686|Mapa
+687|Marcar
+688|Marcar ▶
+689|◀ Marcar
+690|Marcas
+691|Master
+692|Master · Tempo
+693|Master · Volume (a mixagem)
+694|Masterização
+695|Igualar
+696|Duração máx.
+697|Medir
+698|menor melódica
+699|Metal
+700|Medidores · master M
+701|Microfade
+702|Médios / Agudos
+703|Mid / Side
+704|Ganho médios
+705|Limiar médios
+706|MIDI
+707|Silêncio mín.
+708|menor
+709|pentatônica menor
+710|Mix
+711|mixolídio
+712|Mod.
+713|Prof. da mod.
+714|Taxa da mod.
+715|Modo
+716|Padrão do modo
+717|Modo:
+718|Modos
+719|Modulação
+720|Mono
+721|ms
+722|Master
+723|Multibanda
+724|Múltiplo
+725|mais próximo
+726|Nova duração
+727|Novo projeto a partir de um modelo
+728|próximo
+729|Nenhum cabo ainda
+730|Nenhum clipe ainda
+731|sem imagem
+732|Nenhum insert: adicione um abaixo.
+733|Nenhuma faixa do Kadavra tem áudio
+734|Nenhuma nota selecionada: toque em uma no tracker ou no piano roll
+735|Sem pontos: usa-se o valor do próprio controle.
+736|nenhum problema encontrado
+737|Nenhum sample ainda.
+738|sem seleção
+739|nenhum SoundFont ainda
+740|Nenhum espectro ainda
+741|nenhuma faixa tem áudio
+742|Sem vídeo
+743|Ruído
+744|perfil de ruído
+745|Normal
+746|Normalizar
+747|Notch
+748|Nota
+749|Bend da nota
+750|Expr. da nota
+751|notas desenhadas e tocadas ficam na escala
+752|nada
+753|nada entre os marcadores
+754|nada se move
+755|nada soa na mixagem
+756|nada para exportar
+757|nada para mixar
+758|nada para tocar
+759|nada foi gravado
+760|agora no Kadavra
+761|Oitavas
+762|de
+763|de compasso
+764|Desligado
+765|Desligado (mudo)
+766|Contratempos (2º de cada par)
+767|Desligado: silêncio
+768|Deslocamento
+769|OK
+770|projetos antigos
+771|Ligado
+772|ligado (tracker, piano roll…)
+773|na faixa
+774|Ligado: de trás para frente
+775|Ligado: o cursor fica
+776|uma vez, até o fim
+777|Ataques
+778|Abrir agora
+779|Operação
+780|Ordem
+781|Orig.
+782|Original
+783|Saída
+784|Curva de saída
+785|Saída
+786|SAÍDA E ENVIOS
+787|Saída:
+788|Sobreposição
+789|sobrescrever
+790|Duração sobrep.
+791|Limite sobrep.
+792|Pad
+793|Pan
+794|Pan A
+795|Pan B
+796|Pan a partir de
+797|Pânico
+798|Panorama
+799|Patch
+800|pico
+801|Pedal
+802|Penta
+803|Por tempo
+804|Tocar
+805|Fase
+806|Atraso de fase
+807|frígio
+808|Escolha uma imagem para virar som
+809|imagem
+810|Pedaços
+811|ping
+812|ping inv.
+813|Rosa
+814|Afinação alta
+815|Afinação baixa
+816|Afinação aleat.
+817|Plate
+818|Pluck
+819|Corda dedilhada
+820|Polaridade
+821|poli ·
+822|Posição
+823|Pós
+824|Potência
+825|Pré
+826|Pré-delay
+827|Pré-dly
+828|Preset
+829|PRESETS NESTA SESSÃO
+830|ant.
+831|anterior
+832|Gravar arp em notas
+833|Transformar em notas
+834|Prob.
+835|Probabilidade
+836|perfil
+837|projeto excluído
+838|projeto exportado
+839|projeto importado:
+840|Pulso
+841|Largura do pulso
+842|Pulsos
+843|Pump
+844|PWM
+845|Qualidade
+846|Quant.
+847|Quantizar
+848|Quantizar
+849|Quantizador
+850|na fila:
+851|D / Side
+852|Só D
+853|E / Mid
+854|E / Mono
+855|Só E
+856|Rack
+857|Rampa
+858|Aleatório
+859|Faixa
+860|Ratchet
+861|Taxa
+862|Mod. de taxa
+863|Razão
+864|Ruído bruto
+865|lendo…
+866|Gravar
+867|gravado
+868|saída gravada:
+869|Retang.
+870|retificar
+871|Vermelho
+872|Vermelho−azul
+873|Reduzir
+874|Região
+875|regiões
+876|Liberação
+877|Remover (as músicas mantêm sua cópia)
+878|Remover bus
+879|Renderizar canal
+880|Substituir
+881|Res.
+882|Zerar ao tocar
+883|Resson.
+884|Amortec. resson.
+885|Razão resson.
+886|Duração resson.
+887|Afin. resson.
+888|Resolução
+889|Ressonância
+890|Ressonador
+891|Razão do ressonador
+892|Resposta
+893|Pausa
+894|Restaurar
+895|Redisparo
+896|Rev.
+897|Reverb
+898|direito nos dois
+899|Vibração
+900|Ripple
+901|Subida
+902|Subida-queda
+903|RMS
+904|Leitura aleat.
+905|Afinação do roll
+906|Velocidade do roll
+907|Sala
+908|Sala (define o decaimento, o tamanho e o resto que sugere)
+909|Girar
+910|Rota
+911|Linhas
+912|Linhas / tempo
+913|Linhas por tempo (a grade do piano roll)
+914|Linhas/tempo
+915|Linha…
+916|RT60
+917|Executar
+918|Curva S
+919|Presets do Safo (o loop e a duração ficam)
+920|Taxa de amostragem
+921|SAMPLES NO BANCO
+922|Saturação
+923|Salvar aqui como…
+924|Salvar preset
+925|Serra
+926|Trava de escala
+927|Varredura
+928|Scrub: desligado
+929|Scrub: ligado
+930|Segunda fonte (outra faixa)
+931|Semente
+932|da semente
+933|selecione uma região antes
+934|seleção
+935|Semitons
+936|Enviar para o Sapphire (um novo canal de áudio)
+937|Envio → B
+938|Envios precisam de um bus: + Bus acima.
+939|Sens.
+940|Sensibilidade
+941|Sequência
+942|Sequenciamento
+943|Forma
+944|Forma a partir deste ponto
+945|Forma…
+946|Deslocar
+947|Encurtar
+948|Mais curto
+949|visível
+950|Embaralhar
+951|Side
+952|Duração silêncio
+953|Var. silêncio
+954|Silêncio
+955|silêncios
+956|Mudo
+957|Senoide
+958|Tamanho
+959|Var. tamanho
+960|Slew
+961|Fatia
+962|Fatiar um break: cortá-lo
+963|Fatiar um break…
+964|Fatias A
+965|Fatias B
+966|fatias de
+967|Inclinação
+968|Espalhamento
+969|Suave
+970|suave
+971|clip suave
+972|Solo
+973|Som
+974|SoundFonts
+975|SOUNDFONTS NO BANCO
+976|SoundFont…
+977|Sons
+978|Fontes
+979|Espaço
+980|Espec.
+981|Espectral
+982|Espectral: o espectro do instante sustentado, um pad suave
+983|Grão: um grão curto repetido, como uma fita parada
+984|fala
+985|Velocidade
+986|Qtd. velocidade
+987|espiral
+988|separado (só a banda)
+989|Separar canal
+990|Dispersão
+991|Abertura
+992|Spring
+993|Quadrada
+994|Fonte
+995|padrão
+996|Início
+997|início na agulha
+998|Passo
+999|Duração do passo
+1000|Seq. de passos
+1001|Passos
+1002|passos de
+1003|passos ›
+1004|‹ passos
+1005|Estéreo
+1006|Modo estéreo
+1007|reto
+1008|Batida
+1009|Nível da batida
+1010|Corda
+1011|Estúdio
+1012|Stutter
+1013|Sub
+1014|Soma
+1015|soma nos dois
+1016|Sustentação
+1017|Trocar
+1018|Swell
+1019|Swing
+1020|simetria
+1021|Sync
+1022|Sistema
+1023|Tags (vazio: nenhuma gravada)
+1024|Cauda
+1025|Tirar
+1026|fita
+1027|Delay de fita
+1028|Fita: velocidade própria; a afinação move a velocidade
+1029|Taps
+1030|Alvo
+1031|modelo salvo:
+1032|modelo:
+1033|Tempo
+1034|Bloco de tempo
+1035|O break
+1036|o clipe
+1037|o do próprio SoundFont
+1038|o da própria música · arraste ↕ ou digite
+1039|o do projeto · arraste ↕ ou digite
+1040|Este motor ainda não está disponível.
+1041|Limiar
+1042|Limiar
+1043|Inclinação
+1044|Timbre
+1045|Tempo
+1046|Vezes
+1047|Para
+1048|Até o compasso
+1049|em compassos
+1050|para a área de transferência
+1051|Para o Kadavra
+1052|na agulha
+1053|nas linhas
+1054|Para ▏
+1055|Tom
+1056|TPDF: o que toda exportação usava antes. Certo para quase tudo.
+1057|Transiente
+1058|Transições
+1059|transporte
+1060|Transpor
+1061|tremolo
+1062|Tri.
+1063|Triangular
+1064|Disparo
+1065|Aparar
+1066|tercina
+1067|true peak
+1068|Afinação
+1069|duas faixas novas
+1070|sob a agulha
+1071|Uníssono
+1072|cima
+1073|sobe-desce
+1074|Utilitários
+1075|Variação
+1076|Variar
+1077|Vasto
+1078|VCA
+1079|VCO
+1080|Vel.
+1081|Vel. alta
+1082|Vel. baixa
+1083|vibrato
+1084|Vídeo · faixa
+1085|Visualização
+1086|Violeta
+1087|Vocoder
+1088|Modo de voz
+1089|Fase da voz
+1090|Vogal
+1091|Passeio
+1092|Parede
+1093|warp (tempo)
+1094|warp: segue o tempo
+1095|Onda
+1096|Forma de onda
+1097|Wavetable
+1098|Wet
+1099|Onde
+1100|Branco
+1101|Inteiro
+1102|tons inteiros
+1103|faixa inteira
+1104|amplo (o som todo)
+1105|Largura
+1106|Janela
+1107|Com o áudio dentro (abre em qualquer celular)
+1108|Sem áudio (menor: os sons são procurados onde for aberto)
+1109|funciona em
+1110|funciona com no máximo
+1111|Wow
+1112|Volta
+1113|Gravar
+1114|Crossfade
+1115|· fixo
+1116|· kit
+1117|· mais edições
+1118|· invertido
+1119|· linha
+1120|· varredura
+1121|· ● automação armada
+1122|‹ Voltar
+1123|→ uma entrada acesa
+1124|→ marcadores
+1125|→ marcadores + tempo
+1126|▶ A antes
+1127|▶ B depois
+1128|▶ vídeo · faixa
+1129|○ Metrônomo
+1130|● Metrônomo
+1131|● Grav.
+1132|+dB
+1133|−dB
+1134|Marcador
+1135|Ponto
+1136|Fila
+1137|Envio
+1138|Permitir a pasta de projetos
+1139|Um canal antigo sem instrumentos
+1140|Modo de automação
+1141|Mapa B/A
+1142|Curva para baixo
+1143|Curva para cima
+1144|não foi possível abrir o seletor:
+1145|não foi possível gravar a gravação:
+1146|Copie este relatório e envie; é ele que permite corrigir o problema. Nada sai do aparelho sozinho.
+1147|não foi possível aplicar o resultado:
+1148|não pôde ser lido
+1149|não foi possível abrir o projeto:
+1150|Direção
+1151|Velocidade dos motores (cerca de 1 min)
+1152|todo parâmetro do master tem sua linha
+1153|tudo o que soa
+1154|sem módulos
+1155|exportar projeto:
+1156|Tamanho da FFT
+1157|Arquivos
+1158|Diagnóstico completo — longo (cerca de 12 min)
+1159|não tem áudio entre os marcadores
+1160|importar projeto:
+1161|a gravação interna falhou:
+1162|O Kadavra está cheio: escolha uma faixa para a mixagem
+1163|Key: T
+1164|esquerda
+1165|direita
+1166|Esquerda / Direita
+1167|o Safo ao vivo precisa de áudio na faixa selecionada (ou use a entrada do microfone)
+1168|Alvo de loudness
+1169|merge: escolha a faixa B (outra faixa com áudio)
+1170|merge: nenhuma outra faixa livre com áudio
+1171|merge: nenhuma outra faixa com áudio para adicionar
+1172|merge: coloque áudio em outra faixa para usá-la como B
+1173|merge: no máximo sete fontes
+1174|merge: a faixa A (a selecionada) precisa de áudio
+1175|não foi possível iniciar o microfone
+1176|novo projeto:
+1177|Sem dither: exato para áudio que já é de 16 ou 24 bits; fades suaves podem granular.
+1178|Nenhum preset nesta sessão: SALVAR PRESET guarda o patch com seu nome.
+1179|Nenhuma pasta de samples ainda: escolha pastas do celular com seus sons (WAV, MP3, FLAC, OGG, M4A…).
+1180|nenhuma faixa tem áudio entre os marcadores
+1181|nenhuma faixa tem vídeo: importe um arquivo de vídeo antes
+1182|Nenhum ainda. Importe um .sf2: ele fica aqui para todas as músicas.
+1183|Nenhum ainda. Importe um arquivo de áudio ou pegue um de uma faixa: ele fica aqui para todas as músicas.
+1184|não carregado:
+1185|Duração da nota
+1186|nada deste módulo pode ser automatizado
+1187|Retenção de pico
+1188|erro de reprodução:
+1189|toque em Excluir de novo para remover este projeto e seu áudio de vez
+1190|a gravação falhou:
+1191|selecione uma nota (tracker ou piano roll) para desenhar suas curvas
+1192|Taxa da sessão
+1193|Modelado: cerca de 16 dB menos ruído abaixo de 5 kHz, mais acima de 12 kHz. Para masters de 16 bits.
+1194|Mostrar
+1195|Sidechain
+1196|slicer: a faixa selecionada precisa de áudio
+1197|SAÍDA DE SOM
+1198|Fonte B
+1199|Média do espectro
+1200|dividir: a agulha não está sobre uma região da faixa selecionada
+1201|pare as tarefas de reprodução (gravação, ao vivo, monitor, processamento) para mudar a taxa da sessão
+1202|pare a gravação do microfone antes
+1203|pare a gravação antes
+1204|toque em uma região na linha do tempo antes
+1205|toque aqui para colocar o padrão em edição
+1206|curva de tempo ligada
+1207|esse resultado não existe mais
+1208|O banco do app: em todas as músicas
+1209|a permissão do microfone não foi concedida: a gravação e a entrada ao vivo precisam dela
+1210|o projeto aberto não pode ser excluído: abra outro antes
+1211|não foi possível excluir o projeto por completo
+1212|a faixa selecionada não tem áudio
+1213|não foi possível salvar a sessão:
+1214|A sessão está cheia: coloque a mixagem em (o áudio dela é substituído)
+1215|este motor precisa de áudio na faixa selecionada
+1216|faixa com mais de cerca de 3 min (estéreo): o Safo ao vivo a lê do armazenamento e pode engasgar
+1217|velazquez: escolha uma imagem antes
+1218|wagner: importe uma resposta ao impulso (um WAV) para a convolução
+1219|wagner: mix 0, nada a fazer
+1220|heisenberg: mix 0 e forma desligada, nada a fazer
+1221|charon: nada a mudar (todas as bandas planas ou desligadas)
+1222|aguarde a tarefa em andamento
+1223|aguarde a tarefa em andamento (ou pare a gravação) antes
+1224|aguarde a tarefa em andamento antes
+1225|aguarde a tarefa em andamento terminar
+1226|Warp: esticado ao clipe — segue o tempo, afinação à parte
+1227|aplique, exporte ou descarte o resultado pendente antes: o benchmark usa o espaço de processamento
+1228|aplique, exporte ou descarte o resultado pendente antes: o diagnóstico usa o espaço de processamento
+1229|−14 LUFS · streaming
+1230|−16 LUFS · podcasts
+1231|−23 LUFS · transmissão
+1232|−9 LUFS · masters altos
+1233|Ataques → marcadores
+1234|Crossfade no corte
+1235|Remover cliques
+1236|Remover clipping
+1237|Remover zumbido
+1238|Remover estalos e ruído impulsivo
+1239|Ponto do envelope
+1240|Expansor
+1241|Fades
+1242|Ajustar à duração
+1243|Unir em um arquivo
+1244|Mono → estéreo
+1245|Noise gate
+1246|Redução de ruído
+1247|Afinação (duração mantida)
+1248|Remover offset DC
+1249|Repetir
+1250|Filtro de ronco
+1251|Velocidade e afinação (fita)
+1252|Estéreo → arquivo mono
+1253|Tempo (afinação mantida)
+1254|Limpeza de voz
+1255|Expressão
+1256|Alongamento

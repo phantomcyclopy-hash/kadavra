@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.5.3)
+# Kadavra — manual (v1.5.4)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,9 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Eleven languages** (1.5.4): Gear → Language — English, Português, Español, Français, Русский, 中文, 日本語, 한국어,
+  हिन्दी, বাংলা, العربية, اردو. The whole screen and this manual change with it. In the mixers the channels fade softly
+  under the row above.
 - **The gear by pages** (1.5.3): the studio's own settings first, then Screen, Language (English, Português, Español,
   日本語), Sound and Diagnostics. A key with several values opens a small list of them.
 - **Steady playback** (1.5.2): the output starts with the buffer this phone needs and remembers it, so plays and

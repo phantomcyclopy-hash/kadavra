@@ -1,0 +1,66 @@
+5b1573a2|- **QUANTIFIER** : Positions de lecture calées sur ce nombre de points de la boucle (0 = n'importe où) : des grains rythmiques et répétés.
+ffda2483|- **RAMPE** : Incline l'enveloppe du grain : négatif = attaque rapide et long fondu, positif = montée lente et fin rapide.
+931428d8|- **RÉSO.** : La résonance du filtre des grains.
+11974120|- **RÉVERB** : Dose de réverbération sur le nuage de grains, de 0 à 1.
+9082b556|- **INVERSER** : Probabilité qu'un grain soit lu à l'envers, de 0 à 1.
+10124af1|- **LECTURE ALÉAT.** : Décalage aléatoire de l'endroit où chaque grain lit, en fraction de la boucle : 0 = suit la tête de lecture, 1 = n'importe où dans la boucle.
+e5cf9821|- **S&H** : Sample & hold : les valeurs aléatoires (décalage de lecture, panoramique, hauteur) ne sont retirées que tous les N grains (1 = à chaque grain).
+1c11b00f|- **ENREGISTRER** : Enregistre les réglages de Safo comme preset de cette session (nouveau, ou en remplaçant l'un des vôtres).
+a5035023|- **SILENCE** : Motif rythmique : grains sautés après chaque groupe de GRAINS. 0 = sans trous.
+5b303b91|- **DOUX** : Filtre passe-bas en sortie (Hz) ; « off » à 20 kHz. Adoucit les nuages de grains durs ou qui cliquent.
+c03556e8|- **SOURCE** : Où lisent les grains : CLOUD parcourt la boucle à la VITESSE ; PROB privilégie les passages forts (FOCUS) ; FIELD dérive, en déplaçant lecture et hauteur (TURB).
+eb87938f|- **VITESSE** : Mode nuage : vitesse à laquelle la position de lecture parcourt la boucle (1 = vitesse d'origine, 0 = figé, négatif = à l'envers).
+b7affdb3|- **ÉTENDUE** : Décalage de hauteur fixe et aléatoire par grain, jusqu'à ± ce nombre de demi-tons (un nuage qui sonne comme un accord).
+7be466e0|- **DÉBUT** : Début de la région de boucle dans la source (temps).
+a376673f|- **TURB** : Mode FIELD : vitesse et turbulence du point qui guide la position de lecture et la hauteur.
+4a33a9af|- **FENÊTRE** : Micro : durée de l'audio que lisent les grains, de 2 à 120 s. Au-delà d'une minute, il faut un enregistrement en cours.
+593fa5c0|## Charon
+ea638533|Égaliseur paramétrique : huit bandes (cloches, plateaux, filtres passe, coupe-bande, inclinaison) dessinées en courbe, avec analyseur, M/S et G/D.
+f3795102|### BANDE
+080b6e97|La bande ouverte : activée, type, fréquence, gain, Q, pente, côté et solo. Faites glisser son point sur la courbe.
+ad331ffd|### EQ
+bb22e283|L'égaliseur entier : mode stéréo, sortie, comparaison A/B, presets, l'analyseur, réinitialisation.
+3ea65873|- **A/B** : Bascule entre deux réglages, A et B, pour les comparer ; celui qu'on n'entend pas est conservé.
+d08e5e36|- **ANALYSEUR** : Le spectre derrière la courbe : la piste à la tête de lecture avant Charon, après, les deux, ou désactivé.
+7ea7f920|- **CLOCHE** : Cloche (pic) : renforce ou atténue une zone autour de sa fréquence.
+b888567c|- **ACCENTUATION** : Accentuation (+) ou atténuation (−) de la bande 1, ±24 dB : cloches, plateaux et inclinaison. Les filtres passe et le coupe-bande n'en ont pas.
+130ed3fc|- **BP** : Passe-bande : ne garde qu'une zone autour de sa fréquence.
+58b4c046|- **COPIER** : Copie le réglage entendu dans l'autre (A vers B, ou B vers A).
+c1ce2ef9|- **FRÉQ.** : Fréquence de la bande 1, de 20 Hz à 20 kHz : le centre d'une cloche, d'un coupe-bande ou d'un passe-bande ; le coude d'un plateau ou d'un filtre passe.
+eb6e7153|- **HI** : Plateau aigu : renforce ou atténue tout ce qui est au-dessus de sa fréquence.
+ac8019b3|- **HP** : Passe-haut : retire ce qui est sous sa fréquence (12 à 48 dB par octave).
+0024387f|- **LO** : Plateau grave : renforce ou atténue tout ce qui est sous sa fréquence.
+fcb3ef9b|- **LP** : Passe-bas : retire ce qui est au-dessus de sa fréquence (12 à 48 dB par octave).
+1b200a7a|- **MODE** : Stéréo : chaque bande sur les deux canaux. Gauche/Droite : bandes par canal. Mid/Side : bandes au centre (G+D) ou sur les côtés (G−D).
+06c0cb80|- **COUPE-BANDE** : Coupe-bande : retire une zone étroite (ronflement, sifflement, résonance).
+fda7999e|- **ACTIVÉ** : Bande 1 activée ou non ; désactivée, elle ne fait rien (ses réglages sont gardés).
+3b674b71|- **SORTIE** : Niveau après les bandes, ±24 dB : pour égaliser le volume avant et après (A/B à l'oreille, pas au volume).
+6ac9b22a|- **PK** : Cloche (pic) : renforce ou atténue une zone autour de sa fréquence.
+54889451|- **PRÉRÉGLAGE** : Points de départ (voix, coupe-bas, air, coupe-bande anti-ronflement, M/S…) et vos presets enregistrés.
+4324a72f|- **Q** : Largeur de la bande 1, de 0,1 à 18 : bas = large et doux, haut = étroit (cloches, coupe-bande) ; pour les filtres passe, au-dessus de 0,71, un pic résonant.
+1270783e|- **RÉINITIALISER** : Toutes les bandes reviennent par défaut (plat), mode Stéréo, sortie 0 dB.
+e55dc738|- **ENREGISTRER** : Enregistre le réglage entendu comme preset de cette session (nouveau, ou en remplaçant l'un des vôtres).
+d543855b|- **SIDE** : En mode Gauche/Droite ou Mid/Side : la bande 1 agit des deux côtés, seulement à gauche (ou mid), ou seulement à droite (ou side).
+9b0e5165|- **PENTE** : La raideur de la bande 1 en passe-haut ou passe-bas : 12, 24, 36 ou 48 dB par octave.
+db0d9234|- **SOLO** : Écoutez une bande seule (sa zone en passe-bande, ou le filtre passe lui-même) pour trouver quoi couper. Traiter l'ignore.
+e73de0f2|- **INCLINAISON** : Inclinaison : plus brillant ou plus sombre, en faisant pivoter tout le spectre autour de sa fréquence.
+88310cc6|- **TYPE** : La forme de la bande 1 : cloche, plateau grave ou aigu, passe-haut ou passe-bas, passe-bande, coupe-bande ou inclinaison (fait pivoter tout le spectre autour de sa fréquence).
+12d13631|## Wagner
+7d7953cc|Réverbération : salles (pièce, hall, plaque, chambre, cathédrale, ambiance) ou convolution avec une réponse impulsionnelle en WAV.
+cb711ddd|### ESPACE
+f1048ced|Le mode, la salle, son déclin, sa taille, le pré-délai, la diffusion, la modulation, la largeur et le mix.
+ff1a3101|### COULEUR
+eb8d9db3|Réflexions précoces, déclin des graves et des aigus, amortissement, ducking, gel et inversion.
+988f014b|### RI
+96a7827a|Convolution : importez une réponse impulsionnelle en WAV, rognez-la, normalisez-la ou inversez-la.
+d43aa4c2|- **AMORTISSEMENT** : Absorption des aigus, de 0 à 0,95 : plus haut = murs plus sombres et plus doux.
+297cc61b|- **DIFFUSION** : Diffusion du son initial, de 0 à 1 : basse = échos distincts, haute = un voile lisse.
+b98bba25|- **DUCKING** : Baisse la réverbération quand le son direct est fort et la laisse s'épanouir dans les silences : paroles et attaques plus nettes.
+b374f9ff|- **RÉFL. PRÉCOCES** : Réflexions précoces par rapport à la réverbération tardive : 0 = seulement la queue, 1 = seulement les premières réflexions (proximité, les murs de la salle).
+d71ea7fd|- **FIGER** : Maintient la réverbération telle quelle, sans fin ; ce qui arrive n'y entre plus. Une nappe à partir de n'importe quel instant.
+28afa8a6|- **DÉCLIN AIGUS** : Durée de résonance des aigus par rapport au temps de déclin : sous ×1, la queue s'assombrit en s'éteignant (au-dessus de 3 kHz), comme dans les vraies salles.
+a29d4aa0|- **IMPORTER** : Choisit un WAV comme réponse impulsionnelle (copié dans le projet) ; le mode passe en Convolution.
+d8a1bc3c|- **DURÉE DE LA RI** : N'utilise que cette part de la réponse impulsionnelle (off = toute, jusqu'à 20 s) : une queue plus courte.
+16321f9f|- **RI INVERSÉE** : Joue la réponse impulsionnelle à l'envers : l'espace enfle au lieu de s'éteindre.
+ce385702|- **DÉBUT DE LA RI** : Saute le début de la réponse impulsionnelle (le silence qui précède, ou le son direct).
+876cbbac|- **DÉCLIN GRAVES** : Durée de résonance des graves par rapport au temps de déclin : ×2 = deux fois plus long sous 200 Hz (chaleureux), ×0,5 = moitié (serré).

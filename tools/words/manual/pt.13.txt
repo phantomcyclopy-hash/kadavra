@@ -1,0 +1,1 @@
+64c25603|- **Onze idiomas** (1.5.4): ⚙ → Idioma — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو. A tela inteira e este manual mudam junto. Nos mixers, os canais somem suavemente sob a fileira de cima.

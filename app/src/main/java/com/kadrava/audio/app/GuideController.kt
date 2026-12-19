@@ -65,7 +65,7 @@ class GuideController(internal val h: SessionHost) {
     /** 1.4.0: landscape as islands (the panels apart) or as the window (the default). */
     fun toggleIslands() = prefs { it.copy(landscapeIslands = !it.landscapeIslands) }
 
-    /** 1.4.0: the app's language: "en", "pt" or "es"; 1.5.3: "ja" too. */
+    /** 1.4.0: the app's language: "en", "pt" or "es"; 1.5.3: "ja" too; 1.5.4: every code of [com.kadrava.audio.guide.Words.NAMES]. */
     fun setLanguage(lang: String) = prefs { it.copy(language = lang) }
 
     /** 1.3.0: two quick taps delete a note; [groups]: the same for marked notes. */

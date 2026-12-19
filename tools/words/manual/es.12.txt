@@ -1,0 +1,17 @@
+ff9e8536|- **ESCALA**: La escala de la canción (14 incluidas). Con BLOQUEO DE ESCALA activado, las notas escritas caen en ella.
+ba68328d|- **BLOQUEO DE ESCALA**: Activado: una nota escrita fuera de la escala se escribe en la nota más cercana de la escala (los empates van hacia abajo).
+924320a6|- **SECUENCIA**: Ejemplo: una melodía de 8 pasos y un charles euclidiano que suenan con el transporte (pulsa Reproducir).
+090b07f9|- **CANCIÓN**: Crea una canción de notas para esta pista (tracker, piano roll, curvas, arreglo).
+e5faf274|- **VELOCIDAD**: Ticks por fila: con qué finura se mueven slides, vibrato, retardos y redisparos (Axx la cambia en la canción).
+12ff7ec0|- **APERTURA**: Cuánto se abren las voces al unísono a izquierda y derecha.
+3d833932|- **INICIO**: Dónde empiezan las notas dentro del sample.
+fa4ade62|- **PASO**: Cuántas filas avanza el cursor tras una nota escrita.
+2d8bd2b7|- **SOSTENIDO**: El nivel que se mantiene mientras la tecla está pulsada.
+553ed9e7|- **TRACKER**: Activado: el instrumento se vuelve una canción de tracker (su patch es el instrumento 01). Desactivado: vuelve al patch único (Deshacer recupera la canción).
+2794c945|- **TRANSPONER**: Mueve las notas seleccionadas en semitonos; en un módulo SoundFont, el preset entero (±24).
+9e73d9d6|- **UNÍSONO**: Osciladores por voz, desafinados (DESAFINACIÓN) y repartidos en el campo estéreo.
+9fbb84dd|- **VELOCIDAD**: Con qué fuerza tocan las teclas en pantalla. En una capa o un módulo SoundFont: cuánto cambia el nivel la velocidad (0 %: siempre al máximo).
+c4f8e026|- **VISTA**: Qué muestra el área de vista en Sapphire: la línea de tiempo o el tracker.
+e4bac32e|- **VOCES**: Notas simultáneas en modo poli (con unísono, notas × unísono es como máximo 16). En un módulo SoundFont: 1 a 32 (un sample estéreo usa dos).
+5861bcbb|- **VOLUMEN**: Nivel del instrumento antes del fader de la pista.
+b96c2cee|- **ONDA**: La forma del oscilador: sierra, cuadrada (con ANCHO DE PULSO), triángulo, seno, ruido.

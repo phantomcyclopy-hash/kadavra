@@ -1,0 +1,17 @@
+ff9e8536|- **GAMME** : La gamme du morceau (14 intégrées). Avec VERROU DE GAMME activé, les notes saisies s'y placent.
+ba68328d|- **VERROU DE GAMME** : Activé : une note saisie hors gamme est écrite sur la note la plus proche de la gamme (en cas d'égalité, vers le bas).
+924320a6|- **SÉQUENCE** : Exemple : une mélodie de 8 pas et un charley euclidien qui jouent avec le transport (appuyez sur Lecture).
+090b07f9|- **MORCEAU** : Crée un morceau de notes pour cette piste (tracker, piano roll, courbes, arrangement).
+e5faf274|- **VITESSE** : Ticks par ligne : la finesse avec laquelle glissés, vibrato, délais et redéclenchements bougent (Axx la change dans le morceau).
+12ff7ec0|- **ÉTENDUE** : À quel point les voix à l'unisson s'écartent à gauche et à droite.
+3d833932|- **DÉBUT** : Où commencent les notes dans le sample.
+fa4ade62|- **PAS** : De combien de lignes le curseur avance après une note saisie.
+2d8bd2b7|- **MAINTIEN** : Le niveau tenu tant que la touche est enfoncée.
+553ed9e7|- **TRACKER** : Activé : l'instrument devient un morceau de tracker (son patch est l'instrument 01). Désactivé : retour au patch unique (Annuler restaure le morceau).
+2794c945|- **TRANSPOSER** : Décale les notes sélectionnées en demi-tons ; sur un module SoundFont, tout le preset (±24).
+9e73d9d6|- **UNISSON** : Oscillateurs par voix, désaccordés (DÉSACCORD) et répartis dans le champ stéréo.
+9fbb84dd|- **VÉLOCITÉ** : La force avec laquelle jouent les touches à l'écran. Sur une couche ou un module SoundFont : de combien la vélocité change le niveau (0 % : toujours au maximum).
+c4f8e026|- **VUE** : Ce que la zone de vue affiche dans Sapphire : la timeline ou le tracker.
+e4bac32e|- **VOIX** : Notes simultanées en mode poly (avec unisson, notes × unisson vaut au plus 16). Sur un module SoundFont : 1 à 32 (un sample stéréo en utilise deux).
+5861bcbb|- **VOLUME** : Niveau de l'instrument avant le fader de la piste.
+b96c2cee|- **ONDE** : La forme de l'oscillateur : dent de scie, carré (avec LARGEUR D'IMPULSION), triangle, sinus, bruit.

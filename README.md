@@ -1,4 +1,4 @@
-# Kadavra (v1.5.3)
+# Kadavra (v1.5.4)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
@@ -6,6 +6,7 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v1.5.4**: eleven languages (French, Russian, Chinese, Korean, Hindi, Bengali, Arabic and Urdu added) with the manual in each, Portuguese reworded as it is spoken, the mixers' channels fading softly under the row above.
 - **v1.5.3**: no more gaps while looping, Japanese and full translations of every setting, small lists instead of keys that go round, the gear by pages, windows over windows blurred.
 - **v1.5.2**: no stutter at play (the output starts with the buffer the phone needs and remembers it), a look-ahead master limiter (nothing reaches the clip), meters that fall at a stop, a studio that rests when silent.
 - **v1.5.1**: the window from edge to edge, header rows that never slide, Kadavra and Lambda places on their own time without M, Sapphire's channel header lined up, the keyboard only with an instrument open.
@@ -90,7 +91,7 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
   `release` workflow that builds and verifies them, `docs/RELEASE.md`, `PRIVACY.md` (Kadavra collects nothing) and store
   texts. Still to choose: the project's licence (needed for F-Droid).
 - **v0.49.0** (F9.6, F9.4): Simple or Full view per module (Show more since 0.57.0), a welcome, Tasks ("what do you want to do?"), long-press help,
-  an in-app manual (also `docs/MANUAL.md`), text contrast checked, TalkBack descriptions for the Tracker and piano roll.
+  an in-app manual (also `docs/MANUAL.md`, and in eleven more languages in `docs/manual/`), text contrast checked, TalkBack descriptions for the Tracker and piano roll.
 - **v0.48.0** (F9.8): the Tracker's and piano roll's edges dissolve (fade and blur) instead of cutting; nothing drawn
   escapes their frames; the channel's name in relief; sliders reset by double tap and show their value large while
   dragged; boxes fold and lift with short springs.

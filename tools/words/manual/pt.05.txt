@@ -1,0 +1,71 @@
+47358db3|- **FFT**: Tamanho da análise do Vocoder: maior = altura mais precisa, pads mais suaves; menor = tempo mais nítido. Auto: conforme a taxa.
+00fe1d85|- **CONGELAR**: Vocoder: segura o som em CONGELAR EM por esse tempo (0 = sem congelamento); o resto toca alongado.
+d01c4911|- **CONGELAR EM**: Onde o congelamento espectral segura: 0 = o início, 1 = o fim do material.
+7dbf3732|- **MODO**: Extreme: Paulstretch (nuvens suaves, qualquer duração). Vocoder: um vocoder de fase que preserva ataques, congelamento, espalhamento e altura.
+06e708cd|- **SOBREPOSIÇÃO**: Sobreposição do Vocoder: 8× é mais suave em alongamentos longos, 4× é mais leve.
+9a6c82a8|- **AFINAÇÃO**: Vocoder: muda a altura em semitons mantendo a duração.
+c44bf98c|- **SEMENTE**: A semente aleatória: a mesma semente com os mesmos ajustes sempre dá o mesmo resultado; mude-a para uma nova variação.
+d45965fc|- **FORMA**: Janela do Vocoder: Hann (padrão) ou Blackman-Harris (separa melhor parciais próximos).
+d80cecf0|- **FATIAS**: Liga ou desliga o pré-estágio de fatias. Desligado: o módulo processa a entrada como ela é.
+d118e6c9|- **ESPALHAMENTO**: Vocoder: espalha o espectro no tempo; mais alto = mais lavado, fantasmagórico.
+f647d032|- **ALONGAMENTO**: Fator de duração, de 1x a 100x. 8x transforma 10 s em 80 s. A altura não muda; os ataques se dissolvem em textura.
+9fcbded2|- **VARIAÇÃO**: Quanto as durações das fatias diferem: 0 = fatias iguais, 1 = durações variam até ±90%.
+2d4867b0|- **JANELA**: Janela de análise, de 0,05 a 1 s. Janelas curtas mantêm mais ritmo mas soam granuladas; janelas longas dão drones suaves e borrados.
+5dc71550|## Safo
+e7c359db|Síntese granular avançada: milhares de grãos minúsculos lidos de uma faixa ou do microfone, offline (Processar) ou ao vivo (Ao vivo).
+efc2075b|### GRANULAÇÃO
+5d73b5f2|Os próprios grãos: seu tamanho, quantos por segundo, quão espalhados no tempo, no espaço e na altura.
+9f9d6be7|### FORMA DE ONDA
+7ae1b479|De onde na fonte os grãos são lidos: a região de loop, sua velocidade de leitura, o modo de leitura e a duração da saída.
+c1f6a965|### ENV. (avançado)
+4ac5e508|A forma do envelope de cada grão: como ele entra e sai.
+72f37989|### FX (avançado)
+e0d88d00|Efeitos depois dos grãos: efeitos Mágica, reverb e congelamento.
+b43f6b5d|### FORMA (avançado)
+e035d2de|Cada grão: seu próprio filtro, um nível aleatório, posições encaixadas em pontos, a chance de tocar.
+cf1a1db5|### MOD. (avançado)
+5ad0ae27|Um LFO e um envelope ao longo da duração, cada um movendo posição, altura, tamanho, densidade, pan ou filtro.
+06d8fdfd|### CAMADA
+380aae55|Uma segunda fonte misturada (outra faixa) e os presets do Safo: escolher, salvar, excluir.
+e9531dfd|### TOCAR
+2767b25f|Controles grandes para tocar ao vivo: um pad (na horizontal: onde lê; na vertical: altura) e CONGELAR.
+f57ef487|### ENTRADA (avançado)
+919d3d86|Ao vivo pelo microfone: qual a duração da janela granulada e quão atrás do áudio mais recente ela termina.
+c94e34a8|- **QUANTIDADE**: Quanto do efeito Mágica é aplicado, de 0 a 1.
+6455612a|- **VOLTAR**: Microfone: quão atrás do áudio mais recente a janela termina, de 0 a 600 s; mais de 1 min atrás exige uma gravação.
+319d1913|- **CHANCE**: A chance de cada grão tocar: menor = texturas mais esparsas e quebradas.
+fa695b61|- **DISPERSÃO DO CORTE**: A frequência do filtro de cada grão é movida ao acaso por até esse número de oitavas: uma nuvem cintilante e variada.
+6598e4b5|- **CORTE**: A frequência do filtro dos grãos.
+cede8f83|- **DECAIMENTO**: Fade exponencial ao longo de cada grão: 0 = nenhum, 1 = forte (grãos percussivos).
+b216b330|- **EXCLUIR**: Exclui um dos seus presets.
+23f20213|- **DENSIDADE**: Grãos iniciados por segundo, de 1 a 500 Hz. Valores baixos dão cliques ou notas separadas; valores altos, uma nuvem contínua.
+fbf12d48|- **DESVIO**: Atraso aleatório no início de cada grão (0 a 1 do tempo entre grãos): 0 = pulso regular, 1 = espalhado.
+876e7dea|- **FIM**: Fim da região de loop na fonte (tempo).
+b70d2c3c|- **ENV.**: Envelope interno de cada grão: Hann (suave), triângulo, Gauss (macio e estreito) ou retângulo (bordas duras, cliques).
+4c5c4f8c|- **CICLOS DO ENV.**: Quantas vezes o envelope se repete dentro de um grão: mais ciclos = um tremolo dentro do grão.
+cd538a33|- **PROF. DO ENV.**: Quanto (e em que direção) o envelope move seu alvo (0 = desligado).
+4e2025ce|- **FASE DO ENV.**: Onde o envelope do grão começa dentro do seu ciclo (0 a 1).
+2577f02c|- **FORMA DO ENV.**: A forma do envelope: subindo, descendo, ou subindo e depois descendo.
+2b438e17|- **ENV. PARA**: O que o envelope ao longo de toda a duração move (ao vivo ele se repete).
+67e0afe5|- **FILTRO**: Cada grão passa pelo seu próprio filtro: passa-baixa (mais escuro), passa-alta (mais fino) ou passa-banda (uma faixa com altura definida).
+0537e2c5|- **FOCO**: Modo PROB: quanto os grãos se concentram nas partes mais altas (posições sorteadas em proporção a nível^(3 x FOCO)).
+1ba1a1fd|- **CONGELAR**: Ao vivo: segura o reverb e o material atuais enquanto toca.
+7c676c70|- **CONGELAR EM**: Offline: congela o reverb nesta fração do resultado e depois o deixa soar ('desligado' = nunca).
+682ac787|- **GLISS.**: Deslize de altura ao longo de cada grão, em semitons do início ao fim.
+a74b94ad|- **GRÃOS**: Padrão rítmico: toca esse número de grãos e depois pula SILÊNCIO grãos.
+ecda96f5|- **TAM. GRÃO**: Duração de cada grão, de 5 ms a 1 s. Grãos curtos zumbem e borram a altura; grãos longos mantêm a fonte reconhecível.
+07dd5742|- **VARIAÇÃO**: Oscilação aleatória e rápida de altura por grão, até ± esse número de semitons.
+4104916c|- **CAMADA**: Uma segunda fonte para Processar/Prévia: outra faixa com áudio, misturada pelo MIX DAS CAMADAS.
+a3e1e28a|- **MIX DAS CAMADAS**: Uma segunda fonte (CAMADA: outra faixa) misturada, com semente própria (Processar/Prévia).
+4c79ae96|- **AFINAÇÃO DA CAMADA**: A altura da segunda fonte, somada à AFINAÇÃO.
+1a3ca691|- **DURAÇÃO**: Duração do resultado offline em segundos (Processar e Prévia).
+b31674d3|- **PROF. DO LFO**: Quanto o LFO move seu alvo (0 = desligado). Aplicado quando cada grão começa: nunca dá clique.
+fedca71c|- **TAXA DO LFO**: A velocidade do LFO.
+5293fc32|- **LFO PARA**: O que o LFO move: posição de leitura, altura, tamanho do grão, densidade, pan ou o filtro do grão.
+ba839998|- **ONDA DO LFO**: A onda do LFO: senoide, triângulo ou um nível aleatório por ciclo.
+94c10732|- **LOOP**: Modo nuvem: o que acontece nas bordas do loop: volta ao início, vaivém, ou vaivém com os grãos lidos ao contrário na volta.
+d89d58d3|- **DISPERSÃO DO NÍVEL**: O nível de cada grão é abaixado ao acaso em até esse tanto: nuvens irregulares e naturais.
+5fe545c3|- **MÁGICA**: Um efeito nos grãos: chorus, tremolo, alargamento Haas, delay com fase ou vibrato.
+4833673b|- **PANORAMA**: Posição esquerda/direita aleatória por grão: 0 = centralizado, 1 = totalmente espalhado.
+e27805d5|- **AFINAÇÃO**: Transposição de cada grão em semitons, por reamostragem.
+83c8cd48|- **PRESET**: Pontos de partida (nuvem, brilho, chuva, gagueira, pad congelado…) e os presets que você salvou; o loop e a duração ficam.

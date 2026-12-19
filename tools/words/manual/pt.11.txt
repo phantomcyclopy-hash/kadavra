@@ -1,0 +1,72 @@
+83ca60a7|Cada conexão, da saída para a entrada; ✕ remove uma. Cabos 'late' fecham um loop um sub-bloco depois.
+05f884dc|### VOZ
+5a682abd|Como as notas viram vozes: mono, legato ou poli, uníssono, desafinação, abertura estéreo, portamento.
+0f28b705|### TECLAS
+d0d57c70|Toque com vários dedos; GRAVAR guarda as notas tocadas enquanto o transporte roda.
+00284ad1|### PATCH
+c550416c|Um instrumento novo, os quatro exemplos e os presets guardados na sessão.
+ba44861c|- **ARP**: O arpejador do canal: desligado, subindo, descendo, sobe-desce, ordem (como tocado), aleatório, acorde. As notas seguradas viram um padrão na grade da TAXA DO ARP.
+c2b912fe|- **GATE DO ARP**: Quanto dura cada nota arpejada, como parte do seu passo.
+0306e3ef|- **TRAVA DO ARP**: Ligado: o último acorde continua tocando depois que as teclas são soltas, até um acorde novo.
+648dab0c|- **OITAVAS DO ARP**: Quantas oitavas o arpejo sobe (1 a 4).
+0ef03fe0|- **TAXA DO ARP**: Duração de cada passo do arpejador: 1/4, 1/8, 1/16, 1/32 ou tercinas.
+9d73f9fa|- **SWING DO ARP**: Atrasa um passo a cada dois, até meio passo.
+366d499a|- **ATAQUE**: Quanto tempo a nota leva para chegar ao nível máximo.
+43aa86a7|- **BAIXO**: Exemplo: baixo mono, dente de serra e sub passando por um ladder com seu envelope, glide legato.
+bd3fdac7|- **TEMPOS**: Duração do padrão em edição, em tempos.
+97dbb69c|- **CANAL**: O canal que a página CANAL ajusta (o canal do cursor do tracker).
+ddff89ed|- **CANAIS**: Canais do tracker (7 a 16); cada um toca uma nota por vez com o instrumento que suas notas indicam.
+ef23c5b6|- **ACORDE**: Ligado: o cursor fica parado depois de uma nota, então as próximas formam um acorde.
+0e2e1e07|- **CLONAR**: Acrescenta uma cópia do padrão mostrado à música (e ao fim da ordem).
+6d21c644|- **CORTE**: Onde o filtro começa a agir.
+abb961be|- **DECAIMENTO**: Quanto tempo a nota leva, depois, para cair até a SUSTENTAÇÃO.
+164a7048|- **DELAY**: Atrasa a nota dentro da sua linha.
+e59e5ed2|- **DESAFINAÇÃO**: Quanto as vozes em uníssono são desafinadas, em cents (as vozes de fora).
+932fcb78|- **DRONE**: Exemplo: dente de serra grave, quinta e ruído rosa por um ladder ressonante que se move devagar; segure uma tecla.
+67c73b4c|- **DESCARTAR**: Remove o padrão em edição (e seus clipes no arranjo).
+0f3b2df9|- **QUANTIDADE DO ENV.**: Quantas oitavas o envelope do filtro abre (ou fecha) o corte.
+45570afe|- **ENVELOPE**: O envelope de um módulo SoundFont: o do próprio arquivo, ou personalizado (ATAQUE, DECAIMENTO, SUSTENTAÇÃO, LIBERAÇÃO para todas as notas, a partir do próprio preset).
+61e03f17|- **FADE IN**: Um fade no início do trecho mantido, para não dar clique.
+ba288975|- **FADE OUT**: Um fade no fim do trecho mantido.
+cb6f7547|- **FILTRO**: O filtro de um módulo SoundFont: desligado, passa-baixa, passa-alta, passa-banda ou notch, moldado por CORTE e RESSONÂNCIA.
+8e764f2f|- **FINO**: Afinação fina em cents: das notas selecionadas, ou do som inteiro numa camada ou num módulo SoundFont.
+c0c24c1a|- **FX 1**: O primeiro efeito do canal (EQ Charon, Heisenberg, Wagner, compressor, gate, limitador) com seus ajustes padrão; toque para trocá-lo.
+d12007e9|- **FX 1 MIX**: Do canal seco (0 %) até só o efeito (100 %).
+6c09df61|- **FX 2**: O segundo efeito do canal, depois do primeiro.
+20f5b88d|- **FX 2 MIX**: Do canal seco (0 %) até só o efeito (100 %).
+9e60daed|- **EDITAR FX**: Qual dos dois efeitos do canal os controles abaixo alteram.
+3a179e08|- **MIX DO FX**: Do canal seco (0 %) até só o efeito (100 %).
+30a642c8|- **GANHO**: O ganho próprio do sample, em dB (Normalizar o ajusta para que o trecho mantido chegue a 0 dB de pico).
+fd914c5f|- **GATE**: Quanto da sua duração a nota soa (o resto é silêncio até a próxima).
+c6077d26|- **GLIDE**: Portamento: tempo para a altura ir até uma nota nova.
+7118b304|- **INSTRUMENTO**: O instrumento que as notas selecionadas tocam.
+e476dae5|- **SEGUIR TECLADO**: Quanto o corte acompanha a tecla tocada.
+f91e4373|- **GLIDE LEGATO**: Ligado: só desliza de uma nota segurada para a próxima. Desligado: toda nota desliza.
+1c8c05c2|- **DURAÇÃO**: Quanto duram as notas selecionadas, em linhas.
+caadb1b2|- **NÍVEL**: O nível de uma camada ou de um módulo SoundFont, em dB.
+57d8e17d|- **FADE DO LOOP**: Um crossfade do fim do loop para o seu início, para o loop não dar clique.
+9e258c13|- **MIDI**: Dispositivos MIDI conectados (USB ou Bluetooth): suas notas tocam a faixa de instrumento selecionada.
+80e77958|- **MODO**: mono: uma nota, cada uma redispara; legato: uma nota, notas seguradas deslizam sem redisparar; poli: uma voz por nota.
+75db9429|- **NOVO**: PATCH: transforma a faixa vazia num instrumento, ou recarrega a voz básica. PADRÃO: acrescenta um padrão vazio à música.
+160477b4|- **NOVA DURAÇÃO**: Quanto dura uma nota digitada, em linhas.
+c3271ab3|- **NOTAS**: As notas gravadas na faixa: tocam com o transporte e entram no Processar e nas exportações; toque para limpar.
+f0cc32d7|- **OITAVA**: O dó mais grave do teclado.
+74a31536|- **PAD**: Exemplo: pad poli, dois dentes de serra por voz, uníssono 2, LFO lento no filtro, envelope longo.
+d936304f|- **PAN**: Esquerda ou direita (num módulo SoundFont, somado ao lugar próprio de cada sample).
+734f5aa5|- **PÂNICO**: Silencia todos os instrumentos (uma nota presa).
+ac882857|- **PADRÃO**: O padrão mostrado e editado no tracker.
+5e0ecc73|- **PEDAL**: O pedal de sustentação do canal no cursor: pressionado, solto, nenhum. Enquanto pressionado, o fim das notas espera por ele.
+75a7a64f|- **AFINAÇÃO**: Segue as teclas (ROOT o toca como é), ou a própria altura em todas as teclas. Fatias sempre mantêm a própria altura.
+41c0a167|- **TOCAR**: Um sample tocado enquanto a tecla é segurada (com seu release), ou uma vez até o fim, não importa o que a tecla faça (bateria, golpes).
+a271f1f7|- **GRAVAR ARP EM NOTAS**: Escreve o que o arpejador do canal toca como notas no padrão e desliga o arpejador.
+24c1335b|- **PROBABILIDADE**: A chance de a nota tocar a cada vez (decidida pela semente da música: uma renderização soa como foi ouvida).
+6ebe624c|- **QUANTIZAR**: Leva as notas selecionadas para as linhas.
+8eb6c393|- **GRAVAR**: Ligado: as notas tocadas enquanto o transporte roda ficam na faixa (Parar as guarda; Desfazer as remove).
+709c1141|- **LIBERAÇÃO**: Quanto tempo a nota leva para sumir depois que a tecla é solta.
+b0b2c636|- **REMOVER**: Volta a faixa a ser uma faixa vazia (desfazer traz o instrumento de volta).
+2ac494c0|- **RENDERIZAR CANAL**: Renderiza só este canal da música (com seu arpejador e efeitos) numa nova faixa de áudio para o Kadavra.
+4cbe40db|- **RESSONÂNCIA**: Quanto o filtro ressoa no seu ponto de corte.
+bb290659|- **TÔNICA**: A tecla em que o sample toca na própria altura (ou a primeira nota da escala em MÚSICA).
+04fc54c3|- **LINHAS**: Duração do padrão mostrado, em linhas (1 a 256).
+16cd81d5|- **LINHAS/TEMPO**: Linhas por tempo do andamento da sessão: 4 faz cada linha valer uma semicolcheia em 4/4.
+3cae10d6|- **SALVAR PRESET**: Guarda este patch na sessão com o nome dele, para carregar em qualquer faixa de instrumento.

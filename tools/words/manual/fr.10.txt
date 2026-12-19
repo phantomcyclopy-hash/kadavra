@@ -1,0 +1,88 @@
+5161ebeb|- **TRANCHES A** : En combien de tranches A est découpée, de 2 à 256.
+36b43c56|- **TRANCHES B** : En combien de tranches B est découpée, de 2 à 256.
+b3bb8332|- **SOURCE** : Quelle source MIX affiche : appuyez pour passer par A, B, C…
+36523a24|- **SYNC** : FREE : MORCEAUX morceaux. A, LONGEST, SHORTEST : aussi long que cette source ; des morceaux sont ajoutés jusqu'à l'atteindre.
+f1e38932|- **PISTE** : La piste que lit cette source : appuyez pour la prochaine piste libre avec de l'audio.
+088f559b|- **POIDS** : À quelle fréquence cette source est utilisée, à l'échelle de A (1 − PART DE B) et B (PART DE B).
+fb1ad0dd|- **FONDU ENCHAÎNÉ** : Fondu enchaîné à puissance égale à chaque jonction, de 0 à 200 ms.
+280284ab|## Twilight
+81976f84|Édition précise et restauration de la piste sélectionnée. Sélectionnez sur la timeline (appui long puis glisser) ; Traiter applique l'opération choisie.
+3a932df3|### MODIFIER
+1e5d292a|Sélection, presse-papiers, arrangement et collage, le tout sur des régions : exact à l'échantillon près, annulable aussitôt.
+78e910f4|### NIVEAU
+f64eaf25|Gain, normalisation, fondu d'entrée et de sortie avec leurs durées et courbes, enveloppes, DC, écrêtage doux, mesure.
+59c74c70|### DYNAMIQUE
+c185f361|Gate, expandeur, compresseur et limiteur true peak sur la sélection.
+766351cd|Tempo à hauteur constante, hauteur à durée constante, vitesse de bande, ajuster à une durée, d'un BPM à un autre.
+b7673242|### RESTAURER
+051f73e4|Réduction de bruit, suppression de ronflement, de clics, de pops et d'écrêtage, grondement, nettoyage de voix et silences.
+8ebd98d4|### ANALYSE
+c4542c26|Comment la timeline affiche la piste (onde, spectrogramme, spectre), la mesure et la carte avant/après.
+d3a2f91f|### CANAUX (avancé)
+08260f36|Inverser, mono, un seul côté, polarité, balance, séparer en pistes, fichiers mono et stéréo.
+aed0fcd5|### MARQUES (avancé)
+186fdd67|Marqueurs : ajouter, naviguer, retirer ; attaques et temps détectés dans l'audio.
+46a941d1|### HISTORIQUE (avancé)
+324c99dd|Chaque étape annulable, de la plus récente à la plus ancienne : revenez à n'importe laquelle.
+9ef08406|- **+ MARQUEUR** : Un marqueur à la tête de lecture.
+cb2489db|- **TOUT** : Sélectionne toute la piste.
+47192ed9|- **ANALYSER** : Spectre moyen de la sélection et sa fréquence la plus forte (affiché dans la vue Spectre).
+0b76c88d|- **ATTAQUES** : Un marqueur à chaque attaque détectée dans la sélection (ou la piste).
+76e7057a|- **CARTE B/A** : Affiche ou masque la petite carte avant/après dans le coin inférieur droit de la timeline.
+c7e0871d|- **RETOUR** : Revient avant cette étape (elle et tout ce qui suit sont annulés).
+2a8cf5ab|- **TEMPS** : Mesure le tempo de l'audio, marque les temps et place le tempo dans FROM de BPM → BPM.
+9c6f705d|- **CANAUX** : Canaux sur lesquels agissent les opérations de rendu et la polarité : les deux, gauche seul ou droite seul.
+1957a6c0|- **EFFACER** : Retire la sélection.
+be000995|- **EFFACER L'ENV.** : Retire les enveloppes de volume des régions touchées par la sélection.
+af93c694|- **EFFACER LES MARQUES** : Retire tous les marqueurs.
+de1666da|- **COPIER** : Garde la sélection dans le presse-papiers (aucun audio n'est copié : les régions pointent vers les mêmes fichiers).
+1983cd56|- **RECADRER** : Ne garde que la sélection de toute la piste.
+922b0430|- **COUPER** : Retire la sélection et la garde dans le presse-papiers.
+9acd70b5|- **SUPPR. MARQUE** : Retire le marqueur le plus proche de la tête de lecture.
+08f78cfe|- **SUPPRIMER** : Retire la sélection ; avec le décalage auto, ce qui suit referme le trou.
+64ec1be3|- **DUPL.** : Place une copie de la sélection juste après elle.
+a77fa3dc|- **BORD ENTRÉE** : Amène le début de la région la plus proche de la tête de lecture à la tête de lecture.
+b87265d6|- **BORD SORTIE** : Amène la fin de la région la plus proche de la tête de lecture à la tête de lecture.
+4b21179f|- **FIN** : Fin de la sélection en secondes : saisissez-la ou décalez-la par pas de 10 ms.
+b1817674|- **OUBLIER** : Oublie le profil ; la réduction de bruit l'estime alors d'après les passages les plus calmes.
+58d190ed|- **INSÉRER** : Insère au début de la sélection un silence aussi long qu'elle.
+68a72baa|- **JOINDRE** : Joint les régions qui se suivent ; les autres sont rendues en un seul fichier.
+78f63a8d|- **G SEUL** : Le côté gauche sur les deux.
+d1e29a94|- **APPRENDRE** : Apprend le profil de bruit à partir de la sélection : sélectionnez une pause qui ne contient que le bruit.
+f9762bf0|- **DURÉE** : Durée de la sélection en secondes (le début reste).
+f7318fd0|- **BOUCLE** : Place les marqueurs de boucle sur la sélection et active la boucle.
+13f6051f|- **MARQUER** : Un marqueur à chaque silence trouvé avec les réglages de SILENCES.
+0148eb7b|- **MARQUER ▶** : Amène la tête de lecture au marqueur suivant.
+7de776f9|- **ÉGALISER** : A/B joue l'original au volume du résultat (comparaison équitable), ou tel quel.
+802ce5bb|- **MESURER** : Crête, true peak, RMS, DC, loudness (LUFS) et échantillons écrêtés de la sélection.
+15c7e801|- **MONO** : Gauche et droite moyennés, des deux côtés.
+95147768|- **DÉPLACER** : Déplace la sélection à la tête de lecture.
+bc4090b1|- **NORMAL** : Canaux tels qu'enregistrés.
+bca076d5|- **COLLER** : Colle au début de la sélection ou à la tête de lecture ; le mode est fixé par l'opération COLLER (insérer, écraser, mixer).
+7e5d1c72|- **POLARITÉ** : Inverse la polarité de la sélection, sur les canaux choisis dans CANAUX.
+62160bb5|- **D SEUL** : Le côté droit sur les deux.
+3f436a45|- **RÉTABLIR** : Rétablit l'étape qui vient d'être annulée.
+8c39b94b|- **RÉGION** : Sélectionne la région sous la tête de lecture.
+4f87c8c0|- **RETIRER** : Retire les silences (ce qui suit remonte).
+f4823e01|- **INVERSER** : Joue la sélection à l'envers, exactement.
+903fa46b|- **DÉCALAGE AUTO** : Activé : supprimer ou insérer déplace ce qui suit. Désactivé : le reste ne bouge pas.
+a3679c5a|- **RACCOURCIR** : Raccourcit chaque silence à la durée à garder.
+5daf9a3c|- **SILENCE** : Rend la sélection silencieuse ; rien ne bouge.
+b0b5ea91|- **SCINDER** : Coupe les régions à la tête de lecture.
+ba6e2f67|- **SÉPARER LE CANAL** : Place gauche et droite sur deux nouvelles pistes.
+4959ba09|- **DÉBUT** : Début de la sélection en secondes : saisissez-le ou décalez-le par pas de 10 ms.
+e24d10db|- **ÉCHANGER** : Échange gauche et droite dans la sélection.
+f6b7dc8a|- **S–E** : Sélectionne entre les marqueurs de début et de fin du transport.
+15dc9404|- **ROGNER** : Rogne à la sélection les régions qu'elle touche.
+7474c77c|- **ANNULER** : Annule la dernière étape.
+b4300238|- **VUE** : Comment la timeline affiche la piste sélectionnée : forme d'onde, spectrogramme ou spectre de la sélection.
+4bfd20d6|- **◀ MARQUER** : Amène la tête de lecture au marqueur précédent.
+cfbf9dd0|## Sapphire
+9da32d11|Composez sur cette piste Sapphire : un instrument modulaire ou des SoundFonts, joués au clavier, en MIDI, par séquenceurs ou dans le tracker ; Traiter en fait le rendu.
+884b1d48|### MORCEAU
+e3b71941|Le morceau du tracker : ses instruments (patchs modulaires ou presets SoundFont), canaux, lignes par temps, vitesse.
+930ce133|### MOTIF
+859dca45|Le motif affiché dans le tracker, sa durée, motifs nouveaux ou clonés, et l'ordre dans lequel ils jouent.
+86716541|### RACK
+91179cd2|Les modules du patch. Connectez en deux appuis : une sortie, puis une entrée allumée. Appuyez sur le nom d'un module pour ses commandes.
+27be08ed|### CÂBLES (avancé)
