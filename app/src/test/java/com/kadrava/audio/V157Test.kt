@@ -7,8 +7,11 @@ import org.junit.Test
 
 /** 1.5.7: ready for Google Play — Android 16 as the target, the app bundle signed in the release workflow, the store's art. */
 class V157Test {
-    private fun root(rel: String): java.io.File =
-        listOf(java.io.File(rel), java.io.File("../$rel")).first { it.exists() }
+    /** A file from the repository's root (the tests run from the root here, from app/ under Gradle). */
+    private fun root(rel: String): java.io.File {
+        val top = listOf(java.io.File("."), java.io.File("..")).first { java.io.File(it, "settings.gradle.kts").exists() }
+        return java.io.File(top, rel)
+    }
 
     @Test fun targetsAndroid16() {
         val app = root("app/build.gradle.kts").readText()
@@ -21,7 +24,7 @@ class V157Test {
             assertTrue(w, root(".github/workflows/$w").readText().contains("gradle-version: 8.13"))
         // no native code: the 16 KB page rule of Android 15 does not concern the app
         assertFalse(app.contains("externalNativeBuild"))
-        assertFalse(java.io.File("app/src/main/jniLibs").exists() || java.io.File("src/main/jniLibs").exists())
+        assertFalse(root("app/src/main/jniLibs").exists())
         // still nothing that goes out: no internet permission (the Data safety form says: nothing collected)
         assertFalse(root("app/src/main/AndroidManifest.xml").readText().contains("android.permission.INTERNET"))
     }
