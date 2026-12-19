@@ -37,7 +37,13 @@ class V157Test {
         assertTrue(doc.contains("closed test with at least 12 testers"))
     }
 
-    private fun size(f: java.io.File): Pair<Int, Int> = javax.imageio.ImageIO.read(f).let { it.width to it.height }
+    /** A PNG's width and height, from its header (the unit tests run on Android's classes: no javax.imageio). */
+    private fun size(f: java.io.File): Pair<Int, Int> {
+        val b = f.readBytes()
+        assertEquals("${f.name} is a PNG", 0x89, b[0].toInt() and 0xFF)
+        fun int(at: Int) = (0 until 4).fold(0) { a, i -> (a shl 8) or (b[at + i].toInt() and 0xFF) }
+        return int(16) to int(20)
+    }
 
     @Test fun theStoresArt() {
         val img = root("fastlane/metadata/android/en-US/images")
