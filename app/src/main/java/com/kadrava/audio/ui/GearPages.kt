@@ -94,11 +94,14 @@ internal fun appGearPages(ui: UiState, vm: KadavraViewModel, onRun: () -> Unit):
         val way = Display.ORIENTATIONS.indexOf(ui.prefs.orientation).coerceAtLeast(0)
         GearRow("Rotation: the screen's way — automatic (turns with the phone), upright or sideways; choose from a list", "Rotation",
             ways[way].substringBefore(':'), { vm.pick("Rotation", ways, way) { i -> vm.guide.setOrientation(Display.ORIENTATIONS[i]) } })
-        // 1.5.5: the colours — black (as designed), dark grey or light
-        val themes = listOf("Black", "Dark grey", "Light")
-        val th = Display.THEMES.indexOf(ui.prefs.theme).coerceAtLeast(0)
-        GearRow("Theme: the app's colours — black, dark grey or light; choose from a list", "Theme", themes[th],
+        // 1.5.5: the colours; 1.5.6: Kadavra (as designed), Negative, White, Celeste, Dorfic
+        val themes = listOf("Kadavra", "Negative", "White", "Celeste", "Dorfic")
+        val th = Display.THEMES.indexOf(DisplayMath.themeOf(ui.prefs.theme)).coerceAtLeast(0)
+        GearRow("Theme: the app's colours — Kadavra, Negative, White, Celeste or Dorfic; choose from a list", "Theme", themes[th],
             { vm.pick("Theme", themes, th) { i -> vm.guide.setTheme(Display.THEMES[i]) } })
+        // 1.5.6: the keys', sliders' and panels' movement — off, everything changes at once
+        GearSwitch("Animations: the keys' light, the sliders' glide, the panels' movement; off: everything changes at once", "Animations",
+            ui.prefs.animations, { vm.guide.toggleAnimations() })
         // 1.4.0: sideways as islands (the panels apart, two columns) instead of the window
         GearSwitch("Islands: sideways, the panels apart in two columns; off: one window, the work filling it", "Islands", ui.prefs.landscapeIslands, { vm.guide.toggleIslands() })
         // 1.3.0: the app takes the whole screen; the status bar back if wanted

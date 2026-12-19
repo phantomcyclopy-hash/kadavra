@@ -280,6 +280,18 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Tones, the light of a touch (1.5.6)
+- **Tones** (`DisplayMath.TONES`, `tone`, `shaderSource`): each grey of the black design goes by its lightness to a
+  ramp of the theme's colours; lightly coloured pixels carry their colour onto it, strongly coloured ones stay
+  (darkened above a cap). `Display.applyTheme` sets it as an AGSL `RuntimeShader` render effect on the window's decor
+  view (Android 13 and later; before, the tone's nearest colour matrix); Negative keeps 1.5.5's matrix; Kadavra adds
+  nothing. `themeOf` reads 1.5.5's "light" as negative and "grey" as Kadavra.
+- **`PressLight`** (`ui/Touch.kt`, times in `TouchTiming`): an `Animatable` driven by the key's press interactions —
+  a stiff rise, a short rise for a tap that lifts early, a soft fall; `bloom` draws the glow from the touch; `flare` on
+  selection. `AeroButton` passes its level to the glass as the press.
+- **`AeroSlider`**: a pointer watcher (nothing consumed) raises the bead at the touch; softer springs for the glide.
+- **`AppPrefs.animations`** joins the phone's setting in `LocalReducedMotion`.
+
 ## Display: rotation, themes, scaling, safe area (1.5.5)
 - **`AppPrefs`**: `orientation` ("auto" by default; `landscape` read past), `theme`, `uiScale`, `corners`, `safeTop` /
   `safeBottom` / `safeSides`, `cutout`; setters in `GuideController`.

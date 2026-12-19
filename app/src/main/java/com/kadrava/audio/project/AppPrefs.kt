@@ -32,8 +32,13 @@ data class AppPrefs(
      * "upright" or "sideways".
      */
     val orientation: String = "auto",
-    /** 1.5.5: the colours — "black" (the default), "grey" (dark grey) or "light". */
+    /**
+     * 1.5.5: the colours — "black" (the default, the app as designed; called Kadavra) or "light"; 1.5.6: "negative" (1.5.5's
+     * light), "white", "celeste", "dorfic" (1.5.5's "grey" reads as black: see [com.kadrava.audio.ui.DisplayMath.themeOf]).
+     */
     val theme: String = "black",
+    /** 1.5.6: the animations (the keys' light, the sliders' glide, the panels' movement); off, everything changes at once. */
+    val animations: Boolean = true,
     /** 1.5.5: display scaling — the whole interface larger or smaller (1 = as designed). */
     val uiScale: Float = 1f,
     /**

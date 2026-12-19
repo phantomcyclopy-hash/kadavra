@@ -1,4 +1,16 @@
 # Changelog
+## 1.5.6 — the themes Kadavra, Negative, White, Celeste and Dorfic, the light of every touch, the sliders' glide
+- **Themes** (⚙ → Screen → Theme): **Kadavra** (the black design, as always), **Negative** (1.5.5's light, renamed),
+  and three new ones that keep the colours: **White** (light grey ground, white panels, graphite words), **Celeste** (a
+  calm, soft blue ground, frosted panels, sky-blue lit keys, navy words) and **Dorfic** (warm white, the lit keys and
+  the glass's rims in orange). In each, the logo's dots, the meters and the studios' marks keep their own colours —
+  darkened only where they would fade into the light ground — and stay apart from one another. The dark grey is gone.
+- **The light of every touch**: the light a held key showed now comes to every quick tap too — it rises in a few
+  frames, a soft glow spreads from where the finger touched, and it fades on a gentle spring; a key that becomes
+  selected flares once and settles into its light.
+- **Sliders**: the bead rises as soon as the finger touches (not only once it moves) and glides back softly; a value
+  set by typing glides there.
+- **Animations** (⚙ → Screen): off, everything changes at once (as the phone's own "remove animations" does).
 ## 1.5.5 — What to do translated, the screen turning with the phone, safe area and display scaling, light and dark grey
 - **What to do translated**: the list behind the ? (what you want to do, and what each does under it) in all eleven
   languages beside English.

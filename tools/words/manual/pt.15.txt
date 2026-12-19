@@ -1,0 +1,1 @@
+bcc7f11a|- **Temas e toque** (1.5.6): ⚙ → Tela → **Tema** — Kadavra, Negativo, Branco, Celeste, Dorfic (os três últimos mantêm as cores das bolinhas e dos medidores); todo toque acende a tecla em que encosta; **Animações** desligadas: tudo muda na hora.

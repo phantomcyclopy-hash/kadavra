@@ -1361,6 +1361,10 @@ internal object WordTables {
 1322|The master's meters: LUFS, true peak, spectrum, correlation.
 1323|Write a song
 1324|Blocks, notes, instruments and a mixer: Sapphire.
+1325|Negative
+1326|Celeste
+1327|Dorfic
+1328|Animations
 """
 
     private const val PT_1 = """
@@ -2688,6 +2692,10 @@ internal object WordTables {
 1322|Os medidores do master: LUFS, true peak, espectro, correlação.
 1323|Compor uma música
 1324|Blocos, notas, instrumentos e um mixer: o Sapphire.
+1325|Negativo
+1326|Celeste
+1327|Dorfic
+1328|Animações
 """
 
     private const val MANUAL_PT_1 = """
@@ -3330,6 +3338,7 @@ e4bac32e|- **VOZES**: Notas ao mesmo tempo no modo poli (com uníssono, notas ×
 b96c2cee|- **ONDA**: A forma do oscilador: dente de serra, quadrada (com LARGURA DE PULSO), triângulo, senoide, ruído.
 64c25603|- **Onze idiomas** (1.5.4): ⚙ → Idioma — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو. A tela inteira e este manual mudam junto. Nos mixers, os canais somem suavemente sob a fileira de cima.
 d8f77e53|- **Tela** (1.5.5): ⚙ → Tela → **Rotação** (Automático: gira com o celular; Vertical; Horizontal) e **Tema** (Preto, Cinza-escuro, Claro). ⚙ → **Área segura**: espaço livre em cima, embaixo e nas laterais, o furo da câmera, o **Tamanho** do app inteiro e os seus **Cantos**, mais retos ou mais arredondados.
+bcc7f11a|- **Temas e toque** (1.5.6): ⚙ → Tela → **Tema** — Kadavra, Negativo, Branco, Celeste, Dorfic (os três últimos mantêm as cores das bolinhas e dos medidores); todo toque acende a tecla em que encosta; **Animações** desligadas: tudo muda na hora.
 """
 
     private const val ES_1 = """
@@ -4657,6 +4666,10 @@ d8f77e53|- **Tela** (1.5.5): ⚙ → Tela → **Rotação** (Automático: gira c
 1322|Los medidores del master: LUFS, true peak, espectro, correlación.
 1323|Escribir una canción
 1324|Bloques, notas, instrumentos y un mezclador: Sapphire.
+1325|Negativo
+1326|Celeste
+1327|Dorfic
+1328|Animaciones
 """
 
     private const val MANUAL_ES_1 = """
@@ -5299,6 +5312,7 @@ e4bac32e|- **VOCES**: Notas simultáneas en modo poli (con unísono, notas × un
 b96c2cee|- **ONDA**: La forma del oscilador: sierra, cuadrada (con ANCHO DE PULSO), triángulo, seno, ruido.
 64c25603|- **Once idiomas** (1.5.4): ⚙ → Idioma — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو. Toda la pantalla y este manual cambian con él. En los mezcladores, los canales se desvanecen suavemente bajo la fila de arriba.
 d8f77e53|- **Pantalla** (1.5.5): ⚙ → Pantalla → **Rotación** (Automático: gira con el teléfono; Vertical; Horizontal) y **Tema** (Negro, Gris oscuro, Claro). ⚙ → **Área segura**: espacio libre arriba, abajo y a los lados, el agujero de la cámara, el **Tamaño** de toda la app y sus **Esquinas**, más rectas o más redondeadas.
+bcc7f11a|- **Temas y toque** (1.5.6): ⚙ → Pantalla → **Tema** — Kadavra, Negativo, Blanco, Celeste, Dorfic (los tres últimos conservan los colores de los puntos y de los medidores); cada toque ilumina la tecla que toca; con las **Animaciones** apagadas, todo cambia al instante.
 """
 
     private const val JA_1 = """
@@ -6626,6 +6640,10 @@ d8f77e53|- **Pantalla** (1.5.5): ⚙ → Pantalla → **Rotación** (Automático
 1322|マスターのメーター:LUFS、トゥルーピーク、スペクトラム、相関。
 1323|曲を作る
 1324|ブロック、ノート、楽器、ミキサー:Sapphire。
+1325|ネガ
+1326|セレスト
+1327|ドーフィック
+1328|アニメーション
 """
 
     private const val MANUAL_JA_1 = """
@@ -7268,6 +7286,7 @@ e4bac32e|- **ボイス**:ポリモードでの同時発音数(ユニゾン使用
 b96c2cee|- **波形**:オシレーターの形:ノコギリ、矩形(パルス幅 付き)、三角、サイン、ノイズ。
 64c25603|- **11の言語** (1.5.4):⚙ → 言語 — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو。画面全体とこのマニュアルが切り替わります。ミキサーでは、チャンネルが上の列の下でやわらかく消えていきます。
 d8f77e53|- **表示** (1.5.5):⚙ → 画面 → **画面の向き**(自動:端末の向きに合わせる/縦向き/横向き)と **テーマ**(ブラック、ダークグレー、ライト)。⚙ → **セーフエリア**:上・下・左右に空けておく余白、カメラの穴、アプリ全体の **サイズ**、そして **角の丸み**(より角ばった画面にも、より丸い画面にも)。
+bcc7f11a|- **テーマとタッチ** (1.5.6):⚙ → 画面 → **テーマ** — Kadavra、ネガ、ホワイト、セレスト、ドーフィック(最後の3つはドットやメーターの色をそのまま保ちます)。タップするたびに触れたキーが光ります。**アニメーション** をオフにすると、すべてが即座に切り替わります。
 """
 
     private const val ZH_1 = """
@@ -8589,6 +8608,10 @@ d8f77e53|- **表示** (1.5.5):⚙ → 画面 → **画面の向き**(自動:端�
 1322|主输出的电平表：LUFS、真峰值、频谱、相关性。
 1323|写一首歌
 1324|片段、音符、乐器和混音台：Sapphire。
+1325|负片
+1326|天青
+1327|多尔菲克
+1328|动画
 """
 
     private const val MANUAL_ZH_1 = """
@@ -9228,6 +9251,7 @@ e4bac32e|- **复音数**：复音模式下同时发声的音符数（使用齐�
 b96c2cee|- **波形**：振荡器的波形：锯齿、方波（配合 脉宽）、三角、正弦、噪声。
 64c25603|- **十一种语言** (1.5.4)：⚙ → 语言 — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو。整个界面和本手册都会随之切换。在混音台中，通道会在上方一排下面柔和地淡出。
 d8f77e53|- **显示** (1.5.5)：⚙ → 屏幕 → **旋转**（自动：随手机旋转；竖屏；横屏）和 **主题**（黑色、深灰、浅色）。⚙ → **安全区域**：在顶部、底部和两侧留出空白，处理摄像头开孔，调整整个应用的 **大小** 和 **边角**，更方或更圆。
+bcc7f11a|- **主题与触感** (1.5.6)：⚙ → 屏幕 → **主题** — Kadavra、负片、白色、天青、多尔菲克（后三种保留圆点和电平表的颜色）；每次轻触都会点亮所触的按键；关闭 **动画** 后，一切立即变化。
 """
 
     private const val HI_1 = """
@@ -10552,6 +10576,10 @@ d8f77e53|- **显示** (1.5.5)：⚙ → 屏幕 → **旋转**（自动：随手�
 1322|मास्टर के मीटर: LUFS, ट्रू पीक, स्पेक्ट्रम, कोरिलेशन।
 1323|गाना लिखें
 1324|ब्लॉक, नोट, इंस्ट्रूमेंट और एक मिक्सर: Sapphire।
+1325|नेगेटिव
+1326|आसमानी
+1327|डॉर्फ़िक
+1328|एनिमेशन
 """
 
     private const val MANUAL_HI_1 = """
@@ -11200,6 +11228,7 @@ e4bac32e|- **वॉइस**: पॉली मोड में एक साथ �
 b96c2cee|- **वेव**: ऑसिलेटर का आकार: सॉ, स्क्वेयर (पल्स विड्थ के साथ), त्रिकोण, साइन, नॉइज़।
 64c25603|- **ग्यारह भाषाएं** (1.5.4): ⚙ → भाषा — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو। पूरी स्क्रीन और यह मैनुअल साथ में बदल जाते हैं। मिक्सर में चैनल ऊपर वाली पंक्ति के नीचे धीरे-धीरे धुंधले होकर ओझल होते हैं।
 d8f77e53|- **डिस्प्ले** (1.5.5): ⚙ → स्क्रीन → **घुमाव** (स्वचालित: फ़ोन के साथ घूमता है; खड़ा; आड़ा) और **थीम** (काली, गहरी स्लेटी, हल्की)। ⚙ → **सुरक्षित क्षेत्र**: ऊपर, नीचे और किनारों पर खाली छोड़ी जगह, कैमरे का छेद, पूरे ऐप का **साइज़** और उसके **कोने**, ज़्यादा सीधे या ज़्यादा गोल।
+bcc7f11a|- **थीम और स्पर्श** (1.5.6): ⚙ → स्क्रीन → **थीम** — Kadavra, नेगेटिव, सफ़ेद, आसमानी, डॉर्फ़िक (आख़िरी तीन बिंदुओं और मीटरों के रंग वैसे ही रखती हैं); हर टैप छुई गई कुंजी को रोशन करता है; **एनिमेशन** बंद हों तो सब कुछ तुरंत बदल जाता है।
 """
 
     private const val FR_1 = """
@@ -12521,6 +12550,10 @@ d8f77e53|- **डिस्प्ले** (1.5.5): ⚙ → स्क्रीन �
 1322|Les indicateurs du master : LUFS, true peak, spectre, corrélation.
 1323|Écrire un morceau
 1324|Des blocs, des notes, des instruments et un mixeur : Sapphire.
+1325|Négatif
+1326|Céleste
+1327|Dorfic
+1328|Animations
 """
 
     private const val MANUAL_FR_1 = """
@@ -13163,6 +13196,7 @@ e4bac32e|- **VOIX** : Notes simultanées en mode poly (avec unisson, notes × un
 b96c2cee|- **ONDE** : La forme de l'oscillateur : dent de scie, carré (avec LARGEUR D'IMPULSION), triangle, sinus, bruit.
 64c25603|- **Onze langues** (1.5.4) : ⚙ → Langue — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو. Tout l'écran et ce manuel changent avec elle. Dans les mélangeurs, les canaux s'estompent en douceur sous la rangée du dessus.
 d8f77e53|- **Affichage** (1.5.5) : ⚙ → Écran → **Rotation** (Automatique : tourne avec le téléphone ; Portrait ; Paysage) et **Thème** (Noir, Gris foncé, Clair). ⚙ → **Zone sûre** : de la place laissée libre en haut, en bas et sur les côtés, le trou de la caméra, la **Taille** de toute l'app et ses **Coins**, plus droits ou plus arrondis.
+bcc7f11a|- **Thèmes et toucher** (1.5.6) : ⚙ → Écran → **Thème** — Kadavra, Négatif, Blanc, Céleste, Dorfic (les trois derniers gardent les couleurs des points et des indicateurs) ; chaque toucher allume la touche effleurée ; **Animations** coupées : tout change aussitôt.
 """
 
     private const val AR_1 = """
@@ -14484,6 +14518,10 @@ d8f77e53|- **Affichage** (1.5.5) : ⚙ → Écran → **Rotation** (Automatique 
 1322|مقاييس الماستر: LUFS، الذروة الحقيقية، الطيف، الترابط.
 1323|كتابة أغنية
 1324|كتل ونوتات وآلات ومازج: Sapphire.
+1325|سالب
+1326|سماوي
+1327|دورفيك
+1328|الحركات
 """
 
     private const val MANUAL_AR_1 = """
@@ -15126,6 +15164,7 @@ e4bac32e|- **الأصوات**: النوتات المتزامنة في الوضع
 b96c2cee|- **موجة**: شكل المذبذب: منشاري، مربع (مع عرض النبضة)، مثلث، جيبي، ضجيج.
 64c25603|- **إحدى عشرة لغة** (1.5.4): ⚙ ← اللغة — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو. تتغيّر الشاشة كلها وهذا الدليل معها. وفي الخلّاطات تتلاشى القنوات بنعومة تحت الصف الذي فوقها.
 d8f77e53|- **العرض** (1.5.5): ⚙ ← الشاشة ← **التدوير** (تلقائي: يدور مع الهاتف؛ عمودي؛ أفقي) و**السمة** (أسود، رمادي داكن، فاتح). ⚙ ← **المنطقة الآمنة**: مساحة تُترك فارغة في الأعلى والأسفل وعلى الجانبين، وثقب الكاميرا، و**حجم** التطبيق كله و**زواياه**، أقرب إلى القائمة أو أكثر استدارة.
+bcc7f11a|- **السمات واللمس** (1.5.6): ⚙ ← الشاشة ← **السمة** — Kadavra، سالب، أبيض، سماوي، دورفيك (تحتفظ الثلاث الأخيرة بألوان النقاط والمقاييس)؛ كل نقرة تُضيء الزر الذي تلمسه؛ وعند إيقاف **الحركات** يتغيّر كل شيء فورًا.
 """
 
     private const val RU_1 = """
@@ -16450,6 +16489,10 @@ d8f77e53|- **العرض** (1.5.5): ⚙ ← الشاشة ← **التدوير** (
 1322|Индикаторы мастера: LUFS, true peak, спектр, корреляция.
 1323|Написать песню
 1324|Блоки, ноты, инструменты и микшер: Sapphire.
+1325|Негатив
+1326|Небесная
+1327|Дорфик
+1328|Анимации
 """
 
     private const val MANUAL_RU_1 = """
@@ -17095,6 +17138,7 @@ e4bac32e|- **ГОЛОСА**: Одновременных нот в режиме p
 b96c2cee|- **ВОЛНА**: Форма осциллятора: пила, меандр (с ШИРИНОЙ ИМПУЛЬСА), треугольник, синус, шум.
 64c25603|- **Одиннадцать языков** (1.5.4): ⚙ → Язык — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو. Вместе с ним меняются весь экран и это руководство. В микшерах каналы плавно растворяются под верхним рядом.
 d8f77e53|- **Экран** (1.5.5): ⚙ → Экран → **Поворот** (Авто: поворачивается вместе с телефоном; Вертикально; Горизонтально) и **Тема** (Чёрная, Тёмно-серая, Светлая). ⚙ → **Безопасная зона**: свободное место сверху, снизу и по бокам, вырез камеры, **Размер** всего приложения и его **Углы** — прямее или круглее.
+bcc7f11a|- **Темы и касание** (1.5.6): ⚙ → Экран → **Тема** — Kadavra, Негатив, Белая, Небесная, Дорфик (последние три сохраняют цвета точек и индикаторов); каждое касание подсвечивает кнопку под пальцем; **Анимации** выключены — всё меняется сразу.
 """
 
     private const val BN_1 = """
@@ -18419,6 +18463,10 @@ d8f77e53|- **Экран** (1.5.5): ⚙ → Экран → **Поворот** (А
 1322|মাস্টারের মিটার: LUFS, ট্রু পিক, স্পেকট্রাম, কোরিলেশন।
 1323|একটা গান লিখুন
 1324|ব্লক, নোট, যন্ত্র আর একটা মিক্সার: Sapphire।
+1325|নেগেটিভ
+1326|আকাশি
+1327|ডরফিক
+1328|অ্যানিমেশন
 """
 
     private const val MANUAL_BN_1 = """
@@ -19067,6 +19115,7 @@ e4bac32e|- **ভয়েস**: পলি মোডে একসাথে বা
 b96c2cee|- **ওয়েভ**: অসিলেটরের আকার: করাত, বর্গ (পালস উইডথসহ), ত্রিভুজ, সাইন, নয়েজ।
 64c25603|- **এগারোটি ভাষা** (1.5.4): ⚙ → ভাষা — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو। পুরো স্ক্রিন আর এই ম্যানুয়াল একসঙ্গে বদলে যায়। মিক্সারে চ্যানেলগুলো ওপরের সারির নিচে আলতো করে মিলিয়ে যায়।
 d8f77e53|- **ডিসপ্লে** (1.5.5): ⚙ → স্ক্রিন → **ঘোরানো** (স্বয়ংক্রিয়: ফোনের সঙ্গে ঘোরে; খাড়া; আড়াআড়ি) আর **থিম** (কালো, গাঢ় ধূসর, হালকা)। ⚙ → **নিরাপদ এলাকা**: ওপরে, নিচে আর দুই পাশে ফাঁকা রাখা জায়গা, ক্যামেরার ছিদ্র, পুরো অ্যাপের **সাইজ** আর তার **কোণ**, বেশি সোজা বা বেশি গোল।
+bcc7f11a|- **থিম আর স্পর্শ** (1.5.6): ⚙ → স্ক্রিন → **থিম** — Kadavra, নেগেটিভ, সাদা, আকাশি, ডরফিক (শেষ তিনটি বিন্দু আর মিটারের রং যেমন ছিল তেমনই রাখে); প্রতিটি ট্যাপ ছোঁয়া বোতামটিকে আলোকিত করে; **অ্যানিমেশন** বন্ধ থাকলে সবকিছু সঙ্গে সঙ্গে বদলায়।
 """
 
     private const val KO_1 = """
@@ -20388,6 +20437,10 @@ d8f77e53|- **ডিসপ্লে** (1.5.5): ⚙ → স্ক্রিন → 
 1322|마스터의 미터: LUFS, 트루 피크, 스펙트럼, 상관도.
 1323|곡 쓰기
 1324|블록, 노트, 악기, 믹서: Sapphire.
+1325|네거티브
+1326|셀레스트
+1327|도르픽
+1328|애니메이션
 """
 
     private const val MANUAL_KO_1 = """
@@ -21030,6 +21083,7 @@ e4bac32e|- **보이스**: 폴리 모드의 동시 발음 수(유니즌 사용 �
 b96c2cee|- **파형**: 오실레이터 모양: 톱니, 사각(펄스 폭과 함께), 삼각, 사인, 노이즈.
 64c25603|- **11개 언어** (1.5.4): ⚙ → 언어 — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو. 화면 전체와 이 설명서가 함께 바뀝니다. 믹서에서는 채널이 위쪽 줄 아래로 부드럽게 사라집니다.
 d8f77e53|- **화면 표시** (1.5.5): ⚙ → 화면 → **화면 회전** (자동: 휴대폰 방향을 따름, 세로, 가로)과 **테마** (블랙, 다크 그레이, 라이트). ⚙ → **안전 영역**: 위쪽·아래쪽·양옆에 비워 둘 여백, 카메라 구멍, 앱 전체의 **크기**, 그리고 더 각지거나 더 둥근 **모서리**.
+bcc7f11a|- **테마와 터치** (1.5.6): ⚙ → 화면 → **테마** — Kadavra, 네거티브, 화이트, 셀레스트, 도르픽 (마지막 세 가지는 점과 미터의 색을 그대로 유지합니다). 탭할 때마다 닿은 키가 빛납니다. **애니메이션**을 끄면 모든 것이 즉시 바뀝니다.
 """
 
     private const val UR_1 = """
@@ -22351,6 +22405,10 @@ d8f77e53|- **화면 표시** (1.5.5): ⚙ → 화면 → **화면 회전** (자�
 1322|ماسٹر کے میٹر: LUFS، ٹرو پیک، اسپیکٹرم، کوریلیشن۔
 1323|گانا لکھیں
 1324|بلاکس، نوٹس، آلات اور ایک مکسر: Sapphire۔
+1325|منفی
+1326|آسمانی
+1327|ڈورفک
+1328|اینیمیشنز
 """
 
     private const val MANUAL_UR_1 = """
@@ -22993,5 +23051,6 @@ e4bac32e|- **آوازیں**: پولی موڈ میں ایک ساتھ بجنے و�
 b96c2cee|- **ویو**: آسیلیٹر کی شکل: آرا، مربع (پلس کی چوڑائی کے ساتھ)، مثلث، سائن، شور۔
 64c25603|- **گیارہ زبانیں** (1.5.4): ⚙ ← زبان — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو۔ پوری اسکرین اور یہ دستی کتاب ساتھ بدل جاتی ہیں۔ مکسر میں چینل اوپر والی قطار کے نیچے نرمی سے مدھم ہو جاتے ہیں۔
 d8f77e53|- **ڈسپلے** (1.5.5): ⚙ ← اسکرین ← **گھماؤ** (خودکار: فون کے ساتھ گھومتا ہے؛ عمودی؛ افقی) اور **تھیم** (سیاہ، گہرا سرمئی، ہلکا)۔ ⚙ ← **محفوظ حصہ**: اوپر، نیچے اور اطراف میں خالی چھوڑی گئی جگہ، کیمرے کا سوراخ، پوری ایپ کا **سائز** اور اس کے **کونے**، زیادہ سیدھے یا زیادہ گول۔
+bcc7f11a|- **تھیمز اور لمس** (1.5.6): ⚙ ← اسکرین ← **تھیم** — Kadavra، منفی، سفید، آسمانی، ڈورفک (آخری تین نقطوں اور میٹروں کے رنگ ویسے ہی رکھتی ہیں)؛ ہر ٹیپ چھوئی گئی کلید کو روشن کرتا ہے؛ **اینیمیشنز** بند ہوں تو سب کچھ فوراً بدل جاتا ہے۔
 """
 }

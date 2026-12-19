@@ -259,9 +259,10 @@ class ScreensTest {
             find(By.descStartsWith("A folder of the phone with sounds"), "+ Folder…")
             shot("sample-folders")
             tap(By.desc("Close"), "close the sample folders")
-            // 1.5.5: the themes — light, then dark grey, then black again — and the Safe area page
+            // 1.5.5: the themes and the Safe area page; 1.5.6: Negative, White, Celeste, Dorfic, then Kadavra again
             tap(By.desc("Open Kadavra"), "the Kadavra studio")
-            for ((theme, name) in listOf("Light" to "theme-light", "Dark grey" to "theme-grey", "Black" to "")) {
+            for ((theme, name) in listOf("Negative" to "theme-negative", "White" to "theme-white", "Celeste" to "theme-celeste",
+                    "Dorfic" to "theme-dorfic", "Kadavra" to "")) {
                 tap(By.descStartsWith("Settings: export, scrubbing"), "Kadavra's ⚙ for the theme")
                 tap(By.descStartsWith("Settings page: the screen"), "the screen's page")
                 tap(By.descStartsWith("Theme:"), "Theme")

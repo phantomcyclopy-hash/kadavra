@@ -14,9 +14,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -209,10 +210,14 @@ fun AeroButton(
     minWidth: Dp = 0.dp, minHeight: Dp = 40.dp, content: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val src = remember { MutableInteractionSource() }
-    val pressed by src.collectIsPressedAsState()
     val reduced = LocalReducedMotion.current
-    val lit = animateFloatAsState(if (active) 1f else 0f, if (reduced) snap() else tween(240), label = "lit")
-    val press = animateFloatAsState(if (pressed) 1f else 0f, if (reduced) snap() else spring(dampingRatio = 0.6f, stiffness = 700f), label = "press")
+    // 1.5.6: the light of the touch reaches every tap, not only a held finger (see PressLight)
+    val light = rememberPressLight(src, reduced)
+    val press = light.level
+    // 1.5.6: selection lights the glass on a soft spring, with a flare from where it was touched
+    val lit = animateFloatAsState(if (active) 1f else 0f, if (reduced) snap() else spring(dampingRatio = 0.86f, stiffness = 240f), label = "lit")
+    val wasActive = remember { mutableStateOf(active) }
+    LaunchedEffect(active) { if (active && !wasActive.value) light.flare(); wasActive.value = active }
     Box(
         modifier
             .heightIn(min = minHeight)
@@ -222,6 +227,7 @@ fun AeroButton(
                 14.dp, if (prominent) OpticalMaterials.KeyPrimary else OpticalMaterials.Key, lit, press,
                 tint = accent, strength = if (enabled) 1f else 0.4f,
             )
+            .bloom(light)
             .clickable(interactionSource = src, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp)
             .semantics { contentDescription = label },
@@ -501,8 +507,12 @@ fun AeroSlider(
     val focus = LocalParamFocus.current
     val help = LocalParamHelp.current
     // while the finger drives it the knob follows exactly; typed or programmatic changes glide there on a spring
-    val shown by animateFloatAsState(f, if (dragging || reduced) snap() else spring(stiffness = Spring.StiffnessMediumLow), label = "slider")
-    val grow by animateFloatAsState(if (dragging) 1f else 0f, if (reduced) snap() else spring(dampingRatio = 0.6f, stiffness = 420f), label = "grow")
+    // 1.5.6: the bead rises under the finger as soon as it touches (not only once the drag starts) and settles back softly
+    var touching by remember { mutableStateOf(false) }
+    val shown by animateFloatAsState(f, if (dragging || reduced) snap() else spring(dampingRatio = 0.86f, stiffness = 380f), label = "slider")
+    val held = dragging || touching
+    val grow by animateFloatAsState(if (held) 1f else 0f,
+        if (reduced) snap() else if (held) spring(dampingRatio = 0.72f, stiffness = 900f) else spring(dampingRatio = 0.9f, stiffness = 260f), label = "grow")
     // 0.57.0: the value bubble floats over the whole screen (see FloatLayer): never clipped by the page, never covered
     val layer = LocalFloatLayer.current
     val textNow by rememberUpdatedState(valueText)
@@ -545,6 +555,17 @@ fun AeroSlider(
                 .height(26.dp)
                 .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
                 .onGloballyPositioned { origin = it.positionInRoot() }
+                // 1.5.6: the touch itself, watched without taking it (the taps and the drag below still get it)
+                .pointerInput(enabled) {
+                    if (!enabled) return@pointerInput
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        touching = true
+                        try {
+                            do { val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Final) } while (e.changes.any { it.pressed })
+                        } finally { touching = false }
+                    }
+                }
                 .pointerInput(enabled, reset) {
                     if (enabled) detectTapGestures(
                         onDoubleTap = reset?.let { r -> { _ -> focus(label, helpId); update(r.coerceIn(0f, 1f)) } },

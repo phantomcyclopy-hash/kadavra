@@ -1,0 +1,1 @@
+bcc7f11a|- **Temas y toque** (1.5.6): ⚙ → Pantalla → **Tema** — Kadavra, Negativo, Blanco, Celeste, Dorfic (los tres últimos conservan los colores de los puntos y de los medidores); cada toque ilumina la tecla que toca; con las **Animaciones** apagadas, todo cambia al instante.

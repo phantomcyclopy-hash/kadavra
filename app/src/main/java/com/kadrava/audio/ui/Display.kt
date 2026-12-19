@@ -7,16 +7,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * 1.5.5: how the app sits on the screen — the screen's way (turning with the phone by default), the colours (black, dark
- * grey or light), display scaling, the rounding of its limits and the safe area — from the gear's Screen and Safe area pages.
+ * 1.5.5: how the app sits on the screen — the screen's way (turning with the phone by default), the colours (the themes of
+ * [DisplayMath.THEMES]), display scaling, the rounding of its limits and the safe area — from the gear's Screen and Safe area pages.
  */
 object Display {
-    /** The theme in use ("black", "grey", "light"): the identity colours read it ([keep]). */
+    /** The theme in use (one of [DisplayMath.THEMES]): the identity colours read it ([keep]). */
     var theme: String by mutableStateOf("black")
 
     /** [c] drawn so that the theme's matrix gives it back ([DisplayMath.keep]). */
     fun keep(c: androidx.compose.ui.graphics.Color): androidx.compose.ui.graphics.Color {
-        if (theme == "black") return c
+        // only the negative turns the colours over: the tones keep them by themselves
+        if (DisplayMath.themeOf(theme) != "negative") return c
         val k = DisplayMath.keep(theme, floatArrayOf(c.red, c.green, c.blue))
         return androidx.compose.ui.graphics.Color(k[0], k[1], k[2], c.alpha)
     }
@@ -47,18 +48,27 @@ object Display {
      * and glass of the app goes through it; any Android version). Black: no layer at all (nothing added to the drawing).
      */
     fun applyTheme(act: android.app.Activity, theme: String) {
-        this.theme = theme
+        val t = DisplayMath.themeOf(theme)
+        this.theme = t
         try {
             val v = act.window.decorView
-            val m = DisplayMath.matrixOf(theme)
+            // 1.5.6: the tones (white, celeste, dorfic) as a shader over the window where Android runs one (13 and later)
+            var shaded = false
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                val src = DisplayMath.shaderSource(t)
+                v.setRenderEffect(if (src == null) null else try {
+                    android.graphics.RenderEffect.createRuntimeShaderEffect(android.graphics.RuntimeShader(src), "content").also { shaded = true }
+                } catch (_: Exception) { null })
+            }
+            val m = if (shaded) null else DisplayMath.matrixOf(t)
             if (m == null) v.setLayerType(android.view.View.LAYER_TYPE_NONE, null)
             else v.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, android.graphics.Paint().apply {
                 colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix(m))
             })
-            // the bars' icons dark on the light ground (when the status bar is shown)
+            // the bars' icons dark on a light ground (when the status bar is shown)
             val c = androidx.core.view.WindowCompat.getInsetsController(act.window, v)
-            c.isAppearanceLightStatusBars = theme == "light"
-            c.isAppearanceLightNavigationBars = theme == "light"
+            c.isAppearanceLightStatusBars = DisplayMath.isLight(t)
+            c.isAppearanceLightNavigationBars = DisplayMath.isLight(t)
         } catch (_: Exception) {}
     }
 }

@@ -107,7 +107,9 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
     val ctx = LocalContext.current
     val versionName = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (_: Exception) { null } }
     val levelFn = remember(vm) { { vm.transport.levelNow() } }
-    val reduced = rememberReducedMotion()
+    // 1.5.6: the phone's own "remove animations", or the Screen page's Animations switch off
+    val reducedBySystem = rememberReducedMotion()
+    val reduced = reducedBySystem || !ui.prefs.animations
 
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.tracks.importAudio(uri) }
     // Velazquez reads a picture: the document picker grants read access only, so the original cannot be changed
@@ -215,7 +217,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
         val want = Display.orientationOf(ui.prefs.orientation)
         if (act != null && act.requestedOrientation != want) act.requestedOrientation = want
     }
-    // 1.5.5: the colours (black, dark grey, light) over the whole window
+    // 1.5.5: the colours over the whole window (1.5.6: the themes of DisplayMath.THEMES)
     LaunchedEffect(ui.prefs.theme) { if (act != null) Display.applyTheme(act, ui.prefs.theme) }
     // 1.5.5: display scaling — every dp and sp of the app larger or smaller; the screen's size in dp follows it
     val baseDensity = androidx.compose.ui.platform.LocalDensity.current

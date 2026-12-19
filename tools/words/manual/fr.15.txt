@@ -1,0 +1,1 @@
+bcc7f11a|- **Thèmes et toucher** (1.5.6) : ⚙ → Écran → **Thème** — Kadavra, Négatif, Blanc, Céleste, Dorfic (les trois derniers gardent les couleurs des points et des indicateurs) ; chaque toucher allume la touche effleurée ; **Animations** coupées : tout change aussitôt.

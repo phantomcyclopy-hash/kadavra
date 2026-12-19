@@ -62,8 +62,11 @@ class GuideController(internal val h: SessionHost) {
     /** 1.5.5: the screen's way: "auto" (turns with the phone), "upright" or "sideways". */
     fun setOrientation(o: String) = prefs { it.copy(orientation = o, landscape = o == "sideways") }
 
-    /** 1.5.5: the colours: "black", "grey" or "light". */
-    fun setTheme(t: String) = prefs { it.copy(theme = t) }
+    /** 1.5.5: the colours; 1.5.6: one of [com.kadrava.audio.ui.DisplayMath.THEMES]. */
+    fun setTheme(t: String) = prefs { it.copy(theme = com.kadrava.audio.ui.DisplayMath.themeOf(t)) }
+
+    /** 1.5.6: the animations on or off. */
+    fun toggleAnimations() = prefs { it.copy(animations = !it.animations) }
 
     /** 1.5.5: display scaling (0.8 to 1.25). */
     fun setUiScale(s: Float) = prefs { it.copy(uiScale = s.coerceIn(0.8f, 1.25f)) }

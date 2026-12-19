@@ -1322,3 +1322,7 @@
 1322|Os medidores do master: LUFS, true peak, espectro, correlação.
 1323|Compor uma música
 1324|Blocos, notas, instrumentos e um mixer: o Sapphire.
+1325|Negativo
+1326|Celeste
+1327|Dorfic
+1328|Animações

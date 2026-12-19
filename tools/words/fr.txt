@@ -1316,3 +1316,7 @@
 1322|Les indicateurs du master : LUFS, true peak, spectre, corrélation.
 1323|Écrire un morceau
 1324|Des blocs, des notes, des instruments et un mixeur : Sapphire.
+1325|Négatif
+1326|Céleste
+1327|Dorfic
+1328|Animations

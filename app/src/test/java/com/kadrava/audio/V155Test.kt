@@ -81,17 +81,15 @@ class V155Test {
         // a warning's red stays red
         val r2 = DisplayMath.apply(m, floatArrayOf(0.9f, 0.35f, 0.31f))
         assertTrue(r2[0] > r2[1] + 0.3f)
-        // the grey lifts the blacks and keeps the whites
-        val gm = DisplayMath.matrixOf("grey")!!
-        for (v in DisplayMath.apply(gm, floatArrayOf(0f, 0f, 0f))) assertEquals(0.12f, v, 1e-4f)
-        for (v in DisplayMath.apply(gm, floatArrayOf(1f, 1f, 1f))) assertEquals(1f, v, 1e-4f)
+        // 1.5.6: the dark grey was taken away (a phone that had it chose comes back to the Kadavra colours)
+        assertEquals(null, DisplayMath.matrixOf("grey"))
         assertEquals(null, DisplayMath.matrixOf("black"))
     }
 
     @Test fun theIdentityColoursComeOutAsTheyAre() {
-        // a mid colour is given back exactly through either matrix; a saturated one stays dark (not the pastel the bare matrix makes of it)
+        // a mid colour is given back exactly through the negative's matrix; a saturated one stays dark (not the pastel the bare matrix makes of it)
         val mid = floatArrayOf(0.55f, 0.45f, 0.5f)
-        for (t in listOf("light", "grey")) {
+        for (t in listOf("light")) {
             val out = DisplayMath.apply(DisplayMath.matrixOf(t)!!, DisplayMath.keep(t, mid))
             for (i in 0 until 3) assertEquals("$t $i", mid[i], out[i], 1e-3f)
         }
