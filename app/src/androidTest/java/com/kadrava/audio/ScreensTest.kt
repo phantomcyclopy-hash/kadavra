@@ -43,6 +43,15 @@ class ScreensTest {
         File(lib, "samples").apply { mkdirs() }.let { d -> com.kadrava.audio.cindy.SampleEdit.writeWav16(File(d, "tone.wav"), 44100, 1, TestFiles.pluck(44100)) }
     }
 
+    /** The lightness (0..255) of the screen's ground: a pixel at the left edge, halfway down. */
+    private fun groundColour(): Int {
+        val f = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "ground.png")
+        device.takeScreenshot(f)
+        val b = android.graphics.BitmapFactory.decodeFile(f.path) ?: return -1
+        val c = b.getPixel(2, b.height / 2)
+        return (android.graphics.Color.red(c) * 2126 + android.graphics.Color.green(c) * 7152 + android.graphics.Color.blue(c) * 722) / 10000
+    }
+
     private fun shot(name: String) {
         SystemClock.sleep(700)
         val f = "%s/%02d-%s.png".format(SHOTS, ++n, name)
@@ -266,13 +275,17 @@ class ScreensTest {
                 tap(By.descStartsWith("Settings: export, scrubbing"), "Kadavra's ⚙ for the theme")
                 tap(By.descStartsWith("Settings page: the screen"), "the screen's page")
                 tap(By.descStartsWith("Theme:"), "Theme")
-                // 1.5.7: the list's own item, the last drawn ("Kadavra" also names the logo under the list)
+                // 1.5.7: the list's own item — the widest of those so named ("Kadavra" also names the small logo)
                 find(By.desc(theme), theme)
-                tap(device.findObjects(By.desc(theme)).last(), theme)
+                tap(device.findObjects(By.desc(theme)).maxByOrNull { it.visibleBounds.width() }!!, theme)
                 tap(By.desc("Close"), "close the gear")
                 SystemClock.sleep(1500)
                 clearCache()
                 if (name.isNotEmpty()) shot(name)
+                // 1.5.7: the screen's own colour says the theme took (the ground at the left edge, halfway down)
+                val ground = groundColour()
+                val light = theme != "Kadavra"
+                if (light != (ground > 0x60)) throw AssertionError("theme $theme: the ground's lightness is $ground")
             }
             tap(By.descStartsWith("Settings: export, scrubbing"), "Kadavra's ⚙ for the safe area")
             tap(By.descStartsWith("Settings page: the safe area"), "the Safe area page")
