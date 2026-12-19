@@ -1722,3 +1722,12 @@
 1738|Benchmark (também salvo como benchmark.txt)
 1739|A velocidade de cada motor neste celular. Copie e envie: as próximas fases são dimensionadas a partir destes números.
 1740|kit {=}
+1741|Sobre
+1742|DIREITOS
+1743|© 2026 Numinal. Todos os direitos reservados.
+1744|FONTES E SONS
+1745|Fontes Inter e Fredoka: SIL Open Font License 1.1.
+1746|Fonte DejaVu Sans Mono: licença Bitstream Vera.
+1747|Piano: Salamander Grand Piano V3, de Alexander Holm, CC-BY 3.0.
+1748|Instrumentos orquestrais e acústicos: VSCO 2 Community Edition e VCSL, da Versilian Studios, CC0 1.0.
+1749|Cada um mantém sua própria licença.

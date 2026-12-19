@@ -19,8 +19,11 @@ data class AppPrefs(
      * graphics struggle, and for emulators (device tests), where it is all drawn by the processor.
      */
     val lightEffects: Boolean = false,
-    /** 0.66.0: Sapphire's Tracker across — time left to right, the channels in rows (false: time downwards). */
-    val horizontalTracker: Boolean = false,
+    /**
+     * 0.66.0: Sapphire's Tracker across — time left to right, the channels in rows (false: time downwards). 1.6.0: across
+     * by default (a file that has the field keeps its choice).
+     */
+    val horizontalTracker: Boolean = true,
     /** 0.67.0: the boot sound when the app opens. */
     val bootSound: Boolean = true,
     /** 0.99.1: steady output — the 0.98 buffer sizes (more delay) for a phone that clicks with the small ones. */

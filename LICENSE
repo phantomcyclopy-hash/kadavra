@@ -1,0 +1,25 @@
+Kadavra
+Copyright © 2026 Numinal. All rights reserved.
+
+Kadavra — its source code, interface, sounds, images, texts and documentation, except the third-party works listed
+below — is the property of Numinal. No licence is granted. Without Numinal's prior written permission, no part of it may
+be copied, modified, distributed, published, sublicensed, sold or used to make other works, in whole or in part.
+
+That the source code can be read in this repository grants no right to use it.
+
+Third-party works
+-----------------
+These are not covered by the notice above. Each is used under, and keeps, its own licence:
+
+- Inter (interface font) — SIL Open Font License 1.1. Licence: third_party/Inter-OFL.txt
+- Fredoka (channel names' font) — SIL Open Font License 1.1. Licence: third_party/Fredoka-OFL.txt
+  (also beside the font in app/src/main/assets/fonts/)
+- DejaVu Sans Mono (the title's font) — Bitstream Vera licence. Licence: third_party/DejaVu-LICENSE.txt
+- Salamander Grand Piano V3, by Alexander Holm — Creative Commons Attribution 3.0 (CC-BY 3.0),
+  https://creativecommons.org/licenses/by/3.0/ — the piano programs of the built-in sound bank are made from its
+  samples (decoded, resampled and looped).
+- VSCO 2 Community Edition and VCSL (Versilian Community Sample Library), by Versilian Studios — CC0 1.0 — the
+  orchestral instruments, mallets, harp, harpsichord, kalimba, saxophone, timpani, the upright piano and the kits'
+  acoustic percussion of the built-in sound bank.
+
+The same credits are shown in the app: ⚙ → About.

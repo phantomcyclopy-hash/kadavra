@@ -38,7 +38,8 @@ class ScreensTest {
         // 1.5.8: every word on screen without a translation goes to the log (KadavraWords)
         com.kadavra.ui.Lang.recordMisses = true
         // light effects: an emulator draws everything on its processor (the welcome still shows: not "welcomed")
-        File(ctx.filesDir, "app-prefs.json").writeText("{\"lightEffects\": true}")
+        // 1.6.0: the Tracker starts down here (the default is across): the walk taps the down Tracker, then turns it
+        File(ctx.filesDir, "app-prefs.json").writeText("{\"lightEffects\": true, \"horizontalTracker\": false}")
         // a sample and a SoundFont already in the app's bank, as if imported before
         val lib = File(ctx.filesDir, "library")
         File(lib, "soundfonts").apply { mkdirs() }.resolve("Test.sf2").writeBytes(TestFiles.sf2(44100))
@@ -301,6 +302,11 @@ class ScreensTest {
             tap(By.descStartsWith("Settings page: the safe area"), "the Safe area page")
             find(By.descStartsWith("Corners:"), "Corners")
             shot("safe-area")
+            // 1.6.0: the About page — the rights and the fonts' and sounds' authors
+            tap(By.descStartsWith("Settings page: about Kadavra"), "the About page")
+            find(By.text("© 2026 Numinal. All rights reserved."), "the rights")
+            find(By.textContains("Salamander Grand Piano"), "the piano's credit")
+            shot("about")
             tap(By.desc("Close"), "close the gear")
             SystemClock.sleep(800)
             clearCache()

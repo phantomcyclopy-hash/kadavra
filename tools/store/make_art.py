@@ -40,7 +40,7 @@ for ch,c in zip('Kadavra',rain):
     d.text((x,base),ch,font=font,fill=c,anchor='ls')
     x+=d.textlength(ch,font=font)+20*SS
 sub=ImageFont.truetype(os.path.join(FONT,'inter_medium.ttf'),34*SS)
-d.text((474*SS,300*SS),'Free audio workstation',font=sub,fill=(232,232,236),anchor='ls')
+d.text((474*SS,300*SS),'Audio workstation',font=sub,fill=(232,232,236),anchor='ls')
 small=ImageFont.truetype(os.path.join(FONT,'inter_regular.ttf'),26*SS)
 d.text((474*SS,348*SS),'Stretch · Granulate · Compose · Master',font=small,fill=(142,142,147),anchor='ls')
 d.text((474*SS,392*SS),'No ads · Nothing collected',font=small,fill=(142,142,147),anchor='ls')

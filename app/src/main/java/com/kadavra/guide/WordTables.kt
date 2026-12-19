@@ -1761,6 +1761,15 @@ internal object WordTables {
 1738|Benchmark (also saved as benchmark.txt)
 1739|How fast each engine runs on this phone. Copy it and send it: the next phases are sized from these numbers.
 1740|kit {=}
+1741|About
+1742|RIGHTS
+1743|© 2026 Numinal. All rights reserved.
+1744|FONTS AND SOUNDS
+1745|Inter and Fredoka fonts: SIL Open Font License 1.1.
+1746|DejaVu Sans Mono font: Bitstream Vera licence.
+1747|Piano: Salamander Grand Piano V3 by Alexander Holm, CC-BY 3.0.
+1748|Orchestral and acoustic instruments: VSCO 2 Community Edition and VCSL by Versilian Studios, CC0 1.0.
+1749|Each keeps its own licence.
 """
 
     private const val PT_1 = """
@@ -3491,6 +3500,15 @@ internal object WordTables {
 1738|Benchmark (também salvo como benchmark.txt)
 1739|A velocidade de cada motor neste celular. Copie e envie: as próximas fases são dimensionadas a partir destes números.
 1740|kit {=}
+1741|Sobre
+1742|DIREITOS
+1743|© 2026 Numinal. Todos os direitos reservados.
+1744|FONTES E SONS
+1745|Fontes Inter e Fredoka: SIL Open Font License 1.1.
+1746|Fonte DejaVu Sans Mono: licença Bitstream Vera.
+1747|Piano: Salamander Grand Piano V3, de Alexander Holm, CC-BY 3.0.
+1748|Instrumentos orquestrais e acústicos: VSCO 2 Community Edition e VCSL, da Versilian Studios, CC0 1.0.
+1749|Cada um mantém sua própria licença.
 """
 
     private const val MANUAL_PT_1 = """
@@ -4137,6 +4155,7 @@ bcc7f11a|- **Temas e toque** (1.5.6): ⚙ → Tela → **Tema** — Kadavra, Neg
 571b8cae|- **Android 16** (1.5.7): o Kadavra agora tem como alvo o Android 16, como o Google Play pede; nada muda no uso.
 dd25a170|- **Tudo traduzido** (1.5.8): o que faz cada módulo que dá para adicionar, as mensagens e os passos do histórico, em todos os idiomas; os números de dB ao lado da onda alinhados.
 b87d76ff|- **O ID do app** (1.5.9): com.kadavra — num celular com um Kadavra anterior, ele se instala como um app novo; exporte os seus projetos do antigo e importe-os aqui.
+e9fb4547|- **Direitos e o Tracker** (1.6.0): ⚙ → **Sobre** mostra © 2026 Numinal (todos os direitos reservados) e as fontes e sons de terceiros com as suas licenças. O Tracker do Sapphire corre **da esquerda para a direita** por padrão (⚙ → Tracker → Direção: ⇆ Esq./Dir. primeiro, ⇅ Cima/Baixo).
 """
 
     private const val ES_1 = """
@@ -5867,6 +5886,15 @@ b87d76ff|- **O ID do app** (1.5.9): com.kadavra — num celular com um Kadavra a
 1738|Benchmark (también guardado como benchmark.txt)
 1739|Qué tan rápido va cada motor en este teléfono. Cópialo y envíalo: las próximas fases se dimensionan con estos números.
 1740|kit {=}
+1741|Acerca de
+1742|DERECHOS
+1743|© 2026 Numinal. Todos los derechos reservados.
+1744|FUENTES Y SONIDOS
+1745|Fuentes Inter y Fredoka: SIL Open Font License 1.1.
+1746|Fuente DejaVu Sans Mono: licencia Bitstream Vera.
+1747|Piano: Salamander Grand Piano V3, de Alexander Holm, CC-BY 3.0.
+1748|Instrumentos orquestales y acústicos: VSCO 2 Community Edition y VCSL, de Versilian Studios, CC0 1.0.
+1749|Cada uno conserva su propia licencia.
 """
 
     private const val MANUAL_ES_1 = """
@@ -6513,6 +6541,7 @@ bcc7f11a|- **Temas y toque** (1.5.6): ⚙ → Pantalla → **Tema** — Kadavra,
 571b8cae|- **Android 16** (1.5.7): Kadavra ahora apunta a Android 16, como pide Google Play; nada cambia en cómo se usa.
 dd25a170|- **Todo traducido** (1.5.8): lo que hace cada módulo que se puede añadir, los mensajes y los pasos del historial, en todos los idiomas; los números de dB junto a la onda alineados.
 b87d76ff|- **El ID de la app** (1.5.9): com.kadavra — en un teléfono con un Kadavra anterior se instala como una app nueva; exporta tus proyectos desde la antigua e impórtalos aquí.
+e9fb4547|- **Derechos y el Tracker** (1.6.0): ⚙ → **Acerca de** muestra © 2026 Numinal (todos los derechos reservados) y las fuentes y sonidos de terceros con sus licencias. El Tracker de Sapphire avanza **de izquierda a derecha** por defecto (⚙ → Tracker → Dirección: ⇆ Izq./Der. primero, ⇅ Arriba/Abajo).
 """
 
     private const val JA_1 = """
@@ -8243,6 +8272,15 @@ b87d76ff|- **El ID de la app** (1.5.9): com.kadavra — en un teléfono con un K
 1738|ベンチマーク(benchmark.txt にも保存)
 1739|この端末で各エンジンがどれだけ速く動くか。コピーして送ってください:次の段階はこの数値をもとに決まります。
 1740|キット {=}
+1741|アプリ情報
+1742|権利
+1743|© 2026 Numinal。無断転載・複製を禁じます。
+1744|フォントと音
+1745|フォント Inter と Fredoka：SIL Open Font License 1.1。
+1746|フォント DejaVu Sans Mono：Bitstream Vera ライセンス。
+1747|ピアノ：Salamander Grand Piano V3（Alexander Holm 作）、CC-BY 3.0。
+1748|オーケストラとアコースティック楽器：Versilian Studios の VSCO 2 Community Edition と VCSL、CC0 1.0。
+1749|それぞれ独自のライセンスに従います。
 """
 
     private const val MANUAL_JA_1 = """
@@ -8889,6 +8927,7 @@ bcc7f11a|- **テーマとタッチ** (1.5.6):⚙ → 画面 → **テーマ** �
 571b8cae|- **Android 16** (1.5.7):Google Play の求めに応じて、Kadavra は Android 16 を対象にしました。使い方は何も変わりません。
 dd25a170|- **すべて翻訳** (1.5.8):追加できる各モジュールの働き、メッセージ、履歴のステップをすべての言語で。波形の横の dB の数字もそろえました。
 b87d76ff|- **アプリの ID** (1.5.9):com.kadavra — 以前の Kadavra がある端末では新しいアプリとしてインストールされます。古いほうからプロジェクトを書き出し、こちらで読み込んでください。
+e9fb4547|- **権利と Tracker**（1.6.0）：⚙ → **アプリ情報** に © 2026 Numinal（無断転載・複製を禁じます）と、他の作者によるフォントと音、そのライセンスが表示されます。Sapphire の Tracker は既定で**左から右**へ進みます（⚙ → Tracker → 方向：⇆ 左/右 が先、⇅ 上/下）。
 """
 
     private const val ZH_1 = """
@@ -10610,6 +10649,15 @@ b87d76ff|- **アプリの ID** (1.5.9):com.kadavra — 以前の Kadavra があ�
 1738|基准测试（也保存为 benchmark.txt）
 1739|每个引擎在这部手机上的速度。复制并发送：后续阶段将依据这些数字来安排。
 1740|鼓组 {=}
+1741|关于
+1742|版权
+1743|© 2026 Numinal。保留所有权利。
+1744|字体与声音
+1745|Inter 和 Fredoka 字体：SIL Open Font License 1.1。
+1746|DejaVu Sans Mono 字体：Bitstream Vera 许可证。
+1747|钢琴：Salamander Grand Piano V3，作者 Alexander Holm，CC-BY 3.0。
+1748|管弦乐与原声乐器：Versilian Studios 的 VSCO 2 Community Edition 和 VCSL，CC0 1.0。
+1749|各自沿用其原有许可证。
 """
 
     private const val MANUAL_ZH_1 = """
@@ -11253,6 +11301,7 @@ bcc7f11a|- **主题与触感** (1.5.6)：⚙ → 屏幕 → **主题** — Kadav
 571b8cae|- **Android 16** (1.5.7)：按照 Google Play 的要求，Kadavra 现在以 Android 16 为目标版本；使用方式没有任何变化。
 dd25a170|- **全部翻译** (1.5.8)：每个可添加模块的作用、提示信息和历史步骤，都有各语言版本；波形旁的 dB 数字已对齐。
 b87d76ff|- **应用 ID** (1.5.9)：com.kadavra——在装有旧版 Kadavra 的手机上，它会作为新应用安装；请先从旧版导出项目，再在这里导入。
+e9fb4547|- **版权与 Tracker**（1.6.0）：⚙ → **关于** 显示 © 2026 Numinal（保留所有权利），以及他人制作的字体和声音及其许可证。Sapphire 的 Tracker 默认**从左到右**（⚙ → Tracker → 方向：⇆ 左/右 在前，⇅ 上/下）。
 """
 
     private const val HI_1 = """
@@ -12980,6 +13029,15 @@ b87d76ff|- **应用 ID** (1.5.9)：com.kadavra——在装有旧版 Kadavra 的�
 1738|बेंचमार्क (benchmark.txt के रूप में भी सेव)
 1739|इस फ़ोन पर हर इंजन कितना तेज़ चलता है। इसे कॉपी करके भेजें: अगले चरण इन्हीं आंकड़ों से तय होते हैं।
 1740|किट {=}
+1741|परिचय
+1742|अधिकार
+1743|© 2026 Numinal. सर्वाधिकार सुरक्षित।
+1744|फ़ॉन्ट और ध्वनियाँ
+1745|Inter और Fredoka फ़ॉन्ट: SIL Open Font License 1.1।
+1746|DejaVu Sans Mono फ़ॉन्ट: Bitstream Vera लाइसेंस।
+1747|पियानो: Salamander Grand Piano V3, Alexander Holm द्वारा, CC-BY 3.0।
+1748|ऑर्केस्ट्रा और ध्वनिक वाद्य: Versilian Studios के VSCO 2 Community Edition और VCSL, CC0 1.0।
+1749|हर एक पर उसका अपना लाइसेंस लागू रहता है।
 """
 
     private const val MANUAL_HI_1 = """
@@ -13632,6 +13690,7 @@ bcc7f11a|- **थीम और स्पर्श** (1.5.6): ⚙ → स्क्
 571b8cae|- **Android 16** (1.5.7): Google Play की मांग के अनुसार Kadavra अब Android 16 को लक्ष्य करता है; इस्तेमाल में कुछ नहीं बदलता।
 dd25a170|- **सब कुछ अनूदित** (1.5.8): जोड़े जा सकने वाले हर मॉड्यूल का काम, संदेश और इतिहास के चरण, हर भाषा में; वेवफ़ॉर्म के बगल के dB अंक सीध में।
 b87d76ff|- **ऐप की ID** (1.5.9): com.kadavra — पुराने Kadavra वाले फ़ोन पर यह नए ऐप के रूप में इंस्टॉल होता है; पुराने ऐप से अपने प्रोजेक्ट एक्सपोर्ट करें और यहां इम्पोर्ट करें।
+e9fb4547|- **अधिकार और Tracker** (1.6.0): ⚙ → **परिचय** में © 2026 Numinal (सर्वाधिकार सुरक्षित) और दूसरों के बनाए फ़ॉन्ट व ध्वनियाँ उनके लाइसेंस के साथ दिखते हैं। Sapphire का Tracker अब डिफ़ॉल्ट रूप से **बाएँ से दाएँ** चलता है (⚙ → Tracker → दिशा: पहले ⇆ बाएं/दाएं, फिर ⇅ ऊपर/नीचे)।
 """
 
     private const val FR_1 = """
@@ -15356,6 +15415,15 @@ b87d76ff|- **ऐप की ID** (1.5.9): com.kadavra — पुराने Kada
 1738|Benchmark (aussi enregistré dans benchmark.txt)
 1739|La vitesse de chaque moteur sur ce téléphone. Copiez-le et envoyez-le : les prochaines phases sont dimensionnées d'après ces chiffres.
 1740|kit {=}
+1741|À propos
+1742|DROITS
+1743|© 2026 Numinal. Tous droits réservés.
+1744|POLICES ET SONS
+1745|Polices Inter et Fredoka : SIL Open Font License 1.1.
+1746|Police DejaVu Sans Mono : licence Bitstream Vera.
+1747|Piano : Salamander Grand Piano V3, par Alexander Holm, CC-BY 3.0.
+1748|Instruments d'orchestre et acoustiques : VSCO 2 Community Edition et VCSL, par Versilian Studios, CC0 1.0.
+1749|Chacun garde sa propre licence.
 """
 
     private const val MANUAL_FR_1 = """
@@ -16002,6 +16070,7 @@ bcc7f11a|- **Thèmes et toucher** (1.5.6) : ⚙ → Écran → **Thème** — Ka
 571b8cae|- **Android 16** (1.5.7) : Kadavra cible désormais Android 16, comme le demande Google Play ; rien ne change à l'usage.
 dd25a170|- **Tout traduit** (1.5.8) : ce que fait chaque module qu'on peut ajouter, les messages et les étapes de l'historique, dans toutes les langues ; les chiffres en dB à côté de la forme d'onde alignés.
 b87d76ff|- **L'ID de l'app** (1.5.9) : com.kadavra — sur un téléphone qui a un Kadavra précédent, elle s'installe comme une nouvelle app ; exportez vos projets depuis l'ancienne et importez-les ici.
+e9fb4547|- **Droits et le Tracker** (1.6.0) : ⚙ → **À propos** affiche © 2026 Numinal (tous droits réservés) ainsi que les polices et les sons d'autres auteurs, avec leurs licences. Le Tracker de Sapphire défile **de gauche à droite** par défaut (⚙ → Tracker → Direction : ⇆ Gauche/Droite en premier, ⇅ Haut/Bas).
 """
 
     private const val AR_1 = """
@@ -17726,6 +17795,15 @@ b87d76ff|- **L'ID de l'app** (1.5.9) : com.kadavra — sur un téléphone qui a 
 1738|اختبار الأداء (محفوظ أيضًا في benchmark.txt)
 1739|سرعة كل محرّك على هذا الهاتف. انسخه وأرسله: تُحدَّد المراحل التالية وفق هذه الأرقام.
 1740|مجموعة {=}
+1741|حول
+1742|الحقوق
+1743|© 2026 Numinal. جميع الحقوق محفوظة.
+1744|الخطوط والأصوات
+1745|خطا Inter وFredoka: رخصة SIL Open Font License 1.1.
+1746|خط DejaVu Sans Mono: رخصة Bitstream Vera.
+1747|البيانو: Salamander Grand Piano V3 من إعداد Alexander Holm، CC-BY 3.0.
+1748|الآلات الأوركسترالية والصوتية: VSCO 2 Community Edition وVCSL من Versilian Studios، CC0 1.0.
+1749|لكلٍّ منها رخصته الخاصة.
 """
 
     private const val MANUAL_AR_1 = """
@@ -18372,6 +18450,7 @@ bcc7f11a|- **السمات واللمس** (1.5.6): ⚙ ← الشاشة ← **ا�
 571b8cae|- **Android 16** (1.5.7): أصبح Kadavra يستهدف Android 16 كما يطلب Google Play؛ ولا يتغيّر شيء في طريقة استخدامه.
 dd25a170|- **ترجمة كل شيء** (1.5.8): ما تفعله كل وحدة يمكن إضافتها، والرسائل وخطوات السجلّ، بكل اللغات؛ وأرقام dB بجانب شكل الموجة مصطفّة.
 b87d76ff|- **معرّف التطبيق** (1.5.9): com.kadavra — على هاتف فيه Kadavra سابق يُثبَّت كتطبيق جديد؛ صدّر مشاريعك من القديم واستوردها هنا.
+e9fb4547|- **الحقوق والـ Tracker** (1.6.0): تعرض ⚙ → **حول** عبارة © 2026 Numinal (جميع الحقوق محفوظة)، والخطوط والأصوات التي صنعها آخرون مع رخصها. يسير Tracker في Sapphire افتراضيًا **من اليسار إلى اليمين** (⚙ → Tracker → الاتجاه: ⇆ يسار/يمين أولًا، ثم ⇅ أعلى/أسفل).
 """
 
     private const val RU_1 = """
@@ -20096,6 +20175,15 @@ b87d76ff|- **معرّف التطبيق** (1.5.9): com.kadavra — على هات�
 1738|Бенчмарк (также сохранён в benchmark.txt)
 1739|Насколько быстро работает каждый движок на этом телефоне. Скопируйте и отправьте: по этим числам рассчитываются следующие этапы.
 1740|набор {=}
+1741|О приложении
+1742|ПРАВА
+1743|© 2026 Numinal. Все права защищены.
+1744|ШРИФТЫ И ЗВУКИ
+1745|Шрифты Inter и Fredoka: SIL Open Font License 1.1.
+1746|Шрифт DejaVu Sans Mono: лицензия Bitstream Vera.
+1747|Фортепиано: Salamander Grand Piano V3, автор Alexander Holm, CC-BY 3.0.
+1748|Оркестровые и акустические инструменты: VSCO 2 Community Edition и VCSL от Versilian Studios, CC0 1.0.
+1749|У каждого — своя лицензия.
 """
 
     private const val MANUAL_RU_1 = """
@@ -20745,6 +20833,7 @@ bcc7f11a|- **Темы и касание** (1.5.6): ⚙ → Экран → **Те
 571b8cae|- **Android 16** (1.5.7): теперь Kadavra рассчитана на Android 16, как требует Google Play; в работе с приложением ничего не меняется.
 dd25a170|- **Всё переведено** (1.5.8): что делает каждый модуль, который можно добавить, сообщения и шаги истории — на всех языках; числа дБ рядом с формой волны выровнены.
 b87d76ff|- **ID приложения** (1.5.9): com.kadavra — на телефоне с прежней Kadavra оно ставится как новое приложение; экспортируйте проекты из старого и импортируйте их сюда.
+e9fb4547|- **Права и Tracker** (1.6.0): ⚙ → **О приложении** показывает © 2026 Numinal (все права защищены), а также шрифты и звуки других авторов с их лицензиями. Tracker в Sapphire по умолчанию идёт **слева направо** (⚙ → Tracker → Направление: сначала ⇆ Влево/Вправо, затем ⇅ Вверх/Вниз).
 """
 
     private const val BN_1 = """
@@ -22472,6 +22561,15 @@ b87d76ff|- **ID приложения** (1.5.9): com.kadavra — на телеф�
 1738|বেঞ্চমার্ক (benchmark.txt হিসেবেও সেভ)
 1739|এই ফোনে প্রতিটি ইঞ্জিন কত দ্রুত চলে। কপি করে পাঠান: পরের ধাপগুলো এই সংখ্যা দেখে ঠিক হয়।
 1740|কিট {=}
+1741|পরিচিতি
+1742|স্বত্ব
+1743|© 2026 Numinal. সর্বস্বত্ব সংরক্ষিত।
+1744|ফন্ট ও শব্দ
+1745|Inter ও Fredoka ফন্ট: SIL Open Font License 1.1।
+1746|DejaVu Sans Mono ফন্ট: Bitstream Vera লাইসেন্স।
+1747|পিয়ানো: Salamander Grand Piano V3, Alexander Holm-এর তৈরি, CC-BY 3.0।
+1748|অর্কেস্ট্রা ও অ্যাকুস্টিক বাদ্যযন্ত্র: Versilian Studios-এর VSCO 2 Community Edition ও VCSL, CC0 1.0।
+1749|প্রতিটির নিজস্ব লাইসেন্স বহাল থাকে।
 """
 
     private const val MANUAL_BN_1 = """
@@ -23124,6 +23222,7 @@ bcc7f11a|- **থিম আর স্পর্শ** (1.5.6): ⚙ → স্ক্
 571b8cae|- **Android 16** (1.5.7): Google Play-এর চাহিদা মেনে Kadavra এখন Android 16-কে লক্ষ্য করে; ব্যবহারে কিছুই বদলায় না।
 dd25a170|- **সব অনূদিত** (1.5.8): যোগ করা যায় এমন প্রতিটি মডিউল কী করে, বার্তা আর ইতিহাসের ধাপ, সব ভাষায়; ওয়েভফর্মের পাশের dB সংখ্যাগুলো সারিবদ্ধ।
 b87d76ff|- **অ্যাপের ID** (1.5.9): com.kadavra — আগের Kadavra থাকা ফোনে এটি নতুন অ্যাপ হিসেবে ইনস্টল হয়; পুরোনো অ্যাপ থেকে আপনার প্রজেক্ট এক্সপোর্ট করে এখানে ইমপোর্ট করুন।
+e9fb4547|- **স্বত্ব ও Tracker** (1.6.0): ⚙ → **পরিচিতি**-তে © 2026 Numinal (সর্বস্বত্ব সংরক্ষিত) এবং অন্যদের তৈরি ফন্ট ও শব্দ তাদের লাইসেন্সসহ দেখা যায়। Sapphire-এর Tracker এখন ডিফল্টভাবে **বাঁ থেকে ডানে** চলে (⚙ → Tracker → দিক: আগে ⇆ বাঁয়ে/ডানে, পরে ⇅ উপরে/নিচে)।
 """
 
     private const val KO_1 = """
@@ -24848,6 +24947,15 @@ b87d76ff|- **অ্যাপের ID** (1.5.9): com.kadavra — আগের Ka
 1738|벤치마크(benchmark.txt로도 저장)
 1739|이 휴대폰에서 각 엔진이 얼마나 빨리 도는지. 복사해서 보내 주세요: 다음 단계는 이 수치를 바탕으로 정해집니다.
 1740|키트 {=}
+1741|정보
+1742|권리
+1743|© 2026 Numinal. 모든 권리 보유.
+1744|글꼴과 사운드
+1745|Inter·Fredoka 글꼴: SIL Open Font License 1.1.
+1746|DejaVu Sans Mono 글꼴: Bitstream Vera 라이선스.
+1747|피아노: Salamander Grand Piano V3 (Alexander Holm 제작), CC-BY 3.0.
+1748|오케스트라·어쿠스틱 악기: Versilian Studios의 VSCO 2 Community Edition과 VCSL, CC0 1.0.
+1749|각각 고유한 라이선스를 따릅니다.
 """
 
     private const val MANUAL_KO_1 = """
@@ -25494,6 +25602,7 @@ bcc7f11a|- **테마와 터치** (1.5.6): ⚙ → 화면 → **테마** — Kadav
 571b8cae|- **Android 16** (1.5.7): Google Play의 요구에 따라 Kadavra가 이제 Android 16을 대상으로 합니다. 사용 방법은 바뀌지 않습니다.
 dd25a170|- **모두 번역** (1.5.8): 추가할 수 있는 각 모듈이 하는 일, 메시지와 기록의 단계를 모든 언어로. 파형 옆의 dB 숫자도 정렬했습니다.
 b87d76ff|- **앱 ID** (1.5.9): com.kadavra — 이전 Kadavra가 있는 휴대폰에는 새 앱으로 설치됩니다. 이전 앱에서 프로젝트를 내보낸 뒤 여기서 가져오세요.
+e9fb4547|- **권리와 Tracker** (1.6.0): ⚙ → **정보**에 © 2026 Numinal(모든 권리 보유)과 다른 제작자의 글꼴·사운드 및 그 라이선스가 표시됩니다. Sapphire의 Tracker는 기본으로 **왼쪽에서 오른쪽**으로 흐릅니다(⚙ → Tracker → 방향: ⇆ 왼쪽/오른쪽이 먼저, ⇅ 위/아래).
 """
 
     private const val UR_1 = """
@@ -27218,6 +27327,15 @@ b87d76ff|- **앱 ID** (1.5.9): com.kadavra — 이전 Kadavra가 있는 휴대�
 1738|بینچ مارک (benchmark.txt کے طور پر بھی محفوظ)
 1739|اس فون پر ہر انجن کتنی تیزی سے چلتا ہے۔ اسے کاپی کر کے بھیجیں: اگلے مراحل انہی اعداد سے طے ہوتے ہیں۔
 1740|کٹ {=}
+1741|تعارف
+1742|حقوق
+1743|© 2026 Numinal۔ جملہ حقوق محفوظ ہیں۔
+1744|فونٹ اور آوازیں
+1745|Inter اور Fredoka فونٹ: SIL Open Font License 1.1۔
+1746|DejaVu Sans Mono فونٹ: Bitstream Vera لائسنس۔
+1747|پیانو: Salamander Grand Piano V3، از Alexander Holm، CC-BY 3.0۔
+1748|آرکسٹرا اور صوتی ساز: Versilian Studios کے VSCO 2 Community Edition اور VCSL، CC0 1.0۔
+1749|ہر ایک کا اپنا لائسنس برقرار رہتا ہے۔
 """
 
     private const val MANUAL_UR_1 = """
@@ -27864,5 +27982,6 @@ bcc7f11a|- **تھیمز اور لمس** (1.5.6): ⚙ ← اسکرین ← **تھ
 571b8cae|- **Android 16** (1.5.7): Google Play کے تقاضے کے مطابق Kadavra اب Android 16 کو ہدف بناتا ہے؛ استعمال میں کچھ نہیں بدلتا۔
 dd25a170|- **سب کچھ ترجمہ شدہ** (1.5.8): شامل کیے جا سکنے والے ہر ماڈیول کا کام، پیغامات اور تاریخ کے مراحل، ہر زبان میں؛ ویوفارم کے ساتھ dB کے نمبر سیدھ میں۔
 b87d76ff|- **ایپ کی ID** (1.5.9): com.kadavra — پرانے Kadavra والے فون پر یہ نئی ایپ کے طور پر انسٹال ہوتی ہے؛ پرانی ایپ سے اپنے پروجیکٹس ایکسپورٹ کریں اور یہاں امپورٹ کریں۔
+e9fb4547|- **حقوق اور Tracker** (1.6.0): ⚙ → **تعارف** میں © 2026 Numinal (جملہ حقوق محفوظ ہیں) اور دوسروں کے بنائے فونٹ اور آوازیں ان کے لائسنس سمیت دکھائی دیتی ہیں۔ Sapphire کا Tracker اب طے شدہ طور پر **بائیں سے دائیں** چلتا ہے (⚙ → Tracker → سمت: پہلے ⇆ بائیں/دائیں، پھر ⇅ اوپر/نیچے)۔
 """
 }

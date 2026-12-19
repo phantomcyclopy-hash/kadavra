@@ -14,4 +14,4 @@ Kadavra collects nothing. In plain terms:
   and settings in it, as it does for other apps. Kadavra itself does nothing with it.
 - **MIDI keyboards** (USB or Bluetooth) are read only to play notes.
 
-Kadavra is free, has no ads and no paid features. Questions: open an issue in the project's repository.
+Kadavra has no ads. Questions: open an issue in the project's repository.

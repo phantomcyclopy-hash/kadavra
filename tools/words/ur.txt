@@ -1716,3 +1716,12 @@
 1738|بینچ مارک (benchmark.txt کے طور پر بھی محفوظ)
 1739|اس فون پر ہر انجن کتنی تیزی سے چلتا ہے۔ اسے کاپی کر کے بھیجیں: اگلے مراحل انہی اعداد سے طے ہوتے ہیں۔
 1740|کٹ {=}
+1741|تعارف
+1742|حقوق
+1743|© 2026 Numinal۔ جملہ حقوق محفوظ ہیں۔
+1744|فونٹ اور آوازیں
+1745|Inter اور Fredoka فونٹ: SIL Open Font License 1.1۔
+1746|DejaVu Sans Mono فونٹ: Bitstream Vera لائسنس۔
+1747|پیانو: Salamander Grand Piano V3، از Alexander Holm، CC-BY 3.0۔
+1748|آرکسٹرا اور صوتی ساز: Versilian Studios کے VSCO 2 Community Edition اور VCSL، CC0 1.0۔
+1749|ہر ایک کا اپنا لائسنس برقرار رہتا ہے۔

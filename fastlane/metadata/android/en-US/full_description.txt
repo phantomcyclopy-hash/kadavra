@@ -1,4 +1,4 @@
-Kadavra is a free audio workstation for Android, without ads, accounts or paid features, and without internet access.
+Kadavra is an audio workstation for Android, without ads or accounts, and without internet access.
 
 <b>Transform sound</b>
 • Mouton: extreme time stretch (Paulstretch) or a phase vocoder with attacks kept, freeze and pitch.

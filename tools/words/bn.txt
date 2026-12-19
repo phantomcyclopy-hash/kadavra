@@ -1716,3 +1716,12 @@
 1738|বেঞ্চমার্ক (benchmark.txt হিসেবেও সেভ)
 1739|এই ফোনে প্রতিটি ইঞ্জিন কত দ্রুত চলে। কপি করে পাঠান: পরের ধাপগুলো এই সংখ্যা দেখে ঠিক হয়।
 1740|কিট {=}
+1741|পরিচিতি
+1742|স্বত্ব
+1743|© 2026 Numinal. সর্বস্বত্ব সংরক্ষিত।
+1744|ফন্ট ও শব্দ
+1745|Inter ও Fredoka ফন্ট: SIL Open Font License 1.1।
+1746|DejaVu Sans Mono ফন্ট: Bitstream Vera লাইসেন্স।
+1747|পিয়ানো: Salamander Grand Piano V3, Alexander Holm-এর তৈরি, CC-BY 3.0।
+1748|অর্কেস্ট্রা ও অ্যাকুস্টিক বাদ্যযন্ত্র: Versilian Studios-এর VSCO 2 Community Edition ও VCSL, CC0 1.0।
+1749|প্রতিটির নিজস্ব লাইসেন্স বহাল থাকে।

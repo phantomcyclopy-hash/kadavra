@@ -55,8 +55,8 @@ android {
         applicationId = "com.kadavra"
         minSdk = 26
         targetSdk = 36
-        versionCode = 139
-        versionName = "1.5.9"
+        versionCode = 140
+        versionName = "1.6.0"
         // 0.55.0: device tests (app/src/androidTest), run on an emulator by .github/workflows/device-tests.yml
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

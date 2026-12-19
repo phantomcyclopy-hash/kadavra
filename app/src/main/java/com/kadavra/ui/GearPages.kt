@@ -35,7 +35,9 @@ internal class GearPage(val name: String, val desc: String, val content: @Compos
 internal fun GearPages(pages: List<GearPage>, start: Int = 0) {
     var at by remember { mutableIntStateOf(start) }
     val cur = at.coerceIn(0, pages.size - 1)
-    val perRow = if (pages.size <= 4) pages.size else (pages.size + 1) / 2
+    // 1.6.0: at most four keys a row, the rows as even as they can be (nine pages: three rows of three)
+    val rows = (pages.size + 3) / 4
+    val perRow = (pages.size + rows - 1) / rows
     val maxH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.74f).dp
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (row in pages.indices.chunked(perRow)) {
@@ -155,4 +157,16 @@ internal fun appGearPages(ui: UiState, vm: KadavraViewModel, onRun: () -> Unit):
         GearAction("The full diagnostic, quick: sound check, real time, heat, memory (about 4 min)", "Full diagnostic — quick (about 4 min)", { onRun(); vm.projects.runDiagnostic(120) }, idle)
         GearAction("The full diagnostic, long: heat, slowing down, memory (about 12 min)", "Full diagnostic — long (about 12 min)", { onRun(); vm.projects.runDiagnostic(600) }, idle)
     },
+    // 1.6.0: the rights — Kadavra's, all reserved by Numinal — and the authors of the fonts and sounds it carries
+    GearPage("About", "Settings page: about Kadavra — its rights, and the authors of the fonts and sounds it carries") {
+        GearBand("RIGHTS")
+        AboutLine(com.kadavra.guide.About.RIGHTS)
+        GearBand("FONTS AND SOUNDS")
+        for (l in com.kadavra.guide.About.CREDITS) AboutLine(l)
+    },
 )
+
+/** A line of the About page: plain text across the sheet, wrapped. */
+@Composable
+private fun AboutLine(t: String) =
+    AeroText(t, Modifier.fillMaxWidth().padding(horizontal = 4.dp), size = 12.sp, color = Aero.TextDim, maxLines = 4)

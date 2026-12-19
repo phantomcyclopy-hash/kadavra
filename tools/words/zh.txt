@@ -1716,3 +1716,12 @@
 1738|基准测试（也保存为 benchmark.txt）
 1739|每个引擎在这部手机上的速度。复制并发送：后续阶段将依据这些数字来安排。
 1740|鼓组 {=}
+1741|关于
+1742|版权
+1743|© 2026 Numinal。保留所有权利。
+1744|字体与声音
+1745|Inter 和 Fredoka 字体：SIL Open Font License 1.1。
+1746|DejaVu Sans Mono 字体：Bitstream Vera 许可证。
+1747|钢琴：Salamander Grand Piano V3，作者 Alexander Holm，CC-BY 3.0。
+1748|管弦乐与原声乐器：Versilian Studios 的 VSCO 2 Community Edition 和 VCSL，CC0 1.0。
+1749|各自沿用其原有许可证。

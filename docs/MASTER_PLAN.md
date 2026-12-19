@@ -6,7 +6,7 @@ First written against the code of **0.18.2**; **re-audited against 0.75.0 in 0.7
 `docs/archive/MASTER_PLAN_AUDIT_0.18.2.md`). Section 2 keeps, row by row, what each version added and where it was verified;
 section 8 is the one roadmap, now with phase F10 (the core experience).
 
-Kadavra stays free, without ads and without locked premium tools.
+Kadavra stays without ads.
 
 ---
 
@@ -66,7 +66,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 1.5.9
+## 2. Real state of 1.6.0
 
 Separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there; since 0.55.0 this includes the screens walk on an Android 14 emulator), **A55** (checked on the phone).
@@ -101,7 +101,7 @@ collected. **Optimisations confirmed in code and CI**: tracks streamed by a disk
 when silent; the turning logo's pearls and the boot's lights stamped from sprites made once (0.74.1, 0.75.0: the emulator's
 screens walk back from over 25 to about 6.5 minutes); the boot waits for calm frames. Known late allocations on the audio
 thread: two (section 3.3, B6), fixed in 0.79.0; one more found then (B9, effect-parameter automation), fixed in 0.83.0 by a worker thread. What was run in this environment is listed separately: the Android-free
-code compiles here with Kotlin 2.0.21 and 1048 of the 1052 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
+code compiles here with Kotlin 2.0.21 and 1052 of the 1056 unit tests run and pass (`CrashLogTest`, 4 tests, needs Android).
 Since 0.24.0 the whole app, Android and Compose code included, is also type-checked here against hand-written stand-ins for
 the Android and Compose classes; that catches wrong names, types and signatures, but not Compose's own rules or behaviour on
 a device.
@@ -324,6 +324,11 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 1.6.0**:
+- ⚙ → About (Kadavra, Sapphire, Lambda): the notice and the credits, also in Português; the page keys in even rows.
+- A fresh install: Sapphire's Tracker runs left to right; ⚙ → Tracker → Direction lists ⇆ Left/Right first; ⇅ Up/Down still works and is remembered.
+- Updating over 1.5.9 keeps the Tracker as it was.
 
 **A55 checklist for 1.5.9**:
 - In the old Kadavra: Projects → Export the projects you keep.
@@ -1911,4 +1916,4 @@ forward into gaps between infrastructure steps if a delivery is waiting for a de
   commits and pushes — without asking for each. Pre-existing changes and unrelated files are preserved, no work discarded
   without need, every commit coherent and its hash reported. Signed public releases and the licence stay your decisions.
 - No existing feature removed without a reason and an alternative.
-- Kadavra stays free, without ads, without locked tools.
+- Kadavra stays without ads.

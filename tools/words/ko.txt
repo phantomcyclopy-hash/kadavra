@@ -1716,3 +1716,12 @@
 1738|벤치마크(benchmark.txt로도 저장)
 1739|이 휴대폰에서 각 엔진이 얼마나 빨리 도는지. 복사해서 보내 주세요: 다음 단계는 이 수치를 바탕으로 정해집니다.
 1740|키트 {=}
+1741|정보
+1742|권리
+1743|© 2026 Numinal. 모든 권리 보유.
+1744|글꼴과 사운드
+1745|Inter·Fredoka 글꼴: SIL Open Font License 1.1.
+1746|DejaVu Sans Mono 글꼴: Bitstream Vera 라이선스.
+1747|피아노: Salamander Grand Piano V3 (Alexander Holm 제작), CC-BY 3.0.
+1748|오케스트라·어쿠스틱 악기: Versilian Studios의 VSCO 2 Community Edition과 VCSL, CC0 1.0.
+1749|각각 고유한 라이선스를 따릅니다.

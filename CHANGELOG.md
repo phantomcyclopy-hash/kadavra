@@ -1,4 +1,15 @@
 # Changelog
+## 1.6.0 — all rights reserved to Numinal; the Tracker left to right by default
+- **All rights reserved to Numinal.** A `LICENSE` file: © 2026 Numinal, no licence granted; the fonts (Inter,
+  Fredoka, DejaVu Sans Mono) and the sounds by others (Salamander Grand Piano V3 by Alexander Holm, CC-BY 3.0; VSCO 2 CE
+  and VCSL by Versilian Studios, CC0) keep their own licences, listed there. The README says it too.
+- **⚙ → About** (every studio's gear): the notice and those credits, in the eleven languages. The gear's page keys are
+  at most four a row (nine pages: three rows of three).
+- **Nothing says what Kadavra costs** — the price is not decided: the store's texts and feature graphic, the privacy page
+  and the plan no longer say "free" (they still say: no ads, nothing collected). The release guide tells what a free or
+  a paid listing means; F-Droid (free software only) is no longer offered.
+- **The Tracker left to right by default**: a new install (or settings without that choice) has time running to the
+  right, the channels in rows; a choice already made is kept. In ⚙ → Tracker → Direction, **⇆ Left/Right** is first.
 ## 1.5.9 — the app's ID spelled right: com.kadavra
 - **The app's ID is com.kadavra** (it was misspelled com.kadrava.audio), fixed before the app reaches Google Play,
   where an ID can never change. The code follows it: every package is com.kadavra.

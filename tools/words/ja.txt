@@ -1722,3 +1722,12 @@
 1738|ベンチマーク(benchmark.txt にも保存)
 1739|この端末で各エンジンがどれだけ速く動くか。コピーして送ってください:次の段階はこの数値をもとに決まります。
 1740|キット {=}
+1741|アプリ情報
+1742|権利
+1743|© 2026 Numinal。無断転載・複製を禁じます。
+1744|フォントと音
+1745|フォント Inter と Fredoka：SIL Open Font License 1.1。
+1746|フォント DejaVu Sans Mono：Bitstream Vera ライセンス。
+1747|ピアノ：Salamander Grand Piano V3（Alexander Holm 作）、CC-BY 3.0。
+1748|オーケストラとアコースティック楽器：Versilian Studios の VSCO 2 Community Edition と VCSL、CC0 1.0。
+1749|それぞれ独自のライセンスに従います。

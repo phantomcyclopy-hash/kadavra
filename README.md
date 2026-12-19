@@ -1,11 +1,15 @@
-# Kadavra (v1.5.9)
+# Kadavra (v1.6.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadavra` · minSdk 26 · target Galaxy A55.
 
+© 2026 Numinal. All rights reserved — see [LICENSE](LICENSE); the fonts and sounds by others keep their own licences
+(listed there and in the app: ⚙ → About).
+
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v1.6.0**: all rights reserved to Numinal (LICENSE, ⚙ → About with the fonts' and sounds' credits); no word about the price; the Tracker left to right by default.
 - **v1.5.9**: the app's ID spelled right — com.kadavra — before it reaches Google Play.
 - **v1.5.8**: every text on screen translated (what each addable module does, messages, history steps, meters, export checks), and the dB numbers beside the waveform lined up.
 - **v1.5.7**: ready for Google Play: Android 16 as the target, the signed app bundle from the release workflow, and the store's icon, feature graphic and screenshots.

@@ -129,7 +129,8 @@ internal fun GeneralSheet(vm: KadavraViewModel, song: SSong, onExport: () -> Uni
                 val across = pr.horizontalTracker
                 GearRow(if (across) "The Tracker across: time to the right, the channels in rows — choose the way from a list" else "The Tracker down: time downwards, the channels in columns — choose the way from a list",
                     "Direction", if (across) "⇆ Left/Right" else "⇅ Up/Down", {
-                        vm.pick("Direction", listOf("⇅ Up/Down", "⇆ Left/Right"), if (across) 1 else 0) { i -> vm.guide.setHorizontalTracker(i == 1) }
+                        // 1.6.0: left to right (the default) first in the list
+                        vm.pick("Direction", listOf("⇆ Left/Right", "⇅ Up/Down"), if (across) 0 else 1) { i -> vm.guide.setHorizontalTracker(i == 0) }
                     })
                 // 0.95.0: what the Tracker's channel heads show besides the name, S and M
                 val hm = pr.headMix

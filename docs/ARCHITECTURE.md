@@ -280,6 +280,13 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Rights and the Tracker's default (1.6.0)
+- `LICENSE` (all rights reserved, the third-party works listed); `guide/About.kt` holds the About page's words (Android-free,
+  tested); `GearPages.kt` adds the page to `appGearPages` and lays the page keys out at most four a row.
+- `AppPrefs.horizontalTracker` defaults to true: a prefs file that has the field keeps it (every save writes it), one
+  without it reads as across. The device walk writes `horizontalTracker: false` first, so its taps on the down Tracker
+  stay as they were before it turns it across.
+
 ## The ID (1.5.9)
 - `applicationId` and `namespace` com.kadavra; every source package com.kadavra.* (main, test, androidTest moved with git,
   backups included); the device walk's runner com.kadavra.test; tools/words/build.py writes com/kadavra/guide.

@@ -1716,3 +1716,12 @@
 1738|Benchmark (aussi enregistré dans benchmark.txt)
 1739|La vitesse de chaque moteur sur ce téléphone. Copiez-le et envoyez-le : les prochaines phases sont dimensionnées d'après ces chiffres.
 1740|kit {=}
+1741|À propos
+1742|DROITS
+1743|© 2026 Numinal. Tous droits réservés.
+1744|POLICES ET SONS
+1745|Polices Inter et Fredoka : SIL Open Font License 1.1.
+1746|Police DejaVu Sans Mono : licence Bitstream Vera.
+1747|Piano : Salamander Grand Piano V3, par Alexander Holm, CC-BY 3.0.
+1748|Instruments d'orchestre et acoustiques : VSCO 2 Community Edition et VCSL, par Versilian Studios, CC0 1.0.
+1749|Chacun garde sa propre licence.

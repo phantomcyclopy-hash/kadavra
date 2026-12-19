@@ -1,0 +1,1 @@
+Kadavra is now © 2026 Numinal, all rights reserved: the settings' new About page shows it, with the fonts and sounds by others and their licences. Sapphire's Tracker now runs left to right by default (a choice already made is kept), and Left/Right comes first in its list.

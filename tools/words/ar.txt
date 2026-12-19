@@ -1716,3 +1716,12 @@
 1738|اختبار الأداء (محفوظ أيضًا في benchmark.txt)
 1739|سرعة كل محرّك على هذا الهاتف. انسخه وأرسله: تُحدَّد المراحل التالية وفق هذه الأرقام.
 1740|مجموعة {=}
+1741|حول
+1742|الحقوق
+1743|© 2026 Numinal. جميع الحقوق محفوظة.
+1744|الخطوط والأصوات
+1745|خطا Inter وFredoka: رخصة SIL Open Font License 1.1.
+1746|خط DejaVu Sans Mono: رخصة Bitstream Vera.
+1747|البيانو: Salamander Grand Piano V3 من إعداد Alexander Holm، CC-BY 3.0.
+1748|الآلات الأوركسترالية والصوتية: VSCO 2 Community Edition وVCSL من Versilian Studios، CC0 1.0.
+1749|لكلٍّ منها رخصته الخاصة.

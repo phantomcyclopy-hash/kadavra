@@ -1,0 +1,1 @@
+e9fb4547|- **Droits et le Tracker** (1.6.0) : ⚙ → **À propos** affiche © 2026 Numinal (tous droits réservés) ainsi que les polices et les sons d'autres auteurs, avec leurs licences. Le Tracker de Sapphire défile **de gauche à droite** par défaut (⚙ → Tracker → Direction : ⇆ Gauche/Droite en premier, ⇅ Haut/Bas).

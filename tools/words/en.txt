@@ -1722,3 +1722,12 @@
 1738|Benchmark (also saved as benchmark.txt)
 1739|How fast each engine runs on this phone. Copy it and send it: the next phases are sized from these numbers.
 1740|kit {=}
+1741|About
+1742|RIGHTS
+1743|© 2026 Numinal. All rights reserved.
+1744|FONTS AND SOUNDS
+1745|Inter and Fredoka fonts: SIL Open Font License 1.1.
+1746|DejaVu Sans Mono font: Bitstream Vera licence.
+1747|Piano: Salamander Grand Piano V3 by Alexander Holm, CC-BY 3.0.
+1748|Orchestral and acoustic instruments: VSCO 2 Community Edition and VCSL by Versilian Studios, CC0 1.0.
+1749|Each keeps its own licence.
