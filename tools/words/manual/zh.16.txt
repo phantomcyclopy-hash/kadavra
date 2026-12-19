@@ -1,0 +1,1 @@
+571b8cae|- **Android 16** (1.5.7)：按照 Google Play 的要求，Kadavra 现在以 Android 16 为目标版本；使用方式没有任何变化。

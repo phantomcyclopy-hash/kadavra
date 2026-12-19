@@ -1,6 +1,7 @@
 name: release
 # F9.5 (0.50.0): a signed release APK. Run it by hand (Actions → release → Run workflow) or by pushing a tag v1.2.3.
 # It only builds, checks and uploads the APK as an artifact; publishing a GitHub release with it is left to you.
+# 1.5.7: and the app bundle (.aab) Google Play takes, signed with the same key (the upload key: docs/RELEASE.md).
 # The key comes from four repository secrets (Settings → Secrets and variables → Actions); see docs/RELEASE.md.
 on:
   workflow_dispatch:
@@ -27,7 +28,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.7
+          gradle-version: 8.13
       - name: Read version
         id: v
         run: echo "name=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
@@ -39,8 +40,8 @@ jobs:
           fi
       - name: Unit tests
         run: gradle testReleaseUnitTest --stacktrace
-      - name: Build the signed APK
-        run: gradle assembleRelease --stacktrace
+      - name: Build the signed APK and app bundle
+        run: gradle assembleRelease bundleRelease --stacktrace
       - name: Verify the signature and name the file
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n1)
@@ -51,6 +52,13 @@ jobs:
           cp "$APK" "out/Kadavra-${{ steps.v.outputs.name }}.apk"
           cp signature.txt out/
           (cd out && sha256sum "Kadavra-${{ steps.v.outputs.name }}.apk" > "Kadavra-${{ steps.v.outputs.name }}.apk.sha256")
+          # 1.5.7: the bundle for Google Play, signed with the upload key (never the debug key)
+          AAB=$(ls app/build/outputs/bundle/release/*.aab | head -n1)
+          jarsigner -verify -verbose -certs "$AAB" > aab-signature.txt || { cat aab-signature.txt; echo "::error::the bundle is not signed"; exit 1; }
+          grep -q "jar verified" aab-signature.txt || { echo "::error::the bundle's signature does not verify"; exit 1; }
+          if grep -q "CN=Android Debug" aab-signature.txt; then echo "::error::bundle signed with a debug key"; exit 1; fi
+          cp "$AAB" "out/Kadavra-${{ steps.v.outputs.name }}.aab"
+          (cd out && sha256sum "Kadavra-${{ steps.v.outputs.name }}.aab" > "Kadavra-${{ steps.v.outputs.name }}.aab.sha256")
           rm -f app/build/signing/kadavra-release.keystore
       - name: Upload
         uses: actions/upload-artifact@v4

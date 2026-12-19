@@ -280,6 +280,13 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Google Play (1.5.7)
+- **Build**: compileSdk / targetSdk 36, AGP 8.12.2, Gradle 8.13 (wrapper and the three workflows).
+- **release.yml**: `assembleRelease bundleRelease`; the bundle verified with `jarsigner` and refused if signed with a debug key;
+  `Kadavra-<version>.aab` and its SHA-256 in the artifact.
+- **Store assets**: `fastlane/metadata/android/en-US/images/` (icon, featureGraphic, phoneScreenshots padded to 2:1);
+  `tools/store/make_art.py`.
+
 ## Tones, the light of a touch (1.5.6)
 - **Tones** (`DisplayMath.TONES`, `tone`, `shaderSource`): each grey of the black design goes by its lightness to a
   ramp of the theme's colours; lightly coloured pixels carry their colour onto it, strongly coloured ones stay

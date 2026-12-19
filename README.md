@@ -1,4 +1,4 @@
-# Kadavra (v1.5.6)
+# Kadavra (v1.5.7)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
@@ -6,6 +6,7 @@ Application ID `com.kadrava.audio` · minSdk 26 · target Galaxy A55.
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v1.5.7**: ready for Google Play: Android 16 as the target, the signed app bundle from the release workflow, and the store's icon, feature graphic and screenshots.
 - **v1.5.6**: five themes — Kadavra, Negative, White, Celeste and Dorfic (the last three keep the colours) — the light of every touch on the keys, softer sliders, and animations that can be turned off.
 - **v1.5.5**: What to do translated, the screen turning with the phone by default, a Safe area page (margins, the camera's hole, the app's size, the corners' rounding), and dark grey and light themes.
 - **v1.5.4**: eleven languages (French, Russian, Chinese, Korean, Hindi, Bengali, Arabic and Urdu added) with the manual in each, Portuguese reworded as it is spoken, the mixers' channels fading softly under the row above.
@@ -456,10 +457,10 @@ like; the previous material and result are discarded; your imported file is neve
 all audio and temporary files.
 
 ## Build
-JDK 17, Android SDK 34, Gradle 8.7. Without a PC: push to GitHub; `.github/workflows/build.yml` runs the tests and
-builds the debug APK (Actions > Artifacts). Versions: AGP 8.5.2, Kotlin 2.0.20, Compose BOM 2024.09.00,
-activity-compose 1.9.2, lifecycle 2.8.6, coroutines 1.8.1, JUnit 4.13.2. Release: create a keystore, configure
-`signingConfigs` through local properties (never commit it), `./gradlew assembleRelease`.
+JDK 17, Android SDK 36 (target Android 16), Gradle 8.13. Without a PC: push to GitHub; `.github/workflows/build.yml` runs
+the tests and builds the debug APK (Actions > Artifacts). Versions: AGP 8.12.2, Kotlin 2.0.20, Compose BOM 2024.09.00,
+activity-compose 1.9.2, lifecycle 2.8.6, coroutines 1.8.1, JUnit 4.13.2. Release: the **release** workflow builds the
+signed APK and the app bundle for Google Play from your key in GitHub secrets — see `docs/RELEASE.md`.
 
 ## Limits
 Input ≤ 2 h, output ≤ 1 h and ≤ 1.5 GB (results are float since 0.18.0: an hour of stereo at 44.1 kHz is about 1.3 GB, so

@@ -262,11 +262,13 @@ class ScreensTest {
             // 1.5.5: the themes and the Safe area page; 1.5.6: Negative, White, Celeste, Dorfic, then Kadavra again
             tap(By.desc("Open Kadavra"), "the Kadavra studio")
             for ((theme, name) in listOf("Negative" to "theme-negative", "White" to "theme-white", "Celeste" to "theme-celeste",
-                    "Dorfic" to "theme-dorfic", "Kadavra" to "")) {
+                    "Dorfic" to "theme-dorfic", "Kadavra" to "theme-kadavra")) {
                 tap(By.descStartsWith("Settings: export, scrubbing"), "Kadavra's ⚙ for the theme")
                 tap(By.descStartsWith("Settings page: the screen"), "the screen's page")
                 tap(By.descStartsWith("Theme:"), "Theme")
-                tap(By.desc(theme), theme)
+                // 1.5.7: the list's own item, the last drawn ("Kadavra" also names the logo under the list)
+                find(By.desc(theme), theme)
+                tap(device.findObjects(By.desc(theme)).last(), theme)
                 tap(By.desc("Close"), "close the gear")
                 SystemClock.sleep(1500)
                 clearCache()

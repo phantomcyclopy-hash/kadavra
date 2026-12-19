@@ -1,4 +1,14 @@
 # Changelog
+## 1.5.7 — ready for Google Play: Android 16 as the target, the app bundle, the store's art
+- **Android 16** as the target (API 36, as Google Play asks of new apps and updates since 31 August 2026), built with
+  the Android Gradle plugin 8.12.2 on Gradle 8.13. The app was already drawn edge to edge, handles no back key of its own
+  and has no native code, so nothing changes in how it is used.
+- **The app bundle**: the release workflow now also makes `Kadavra-<version>.aab`, signed with your key and checked not to
+  be a debug key — what Google Play takes.
+- **The store's art** in `fastlane/metadata/android/en-US/images/`: the icon (512 × 512), the feature graphic
+  (1024 × 500) and six screenshots; `tools/store/make_art.py` draws the first two from the launcher icon.
+- `docs/RELEASE.md` § 6: publishing on Google Play, step by step.
+- The device walk picks the theme list's own Kadavra item (the logo is also called Kadavra).
 ## 1.5.6 — the themes Kadavra, Negative, White, Celeste and Dorfic, the light of every touch, the sliders' glide
 - **Themes** (⚙ → Screen → Theme): **Kadavra** (the black design, as always), **Negative** (1.5.5's light, renamed),
   and three new ones that keep the colours: **White** (light grey ground, white panels, graphite words), **Celeste** (a

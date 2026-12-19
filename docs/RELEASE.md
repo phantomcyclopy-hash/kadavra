@@ -59,5 +59,39 @@ app, install the release, and import the projects.
 - **F-Droid**: needs the project's licence to be a free-software licence stated in a `LICENSE` file (still to be chosen);
   the store texts are already in `fastlane/metadata/android/en-US/`. F-Droid builds from the source with its own key
   unless the build is made reproducible; the inclusion request is opened at gitlab.com/fdroid/rfp.
-- **Google Play** (optional): a developer account, an app bundle (`gradle bundleRelease`), this repository's
-  `PRIVACY.md` as the privacy policy, and in the Data safety form: no data collected or shared.
+- **Google Play**: see section 6.
+
+## 6. Google Play (1.5.7)
+
+The app is ready for it: it targets Android 16 (API 36, which Google Play asks of new apps and updates since 31 August 2026),
+it has no native code (so the 16 KB page rule does not concern it), and the **release** workflow (step 3) now uploads,
+beside the APK, **`Kadavra-<version>.aab`** — the app bundle Google Play takes — signed with the same key and checked not
+to be a debug key.
+
+1. **The key.** The key of step 1 becomes the **upload key**. In Play Console, keep **Play App Signing** on (the default):
+   Google keeps the key that signs what users install; you sign only what you upload. If the upload key is ever lost,
+   Google can replace it (Play Console → Test and release → App integrity).
+2. **The account.** A Play Console developer account (a one-time fee). A **personal** account created after
+   13 November 2023 must, before its first app goes to everyone, run a **closed test with at least 12 testers opted in
+   for 14 days in a row**, then apply for production access (Play Console asks a few questions about the test). An
+   organisation account does not have this step but needs the organisation verified.
+3. **Create the app**: name *Kadavra*, default language English (United States), app (not game), **free**. Free cannot be
+   changed to paid later — which is what Kadavra wants.
+4. **App content** (Play Console → Policy → App content):
+   - **Privacy policy**: the public link to `PRIVACY.md` in this repository.
+   - **Ads**: no ads.
+   - **App access**: everything is available without an account.
+   - **Data safety**: no data collected, no data shared (the app has no internet permission). The microphone is used
+     only to record into the project on the phone.
+   - **Content rating**: the questionnaire (a tool for making music: no violence, no user-to-user content, no purchases).
+   - **Target audience**: adults or 13+ (not designed for children).
+5. **Store listing** — everything is in `fastlane/metadata/android/en-US/`: `title.txt`, `short_description.txt`,
+   `full_description.txt`, and in `images/`: `icon.png` (512 × 512), `featureGraphic.png` (1024 × 500), and
+   `phoneScreenshots/` (800 × 1600: Google Play wants the long side at most twice the short one, so the emulator's shots
+   are padded at the sides). `tools/store/make_art.py` draws the icon and the feature graphic again from the launcher
+   icon. Category: Music & Audio.
+6. **Upload**: Test and release → Testing → **Closed testing** → create a release → upload `Kadavra-<version>.aab`, the
+   release notes from `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`. Add the testers (an email list or a
+   Google Group) and send them the opt-in link. After the 14 days: apply for production, then promote the release.
+7. **Every update**: raise `versionCode` (the version scripts do), run the release workflow, upload the new `.aab`.
+

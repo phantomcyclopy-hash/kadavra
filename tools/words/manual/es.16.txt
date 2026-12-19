@@ -1,0 +1,1 @@
+571b8cae|- **Android 16** (1.5.7): Kadavra ahora apunta a Android 16, como pide Google Play; nada cambia en cómo se usa.

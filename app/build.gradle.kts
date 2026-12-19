@@ -49,14 +49,14 @@ val releaseKeystore: File? = run {
 
 android {
     namespace = "com.kadrava.audio"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.kadrava.audio"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 136
-        versionName = "1.5.6"
+        targetSdk = 36
+        versionCode = 137
+        versionName = "1.5.7"
         // 0.55.0: device tests (app/src/androidTest), run on an emulator by .github/workflows/device-tests.yml
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

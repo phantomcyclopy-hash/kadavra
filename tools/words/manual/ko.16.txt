@@ -1,0 +1,1 @@
+571b8cae|- **Android 16** (1.5.7): Google Play의 요구에 따라 Kadavra가 이제 Android 16을 대상으로 합니다. 사용 방법은 바뀌지 않습니다.

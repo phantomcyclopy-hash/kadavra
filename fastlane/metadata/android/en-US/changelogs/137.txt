@@ -1,0 +1,1 @@
+Kadavra now targets Android 16, as Google Play asks of new apps, and its release build also makes the app bundle Google Play takes. The store's icon, feature graphic and screenshots are ready. Nothing changes in how the app is used: still free, no ads, nothing collected.

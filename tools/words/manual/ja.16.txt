@@ -1,0 +1,1 @@
+571b8cae|- **Android 16** (1.5.7):Google Play の求めに応じて、Kadavra は Android 16 を対象にしました。使い方は何も変わりません。
