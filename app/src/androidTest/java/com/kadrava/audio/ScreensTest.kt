@@ -35,6 +35,8 @@ class ScreensTest {
 
     @Before fun clean() {
         device.executeShellCommand("mkdir -p $SHOTS")
+        // 1.5.8: every word on screen without a translation goes to the log (KadavraWords)
+        com.kadrava.audio.ui.Lang.recordMisses = true
         // light effects: an emulator draws everything on its processor (the welcome still shows: not "welcomed")
         File(ctx.filesDir, "app-prefs.json").writeText("{\"lightEffects\": true}")
         // a sample and a SoundFont already in the app's bank, as if imported before
@@ -287,6 +289,14 @@ class ScreensTest {
                 val light = !theme.startsWith("Kadavra")
                 if (light != (ground > 0x60)) throw AssertionError("theme $theme: the ground's lightness is $ground")
             }
+            // 1.5.8: Lambda's screen too (its words go through the same check)
+            tap(By.desc("Open Lambda"), "the Lambda studio")
+            SystemClock.sleep(1500)
+            clearCache()
+            shot("lambda")
+            tap(By.desc("Open Kadavra"), "back to Kadavra")
+            SystemClock.sleep(800)
+            clearCache()
             tap(By.descStartsWith("Settings: export, scrubbing"), "Kadavra's ⚙ for the safe area")
             tap(By.descStartsWith("Settings page: the safe area"), "the Safe area page")
             find(By.descStartsWith("Corners:"), "Corners")
