@@ -1365,6 +1365,7 @@ internal object WordTables {
 1326|Celeste
 1327|Dorfic
 1328|Animations
+1329|the black design
 """
 
     private const val PT_1 = """
@@ -2696,6 +2697,7 @@ internal object WordTables {
 1326|Celeste
 1327|Dorfic
 1328|Animações
+1329|o design preto
 """
 
     private const val MANUAL_PT_1 = """
@@ -4671,6 +4673,7 @@ bcc7f11a|- **Temas e toque** (1.5.6): ⚙ → Tela → **Tema** — Kadavra, Neg
 1326|Celeste
 1327|Dorfic
 1328|Animaciones
+1329|el diseño negro
 """
 
     private const val MANUAL_ES_1 = """
@@ -6646,6 +6649,7 @@ bcc7f11a|- **Temas y toque** (1.5.6): ⚙ → Pantalla → **Tema** — Kadavra,
 1326|セレスト
 1327|ドーフィック
 1328|アニメーション
+1329|黒のデザイン
 """
 
     private const val MANUAL_JA_1 = """
@@ -8615,6 +8619,7 @@ bcc7f11a|- **テーマとタッチ** (1.5.6):⚙ → 画面 → **テーマ** �
 1326|天青
 1327|多尔菲克
 1328|动画
+1329|黑色设计
 """
 
     private const val MANUAL_ZH_1 = """
@@ -10584,6 +10589,7 @@ bcc7f11a|- **主题与触感** (1.5.6)：⚙ → 屏幕 → **主题** — Kadav
 1326|आसमानी
 1327|डॉर्फ़िक
 1328|एनिमेशन
+1329|काला डिज़ाइन
 """
 
     private const val MANUAL_HI_1 = """
@@ -12559,6 +12565,7 @@ bcc7f11a|- **थीम और स्पर्श** (1.5.6): ⚙ → स्क्
 1326|Céleste
 1327|Dorfic
 1328|Animations
+1329|le design noir
 """
 
     private const val MANUAL_FR_1 = """
@@ -14528,6 +14535,7 @@ bcc7f11a|- **Thèmes et toucher** (1.5.6) : ⚙ → Écran → **Thème** — Ka
 1326|سماوي
 1327|دورفيك
 1328|الحركات
+1329|التصميم الأسود
 """
 
     private const val MANUAL_AR_1 = """
@@ -16500,6 +16508,7 @@ bcc7f11a|- **السمات واللمس** (1.5.6): ⚙ ← الشاشة ← **ا�
 1326|Небесная
 1327|Дорфик
 1328|Анимации
+1329|чёрный дизайн
 """
 
     private const val MANUAL_RU_1 = """
@@ -18475,6 +18484,7 @@ bcc7f11a|- **Темы и касание** (1.5.6): ⚙ → Экран → **Те
 1326|আকাশি
 1327|ডরফিক
 1328|অ্যানিমেশন
+1329|কালো ডিজাইন
 """
 
     private const val MANUAL_BN_1 = """
@@ -20450,6 +20460,7 @@ bcc7f11a|- **থিম আর স্পর্শ** (1.5.6): ⚙ → স্ক্
 1326|셀레스트
 1327|도르픽
 1328|애니메이션
+1329|검은 디자인
 """
 
     private const val MANUAL_KO_1 = """
@@ -22419,6 +22430,7 @@ bcc7f11a|- **테마와 터치** (1.5.6): ⚙ → 화면 → **테마** — Kadav
 1326|آسمانی
 1327|ڈورفک
 1328|اینیمیشنز
+1329|سیاہ ڈیزائن
 """
 
     private const val MANUAL_UR_1 = """

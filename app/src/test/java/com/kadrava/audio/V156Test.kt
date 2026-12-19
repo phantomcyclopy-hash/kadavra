@@ -30,7 +30,9 @@ class V156Test {
         assertFalse(DisplayMath.isLight("black"))
         for (t in listOf("negative", "white", "celeste", "dorfic")) assertTrue(DisplayMath.isLight(t))
         val g = src("ui/GearPages.kt")
-        assertTrue(g.contains("listOf(\"Kadavra\", \"Negative\", \"White\", \"Celeste\", \"Dorfic\")"))
+        // 1.5.7: the list names the first as what it is; the row shows "Kadavra"
+        assertTrue(g.contains("listOf(\"Kadavra: the black design\", \"Negative\", \"White\", \"Celeste\", \"Dorfic\")"))
+        assertTrue(g.contains("themes[th].substringBefore(':')"))
         assertFalse(g.contains("\"Dark grey\""))
     }
 

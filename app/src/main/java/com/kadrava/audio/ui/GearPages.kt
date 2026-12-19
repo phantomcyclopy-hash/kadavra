@@ -95,9 +95,10 @@ internal fun appGearPages(ui: UiState, vm: KadavraViewModel, onRun: () -> Unit):
         GearRow("Rotation: the screen's way — automatic (turns with the phone), upright or sideways; choose from a list", "Rotation",
             ways[way].substringBefore(':'), { vm.pick("Rotation", ways, way) { i -> vm.guide.setOrientation(Display.ORIENTATIONS[i]) } })
         // 1.5.5: the colours; 1.5.6: Kadavra (as designed), Negative, White, Celeste, Dorfic
-        val themes = listOf("Kadavra", "Negative", "White", "Celeste", "Dorfic")
+        // 1.5.7: the first named in the list as what it is (the row shows only its name)
+        val themes = listOf("Kadavra: the black design", "Negative", "White", "Celeste", "Dorfic")
         val th = Display.THEMES.indexOf(DisplayMath.themeOf(ui.prefs.theme)).coerceAtLeast(0)
-        GearRow("Theme: the app's colours — Kadavra, Negative, White, Celeste or Dorfic; choose from a list", "Theme", themes[th],
+        GearRow("Theme: the app's colours — Kadavra, Negative, White, Celeste or Dorfic; choose from a list", "Theme", themes[th].substringBefore(':'),
             { vm.pick("Theme", themes, th) { i -> vm.guide.setTheme(Display.THEMES[i]) } })
         // 1.5.6: the keys', sliders' and panels' movement — off, everything changes at once
         GearSwitch("Animations: the keys' light, the sliders' glide, the panels' movement; off: everything changes at once", "Animations",

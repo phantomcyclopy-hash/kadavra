@@ -271,7 +271,7 @@ class ScreensTest {
             // 1.5.5: the themes and the Safe area page; 1.5.6: Negative, White, Celeste, Dorfic, then Kadavra again
             tap(By.desc("Open Kadavra"), "the Kadavra studio")
             for ((theme, name) in listOf("Negative" to "theme-negative", "White" to "theme-white", "Celeste" to "theme-celeste",
-                    "Dorfic" to "theme-dorfic", "Kadavra" to "theme-kadavra")) {
+                    "Dorfic" to "theme-dorfic", "Kadavra: the black design" to "theme-kadavra")) {
                 tap(By.descStartsWith("Settings: export, scrubbing"), "Kadavra's ⚙ for the theme")
                 tap(By.descStartsWith("Settings page: the screen"), "the screen's page")
                 tap(By.descStartsWith("Theme:"), "Theme")
@@ -284,7 +284,7 @@ class ScreensTest {
                 if (name.isNotEmpty()) shot(name)
                 // 1.5.7: the screen's own colour says the theme took (the ground at the left edge, halfway down)
                 val ground = groundColour()
-                val light = theme != "Kadavra"
+                val light = !theme.startsWith("Kadavra")
                 if (light != (ground > 0x60)) throw AssertionError("theme $theme: the ground's lightness is $ground")
             }
             tap(By.descStartsWith("Settings: export, scrubbing"), "Kadavra's ⚙ for the safe area")
