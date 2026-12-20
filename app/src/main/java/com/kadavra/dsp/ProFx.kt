@@ -114,9 +114,15 @@ class DynamicEqProcessor(private val rate: Int, p: Params) : Processor {
 /** A band-pass of 0 dB at its centre (RBJ, constant peak), for the dynamic EQ. */
 internal fun Sos.setBandPass(f: Double, rate: Int, q: Double) = set(Sos.BP, f, rate, q)
 
-class TapeDelayProcessor(private val rate: Int, p: Params, private val bpm: () -> Double) : Processor, BeatSynced {
+class TapeDelayProcessor(private val rate: Int, p: Params, private val bpm: () -> Double) : Processor, BeatSynced, Modulatable {
     data class Params(val timeMs: Double = 380.0, val sync: Int = 0, val feedback: Double = 0.45, val wow: Double = 0.3,
                       val flutter: Double = 0.2, val tone: Double = 0.5, val drive: Double = 0.3, val echo: Double = 0.5)
+
+    // 1.7.0: time (when not synced: the tape glides to it), feedback, wow, flutter, tone, drive and echo moved by the
+    // modulation layer
+    override val modIds: Array<String> get() = MOD_IDS
+    private val live = LiveValues(MOD_IDS.size)
+    override fun modulate(index: Int, value: Double) = live.set(index, value)
 
     @Volatile private var p = p
     private val n = (rate * 2.2).toInt() + 8              // up to 1.5 s plus the wow's swing
@@ -134,7 +140,7 @@ class TapeDelayProcessor(private val rate: Int, p: Params, private val bpm: () -
     /** The delay in frames for [q] (synced: beats × the beat's length). */
     fun delayFrames(q: Params = p): Double {
         val beats = ProFxSpecs.TAPE_BEATS.getOrElse(q.sync) { 0.0 }
-        val f = if (beats > 0) beats * (if (fpb > 0) fpb else rate * 60.0 / bpm().coerceIn(20.0, 400.0)) else q.timeMs * 0.001 * rate
+        val f = if (beats > 0) beats * (if (fpb > 0) fpb else rate * 60.0 / bpm().coerceIn(20.0, 400.0)) else live.or(0, q.timeMs) * 0.001 * rate
         return f.coerceIn(8.0, rate * 1.5)
     }
 
@@ -151,15 +157,15 @@ class TapeDelayProcessor(private val rate: Int, p: Params, private val bpm: () -
         if (smooth.isNaN()) smooth = target
         val glide = 1.0 - exp(-1.0 / (0.12 * rate))          // the tape speeds up or slows down to a new time: a pitch sweep
         val wowInc = 2 * PI * 0.6 / rate; val flInc = 2 * PI * 7.5 / rate
-        val wowD = q.wow.coerceIn(0.0, 1.0) * 0.004 * rate      // ±4 ms at full
-        val flD = q.flutter.coerceIn(0.0, 1.0) * 0.0004 * rate  // ±0.4 ms
+        val wowD = live.or(2, q.wow).coerceIn(0.0, 1.0) * 0.004 * rate      // ±4 ms at full
+        val flD = live.or(3, q.flutter).coerceIn(0.0, 1.0) * 0.0004 * rate  // ±0.4 ms
         // the loop's tone: darker repeats as TONE falls (a low-pass from 1.5 to 12 kHz), and no rumble (a 60 Hz high-pass)
-        val lpA = exp(-2 * PI * (1500.0 * 8.0.pow(q.tone.coerceIn(0.0, 1.0))) / rate)
+        val lpA = exp(-2 * PI * (1500.0 * 8.0.pow(live.or(4, q.tone).coerceIn(0.0, 1.0))) / rate)
         val hpA = exp(-2 * PI * 60.0 / rate)
-        val fb = q.feedback.coerceIn(0.0, 1.05)
-        val drv = 1.0 + q.drive.coerceIn(0.0, 1.0) * 4.0
+        val fb = live.or(1, q.feedback).coerceIn(0.0, 1.05)
+        val drv = 1.0 + live.or(5, q.drive).coerceIn(0.0, 1.0) * 4.0
         val norm = 1.0 / tanh(drv)
-        val echo = q.echo.coerceIn(0.0, 1.0)
+        val echo = live.or(6, q.echo).coerceIn(0.0, 1.0)
         for (f in 0 until frames) {
             smooth += (target - smooth) * glide
             wowPh += wowInc; if (wowPh > 2 * PI) wowPh -= 2 * PI
@@ -185,6 +191,7 @@ class TapeDelayProcessor(private val rate: Int, p: Params, private val bpm: () -
     companion object {
         fun params(v: (String) -> Double) = Params(v("tape.time"), v("tape.sync").toInt(), v("tape.feedback"), v("tape.wow"), v("tape.flutter"),
             v("tape.tone"), v("tape.drive"), v("tape.echo"))
+        val MOD_IDS = arrayOf("tape.time", "tape.feedback", "tape.wow", "tape.flutter", "tape.tone", "tape.drive", "tape.echo")
     }
 }
 

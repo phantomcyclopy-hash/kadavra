@@ -1,4 +1,18 @@
 # Changelog
+## 1.7.0 — modulation: effects that move while they play
+- **Modulation (stage 1 of docs/EVOLUTION.md).** An effect's **MOD** tab: *+ Modulation* asks what moves it — an
+  **LFO** (sine, triangle, saw, square), **Random** steps, a **Drift**, or the sound coming in: its **Level**, its
+  **Transients**, its **Brightness** — and which control it moves; each modulation has its **DEPTH** (−100..100 %, the
+  other way when negative) and its source's own controls (rate, or a cycle in time with the song: 1/16 to 4 bars;
+  attack and release; sensitivity; smoothing). Several may move one control: they add up.
+- **What can be moved**: Heisenberg (time when free, feedback, delay mix, drive, distortion mix, the loop's low- and
+  high-pass, shift, modulation depth and rate), Chorus (rate, depth, width), Crusher (bits, rate, drive, tone, output),
+  Tape delay (time, feedback, wow, flutter, tone, drive, echo), Pump (depth, release, curve, offset). A moved delay time
+  glides (30 ms) so it never clicks.
+- **How**: `com.kadavra.signal` — sources, routes and a wrapper that plays the effect in control blocks of 64 frames
+  counted from the start, so a song renders the same in any block size, live or exported; nothing is allocated while it
+  plays; a depth of 0 is exactly no modulation; automation still sets the control, the modulation moves around it.
+- Songs saved before 1.7.0 open with no modulation and sound as before.
 ## 1.6.1 — the view stays where you leave it
 - **The view stays where you leave it.** Sapphire's Tracker and piano roll no longer follow the needle by default:
   playing, pausing, writing, editing and selecting never move them — only your hand does (pan, zoom, Fit, the needle

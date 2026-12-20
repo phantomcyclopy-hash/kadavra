@@ -96,7 +96,7 @@ So the integration gap is three concrete missing pieces, not an abstract one:
 | Stage | Version | What | How it is checked |
 |---|---|---|---|
 | 0 | 1.6.1 | The needle: views stay where they are left; Follow a kept choice of each | JVM tests; CI; A55 |
-| 1 | 1.7 | Signal core: types, routes, sources (LFO, S&H, random, follower, transient, centroid), smoothing, `Modulatable` on Heisenberg, Charon, Wagner, chorus, crusher, tape delay; a Mod list on an effect | allocation-free and live = offline tests; sound tests; Bench cost; CI; A55 |
+| 1 | 1.7 | Signal core: routes, sources (LFO, random, drift; level, transients, brightness), smoothing, `Modulatable` on Heisenberg, Chorus, Crusher, Tape delay, Pump; the MOD tab. **1.7.0 written**; Charon and Wagner (their filters and network redesigned per block) move to 1.8 | allocation-free and live = offline tests; sound tests; Bench cost; CI; A55 |
 | 2 | 1.8 | Sapphire as host: modulators as chain modules; channel, bus and global scope; another channel's features as a source (feature sidechain); rings on controls | as above; old songs identical |
 | 3 | 1.9 | Voice scope: the layer synth's matrix and MOTION moved onto the shared routes (identical sound), per-note sources, duophony and paraphony, MPE input | sample-for-sample migration tests |
 | 4 | 1.10 | Lambda live: expression sources, chaos and automata, Field as a streaming instrument and source, image and video feature curves with explicit maps | determinism and cost tests |

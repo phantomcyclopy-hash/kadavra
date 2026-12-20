@@ -1773,6 +1773,17 @@ internal object WordTables {
 1750|follow the needle
 1751|follows the needle (while playing)
 1752|stays where you leave it
+1753|What moves it
+1754|What it moves
+1755|Nothing of this effect can be moved yet.
+1756|LFO: a wave that rises and falls
+1757|Random: a new value at each step
+1758|Drift
+1759|Drift: a value that wanders smoothly
+1760|Level: how loud the sound coming in is
+1761|Transients
+1762|Transients: a jolt at each attack
+1763|Brightness: how bright the sound coming in is
 """
 
     private const val PT_1 = """
@@ -3515,6 +3526,17 @@ internal object WordTables {
 1750|seguir a agulha
 1751|segue a agulha (durante a reprodução)
 1752|fica onde você deixou
+1753|O que move
+1754|O que é movido
+1755|Nada deste efeito pode ser movido ainda.
+1756|LFO: uma onda que sobe e desce
+1757|Aleatório: um valor novo a cada passo
+1758|Deriva
+1759|Deriva: um valor que vagueia suavemente
+1760|Nível: o volume do som que entra
+1761|Transientes
+1762|Transientes: um impulso a cada ataque
+1763|Brilho: o quanto o som que entra é brilhante
 """
 
     private const val MANUAL_PT_1 = """
@@ -4163,6 +4185,7 @@ dd25a170|- **Tudo traduzido** (1.5.8): o que faz cada módulo que dá para adici
 b87d76ff|- **O ID do app** (1.5.9): com.kadavra — num celular com um Kadavra anterior, ele se instala como um app novo; exporte os seus projetos do antigo e importe-os aqui.
 e9fb4547|- **Direitos e o Tracker** (1.6.0): ⚙ → **Sobre** mostra © 2026 Numinal (todos os direitos reservados) e as fontes e sons de terceiros com as suas licenças. O Tracker do Sapphire corre **da esquerda para a direita** por padrão (⚙ → Tracker → Direção: ⇆ Esq./Dir. primeiro, ⇅ Cima/Baixo).
 b565d351|- **A visualização e a agulha** (1.6.1): o Tracker e o piano roll ficam onde você os deixa, mesmo durante a reprodução. Para manter a agulha à vista enquanto toca, ative ⚙ → Tracker → *Tracker: seguir a agulha* ou *Piano roll: seguir a agulha* (ou a tecla **Seguir** do piano roll); cada escolha é lembrada.
+7c30db6d|- **Modulação** (1.7.0): a aba **MOD.** de um efeito (Heisenberg, Chorus, Crusher, Delay de fita, Pump). *+ Modulação* pergunta o que move — um LFO, Aleatório, Deriva, ou o Nível, os Transientes ou o Brilho do som que entra — e qual controle; PROFUNDIDADE define quanto (negativa: no sentido contrário). Um LFO, Aleatório ou Deriva corre na sua TAXA ou, com SYNC, no tempo da música. Várias modulações num mesmo controle se somam; Remover devolve o controle ao seu valor.
 """
 
     private const val ES_1 = """
@@ -5905,6 +5928,17 @@ b565d351|- **A visualização e a agulha** (1.6.1): o Tracker e o piano roll fic
 1750|seguir la aguja
 1751|sigue la aguja (al reproducir)
 1752|se queda donde la dejas
+1753|Qué lo mueve
+1754|Qué mueve
+1755|Nada de este efecto puede moverse todavía.
+1756|LFO: una onda que sube y baja
+1757|Aleatorio: un valor nuevo en cada paso
+1758|Deriva
+1759|Deriva: un valor que vaga suavemente
+1760|Nivel: lo fuerte que llega el sonido
+1761|Transitorios
+1762|Transitorios: un impulso en cada ataque
+1763|Brillo: lo brillante que es el sonido que entra
 """
 
     private const val MANUAL_ES_1 = """
@@ -6553,6 +6587,7 @@ dd25a170|- **Todo traducido** (1.5.8): lo que hace cada módulo que se puede añ
 b87d76ff|- **El ID de la app** (1.5.9): com.kadavra — en un teléfono con un Kadavra anterior se instala como una app nueva; exporta tus proyectos desde la antigua e impórtalos aquí.
 e9fb4547|- **Derechos y el Tracker** (1.6.0): ⚙ → **Acerca de** muestra © 2026 Numinal (todos los derechos reservados) y las fuentes y sonidos de terceros con sus licencias. El Tracker de Sapphire avanza **de izquierda a derecha** por defecto (⚙ → Tracker → Dirección: ⇆ Izq./Der. primero, ⇅ Arriba/Abajo).
 b565d351|- **La vista y la aguja** (1.6.1): el Tracker y el piano roll se quedan donde los dejas, incluso durante la reproducción. Para mantener la aguja a la vista mientras suena, activa ⚙ → Tracker → *Tracker: seguir la aguja* o *Piano roll: seguir la aguja* (o la tecla **Seguir** del piano roll); cada opción se recuerda.
+7c30db6d|- **Modulación** (1.7.0): la pestaña **MOD.** de un efecto (Heisenberg, Chorus, Crusher, Delay de cinta, Pump). *+ Modulación* pregunta qué lo mueve — un LFO, Aleatorio, Deriva, o el Nivel, los Transitorios o el Brillo del sonido que entra — y qué control; PROFUNDIDAD fija cuánto (negativa: en sentido contrario). Un LFO, Aleatorio o Deriva va a su VELOCIDAD o, con SINCR., al tempo de la canción. Varias modulaciones sobre un mismo control se suman; Quitar devuelve el control a su valor.
 """
 
     private const val JA_1 = """
@@ -8295,6 +8330,17 @@ b565d351|- **La vista y la aguja** (1.6.1): el Tracker y el piano roll se quedan
 1750|再生位置に追従
 1751|再生位置に追従（再生中）
 1752|置いた位置のまま
+1753|動かすもの
+1754|動かす先
+1755|このエフェクトにはまだ動かせるものがありません。
+1756|LFO：上下する波
+1757|ランダム：ステップごとに新しい値
+1758|ドリフト
+1759|ドリフト：なめらかにさまよう値
+1760|レベル：入ってくる音の大きさ
+1761|トランジェント
+1762|トランジェント：アタックごとの衝撃
+1763|明るさ：入ってくる音の明るさ
 """
 
     private const val MANUAL_JA_1 = """
@@ -8943,6 +8989,7 @@ dd25a170|- **すべて翻訳** (1.5.8):追加できる各モジュールの働�
 b87d76ff|- **アプリの ID** (1.5.9):com.kadavra — 以前の Kadavra がある端末では新しいアプリとしてインストールされます。古いほうからプロジェクトを書き出し、こちらで読み込んでください。
 e9fb4547|- **権利と Tracker**（1.6.0）：⚙ → **アプリ情報** に © 2026 Numinal（無断転載・複製を禁じます）と、他の作者によるフォントと音、そのライセンスが表示されます。Sapphire の Tracker は既定で**左から右**へ進みます（⚙ → Tracker → 方向：⇆ 左/右 が先、⇅ 上/下）。
 b565d351|- **表示と再生位置**（1.6.1）：トラッカーとピアノロールは、再生中でも置いた位置のままです。再生中に再生位置を表示し続けるには、⚙ → トラッカー → *トラッカー: 再生位置に追従* または *ピアノロール: 再生位置に追従*（またはピアノロールの **追従** キー）をオンにします。それぞれの設定は保存されます。
+7c30db6d|- **モジュレーション**（1.7.0）：エフェクト（Heisenberg、コーラス、クラッシャー、テープディレイ、ポンプ）の **モジュ** タブ。*+ モジュレーション* で、動かすもの（LFO、ランダム、ドリフト、または入ってくる音のレベル、トランジェント、明るさ）と動かすコントロールを選びます。デプス で量を決めます（マイナスは逆方向）。LFO、ランダム、ドリフトは レート で、または 同期 で曲のテンポに合わせて動きます。同じコントロールへの複数のモジュレーションは足し合わされます。削除 でコントロールは設定値に戻ります。
 """
 
     private const val ZH_1 = """
@@ -10676,6 +10723,17 @@ b565d351|- **表示と再生位置**（1.6.1）：トラッカーとピアノロ
 1750|跟随播放头
 1751|跟随播放头（播放时）
 1752|停留在你放置的位置
+1753|由什么驱动
+1754|驱动什么
+1755|此效果暂时没有可调制的参数。
+1756|LFO：起伏的波形
+1757|随机：每一步一个新值
+1758|漂移
+1759|漂移：平滑游移的值
+1760|电平：输入声音的响度
+1761|瞬态
+1762|瞬态：每次起音时的一次冲击
+1763|亮度：输入声音有多明亮
 """
 
     private const val MANUAL_ZH_1 = """
@@ -11321,6 +11379,7 @@ dd25a170|- **全部翻译** (1.5.8)：每个可添加模块的作用、提示信
 b87d76ff|- **应用 ID** (1.5.9)：com.kadavra——在装有旧版 Kadavra 的手机上，它会作为新应用安装；请先从旧版导出项目，再在这里导入。
 e9fb4547|- **版权与 Tracker**（1.6.0）：⚙ → **关于** 显示 © 2026 Numinal（保留所有权利），以及他人制作的字体和声音及其许可证。Sapphire 的 Tracker 默认**从左到右**（⚙ → Tracker → 方向：⇆ 左/右 在前，⇅ 上/下）。
 b565d351|- **视图与播放头**（1.6.1）：音轨编辑器和钢琴卷帘会停留在你放置的位置，播放时也是如此。若要在播放时让播放头保持在视野内，请打开 ⚙ → 音轨编辑器 → *音轨编辑器: 跟随播放头* 或 *钢琴卷帘: 跟随播放头*（或钢琴卷帘的 **跟随** 键）；每项选择都会被记住。
+7c30db6d|- **调制**（1.7.0）：效果的 **调制** 选项卡（Heisenberg、合唱、降采样器、磁带延迟、泵感）。*+ 调制* 会询问由什么驱动——LFO、随机、漂移，或输入声音的电平、瞬态或亮度——以及驱动哪个控件；深度 决定幅度（负值：反方向）。LFO、随机或漂移按其 速率 运行，或开启 同步 后跟随歌曲的节拍。同一控件上的多个调制会叠加；移除 让控件回到其设定值。
 """
 
     private const val HI_1 = """
@@ -13060,6 +13119,17 @@ b565d351|- **视图与播放头**（1.6.1）：音轨编辑器和钢琴卷帘会
 1750|प्लेहेड के साथ चलें
 1751|प्लेहेड के साथ चलता है (चलते समय)
 1752|जहाँ छोड़ें वहीं रहता है
+1753|क्या इसे हिलाता है
+1754|यह क्या हिलाता है
+1755|इस इफ़ेक्ट में अभी कुछ भी हिलाया नहीं जा सकता।
+1756|LFO: ऊपर-नीचे होती तरंग
+1757|रैंडम: हर कदम पर नया मान
+1758|ड्रिफ़्ट
+1759|ड्रिफ़्ट: धीरे-धीरे भटकता मान
+1760|लेवल: आती आवाज़ कितनी तेज़ है
+1761|ट्रांज़िएंट
+1762|ट्रांज़िएंट: हर अटैक पर एक झटका
+1763|चमक: आती आवाज़ कितनी चमकदार है
 """
 
     private const val MANUAL_HI_1 = """
@@ -13714,6 +13784,7 @@ dd25a170|- **सब कुछ अनूदित** (1.5.8): जोड़े ज�
 b87d76ff|- **ऐप की ID** (1.5.9): com.kadavra — पुराने Kadavra वाले फ़ोन पर यह नए ऐप के रूप में इंस्टॉल होता है; पुराने ऐप से अपने प्रोजेक्ट एक्सपोर्ट करें और यहां इम्पोर्ट करें।
 e9fb4547|- **अधिकार और Tracker** (1.6.0): ⚙ → **परिचय** में © 2026 Numinal (सर्वाधिकार सुरक्षित) और दूसरों के बनाए फ़ॉन्ट व ध्वनियाँ उनके लाइसेंस के साथ दिखते हैं। Sapphire का Tracker अब डिफ़ॉल्ट रूप से **बाएँ से दाएँ** चलता है (⚙ → Tracker → दिशा: पहले ⇆ बाएं/दाएं, फिर ⇅ ऊपर/नीचे)।
 b565d351|- **दृश्य और प्लेहेड** (1.6.1): ट्रैकर और पियानो रोल वहीं रहते हैं जहाँ आप उन्हें छोड़ते हैं, बजते समय भी। बजते समय प्लेहेड को दृश्य में रखने के लिए ⚙ → ट्रैकर → *ट्रैकर: प्लेहेड के साथ चलें* या *पियानो रोल: प्लेहेड के साथ चलें* (या पियानो रोल की **फ़ॉलो करें** कुंजी) चालू करें; हर चुनाव याद रखा जाता है।
+7c30db6d|- **मॉड्यूलेशन** (1.7.0): किसी इफ़ेक्ट (Heisenberg, कोरस, क्रशर, टेप डिले, पंप) का **मॉड** टैब। *+ मॉड्यूलेशन* पूछता है कि क्या हिलाए — LFO, रैंडम, ड्रिफ़्ट, या आती आवाज़ का लेवल, ट्रांज़िएंट या चमक — और कौन-सा कंट्रोल; गहराई तय करती है कितना (ऋणात्मक: उल्टी दिशा में)। LFO, रैंडम या ड्रिफ़्ट अपने रेट पर चलते हैं, या सिंक के साथ गाने की लय में। एक ही कंट्रोल पर कई मॉड्यूलेशन जुड़ जाते हैं; हटाएं कंट्रोल को उसकी सेटिंग पर लौटा देता है।
 """
 
     private const val FR_1 = """
@@ -15450,6 +15521,17 @@ b565d351|- **दृश्य और प्लेहेड** (1.6.1): ट्र�
 1750|suivre la tête de lecture
 1751|suit la tête de lecture (pendant la lecture)
 1752|reste là où vous la laissez
+1753|Ce qui le fait bouger
+1754|Ce qu'il fait bouger
+1755|Rien dans cet effet ne peut encore bouger.
+1756|LFO : une onde qui monte et descend
+1757|Aléatoire : une nouvelle valeur à chaque pas
+1758|Dérive
+1759|Dérive : une valeur qui erre en douceur
+1760|Niveau : la force du son qui entre
+1761|Transitoires
+1762|Transitoires : une impulsion à chaque attaque
+1763|Brillance : la clarté du son qui entre
 """
 
     private const val MANUAL_FR_1 = """
@@ -16098,6 +16180,7 @@ dd25a170|- **Tout traduit** (1.5.8) : ce que fait chaque module qu'on peut ajout
 b87d76ff|- **L'ID de l'app** (1.5.9) : com.kadavra — sur un téléphone qui a un Kadavra précédent, elle s'installe comme une nouvelle app ; exportez vos projets depuis l'ancienne et importez-les ici.
 e9fb4547|- **Droits et le Tracker** (1.6.0) : ⚙ → **À propos** affiche © 2026 Numinal (tous droits réservés) ainsi que les polices et les sons d'autres auteurs, avec leurs licences. Le Tracker de Sapphire défile **de gauche à droite** par défaut (⚙ → Tracker → Direction : ⇆ Gauche/Droite en premier, ⇅ Haut/Bas).
 b565d351|- **La vue et la tête de lecture** (1.6.1) : le Tracker et le piano roll restent là où vous les laissez, même pendant la lecture. Pour garder la tête de lecture en vue pendant la lecture, activez ⚙ → Tracker → *Tracker : suivre la tête de lecture* ou *Piano roll : suivre la tête de lecture* (ou la touche **Suivre** du piano roll) ; chaque choix est mémorisé.
+7c30db6d|- **Modulation** (1.7.0) : l'onglet **MOD.** d'un effet (Heisenberg, Chorus, Crusher, Délai à bande, Pompe). *+ Modulation* demande ce qui le fait bouger — un LFO, Aléatoire, Dérive, ou le Niveau, les Transitoires ou la Luminosité du son qui entre — et quel contrôle ; PROFONDEUR fixe de combien (négative : dans l'autre sens). Un LFO, Aléatoire ou Dérive va à sa VITESSE ou, avec SYNC, au tempo du morceau. Plusieurs modulations sur un même contrôle s'additionnent ; Retirer rend au contrôle sa valeur.
 """
 
     private const val AR_1 = """
@@ -17834,6 +17917,17 @@ b565d351|- **La vue et la tête de lecture** (1.6.1) : le Tracker et le piano ro
 1750|تتبّع رأس التشغيل
 1751|يتبع رأس التشغيل (أثناء التشغيل)
 1752|يبقى حيث تتركه
+1753|ما الذي يحرّكه
+1754|ما الذي يحرّكه هو
+1755|لا شيء في هذا المؤثر يمكن تحريكه بعد.
+1756|LFO: موجة تعلو وتنخفض
+1757|عشوائي: قيمة جديدة في كل خطوة
+1758|انجراف
+1759|انجراف: قيمة تتجوّل بسلاسة
+1760|المستوى: مدى ارتفاع الصوت الداخل
+1761|العابرات
+1762|العابرات: دفعة عند كل هجوم
+1763|السطوع: مدى سطوع الصوت الداخل
 """
 
     private const val MANUAL_AR_1 = """
@@ -18482,6 +18576,7 @@ dd25a170|- **ترجمة كل شيء** (1.5.8): ما تفعله كل وحدة ي�
 b87d76ff|- **معرّف التطبيق** (1.5.9): com.kadavra — على هاتف فيه Kadavra سابق يُثبَّت كتطبيق جديد؛ صدّر مشاريعك من القديم واستوردها هنا.
 e9fb4547|- **الحقوق والـ Tracker** (1.6.0): تعرض ⚙ → **حول** عبارة © 2026 Numinal (جميع الحقوق محفوظة)، والخطوط والأصوات التي صنعها آخرون مع رخصها. يسير Tracker في Sapphire افتراضيًا **من اليسار إلى اليمين** (⚙ → Tracker → الاتجاه: ⇆ يسار/يمين أولًا، ثم ⇅ أعلى/أسفل).
 b565d351|- **العرض ورأس التشغيل** (1.6.1): يبقى المتتبِّع وبيانو رول حيث تتركهما، حتى أثناء التشغيل. لإبقاء رأس التشغيل ظاهرًا أثناء التشغيل، فعّل ⚙ → المتتبِّع → *المتتبِّع: تتبّع رأس التشغيل* أو *بيانو رول: تتبّع رأس التشغيل* (أو مفتاح **اتباع** في بيانو رول)؛ يُحفظ كل اختيار.
+7c30db6d|- **التعديل** (1.7.0): تبويب **تعديل** في المؤثر (Heisenberg، كورس، ساحق، تأخير الشريط، الضخّ). يسأل *+ التعديل* عمّا يحرّكه — LFO أو عشوائي أو انجراف أو مستوى الصوت الداخل أو عابراته أو سطوعه — وأيّ عنصر تحكّم؛ ويحدّد العمق المقدار (السالب: في الاتجاه المعاكس). يسير LFO أو العشوائي أو الانجراف بسرعته أو، مع مزامنة، على إيقاع الأغنية. تتجمّع عدة تعديلات على عنصر التحكّم نفسه؛ وتعيد إزالة عنصر التحكّم إلى قيمته.
 """
 
     private const val RU_1 = """
@@ -20218,6 +20313,17 @@ b565d351|- **العرض ورأس التشغيل** (1.6.1): يبقى المتتب
 1750|следовать за указателем
 1751|следует за указателем (во время воспроизведения)
 1752|остаётся там, где вы её оставили
+1753|Что двигает
+1754|Что двигается
+1755|В этом эффекте пока нечего двигать.
+1756|LFO: волна, которая поднимается и опускается
+1757|Случайно: новое значение на каждом шаге
+1758|Дрейф
+1759|Дрейф: значение, плавно блуждающее
+1760|Уровень: насколько громок входящий звук
+1761|Транзиенты
+1762|Транзиенты: толчок на каждой атаке
+1763|Яркость: насколько ярок входящий звук
 """
 
     private const val MANUAL_RU_1 = """
@@ -20869,6 +20975,7 @@ dd25a170|- **Всё переведено** (1.5.8): что делает кажд
 b87d76ff|- **ID приложения** (1.5.9): com.kadavra — на телефоне с прежней Kadavra оно ставится как новое приложение; экспортируйте проекты из старого и импортируйте их сюда.
 e9fb4547|- **Права и Tracker** (1.6.0): ⚙ → **О приложении** показывает © 2026 Numinal (все права защищены), а также шрифты и звуки других авторов с их лицензиями. Tracker в Sapphire по умолчанию идёт **слева направо** (⚙ → Tracker → Направление: сначала ⇆ Влево/Вправо, затем ⇅ Вверх/Вниз).
 b565d351|- **Вид и указатель** (1.6.1): Tracker и piano roll остаются там, где вы их оставили, даже во время воспроизведения. Чтобы указатель всегда был виден при воспроизведении, включите ⚙ → Tracker → *Tracker: следовать за указателем* или *Piano roll: следовать за указателем* (или клавишу **Следовать** в piano roll); каждый выбор запоминается.
+7c30db6d|- **Модуляция** (1.7.0): вкладка **МОД.** эффекта (Heisenberg, Хорус, Крашер, Ленточная задержка, Пампинг). *+ Модуляция* спрашивает, что двигает — LFO, Случайно, Дрейф или Уровень, Транзиенты или Яркость входящего звука — и какой регулятор; ГЛУБИНА задаёт, насколько (отрицательная — в обратную сторону). LFO, Случайно или Дрейф идут со своей СКОРОСТЬЮ или, с СИНХР., в темпе песни. Несколько модуляций на одном регуляторе складываются; Убрать возвращает регулятору его значение.
 """
 
     private const val BN_1 = """
@@ -22608,6 +22715,17 @@ b565d351|- **Вид и указатель** (1.6.1): Tracker и piano roll ос�
 1750|প্লেহেড অনুসরণ
 1751|প্লেহেড অনুসরণ করে (বাজার সময়)
 1752|যেখানে রাখেন সেখানেই থাকে
+1753|কী এটাকে নাড়ায়
+1754|এটা কী নাড়ায়
+1755|এই ইফেক্টে এখনও কিছু নাড়ানো যায় না।
+1756|LFO: ওঠানামা করা তরঙ্গ
+1757|এলোমেলো: প্রতি ধাপে নতুন মান
+1758|ড্রিফট
+1759|ড্রিফট: ধীরে ঘুরে বেড়ানো মান
+1760|লেভেল: আসা শব্দ কতটা জোরে
+1761|ট্রানজিয়েন্ট
+1762|ট্রানজিয়েন্ট: প্রতিটি অ্যাটাকে একটি ধাক্কা
+1763|উজ্জ্বলতা: আসা শব্দ কতটা উজ্জ্বল
 """
 
     private const val MANUAL_BN_1 = """
@@ -23262,6 +23380,7 @@ dd25a170|- **সব অনূদিত** (1.5.8): যোগ করা যায�
 b87d76ff|- **অ্যাপের ID** (1.5.9): com.kadavra — আগের Kadavra থাকা ফোনে এটি নতুন অ্যাপ হিসেবে ইনস্টল হয়; পুরোনো অ্যাপ থেকে আপনার প্রজেক্ট এক্সপোর্ট করে এখানে ইমপোর্ট করুন।
 e9fb4547|- **স্বত্ব ও Tracker** (1.6.0): ⚙ → **পরিচিতি**-তে © 2026 Numinal (সর্বস্বত্ব সংরক্ষিত) এবং অন্যদের তৈরি ফন্ট ও শব্দ তাদের লাইসেন্সসহ দেখা যায়। Sapphire-এর Tracker এখন ডিফল্টভাবে **বাঁ থেকে ডানে** চলে (⚙ → Tracker → দিক: আগে ⇆ বাঁয়ে/ডানে, পরে ⇅ উপরে/নিচে)।
 b565d351|- **দৃশ্য ও প্লেহেড** (1.6.1): ট্র্যাকার ও পিয়ানো রোল যেখানে রাখেন সেখানেই থাকে, বাজার সময়ও। বাজার সময় প্লেহেড চোখের সামনে রাখতে ⚙ → ট্র্যাকার → *ট্র্যাকার: প্লেহেড অনুসরণ* বা *পিয়ানো রোল: প্লেহেড অনুসরণ* (বা পিয়ানো রোলের **অনুসরণ করুন** কী) চালু করুন; প্রতিটি পছন্দ মনে রাখা হয়।
+7c30db6d|- **মডুলেশন** (1.7.0): কোনো ইফেক্টের (Heisenberg, কোরাস, ক্রাশার, টেপ ডিলে, পাম্প) **মড** ট্যাব। *+ মডুলেশন* জিজ্ঞেস করে কী নাড়াবে — একটি LFO, এলোমেলো, ড্রিফট, বা আসা শব্দের লেভেল, ট্রানজিয়েন্ট বা উজ্জ্বলতা — আর কোন কন্ট্রোল; গভীরতা ঠিক করে কতটা (ঋণাত্মক: উল্টো দিকে)। LFO, এলোমেলো বা ড্রিফট নিজের রেটে চলে, বা সিঙ্ক দিলে গানের তালে। একই কন্ট্রোলে একাধিক মডুলেশন যোগ হয়; সরান কন্ট্রোলকে তার সেটিংয়ে ফিরিয়ে দেয়।
 """
 
     private const val KO_1 = """
@@ -24998,6 +25117,17 @@ b565d351|- **দৃশ্য ও প্লেহেড** (1.6.1): ট্র্�
 1750|재생 헤드 따라가기
 1751|재생 헤드를 따라감 (재생 중)
 1752|둔 자리에 그대로 있음
+1753|움직이는 것
+1754|움직일 대상
+1755|이 이펙트에는 아직 움직일 수 있는 것이 없습니다.
+1756|LFO: 오르내리는 파형
+1757|랜덤: 단계마다 새로운 값
+1758|드리프트
+1759|드리프트: 부드럽게 떠도는 값
+1760|레벨: 들어오는 소리의 크기
+1761|트랜지언트
+1762|트랜지언트: 어택마다 생기는 충격
+1763|밝기: 들어오는 소리가 얼마나 밝은지
 """
 
     private const val MANUAL_KO_1 = """
@@ -25646,6 +25776,7 @@ dd25a170|- **모두 번역** (1.5.8): 추가할 수 있는 각 모듈이 하는 
 b87d76ff|- **앱 ID** (1.5.9): com.kadavra — 이전 Kadavra가 있는 휴대폰에는 새 앱으로 설치됩니다. 이전 앱에서 프로젝트를 내보낸 뒤 여기서 가져오세요.
 e9fb4547|- **권리와 Tracker** (1.6.0): ⚙ → **정보**에 © 2026 Numinal(모든 권리 보유)과 다른 제작자의 글꼴·사운드 및 그 라이선스가 표시됩니다. Sapphire의 Tracker는 기본으로 **왼쪽에서 오른쪽**으로 흐릅니다(⚙ → Tracker → 방향: ⇆ 왼쪽/오른쪽이 먼저, ⇅ 위/아래).
 b565d351|- **화면과 재생 헤드** (1.6.1): 트래커와 피아노 롤은 재생 중에도 둔 자리에 그대로 있습니다. 재생하는 동안 재생 헤드를 화면에 두려면 ⚙ → 트래커 → *트래커: 재생 헤드 따라가기* 또는 *피아노 롤: 재생 헤드 따라가기*(또는 피아노 롤의 **따라가기** 키)를 켜세요. 각 선택은 기억됩니다.
+7c30db6d|- **모듈레이션** (1.7.0): 이펙트(Heisenberg, 코러스, 크러셔, 테이프 딜레이, 펌프)의 **모드** 탭. *+ 모듈레이션*은 무엇이 움직일지 — LFO, 랜덤, 드리프트, 또는 들어오는 소리의 레벨, 트랜지언트, 밝기 — 와 어떤 컨트롤을 움직일지 묻습니다. 깊이로 얼마나 움직일지 정합니다(음수: 반대 방향). LFO, 랜덤, 드리프트는 자신의 속도로, 또는 싱크를 켜면 곡의 템포에 맞춰 움직입니다. 한 컨트롤에 여러 모듈레이션을 걸면 더해지고, 제거하면 컨트롤이 설정값으로 돌아갑니다.
 """
 
     private const val UR_1 = """
@@ -27382,6 +27513,17 @@ b565d351|- **화면과 재생 헤드** (1.6.1): 트래커와 피아노 롤은 �
 1750|پلے ہیڈ کے ساتھ چلیں
 1751|پلے ہیڈ کے ساتھ چلتا ہے (چلتے وقت)
 1752|جہاں چھوڑیں وہیں رہتا ہے
+1753|اسے کیا ہلاتا ہے
+1754|یہ کیا ہلاتا ہے
+1755|اس ایفیکٹ میں ابھی کچھ بھی ہلایا نہیں جا سکتا۔
+1756|LFO: اوپر نیچے ہوتی لہر
+1757|رینڈم: ہر قدم پر نئی قدر
+1758|ڈرفٹ
+1759|ڈرفٹ: آہستہ بھٹکتی قدر
+1760|لیول: آتی آواز کتنی بلند ہے
+1761|ٹرانزیئنٹ
+1762|ٹرانزیئنٹ: ہر اٹیک پر ایک جھٹکا
+1763|چمک: آتی آواز کتنی چمکدار ہے
 """
 
     private const val MANUAL_UR_1 = """
@@ -28030,5 +28172,6 @@ dd25a170|- **سب کچھ ترجمہ شدہ** (1.5.8): شامل کیے جا سک�
 b87d76ff|- **ایپ کی ID** (1.5.9): com.kadavra — پرانے Kadavra والے فون پر یہ نئی ایپ کے طور پر انسٹال ہوتی ہے؛ پرانی ایپ سے اپنے پروجیکٹس ایکسپورٹ کریں اور یہاں امپورٹ کریں۔
 e9fb4547|- **حقوق اور Tracker** (1.6.0): ⚙ → **تعارف** میں © 2026 Numinal (جملہ حقوق محفوظ ہیں) اور دوسروں کے بنائے فونٹ اور آوازیں ان کے لائسنس سمیت دکھائی دیتی ہیں۔ Sapphire کا Tracker اب طے شدہ طور پر **بائیں سے دائیں** چلتا ہے (⚙ → Tracker → سمت: پہلے ⇆ بائیں/دائیں، پھر ⇅ اوپر/نیچے)۔
 b565d351|- **منظر اور پلے ہیڈ** (1.6.1): ٹریکر اور پیانو رول وہیں رہتے ہیں جہاں آپ انہیں چھوڑتے ہیں، چلتے وقت بھی۔ چلتے وقت پلے ہیڈ کو نظر میں رکھنے کے لیے ⚙ → ٹریکر → *ٹریکر: پلے ہیڈ کے ساتھ چلیں* یا *پیانو رول: پلے ہیڈ کے ساتھ چلیں* (یا پیانو رول کی **پیروی کریں** کلید) آن کریں؛ ہر انتخاب یاد رکھا جاتا ہے۔
+7c30db6d|- **ماڈیولیشن** (1.7.0): کسی ایفیکٹ (Heisenberg، کورس، کرشر، ٹیپ ڈیلے، پمپ) کا **موڈ** ٹیب۔ *+ ماڈیولیشن* پوچھتا ہے کہ اسے کیا ہلائے — LFO، رینڈم، ڈرفٹ، یا آتی آواز کا لیول، ٹرانزیئنٹ یا چمک — اور کون سا کنٹرول؛ گہرائی طے کرتی ہے کتنا (منفی: الٹی سمت میں)۔ LFO، رینڈم یا ڈرفٹ اپنے ریٹ پر چلتے ہیں، یا سنک کے ساتھ گانے کی لے میں۔ ایک ہی کنٹرول پر کئی ماڈیولیشن جمع ہو جاتی ہیں؛ ہٹائیں کنٹرول کو اس کی سیٹنگ پر لوٹا دیتا ہے۔
 """
 }

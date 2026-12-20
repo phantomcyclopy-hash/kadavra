@@ -63,16 +63,27 @@ class ProcessorTransform(
 }
 
 /** Heisenberg as a [Processor]. */
-class HeisenbergProcessor(sampleRate: Int, params: HeisenbergParams) : Processor {
+class HeisenbergProcessor(sampleRate: Int, params: HeisenbergParams) : Processor, Modulatable {
     private val sr = sampleRate
     @Volatile private var fx = HeisenbergFx(sampleRate, params)
     @Volatile private var pending: HeisenbergParams? = null
     private var current = params
+    // 1.7.0: the held values, kept here too so a clean instance (reset) gets them
+    private val held = DoubleArray(HeisenbergFx.MOD_IDS.size) { Double.NaN }
+    @Volatile private var fresh = false
 
     fun setParams(p: HeisenbergParams) { pending = p }
 
+    override val modIds: Array<String> get() = HeisenbergFx.MOD_IDS
+    override fun modulate(index: Int, value: Double) {
+        if (index !in held.indices) return
+        held[index] = value
+        fx.modulate(index, value)
+    }
+
     override fun process(buf: FloatArray, frames: Int) {
         val f = fx
+        if (fresh) { fresh = false; for (i in held.indices) if (!held[i].isNaN()) f.modulate(i, held[i]) }
         pending?.let { pending = null; current = it; f.setParams(it) }
         for (i in 0 until frames) {
             f.process(buf[2 * i], buf[2 * i + 1])
@@ -82,7 +93,7 @@ class HeisenbergProcessor(sampleRate: Int, params: HeisenbergParams) : Processor
     }
 
     /** Swaps in a clean instance (allocates: call it off the audio thread, e.g. when seeking). */
-    override fun reset() { fx = HeisenbergFx(sr, current) }
+    override fun reset() { fx = HeisenbergFx(sr, current); fresh = true }
 }
 
 /** Wagner as a [Processor]. */

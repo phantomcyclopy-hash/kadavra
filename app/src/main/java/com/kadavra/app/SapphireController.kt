@@ -1130,6 +1130,9 @@ class SapphireController(internal val h: SessionHost) {
         if (owner < 0) return
         fx("sidechain", owner) { l -> SongEdits.fxUpdate(l, k) { x -> x.copy(key = com.kadavra.cindy.SideChain.next(x.key, owner, s.channels.size)) } }
     }
+    /** 1.7.0: the modulation of effect [k] of [owner] (−1: the master's), changed by [f] (an undoable edit called [label]). */
+    fun fxMods(owner: Int, k: Int, label: String, f: (com.kadavra.signal.ModSet) -> com.kadavra.signal.ModSet) =
+        fx(label, owner) { l -> SongEdits.fxUpdate(l, k) { x -> x.copy(mods = f(x.mods)) } }
     fun fxParam(owner: Int, k: Int, id: String, v: Double) = fx("effect parameter", owner) { l -> SongEdits.fxUpdate(l, k) { x -> InsertSpecs.spec(x.kind, id)?.let { sp -> x.with(id, sp.clamp(v)) } ?: x } }
 
     /** A plain saw (one oscillator layer) for channel [ch]. */

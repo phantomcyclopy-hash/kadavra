@@ -142,8 +142,13 @@ class StutterProcessor(private val rate: Int, @Volatile private var p: Params, p
  * 0.59.0: **Crusher** — drive into a shape (soft clip, hard clip, wavefold, rectify), the sample rate held down to [hz]
  * (sample and hold), the depth cut to [bits], a low-pass [tone], then the [output] level. Parameters change while it plays.
  */
-class CrusherProcessor(private val rate: Int, @Volatile private var p: Params) : Processor {
+class CrusherProcessor(private val rate: Int, @Volatile private var p: Params) : Processor, Modulatable {
     data class Params(val bits: Double = 8.0, val hz: Double = 11025.0, val driveDb: Double = 12.0, val mode: Int = 0, val tone: Double = 20000.0, val outDb: Double = -6.0)
+
+    // 1.7.0: bits, rate, drive, tone and output moved by the modulation layer
+    override val modIds: Array<String> get() = MOD_IDS
+    private val live = LiveValues(MOD_IDS.size)
+    override fun modulate(index: Int, value: Double) = live.set(index, value)
 
     private var phase = 0.0
     private var holdL = 0f; private var holdR = 0f
@@ -163,13 +168,14 @@ class CrusherProcessor(private val rate: Int, @Volatile private var p: Params) :
 
     override fun process(buf: FloatArray, frames: Int) {
         val q = p
-        val drive = 10.0.pow(q.driveDb.coerceIn(0.0, 36.0) / 20).toFloat()
-        val out = 10.0.pow(q.outDb.coerceIn(-24.0, 12.0) / 20).toFloat()
-        val bits = q.bits.coerceIn(1.0, 16.0)
+        val drive = 10.0.pow(live.or(2, q.driveDb).coerceIn(0.0, 36.0) / 20).toFloat()
+        val out = 10.0.pow(live.or(4, q.outDb).coerceIn(-24.0, 12.0) / 20).toFloat()
+        val bits = live.or(0, q.bits).coerceIn(1.0, 16.0)
         val levels = if (bits >= 16.0) 0f else (2.0.pow(bits - 1)).toFloat()
-        val inc = (q.hz.coerceIn(300.0, 48000.0) / rate).coerceAtMost(1.0)
-        val lpOn = q.tone < 19999.0
-        val a = if (lpOn) exp(-2 * Math.PI * q.tone.coerceIn(300.0, rate * 0.45) / rate).toFloat() else 0f
+        val inc = (live.or(1, q.hz).coerceIn(300.0, 48000.0) / rate).coerceAtMost(1.0)
+        val tone = live.or(3, q.tone)
+        val lpOn = tone < 19999.0
+        val a = if (lpOn) exp(-2 * Math.PI * tone.coerceIn(300.0, rate * 0.45) / rate).toFloat() else 0f
         val mode = q.mode.coerceIn(0, 3)
         for (i in 0 until frames) {
             phase += inc
@@ -190,5 +196,6 @@ class CrusherProcessor(private val rate: Int, @Volatile private var p: Params) :
 
     companion object {
         fun params(v: (String) -> Double): Params = Params(v("crusher.bits"), v("crusher.hz"), v("crusher.drive"), v("crusher.mode").toInt(), v("crusher.tone"), v("crusher.output"))
+        val MOD_IDS = arrayOf("crusher.bits", "crusher.hz", "crusher.drive", "crusher.tone", "crusher.output")
     }
 }

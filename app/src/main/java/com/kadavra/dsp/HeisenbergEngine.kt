@@ -143,6 +143,12 @@ class PitchShifter(sampleRate: Int) {
 
 /** The per-sample effect, stereo in/out through [outL]/[outR]. Safe to drive live: [setParams] may be called between samples. */
 class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
+    companion object {
+        /** 1.7.0: what the modulation layer can move (see [modulate]). */
+        val MOD_IDS = arrayOf("heisenberg.delayMs", "heisenberg.feedback", "heisenberg.delayMix", "heisenberg.drive", "heisenberg.distMix",
+            "heisenberg.fbLowHz", "heisenberg.fbHighHz", "heisenberg.shift", "heisenberg.modDepthMs", "heisenberg.modRateHz")
+    }
+
     var outL = 0f
         private set
     var outR = 0f
@@ -167,6 +173,17 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
     private var modInc = 0.0
     private var modPhase = 0.0
     private var fbK = 1f
+    // 1.7.0: values the modulation layer holds over the settings ([MOD_IDS]; NaN: the setting), and what they give
+    private val live = LiveValues(MOD_IDS.size)
+    private var effFb = 0f
+    private var effDelayMix = 0f
+    private var effDistMix = 0f
+    private var effLowHz = 20000.0
+    private var effHighHz = 20.0
+    private var effShift = 0.0
+    private var timeTarget = 1f
+    private var timeGlide = false
+    private val glideK = (1.0 - kotlin.math.exp(-1.0 / (0.03 * sr))).toFloat()   // 30 ms: a moved time sweeps, never clicks
     private val held = FloatArray(2)
     private val holdLeft = IntArray(2)
     private val dcX = FloatArray(2)
@@ -197,16 +214,40 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
             dryLat.clear(); dryLatR.clear()
         }
         p = np
-        lpL.setCutoff(np.fbLowHz, sr); lpR.setCutoff(np.fbLowHz, sr)
-        hpL.setCutoff(np.fbHighHz, sr); hpR.setCutoff(np.fbHighHz, sr)
-        gain = 10.0.pow(np.drive * 30.0 / 20.0).toFloat()
         outGain = 10.0.pow(np.levelDb / 20.0).toFloat()
-        ratio = 2.0.pow(np.shift / 12.0)
         quantSteps = 2.0.pow(np.bits - 1.0).toFloat()
-        timeSamples = (np.timeMs() * sr / 1000.0).toFloat().coerceIn(1f, (maxLen - (0.011 * sr).toInt() - 4).toFloat())
-        modDepth = (np.modDepthMs * sr / 1000.0).toFloat()
-        modInc = 2 * PI * np.modRateHz / sr
         fbK = (1.0 + 4.0 * np.fbDrive).toFloat()
+        derive()
+    }
+
+    /**
+     * 1.7.0: the modulation layer holds parameter [index] of [MOD_IDS] at [value] (NaN: back to the setting). Audio
+     * thread, between samples; allocates nothing. A moved delay time glides (30 ms) instead of jumping.
+     */
+    fun modulate(index: Int, value: Double) {
+        live.set(index, value)
+        derive()
+    }
+
+    /** What the settings and the held values give: filters, gains, the delay's time (allocates nothing). */
+    private fun derive() {
+        val np = p
+        effLowHz = live.or(5, np.fbLowHz); effHighHz = live.or(6, np.fbHighHz)
+        lpL.setCutoff(effLowHz, sr); lpR.setCutoff(effLowHz, sr)
+        hpL.setCutoff(effHighHz, sr); hpR.setCutoff(effHighHz, sr)
+        gain = 10.0.pow(live.or(3, np.drive) * 30.0 / 20.0).toFloat()
+        effShift = live.or(7, np.shift)
+        ratio = 2.0.pow(effShift / 12.0)
+        effFb = live.or(1, np.feedback).toFloat()
+        effDelayMix = live.or(2, np.delayMix).toFloat()
+        effDistMix = live.or(4, np.distMix).toFloat()
+        // a held time counts only when the delay is free (synced, the time is the tempo's)
+        val ms = if (np.sync == 0) live.or(0, np.delayMs) else np.timeMs()
+        timeTarget = (ms * sr / 1000.0).toFloat().coerceIn(1f, (maxLen - (0.011 * sr).toInt() - 4).toFloat())
+        timeGlide = np.sync == 0 && !live.v[0].isNaN()
+        if (!timeGlide) timeSamples = timeTarget
+        modDepth = (live.or(8, np.modDepthMs) * sr / 1000.0).toFloat()
+        modInc = 2 * PI * live.or(9, np.modRateHz) / sr
     }
 
     private fun fold(v: Float): Float {
@@ -274,7 +315,7 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
         }
         // the dry part waits as long as the oversampled path
         val dry = if (lat == 0) x else { val dl = if (ch == 0) dryLat else dryLatR; dl.write(x); dl.read(lat - 1f) }
-        return dry * (1f - c.distMix.toFloat()) + y * c.distMix.toFloat()
+        return dry * (1f - effDistMix) + y * effDistMix
     }
 
     /** The loop's soft limit: unchanged up to ±1, then bending towards ±2 (never runs away), clamped at ±4. */
@@ -287,9 +328,9 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
 
     private fun feedbackPath(d: Float, lp: OnePole, hp: OnePole, ps: PitchShifter, amount: Float): Float {
         var f = d
-        if (p.fbLowHz < 19999.0) f = lp.process(f)
-        if (p.fbHighHz > 20.5) f -= hp.process(f)
-        if (p.shift != 0.0) f = ps.process(f, ratio)
+        if (effLowHz < 19999.0) f = lp.process(f)
+        if (effHighHz > 20.5) f -= hp.process(f)
+        if (effShift != 0.0) f = ps.process(f, ratio)
         if (p.fbDrive > 0.0) f = (tanh((f * fbK).toDouble()) / fbK).toFloat()
         return limit(f).coerceIn(-4f, 4f) * amount
     }
@@ -299,6 +340,7 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
         var r = inR
         if (p.shape != DistShape.OFF && !p.distAfter) { l = dist(l, 0); r = dist(r, 1) }
 
+        if (timeGlide) timeSamples += (timeTarget - timeSamples) * glideK
         val d = timeSamples
         val m = if (modDepth > 0f && !p.freeze) {
             val v = modDepth * (0.5f + 0.5f * sin(modPhase).toFloat())
@@ -314,7 +356,7 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
         } else {
             dl = lineL.read(d - 1f + m)
             dr = lineR.read(d - 1f + m)
-            val fbL = p.feedback.toFloat()
+            val fbL = effFb
             val fbR = if (p.linkFeedback) fbL else p.feedbackR.toFloat()
             val fl = feedbackPath(dl, lpL, hpL, psL, fbL)
             val fr = feedbackPath(dr, lpR, hpR, psR, fbR)
@@ -338,7 +380,7 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
             wl += gl * lineL.read(t - 1f + m)
             wr += gr * lineR.read(t - 1f + m)
         }
-        val mix = p.delayMix.toFloat()
+        val mix = effDelayMix
         var oL = l + mix * wl
         var oR = r + mix * wr
 

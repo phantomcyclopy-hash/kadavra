@@ -280,6 +280,18 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Modulation, stage 1 (1.7.0)
+- `dsp/Modulatable.kt`: the contract (`modIds`, `modulate(index, value)` — audio thread, between blocks, no
+  allocation; NaN gives the setting back) and `LiveValues`. Heisenberg (in `HeisenbergFx.derive`, the time gliding),
+  Chorus, Pump, Crusher and Tape delay implement it.
+- `signal/ModModel.kt` (`ModKind`, `LfoWave`, `ModSync`, `ModSource`, `ModRoute`, `ModSet`: saved in
+  `InsertSlot.mods`), `signal/ModSources.kt` (`SourceRun`: LFO, random, drift; level, transients, brightness — the
+  sound's second spectral moment, a sine's own frequency, no FFT), `signal/ModulatedProcessor.kt` (control blocks of 64
+  frames from the start; per moved parameter: its setting on its slider + the routes, smoothed, through its
+  `ParamSpec`).
+- `InsertSpecs.create` wraps a slot with an active `ModSet`; `update` retunes the same shape in place, rebuilds a new
+  shape; `modTargets(kind)` lists what can be moved. `ui/ModPanel.kt`: the MOD tab of `FxCard`.
+
 ## The view and the needle (1.6.1)
 - `cindy/ViewFollow.kt` (pure, tested): `scrollFor` decides whether the view moves (only following, playing, rested
   `REST_MS` after a touch, the needle outside the first 85 %), `keptScale` holds a fitted roll's scale when its block

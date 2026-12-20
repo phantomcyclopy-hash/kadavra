@@ -1728,3 +1728,14 @@
 1750|suivre la tête de lecture
 1751|suit la tête de lecture (pendant la lecture)
 1752|reste là où vous la laissez
+1753|Ce qui le fait bouger
+1754|Ce qu'il fait bouger
+1755|Rien dans cet effet ne peut encore bouger.
+1756|LFO : une onde qui monte et descend
+1757|Aléatoire : une nouvelle valeur à chaque pas
+1758|Dérive
+1759|Dérive : une valeur qui erre en douceur
+1760|Niveau : la force du son qui entre
+1761|Transitoires
+1762|Transitoires : une impulsion à chaque attaque
+1763|Brillance : la clarté du son qui entre

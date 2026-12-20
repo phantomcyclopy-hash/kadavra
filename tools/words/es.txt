@@ -1734,3 +1734,14 @@
 1750|seguir la aguja
 1751|sigue la aguja (al reproducir)
 1752|se queda donde la dejas
+1753|Qué lo mueve
+1754|Qué mueve
+1755|Nada de este efecto puede moverse todavía.
+1756|LFO: una onda que sube y baja
+1757|Aleatorio: un valor nuevo en cada paso
+1758|Deriva
+1759|Deriva: un valor que vaga suavemente
+1760|Nivel: lo fuerte que llega el sonido
+1761|Transitorios
+1762|Transitorios: un impulso en cada ataque
+1763|Brillo: lo brillante que es el sonido que entra

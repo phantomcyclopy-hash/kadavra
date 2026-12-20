@@ -542,8 +542,14 @@ private fun FxCard(
                     com.kadavra.cindy.SideChain.label(x.key, kn), active = x.key > 0) { sp.fxKey(owner, k) }
             }
             val split = cells.size > FX_MAIN + 2
-            BoxTabs(if (split) listOf("MAIN", "MORE") else emptyList(), tab.coerceIn(0, 1), col) { tab = it }
-            CellGrid(if (!split) cells else if (tab == 0) cells.take(FX_MAIN) else cells.drop(FX_MAIN))
+            // 1.7.0: MOD — what moves the effect's controls while it plays (for the effects that can be moved)
+            val canMod = InsertSpecs.modTargets(x.kind).isNotEmpty()
+            val names = (if (split) listOf("MAIN", "MORE") else if (canMod) listOf("MAIN") else emptyList()) + (if (canMod) listOf("MOD") else emptyList())
+            val modTab = if (canMod) names.size - 1 else -1
+            val t = tab.coerceIn(0, maxOf(0, names.size - 1))
+            BoxTabs(names, t, col) { tab = it }
+            if (t == modTab) ModTab(vm, owner, k, x, col)
+            else CellGrid(if (!split) cells else if (t == 0) cells.take(FX_MAIN) else cells.drop(FX_MAIN))
         }
     }
 }

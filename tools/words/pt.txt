@@ -1734,3 +1734,14 @@
 1750|seguir a agulha
 1751|segue a agulha (durante a reprodução)
 1752|fica onde você deixou
+1753|O que move
+1754|O que é movido
+1755|Nada deste efeito pode ser movido ainda.
+1756|LFO: uma onda que sobe e desce
+1757|Aleatório: um valor novo a cada passo
+1758|Deriva
+1759|Deriva: um valor que vagueia suavemente
+1760|Nível: o volume do som que entra
+1761|Transientes
+1762|Transientes: um impulso a cada ataque
+1763|Brilho: o quanto o som que entra é brilhante

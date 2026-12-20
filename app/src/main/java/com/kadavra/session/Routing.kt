@@ -54,6 +54,8 @@ data class InsertSlot(
     val bypass: Boolean = false,
     val mix: Double = 1.0,
     val key: Int = 0,
+    /** 1.7.0: what moves the effect's parameters while it plays (sources and routes; empty: nothing). */
+    val mods: com.kadavra.signal.ModSet = com.kadavra.signal.ModSet(),
 ) {
     fun value(id: String): Double = params.firstOrNull { it.id == id }?.value ?: InsertSpecs.spec(kind, id)?.default ?: 0.0
     fun with(id: String, v: Double): InsertSlot = copy(params = params.filter { it.id != id } + PValue(id, v))
@@ -145,8 +147,27 @@ object InsertSpecs {
 
     private fun v(s: InsertSlot, f: String) = s.value(f)
 
-    /** A processor for [s] at [rate] (off the audio thread: it allocates). */
-    fun create(s: InsertSlot, rate: Int): Processor = when (s.kind) {
+    /** A processor for [s] at [rate] (off the audio thread: it allocates); 1.7.0: under its modulation when it has one. */
+    fun create(s: InsertSlot, rate: Int): Processor =
+        com.kadavra.signal.ModulatedProcessor.wrap(plain(s, rate), rate, s.mods, { id -> spec(s.kind, id) }, { id -> v(s, id) })
+
+    /**
+     * 1.7.0: the parameters of [kind] the modulation layer can move (the processor's own list, those the effect shows;
+     * Heisenberg's time only while it is free of the tempo).
+     */
+    fun modTargets(kind: InsertKind): List<ParamSpec> {
+        val ids = when (kind) {
+            InsertKind.HEISENBERG -> com.kadavra.dsp.HeisenbergFx.MOD_IDS
+            InsertKind.CHORUS -> com.kadavra.dsp.ChorusProcessor.MOD_IDS
+            InsertKind.PUMP -> com.kadavra.dsp.PumpProcessor.MOD_IDS
+            InsertKind.CRUSHER -> com.kadavra.dsp.CrusherProcessor.MOD_IDS
+            InsertKind.TAPE -> com.kadavra.dsp.TapeDelayProcessor.MOD_IDS
+            else -> emptyArray()
+        }
+        return ids.mapNotNull { spec(kind, it) }
+    }
+
+    private fun plain(s: InsertSlot, rate: Int): Processor = when (s.kind) {
         InsertKind.CHARON -> CharonProcessor(rate, eq(s))
         InsertKind.HEISENBERG -> HeisenbergProcessor(rate, heis(s))
         InsertKind.WAGNER -> WagnerProcessor(rate, wag(s))
@@ -170,6 +191,10 @@ object InsertSpecs {
 
     /** Updates a running processor to [s]'s parameters when it can do that without losing its state; false = rebuild it. */
     fun update(p: Processor, s: InsertSlot): Boolean = when {
+        // 1.7.0: under modulation — the same sources and routes take the new amounts and settings in place
+        p is com.kadavra.signal.ModulatedProcessor ->
+            s.mods.active && p.set.sameShape(s.mods) && update(p.inner, s.copy(mods = com.kadavra.signal.ModSet())) && run { p.retune(s.mods) { id -> v(s, id) }; true }
+        s.mods.active && p is com.kadavra.dsp.Modulatable -> false
         s.kind == InsertKind.CHARON && p is CharonProcessor -> { p.setParams(eq(s)); true }
         s.kind == InsertKind.HEISENBERG && p is HeisenbergProcessor -> { p.setParams(heis(s)); true }
         s.kind == InsertKind.WAGNER && p is WagnerProcessor -> { p.setParams(wag(s)); true }

@@ -1734,3 +1734,14 @@
 1750|follow the needle
 1751|follows the needle (while playing)
 1752|stays where you leave it
+1753|What moves it
+1754|What it moves
+1755|Nothing of this effect can be moved yet.
+1756|LFO: a wave that rises and falls
+1757|Random: a new value at each step
+1758|Drift
+1759|Drift: a value that wanders smoothly
+1760|Level: how loud the sound coming in is
+1761|Transients
+1762|Transients: a jolt at each attack
+1763|Brightness: how bright the sound coming in is

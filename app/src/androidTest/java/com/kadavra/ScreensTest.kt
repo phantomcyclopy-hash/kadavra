@@ -237,6 +237,29 @@ class ScreensTest {
             clearCache()
             scrollTo(By.textContains("space · mix"), "the convolver's box")
             shot("channel-convolver")
+            // 1.7.0: an effect's MOD tab — a Chorus whose depth an LFO moves
+            openAdd()
+            run {
+                for (k in 0 until 4) {
+                    try { find(By.clazz("android.widget.EditText"), "the Add sheet's search").text = "chorus"; return@run }
+                    catch (_: androidx.test.uiautomator.StaleObjectException) { SystemClock.sleep(600); clearCache() }
+                }
+                find(By.clazz("android.widget.EditText"), "the Add sheet's search").text = "chorus"
+            }
+            SystemClock.sleep(800)
+            clearCache()
+            tap(By.text("Chorus"), "Chorus")
+            SystemClock.sleep(1500)
+            scrollTo(By.text("MOD"), "a MOD tab")
+            // the chorus is the last module: its MOD tab is the lowest
+            tap(device.findObjects(By.text("MOD")).maxByOrNull { try { it.visibleBounds.top } catch (_: Exception) { -1 } } ?: throw AssertionError("no MOD tab"), "the chorus's MOD tab")
+            tap(scrollTo(By.text("+ Modulation"), "+ Modulation"), "+ Modulation")
+            tap(By.text("LFO: a wave that rises and falls"), "LFO")
+            tap(By.text("DEPTH"), "DEPTH, what it moves")
+            SystemClock.sleep(800)
+            clearCache()
+            scrollTo(By.text("→"), "the modulation's row")
+            shot("chorus-mod")
             // 0.60.0: channel 2 made an audio channel: its screen offers recording and importing
             unfocus(); tap(By.desc("Close: back to the Tracker"), "close the channel's screen")
             val tr = find(By.descStartsWith("Tracker: "), "the Tracker again", 15_000).visibleBounds

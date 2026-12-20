@@ -230,6 +230,7 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Modulation** (1.7.0): an effect's **MOD** tab (Heisenberg, Chorus, Crusher, Tape delay, Pump). *+ Modulation* asks what moves it — an LFO, Random, Drift, or the Level, Transients or Brightness of the sound coming in — and which control; DEPTH sets how far (negative: the other way). An LFO, Random or Drift runs at its RATE or, with SYNC, in time with the song. Several modulations on one control add up; Remove gives the control back to its setting.
 - **The view and the needle** (1.6.1): the Tracker and the piano roll stay where you leave them, even while playing. To keep the needle in view while playing, turn on ⚙ → Tracker → *Tracker: follow the needle* or *Piano roll: follow the needle* (or the roll's **Follow** key); each is remembered.
 - **Rights and the Tracker** (1.6.0): ⚙ → **About** shows © 2026 Numinal (all rights reserved) and the fonts and sounds by others with their licences. Sapphire's Tracker runs **left to right** by default (⚙ → Tracker → Direction: ⇆ Left/Right first, ⇅ Up/Down).
 - **The app's ID** (1.5.9): com.kadavra — on a phone with an earlier Kadavra it installs as a new app; export your projects from the old one and import them here.
