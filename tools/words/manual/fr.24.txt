@@ -1,0 +1,1 @@
+b14ab1d4|- **Les modulateurs du master ; anneaux** (1.8.2) : le master a aussi + Ajouter → *Modulateur* — partagé par ses effets (« LFO 1 · master ») et baissant son VOLUME, à l'écoute du mixage entier ou d'un canal. Pendant la lecture, chaque contrôle qui bouge (∿) montre un anneau sur son curseur : là où la modulation le place maintenant.

@@ -44,6 +44,8 @@ class SliderCell(
     val enabled: Boolean = true,
     /** 0.91.0: a value around a middle (every PAN): it fills from the middle towards the bead. */
     val centered: Boolean = label.trim().uppercase().let { it == "PAN" || it.endsWith(" PAN") || it.startsWith("PAN ") },
+    /** 1.8.2: where a modulation has the control now (0..1; NaN: nowhere) — a ring on the slider, read as it draws. */
+    val ring: (() -> Float)? = null,
 ) : Cell
 class ButtonCell(
     val label: String, val valueText: String, val enabled: Boolean = true, val key: String? = null, val helpId: String? = null,
@@ -200,7 +202,7 @@ private fun CellRows(cells: List<Cell>, columns: Int) {
 @Composable
 private fun CellView(cell: Cell, modifier: Modifier) {
     when (cell) {
-        is SliderCell -> AeroSlider(cell.label, cell.valueText, cell.fraction, cell.onFraction, cell.onType, modifier, enabled = cell.enabled, helpId = cell.helpId, default = cell.default, centered = cell.centered)
+        is SliderCell -> AeroSlider(cell.label, cell.valueText, cell.fraction, cell.onFraction, cell.onType, modifier, enabled = cell.enabled, helpId = cell.helpId, default = cell.default, centered = cell.centered, ring = cell.ring)
         // one line each (0.28.1): the label and its value inside the button, so a page holds far more without scrolling
         is ButtonCell -> {
             val focus = LocalParamFocus.current

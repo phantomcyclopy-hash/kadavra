@@ -1,0 +1,1 @@
+The master gets modulators too (+ Add → Modulator on the master): shared by its effects and lowering its volume, hearing the whole mix or a channel. While a song plays, every moved slider shows a ring travelling around its setting: where the modulation has it right now.

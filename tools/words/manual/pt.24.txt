@@ -1,0 +1,1 @@
+b14ab1d4|- **Os moduladores do master; anéis** (1.8.2): o master também tem + Adicionar → *Modulador* — compartilhado pelos seus efeitos ("LFO 1 · master") e baixando o seu VOLUME, ouvindo a mixagem inteira ou um canal. Enquanto a música toca, cada controle movido (∿) mostra um anel no seu slider: onde a modulação o tem agora.

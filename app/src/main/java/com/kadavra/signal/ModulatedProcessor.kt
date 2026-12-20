@@ -86,6 +86,9 @@ class ModulatedProcessor(
      */
     fun hear(store: FloatArray, frames: Int) { heard = store; heardFrames = frames }
 
+    /** 1.8.2: where parameter [id] is now on its slider (0..1), NaN while no modulation has moved it (for the screen). */
+    fun fractionOf(id: String): Double { val i = ids.indexOf(id); return if (i < 0 || last[i].isNaN()) Double.NaN else now[i] }
+
     /** 1.8.1: the channel's modulators' values now (audio thread, before [process]; kept until changed). */
     fun share(values: DoubleArray?) { shared = values }
 

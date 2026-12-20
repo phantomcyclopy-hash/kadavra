@@ -12,8 +12,11 @@ import kotlin.math.exp
  * makes a tremolo and a level a duck. Pan: the routes move it by depth × the source, half the field at full depth.
  */
 class ChannelModRun(private val rate: Int, val set: ModSet, private val own: Int) {
+    // own: the channel's index, or −1 for the master (whose own sound is passed to [step])
     private val sources = Array(set.sources.size) { SourceRun(set.sources[it], rate) }
-    private val listen = IntArray(set.sources.size) { val s = set.sources[it]; if (!s.kind.fromSound) -1 else if (s.listen <= 0) own + 1 else s.listen }
+    // what each source hears: −1 nothing (it does not listen), 0 the owner's own last sub-block given to [step] (the
+    // master's mix), n channel n in the store (a channel's own sound is its own number)
+    private val listen = IntArray(set.sources.size) { val s = set.sources[it]; if (!s.kind.fromSound) -1 else if (s.listen <= 0) (if (own >= 0) own + 1 else 0) else s.listen }
     private val bipolar = BooleanArray(set.sources.size) { !set.sources[it].kind.fromSound }
     private val live = set.live.filter { it.source in set.sources.indices && (it.target == ChannelTargets.VOLUME || it.target == ChannelTargets.PAN) }
     private val rSrc = IntArray(live.size) { live[it].source }
@@ -44,10 +47,11 @@ class ChannelModRun(private val rate: Int, val set: ModSet, private val own: Int
      * One sub-block of [frames] frames: [store] holds each channel's last [frames] frames, one after another; [fpb] and
      * [beat] (≥ 0 when the song plays) the tempo and where the song is.
      */
-    fun step(store: FloatArray, frames: Int, fpb: Double, beat: Double) {
+    fun step(store: FloatArray, frames: Int, fpb: Double, beat: Double, ownBuf: FloatArray? = null) {
         for (k in sources.indices) {
             val c = listen[k]
-            if (c > 0) {
+            if (c == 0 && ownBuf != null) { for (f in 0 until frames) sources[k].feed(ownBuf[2 * f], ownBuf[2 * f + 1]) }
+            else if (c > 0) {
                 val o = (c - 1) * frames * 2
                 if (o + frames * 2 <= store.size) for (f in 0 until frames) sources[k].feed(store[o + 2 * f], store[o + 2 * f + 1])
             }

@@ -280,6 +280,13 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The master's modulators; rings (1.8.2)
+- `SMaster.mods`; `NotePlan.masterMods` (a `ChannelModRun` with own −1, stepped before the master's effects, hearing
+  `masterStore` — the mix's last sub-block — or a channel); its outs shared with the master's effects; its volume
+  multiplies the master's.
+- `ModulatedProcessor.fractionOf(id)` and `NotePlayer.modAt(owner, k, id)`; `SliderCell.ring` / `AeroSlider(ring)` draw
+  it, read in the slider's draw at the studio's frame pace (`ringOf`).
+
 ## A channel's modulators (1.8.1)
 - `SChannel.mods` (a `ModSet`: the channel's sources; routes to `ChannelTargets.VOLUME` / `PAN`). An effect's route with
   `source < 0` reads the channel's modulator −1 − source (`ModSet.addShared`, `withoutShared`, `withoutSource`).

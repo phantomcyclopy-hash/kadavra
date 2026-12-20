@@ -210,7 +210,7 @@ internal fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: I
         if (c.audio) {
             // 0.60.0: an audio channel — its clips and where they come from, then its effects
             Rack(vm, song, ch, col, Modifier.weight(1f).fillMaxWidth(), onAdd, focus, top = { AudioChannelCard(ui, vm, song, ch) }) { b, folded, fold, drag, mod ->
-                if (b.kind == com.kadavra.cindy.ChannelRack.BoxKind.FX) c.fx.getOrNull(b.index)?.let { FxCard(vm, song, ch, b.index, it, folded, fold, drag, mod, pos = b.pos) }
+                if (b.kind == com.kadavra.cindy.ChannelRack.BoxKind.FX) c.fx.getOrNull(b.index)?.let { FxCard(vm, song, ch, b.index, it, folded, fold, drag, mod, pos = b.pos, ring = ringOf(vm, ch, f)) }
                 else if (b.kind == com.kadavra.cindy.ChannelRack.BoxKind.MODS) ModulatorsCard(vm, song, ch, folded, fold, mod)
             }
         } else if (ChannelRack.isEmpty(song, ch)) {
@@ -222,7 +222,7 @@ internal fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: I
                     com.kadavra.cindy.ChannelRack.BoxKind.INSTRUMENT -> InstrumentCard(ui, vm, song, ch, b.index, b.pos, folded, fold, drag, mod)
                     com.kadavra.cindy.ChannelRack.BoxKind.ARP -> ArpCard(vm, song, ch, folded, fold, mod)
                     com.kadavra.cindy.ChannelRack.BoxKind.MODS -> ModulatorsCard(vm, song, ch, folded, fold, mod)
-                    com.kadavra.cindy.ChannelRack.BoxKind.FX -> c.fx.getOrNull(b.index)?.let { FxCard(vm, song, ch, b.index, it, folded, fold, drag, mod, pos = b.pos) }
+                    com.kadavra.cindy.ChannelRack.BoxKind.FX -> c.fx.getOrNull(b.index)?.let { FxCard(vm, song, ch, b.index, it, folded, fold, drag, mod, pos = b.pos, ring = ringOf(vm, ch, f)) }
                 }
             }
             // F10.C (0.78.0): the channel heard as it is built — 1.1.0: its keyboard is in the mixer's place at the bottom
@@ -504,9 +504,9 @@ private fun ArpCard(vm: KadavraViewModel, song: SSong, ch: Int, folded: Boolean 
 @Composable
 private fun ModulatorsCard(vm: KadavraViewModel, song: SSong, ch: Int, folded: Boolean = false, onFold: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val sp = vm.sapphire
-    val c = song.channels[ch]
-    val m = c.mods
-    val col = chColor(song, ch)
+    // 1.8.2: ch −1 is the master (its volume only; its modulators hear the mix)
+    val m = if (ch < 0) song.master.mods else song.channels[ch].mods
+    val col = if (ch < 0) SWhite else chColor(song, ch)
     ModuleCard("Modulators", col, "modulation · ${m.sources.size}", folded = folded, onFold = onFold, modifier = modifier,
         onMenu = { vm.pick("Modulators", listOf("Remove")) { _ -> for (j in m.sources.indices.reversed()) sp.removeChannelModulator(ch, j) } }) {
         m.sources.forEachIndexed { j, src ->
@@ -526,7 +526,7 @@ private fun ModulatorsCard(vm: KadavraViewModel, song: SSong, ch: Int, folded: B
             })
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 ModSourceChips(vm, song, src, setSrc)
-                for (t in listOf(com.kadavra.signal.ChannelTargets.VOLUME, com.kadavra.signal.ChannelTargets.PAN)) {
+                for (t in if (ch < 0) listOf(com.kadavra.signal.ChannelTargets.VOLUME) else listOf(com.kadavra.signal.ChannelTargets.VOLUME, com.kadavra.signal.ChannelTargets.PAN)) {
                     val has = m.routes.indexOfFirst { it.source == j && it.target == t }
                     val word = if (t == com.kadavra.signal.ChannelTargets.VOLUME) "VOLUME" else "PAN"
                     PChip(if (has >= 0) "Stop moving the channel's ${t}" else "Move the channel's $t with this modulator", (if (has >= 0) "− " else "+ ") + word, active = has >= 0) {
@@ -542,11 +542,21 @@ private fun ModulatorsCard(vm: KadavraViewModel, song: SSong, ch: Int, folded: B
     }
 }
 
+/**
+ * 1.8.2: where effect k's moved parameter is now (0..1 on its slider; NaN when nothing moves it), read at the studio's
+ * drawing pace ([f]'s frame, so a slider redraws its ring while the song plays).
+ */
+private fun ringOf(vm: KadavraViewModel, owner: Int, f: LiveF): (Int, String) -> Float = { k, id ->
+    f.frameS.intValue
+    if (vm.host.player.isPlaying) vm.sapphire.player()?.modAt(owner, k, id) ?: Float.NaN else Float.NaN
+}
+
 /** Effect [k] of [owner]'s chain (a channel, or −1 the master). */
 @Composable
 private fun FxCard(
     vm: KadavraViewModel, song: SSong, owner: Int, k: Int, x: InsertSlot,
     folded: Boolean = false, onFold: (() -> Unit)? = null, drag: Modifier = Modifier, modifier: Modifier = Modifier, pos: Int = -1,
+    ring: ((Int, String) -> Float)? = null,
 ) {
     val sp = vm.sapphire
     val col = if (owner < 0) SWhite else chColor(song, owner)
@@ -582,7 +592,7 @@ private fun FxCard(
                 // 1.8.0: a control a modulation moves carries its mark
                 val moved = x.mods.live.any { it.target == s.id }
                 SliderCell(s.label.uppercase() + if (moved) " ∿" else "", s.format(v), s.toFraction(v).toFloat(), { fr -> sp.fxParam(owner, k, s.id, s.fromFraction(fr.toDouble())) }, { t -> sp.fxParam(owner, k, s.id, s.fromTyped(t)) },
-                    default = s.resetFraction())
+                    default = s.resetFraction(), ring = if (moved && ring != null) ({ ring(k, s.id) }) else null)
             }
             // 0.99.3: a compressor or gate on a channel can listen to another channel (sidechain)
             if (owner >= 0 && x.kind.keyed) {
@@ -628,7 +638,8 @@ internal fun MasterScreen(ui: UiState, vm: KadavraViewModel, song: SSong, live: 
             if (!song.tempo.isEmpty) AeroText("tempo curve on", size = 10.sp, color = Aero.TextDim)
         }
         Rack(vm, song, -1, SWhite, Modifier.weight(1f).fillMaxWidth(), onAdd, focus) { b, folded, fold, drag, mod ->
-            song.master.fx.getOrNull(b.index)?.let { x -> FxCard(vm, song, -1, b.index, x, folded, fold, drag, mod) }
+            if (b.kind == com.kadavra.cindy.ChannelRack.BoxKind.MODS) ModulatorsCard(vm, song, -1, folded, fold, mod)
+            else song.master.fx.getOrNull(b.index)?.let { x -> FxCard(vm, song, -1, b.index, x, folded, fold, drag, mod, ring = ringOf(vm, -1, f)) }
         }
     }
 }

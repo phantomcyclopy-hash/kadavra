@@ -1,0 +1,1 @@
+b14ab1d4|- **Los moduladores del máster; anillos** (1.8.2): el máster también tiene + Añadir → *Modulador* — compartido por sus efectos ("LFO 1 · master") y bajando su VOLUMEN, oyendo toda la mezcla o un canal. Mientras suena la canción, cada control movido (∿) muestra un anillo en su deslizador: dónde lo tiene ahora la modulación.

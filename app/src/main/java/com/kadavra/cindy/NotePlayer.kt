@@ -79,6 +79,8 @@ class NotePlan(
     val fxKey: Array<IntArray> = emptyArray(),
     /** 1.8.1: per channel, its modulators at work (null: none) — their values shared with its effects, its volume and pan. */
     val chMods: Array<com.kadavra.signal.ChannelModRun?> = emptyArray(),
+    /** 1.8.2: the master's modulators at work (null: none). */
+    val masterMods: com.kadavra.signal.ChannelModRun? = null,
 ) {
     /** 0.81.0: some channel is soloed (worked out with the plan, off the audio thread): the others are silent. */
     val anySolo: Boolean = song.channels.any { it.solo }
@@ -457,6 +459,10 @@ class NotePlayer(
                 if (set == null || set.sources.isEmpty()) { modPool.remove(ch); null }
                 else modPool[ch]?.takeIf { it.set == set } ?: com.kadavra.signal.ChannelModRun(rate, set, ch).also { modPool[ch] = it }
             },
+            s.master.mods.let { set ->
+                if (set.sources.isEmpty()) { modPool.remove(-1); null }
+                else modPool[-1]?.takeIf { it.set == set } ?: com.kadavra.signal.ChannelModRun(rate, set, -1).also { modPool[-1] = it }
+            },
         ).also { lastPlan = it }
     }
 
@@ -803,7 +809,10 @@ class NotePlayer(
         // the master: its effects, then its volume
         var mHas = false
         for (x in p.masterFx) if (x != null) mHas = true
-        val mVol = if (tick >= 0) p.masterVolume.at(tick.toDouble(), p.song.master.volume) else p.song.master.volume
+        // 1.8.2: the master's modulators step first (they hear the mix's last sub-block, or a channel's)
+        val mm = p.masterMods
+        if (mm != null) mm.step(keyStore, SUB, if (tick >= 0) syncFpb else 0.0, if (tick >= 0) syncBeat else -1.0, masterStore)
+        val mVol = (if (tick >= 0) p.masterVolume.at(tick.toDouble(), p.song.master.volume) else p.song.master.volume) * (if (mm != null) mm.volume else 1f)
         if (mHas) {
             for (j in 0 until SUB) { fxBuf[2 * j] = subL[j]; fxBuf[2 * j + 1] = subR[j] }
             for (k in p.masterFx.indices) {
@@ -811,7 +820,7 @@ class NotePlayer(
                 val wet = if (tick >= 0) p.masterMixLane[k].at(tick.toDouble(), p.masterMix[k]).coerceIn(0f, 1f) else p.masterMix[k]
                 if (wet < 1f) System.arraycopy(fxBuf, 0, dryBuf, 0, SUB * 2)
                 if (tick >= 0 && proc is com.kadavra.dsp.BeatSynced) proc.sync(syncBeat, syncFpb)
-                if (proc is com.kadavra.signal.ModulatedProcessor) proc.hear(keyStore, SUB)
+                if (proc is com.kadavra.signal.ModulatedProcessor) { proc.hear(keyStore, SUB); proc.share(mm?.outs) }
                 proc.process(fxBuf, SUB)
                 if (wet < 1f) for (j in 0 until SUB * 2) fxBuf[j] = dryBuf[j] + (fxBuf[j] - dryBuf[j]) * wet
             }
@@ -824,6 +833,8 @@ class NotePlayer(
             for (j in 0 until SUB) { val q = (w0 + j) and (SCOPE - 1); scopeL[m * SCOPE + q] = subL[j]; scopeR[m * SCOPE + q] = subR[j] }
             scopeAt[m] = (w0 + SUB) and (SCOPE - 1)
         }
+        // 1.8.2: the mix kept for the master's modulators (they hear it at the next sub-block)
+        for (j in 0 until SUB) { masterStore[2 * j] = subL[j]; masterStore[2 * j + 1] = subR[j] }
         // effect parameters move at a control rate (every 1024 frames): the delay and the reverb take new settings while they play
         // B9 (0.83.0): live, the new settings are built by FxParamWorker; this thread only leaves the values in the plan
         if (playing && tick >= 0 && p.fpCh.isNotEmpty() && (++fxClock and 31) == 0) {
@@ -933,6 +944,19 @@ class NotePlayer(
     private val fxBuf = FloatArray(SUB * 2); private val dryBuf = FloatArray(SUB * 2)
     /** 0.99.3: every channel's last sub-block (the sidechain keys) and the key handed to a keyed effect. */
     private val keyStore = FloatArray(nch * SUB * 2); private val keyBuf = FloatArray(SUB * 2)
+    /** 1.8.2: the mix's last sub-block (what the master's modulators hear). */
+    private val masterStore = FloatArray(SUB * 2)
+
+    /**
+     * 1.8.2: where effect [k] of [owner] (−1: the master) has parameter [id] now, on its slider (0..1), while a modulation
+     * moves it; NaN otherwise. For the screen (read at its pace; the value may be a block old).
+     */
+    fun modAt(owner: Int, k: Int, id: String): Float {
+        val p = lastPlan
+        val arr = if (owner < 0) p.masterFx else p.fx.getOrNull(owner) ?: return Float.NaN
+        val proc = arr.getOrNull(k) as? com.kadavra.signal.ModulatedProcessor ?: return Float.NaN
+        return proc.fractionOf(id).toFloat()
+    }
 
     private fun mixInto(l: FloatArray, r: FloatArray, gl: Float, gr: Float) {
         for (i in 0 until SUB) { l[i] += tmp[2 * i] * gl; r[i] += tmp[2 * i + 1] * gr }

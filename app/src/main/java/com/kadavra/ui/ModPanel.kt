@@ -39,14 +39,15 @@ internal fun ModTab(vm: KadavraViewModel, song: com.kadavra.cindy.SSong, owner: 
     fun edit(label: String, f: (ModSet) -> ModSet) = sp.fxMods(owner, k, label, f)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // 1.8.1: the channel's modulators, shared (a route below 0 reads one)
-        val shared = if (owner >= 0) song.channels.getOrNull(owner)?.mods?.sources.orEmpty() else emptyList()
+        val shared = if (owner >= 0) song.channels.getOrNull(owner)?.mods?.sources.orEmpty() else song.master.mods.sources
+        val whose = if (owner >= 0) "channel" else "master"
         m.routes.forEachIndexed { ri, r ->
             val own = r.source >= 0
             val src = if (own) m.sources.getOrNull(r.source) else shared.getOrNull(-1 - r.source)
             if (src == null) return@forEachIndexed
             val target = InsertSpecs.spec(x.kind, r.target)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                AeroText(if (own) src.kind.label else "${src.kind.label} ${-r.source} · channel", size = 11.sp, color = col, weight = FontWeight.SemiBold, maxLines = 1)
+                AeroText(if (own) src.kind.label else "${src.kind.label} ${-r.source} · $whose", size = 11.sp, color = col, weight = FontWeight.SemiBold, maxLines = 1)
                 AeroText("→", size = 11.sp, color = Aero.TextDim, maxLines = 1)
                 AeroText(if (target != null) InsertSpecs.modLabel(x.kind, r.target) else r.target, size = 11.sp, weight = FontWeight.SemiBold, maxLines = 1)
                 PChip("Remove this modulation (the control goes back to its setting)", "Remove") { edit("remove modulation") { it.remove(ri) } }
@@ -63,7 +64,7 @@ internal fun ModTab(vm: KadavraViewModel, song: com.kadavra.cindy.SSong, owner: 
         else PChip("Add a modulation: a source that moves one of the effect's controls while it plays", "+ Modulation") {
             val kinds = ModKind.values()
             // the channel's modulators first (shared), then a new source of each kind (this effect's own)
-            val names = shared.mapIndexed { j, sh -> "${sh.kind.label} ${j + 1} · channel" } + kinds.map { it.what }
+            val names = shared.mapIndexed { j, sh -> "${sh.kind.label} ${j + 1} · $whose" } + kinds.map { it.what }
             vm.pick("What moves it", names) { si ->
                 vm.pick("What it moves", targets.map { InsertSpecs.modLabel(x.kind, it.id) }) { ti ->
                     if (si < shared.size) edit("add modulation") { it.addShared(si, targets[ti].id) }

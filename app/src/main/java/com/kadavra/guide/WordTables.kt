@@ -4204,6 +4204,7 @@ b565d351|- **A visualização e a agulha** (1.6.1): o Tracker e o piano roll fic
 7c30db6d|- **Modulação** (1.7.0): a aba **MOD.** de um efeito (Heisenberg, Chorus, Crusher, Delay de fita, Pump). *+ Modulação* pergunta o que move — um LFO, Aleatório, Deriva, ou o Nível, os Transientes ou o Brilho do som que entra — e qual controle; PROFUNDIDADE define quanto (negativa: no sentido contrário). Um LFO, Aleatório ou Deriva corre na sua TAXA ou, com SYNC, no tempo da música. Várias modulações num mesmo controle se somam; Remover devolve o controle ao seu valor.
 87278bae|- **Modulação entre canais** (1.8.0): uma fonte Nível, Transientes ou Brilho na aba MOD. tem *Ouve* — o próprio som, ou o de outro canal: o nível, os ataques ou o brilho de um canal movem o efeito de outro. O Charon (FREQ, REFORÇO e Q de cada banda, e a SAÍDA) e o Wagner (RT60, AMORT., DIFUSÃO, MOD., LARGURA, MIX, INICIAL) também podem ser movidos; um controle movido mostra ∿.
 b4b0e78e|- **Os moduladores de um canal** (1.8.1): + Adicionar → *Modulador* dá ao canal uma caixa **Moduladores**. Cada modulador (um LFO, Aleatório, Deriva, ou o Nível, os Transientes ou o Brilho de um som) pode baixar o **VOLUME** do canal (um tremolo, um duck) e mover o seu **PAN**; os efeitos do canal o encontram primeiro em *+ Modulação* da aba MOD. ("LFO 1 · canal"), então um modulador pode mover vários controles juntos.
+b14ab1d4|- **Os moduladores do master; anéis** (1.8.2): o master também tem + Adicionar → *Modulador* — compartilhado pelos seus efeitos ("LFO 1 · master") e baixando o seu VOLUME, ouvindo a mixagem inteira ou um canal. Enquanto a música toca, cada controle movido (∿) mostra um anel no seu slider: onde a modulação o tem agora.
 """
 
     private const val ES_1 = """
@@ -6616,6 +6617,7 @@ b565d351|- **La vista y la aguja** (1.6.1): el Tracker y el piano roll se quedan
 7c30db6d|- **Modulación** (1.7.0): la pestaña **MOD.** de un efecto (Heisenberg, Chorus, Crusher, Delay de cinta, Pump). *+ Modulación* pregunta qué lo mueve — un LFO, Aleatorio, Deriva, o el Nivel, los Transitorios o el Brillo del sonido que entra — y qué control; PROFUNDIDAD fija cuánto (negativa: en sentido contrario). Un LFO, Aleatorio o Deriva va a su VELOCIDAD o, con SINCR., al tempo de la canción. Varias modulaciones sobre un mismo control se suman; Quitar devuelve el control a su valor.
 87278bae|- **Modulación entre canales** (1.8.0): una fuente Nivel, Transitorios o Brillo en la pestaña MOD. tiene *Oye* — su propio sonido, o el de otro canal: el nivel, los ataques o el brillo de un canal mueven el efecto de otro. Charon (FREQ, REFUERZO y Q de cada banda, y la SALIDA) y Wagner (RT60, AMORT., DIFUSIÓN, MOD., ANCHO, MEZCLA, INICIAL) también pueden moverse; un control movido muestra ∿.
 b4b0e78e|- **Los moduladores de un canal** (1.8.1): + Añadir → *Modulador* da al canal una caja **Moduladores**. Cada modulador (un LFO, Aleatorio, Deriva, o el Nivel, los Transitorios o el Brillo de un sonido) puede bajar el **VOLUMEN** del canal (un trémolo, un duck) y mover su **PANEO**; los efectos del canal lo encuentran primero en *+ Modulación* de la pestaña MOD. ("LFO 1 · canal"), así un modulador mueve varios controles a la vez.
+b14ab1d4|- **Los moduladores del máster; anillos** (1.8.2): el máster también tiene + Añadir → *Modulador* — compartido por sus efectos ("LFO 1 · master") y bajando su VOLUMEN, oyendo toda la mezcla o un canal. Mientras suena la canción, cada control movido (∿) muestra un anillo en su deslizador: dónde lo tiene ahora la modulación.
 """
 
     private const val JA_1 = """
@@ -9028,6 +9030,7 @@ b565d351|- **表示と再生位置**（1.6.1）：トラッカーとピアノロ
 7c30db6d|- **モジュレーション**（1.7.0）：エフェクト（Heisenberg、コーラス、クラッシャー、テープディレイ、ポンプ）の **モジュ** タブ。*+ モジュレーション* で、動かすもの（LFO、ランダム、ドリフト、または入ってくる音のレベル、トランジェント、明るさ）と動かすコントロールを選びます。デプス で量を決めます（マイナスは逆方向）。LFO、ランダム、ドリフトは レート で、または 同期 で曲のテンポに合わせて動きます。同じコントロールへの複数のモジュレーションは足し合わされます。削除 でコントロールは設定値に戻ります。
 87278bae|- **チャンネル間のモジュレーション**（1.8.0）：モジュ タブのレベル、トランジェント、明るさのソースには *聞く* があります — 自身の音、または別のチャンネルの音。あるチャンネルのレベル、アタック、明るさが別のチャンネルのエフェクトを動かします。Charon（各バンドの 周波数、ブースト、Q と 出力）と Wagner（RT60、ダンプ、拡散、モジュ、幅、ミックス、初期反射）も動かせます。動かされているコントロールには ∿ が付きます。
 b4b0e78e|- **チャンネルのモジュレーター**（1.8.1）：+ 追加 → *モジュレーター* でチャンネルに **モジュレーター** ボックスが付きます。各モジュレーター（LFO、ランダム、ドリフト、または音のレベル、トランジェント、明るさ）はチャンネルの **音量** を下げ（トレモロ、ダッキング）、**パン** を動かせます。チャンネルのエフェクトでは モジュ タブの *+ モジュレーション* の最初に表示され（「LFO 1 · チャンネル」）、ひとつのモジュレーターで複数のコントロールを一緒に動かせます。
+b14ab1d4|- **マスターのモジュレーター、リング**（1.8.2）：マスターにも + 追加 → *モジュレーター* があります — マスターのエフェクトで共有され（「LFO 1 · master」）、音量 を下げ、ミックス全体または1つのチャンネルを聞きます。曲の再生中、動かされている各コントロール（∿）のスライダーにリングが表示されます：モジュレーションが今そのコントロールを置いている位置です。
 """
 
     private const val ZH_1 = """
@@ -11431,6 +11434,7 @@ b565d351|- **视图与播放头**（1.6.1）：音轨编辑器和钢琴卷帘会
     private const val MANUAL_ZH_3 = """
 87278bae|- **跨通道调制**（1.8.0）：调制 选项卡中的电平、瞬态或亮度源有 *听* —— 自身的声音，或另一个通道的声音：一个通道的电平、起音或亮度驱动另一个通道的效果。Charon（每个频段的 频率、增益 和 Q，以及 输出）和 Wagner（RT60、阻尼、扩散、调制、宽度、混合、早期）也可以被调制；被调制的控件会显示 ∿。
 b4b0e78e|- **通道的调制器**（1.8.1）：+ 添加 → *调制器* 会给通道一个 **调制器** 框。每个调制器（LFO、随机、漂移，或某个声音的电平、瞬态或亮度）可以降低通道的 **音量**（颤音、闪避）并移动它的 **声像**；通道的效果在 调制 选项卡的 *+ 调制* 中会最先看到它（“LFO 1 · 通道”），因此一个调制器可以同时移动多个控件。
+b14ab1d4|- **主控的调制器；圆环**（1.8.2）：主控同样有 + 添加 → *调制器* —— 由其效果共享（“LFO 1 · master”），降低它的 音量，监听整个混音或某个通道。歌曲播放时，每个被调制的控件（∿）的滑块上都会显示一个圆环：调制此刻把它带到的位置。
 """
 
     private const val HI_1 = """
@@ -13846,6 +13850,7 @@ b565d351|- **दृश्य और प्लेहेड** (1.6.1): ट्र�
 7c30db6d|- **मॉड्यूलेशन** (1.7.0): किसी इफ़ेक्ट (Heisenberg, कोरस, क्रशर, टेप डिले, पंप) का **मॉड** टैब। *+ मॉड्यूलेशन* पूछता है कि क्या हिलाए — LFO, रैंडम, ड्रिफ़्ट, या आती आवाज़ का लेवल, ट्रांज़िएंट या चमक — और कौन-सा कंट्रोल; गहराई तय करती है कितना (ऋणात्मक: उल्टी दिशा में)। LFO, रैंडम या ड्रिफ़्ट अपने रेट पर चलते हैं, या सिंक के साथ गाने की लय में। एक ही कंट्रोल पर कई मॉड्यूलेशन जुड़ जाते हैं; हटाएं कंट्रोल को उसकी सेटिंग पर लौटा देता है।
 87278bae|- **चैनलों के बीच मॉड्यूलेशन** (1.8.0): मॉड टैब में लेवल, ट्रांज़िएंट या चमक स्रोत के पास *सुनता है* है — अपनी ही आवाज़, या किसी दूसरे चैनल की: एक चैनल का लेवल, अटैक या चमक दूसरे चैनल के इफ़ेक्ट को हिलाते हैं। Charon (हर बैंड की FREQ, BOOST और Q, और OUTPUT) और Wagner (RT60, DAMP, DIFFUSION, MOD, WIDTH, MIX, EARLY) भी हिलाए जा सकते हैं; हिलाए जा रहे कंट्रोल पर ∿ दिखता है।
 b4b0e78e|- **चैनल के मॉड्यूलेटर** (1.8.1): + जोड़ें → *मॉड्यूलेटर* चैनल को एक **मॉड्यूलेटर** बॉक्स देता है। हर मॉड्यूलेटर (एक LFO, रैंडम, ड्रिफ़्ट, या किसी आवाज़ का लेवल, ट्रांज़िएंट या चमक) चैनल का **वॉल्यूम** घटा सकता है (ट्रेमोलो, डक) और उसका **पैन** हिला सकता है; चैनल के इफ़ेक्ट इसे मॉड टैब के *+ मॉड्यूलेशन* में सबसे पहले पाते हैं ("LFO 1 · चैनल"), ताकि एक मॉड्यूलेटर कई कंट्रोल साथ में हिला सके।
+b14ab1d4|- **मास्टर के मॉड्यूलेटर; रिंग** (1.8.2): मास्टर में भी + जोड़ें → *मॉड्यूलेटर* है — उसके इफ़ेक्ट में साझा ("LFO 1 · master"), उसका वॉल्यूम घटाता है, पूरे मिक्स या किसी चैनल को सुनता है। गाना बजते समय हर हिलाए जा रहे कंट्रोल (∿) के स्लाइडर पर एक रिंग दिखती है: मॉड्यूलेशन ने उसे अभी कहाँ रखा है।
 """
 
     private const val FR_1 = """
@@ -16252,6 +16257,7 @@ b565d351|- **La vue et la tête de lecture** (1.6.1) : le Tracker et le piano ro
 7c30db6d|- **Modulation** (1.7.0) : l'onglet **MOD.** d'un effet (Heisenberg, Chorus, Crusher, Délai à bande, Pompe). *+ Modulation* demande ce qui le fait bouger — un LFO, Aléatoire, Dérive, ou le Niveau, les Transitoires ou la Luminosité du son qui entre — et quel contrôle ; PROFONDEUR fixe de combien (négative : dans l'autre sens). Un LFO, Aléatoire ou Dérive va à sa VITESSE ou, avec SYNC, au tempo du morceau. Plusieurs modulations sur un même contrôle s'additionnent ; Retirer rend au contrôle sa valeur.
 87278bae|- **Modulation entre canaux** (1.8.0) : une source Niveau, Transitoires ou Luminosité dans l'onglet MOD. a *Entend* — son propre son, ou celui d'un autre canal : le niveau, les attaques ou la luminosité d'un canal font bouger l'effet d'un autre. Charon (FRÉQ, GAIN et Q de chaque bande, et la SORTIE) et Wagner (RT60, AMORTI, DIFFUSION, MOD., LARGEUR, MIX, PRÉCOCES) peuvent aussi bouger ; un contrôle qui bouge affiche ∿.
 b4b0e78e|- **Les modulateurs d'un canal** (1.8.1) : + Ajouter → *Modulateur* donne au canal une boîte **Modulateurs**. Chaque modulateur (un LFO, Aléatoire, Dérive, ou le Niveau, les Transitoires ou la Luminosité d'un son) peut baisser le **VOLUME** du canal (un trémolo, un duck) et déplacer son **PANORAMIQUE** ; les effets du canal le trouvent en premier dans *+ Modulation* de l'onglet MOD. (« LFO 1 · canal »), si bien qu'un modulateur peut faire bouger plusieurs contrôles ensemble.
+b14ab1d4|- **Les modulateurs du master ; anneaux** (1.8.2) : le master a aussi + Ajouter → *Modulateur* — partagé par ses effets (« LFO 1 · master ») et baissant son VOLUME, à l'écoute du mixage entier ou d'un canal. Pendant la lecture, chaque contrôle qui bouge (∿) montre un anneau sur son curseur : là où la modulation le place maintenant.
 """
 
     private const val AR_1 = """
@@ -18658,6 +18664,7 @@ b565d351|- **العرض ورأس التشغيل** (1.6.1): يبقى المتتب
 7c30db6d|- **التعديل** (1.7.0): تبويب **تعديل** في المؤثر (Heisenberg، كورس، ساحق، تأخير الشريط، الضخّ). يسأل *+ التعديل* عمّا يحرّكه — LFO أو عشوائي أو انجراف أو مستوى الصوت الداخل أو عابراته أو سطوعه — وأيّ عنصر تحكّم؛ ويحدّد العمق المقدار (السالب: في الاتجاه المعاكس). يسير LFO أو العشوائي أو الانجراف بسرعته أو، مع مزامنة، على إيقاع الأغنية. تتجمّع عدة تعديلات على عنصر التحكّم نفسه؛ وتعيد إزالة عنصر التحكّم إلى قيمته.
 87278bae|- **التعديل بين القنوات** (1.8.0): لمصدر المستوى أو العابرات أو السطوع في تبويب تعديل خيار *يسمع* — صوته الخاص أو صوت قناة أخرى: مستوى قناة أو هجماتها أو سطوعها تحرّك مؤثر قناة أخرى. ويمكن أيضًا تحريك Charon (التردد والتعزيز وQ لكل نطاق، والخرج) وWagner (RT60 والتخميد والانتشار والتعديل والعرض والمزج والانعكاسات المبكرة)؛ ويظهر ∿ على عنصر التحكم المتحرّك.
 b4b0e78e|- **معدِّلات القناة** (1.8.1): يمنح + إضافة → *معدِّل* القناة صندوق **المعدِّلات**. يستطيع كل معدِّل (LFO أو عشوائي أو انجراف، أو مستوى صوت أو عابراته أو سطوعه) خفض **مستوى صوت** القناة (ارتعاش، انخفاض) وتحريك **توزيعها**؛ وتجده مؤثرات القناة أولًا في *+ التعديل* من تبويب تعديل ("LFO 1 · القناة")، فيحرّك معدِّل واحد عدة عناصر تحكّم معًا.
+b14ab1d4|- **معدِّلات الماستر؛ الحلقات** (1.8.2): للماستر أيضًا + إضافة → *معدِّل* — تتشاركه مؤثراته ("LFO 1 · master") ويخفض مستوى صوته، ويستمع إلى المزج كله أو إلى قناة. أثناء تشغيل الأغنية يُظهر كل عنصر تحكّم متحرّك (∿) حلقة على شريطه: حيث يضعه التعديل الآن.
 """
 
     private const val RU_1 = """
@@ -21067,6 +21074,7 @@ b565d351|- **Вид и указатель** (1.6.1): Tracker и piano roll ос�
 7c30db6d|- **Модуляция** (1.7.0): вкладка **МОД.** эффекта (Heisenberg, Хорус, Крашер, Ленточная задержка, Пампинг). *+ Модуляция* спрашивает, что двигает — LFO, Случайно, Дрейф или Уровень, Транзиенты или Яркость входящего звука — и какой регулятор; ГЛУБИНА задаёт, насколько (отрицательная — в обратную сторону). LFO, Случайно или Дрейф идут со своей СКОРОСТЬЮ или, с СИНХР., в темпе песни. Несколько модуляций на одном регуляторе складываются; Убрать возвращает регулятору его значение.
 87278bae|- **Модуляция между каналами** (1.8.0): у источника Уровень, Транзиенты или Яркость во вкладке МОД. есть *Слышит* — собственный звук или звук другого канала: уровень, атаки или яркость одного канала двигают эффект другого. Charon (ЧАСТОТА, УСИЛЕНИЕ и Q каждой полосы, и ВЫХОД) и Wagner (RT60, ДЕМПФ., ДИФФУЗИЯ, МОД., ШИРИНА, МИКС, РАННИЕ) тоже можно двигать; у движимого регулятора стоит ∿.
 b4b0e78e|- **Модуляторы канала** (1.8.1): + Добавить → *Модулятор* даёт каналу блок **Модуляторы**. Каждый модулятор (LFO, Случайно, Дрейф или Уровень, Транзиенты или Яркость звука) может понижать **ГРОМКОСТЬ** канала (тремоло, дакинг) и двигать его **ПАНОРАМУ**; эффекты канала находят его первым в *+ Модуляция* вкладки МОД. («LFO 1 · канал»), так один модулятор двигает несколько регуляторов вместе.
+b14ab1d4|- **Модуляторы мастера; кольца** (1.8.2): у мастера тоже есть + Добавить → *Модулятор* — общий для его эффектов («LFO 1 · master»), понижающий его ГРОМКОСТЬ и слушающий весь микс или канал. Пока песня играет, у каждого движимого регулятора (∿) на ползунке видно кольцо: где модуляция держит его сейчас.
 """
 
     private const val BN_1 = """
@@ -23482,6 +23490,7 @@ b565d351|- **দৃশ্য ও প্লেহেড** (1.6.1): ট্র্�
 7c30db6d|- **মডুলেশন** (1.7.0): কোনো ইফেক্টের (Heisenberg, কোরাস, ক্রাশার, টেপ ডিলে, পাম্প) **মড** ট্যাব। *+ মডুলেশন* জিজ্ঞেস করে কী নাড়াবে — একটি LFO, এলোমেলো, ড্রিফট, বা আসা শব্দের লেভেল, ট্রানজিয়েন্ট বা উজ্জ্বলতা — আর কোন কন্ট্রোল; গভীরতা ঠিক করে কতটা (ঋণাত্মক: উল্টো দিকে)। LFO, এলোমেলো বা ড্রিফট নিজের রেটে চলে, বা সিঙ্ক দিলে গানের তালে। একই কন্ট্রোলে একাধিক মডুলেশন যোগ হয়; সরান কন্ট্রোলকে তার সেটিংয়ে ফিরিয়ে দেয়।
 87278bae|- **চ্যানেলের মধ্যে মডুলেশন** (1.8.0): মড ট্যাবে লেভেল, ট্রানজিয়েন্ট বা উজ্জ্বলতা উৎসের *শোনে* আছে — নিজের শব্দ, বা অন্য চ্যানেলের: এক চ্যানেলের লেভেল, অ্যাটাক বা উজ্জ্বলতা অন্য চ্যানেলের ইফেক্ট নাড়ায়। Charon (প্রতিটি ব্যান্ডের FREQ, BOOST ও Q, এবং OUTPUT) ও Wagner (RT60, DAMP, DIFFUSION, MOD, WIDTH, MIX, EARLY)-ও নাড়ানো যায়; নাড়ানো কন্ট্রোলে ∿ দেখা যায়।
 b4b0e78e|- **চ্যানেলের মডুলেটর** (1.8.1): + যোগ করুন → *মডুলেটর* চ্যানেলে একটি **মডুলেটর** বক্স দেয়। প্রতিটি মডুলেটর (একটি LFO, এলোমেলো, ড্রিফট, বা কোনো শব্দের লেভেল, ট্রানজিয়েন্ট বা উজ্জ্বলতা) চ্যানেলের **ভলিউম** কমাতে পারে (ট্রেমোলো, ডাক) এবং এর **প্যান** নাড়াতে পারে; চ্যানেলের ইফেক্টগুলো মড ট্যাবের *+ মডুলেশন*-এ এটিকে প্রথমে পায় ("LFO 1 · চ্যানেল"), তাই একটি মডুলেটর একসাথে কয়েকটি কন্ট্রোল নাড়াতে পারে।
+b14ab1d4|- **মাস্টারের মডুলেটর; রিং** (1.8.2): মাস্টারেও + যোগ করুন → *মডুলেটর* আছে — এর ইফেক্টগুলোর মধ্যে ভাগ করা ("LFO 1 · master"), এর ভলিউম কমায়, পুরো মিক্স বা একটি চ্যানেল শোনে। গান বাজার সময় প্রতিটি নাড়ানো কন্ট্রোলের (∿) স্লাইডারে একটি রিং দেখা যায়: মডুলেশন এখন এটিকে কোথায় রেখেছে।
 """
 
     private const val KO_1 = """
@@ -25888,6 +25897,7 @@ b565d351|- **화면과 재생 헤드** (1.6.1): 트래커와 피아노 롤은 �
 7c30db6d|- **모듈레이션** (1.7.0): 이펙트(Heisenberg, 코러스, 크러셔, 테이프 딜레이, 펌프)의 **모드** 탭. *+ 모듈레이션*은 무엇이 움직일지 — LFO, 랜덤, 드리프트, 또는 들어오는 소리의 레벨, 트랜지언트, 밝기 — 와 어떤 컨트롤을 움직일지 묻습니다. 깊이로 얼마나 움직일지 정합니다(음수: 반대 방향). LFO, 랜덤, 드리프트는 자신의 속도로, 또는 싱크를 켜면 곡의 템포에 맞춰 움직입니다. 한 컨트롤에 여러 모듈레이션을 걸면 더해지고, 제거하면 컨트롤이 설정값으로 돌아갑니다.
 87278bae|- **채널 간 모듈레이션** (1.8.0): 모드 탭의 레벨, 트랜지언트, 밝기 소스에는 *듣기*가 있습니다 — 자기 소리, 또는 다른 채널의 소리: 한 채널의 레벨, 어택, 밝기가 다른 채널의 이펙트를 움직입니다. Charon(각 밴드의 주파수, 부스트, Q와 출력)과 Wagner(RT60, 댐핑, 확산, 모드, 폭, 믹스, 초기 반사)도 움직일 수 있으며, 움직이는 컨트롤에는 ∿가 표시됩니다.
 b4b0e78e|- **채널의 모듈레이터** (1.8.1): + 추가 → *모듈레이터*를 누르면 채널에 **모듈레이터** 상자가 생깁니다. 각 모듈레이터(LFO, 랜덤, 드리프트, 또는 소리의 레벨, 트랜지언트, 밝기)는 채널의 **볼륨**을 낮추고(트레몰로, 더킹) **팬**을 움직일 수 있습니다. 채널의 이펙트는 모드 탭의 *+ 모듈레이션*에서 이것을 가장 먼저 봅니다("LFO 1 · 채널"). 그래서 모듈레이터 하나로 여러 컨트롤을 함께 움직일 수 있습니다.
+b14ab1d4|- **마스터의 모듈레이터, 링** (1.8.2): 마스터에도 + 추가 → *모듈레이터*가 있습니다 — 마스터의 이펙트가 함께 쓰며("LFO 1 · master") 볼륨을 낮추고, 전체 믹스나 한 채널을 듣습니다. 곡이 재생되는 동안 움직이는 각 컨트롤(∿)의 슬라이더에 링이 보입니다: 모듈레이션이 지금 그 컨트롤을 둔 위치입니다.
 """
 
     private const val UR_1 = """
@@ -28297,5 +28307,6 @@ b565d351|- **منظر اور پلے ہیڈ** (1.6.1): ٹریکر اور پیان
     private const val MANUAL_UR_4 = """
 87278bae|- **چینلوں کے درمیان ماڈیولیشن** (1.8.0): موڈ ٹیب میں لیول، ٹرانزیئنٹ یا چمک کے سورس میں *سنتا ہے* ہوتا ہے — اپنی ہی آواز، یا کسی اور چینل کی: ایک چینل کا لیول، اٹیک یا چمک دوسرے چینل کے ایفیکٹ کو ہلاتے ہیں۔ Charon (ہر بینڈ کی FREQ، BOOST اور Q، اور OUTPUT) اور Wagner (RT60، DAMP، DIFFUSION، MOD، WIDTH، MIX، EARLY) بھی ہلائے جا سکتے ہیں؛ ہلائے جا رہے کنٹرول پر ∿ دکھتا ہے۔
 b4b0e78e|- **چینل کے ماڈیولیٹرز** (1.8.1): + شامل کریں → *ماڈیولیٹر* چینل کو ایک **ماڈیولیٹرز** باکس دیتا ہے۔ ہر ماڈیولیٹر (ایک LFO، رینڈم، ڈرفٹ، یا کسی آواز کا لیول، ٹرانزیئنٹ یا چمک) چینل کا **والیوم** کم کر سکتا ہے (ٹریمولو، ڈک) اور اس کا **پین** ہلا سکتا ہے؛ چینل کے ایفیکٹس اسے موڈ ٹیب کے *+ ماڈیولیشن* میں سب سے پہلے پاتے ہیں ("LFO 1 · چینل")، اس طرح ایک ماڈیولیٹر کئی کنٹرول ساتھ ہلا سکتا ہے۔
+b14ab1d4|- **ماسٹر کے ماڈیولیٹرز؛ رِنگ** (1.8.2): ماسٹر میں بھی + شامل کریں → *ماڈیولیٹر* ہے — اس کے ایفیکٹس میں مشترک ("LFO 1 · master")، اس کا والیوم کم کرتا ہے، پورا مکس یا کوئی چینل سنتا ہے۔ گانا چلتے وقت ہر ہلائے جا رہے کنٹرول (∿) کے سلائیڈر پر ایک رِنگ دکھتا ہے: ماڈیولیشن نے اسے ابھی کہاں رکھا ہے۔
 """
 }

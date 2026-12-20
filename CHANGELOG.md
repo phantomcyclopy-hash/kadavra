@@ -1,4 +1,10 @@
 # Changelog
+## 1.8.2 — the master's modulators; live rings
+- **The master's modulators.** On the master, + Add → *Modulator*: the same box as a channel's, shared by the master's
+  effects ("LFO 1 · master" in their MOD tab) and lowering the master's **VOLUME**. A sound-reading modulator hears the
+  whole mix (or a channel).
+- **Live rings.** While the song plays, each moved control (∿) shows a thin ring on its slider: where the modulation
+  has it right now, travelling around the bead (the setting).
 ## 1.8.1 — a channel's modulators
 - **A channel's modulators.** + Add → *Modulator* puts a **Modulators** box on the channel: each modulator (LFO,
   Random, Drift, or a sound's Level, Transients, Brightness — the channel's own or another's) has its own controls and

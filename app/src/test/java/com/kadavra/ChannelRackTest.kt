@@ -81,7 +81,8 @@ class ChannelRackTest {
         assertEquals(InsertKind.entries.map { it.ordinal }.toSet(), fx.map { it.arg }.toSet())
         for (k in InsertKind.entries) assertEquals(ChannelRack.sectionOf(k), fx.first { it.arg == k.ordinal }.section)
         // the master takes only effects
-        assertEquals(listOf(Section.EQ, Section.LEVEL, Section.SPACE, Section.BREAKS, Section.COLOR), ChannelRack.catalog(s, -1).map { it.first })
+        // 1.8.2: the master has modulators too
+        assertEquals(listOf(Section.EQ, Section.LEVEL, Section.SPACE, Section.BREAKS, Section.COLOR, Section.MODULATION), ChannelRack.catalog(s, -1).map { it.first })
     }
 
     @Test fun searchAndWhatCannotBeAdded() {

@@ -75,7 +75,8 @@ object ChannelRack {
     }
 
     /** The master's boxes: its effects. */
-    fun masterBoxes(song: SSong): List<Box> = song.master.fx.indices.map { Box(BoxKind.FX, it) }
+    fun masterBoxes(song: SSong): List<Box> =
+        (if (song.master.mods.sources.isNotEmpty()) listOf(Box(BoxKind.MODS, 0, -2)) else emptyList()) + song.master.fx.indices.map { Box(BoxKind.FX, it) }
 
     /** Whether channel [ch] has nothing on its screen yet. */
     fun isEmpty(song: SSong, ch: Int): Boolean = boxes(song, ch).isEmpty()
@@ -139,7 +140,7 @@ object ChannelRack {
                 enabled = !c.arp.on, current = c.arp.on, note = if (c.arp.on) "already on this channel" else "")
         }
         // 1.8.1: the channel's modulators (audio channels too: they move effects, volume and pan)
-        if (c != null) items += Item(Section.MODULATION, "Modulator", "an LFO, random steps, a drift, or a sound's level, attacks or brightness — shared by the channel's effects, its volume and its pan", Action.MODS)
+        items += Item(Section.MODULATION, "Modulator", "an LFO, random steps, a drift, or a sound's level, attacks or brightness — shared by the channel's effects, its volume and its pan", Action.MODS)
         val fx = if (c != null) c.fx else song.master.fx
         val fxFull = fx.size >= TrackerChannel.MAX_FX && fx.none { it.bypass && it.params.isEmpty() }
         for (k in InsertKind.entries) {

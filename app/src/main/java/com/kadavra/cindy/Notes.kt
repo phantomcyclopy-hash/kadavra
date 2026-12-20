@@ -248,6 +248,8 @@ data class SMaster(
      * blocks a curve holds, as a channel's automation does.
      */
     val blocks: List<SMasterBlock> = emptyList(),
+    /** 1.8.2: the master's modulators (shared by its effects; routes to its "volume"); they hear the mix (or a channel). */
+    val mods: com.kadavra.signal.ModSet = com.kadavra.signal.ModSet(),
 )
 
 /** 0.85.0: an automation block of the master: row [param], from [start] for [length] ticks. */

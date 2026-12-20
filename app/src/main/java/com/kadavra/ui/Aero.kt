@@ -484,6 +484,8 @@ fun AeroSlider(
     default: Float? = null,
     /** 0.91.0: a value around a middle (pan): it fills from the middle towards the bead, left or right. */
     centered: Boolean = false,
+    /** 1.8.2: where a modulation has the control now (0..1; NaN: nowhere): a thin ring on the groove, read as it draws. */
+    ring: (() -> Float)? = null,
 ) {
     val reset = default ?: remember(helpId) { helpId?.let { id -> com.kadavra.param.ParamRegistry.spec(id)?.resetFraction() } }
     val measurer = androidx.compose.ui.text.rememberTextMeasurer(16)
@@ -596,6 +598,11 @@ fun AeroSlider(
         ) {
             val at = if (dragging) dragF else shown
             drawSlider(bead, env, origin, at, grow, enabled, centered)
+            // 1.8.2: the moved value, a ring travelling the groove around the setting (the bead)
+            ring?.invoke()?.takeIf { !it.isNaN() }?.let { r ->
+                val x = bead.radius + (size.width - 2 * bead.radius) * r.coerceIn(0f, 1f)
+                drawCircle(Color(0xCCFFFFFF), bead.radius * 0.62f, Offset(x, size.height / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(1.6.dp.toPx()))
+            }
             if (layer == null && grow > 0.02f) drawValueBubble(measurer, valueText, if (fine < 1f) (if (fine <= FINE_FACTOR_2) "extra fine" else "fine") else null,
                 bubbleStyle, noteStyle, bead.radius + (size.width - 2 * bead.radius) * at, 0f, grow, -4.dp.toPx(), size.width + 4.dp.toPx())
         }
