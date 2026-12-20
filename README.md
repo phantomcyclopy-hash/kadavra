@@ -494,7 +494,10 @@ Aim: work with several audios at once, up to 7 tracks, and treat the whole as on
   meter; M3 merge tools (shuffle, random FX, crossfade); M4 capture/freeze; M5 live recording.
 
 ## Roadmap
-The single plan is `docs/MASTER_PLAN.md` (it merges the eight-phase roadmap of 0.17, kept in `docs/archive/`, with the expansion
+After 1.6: `docs/EVOLUTION.md` — the assessment and the stages (a shared signal and modulation layer, Sapphire as the host,
+Lambda live, deeper synthesis and modules).
+
+Before it, the single plan was `docs/MASTER_PLAN.md` (it merges the eight-phase roadmap of 0.17, kept in `docs/archive/`, with the expansion
 to eleven modules: MOUTON, SAFO, CHARON — the new name of Mose —, WAGNER, HEISENBERG, GUGLIELMO, VELAZQUEZ, SLICER, MERGE, and the
 new CINDY, modular synthesis, and TWILIGHT, editing and restoration). TWILIGHT exists since 0.25, F4 since 0.26 and CINDY since 0.27. In short:
 - **F0** validate 0.18.x on Actions and the A55, benchmark, waveform cache, Safo on long recordings.

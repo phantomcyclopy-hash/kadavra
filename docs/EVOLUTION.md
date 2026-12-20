@@ -1,0 +1,116 @@
+# Kadavra's evolution after 1.6 — assessment and plan
+
+Written at 1.6.1 against the code, the tests and the documents as they are. It answers a request to make Sapphire the centre,
+let the three studios talk through signals rather than files, share modulation everywhere, and deepen Sapphire, Lambda and
+every Kadavra module. Each stage below is a version that builds, passes its tests on CI and is then tried on the Galaxy A55;
+nothing is called done before that.
+
+## 1. Where the project stands (from the code)
+
+- **Sapphire** is a song of channels (`cindy/Notes.kt`: `SSong`, `SChannel.chain` of instrument links and effect slots,
+  `SMaster`). `NotePlayer` renders the notes, the instruments, the channel effects and the master, live and offline with
+  the same code.
+- **Instruments**: the layer synth (`Layers.kt`, `LayerSynth.kt`: oscillators, WAV, SoundFont, PATCH, FM, pluck, wavetable,
+  grain) with a fixed modulation matrix (`ModSource` × `ModDest`: 9 sources, 10 destinations) and MOTION (a DAHDSR and an
+  LFO per target); the CINDY modular patch (`Defs.kt`: 26 modules with typed jacks — audio, control, gate, pitch) usable as
+  a layer; the drum machine, the sampler, SoundFonts.
+- **Kadavra's modules that run live** are `dsp/Processor` implementations used as effect slots (`InsertKind`, 16 kinds):
+  Charon, Heisenberg, Wagner, the dynamics, chorus, pump, stutter, crusher, dynamic EQ, tape delay, convolver. **Offline
+  only** (`Transform`): Mouton, Safo's offline render (a live Safo voice exists apart), Guglielmo, Velazquez, Slicer,
+  Merge, Twilight's tools.
+- **Lambda**: Field (a seeded mathematical field, heard, seen, exported as MP4) and Biology (an organism grown over a
+  track) — both offline engines.
+- **Control**: automation lanes, read at a control rate of 1024 frames. An effect's new settings are built as a whole new
+  parameter object off the audio thread (`FxParamWorker`, 0.83) — right for slow automation, wrong for modulation
+  (allocation, a block or more of delay, steps).
+
+So the integration gap is three concrete missing pieces, not an abstract one:
+1. **No real-time parameter path** into processors: a value can only arrive as a rebuilt object.
+2. **No shared source**: modulation sources live inside the layer synth (per voice) and nowhere else.
+3. **Lambda and the generators are offline**: they cannot be a source or an instrument while a song plays.
+
+## 2. Judgement on the direction
+
+**Follow as asked**
+- Sapphire as the host where the three studios' tools meet; the studios stay usable alone.
+- One modulation system shared by every studio, with several sources per parameter, depth, polarity, offset, curve,
+  limits, smoothing and tempo sync, at voice, note, channel, device, bus and global scope.
+- Typed ports and explicit adapters between domains, serialisation, offline = live.
+- Heisenberg first among the modules, then each module deepened in its own direction.
+- The needle (done in 1.6.1).
+
+**Follow, but changed**
+- *One graph for everything at once* — not recommended. Audio, control, events and images have different natural rates;
+  running images or heavy FFTs at audio rate on a phone burns the battery and drops audio. The plan uses **three rates
+  joined by explicit adapters**: audio (the output block), control (fixed sub-blocks of 64 frames, the same live and
+  offline) and analysis (images, video, large FFTs, worker threads writing time-stamped control frames into lock-free
+  buffers). Every domain still connects to every other through typed ports; it simply runs where it belongs.
+- *Any parameter receives any source* — every parameter **declared modulatable**. Smooth scalars (a delay's time, a
+  drive, a cutoff, a mix) take audio-rate or control-rate values; structural ones (an FFT size, an oversampling factor, a
+  number of bands, a room's size that redesigns a network) are only automated, through the existing worker. Claiming the
+  rest would mean clicks or allocation on the audio thread.
+- *Video as a live source* — as **analysed tracks**: a video's motion, brightness, colour and edges turned into feature
+  curves once (worker thread), aligned to the timeline, then read as sources. The same musical result, deterministic in
+  an offline render, and a fraction of the battery of decoding frames while playing.
+- *Kadavra's offline modules inside a live chain* — where the algorithm allows it. Mouton's extreme stretch looks far
+  ahead and cannot be live; its live form is a freeze/smear insert. Slicer, Merge and Twilight are editing tools: in
+  Sapphire they become clip processors (render in place, undoable), not chain modules.
+- *MPE* — after the voice architecture: on a phone it arrives only through USB MIDI; per-note expression already exists
+  (bends, slides, vibrato) and will be the same per-note modulation scope.
+- *Physical modelling, modal, resonators* — a few strong models (modal bank, waveguide string and tube, membrane, plate)
+  done well and measured, not a catalogue.
+
+**Not now**
+- A free patch-cable canvas for the whole song on a phone screen: on a 6.6" screen it becomes the disorganised wall of
+  controls the request warns against. Connections are edited from the parameter (a ring on the control, a short list of
+  its sources) and from the source (where it goes); CINDY's patch keeps its cables for those who want them.
+
+**Risks**
+- CPU and heat on the A55: every new source and model gets a measured cost in the Bench, a budget, and a test that the
+  audio thread allocates nothing.
+- Sound of old songs: every migration (the layer synth's matrix into the shared one, for instance) is tested sample for
+  sample against the old engine, as in 0.30.
+- Size of the work: the stages are ordered so that each one is useful on its own.
+
+## 3. The shared layer (`com.kadavra.signal`)
+
+- **Types**: audio, control (normalised −1..1 or 0..1), gate, pitch, event, spectrum (bands or centroid/flux/flatness),
+  vector/matrix, field. A port is a name, a type and a rate.
+- **Adapters** (explicit, each a small tested class): audio → control (envelope follower peak/RMS, loudness, transient,
+  spectral centroid/flux/flatness, pitch), control → audio (ramp), event → gate, gate → envelope, image features →
+  control (with an explicit map from spatial frequency, luminance, hue, edges or motion to a parameter range — never an
+  implicit "spatial frequency = sound frequency"), vector/matrix → several controls.
+- **Sources** step once per control block in a fixed order: LFO, random and sample-and-hold, envelopes, followers and
+  analysers, sequencers, Lambda expressions (compiled once off the audio thread into an allocation-free program),
+  chaotic systems (Lorenz, Rössler, Chua, Hénon, logistic), cellular automata, image/video feature curves.
+- **Routes**: source → parameter id, with depth, polarity, offset, curve, range, smoothing and sync. Routes on one
+  parameter sum in its normalised range and are mapped by its `ParamSpec`.
+- **Processors**: a `Modulatable` contract — the processor lists its modulatable parameters and takes a normalised value
+  per parameter per control block, without allocating, smoothing it itself.
+- **Data**: routes stored with the channel, the effect slot and the master; versioned; older songs open with none.
+- **Time**: control blocks counted from the song's start, so a live play and an offline render give the same samples
+  (tested).
+
+## 4. Stages
+
+| Stage | Version | What | How it is checked |
+|---|---|---|---|
+| 0 | 1.6.1 | The needle: views stay where they are left; Follow a kept choice of each | JVM tests; CI; A55 |
+| 1 | 1.7 | Signal core: types, routes, sources (LFO, S&H, random, follower, transient, centroid), smoothing, `Modulatable` on Heisenberg, Charon, Wagner, chorus, crusher, tape delay; a Mod list on an effect | allocation-free and live = offline tests; sound tests; Bench cost; CI; A55 |
+| 2 | 1.8 | Sapphire as host: modulators as chain modules; channel, bus and global scope; another channel's features as a source (feature sidechain); rings on controls | as above; old songs identical |
+| 3 | 1.9 | Voice scope: the layer synth's matrix and MOTION moved onto the shared routes (identical sound), per-note sources, duophony and paraphony, MPE input | sample-for-sample migration tests |
+| 4 | 1.10 | Lambda live: expression sources, chaos and automata, Field as a streaming instrument and source, image and video feature curves with explicit maps | determinism and cost tests |
+| 5 | 1.11 | Synthesis: additive, phase distortion, wavefolding, a 4-operator FM matrix, modal and waveguide models; band-limiting checked by spectrum tests | aliasing and stability tests |
+| 6 | 1.12+ | Module by module, Heisenberg first: feedback matrix, multitap, frequency shifter, multiband distortion, spectral and granular delay, curves from Lambda; then Wagner, Charon, Safo as a live insert, Mouton's freeze insert, Guglielmo as a live source, Velazquez as a source | per module |
+| 7 | along | CPU, heat, memory, recovery, audio quality on the A55 | Bench, device walk, the user's tests |
+
+## 5. Openings not in the request
+
+- **Feature sidechain**: any channel's loudness, centroid or transients driving any other channel — the mix reacting to
+  itself without a single extra file.
+- **Bake**: a modulation recorded into an automation lane, to edit it by hand afterwards.
+- **Seeds everywhere**: every random and chaotic source seeded, so a render is repeatable and a "variations" key can
+  offer several takes of the same patch.
+- **Image as a score**: Velazquez's STEP and HARMONY readings writing notes into a Sapphire block (the event domain),
+  not only audio.
+- **Biology as a modulator**: the organism's senses (energy, brightness, activity) as sources that drift with the mix.
