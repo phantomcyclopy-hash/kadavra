@@ -1,0 +1,1 @@
+Sapphire's Tracker and piano roll no longer follow the needle by default: the view stays where you leave it while you write and edit. Following is a choice of each, kept: Settings → Tracker, the Tracker's More…, and the piano roll's Follow key. A fitted piano roll no longer rescales while its block grows around the notes you write.

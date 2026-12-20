@@ -46,6 +46,8 @@ class GuideController(internal val h: SessionHost) {
     /** 0.57.0: the open module with every control (Show more) or its main ones (Show less). */
     /** 0.66.0: the Tracker across (time to the right) or down; remembered. */
     fun setHorizontalTracker(on: Boolean) = prefs { it.copy(horizontalTracker = on) }
+    /** 1.6.1: the Tracker's view ([roll] false) or the piano roll's follows the needle while playing (kept). */
+    fun toggleFollow(roll: Boolean) = prefs { if (roll) it.copy(followRoll = !it.followRoll) else it.copy(followTracker = !it.followTracker) }
     /** 0.89.0: the Kadavra folder chosen (a document tree's address). */
     fun setKadavraFolder(uri: String) = prefs { it.copy(kadavraFolder = uri) }
     /** 0.99.0: any change to the preferences (the sample folders, the Projects folder), kept at once. */

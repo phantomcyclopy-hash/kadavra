@@ -209,7 +209,7 @@ fun SapphireArea(ui: UiState, vm: KadavraViewModel, song: SSong, wide: Boolean, 
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             for (v in SapphireView.values()) VKey("Show the ${v.label.lowercase()}", v.label, u.view == v) { sp.setView(v) }
             AeroText(String.format(Locale.US, "  P%02d %s · %d beats", pi + 1, pat.name, pat.length / song.ppq), size = 10.sp, color = Aero.TextDim, maxLines = 1)
-            VKey("Keep what plays in view", "Follow", u.follow) { sp.toggleFollow() }
+            VKey("Keep what plays in view", "Follow", ui.prefs.followTracker) { vm.guide.toggleFollow(roll = false) }
             VKey(if (wide) "Give the module panel its room back" else "Make this view take most of the screen", if (wide) "⤡" else "⤢", wide, onClick = onWide)
         }
         when (u.view) {
@@ -311,7 +311,7 @@ private fun SapphireGrid(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     val playTick = f.second
     val at = if (playTick >= 0) SongEdits.at(song, playTick) else null
     val litRow = if (at != null && song.clips[at.first].pattern == pi) (at.second / rt).toInt() else -1
-    val focus = if (litRow >= 0 && u.follow) litRow else (u.cursor / rt).toInt()
+    val focus = if (litRow >= 0 && ui.prefs.followTracker) litRow else (u.cursor / rt).toInt()
     LaunchedEffect(focus, viewH) {
         val visible = ((viewH - headH) / rowH).coerceAtLeast(1f)
         if (focus < rowScroll || focus > rowScroll + visible - 2) rowScroll = (focus - visible / 2).coerceIn(0f, maxOf(0f, rows - visible + 1))

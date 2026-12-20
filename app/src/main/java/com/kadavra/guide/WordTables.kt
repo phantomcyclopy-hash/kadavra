@@ -1770,6 +1770,9 @@ internal object WordTables {
 1747|Piano: Salamander Grand Piano V3 by Alexander Holm, CC-BY 3.0.
 1748|Orchestral and acoustic instruments: VSCO 2 Community Edition and VCSL by Versilian Studios, CC0 1.0.
 1749|Each keeps its own licence.
+1750|follow the needle
+1751|follows the needle (while playing)
+1752|stays where you leave it
 """
 
     private const val PT_1 = """
@@ -3509,6 +3512,9 @@ internal object WordTables {
 1747|Piano: Salamander Grand Piano V3, de Alexander Holm, CC-BY 3.0.
 1748|Instrumentos orquestrais e acústicos: VSCO 2 Community Edition e VCSL, da Versilian Studios, CC0 1.0.
 1749|Cada um mantém sua própria licença.
+1750|seguir a agulha
+1751|segue a agulha (durante a reprodução)
+1752|fica onde você deixou
 """
 
     private const val MANUAL_PT_1 = """
@@ -4156,6 +4162,7 @@ bcc7f11a|- **Temas e toque** (1.5.6): ⚙ → Tela → **Tema** — Kadavra, Neg
 dd25a170|- **Tudo traduzido** (1.5.8): o que faz cada módulo que dá para adicionar, as mensagens e os passos do histórico, em todos os idiomas; os números de dB ao lado da onda alinhados.
 b87d76ff|- **O ID do app** (1.5.9): com.kadavra — num celular com um Kadavra anterior, ele se instala como um app novo; exporte os seus projetos do antigo e importe-os aqui.
 e9fb4547|- **Direitos e o Tracker** (1.6.0): ⚙ → **Sobre** mostra © 2026 Numinal (todos os direitos reservados) e as fontes e sons de terceiros com as suas licenças. O Tracker do Sapphire corre **da esquerda para a direita** por padrão (⚙ → Tracker → Direção: ⇆ Esq./Dir. primeiro, ⇅ Cima/Baixo).
+b565d351|- **A visualização e a agulha** (1.6.1): o Tracker e o piano roll ficam onde você os deixa, mesmo durante a reprodução. Para manter a agulha à vista enquanto toca, ative ⚙ → Tracker → *Tracker: seguir a agulha* ou *Piano roll: seguir a agulha* (ou a tecla **Seguir** do piano roll); cada escolha é lembrada.
 """
 
     private const val ES_1 = """
@@ -5895,6 +5902,9 @@ e9fb4547|- **Direitos e o Tracker** (1.6.0): ⚙ → **Sobre** mostra © 2026 Nu
 1747|Piano: Salamander Grand Piano V3, de Alexander Holm, CC-BY 3.0.
 1748|Instrumentos orquestales y acústicos: VSCO 2 Community Edition y VCSL, de Versilian Studios, CC0 1.0.
 1749|Cada uno conserva su propia licencia.
+1750|seguir la aguja
+1751|sigue la aguja (al reproducir)
+1752|se queda donde la dejas
 """
 
     private const val MANUAL_ES_1 = """
@@ -6542,6 +6552,7 @@ bcc7f11a|- **Temas y toque** (1.5.6): ⚙ → Pantalla → **Tema** — Kadavra,
 dd25a170|- **Todo traducido** (1.5.8): lo que hace cada módulo que se puede añadir, los mensajes y los pasos del historial, en todos los idiomas; los números de dB junto a la onda alineados.
 b87d76ff|- **El ID de la app** (1.5.9): com.kadavra — en un teléfono con un Kadavra anterior se instala como una app nueva; exporta tus proyectos desde la antigua e impórtalos aquí.
 e9fb4547|- **Derechos y el Tracker** (1.6.0): ⚙ → **Acerca de** muestra © 2026 Numinal (todos los derechos reservados) y las fuentes y sonidos de terceros con sus licencias. El Tracker de Sapphire avanza **de izquierda a derecha** por defecto (⚙ → Tracker → Dirección: ⇆ Izq./Der. primero, ⇅ Arriba/Abajo).
+b565d351|- **La vista y la aguja** (1.6.1): el Tracker y el piano roll se quedan donde los dejas, incluso durante la reproducción. Para mantener la aguja a la vista mientras suena, activa ⚙ → Tracker → *Tracker: seguir la aguja* o *Piano roll: seguir la aguja* (o la tecla **Seguir** del piano roll); cada opción se recuerda.
 """
 
     private const val JA_1 = """
@@ -8281,6 +8292,9 @@ e9fb4547|- **Derechos y el Tracker** (1.6.0): ⚙ → **Acerca de** muestra © 2
 1747|ピアノ：Salamander Grand Piano V3（Alexander Holm 作）、CC-BY 3.0。
 1748|オーケストラとアコースティック楽器：Versilian Studios の VSCO 2 Community Edition と VCSL、CC0 1.0。
 1749|それぞれ独自のライセンスに従います。
+1750|再生位置に追従
+1751|再生位置に追従（再生中）
+1752|置いた位置のまま
 """
 
     private const val MANUAL_JA_1 = """
@@ -8928,6 +8942,7 @@ bcc7f11a|- **テーマとタッチ** (1.5.6):⚙ → 画面 → **テーマ** �
 dd25a170|- **すべて翻訳** (1.5.8):追加できる各モジュールの働き、メッセージ、履歴のステップをすべての言語で。波形の横の dB の数字もそろえました。
 b87d76ff|- **アプリの ID** (1.5.9):com.kadavra — 以前の Kadavra がある端末では新しいアプリとしてインストールされます。古いほうからプロジェクトを書き出し、こちらで読み込んでください。
 e9fb4547|- **権利と Tracker**（1.6.0）：⚙ → **アプリ情報** に © 2026 Numinal（無断転載・複製を禁じます）と、他の作者によるフォントと音、そのライセンスが表示されます。Sapphire の Tracker は既定で**左から右**へ進みます（⚙ → Tracker → 方向：⇆ 左/右 が先、⇅ 上/下）。
+b565d351|- **表示と再生位置**（1.6.1）：トラッカーとピアノロールは、再生中でも置いた位置のままです。再生中に再生位置を表示し続けるには、⚙ → トラッカー → *トラッカー: 再生位置に追従* または *ピアノロール: 再生位置に追従*（またはピアノロールの **追従** キー）をオンにします。それぞれの設定は保存されます。
 """
 
     private const val ZH_1 = """
@@ -10658,6 +10673,9 @@ e9fb4547|- **権利と Tracker**（1.6.0）：⚙ → **アプリ情報** に ©
 1747|钢琴：Salamander Grand Piano V3，作者 Alexander Holm，CC-BY 3.0。
 1748|管弦乐与原声乐器：Versilian Studios 的 VSCO 2 Community Edition 和 VCSL，CC0 1.0。
 1749|各自沿用其原有许可证。
+1750|跟随播放头
+1751|跟随播放头（播放时）
+1752|停留在你放置的位置
 """
 
     private const val MANUAL_ZH_1 = """
@@ -11302,6 +11320,7 @@ bcc7f11a|- **主题与触感** (1.5.6)：⚙ → 屏幕 → **主题** — Kadav
 dd25a170|- **全部翻译** (1.5.8)：每个可添加模块的作用、提示信息和历史步骤，都有各语言版本；波形旁的 dB 数字已对齐。
 b87d76ff|- **应用 ID** (1.5.9)：com.kadavra——在装有旧版 Kadavra 的手机上，它会作为新应用安装；请先从旧版导出项目，再在这里导入。
 e9fb4547|- **版权与 Tracker**（1.6.0）：⚙ → **关于** 显示 © 2026 Numinal（保留所有权利），以及他人制作的字体和声音及其许可证。Sapphire 的 Tracker 默认**从左到右**（⚙ → Tracker → 方向：⇆ 左/右 在前，⇅ 上/下）。
+b565d351|- **视图与播放头**（1.6.1）：音轨编辑器和钢琴卷帘会停留在你放置的位置，播放时也是如此。若要在播放时让播放头保持在视野内，请打开 ⚙ → 音轨编辑器 → *音轨编辑器: 跟随播放头* 或 *钢琴卷帘: 跟随播放头*（或钢琴卷帘的 **跟随** 键）；每项选择都会被记住。
 """
 
     private const val HI_1 = """
@@ -13038,6 +13057,9 @@ e9fb4547|- **版权与 Tracker**（1.6.0）：⚙ → **关于** 显示 © 2026 
 1747|पियानो: Salamander Grand Piano V3, Alexander Holm द्वारा, CC-BY 3.0।
 1748|ऑर्केस्ट्रा और ध्वनिक वाद्य: Versilian Studios के VSCO 2 Community Edition और VCSL, CC0 1.0।
 1749|हर एक पर उसका अपना लाइसेंस लागू रहता है।
+1750|प्लेहेड के साथ चलें
+1751|प्लेहेड के साथ चलता है (चलते समय)
+1752|जहाँ छोड़ें वहीं रहता है
 """
 
     private const val MANUAL_HI_1 = """
@@ -13691,6 +13713,7 @@ bcc7f11a|- **थीम और स्पर्श** (1.5.6): ⚙ → स्क्
 dd25a170|- **सब कुछ अनूदित** (1.5.8): जोड़े जा सकने वाले हर मॉड्यूल का काम, संदेश और इतिहास के चरण, हर भाषा में; वेवफ़ॉर्म के बगल के dB अंक सीध में।
 b87d76ff|- **ऐप की ID** (1.5.9): com.kadavra — पुराने Kadavra वाले फ़ोन पर यह नए ऐप के रूप में इंस्टॉल होता है; पुराने ऐप से अपने प्रोजेक्ट एक्सपोर्ट करें और यहां इम्पोर्ट करें।
 e9fb4547|- **अधिकार और Tracker** (1.6.0): ⚙ → **परिचय** में © 2026 Numinal (सर्वाधिकार सुरक्षित) और दूसरों के बनाए फ़ॉन्ट व ध्वनियाँ उनके लाइसेंस के साथ दिखते हैं। Sapphire का Tracker अब डिफ़ॉल्ट रूप से **बाएँ से दाएँ** चलता है (⚙ → Tracker → दिशा: पहले ⇆ बाएं/दाएं, फिर ⇅ ऊपर/नीचे)।
+b565d351|- **दृश्य और प्लेहेड** (1.6.1): ट्रैकर और पियानो रोल वहीं रहते हैं जहाँ आप उन्हें छोड़ते हैं, बजते समय भी। बजते समय प्लेहेड को दृश्य में रखने के लिए ⚙ → ट्रैकर → *ट्रैकर: प्लेहेड के साथ चलें* या *पियानो रोल: प्लेहेड के साथ चलें* (या पियानो रोल की **फ़ॉलो करें** कुंजी) चालू करें; हर चुनाव याद रखा जाता है।
 """
 
     private const val FR_1 = """
@@ -15424,6 +15447,9 @@ e9fb4547|- **अधिकार और Tracker** (1.6.0): ⚙ → **परिच
 1747|Piano : Salamander Grand Piano V3, par Alexander Holm, CC-BY 3.0.
 1748|Instruments d'orchestre et acoustiques : VSCO 2 Community Edition et VCSL, par Versilian Studios, CC0 1.0.
 1749|Chacun garde sa propre licence.
+1750|suivre la tête de lecture
+1751|suit la tête de lecture (pendant la lecture)
+1752|reste là où vous la laissez
 """
 
     private const val MANUAL_FR_1 = """
@@ -16071,6 +16097,7 @@ bcc7f11a|- **Thèmes et toucher** (1.5.6) : ⚙ → Écran → **Thème** — Ka
 dd25a170|- **Tout traduit** (1.5.8) : ce que fait chaque module qu'on peut ajouter, les messages et les étapes de l'historique, dans toutes les langues ; les chiffres en dB à côté de la forme d'onde alignés.
 b87d76ff|- **L'ID de l'app** (1.5.9) : com.kadavra — sur un téléphone qui a un Kadavra précédent, elle s'installe comme une nouvelle app ; exportez vos projets depuis l'ancienne et importez-les ici.
 e9fb4547|- **Droits et le Tracker** (1.6.0) : ⚙ → **À propos** affiche © 2026 Numinal (tous droits réservés) ainsi que les polices et les sons d'autres auteurs, avec leurs licences. Le Tracker de Sapphire défile **de gauche à droite** par défaut (⚙ → Tracker → Direction : ⇆ Gauche/Droite en premier, ⇅ Haut/Bas).
+b565d351|- **La vue et la tête de lecture** (1.6.1) : le Tracker et le piano roll restent là où vous les laissez, même pendant la lecture. Pour garder la tête de lecture en vue pendant la lecture, activez ⚙ → Tracker → *Tracker : suivre la tête de lecture* ou *Piano roll : suivre la tête de lecture* (ou la touche **Suivre** du piano roll) ; chaque choix est mémorisé.
 """
 
     private const val AR_1 = """
@@ -17804,6 +17831,9 @@ e9fb4547|- **Droits et le Tracker** (1.6.0) : ⚙ → **À propos** affiche © 2
 1747|البيانو: Salamander Grand Piano V3 من إعداد Alexander Holm، CC-BY 3.0.
 1748|الآلات الأوركسترالية والصوتية: VSCO 2 Community Edition وVCSL من Versilian Studios، CC0 1.0.
 1749|لكلٍّ منها رخصته الخاصة.
+1750|تتبّع رأس التشغيل
+1751|يتبع رأس التشغيل (أثناء التشغيل)
+1752|يبقى حيث تتركه
 """
 
     private const val MANUAL_AR_1 = """
@@ -18451,6 +18481,7 @@ bcc7f11a|- **السمات واللمس** (1.5.6): ⚙ ← الشاشة ← **ا�
 dd25a170|- **ترجمة كل شيء** (1.5.8): ما تفعله كل وحدة يمكن إضافتها، والرسائل وخطوات السجلّ، بكل اللغات؛ وأرقام dB بجانب شكل الموجة مصطفّة.
 b87d76ff|- **معرّف التطبيق** (1.5.9): com.kadavra — على هاتف فيه Kadavra سابق يُثبَّت كتطبيق جديد؛ صدّر مشاريعك من القديم واستوردها هنا.
 e9fb4547|- **الحقوق والـ Tracker** (1.6.0): تعرض ⚙ → **حول** عبارة © 2026 Numinal (جميع الحقوق محفوظة)، والخطوط والأصوات التي صنعها آخرون مع رخصها. يسير Tracker في Sapphire افتراضيًا **من اليسار إلى اليمين** (⚙ → Tracker → الاتجاه: ⇆ يسار/يمين أولًا، ثم ⇅ أعلى/أسفل).
+b565d351|- **العرض ورأس التشغيل** (1.6.1): يبقى المتتبِّع وبيانو رول حيث تتركهما، حتى أثناء التشغيل. لإبقاء رأس التشغيل ظاهرًا أثناء التشغيل، فعّل ⚙ → المتتبِّع → *المتتبِّع: تتبّع رأس التشغيل* أو *بيانو رول: تتبّع رأس التشغيل* (أو مفتاح **اتباع** في بيانو رول)؛ يُحفظ كل اختيار.
 """
 
     private const val RU_1 = """
@@ -20184,6 +20215,9 @@ e9fb4547|- **الحقوق والـ Tracker** (1.6.0): تعرض ⚙ → **حول*
 1747|Фортепиано: Salamander Grand Piano V3, автор Alexander Holm, CC-BY 3.0.
 1748|Оркестровые и акустические инструменты: VSCO 2 Community Edition и VCSL от Versilian Studios, CC0 1.0.
 1749|У каждого — своя лицензия.
+1750|следовать за указателем
+1751|следует за указателем (во время воспроизведения)
+1752|остаётся там, где вы её оставили
 """
 
     private const val MANUAL_RU_1 = """
@@ -20834,6 +20868,7 @@ bcc7f11a|- **Темы и касание** (1.5.6): ⚙ → Экран → **Те
 dd25a170|- **Всё переведено** (1.5.8): что делает каждый модуль, который можно добавить, сообщения и шаги истории — на всех языках; числа дБ рядом с формой волны выровнены.
 b87d76ff|- **ID приложения** (1.5.9): com.kadavra — на телефоне с прежней Kadavra оно ставится как новое приложение; экспортируйте проекты из старого и импортируйте их сюда.
 e9fb4547|- **Права и Tracker** (1.6.0): ⚙ → **О приложении** показывает © 2026 Numinal (все права защищены), а также шрифты и звуки других авторов с их лицензиями. Tracker в Sapphire по умолчанию идёт **слева направо** (⚙ → Tracker → Направление: сначала ⇆ Влево/Вправо, затем ⇅ Вверх/Вниз).
+b565d351|- **Вид и указатель** (1.6.1): Tracker и piano roll остаются там, где вы их оставили, даже во время воспроизведения. Чтобы указатель всегда был виден при воспроизведении, включите ⚙ → Tracker → *Tracker: следовать за указателем* или *Piano roll: следовать за указателем* (или клавишу **Следовать** в piano roll); каждый выбор запоминается.
 """
 
     private const val BN_1 = """
@@ -22570,6 +22605,9 @@ e9fb4547|- **Права и Tracker** (1.6.0): ⚙ → **О приложении*
 1747|পিয়ানো: Salamander Grand Piano V3, Alexander Holm-এর তৈরি, CC-BY 3.0।
 1748|অর্কেস্ট্রা ও অ্যাকুস্টিক বাদ্যযন্ত্র: Versilian Studios-এর VSCO 2 Community Edition ও VCSL, CC0 1.0।
 1749|প্রতিটির নিজস্ব লাইসেন্স বহাল থাকে।
+1750|প্লেহেড অনুসরণ
+1751|প্লেহেড অনুসরণ করে (বাজার সময়)
+1752|যেখানে রাখেন সেখানেই থাকে
 """
 
     private const val MANUAL_BN_1 = """
@@ -23223,6 +23261,7 @@ bcc7f11a|- **থিম আর স্পর্শ** (1.5.6): ⚙ → স্ক্
 dd25a170|- **সব অনূদিত** (1.5.8): যোগ করা যায় এমন প্রতিটি মডিউল কী করে, বার্তা আর ইতিহাসের ধাপ, সব ভাষায়; ওয়েভফর্মের পাশের dB সংখ্যাগুলো সারিবদ্ধ।
 b87d76ff|- **অ্যাপের ID** (1.5.9): com.kadavra — আগের Kadavra থাকা ফোনে এটি নতুন অ্যাপ হিসেবে ইনস্টল হয়; পুরোনো অ্যাপ থেকে আপনার প্রজেক্ট এক্সপোর্ট করে এখানে ইমপোর্ট করুন।
 e9fb4547|- **স্বত্ব ও Tracker** (1.6.0): ⚙ → **পরিচিতি**-তে © 2026 Numinal (সর্বস্বত্ব সংরক্ষিত) এবং অন্যদের তৈরি ফন্ট ও শব্দ তাদের লাইসেন্সসহ দেখা যায়। Sapphire-এর Tracker এখন ডিফল্টভাবে **বাঁ থেকে ডানে** চলে (⚙ → Tracker → দিক: আগে ⇆ বাঁয়ে/ডানে, পরে ⇅ উপরে/নিচে)।
+b565d351|- **দৃশ্য ও প্লেহেড** (1.6.1): ট্র্যাকার ও পিয়ানো রোল যেখানে রাখেন সেখানেই থাকে, বাজার সময়ও। বাজার সময় প্লেহেড চোখের সামনে রাখতে ⚙ → ট্র্যাকার → *ট্র্যাকার: প্লেহেড অনুসরণ* বা *পিয়ানো রোল: প্লেহেড অনুসরণ* (বা পিয়ানো রোলের **অনুসরণ করুন** কী) চালু করুন; প্রতিটি পছন্দ মনে রাখা হয়।
 """
 
     private const val KO_1 = """
@@ -24956,6 +24995,9 @@ e9fb4547|- **স্বত্ব ও Tracker** (1.6.0): ⚙ → **পরিচি
 1747|피아노: Salamander Grand Piano V3 (Alexander Holm 제작), CC-BY 3.0.
 1748|오케스트라·어쿠스틱 악기: Versilian Studios의 VSCO 2 Community Edition과 VCSL, CC0 1.0.
 1749|각각 고유한 라이선스를 따릅니다.
+1750|재생 헤드 따라가기
+1751|재생 헤드를 따라감 (재생 중)
+1752|둔 자리에 그대로 있음
 """
 
     private const val MANUAL_KO_1 = """
@@ -25603,6 +25645,7 @@ bcc7f11a|- **테마와 터치** (1.5.6): ⚙ → 화면 → **테마** — Kadav
 dd25a170|- **모두 번역** (1.5.8): 추가할 수 있는 각 모듈이 하는 일, 메시지와 기록의 단계를 모든 언어로. 파형 옆의 dB 숫자도 정렬했습니다.
 b87d76ff|- **앱 ID** (1.5.9): com.kadavra — 이전 Kadavra가 있는 휴대폰에는 새 앱으로 설치됩니다. 이전 앱에서 프로젝트를 내보낸 뒤 여기서 가져오세요.
 e9fb4547|- **권리와 Tracker** (1.6.0): ⚙ → **정보**에 © 2026 Numinal(모든 권리 보유)과 다른 제작자의 글꼴·사운드 및 그 라이선스가 표시됩니다. Sapphire의 Tracker는 기본으로 **왼쪽에서 오른쪽**으로 흐릅니다(⚙ → Tracker → 방향: ⇆ 왼쪽/오른쪽이 먼저, ⇅ 위/아래).
+b565d351|- **화면과 재생 헤드** (1.6.1): 트래커와 피아노 롤은 재생 중에도 둔 자리에 그대로 있습니다. 재생하는 동안 재생 헤드를 화면에 두려면 ⚙ → 트래커 → *트래커: 재생 헤드 따라가기* 또는 *피아노 롤: 재생 헤드 따라가기*(또는 피아노 롤의 **따라가기** 키)를 켜세요. 각 선택은 기억됩니다.
 """
 
     private const val UR_1 = """
@@ -27336,6 +27379,9 @@ e9fb4547|- **권리와 Tracker** (1.6.0): ⚙ → **정보**에 © 2026 Numinal(
 1747|پیانو: Salamander Grand Piano V3، از Alexander Holm، CC-BY 3.0۔
 1748|آرکسٹرا اور صوتی ساز: Versilian Studios کے VSCO 2 Community Edition اور VCSL، CC0 1.0۔
 1749|ہر ایک کا اپنا لائسنس برقرار رہتا ہے۔
+1750|پلے ہیڈ کے ساتھ چلیں
+1751|پلے ہیڈ کے ساتھ چلتا ہے (چلتے وقت)
+1752|جہاں چھوڑیں وہیں رہتا ہے
 """
 
     private const val MANUAL_UR_1 = """
@@ -27983,5 +28029,6 @@ bcc7f11a|- **تھیمز اور لمس** (1.5.6): ⚙ ← اسکرین ← **تھ
 dd25a170|- **سب کچھ ترجمہ شدہ** (1.5.8): شامل کیے جا سکنے والے ہر ماڈیول کا کام، پیغامات اور تاریخ کے مراحل، ہر زبان میں؛ ویوفارم کے ساتھ dB کے نمبر سیدھ میں۔
 b87d76ff|- **ایپ کی ID** (1.5.9): com.kadavra — پرانے Kadavra والے فون پر یہ نئی ایپ کے طور پر انسٹال ہوتی ہے؛ پرانی ایپ سے اپنے پروجیکٹس ایکسپورٹ کریں اور یہاں امپورٹ کریں۔
 e9fb4547|- **حقوق اور Tracker** (1.6.0): ⚙ → **تعارف** میں © 2026 Numinal (جملہ حقوق محفوظ ہیں) اور دوسروں کے بنائے فونٹ اور آوازیں ان کے لائسنس سمیت دکھائی دیتی ہیں۔ Sapphire کا Tracker اب طے شدہ طور پر **بائیں سے دائیں** چلتا ہے (⚙ → Tracker → سمت: پہلے ⇆ بائیں/دائیں، پھر ⇅ اوپر/نیچے)۔
+b565d351|- **منظر اور پلے ہیڈ** (1.6.1): ٹریکر اور پیانو رول وہیں رہتے ہیں جہاں آپ انہیں چھوڑتے ہیں، چلتے وقت بھی۔ چلتے وقت پلے ہیڈ کو نظر میں رکھنے کے لیے ⚙ → ٹریکر → *ٹریکر: پلے ہیڈ کے ساتھ چلیں* یا *پیانو رول: پلے ہیڈ کے ساتھ چلیں* (یا پیانو رول کی **پیروی کریں** کلید) آن کریں؛ ہر انتخاب یاد رکھا جاتا ہے۔
 """
 }

@@ -359,7 +359,7 @@ data class SapphireUiState(
     val step: Int = 1,
     val edit: Boolean = true,
     val chord: Boolean = false,
-    val follow: Boolean = true,
+    // 1.6.1: following the needle moved to the preferences (AppPrefs.followTracker / followRoll), off by default
     val lane: String = "volume",
     val point: Int = -1,
     val clip: Int = -1,

@@ -1,0 +1,1 @@
+b565d351|- **A visualização e a agulha** (1.6.1): o Tracker e o piano roll ficam onde você os deixa, mesmo durante a reprodução. Para manter a agulha à vista enquanto toca, ative ⚙ → Tracker → *Tracker: seguir a agulha* ou *Piano roll: seguir a agulha* (ou a tecla **Seguir** do piano roll); cada escolha é lembrada.

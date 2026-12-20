@@ -1725,3 +1725,6 @@
 1747|피아노: Salamander Grand Piano V3 (Alexander Holm 제작), CC-BY 3.0.
 1748|오케스트라·어쿠스틱 악기: Versilian Studios의 VSCO 2 Community Edition과 VCSL, CC0 1.0.
 1749|각각 고유한 라이선스를 따릅니다.
+1750|재생 헤드 따라가기
+1751|재생 헤드를 따라감 (재생 중)
+1752|둔 자리에 그대로 있음

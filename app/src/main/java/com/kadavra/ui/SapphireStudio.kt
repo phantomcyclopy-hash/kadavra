@@ -469,8 +469,8 @@ private fun blockMenu(vm: KadavraViewModel, song: SSong, ci: Int, full: Boolean 
     vm.pick("Block · channel ${c.ch + 1}", items.map { it.first }) { i -> items[i].second() }
 }
 
-/** 0.87.0: how long a finger on the grid pauses Follow (ms after it touched). */
-internal const val FOLLOW_REST_MS = 2500L
+/** 0.87.0: how long a finger on the grid pauses Follow (ms after it touched). 1.6.1: [ViewFollow.REST_MS]. */
+internal const val FOLLOW_REST_MS = com.kadavra.cindy.ViewFollow.REST_MS
 
 /** 0.84.0: HELD (a hold on the grid, waiting: lifted, its menu; moved, MARQUEE), MARQUEE (marking blocks), GROUP (the marked blocks moved). */
 private enum class TMode { NONE, PAN, PINCH, MOVE, RESIZE, STRETCH, HEAD, REORDER, HELD, MARQUEE, GROUP, MMOVE, MRESIZE }
@@ -588,15 +588,14 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
     val songNow = androidx.compose.runtime.rememberUpdatedState(song)
     var touchedAt by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     fun playTickNow(): Long { val t = f.second; val c = selNow.value; return if (u.solo && c != null && t >= 0) c.start + t % maxOf(1L, songNow.value.clipLength(c)) else t }
-    LaunchedEffect(alongExt, u.follow, u.solo, pxT, ui.playing) {
-        if (!u.follow || !ui.playing) return@LaunchedEffect
+    // 1.6.1: Follow is a kept choice of the Tracker's, off by default — off, nothing but the hand moves the view
+    val followOn = ui.prefs.followTracker
+    LaunchedEffect(alongExt, followOn, u.solo, pxT, ui.playing) {
+        if (!followOn || !ui.playing) return@LaunchedEffect
         androidx.compose.runtime.snapshotFlow { playTickNow() / song.ppq }.collect {
-            val playTick = playTickNow()
-            if (System.currentTimeMillis() - touchedAt < FOLLOW_REST_MS) return@collect
-            if (playTick >= 0 && alongExt > headH) {
-                val visible = (alongExt - headH) / pxT
-                if (playTick < scrollT || playTick > scrollT + visible * 0.85f) scrollT = maxOf(0f, playTick - visible * 0.15f)
-            }
+            if (alongExt <= headH) return@collect
+            com.kadavra.cindy.ViewFollow.scrollFor(true, true, System.currentTimeMillis() - touchedAt, playTickNow(), scrollT, (alongExt - headH) / pxT)
+                ?.let { scrollT = it }
         }
     }
 
@@ -1338,7 +1337,7 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                 Pill("+ Automation", "An automation channel beside this channel for one of its parameters (the wheel), where automation blocks go") { quick = null; sp.openAutoWheel(q.ch) },
                 Pill("More…", "Follow what plays, the keys") {
                     quick = null
-                    val items2 = listOf((if (u.follow) "View: follows the needle (while playing)" else "View: stays where you leave it") to { sp.toggleFollow() },
+                    val items2 = listOf((if (ui.prefs.followTracker) "View: follows the needle (while playing)" else "View: stays where you leave it") to { vm.guide.toggleFollow(roll = false) },
                         (if (u.keys) "Keys: shown" else "Keys: hidden") to { sp.toggleKeys() })
                     vm.pick("Tracker", items2.map { it.first }) { i -> items2[i].second() }
                 },

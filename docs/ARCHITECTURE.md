@@ -280,6 +280,14 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The view and the needle (1.6.1)
+- `cindy/ViewFollow.kt` (pure, tested): `scrollFor` decides whether the view moves (only following, playing, rested
+  `REST_MS` after a touch, the needle outside the first 85 %), `keptScale` holds a fitted roll's scale when its block
+  changes length.
+- `AppPrefs.followTracker` / `followRoll` (false by default; files without them read as off) replace
+  `SapphireUiState.follow` (true, not kept); `GuideController.toggleFollow(roll)`; the Tracker, the roll, the older view
+  area and the settings read them.
+
 ## Rights and the Tracker's default (1.6.0)
 - `LICENSE` (all rights reserved, the third-party works listed); `guide/About.kt` holds the About page's words (Android-free,
   tested); `GearPages.kt` adds the page to `appGearPages` and lays the page keys out at most four a row.

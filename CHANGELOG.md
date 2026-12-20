@@ -1,4 +1,15 @@
 # Changelog
+## 1.6.1 — the view stays where you leave it
+- **The view stays where you leave it.** Sapphire's Tracker and piano roll no longer follow the needle by default:
+  playing, pausing, writing, editing and selecting never move them — only your hand does (pan, zoom, Fit, the needle
+  dragged on the ruler).
+- **Follow is a kept choice of each**: ⚙ → Tracker → *Tracker: follow the needle* (also in the Tracker's More…) and
+  ⚙ → Tracker → NOTES → *Piano roll: follow the needle* (also the roll's new **Follow** key). On, the view moves only
+  while the song plays, and rests for 2.5 s after a touch, as before.
+- **A fitted piano roll keeps its scale** while its block grows (or shrinks) around the notes being written; Fit fits
+  it again.
+- Words for the Tracker's More… list (*follows the needle (while playing)*, *stays where you leave it*) in the eleven
+  languages.
 ## 1.6.0 — all rights reserved to Numinal; the Tracker left to right by default
 - **All rights reserved to Numinal.** A `LICENSE` file: © 2026 Numinal, no licence granted; the fonts (Inter,
   Fredoka, DejaVu Sans Mono) and the sounds by others (Salamander Grand Piano V3 by Alexander Holm, CC-BY 3.0; VSCO 2 CE

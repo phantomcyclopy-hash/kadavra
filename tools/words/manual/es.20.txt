@@ -1,0 +1,1 @@
+b565d351|- **La vista y la aguja** (1.6.1): el Tracker y el piano roll se quedan donde los dejas, incluso durante la reproducción. Para mantener la aguja a la vista mientras suena, activa ⚙ → Tracker → *Tracker: seguir la aguja* o *Piano roll: seguir la aguja* (o la tecla **Seguir** del piano roll); cada opción se recuerda.

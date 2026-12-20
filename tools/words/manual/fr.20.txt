@@ -1,0 +1,1 @@
+b565d351|- **La vue et la tête de lecture** (1.6.1) : le Tracker et le piano roll restent là où vous les laissez, même pendant la lecture. Pour garder la tête de lecture en vue pendant la lecture, activez ⚙ → Tracker → *Tracker : suivre la tête de lecture* ou *Piano roll : suivre la tête de lecture* (ou la touche **Suivre** du piano roll) ; chaque choix est mémorisé.

@@ -103,7 +103,6 @@ class SapphireController(internal val h: SessionHost) {
     // ------------------------------------------------------------------ view and cursor
 
     fun setView(v: SapphireView) = set { it.copy(view = v) }
-    fun toggleFollow() = set { it.copy(follow = !it.follow) }
     fun toggleEdit() = set { it.copy(edit = !it.edit) }
     fun toggleChord() = set { it.copy(chord = !it.chord) }
     fun setStep(n: Int) = set { it.copy(step = n.coerceIn(0, 16)) }

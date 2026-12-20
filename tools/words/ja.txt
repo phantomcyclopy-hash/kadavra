@@ -1731,3 +1731,6 @@
 1747|ピアノ：Salamander Grand Piano V3（Alexander Holm 作）、CC-BY 3.0。
 1748|オーケストラとアコースティック楽器：Versilian Studios の VSCO 2 Community Edition と VCSL、CC0 1.0。
 1749|それぞれ独自のライセンスに従います。
+1750|再生位置に追従
+1751|再生位置に追従（再生中）
+1752|置いた位置のまま

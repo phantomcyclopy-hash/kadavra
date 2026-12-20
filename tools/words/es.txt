@@ -1731,3 +1731,6 @@
 1747|Piano: Salamander Grand Piano V3, de Alexander Holm, CC-BY 3.0.
 1748|Instrumentos orquestales y acústicos: VSCO 2 Community Edition y VCSL, de Versilian Studios, CC0 1.0.
 1749|Cada uno conserva su propia licencia.
+1750|seguir la aguja
+1751|sigue la aguja (al reproducir)
+1752|se queda donde la dejas

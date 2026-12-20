@@ -126,6 +126,9 @@ internal fun EditorKeys(ui: UiState, vm: KadavraViewModel, song: SSong, onScale:
         }
         SKey("Keys: a keyboard to play", "Keys", u.keys) { sp.toggleKeys() }
         SKey("Write: the keys write notes at the needle (moving by Step); off: they only sound", "Write", u.edit) { sp.toggleEdit() }
+        // 1.6.1: the roll's own Follow, off by default and kept
+        SKey(if (ui.prefs.followRoll) "Follow on: while playing, the roll keeps the needle in view; tap to keep it still" else "Follow off: the roll stays where you leave it; tap to keep the needle in view while playing",
+            "Follow", ui.prefs.followRoll) { vm.guide.toggleFollow(roll = true) }
     }
 }
 
@@ -226,6 +229,10 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
     var touchedAt by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     var boxW by remember { mutableFloatStateOf(0f) }
     var boxH by remember { mutableFloatStateOf(0f) }
+    // 1.6.1: a block that grows or shrinks around its notes (fitBlock) does not rescale a fitted roll while it is edited:
+    // the roll is held at the scale it was fitted at (Fit fits it again)
+    var fittedLen by remember(u.clip) { androidx.compose.runtime.mutableLongStateOf(pat.length) }
+    if (pat.length != fittedLen) { pxT = com.kadavra.cindy.ViewFollow.keptScale(pxT, fittedLen, pat.length, boxW - g.gutter); fittedLen = pat.length }
     // the gesture under way and where it has got to
     var mode by remember { mutableStateOf(Roll.NONE) }
     var dT by remember { mutableFloatStateOf(0f) }          // ticks (move, resize, stretch)
@@ -331,17 +338,18 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
         return if (tied) s.toSet() else emptySet()
     }
     // 0.87.0: Follow — while the song plays, the roll keeps the needle in view (a finger pauses it for a moment)
+    // 1.6.1: the piano roll's own kept choice, off by default
     val clipNow = androidx.compose.runtime.rememberUpdatedState(clip)
     val songNow = androidx.compose.runtime.rememberUpdatedState(song)
-    LaunchedEffect(u.follow, ui.playing, u.solo, u.clip) {
-        if (!u.follow || !ui.playing) return@LaunchedEffect
+    val followOn = ui.prefs.followRoll
+    LaunchedEffect(followOn, ui.playing, u.solo, u.clip) {
+        if (!followOn || !ui.playing) return@LaunchedEffect
         androidx.compose.runtime.snapshotFlow { f.second / maxOf(1, song.ppq / 4) }.collect {
-            if (System.currentTimeMillis() - touchedAt < FOLLOW_REST_MS || g.width <= g.gutter) return@collect
+            if (g.width <= g.gutter) return@collect
             val c = clipNow.value
             val t = when { f.second < 0 -> -1L; u.solo && c != null -> f.second % maxOf(1L, songNow.value.clipLength(c)); else -> SongEdits.blockTick(songNow.value, u.clip, f.second) }
-            if (t < 0) return@collect
-            val visible = (g.width - g.gutter) / px()
-            if (t < scrollT || t > scrollT + visible * 0.85f) scrollT = maxOf(0f, t - visible * 0.15f)
+            com.kadavra.cindy.ViewFollow.scrollFor(true, true, System.currentTimeMillis() - touchedAt, t, scrollT, (g.width - g.gutter) / px())
+                ?.let { scrollT = it }
         }
     }
 

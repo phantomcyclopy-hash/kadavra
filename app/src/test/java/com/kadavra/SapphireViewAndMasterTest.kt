@@ -91,9 +91,9 @@ class SapphireViewAndMasterTest {
     @Test fun theViewAndTheMasterAreWired() {
         val studio = ((src("ui/SapphireStudio.kt") ?: "") + "\n" + (src("ui/SapphireNotes.kt") ?: "") + "\n" + (src("ui/SapphireChannel.kt") ?: "") + "\n" + (src("ui/SapphireSheets.kt") ?: "")).ifEmpty { null } ?: return
         val view = src("ui/SapphireView.kt") ?: return
-        // follow only while playing, paused by a finger; the selection is not a key of it
-        assertTrue(studio.contains("LaunchedEffect(alongExt, u.follow, u.solo, pxT, ui.playing)") && studio.contains("FOLLOW_REST_MS"))
-        assertTrue(studio.contains("LaunchedEffect(u.follow, ui.playing, u.solo, u.clip)"))
+        // follow only while playing, paused by a finger; the selection is not a key of it (1.6.1: a kept choice each, off by default)
+        assertTrue(studio.contains("LaunchedEffect(alongExt, followOn, u.solo, pxT, ui.playing)") && studio.contains("val followOn = ui.prefs.followTracker"))
+        assertTrue(studio.contains("LaunchedEffect(followOn, ui.playing, u.solo, u.clip)") && studio.contains("val followOn = ui.prefs.followRoll"))
         // the master as a channel: quick pills, a hold that marks, the length dot
         assertTrue(studio.contains("!hadQuick -> quick = QuickAt(o.x, o.y, n, tick, masterLane)"))
         assertTrue(studio.contains("!head && masterLane.isNotEmpty() -> { mode = TMode.HELD; heldBlk = -1; heldMBlk = mBlk; mA = o; mB = o }"))

@@ -1725,3 +1725,6 @@
 1747|钢琴：Salamander Grand Piano V3，作者 Alexander Holm，CC-BY 3.0。
 1748|管弦乐与原声乐器：Versilian Studios 的 VSCO 2 Community Edition 和 VCSL，CC0 1.0。
 1749|各自沿用其原有许可证。
+1750|跟随播放头
+1751|跟随播放头（播放时）
+1752|停留在你放置的位置

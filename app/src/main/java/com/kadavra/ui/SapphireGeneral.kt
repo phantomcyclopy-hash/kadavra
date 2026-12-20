@@ -132,6 +132,9 @@ internal fun GeneralSheet(vm: KadavraViewModel, song: SSong, onExport: () -> Uni
                         // 1.6.0: left to right (the default) first in the list
                         vm.pick("Direction", listOf("⇆ Left/Right", "⇅ Up/Down"), if (across) 0 else 1) { i -> vm.guide.setHorizontalTracker(i == 0) }
                     })
+                // 1.6.1: following the needle while playing — off by default, kept (the Tracker's More… has it too)
+                GearSwitch(if (pr.followTracker) "While playing, the Tracker keeps the needle in view: tap to keep it still" else "The Tracker stays where you leave it: tap to keep the needle in view while playing",
+                    "Tracker: follow the needle", pr.followTracker, { vm.guide.toggleFollow(roll = false) })
                 // 0.95.0: what the Tracker's channel heads show besides the name, S and M
                 val hm = pr.headMix
                 for ((k, word) in listOf("gain" to "Gain", "pan" to "Pan", "volume" to "Volume"))
@@ -141,6 +144,9 @@ internal fun GeneralSheet(vm: KadavraViewModel, song: SSong, onExport: () -> Uni
                 GearSwitch("Two quick taps on a note delete it", "Tap twice: delete", pr.tapTwiceDelete, { vm.guide.toggleTapTwice() })
                 GearSwitch("Two quick taps on marked notes delete them all", "… marked notes too", pr.tapTwiceGroups && pr.tapTwiceDelete, { vm.guide.toggleTapTwice(groups = true) }, enabled = pr.tapTwiceDelete)
                 GearSwitch("A short buzz when a pinch takes a note's vibrato away", "Buzz: vibrato gone", pr.vibratoBuzz, { vm.guide.toggleVibratoBuzz() })
+                // 1.6.1: the piano roll's own Follow (also its Follow key), off by default, kept
+                GearSwitch(if (pr.followRoll) "While playing, the piano roll keeps the needle in view: tap to keep it still" else "The piano roll stays where you leave it: tap to keep the needle in view while playing",
+                    "Piano roll: follow the needle", pr.followRoll, { vm.guide.toggleFollow(roll = true) })
             },
             GearPage("Files", "Settings page: sound in and out — export, import, the sample banks") {
                 GearBand("SOUND IN AND OUT")

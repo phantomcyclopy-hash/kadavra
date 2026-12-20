@@ -24,6 +24,12 @@ data class AppPrefs(
      * by default (a file that has the field keeps its choice).
      */
     val horizontalTracker: Boolean = true,
+    /**
+     * 1.6.1: the Tracker's and the piano roll's views keep the needle in view while the song plays — each its own choice,
+     * off by default: the view stays where it was left (see cindy/ViewFollow).
+     */
+    val followTracker: Boolean = false,
+    val followRoll: Boolean = false,
     /** 0.67.0: the boot sound when the app opens. */
     val bootSound: Boolean = true,
     /** 0.99.1: steady output — the 0.98 buffer sizes (more delay) for a phone that clicks with the small ones. */
