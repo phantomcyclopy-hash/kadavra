@@ -1,4 +1,15 @@
 # Changelog
+## 1.8.0 — one channel moves another; Charon and Wagner modulated
+- **One channel moves another (the feature sidechain).** A Level, Transients or Brightness source has *Hears*: its own
+  sound (the sound coming into the effect) or any channel's (after its effects) — the kick's attacks crunching a
+  Crusher on the bass, a vocal's level opening a delay on the pads, a lead's brightness darkening a reverb.
+- **Charon moves**: each band's frequency, boost and Q ("FREQ 3"), and the output — the band's filters recalculated in
+  place, the same coefficients as its design, nothing allocated; a band moved by a route keeps its filters even at
+  0 dB, so a sweep can start from flat.
+- **Wagner moves**: decay (RT60), damping, diffusion, movement, width, mix and early/late — worked out again in place.
+  (Size and pre-delay move the delay lines: automation only.)
+- **Marks**: a control a modulation moves shows ∿ after its name.
+- The allocation test of 1.7.0 reaches the thread's counter by reflection (CI's unit tests compile against android.jar).
 ## 1.7.0 — modulation: effects that move while they play
 - **Modulation (stage 1 of docs/EVOLUTION.md).** An effect's **MOD** tab: *+ Modulation* asks what moves it — an
   **LFO** (sine, triangle, saw, square), **Random** steps, a **Drift**, or the sound coming in: its **Level**, its

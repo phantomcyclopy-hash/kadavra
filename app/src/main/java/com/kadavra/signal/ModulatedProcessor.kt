@@ -32,6 +32,10 @@ class ModulatedProcessor(
     var set: ModSet = set
         private set
     private val sources = Array(set.sources.size) { SourceRun(set.sources[it], rate) }
+    // 1.8.0: what each source hears: 0 the effect's own input, n channel n (from [heard], laid out [heardFrames] a channel)
+    private val listen = IntArray(set.sources.size) { if (set.sources[it].kind.fromSound) set.sources[it].listen else 0 }
+    private var heard: FloatArray? = null
+    private var heardFrames = 0
     // routes, flattened: source index, target index, depth, offset, curve
     private val live = set.live
     private val rSrc = IntArray(live.size) { live[it].source }
@@ -74,6 +78,15 @@ class ModulatedProcessor(
 
     override val latencyFrames: Int get() = inner.latencyFrames
 
+    /**
+     * 1.8.0: the channels this block — [store] holds [frames] stereo frames of each channel, one after another (channel n
+     * from (n − 1) × frames). Audio thread, before [process]; kept until changed.
+     */
+    fun hear(store: FloatArray, frames: Int) { heard = store; heardFrames = frames }
+
+    /** Whether a source listens to another channel (the host then calls [hear]). */
+    val listens: Boolean get() = listen.any { it > 0 }
+
     override fun process(buf: FloatArray, frames: Int) = run(buf, null, frames)
 
     override fun processKeyed(buf: FloatArray, key: FloatArray, frames: Int) = run(buf, key, frames)
@@ -84,7 +97,16 @@ class ModulatedProcessor(
             if (pos == 0) control()
             val n = minOf(frames - i, CONTROL - pos)
             // the sources hear the block as it comes in
-            for (f in i until i + n) { val l = buf[2 * f]; val r = buf[2 * f + 1]; for (s in sources) s.feed(l, r) }
+            val hb = heard
+            for (f in i until i + n) {
+                val l = buf[2 * f]; val r = buf[2 * f + 1]
+                for (k in sources.indices) {
+                    val c = listen[k]
+                    if (c == 0) { sources[k].feed(l, r); continue }
+                    val o = ((c - 1) * heardFrames + f) * 2
+                    if (hb != null && f < heardFrames && o + 1 < hb.size) sources[k].feed(hb[o], hb[o + 1]) else sources[k].feed(0f, 0f)
+                }
+            }
             System.arraycopy(buf, 2 * i, scratch, 0, 2 * n)
             // what follows the tempo hears where the song is at each piece of the host's block, as it would at its start
             if (i > 0 && beatAt >= 0.0 && fpb > 0.0) (inner as? BeatSynced)?.sync(beatAt + since / fpb, fpb)

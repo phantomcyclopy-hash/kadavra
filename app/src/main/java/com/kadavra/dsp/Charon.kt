@@ -129,8 +129,8 @@ object CharonDesign {
     fun butterworthQs(n: Int): DoubleArray = DoubleArray(n) { k -> 1.0 / (2.0 * cos(PI * (2 * (k + 1) - 1) / (4.0 * n))) }.also { it.sort() }
 
     /** The sections of [b] at [sampleRate] (none when it does not change the sound). */
-    fun sections(b: EqBand, sampleRate: Int): Array<Biquad> {
-        if (!b.active) return emptyArray()
+    fun sections(b: EqBand, sampleRate: Int, force: Boolean = false): Array<Biquad> {
+        if (!b.active && !(force && b.on)) return emptyArray()
         val f = minOf(b.freqHz, MAX_FRACTION * sampleRate)
         return when (b.type) {
             EqType.BELL, EqType.LOW_SHELF, EqType.HIGH_SHELF -> arrayOf(rbj(b.type, f, b.gainDb, b.q, sampleRate))
@@ -157,6 +157,77 @@ object CharonDesign {
             EqType.BELL, EqType.BAND_PASS, EqType.NOTCH -> arrayOf(rbj(EqType.BAND_PASS, f, 0.0, b.q, sampleRate))
             else -> arrayOf(rbj(EqType.BAND_PASS, f, 0.0, BUTTER_Q, sampleRate))
         }
+    }
+
+    /**
+     * 1.7.x (modulation): the coefficients of [b]'s sections written into [into] from index [at] — the same numbers
+     * [sections] gives, without allocating (the audio thread calls it). [qs]: scratch of at least 9 doubles. Returns how
+     * many sections were written (0 for a band that does not sound — it is kept as it was).
+     */
+    fun setSections(type: EqType, freqHz: Double, gainDb: Double, q: Double, slope: Int, sampleRate: Int, into: Array<Biquad>, at: Int, count: Int, qs: DoubleArray): Int {
+        val f = minOf(freqHz, MAX_FRACTION * sampleRate)
+        when (type) {
+            EqType.BELL, EqType.LOW_SHELF, EqType.HIGH_SHELF -> { if (count >= 1) set(into[at], type, f, gainDb, q, sampleRate, qs); return minOf(count, 1) }
+            EqType.TILT -> { if (count >= 2) { set(into[at], EqType.LOW_SHELF, f, -gainDb / 2, TILT_Q, sampleRate, qs); set(into[at + 1], EqType.HIGH_SHELF, f, gainDb / 2, TILT_Q, sampleRate, qs) }; return minOf(count, 2) }
+            EqType.BAND_PASS, EqType.NOTCH -> { if (count >= 1) set(into[at], type, f, 0.0, q, sampleRate, qs); return minOf(count, 1) }
+            EqType.HIGH_PASS, EqType.LOW_PASS -> {
+                val n = (slope / 12).coerceIn(1, 4)
+                if (count < n) return 0
+                if (n == 1) { set(into[at], type, f, 0.0, q, sampleRate, qs); return 1 }
+                for (k in 0 until n) qs[k] = 1.0 / (2.0 * cos(PI * (2 * (k + 1) - 1) / (4.0 * n)))
+                java.util.Arrays.sort(qs, 0, n)
+                qs[n - 1] *= q / BUTTER_Q
+                for (k in 0 until n) set(into[at + k], type, f, 0.0, qs[k].coerceIn(EqBand.MIN_Q, 40.0), sampleRate, qs)
+                return n
+            }
+        }
+    }
+
+    /** One section's coefficients into [bq] (worked out in [scratch] from index 4). */
+    private fun set(bq: Biquad, type: EqType, freq: Double, gainDb: Double, q: Double, sr: Int, scratch: DoubleArray) {
+        coefs(type, freq, gainDb, q, sr, scratch)
+        bq.set(scratch[4], scratch[5], scratch[6], scratch[7], scratch[8])
+    }
+
+    /** The five normalised coefficients (b0, b1, b2, a1, a2) of one section, into [out] from index 4. */
+    private fun coefs(type: EqType, freq: Double, gainDb: Double, q: Double, sr: Int, out: DoubleArray) {
+        if (type == EqType.BELL || type == EqType.LOW_SHELF || type == EqType.HIGH_SHELF) {
+            val bt = when (type) { EqType.LOW_SHELF -> BandType.LOW_SHELF; EqType.HIGH_SHELF -> BandType.HIGH_SHELF; else -> BandType.PEAK }
+            shelfOrPeak(bt, freq, gainDb, q, sr, out); return
+        }
+        val w0 = 2.0 * PI * freq / sr
+        val c = cos(w0)
+        val al = sin(w0) / (2.0 * q)
+        val a0 = 1 + al; val a1 = -2 * c; val a2 = 1 - al
+        val b0: Double; val b1: Double; val b2: Double
+        when (type) {
+            EqType.LOW_PASS -> { b0 = (1 - c) / 2; b1 = 1 - c; b2 = (1 - c) / 2 }
+            EqType.HIGH_PASS -> { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = (1 + c) / 2 }
+            EqType.BAND_PASS -> { b0 = al; b1 = 0.0; b2 = -al }
+            else -> { b0 = 1.0; b1 = -2 * c; b2 = 1.0 }
+        }
+        out[4] = b0 / a0; out[5] = b1 / a0; out[6] = b2 / a0; out[7] = a1 / a0; out[8] = a2 / a0
+    }
+
+    private fun shelfOrPeak(type: BandType, freq: Double, gainDb: Double, q: Double, sampleRate: Int, out: DoubleArray) {
+        val a = 10.0.pow(gainDb / 40.0)
+        val w0 = 2.0 * PI * freq / sampleRate
+        val c = cos(w0)
+        val al = sin(w0) / (2.0 * q)
+        val sa = sqrt(a)
+        val b0: Double; val b1: Double; val b2: Double; val a0: Double; val a1: Double; val a2: Double
+        when (type) {
+            BandType.PEAK -> { b0 = 1 + al * a; b1 = -2 * c; b2 = 1 - al * a; a0 = 1 + al / a; a1 = -2 * c; a2 = 1 - al / a }
+            BandType.LOW_SHELF -> {
+                b0 = a * ((a + 1) - (a - 1) * c + 2 * sa * al); b1 = 2 * a * ((a - 1) - (a + 1) * c); b2 = a * ((a + 1) - (a - 1) * c - 2 * sa * al)
+                a0 = (a + 1) + (a - 1) * c + 2 * sa * al; a1 = -2 * ((a - 1) + (a + 1) * c); a2 = (a + 1) + (a - 1) * c - 2 * sa * al
+            }
+            BandType.HIGH_SHELF -> {
+                b0 = a * ((a + 1) + (a - 1) * c + 2 * sa * al); b1 = -2 * a * ((a - 1) + (a + 1) * c); b2 = a * ((a + 1) + (a - 1) * c - 2 * sa * al)
+                a0 = (a + 1) - (a - 1) * c + 2 * sa * al; a1 = 2 * ((a - 1) - (a + 1) * c); a2 = (a + 1) - (a - 1) * c - 2 * sa * al
+            }
+        }
+        out[4] = b0 / a0; out[5] = b1 / a0; out[6] = b2 / a0; out[7] = a1 / a0; out[8] = a2 / a0
     }
 
     private fun rbj(type: EqType, freq: Double, gainDb: Double, q: Double, sr: Int): Biquad {
@@ -261,21 +332,49 @@ object CharonDesign {
  * Charon's bands as a [Processor] (live insert, and offline through [CharonEngine]): stereo, in place, no allocation.
  * New parameters take effect at the next block; filters whose layout did not change keep their state (no restart from rest).
  */
-class CharonProcessor(private val sampleRate: Int, params: CharonParams) : Processor {
+class CharonProcessor(private val sampleRate: Int, params: CharonParams, private val keep: Set<Int> = emptySet()) : Processor, Modulatable {
     /** The former Charon's six bands (kept for the sessions and tests before 0.37.0). */
     constructor(sampleRate: Int, params: EqParams) : this(sampleRate, CharonParams.fromEq(params))
 
-    private class Plan(val a: Array<Biquad>, val b: Array<Biquad>, val ms: Boolean, val out: Double, val muteA: Boolean, val muteB: Boolean)
+    /**
+     * [at]/[count]: where each band's sections are in [a] and [b] (−1: none). 1.7.x: a band in [keep] (one the modulation
+     * moves) has its sections even at 0 dB, so moving it never needs new ones.
+     */
+    private class Plan(val a: Array<Biquad>, val b: Array<Biquad>, val ms: Boolean, val out: Double, val muteA: Boolean, val muteB: Boolean,
+                       val atA: IntArray, val nA: IntArray, val atB: IntArray, val nB: IntArray, val solo: Boolean)
+
+    override val modIds: Array<String> get() = MOD_IDS
+    private val live = LiveValues(MOD_IDS.size)
+    @Volatile private var params = params
+    private val scratch = DoubleArray(9)
+    private var outLive = Double.NaN
 
     @Volatile private var plan: Plan = design(params, null)
+
+    /** Band [i] of [p] with the values the modulation holds over it. */
+    private fun eff(p: CharonParams, i: Int): EqBand {
+        val b = p.bands[i]
+        if (i >= CharonParams.BANDS) return b
+        val f = live.v[3 * i]; val g = live.v[3 * i + 1]; val q = live.v[3 * i + 2]
+        if (f.isNaN() && g.isNaN() && q.isNaN()) return b
+        return b.copy(freqHz = if (f.isNaN()) b.freqHz else f, gainDb = if (g.isNaN()) b.gainDb else g, q = if (q.isNaN()) b.q else q)
+    }
 
     private fun design(p: CharonParams, old: Plan?): Plan {
         p.validate()
         val soloed = p.bands.getOrNull(p.solo)
+        val n = p.bands.size
+        val at = Array(2) { IntArray(n) { -1 } }; val cnt = Array(2) { IntArray(n) }
         val sides = Array(2) { side ->
             val l = ArrayList<Biquad>()
             if (soloed != null) { if (CharonDesign.hits(p.stereo, soloed.target, side)) l.addAll(CharonDesign.soloSections(soloed, sampleRate)) }
-            else for (b in p.bands) if (CharonDesign.hits(p.stereo, b.target, side)) l.addAll(CharonDesign.sections(b, sampleRate))
+            else for (i in p.bands.indices) {
+                val b = eff(p, i)
+                if (!CharonDesign.hits(p.stereo, b.target, side)) continue
+                val sec = CharonDesign.sections(b, sampleRate, force = i in keep)
+                if (sec.isNotEmpty()) { at[side][i] = l.size; cnt[side][i] = sec.size }
+                l.addAll(sec)
+            }
             l.toTypedArray()
         }
         val muteA = soloed != null && !CharonDesign.hits(p.stereo, soloed.target, 0)
@@ -286,19 +385,39 @@ class CharonProcessor(private val sampleRate: Int, params: CharonParams) : Proce
             if (old.a.size == sides[0].size) for (k in sides[0].indices) sides[0][k].takeState(old.a[k])
             if (old.b.size == sides[1].size) for (k in sides[1].indices) sides[1][k].takeState(old.b[k])
         }
-        return Plan(sides[0], sides[1], ms, 10.0.pow(p.outputDb / 20.0), muteA, muteB)
+        return Plan(sides[0], sides[1], ms, 10.0.pow(p.outputDb / 20.0), muteA, muteB, at[0], cnt[0], at[1], cnt[1], soloed != null)
     }
 
     /** New parameters (allocates: off the audio thread). */
-    fun setParams(p: CharonParams) { plan = design(p, plan) }
+    fun setParams(p: CharonParams) { params = p; plan = design(p, plan) }
 
     /** The former six-band parameters. */
     fun setParams(p: EqParams) = setParams(CharonParams.fromEq(p))
 
+    /**
+     * 1.7.x: band [index] / 3's frequency, boost or Q (index % 3), or the output (the last), held at [value] — the band's
+     * sections recalculated in place (the signal in flight kept), nothing allocated. A band not sounding when the effect
+     * was made (and not moved by a route then) stays silent.
+     */
+    override fun modulate(index: Int, value: Double) {
+        live.set(index, value)
+        if (index == MOD_IDS.size - 1) { outLive = value; return }
+        val i = index / 3
+        val pl = plan
+        val p = params
+        if (pl.solo || i >= p.bands.size) return
+        val b = p.bands[i]
+        val f = live.or(3 * i, b.freqHz).coerceIn(EqBand.MIN_HZ, EqBand.MAX_HZ)
+        val g = live.or(3 * i + 1, b.gainDb).coerceIn(-EqBand.MAX_GAIN_DB, EqBand.MAX_GAIN_DB)
+        val q = live.or(3 * i + 2, b.q).coerceIn(EqBand.MIN_Q, EqBand.MAX_Q)
+        if (i < pl.atA.size && pl.atA[i] >= 0) CharonDesign.setSections(b.type, f, g, q, b.slope, sampleRate, pl.a, pl.atA[i], pl.nA[i], scratch)
+        if (i < pl.atB.size && pl.atB[i] >= 0) CharonDesign.setSections(b.type, f, g, q, b.slope, sampleRate, pl.b, pl.atB[i], pl.nB[i], scratch)
+    }
+
     override fun process(buf: FloatArray, frames: Int) {
         val pl = plan
         val ca = pl.a; val cb = pl.b
-        val g = pl.out
+        val g = if (outLive.isNaN()) pl.out else 10.0.pow(outLive.coerceIn(-CharonParams.MAX_OUT_DB, CharonParams.MAX_OUT_DB) / 20.0)
         val unity = g == 1.0
         for (i in 0 until frames) {
             val l = buf[2 * i].toDouble(); val r = buf[2 * i + 1].toDouble()
@@ -318,6 +437,16 @@ class CharonProcessor(private val sampleRate: Int, params: CharonParams) : Proce
     }
 
     override fun reset() { val pl = plan; for (bq in pl.a) bq.reset(); for (bq in pl.b) bq.reset() }
+
+    companion object {
+        /** 1.7.x: what the modulation layer can move: each band's frequency, boost and Q, then the output. */
+        val MOD_IDS: Array<String> = (List(CharonParams.BANDS) { i -> listOf("Freq", "Gain", "Q").map { "charon.band${i + 1}$it" } }.flatten() + "charon.output").toTypedArray()
+
+        /** The bands [targets] (parameter ids) move. */
+        fun bandsOf(targets: Collection<String>): Set<Int> = targets.mapNotNull { t ->
+            Regex("charon\\.band([0-9]+)(Freq|Gain|Q)").matchEntire(t)?.groupValues?.get(1)?.toIntOrNull()?.minus(1)
+        }.toSet()
+    }
 }
 
 /**

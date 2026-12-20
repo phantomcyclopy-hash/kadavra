@@ -532,7 +532,9 @@ private fun FxCard(
                 SliderCell("MIX", String.format(Locale.US, "%.0f %%", x.mix * 100), x.mix.toFloat(), { v -> sp.fxMixOf(owner, k, v.toDouble()) }, { v -> sp.fxMixOf(owner, k, v / 100.0) }, default = 1f),
             ) + InsertSpecs.specs(x.kind).map { s ->
                 val v = x.value(s.id)
-                SliderCell(s.label.uppercase(), s.format(v), s.toFraction(v).toFloat(), { fr -> sp.fxParam(owner, k, s.id, s.fromFraction(fr.toDouble())) }, { t -> sp.fxParam(owner, k, s.id, s.fromTyped(t)) },
+                // 1.8.0: a control a modulation moves carries its mark
+                val moved = x.mods.live.any { it.target == s.id }
+                SliderCell(s.label.uppercase() + if (moved) " ∿" else "", s.format(v), s.toFraction(v).toFloat(), { fr -> sp.fxParam(owner, k, s.id, s.fromFraction(fr.toDouble())) }, { t -> sp.fxParam(owner, k, s.id, s.fromTyped(t)) },
                     default = s.resetFraction())
             }
             // 0.99.3: a compressor or gate on a channel can listen to another channel (sidechain)
@@ -548,7 +550,7 @@ private fun FxCard(
             val modTab = if (canMod) names.size - 1 else -1
             val t = tab.coerceIn(0, maxOf(0, names.size - 1))
             BoxTabs(names, t, col) { tab = it }
-            if (t == modTab) ModTab(vm, owner, k, x, col)
+            if (t == modTab) ModTab(vm, song, owner, k, x, col)
             else CellGrid(if (!split) cells else if (t == 0) cells.take(FX_MAIN) else cells.drop(FX_MAIN))
         }
     }

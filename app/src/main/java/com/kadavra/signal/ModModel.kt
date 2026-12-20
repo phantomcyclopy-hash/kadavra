@@ -46,12 +46,19 @@ data class ModSource(
     val releaseMs: Double = 200.0,
     val sensitivity: Double = 0.5,
     val seed: Long = 1L,
+    /**
+     * 1.8.0: what a source that reads sound hears — 0 the sound coming into the effect; n the sound of Sapphire's
+     * channel n (after its effects: the feature sidechain — a channel's level, attacks or brightness moving another's
+     * effect). Where there are no channels to hear (Kadavra's mixer), it hears nothing.
+     */
+    val listen: Int = 0,
 ) {
     fun validate() {
         require(rateHz.isFinite() && rateHz in 0.0..100.0) { "rate" }
         require(syncBeats.isFinite() && syncBeats >= 0.0) { "sync" }
         require(attackMs.isFinite() && attackMs >= 0.0 && releaseMs.isFinite() && releaseMs >= 0.0) { "times" }
         require(sensitivity.isFinite()) { "sensitivity" }
+        require(listen >= 0) { "listen" }
     }
 
     companion object {
@@ -96,7 +103,7 @@ data class ModSet(val sources: List<ModSource> = emptyList(), val routes: List<M
 
     /** The same sources (kinds) and targets in the same order: a running set can take the new amounts without restarting. */
     fun sameShape(o: ModSet): Boolean =
-        sources.size == o.sources.size && sources.indices.all { sources[it].kind == o.sources[it].kind } &&
+        sources.size == o.sources.size && sources.indices.all { sources[it].kind == o.sources[it].kind && sources[it].listen == o.sources[it].listen } &&
             live.map { it.source to it.target } == o.live.map { it.source to it.target }
 
     /** Adds a new source of [kind] moving [target] by [depth]. */

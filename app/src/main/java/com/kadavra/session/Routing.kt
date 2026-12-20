@@ -158,6 +158,8 @@ object InsertSpecs {
     fun modTargets(kind: InsertKind): List<ParamSpec> {
         val ids = when (kind) {
             InsertKind.HEISENBERG -> com.kadavra.dsp.HeisenbergFx.MOD_IDS
+            InsertKind.CHARON -> CharonProcessor.MOD_IDS
+            InsertKind.WAGNER -> com.kadavra.dsp.WagnerFx.MOD_IDS
             InsertKind.CHORUS -> com.kadavra.dsp.ChorusProcessor.MOD_IDS
             InsertKind.PUMP -> com.kadavra.dsp.PumpProcessor.MOD_IDS
             InsertKind.CRUSHER -> com.kadavra.dsp.CrusherProcessor.MOD_IDS
@@ -167,8 +169,15 @@ object InsertSpecs {
         return ids.mapNotNull { spec(kind, it) }
     }
 
+    /** 1.8.0: a moved parameter's name as the MOD tab shows it (Charon's bands with their number: "FREQ 3"). */
+    fun modLabel(kind: InsertKind, id: String): String {
+        val sp = spec(kind, id) ?: return id
+        val band = Regex("charon\\.band([0-9]+).*").matchEntire(id)?.groupValues?.get(1)
+        return if (band != null) "${sp.label} $band" else sp.label
+    }
+
     private fun plain(s: InsertSlot, rate: Int): Processor = when (s.kind) {
-        InsertKind.CHARON -> CharonProcessor(rate, eq(s))
+        InsertKind.CHARON -> CharonProcessor(rate, eq(s), CharonProcessor.bandsOf(s.mods.live.map { it.target }))
         InsertKind.HEISENBERG -> HeisenbergProcessor(rate, heis(s))
         InsertKind.WAGNER -> WagnerProcessor(rate, wag(s))
         InsertKind.COMPRESSOR -> Compressor(rate, v(s, "twilight.compressor.threshold"), v(s, "twilight.compressor.ratio"), v(s, "twilight.compressor.knee"),

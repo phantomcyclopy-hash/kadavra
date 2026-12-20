@@ -280,6 +280,16 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Modulation, stage 2 (first part) (1.8.0)
+- `ModSource.listen` (0 own input, n channel n): `ModulatedProcessor.hear(store, frames)` gets NotePlayer's per-channel
+  sub-block store (`keyStore`, as the sidechain of dynamics) before each channel and master effect; sources that
+  listen read it, the others the effect's input.
+- `CharonDesign.setSections` writes the same coefficients as `sections` into existing biquads (scratch of 9 doubles, no
+  allocation); `CharonProcessor(rate, params, keep)` keeps the moved bands' sections (`bandsOf`), records where each
+  band's sections are, and `modulate` recalculates them; the output in place.
+- `WagnerFx.modulate` holds values over `setParams`, which already ran allocation-free on the audio thread (B9).
+- `InsertSpecs.modLabel` names Charon's bands ("FREQ 3"); `FxCard` marks moved controls with ∿.
+
 ## Modulation, stage 1 (1.7.0)
 - `dsp/Modulatable.kt`: the contract (`modIds`, `modulate(index, value)` — audio thread, between blocks, no
   allocation; NaN gives the setting back) and `LiveValues`. Heisenberg (in `HeisenbergFx.derive`, the time gliding),

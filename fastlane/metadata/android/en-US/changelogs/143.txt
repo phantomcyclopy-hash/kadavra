@@ -1,0 +1,1 @@
+Modulation reaches across Sapphire: a Level, Transients or Brightness source can hear another channel (the kick opening a delay on the pads, a voice brightening a reverb). Charon's bands (frequency, boost, Q) and Wagner (decay, damping, diffusion, movement, width, mix) can now be moved too, and every moved control carries a ∿.

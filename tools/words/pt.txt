@@ -1745,3 +1745,7 @@
 1761|Transientes
 1762|Transientes: um impulso a cada ataque
 1763|Brilho: o quanto o som que entra é brilhante
+1764|O próprio som
+1765|o próprio som
+1766|Ouve
+1767|Escuta

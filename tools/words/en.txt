@@ -1745,3 +1745,7 @@
 1761|Transients
 1762|Transients: a jolt at each attack
 1763|Brightness: how bright the sound coming in is
+1764|Its own sound
+1765|its own sound
+1766|Hears
+1767|Listens to

@@ -1745,3 +1745,7 @@
 1761|Transitorios
 1762|Transitorios: un impulso en cada ataque
 1763|Brillo: lo brillante que es el sonido que entra
+1764|Su propio sonido
+1765|su propio sonido
+1766|Oye
+1767|Escucha

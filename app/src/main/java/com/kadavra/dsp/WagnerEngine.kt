@@ -135,6 +135,11 @@ private class Allpass(size: Int) {
 
 /** Per-sample FDN reverb with early reflections, stereo in/out through [outL]/[outR]. */
 class WagnerFx(private val sr: Int, initial: WagnerParams) {
+    companion object {
+        /** 1.8.0: what the modulation layer can move (the room's size and pre-delay move lines: not these). */
+        val MOD_IDS = arrayOf("wagner.rt60", "wagner.damp", "wagner.diffusion", "wagner.mod", "wagner.width", "wagner.mix", "wagner.balance")
+    }
+
     var outL = 0f
         private set
     var outR = 0f
@@ -177,10 +182,17 @@ class WagnerFx(private val sr: Int, initial: WagnerParams) {
     private val atk = (1.0 - Math.exp(-1.0 / (0.005 * sr))).toFloat()
     private val rel = (1.0 - Math.exp(-1.0 / (0.3 * sr))).toFloat()
 
+    // 1.8.0: values the modulation layer holds over the settings ([MOD_IDS]; NaN: the setting) — made before the first settings
+    private val live = LiveValues(MOD_IDS.size)
+
     init { setParams(initial) }
+
+    /** 1.8.0: parameter [index] of [MOD_IDS] held at [value] (NaN: the setting) — the settings worked out again, in place. */
+    fun modulate(index: Int, value: Double) { live.set(index, value); setParams(p) }
 
     fun setParams(np: WagnerParams) {
         p = np
+        val rt60 = live.or(0, np.rt60)
         val base = np.room.baseMs
         val had = shelves
         shelves = np.lowRatio != 1.0 || np.highRatio != 1.0
@@ -189,25 +201,25 @@ class WagnerFx(private val sr: Int, initial: WagnerParams) {
         for (i in 0 until n) {
             val len = max(8.0, Math.round(base[i] * sr / 1000.0 * np.size).toDouble())
             lens[i] = len.toFloat()
-            gains[i] = 10.0.pow(-3.0 * len / sr / np.rt60).toFloat()
+            gains[i] = 10.0.pow(-3.0 * len / sr / rt60).toFloat()
             if (shelves) {
                 // dB per pass in each band: −60·len/(sr·T); the shelves add the difference from the middle band
-                val mid = -60.0 * len / sr / np.rt60
-                val lo = -60.0 * len / sr / (np.rt60 * np.lowRatio)
-                val hi = -60.0 * len / sr / (np.rt60 * np.highRatio)
+                val mid = -60.0 * len / sr / rt60
+                val lo = -60.0 * len / sr / (rt60 * np.lowRatio)
+                val hi = -60.0 * len / sr / (rt60 * np.highRatio)
                 shelf(lowShelf[i], true, WagnerParams.LOW_HZ, lo - mid)
                 shelf(highShelf[i], false, WagnerParams.HIGH_HZ, hi - mid)
             }
         }
-        damp = np.damp.toFloat()
-        coef = (0.3 + 0.4 * np.diffusion).toFloat()
+        damp = live.or(1, np.damp).toFloat()
+        coef = (0.3 + 0.4 * live.or(2, np.diffusion)).toFloat()
         preSamples = (np.preDelayMs * sr / 1000.0).toFloat()
-        modDepth = (np.mod * 0.001 * sr).toFloat()
-        width = np.width.toFloat()
-        mix = np.mix.toFloat()
+        modDepth = (live.or(3, np.mod) * 0.001 * sr).toFloat()
+        width = live.or(4, np.width).toFloat()
+        mix = live.or(5, np.mix).toFloat()
         freeze = np.freeze
-        early = np.balance.toFloat()
-        late = (1.0 - np.balance).toFloat()
+        early = live.or(6, np.balance).toFloat()
+        late = (1.0 - live.or(6, np.balance)).toFloat()
         duck = np.duck.toFloat()
         val er = np.room.early
         erN = minOf(16, er.size)

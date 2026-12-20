@@ -213,7 +213,7 @@ class V170Test {
     @Test fun theAppHasTheModTab() {
         val top = listOf(java.io.File("."), java.io.File("..")).first { java.io.File(it, "settings.gradle.kts").exists() }
         val ch = java.io.File(top, "app/src/main/java/com/kadavra/ui/SapphireChannel.kt").readText()
-        assertTrue(ch.contains("if (t == modTab) ModTab(vm, owner, k, x, col)"))
+        assertTrue(ch.contains("if (t == modTab) ModTab(vm, song, owner, k, x, col)"))
         val words = listOf("MOD", "+ Modulation", "What moves it", "What it moves", "Remove", "DEPTH", "RATE", "ATTACK", "RELEASE", "SENSITIVITY", "SMOOTH", "SHAPE", "SYNC",
             "Nothing of this effect can be moved yet.") + ModKind.values().flatMap { listOf(it.label, it.what) } + LfoWave.values().map { it.label } + com.kadavra.signal.ModSync.LABELS
         for (c in com.kadavra.guide.WordTables.CODES) for (w in words) {

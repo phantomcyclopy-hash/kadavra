@@ -1739,3 +1739,7 @@
 1761|Transitoires
 1762|Transitoires : une impulsion à chaque attaque
 1763|Brillance : la clarté du son qui entre
+1764|Son propre son
+1765|son propre son
+1766|Entend
+1767|Écoute

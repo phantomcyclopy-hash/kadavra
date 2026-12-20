@@ -765,6 +765,8 @@ class NotePlayer(
                         if (wet < 1f) System.arraycopy(fxBuf, 0, dryBuf, 0, SUB * 2)
                         if (tick >= 0 && proc is com.kadavra.dsp.BeatSynced) proc.sync(syncBeat, syncFpb)
                         // 0.99.3: sidechain — the key channel's sound of this sub-block (or the last one, when it plays later)
+                        // 1.8.0: a modulation that listens to other channels hears them (this sub-block, or the last one)
+                        if (proc is com.kadavra.signal.ModulatedProcessor) proc.hear(keyStore, SUB)
                         val kc = p.fxKey.getOrNull(ch)?.getOrNull(k) ?: -1
                         if (kc >= 0 && proc is com.kadavra.dsp.KeyedProcessor) {
                             System.arraycopy(keyStore, kc * SUB * 2, keyBuf, 0, SUB * 2)
@@ -796,6 +798,7 @@ class NotePlayer(
                 val wet = if (tick >= 0) p.masterMixLane[k].at(tick.toDouble(), p.masterMix[k]).coerceIn(0f, 1f) else p.masterMix[k]
                 if (wet < 1f) System.arraycopy(fxBuf, 0, dryBuf, 0, SUB * 2)
                 if (tick >= 0 && proc is com.kadavra.dsp.BeatSynced) proc.sync(syncBeat, syncFpb)
+                if (proc is com.kadavra.signal.ModulatedProcessor) proc.hear(keyStore, SUB)
                 proc.process(fxBuf, SUB)
                 if (wet < 1f) for (j in 0 until SUB * 2) fxBuf[j] = dryBuf[j] + (fxBuf[j] - dryBuf[j]) * wet
             }

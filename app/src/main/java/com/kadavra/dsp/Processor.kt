@@ -97,16 +97,27 @@ class HeisenbergProcessor(sampleRate: Int, params: HeisenbergParams) : Processor
 }
 
 /** Wagner as a [Processor]. */
-class WagnerProcessor(sampleRate: Int, params: WagnerParams) : Processor {
+class WagnerProcessor(sampleRate: Int, params: WagnerParams) : Processor, Modulatable {
     private val sr = sampleRate
     @Volatile private var fx = WagnerFx(sampleRate, params)
     @Volatile private var pending: WagnerParams? = null
     private var current = params
+    // 1.8.0: the held values, kept here too so a clean instance (reset) gets them
+    private val held = DoubleArray(WagnerFx.MOD_IDS.size) { Double.NaN }
+    @Volatile private var fresh = false
 
     fun setParams(p: WagnerParams) { pending = p }
 
+    override val modIds: Array<String> get() = WagnerFx.MOD_IDS
+    override fun modulate(index: Int, value: Double) {
+        if (index !in held.indices) return
+        held[index] = value
+        fx.modulate(index, value)
+    }
+
     override fun process(buf: FloatArray, frames: Int) {
         val f = fx
+        if (fresh) { fresh = false; for (i in held.indices) if (!held[i].isNaN()) f.modulate(i, held[i]) }
         pending?.let { pending = null; current = it; f.setParams(it) }
         for (i in 0 until frames) {
             f.process(buf[2 * i], buf[2 * i + 1])
@@ -116,7 +127,7 @@ class WagnerProcessor(sampleRate: Int, params: WagnerParams) : Processor {
     }
 
     /** Swaps in a clean instance (allocates: call it off the audio thread). */
-    override fun reset() { fx = WagnerFx(sr, current) }
+    override fun reset() { fx = WagnerFx(sr, current); fresh = true }
 }
 
 // Charon's processor: see Charon.kt (0.37.0)
