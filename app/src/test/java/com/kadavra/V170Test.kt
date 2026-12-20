@@ -135,8 +135,12 @@ class V170Test {
     }
 
     @Test fun nothingIsAllocatedWhilePlaying() {
-        val bean = java.lang.management.ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean ?: return
-        if (!bean.isThreadAllocatedMemorySupported) return
+        // by reflection: the unit tests' Android classpath has no java.lang.management to compile against (the JVM that
+        // runs them does); where it is missing at run time, there is nothing to measure with
+        val bean = try { Class.forName("java.lang.management.ManagementFactory").getMethod("getThreadMXBean").invoke(null) } catch (_: Throwable) { return }
+        val count = try { Class.forName("com.sun.management.ThreadMXBean").getMethod("getThreadAllocatedBytes", java.lang.Long.TYPE) } catch (_: Throwable) { return }
+        if (!Class.forName("com.sun.management.ThreadMXBean").isInstance(bean)) return
+        fun allocated(): Long = count.invoke(bean, Thread.currentThread().id) as Long
         val slots = listOf(
             heis(lfoTimeLevelDrive, "heisenberg.shape" to 1.0),
             InsertSlot(2, InsertKind.CHORUS, mods = ModSet().add(ModKind.DRIFT, "chorus.depth").add(ModKind.BRIGHTNESS, "chorus.width")),
@@ -149,10 +153,11 @@ class V170Test {
         // as the host plays them: the tempo given to what follows it, every block
         fun go(times: Int) { for (t in 0 until times) for (j in procs.indices) { val p = procs[j]; for (i in buf.indices) buf[i] = ((i * 7919 + t * 31) % 200 - 100) / 300f; (p as? com.kadavra.dsp.BeatSynced)?.sync(t * 0.0136, 22050.0); p.process(buf, 300) } }
         go(300)
-        val id = Thread.currentThread().id
+        // what asking costs (the reflective call boxes its number), taken away
+        val cost = LongArray(5) { val a = allocated(); allocated() - a }.minOrNull()!!
         // the steady state: the least of three rounds (the JVM's compiler may make a one-off object of its own mid-round)
-        val rounds = LongArray(3) { val before = bean.getThreadAllocatedBytes(id); go(200); bean.getThreadAllocatedBytes(id) - before }
-        assertEquals("bytes allocated while playing: ${rounds.toList()}", 0L, rounds.minOrNull())
+        val rounds = LongArray(3) { val before = allocated(); go(200); allocated() - before - cost }
+        assertEquals("bytes allocated while playing: ${rounds.toList()}", 0L, rounds.minOrNull()!!.coerceAtLeast(0L))
     }
 
     @Test fun newAmountsTakeEffectInPlaceNewShapesRebuild() {
