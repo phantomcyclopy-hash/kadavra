@@ -206,6 +206,11 @@ data class SChannel(
     val solo: Boolean = false,
     /** 0.91.0: the channel's gain in dB, before its volume (the mixer's GAIN; 0 = as before). */
     val gain: Float = 0f,
+    /**
+     * 1.8.1: the channel's modulators — sources its effects' routes may share (an effect's route below 0 names one) and
+     * their routes to its "volume" and "pan" (see `signal/ChannelMods`). Empty: as before.
+     */
+    val mods: com.kadavra.signal.ModSet = com.kadavra.signal.ModSet(),
 ) {
     /** The instruments of the chain, in order (indices of the song's store). */
     val instrumentLinks: List<Int> get() = chain.filter { it.isInstrument }.map { it.instrument }

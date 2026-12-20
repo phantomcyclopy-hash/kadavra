@@ -211,6 +211,7 @@ internal fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: I
             // 0.60.0: an audio channel — its clips and where they come from, then its effects
             Rack(vm, song, ch, col, Modifier.weight(1f).fillMaxWidth(), onAdd, focus, top = { AudioChannelCard(ui, vm, song, ch) }) { b, folded, fold, drag, mod ->
                 if (b.kind == com.kadavra.cindy.ChannelRack.BoxKind.FX) c.fx.getOrNull(b.index)?.let { FxCard(vm, song, ch, b.index, it, folded, fold, drag, mod, pos = b.pos) }
+                else if (b.kind == com.kadavra.cindy.ChannelRack.BoxKind.MODS) ModulatorsCard(vm, song, ch, folded, fold, mod)
             }
         } else if (ChannelRack.isEmpty(song, ch)) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { EmptyRack(col, onAdd) }
@@ -220,6 +221,7 @@ internal fun ChannelScreen(ui: UiState, vm: KadavraViewModel, song: SSong, ch: I
                 when (b.kind) {
                     com.kadavra.cindy.ChannelRack.BoxKind.INSTRUMENT -> InstrumentCard(ui, vm, song, ch, b.index, b.pos, folded, fold, drag, mod)
                     com.kadavra.cindy.ChannelRack.BoxKind.ARP -> ArpCard(vm, song, ch, folded, fold, mod)
+                    com.kadavra.cindy.ChannelRack.BoxKind.MODS -> ModulatorsCard(vm, song, ch, folded, fold, mod)
                     com.kadavra.cindy.ChannelRack.BoxKind.FX -> c.fx.getOrNull(b.index)?.let { FxCard(vm, song, ch, b.index, it, folded, fold, drag, mod, pos = b.pos) }
                 }
             }
@@ -492,6 +494,51 @@ private fun ArpCard(vm: KadavraViewModel, song: SSong, ch: Int, folded: Boolean 
             SliderCell("SWING", String.format(Locale.US, "%.0f %%", arp.swing * 100), arp.swing.toFloat(), { sp.setArpSwing(it.toDouble()) }, { sp.setArpSwing(it / 100.0) }),
             ButtonCell("LATCH", if (arp.latch) "ON" else "off") { sp.toggleArpLatch() },
         ))
+    }
+}
+
+/**
+ * 1.8.1: the channel's modulators — each a source with its own controls, its routes to the channel's volume (lowered by
+ * it: a tremolo, a duck) and pan; the channel's effects reach them from their MOD tabs.
+ */
+@Composable
+private fun ModulatorsCard(vm: KadavraViewModel, song: SSong, ch: Int, folded: Boolean = false, onFold: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+    val sp = vm.sapphire
+    val c = song.channels[ch]
+    val m = c.mods
+    val col = chColor(song, ch)
+    ModuleCard("Modulators", col, "modulation · ${m.sources.size}", folded = folded, onFold = onFold, modifier = modifier,
+        onMenu = { vm.pick("Modulators", listOf("Remove")) { _ -> for (j in m.sources.indices.reversed()) sp.removeChannelModulator(ch, j) } }) {
+        m.sources.forEachIndexed { j, src ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                AeroText("${src.kind.label} ${j + 1}", size = 11.sp, color = col, weight = FontWeight.SemiBold, maxLines = 1)
+                Spacer(Modifier.weight(1f))
+                PChip("Remove this modulator, and what it moves", "Remove") { sp.removeChannelModulator(ch, j) }
+            }
+            val setSrc: ((com.kadavra.signal.ModSource) -> com.kadavra.signal.ModSource) -> Unit = { f -> sp.channelMods(ch, "modulator") { s -> s.withSource(j, f) } }
+            CellGrid(modSourceCells(src, setSrc) + m.routes.withIndex().filter { it.value.source == j }.map { (ri, r) ->
+                val vol = r.target == com.kadavra.signal.ChannelTargets.VOLUME
+                SliderCell(if (vol) "VOLUME" else "PAN", String.format(Locale.US, if (vol) "−%.0f %%" else "%+.0f %%", kotlin.math.abs(r.depth) * 100),
+                    if (vol) kotlin.math.abs(r.depth).toFloat() else ((r.depth + 1) / 2).toFloat(),
+                    { f -> sp.channelMods(ch, "modulation depth") { s -> s.withRoute(ri) { it.copy(depth = if (vol) f.toDouble() else f * 2.0 - 1.0) } } },
+                    { t -> sp.channelMods(ch, "modulation depth") { s -> s.withRoute(ri) { it.copy(depth = (t / 100.0).coerceIn(if (vol) 0.0 else -1.0, 1.0)) } } },
+                    default = if (vol) 0f else 0.5f, centered = !vol)
+            })
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                ModSourceChips(vm, song, src, setSrc)
+                for (t in listOf(com.kadavra.signal.ChannelTargets.VOLUME, com.kadavra.signal.ChannelTargets.PAN)) {
+                    val has = m.routes.indexOfFirst { it.source == j && it.target == t }
+                    val word = if (t == com.kadavra.signal.ChannelTargets.VOLUME) "VOLUME" else "PAN"
+                    PChip(if (has >= 0) "Stop moving the channel's ${t}" else "Move the channel's $t with this modulator", (if (has >= 0) "− " else "+ ") + word, active = has >= 0) {
+                        sp.channelMods(ch, "modulation") { s -> if (has >= 0) s.copy(routes = s.routes.filterIndexed { k, _ -> k != has }) else s.copy(routes = s.routes + com.kadavra.signal.ModRoute(j, t, 0.5)) }
+                    }
+                }
+            }
+        }
+        PChip("Add a modulator to the channel", "+ Modulator") {
+            val kinds = com.kadavra.signal.ModKind.values()
+            vm.pick("What moves it", kinds.map { it.what }) { i -> sp.channelMods(ch, "add modulator") { s -> s.copy(sources = s.sources + com.kadavra.signal.ModSource.of(kinds[i], (s.sources.size + 1) * 7919L)) } }
+        }
     }
 }
 

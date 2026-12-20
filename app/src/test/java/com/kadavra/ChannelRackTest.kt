@@ -63,7 +63,8 @@ class ChannelRackTest {
         // 0.59.0: Breaks & dirt (stutter, crusher) after the space effects
         // 0.62.0: Movement (chorus, pump)
         // 0.65.0: no preset sounds — modules only
-        assertEquals(listOf(Section.INSTRUMENT, Section.NOTE, Section.EQ, Section.LEVEL, Section.SPACE, Section.BREAKS, Section.COLOR), cat.map { it.first })
+        // 1.8.1: the channel's modulators, last
+        assertEquals(listOf(Section.INSTRUMENT, Section.NOTE, Section.EQ, Section.LEVEL, Section.SPACE, Section.BREAKS, Section.COLOR, Section.MODULATION), cat.map { it.first })
         val ins = cat.first { it.first == Section.INSTRUMENT }.second
         // 0.52.0: new modules only — no layers, nothing "already in the song", nothing replaced
         // 0.58.0: the drum machine joins the instruments; 0.63.0: the Console Bank comes first
@@ -88,7 +89,8 @@ class ChannelRackTest {
             fx = List(TrackerChannel.MAX_FX) { InsertSlot(it + 1, InsertKind.GATE, params = listOf(com.kadavra.session.PValue("x", 1.0))) })))
         assertEquals(listOf("Wagner", "Convolver"), ChannelRack.catalog(s, 0, "reverb").flatMap { it.second }.map { it.label })
         assertEquals(listOf("SoundFont"), ChannelRack.catalog(s, 0, "SF2").flatMap { it.second }.map { it.label })
-        assertEquals(listOf("Dynamic EQ", "Compressor", "Gate", "Limiter", "Multiband", "De-esser", "Transient"), ChannelRack.catalog(s, 0, "level").flatMap { it.second }.map { it.label })
+        // 1.8.1: the modulator reads a sound's level: it is found too
+        assertEquals(listOf("Dynamic EQ", "Compressor", "Gate", "Limiter", "Multiband", "De-esser", "Transient", "Modulator"), ChannelRack.catalog(s, 0, "level").flatMap { it.second }.map { it.label })
         assertEquals(listOf("Charon EQ"), ChannelRack.catalog(s, 0, "eq bands").flatMap { it.second }.map { it.label })
         assertTrue(ChannelRack.catalog(s, 0, "zzz").isEmpty())
         // effects full; the arpeggiator already there

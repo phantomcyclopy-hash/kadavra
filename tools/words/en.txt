@@ -1749,3 +1749,7 @@
 1765|its own sound
 1766|Hears
 1767|Listens to
+1768|Modulators
+1769|Modulator
+1770|an LFO, random steps, a drift, or a sound's level, attacks or brightness — shared by the channel's effects, its volume and its pan
+1771|MAIN

@@ -1,4 +1,12 @@
 # Changelog
+## 1.8.1 — a channel's modulators
+- **A channel's modulators.** + Add → *Modulator* puts a **Modulators** box on the channel: each modulator (LFO,
+  Random, Drift, or a sound's Level, Transients, Brightness — the channel's own or another's) has its own controls and
+  can move the channel's **VOLUME** (lowered by it, never raised: an LFO makes a tremolo, a level a duck) and **PAN**
+  (either way, half the field at full depth).
+- **Shared by its effects**: an effect's MOD tab → + Modulation lists the channel's modulators first ("LFO 1 ·
+  channel"): one LFO can move a delay's time, a filter and the pan in step.
+- Removing a modulator removes what read it; songs before 1.8.1 have none and sound as before.
 ## 1.8.0 — one channel moves another; Charon and Wagner modulated
 - **One channel moves another (the feature sidechain).** A Level, Transients or Brightness source has *Hears*: its own
   sound (the sound coming into the effect) or any channel's (after its effects) — the kick's attacks crunching a

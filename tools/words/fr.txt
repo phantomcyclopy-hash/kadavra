@@ -1743,3 +1743,7 @@
 1765|son propre son
 1766|Entend
 1767|Écoute
+1768|Modulateurs
+1769|Modulateur
+1770|un LFO, des pas aléatoires, une dérive, ou le niveau, les attaques ou la luminosité d'un son — partagé par les effets du canal, son volume et son panoramique
+1771|PRINCIPAL

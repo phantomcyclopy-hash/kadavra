@@ -1749,3 +1749,7 @@
 1765|su propio sonido
 1766|Oye
 1767|Escucha
+1768|Moduladores
+1769|Modulador
+1770|un LFO, pasos aleatorios, una deriva, o el nivel, los ataques o el brillo de un sonido — compartido por los efectos del canal, su volumen y su paneo
+1771|PRINCIPAL

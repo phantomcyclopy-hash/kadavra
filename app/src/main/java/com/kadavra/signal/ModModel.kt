@@ -22,6 +22,14 @@ enum class ModKind(val label: String, val fromSound: Boolean) {
     }
 }
 
+/** 1.8.1: what a channel's modulators move besides its effects. */
+object ChannelTargets {
+    /** The channel's level: lowered by the source (a tremolo, a duck), never raised above its setting. */
+    const val VOLUME = "volume"
+    /** Where it stands: moved either way. */
+    const val PAN = "pan"
+}
+
 /** An LFO's wave. */
 enum class LfoWave(val label: String) { SINE("Sine"), TRIANGLE("Triangle"), SAW("Saw"), SQUARE("Square") }
 
@@ -95,10 +103,14 @@ data class ModRoute(
     }
 }
 
-/** The sources and routes of one processor (an effect slot). Empty: the processor plays as it always did. */
+/**
+ * The sources and routes of one processor (an effect slot), or of a channel (1.8.1: its modulators, shared by its effects,
+ * and their routes to its "volume" and "pan"). Empty: it plays as it always did. In an effect's set, a route's [ModRoute.source]
+ * below 0 is the channel's modulator −1 − source.
+ */
 data class ModSet(val sources: List<ModSource> = emptyList(), val routes: List<ModRoute> = emptyList()) {
-    /** The routes that lead somewhere. */
-    val live: List<ModRoute> get() = routes.filter { it.source in sources.indices && it.target.isNotEmpty() }
+    /** The routes that lead somewhere (a channel's modulator counts: the channel checks it is there). */
+    val live: List<ModRoute> get() = routes.filter { (it.source in sources.indices || it.source < 0) && it.target.isNotEmpty() }
     val active: Boolean get() = live.isNotEmpty()
 
     /** The same sources (kinds) and targets in the same order: a running set can take the new amounts without restarting. */
@@ -116,9 +128,19 @@ data class ModSet(val sources: List<ModSource> = emptyList(), val routes: List<M
     fun remove(i: Int): ModSet {
         val r = routes.getOrNull(i) ?: return this
         val rest = routes.filterIndexed { k, _ -> k != i }
-        if (rest.any { it.source == r.source }) return ModSet(sources, rest)
+        if (r.source < 0 || rest.any { it.source == r.source }) return ModSet(sources, rest)
         return ModSet(sources.filterIndexed { k, _ -> k != r.source }, rest.map { if (it.source > r.source) it.copy(source = it.source - 1) else it })
     }
+
+    /** 1.8.1: a route from the channel's modulator [j] to [target]. */
+    fun addShared(j: Int, target: String, depth: Double = 0.5): ModSet = copy(routes = routes + ModRoute(-1 - j, target, depth))
+
+    /**
+     * 1.8.1: the channel's modulator [j] is gone — in an effect's set its routes go and the later modulators' move down;
+     * in the channel's own set, the source and its routes go.
+     */
+    fun withoutShared(j: Int): ModSet = copy(routes = routes.filter { it.source != -1 - j }.map { if (it.source < -1 - j) it.copy(source = it.source + 1) else it })
+    fun withoutSource(j: Int): ModSet = ModSet(sources.filterIndexed { k, _ -> k != j }, routes.filter { it.source != j }.map { if (it.source > j) it.copy(source = it.source - 1) else it })
 
     fun withRoute(i: Int, f: (ModRoute) -> ModRoute): ModSet = copy(routes = routes.mapIndexed { k, r -> if (k == i) f(r) else r })
     fun withSource(i: Int, f: (ModSource) -> ModSource): ModSet = copy(sources = sources.mapIndexed { k, s -> if (k == i) f(s) else s })

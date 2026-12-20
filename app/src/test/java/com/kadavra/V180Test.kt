@@ -104,7 +104,7 @@ class V180Test {
         // the host hands the channels over (channel effects and the master's)
         val top = listOf(java.io.File("."), java.io.File("..")).first { java.io.File(it, "settings.gradle.kts").exists() }
         val np = java.io.File(top, "app/src/main/java/com/kadavra/cindy/NotePlayer.kt").readText()
-        assertEquals(2, Regex("""if \(proc is com\.kadavra\.signal\.ModulatedProcessor\) proc\.hear\(keyStore, SUB\)""").findAll(np).count())
+        assertEquals(2, Regex("""proc\.hear\(keyStore, SUB\)""").findAll(np).count())
     }
 
     @Test fun nothingAllocatedCharonAndWagnerMoving() {

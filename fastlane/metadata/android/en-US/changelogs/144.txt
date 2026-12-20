@@ -1,0 +1,1 @@
+Each Sapphire channel can have its own modulators (+ Add → Modulator): LFOs, random steps, drifts, or a sound's level, attacks or brightness, shared by every effect on the channel and moving its volume (a tremolo, a duck) and its pan.

@@ -100,7 +100,9 @@ class AudioChannelTest {
     @Test fun anAudioChannelTakesEffectsOnlyAndClipsKeepTheirAudioWhenCopied() {
         val s = song(clip(960, 1920, SAudio("a.wav", pitch = 3.0)))
         val cat = com.kadavra.cindy.ChannelRack.catalog(s, 0).flatMap { it.second }
-        assertTrue("effects only", cat.all { it.action == com.kadavra.cindy.ChannelRack.Action.FX })
+        // 1.8.1: and the channel's modulators (they move effects, volume and pan)
+        assertTrue("effects and modulators only", cat.all { it.action == com.kadavra.cindy.ChannelRack.Action.FX || it.action == com.kadavra.cindy.ChannelRack.Action.MODS })
+        assertTrue(cat.count { it.action == com.kadavra.cindy.ChannelRack.Action.MODS } == 1)
         // 0.87.0: a new song has no channels; one added is empty
         val empty = com.kadavra.cindy.SongEdits.addChannel(SSong.fresh(), instrument = com.kadavra.cindy.SChannel.NONE)
         assertTrue("an empty channel can become one", com.kadavra.cindy.ChannelRack.catalog(empty, 0).flatMap { it.second }.any { it.action == com.kadavra.cindy.ChannelRack.Action.AUDIO })

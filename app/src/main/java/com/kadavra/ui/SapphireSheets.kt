@@ -133,6 +133,10 @@ internal fun AddSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () ->
             ChannelRack.Action.GRAIN -> sp.newGrain(ch)
             ChannelRack.Action.AUDIO -> vm.audioCh.makeAudio(ch)
             ChannelRack.Action.ARP -> sp.setArp(ch, true)
+            ChannelRack.Action.MODS -> {
+                val kinds = com.kadavra.signal.ModKind.values()
+                vm.pick("What moves it", kinds.map { k -> k.what }) { i -> sp.channelMods(ch, "add modulator") { m -> m.copy(sources = m.sources + com.kadavra.signal.ModSource.of(kinds[i], (m.sources.size + 1) * 7919L)) } }
+            }
             ChannelRack.Action.FX -> sp.fxAdd(ch, InsertKind.entries[it.arg])
         }
         onClose()

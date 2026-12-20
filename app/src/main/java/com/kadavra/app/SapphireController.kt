@@ -1130,6 +1130,15 @@ class SapphireController(internal val h: SessionHost) {
         if (owner < 0) return
         fx("sidechain", owner) { l -> SongEdits.fxUpdate(l, k) { x -> x.copy(key = com.kadavra.cindy.SideChain.next(x.key, owner, s.channels.size)) } }
     }
+    /** 1.8.1: channel [ch]'s modulators (sources shared by its effects; routes to its volume and pan), changed by [f]. */
+    fun channelMods(ch: Int, label: String, f: (com.kadavra.signal.ModSet) -> com.kadavra.signal.ModSet) =
+        edit(label) { s -> s.copy(channels = s.channels.mapIndexed { i, c -> if (i == ch) c.copy(mods = f(c.mods)) else c }) }
+
+    /** 1.8.1: channel [ch]'s modulator [j] removed, with every route of its effects that read it. */
+    fun removeChannelModulator(ch: Int, j: Int) = edit("remove modulator") { s ->
+        s.copy(channels = s.channels.mapIndexed { i, c -> if (i != ch) c else c.copy(mods = c.mods.withoutSource(j), fx = c.fx.map { x -> x.copy(mods = x.mods.withoutShared(j)) }) })
+    }
+
     /** 1.7.0: the modulation of effect [k] of [owner] (−1: the master's), changed by [f] (an undoable edit called [label]). */
     fun fxMods(owner: Int, k: Int, label: String, f: (com.kadavra.signal.ModSet) -> com.kadavra.signal.ModSet) =
         fx(label, owner) { l -> SongEdits.fxUpdate(l, k) { x -> x.copy(mods = f(x.mods)) } }

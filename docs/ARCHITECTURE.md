@@ -280,6 +280,16 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## A channel's modulators (1.8.1)
+- `SChannel.mods` (a `ModSet`: the channel's sources; routes to `ChannelTargets.VOLUME` / `PAN`). An effect's route with
+  `source < 0` reads the channel's modulator −1 − source (`ModSet.addShared`, `withoutShared`, `withoutSource`).
+- `signal/ChannelMods.kt`: `ChannelModRun` — stepped by `NotePlayer` once per sub-block (32 frames) before the channel
+  renders, hearing the channels' last sub-block (`keyStore`); its `outs` go to the channel's effects
+  (`ModulatedProcessor.share`), its `volume` multiplies the channel's lane volume, its `panShift` moves the pan. Kept
+  across rebuilds while its settings stay (`modPool`).
+- `ChannelRack.BoxKind.MODS`, `Section.MODULATION`, `Action.MODS`; `ModulatorsCard`; `ModSourceChips` and
+  `modSourceCells` shared with the MOD tab.
+
 ## Modulation, stage 2 (first part) (1.8.0)
 - `ModSource.listen` (0 own input, n channel n): `ModulatedProcessor.hear(store, frames)` gets NotePlayer's per-channel
   sub-block store (`keyStore`, as the sidechain of dynamics) before each channel and master effect; sources that

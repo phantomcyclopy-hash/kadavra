@@ -260,6 +260,26 @@ class ScreensTest {
             clearCache()
             scrollTo(By.text("→"), "the modulation's row")
             shot("chorus-mod")
+            // 1.8.1: the channel's modulators — an LFO lowering its volume (a tremolo)
+            openAdd()
+            run {
+                for (k in 0 until 4) {
+                    try { find(By.clazz("android.widget.EditText"), "the Add sheet's search").text = "modulator"; return@run }
+                    catch (_: androidx.test.uiautomator.StaleObjectException) { SystemClock.sleep(600); clearCache() }
+                }
+                find(By.clazz("android.widget.EditText"), "the Add sheet's search").text = "modulator"
+            }
+            SystemClock.sleep(800)
+            clearCache()
+            tap(By.text("Modulator"), "Modulator")
+            tap(By.text("LFO: a wave that rises and falls"), "LFO")
+            SystemClock.sleep(1000)
+            clearCache()
+            tap(scrollTo(By.text("+ VOLUME"), "+ VOLUME"), "+ VOLUME")
+            SystemClock.sleep(800)
+            clearCache()
+            scrollTo(By.text("− VOLUME"), "the tremolo")
+            shot("channel-modulators")
             // 0.60.0: channel 2 made an audio channel: its screen offers recording and importing
             unfocus(); tap(By.desc("Close: back to the Tracker"), "close the channel's screen")
             val tr = find(By.descStartsWith("Tracker: "), "the Tracker again", 15_000).visibleBounds

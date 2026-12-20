@@ -36,6 +36,8 @@ class ModulatedProcessor(
     private val listen = IntArray(set.sources.size) { if (set.sources[it].kind.fromSound) set.sources[it].listen else 0 }
     private var heard: FloatArray? = null
     private var heardFrames = 0
+    // 1.8.1: the channel's modulators' values (routes below 0 read them)
+    private var shared: DoubleArray? = null
     // routes, flattened: source index, target index, depth, offset, curve
     private val live = set.live
     private val rSrc = IntArray(live.size) { live[it].source }
@@ -84,6 +86,12 @@ class ModulatedProcessor(
      */
     fun hear(store: FloatArray, frames: Int) { heard = store; heardFrames = frames }
 
+    /** 1.8.1: the channel's modulators' values now (audio thread, before [process]; kept until changed). */
+    fun share(values: DoubleArray?) { shared = values }
+
+    /** Whether a route reads the channel's modulators (the host then calls [share]). */
+    val sharesChannel: Boolean get() = rSrc.any { it < 0 }
+
     /** Whether a source listens to another channel (the host then calls [hear]). */
     val listens: Boolean get() = listen.any { it > 0 }
 
@@ -129,7 +137,8 @@ class ModulatedProcessor(
         for (k in rSrc.indices) {
             val d = rDst[k]
             if (d < 0) continue
-            val o = sources[rSrc[k]].out
+            val sk = rSrc[k]
+            val o = if (sk >= 0) sources[sk].out else { val sh = shared; val j = -1 - sk; if (sh != null && j < sh.size) sh[j] else 0.0 }
             val c = rCurve[k]
             val shaped = if (c == 1.0) o else (if (o < 0) -1.0 else 1.0) * abs(o).pow(c)
             sum[d] += rDepth[k] * shaped + rOffset[k]

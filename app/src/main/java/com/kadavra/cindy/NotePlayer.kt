@@ -77,6 +77,8 @@ class NotePlan(
      * that can listen to a key use it ([com.kadavra.dsp.KeyedProcessor]).
      */
     val fxKey: Array<IntArray> = emptyArray(),
+    /** 1.8.1: per channel, its modulators at work (null: none) — their values shared with its effects, its volume and pan. */
+    val chMods: Array<com.kadavra.signal.ChannelModRun?> = emptyArray(),
 ) {
     /** 0.81.0: some channel is soloed (worked out with the plan, off the audio thread): the others are silent. */
     val anySolo: Boolean = song.channels.any { it.solo }
@@ -185,6 +187,8 @@ class NotePlayer(
 
     private val pool = HashMap<String, Pair<TrackerInstrument, ChannelInstrument>>()
     private val fxPool = HashMap<String, Pair<com.kadavra.session.InsertSlot, com.kadavra.dsp.Processor>>()
+    /** 1.8.1: the channels' modulators, kept while their settings stay (an LFO goes on where it was). */
+    private val modPool = HashMap<Int, com.kadavra.signal.ChannelModRun>()
 
     init { plan = build(song, rows); lastPlan = plan }
 
@@ -448,6 +452,11 @@ class NotePlayer(
                 val slots = s.channels.getOrNull(ch)?.fx.orEmpty()
                 IntArray(TrackerChannel.MAX_FX) { k -> slots.getOrNull(k)?.let { SideChain.keyChannel(it, ch, chs) } ?: -1 }
             },
+            Array(chs) { ch ->
+                val set = s.channels.getOrNull(ch)?.mods
+                if (set == null || set.sources.isEmpty()) { modPool.remove(ch); null }
+                else modPool[ch]?.takeIf { it.set == set } ?: com.kadavra.signal.ChannelModRun(rate, set, ch).also { modPool[ch] = it }
+            },
         ).also { lastPlan = it }
     }
 
@@ -700,11 +709,15 @@ class NotePlayer(
             val cs = p.song.channels.getOrNull(ch)
             val muted = cs?.mute == true || (p.anySolo && cs?.solo != true)
             val t = tick.toDouble()
+            // 1.8.1: the channel's modulators step first (they hear the channels' last sub-block)
+            val cm = if (ch < p.chMods.size) p.chMods[ch] else null
+            if (cm != null) cm.step(keyStore, SUB, if (tick >= 0) syncFpb else 0.0, if (tick >= 0) syncBeat else -1.0)
             var pos = if (tick >= 0) p.panLane[ch].at(t, cs?.pan ?: (128f / 255f)) else (cs?.pan ?: (128f / 255f))
+            if (cm != null && cm.movesPan) pos = (pos + cm.panShift).coerceIn(0f, 1f)
             val ln = chLatest[ch]
             if (ln >= 0 && ln < p.notes && p.nPan[ln] != 0f) pos = (pos + p.nPan[ln] * 0.5f).coerceIn(0f, 1f)
             val a = pos.coerceIn(0f, 1f) * (PI / 2).toFloat()
-            val laneVol = if (tick >= 0) p.volLane[ch].at(t, 1f) else 1f
+            val laneVol = (if (tick >= 0) p.volLane[ch].at(t, 1f) else 1f) * (if (cm != null) cm.volume else 1f)
             // 0.91.0: its gain (dB) before its volume
             val chGain = (cs?.volume ?: 1f) * (cs?.gain?.let { if (it == 0f) 1f else Math.pow(10.0, it.coerceIn(-60f, 24f) / 20.0).toFloat() } ?: 1f)
             val fxs = p.fx[ch]
@@ -766,7 +779,7 @@ class NotePlayer(
                         if (tick >= 0 && proc is com.kadavra.dsp.BeatSynced) proc.sync(syncBeat, syncFpb)
                         // 0.99.3: sidechain — the key channel's sound of this sub-block (or the last one, when it plays later)
                         // 1.8.0: a modulation that listens to other channels hears them (this sub-block, or the last one)
-                        if (proc is com.kadavra.signal.ModulatedProcessor) proc.hear(keyStore, SUB)
+                        if (proc is com.kadavra.signal.ModulatedProcessor) { proc.hear(keyStore, SUB); proc.share(cm?.outs) }
                         val kc = p.fxKey.getOrNull(ch)?.getOrNull(k) ?: -1
                         if (kc >= 0 && proc is com.kadavra.dsp.KeyedProcessor) {
                             System.arraycopy(keyStore, kc * SUB * 2, keyBuf, 0, SUB * 2)

@@ -13,7 +13,7 @@ object ChannelRack {
     /** A song holds at most this many instruments ([SongEdits.addInstrument]). */
     const val MAX_INSTRUMENTS = 99
 
-    enum class BoxKind { INSTRUMENT, ARP, FX }
+    enum class BoxKind { INSTRUMENT, ARP, FX, /** 1.8.1: the channel's modulators. */ MODS }
 
     /**
      * A box on a channel's screen; [index] is the instrument's (in the song's store) or the effect's index; [pos] its place
@@ -29,11 +29,13 @@ object ChannelRack {
         /** 0.59.0: stutter and crusher. */
         BREAKS("Breaks & dirt"),
         /** 0.62.0: chorus and pump. */
-        COLOR("Movement");
+        COLOR("Movement"),
+        /** 1.8.1: the channel's modulators. */
+        MODULATION("Modulation");
     }
 
     /** 0.65.0: no preset sounds any more — modules to build any sound from (PLUCK: a plucked string). */
-    enum class Action { PASTE, SAW, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO, FM, CONSOLE, PLUCK, TABLE, GRAIN }
+    enum class Action { PASTE, SAW, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO, FM, CONSOLE, PLUCK, TABLE, GRAIN, MODS }
 
     /**
      * Something "+ Add" offers. [arg]: the [InsertKind]'s ordinal for
@@ -53,6 +55,7 @@ object ChannelRack {
         val c = song.channels.getOrNull(ch) ?: return emptyList()
         val out = ArrayList<Box>()
         if (c.arp.on) out += Box(BoxKind.ARP, 0, -1)
+        if (c.mods.sources.isNotEmpty()) out += Box(BoxKind.MODS, 0, -2)
         c.chain.forEachIndexed { pos, l -> out += if (l.isInstrument) Box(BoxKind.INSTRUMENT, l.instrument, pos) else Box(BoxKind.FX, l.fx, pos) }
         return out
     }
@@ -135,6 +138,8 @@ object ChannelRack {
             items += Item(Section.NOTE, "Arpeggiator", "plays held chords as patterns: up, down, random, steps", Action.ARP,
                 enabled = !c.arp.on, current = c.arp.on, note = if (c.arp.on) "already on this channel" else "")
         }
+        // 1.8.1: the channel's modulators (audio channels too: they move effects, volume and pan)
+        if (c != null) items += Item(Section.MODULATION, "Modulator", "an LFO, random steps, a drift, or a sound's level, attacks or brightness — shared by the channel's effects, its volume and its pan", Action.MODS)
         val fx = if (c != null) c.fx else song.master.fx
         val fxFull = fx.size >= TrackerChannel.MAX_FX && fx.none { it.bypass && it.params.isEmpty() }
         for (k in InsertKind.entries) {
