@@ -30,6 +30,13 @@ class ShortRingWriter(private val ring: ShortRing, private val out: OutputStream
                     out.write(bytes, 0, shortsToLittleEndian(shorts, 0, n, bytes))
                     framesWritten += n
                 } else if (!running) {
+                    // 1.8.2: the last samples may have arrived between the empty read above and the stop: read once more
+                    var m = ring.read(shorts, 0, shorts.size)
+                    while (m > 0) {
+                        out.write(bytes, 0, shortsToLittleEndian(shorts, 0, m, bytes))
+                        framesWritten += m
+                        m = ring.read(shorts, 0, shorts.size)
+                    }
                     break
                 } else {
                     Thread.sleep(4)

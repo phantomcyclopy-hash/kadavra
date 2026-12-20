@@ -1,5 +1,8 @@
 # Changelog
 ## 1.8.2 — the master's modulators; live rings
+- **A recording closed at once keeps its last samples**: the writer thread read the ring once more after the stop
+  (it could see the ring empty just before the last samples arrived and stop without them — found by CI's
+  MicPipelineTest).
 - **The master's modulators.** On the master, + Add → *Modulator*: the same box as a channel's, shared by the master's
   effects ("LFO 1 · master" in their MOD tab) and lowering the master's **VOLUME**. A sound-reading modulator hears the
   whole mix (or a channel).
