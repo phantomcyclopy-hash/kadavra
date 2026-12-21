@@ -353,6 +353,8 @@ data class SapphireUiState(
     val selected: List<Int> = emptyList(),
     /** 0.41.0: the length (ticks) a note drawn in the piano roll gets: the last note placed, resized or tapped; 0 = one grid step. */
     val drawLength: Long = 0L,
+    /** 1.17.1: the velocity a note drawn gets: the last note placed, changed or tapped; 0 = the keyboard's velocity. */
+    val drawVelocity: Float = 0f,
     /** 0.43.0: the channel whose wheel of automations is open (−1: closed). */
     val autoWheel: Int = -1,
     val length: Int = 1,

@@ -174,15 +174,23 @@ class SapphireController(internal val h: SessionHost) {
      */
     fun addNote(ch: Int, start: Long, pitch: Int, length: Long) {
         val p = st().pattern
-        edit("note") { x -> SongEdits.addNote(SongEdits.growTo(x, p, start + 1), p, SNote(ch, start, length, pitch, h._ui.value.cindy.velocity, instrument = instrumentIndex())).first }
-        set { it.copy(selected = emptyList(), drawLength = length) }
-        audition(pitch)
+        val v = drawVelocity()
+        edit("note") { x -> SongEdits.addNote(SongEdits.growTo(x, p, start + 1), p, SNote(ch, start, length, pitch, v, instrument = instrumentIndex())).first }
+        set { it.copy(selected = emptyList(), drawLength = length, drawVelocity = v) }
+        audition(pitch, velocity = v)
     }
 
-    /** 0.41.0: the next note drawn gets the length of the (first) selected note. */
+    /**
+     * 1.17.1: the velocity a note drawn in the piano roll gets — as its length, the last note's placed, changed or tapped
+     * (the keyboard's velocity before any).
+     */
+    fun drawVelocity(): Float = st().drawVelocity.takeIf { it > 0f } ?: h._ui.value.cindy.velocity
+
+    /** 0.41.0: the next note drawn gets the length of the (first) selected note; 1.17.1: and its velocity. */
     private fun keepLength() {
         val n = selectedNote() ?: return
         if (n.length > 0 && n.length != st().drawLength) set { it.copy(drawLength = n.length) }
+        if (n.velocity > 0f && n.velocity != st().drawVelocity) set { it.copy(drawVelocity = n.velocity) }
     }
 
     private fun sel() = st().selected
@@ -206,7 +214,7 @@ class SapphireController(internal val h: SessionHost) {
         keepLength()
     }
     fun setNotes(label: String, f: (SNote) -> SNote) { val u = st(); edit(label) { SongEdits.update(it, u.pattern, u.selected, f) } }
-    fun setVelocity(v: Float) = setNotes("velocity") { it.copy(velocity = v) }
+    fun setVelocity(v: Float) { setNotes("velocity") { it.copy(velocity = v) }; keepLength() }
     fun setGate(v: Float) = setNotes("gate") { it.copy(gate = v) }
     fun setFine(c: Float) = setNotes("fine tune") { it.copy(fine = c) }
     fun setPan(v: Float) = setNotes("note pan") { it.copy(pan = v) }
@@ -1856,7 +1864,7 @@ class SapphireController(internal val h: SessionHost) {
      * ([whilePlaying] false): the notes are heard when the needle reaches them. The keys at the piano roll's left still
      * sound ([whilePlaying] true).
      */
-    fun audition(pitch: Int, whilePlaying: Boolean = false) {
+    fun audition(pitch: Int, whilePlaying: Boolean = false, velocity: Float = h._ui.value.cindy.velocity) {
         if (!whilePlaying && h._ui.value.playing) return
         val t = h.cindy.track() ?: return
         val e = h.instruments[t.id] ?: return
@@ -1867,7 +1875,7 @@ class SapphireController(internal val h: SessionHost) {
         guideOff?.cancel()
         guideEngine?.let { g -> if (guidePitch >= 0) g.noteOff(guidePitch) }
         val k = pitch.coerceIn(0, 127)
-        e.noteOn(k, h._ui.value.cindy.velocity)
+        e.noteOn(k, velocity.coerceIn(0.05f, 1f))
         guideEngine = e; guidePitch = k
         guideOff = h.launchSafe {
             kotlinx.coroutines.delay(260)

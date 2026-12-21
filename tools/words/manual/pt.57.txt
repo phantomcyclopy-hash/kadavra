@@ -1,0 +1,1 @@
+715a0057|- **Teclas e velocidade** (1.17.1): as teclas do piano roll, à esquerda, são tocáveis — uma tecla soa enquanto está pressionada, e deslizar toca as teclas que o dedo cruza; uma nota desenhada mantém a velocidade da última nota colocada, tocada ou alterada, assim como mantém sua duração.

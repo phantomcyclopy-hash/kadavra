@@ -280,6 +280,14 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Piano roll keys and the draw velocity (1.17.1)
+- `SapphireNotes.NoteEditor`: a touch on the key gutter is its own gesture — `keyDown`/`keyUp` per key crossed
+  (`heldKey` lit), at `drawVelocity()`; it no longer goes on to pan.
+- `SapphireUiState.drawVelocity` beside `drawLength`: set by `addNote`, `keepLength` (a note tapped, resized) and
+  `setVelocity`; `SapphireController.drawVelocity()` falls back to the keyboard's velocity.
+- `MixerPane` (WorkstationScreen): the landscape mixers' pane, `MIXER_BG` neutral, no `GlassPane`.
+- `SapphireMixerPanel(keepMixer)`: true in the landscape islands — a channel open without an instrument keeps the mixer.
+
 ## Module panels and envelope pictures (1.17.0)
 - `ui/ModuleView`: the tabs in a `WrapRow` (a `Layout` over `wrapLines` in ControlMath), every page; a page's groups
   stacked, each after the first under `GroupRule` (with `ModulePage.titles`). Show more (`SimpleView`, `AppPrefs.more`)

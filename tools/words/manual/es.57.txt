@@ -1,0 +1,1 @@
+715a0057|- **Teclas y velocidad** (1.17.1): las teclas del piano roll, a la izquierda, se pueden tocar — una tecla suena mientras se mantiene, y al deslizar suenan las teclas que cruza el dedo; una nota dibujada conserva la velocidad de la última nota colocada, tocada o cambiada, igual que conserva su duración.

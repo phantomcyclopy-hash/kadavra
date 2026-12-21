@@ -238,6 +238,8 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
     var dT by remember { mutableFloatStateOf(0f) }          // ticks (move, resize, stretch)
     var dP by remember { mutableFloatStateOf(0f) }          // keys (move)
     var vel by remember { mutableFloatStateOf(-1f) }
+    // 1.17.1: the key at the left held by a finger (lit; −1: none)
+    var heldKey by remember { mutableIntStateOf(-1) }
     var mA by remember { mutableStateOf(Offset.Zero) }
     var mB by remember { mutableStateOf(Offset.Zero) }
     var anchor by remember { mutableStateOf(-1) }           // the note under the finger: it lands on the grid
@@ -382,8 +384,32 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
                     return@awaitEachGesture
                 }
                 val inVel = o.y > size.height - g.velH
-                // the keys at the left sound as they are touched
-                if (o.x < g.gutter && !inVel) { val p = pOf(o.y); if (p in 0..127) sp.audition(p, whilePlaying = true) }
+                // 1.17.1: the keys at the left are played: a key sounds while the finger holds it, a slide plays the keys it
+                // crosses (as the keyboard at the bottom), at the velocity the next note drawn will have
+                if (o.x < g.gutter && !inVel) {
+                    val v = sp.drawVelocity()
+                    var k = pOf(o.y).takeIf { it in 0..127 } ?: -1
+                    down.consume()
+                    try {
+                        if (k >= 0) { sp.keyDown(g.ch, k, v); heldKey = k }
+                        while (true) {
+                            val ev = awaitPointerEvent()
+                            val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                            c.consume()
+                            if (!c.pressed) break
+                            val now = pOf(c.position.y.coerceIn(g.ruler, size.height - g.velH - 1f)).takeIf { it in 0..127 } ?: -1
+                            if (now != k) {
+                                if (k >= 0) sp.keyUp(k)
+                                if (now >= 0) sp.keyDown(g.ch, now, v)
+                                k = now; heldKey = now
+                            }
+                        }
+                    } finally {
+                        if (k >= 0) sp.keyUp(k)
+                        heldKey = -1
+                    }
+                    return@awaitEachGesture
+                }
                 val box = selBox()
                 val grabStretch = !g.curve && box != null && (ringAt(box) - o).getDistance() < g.dot * 3f
                 val grabDur = if (g.curve || grabStretch || inVel) null else durDot(o)
@@ -647,7 +673,7 @@ internal fun NoteEditor(ui: UiState, vm: KadavraViewModel, song: SSong, live: Li
                 val inScale = chromatic || Scales.contains(p, song.scale, song.scaleRoot, song.customScales)
                 drawRect(when { !inScale -> Color(0x02FFFFFF); black -> Color(0x10FFFFFF); else -> Color(0x1AFFFFFF) }, Offset(gutter, y), Size(w - gutter, keyH - 1f))
                 if (!inScale) drawRect(Color(0x59000000), Offset(gutter, y), Size(w - gutter, keyH - 1f))
-                val keyCol = when { black && inScale -> Color(0xFF1A1F24); black -> Color(0xFF0C0F12); inScale -> Color(0xFF9AA3AA); else -> Color(0xFF4E555B) }
+                val keyCol = when { p == heldKey -> col; black && inScale -> Color(0xFF1A1F24); black -> Color(0xFF0C0F12); inScale -> Color(0xFF9AA3AA); else -> Color(0xFF4E555B) }
                 drawRoundRect(keyCol, Offset(0f, y), Size(gutter - 2f, keyH - 1f), CornerRadius(minOf(4f, keyH / 4)))
                 if (p % 12 == 0 && keyH >= 8f) stxt(m, noteText(p), Offset(2f, y), small.copy(color = Color(0xFF0E141A)))
                 p--

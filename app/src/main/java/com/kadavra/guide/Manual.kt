@@ -100,6 +100,7 @@ object Manual {
 
 - **Tracks** sit along the top: add one (+), choose its kind — Kadavra (audio and its modules), Lambda (noise, drones,
   pictures), Sapphire (composition). The selected track's session decides which modules the panel offers.
+- **Keys and velocity** (1.17.1): the piano roll's keys at the left are played — a key sounds while held, a slide plays the keys it crosses; a note drawn keeps the velocity of the last note placed, tapped or changed, as it keeps its length.
 - **Modules** are chosen with ‹ › at the top. Everything is in sight (1.17): the page tabs wrap into lines, and a page
   shows all its groups, one under the other, a thin line between them. The panel scrolls when it is taller than the screen. No tips cover the screen (0.75): when in doubt, the **?** — at the top of each module,
   and in Sapphire's top row — opens this manual. A double tap on a slider puts it back to its default, and while one is dragged its value floats above it (with "fine" when the

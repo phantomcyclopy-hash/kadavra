@@ -69,12 +69,15 @@ import kotlin.math.log10
 private fun dbText(v: Float) = if (v <= 0.0001f) "-inf" else String.format(Locale.US, "%.1f dB", 20f * log10(v))
 
 @Composable
-internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, open: Boolean, onToggle: () -> Unit) {
+internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, open: Boolean,
+    /** 1.17.1: the landscape islands — the channel's list is in the other column, so with no instrument open the mixer stays. */
+    keepMixer: Boolean = false, onToggle: () -> Unit) {
     val sp = vm.sapphire
     val u = ui.sapphire
     // 1.1.0: while a channel is open (its settings), the mixer becomes that channel's keyboard; back to the mixer after
     // 1.5.1: and only while an instrument (or the arpeggiator) is open — folded, the channel's list takes the room
-    if (u.openChannel in song.channels.indices) {
+    // 1.17.1: unless [keepMixer] (the list has a column of its own): then the mixer, where the room was left empty
+    if (u.openChannel in song.channels.indices && (!keepMixer || keysForFocus(u.focusBox))) {
         if (keysForFocus(u.focusBox)) AeroPanel(Modifier.fillMaxWidth()) {
             PreviewKeyboard(vm, u.openChannel, chColor(song, u.openChannel), open = true, modifier = Modifier.fillMaxWidth(), fixed = true)
         }
@@ -241,7 +244,7 @@ internal fun SapphireMixerColumn(ui: UiState, vm: KadavraViewModel, song: SSong,
     val ml = rememberMixLevels(vm, n)
     val levels = ml.levels
     fun holdMenu() = vm.pick("Every channel", listOf("Mute all", "Reset (nothing muted, nothing soloed)")) { i -> if (i == 0) sp.muteAll() else sp.clearMuteSolo() }
-    GlassPane(modifier.mixerBacking(), padH = 7.dp, padV = 8.dp) {
+    MixerPane(modifier) {
         AeroText("MIXER", Modifier.padding(start = 3.dp), size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
         Spacer(Modifier.height(4.dp))
         AeroButton("The master's meters: loudness (LUFS), true peak, correlation, goniometer, spectrum", vm.analysis::show, Modifier.fillMaxWidth(), minHeight = 26.dp) {

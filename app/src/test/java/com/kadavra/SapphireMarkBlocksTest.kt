@@ -5,6 +5,7 @@ import com.kadavra.cindy.SSong
 import com.kadavra.cindy.SongEdits
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -84,6 +85,10 @@ class SapphireMarkBlocksTest {
         assertTrue(studio.contains("if (x < masterX() + g.colW) return cs.size to -1"))
         // drawing is silent while the song plays; one guide note at a time; a drag is not heard twice
         assertTrue(ctl.contains("if (!whilePlaying && h._ui.value.playing) return") && ctl.contains("guideOff?.cancel()"))
-        assertTrue(studio.contains("sp.moveSelected(t, p, hear = false)") && studio.contains("sp.audition(p, whilePlaying = true)"))
+        // the piano roll's keys still sound while the song plays — 1.17.1: played (held, slid) through keyDown, which never
+        // waits for the transport to stop
+        assertTrue(studio.contains("sp.moveSelected(t, p, hear = false)") && studio.contains("sp.keyDown(g.ch, k, v)"))
+        val kd = ctl.substring(ctl.indexOf("fun keyDown(ch: Int, pitch: Int, velocity: Float)"), ctl.indexOf("fun keyUp(pitch: Int)"))
+        assertFalse("the keys sound while playing", kd.contains("playing) return"))
     }
 }

@@ -1,0 +1,1 @@
+715a0057|- **Touches et vélocité** (1.17.1) : les touches du piano roll, à gauche, se jouent — une touche sonne tant qu'on la tient, un glissement joue les touches traversées ; une note dessinée garde la vélocité de la dernière note posée, touchée ou modifiée, comme elle garde sa durée.

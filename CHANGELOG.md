@@ -1,4 +1,14 @@
 # Changelog
+## 1.17.1 — The piano roll's keys played, velocity kept, the landscape mixer's tone
+- **The piano roll's keys are played**: a key at the left sounds while the finger holds it and is lit; a slide plays
+  the keys it crosses (it was a short blip, then the gesture went on). They play at the velocity the next note will have.
+- **A note drawn keeps the velocity** of the last note placed, tapped or changed, as it kept its length (before any, the
+  keyboard's velocity).
+- **The landscape mixer in the portrait mixer's tone**: a neutral near-black pane with a faint rim; the glass over its
+  bluish backing read blue-grey. Its layout is as it was.
+- **Landscape islands**: with a channel open and no instrument in it, the mixer stays at the left (the room was left
+  empty; the channel's list is in the right column). With an instrument open, its keyboard, as before.
+- Words: L+R, S&H and Twilight's TRIM (regions to the selection) in every language.
 ## 1.17.0 — Everything in sight, and envelopes drawn as they sound
 - **Modules, everything in sight**: no more Show more and no more ‹ 1/2 ›. A module's page tabs wrap into lines (none
   slides out of sight), and a page shows all its groups one under the other, a thin line between them. The panel scrolls.

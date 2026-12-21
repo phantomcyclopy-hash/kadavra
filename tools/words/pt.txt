@@ -1952,3 +1952,6 @@
 1981|energia
 1982|a energia, o brilho ou a atividade (os ataques) do que ele ouve
 1983|s
+1984|L+R
+1985|S&H
+1986|regiões à seleção

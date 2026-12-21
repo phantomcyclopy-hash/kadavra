@@ -12,6 +12,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -399,7 +400,7 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
             }
             val transportC: @Composable () -> Unit = { TransportPanel(ui, vm, onMic) }
             val mixerC: @Composable () -> Unit = {
-                if (studio == com.kadavra.engine.Studio.SAPPHIRE && studioSong != null) SapphireMixerPanel(ui, vm, studioSong, mixerOpen) { mixerOpen = !mixerOpen }
+                if (studio == com.kadavra.engine.Studio.SAPPHIRE && studioSong != null) SapphireMixerPanel(ui, vm, studioSong, mixerOpen, keepMixer = landscapeNow && !windowNow) { mixerOpen = !mixerOpen }
                 else MixerPanel(session, meters, vm, mixerOpen, overview = ui.overview, preview = ui.preview != PreviewState.Off) { mixerOpen = !mixerOpen }
             }
             val statusC: @Composable () -> Unit = { StatusBar(ui, spec, track, meters, liveStats, inputStats, internalStats, designVersion(versionName)) }
@@ -597,7 +598,19 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
  * 1.4.0: under the mixer laid over the work, a dark backing — what passes beneath it is not seen through it (the glass's
  * own blur and light stay on top).
  */
-internal fun Modifier.mixerBacking(): Modifier = this.clip(RoundedCornerShape(Aero.radius)).background(Color(0xF20A0C0F))
+internal fun Modifier.mixerBacking(): Modifier = this.clip(RoundedCornerShape(Aero.radius)).background(MIXER_BG)
+
+/**
+ * 1.17.1, at your request: the mixer laid over the work has the portrait mixer's tone — a neutral near-black with a faint
+ * rim, no glass over it (the glass over the bluish backing read blue-grey). Its keys and meters are as before.
+ */
+internal val MIXER_BG = Color(0xFF0A0A0B)
+private val MIXER_RIM = Color(0x1FFFFFFF)
+
+@Composable
+internal fun MixerPane(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(modifier.mixerBacking().border(1.dp, MIXER_RIM, RoundedCornerShape(Aero.radius)).padding(horizontal = 7.dp, vertical = 8.dp)) { content() }
+}
 
 /** 1.4.0: the landscape window's left block (the logo over the studios' keys) and its mixer column. */
 internal val WINDOW_LEFT = 250.dp
@@ -930,7 +943,7 @@ private fun MixerPanel(session: SessionModel, meters: State<Meters>, vm: Kadavra
 private fun MixerColumn(session: SessionModel, meters: State<Meters>, vm: KadavraViewModel, open: Boolean, overview: Boolean, preview: Boolean, onToggle: () -> Unit, modifier: Modifier) {
     val sel = session.track(session.selectedTrack ?: -1)
     val st = session.studio
-    GlassPane(modifier.mixerBacking(), padH = 7.dp, padV = 8.dp) {
+    MixerPane(modifier) {
         AeroText("MIXER", Modifier.padding(start = 3.dp), size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {

@@ -1946,3 +1946,6 @@
 1981|énergie
 1982|l'énergie, la brillance ou l'activité (les attaques) de ce qu'il entend
 1983|s
+1984|L+R
+1985|S&H
+1986|régions à la sélection

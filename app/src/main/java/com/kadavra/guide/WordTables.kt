@@ -20,13 +20,13 @@ internal object WordTables {
         "zh" -> ZH_1 + "\n" + ZH_2
         "manual-zh" -> MANUAL_ZH_1 + "\n" + MANUAL_ZH_2 + "\n" + MANUAL_ZH_3
         "hi" -> HI_1 + "\n" + HI_2 + "\n" + HI_3
-        "manual-hi" -> MANUAL_HI_1 + "\n" + MANUAL_HI_2 + "\n" + MANUAL_HI_3 + "\n" + MANUAL_HI_4 + "\n" + MANUAL_HI_5
+        "manual-hi" -> MANUAL_HI_1 + "\n" + MANUAL_HI_2 + "\n" + MANUAL_HI_3 + "\n" + MANUAL_HI_4 + "\n" + MANUAL_HI_5 + "\n" + MANUAL_HI_6
         "fr" -> FR_1 + "\n" + FR_2
         "manual-fr" -> MANUAL_FR_1 + "\n" + MANUAL_FR_2 + "\n" + MANUAL_FR_3
         "ar" -> AR_1 + "\n" + AR_2
         "manual-ar" -> MANUAL_AR_1 + "\n" + MANUAL_AR_2 + "\n" + MANUAL_AR_3 + "\n" + MANUAL_AR_4
         "ru" -> RU_1 + "\n" + RU_2
-        "manual-ru" -> MANUAL_RU_1 + "\n" + MANUAL_RU_2 + "\n" + MANUAL_RU_3 + "\n" + MANUAL_RU_4
+        "manual-ru" -> MANUAL_RU_1 + "\n" + MANUAL_RU_2 + "\n" + MANUAL_RU_3 + "\n" + MANUAL_RU_4 + "\n" + MANUAL_RU_5
         "bn" -> BN_1 + "\n" + BN_2 + "\n" + BN_3
         "manual-bn" -> MANUAL_BN_1 + "\n" + MANUAL_BN_2 + "\n" + MANUAL_BN_3 + "\n" + MANUAL_BN_4 + "\n" + MANUAL_BN_5
         "ko" -> KO_1 + "\n" + KO_2
@@ -1994,6 +1994,9 @@ internal object WordTables {
 1981|energy
 1982|the energy, the brightness or the activity (the attacks) of what it hears
 1983|s
+1984|L+R
+1985|S&H
+1986|regions to it
 """
 
     private const val PT_1 = """
@@ -3954,6 +3957,9 @@ internal object WordTables {
 1981|energia
 1982|a energia, o brilho ou a atividade (os ataques) do que ele ouve
 1983|s
+1984|L+R
+1985|S&H
+1986|regiões à seleção
 """
 
     private const val MANUAL_PT_1 = """
@@ -4665,6 +4671,7 @@ a17956a2|- **Mais estável no celular** (1.16.4): as threads de áudio dizem ao 
 5e8bef3e|- **Módulos** são escolhidos com ‹ › no topo. Tudo fica à vista (1.17): as abas das páginas quebram em linhas, e uma página mostra todos os seus grupos, um embaixo do outro, com uma linha fina entre eles. O painel rola quando é mais alto que a tela. Nenhuma dica cobre a tela (0.75): na dúvida, o **?** — no topo de cada módulo e na linha de cima do Sapphire — abre este manual. Um toque duplo num controle deslizante o volta ao padrão e, enquanto você arrasta, o valor aparece flutuando acima dele (com "fino" quando o dedo se afasta do controle para passos mais finos).
 988c56b8|- **Tudo à vista** (1.17.0): todas as páginas e grupos de um módulo aparecem (sem Mostrar mais); envelopes e LFOs são desenhados como soam, cada um ao lado dos seus controles, com o tempo de cada estágio escrito embaixo.
 b13a2d3d|- **Um módulo por vez** (1.2.0): num canal do Sapphire, toque no nome de um módulo para abri-lo sobre o estúdio inteiro; o ˅ no cabeçalho dele (1.3.0) traz o resto de volta. O LFO 1 fica em ENVELOPE, o LFO 2 em FILTER, cada desenho ao lado dos seus controles (1.17): os estágios de um envelope tão largos quanto seus tempos pedem, numa escala comprimida para que um curto ainda apareça, cada tempo escrito embaixo, o sustain tracejado (dura enquanto a tecla estiver pressionada). Toque numa nota para ver seus botões; segure num espaço vazio para marcar onde colar. A automação desenha com ✎ ligado. **Horizontal** fica na ⚙.
+715a0057|- **Teclas e velocidade** (1.17.1): as teclas do piano roll, à esquerda, são tocáveis — uma tecla soa enquanto está pressionada, e deslizar toca as teclas que o dedo cruza; uma nota desenhada mantém a velocidade da última nota colocada, tocada ou alterada, assim como mantém sua duração.
 """
 
     private const val ES_1 = """
@@ -6625,6 +6632,9 @@ b13a2d3d|- **Um módulo por vez** (1.2.0): num canal do Sapphire, toque no nome 
 1981|energía
 1982|la energía, el brillo o la actividad (los ataques) de lo que oye
 1983|s
+1984|L+R
+1985|S&H
+1986|regiones a la selección
 """
 
     private const val MANUAL_ES_1 = """
@@ -7336,6 +7346,7 @@ a17956a2|- **Más estable en el teléfono** (1.16.4): los hilos de audio le dice
 5e8bef3e|- **Los módulos** se eligen con ‹ › arriba. Todo queda a la vista (1.17): las pestañas de las páginas pasan a varias líneas, y una página muestra todos sus grupos, uno debajo de otro, con una línea fina entre ellos. El panel se desplaza cuando es más alto que la pantalla. Ningún consejo tapa la pantalla (0.75): ante la duda, el **?** — arriba de cada módulo y en la fila superior de Sapphire — abre este manual. Un doble toque en un deslizador lo vuelve a su valor por defecto y, mientras lo arrastras, su valor flota encima (con "fino" cuando el dedo se aleja del deslizador para pasos más finos).
 988c56b8|- **Todo a la vista** (1.17.0): se muestran todas las páginas y grupos de un módulo (sin Mostrar más); las envolventes y los LFO se dibujan como suenan, cada uno junto a sus controles, con el tiempo de cada etapa escrito debajo.
 b13a2d3d|- **Un módulo a la vez** (1.2.0): en un canal de Sapphire toca el nombre de un módulo para abrirlo sobre todo el estudio; el ˅ de su cabecera (1.3.0) trae de vuelta el resto. El LFO 1 está bajo ENVELOPE, el LFO 2 bajo FILTER, cada dibujo junto a sus controles (1.17): las etapas de una envolvente tan anchas como piden sus tiempos, en una escala comprimida para que una corta aún se vea, cada tiempo escrito debajo, el sustain discontinuo (dura mientras se mantiene la tecla). Toca una nota para ver sus botones; mantén pulsado un hueco para marcar dónde pegar. La automatización dibuja con ✎ activado. **Horizontal** está en el ⚙.
+715a0057|- **Teclas y velocidad** (1.17.1): las teclas del piano roll, a la izquierda, se pueden tocar — una tecla suena mientras se mantiene, y al deslizar suenan las teclas que cruza el dedo; una nota dibujada conserva la velocidad de la última nota colocada, tocada o cambiada, igual que conserva su duración.
 """
 
     private const val JA_1 = """
@@ -9296,6 +9307,9 @@ b13a2d3d|- **Un módulo a la vez** (1.2.0): en un canal de Sapphire toca el nomb
 1981|エネルギー
 1982|聴いている音のエネルギー、明るさ、または活動（アタック）
 1983|s
+1984|L+R
+1985|S&H
+1986|リージョンを選択範囲に
 """
 
     private const val MANUAL_JA_1 = """
@@ -10010,6 +10024,7 @@ a17956a2|- **スマートフォンでより安定**（1.16.4）：オーディ�
 
     private const val MANUAL_JA_4 = """
 b13a2d3d|- **1度に1モジュール** (1.2.0):Sapphire のチャンネルでモジュール名をタップすると、スタジオ全体の上に開きます。ヘッダーの ˅ (1.3.0) で残りが戻ります。LFO 1 は ENVELOPE の下、LFO 2 は FILTER の下にあり、それぞれの図はコントロールの横にあります (1.17)。エンベロープの各ステージは時間に応じた幅で、短いステージも見えるよう圧縮した目盛りで描かれ、時間が下に書かれ、サステインは破線です(キーを押している間続きます)。ノートをタップでそのボタン、空いた場所を長押しで貼り付け位置をマーク。オートメーションは ✎ オンで描きます。**横向き** は ⚙ にあります。
+715a0057|- **鍵盤とベロシティ** (1.17.1):ピアノロール左の鍵盤が弾けます。押している間は鳴り、スライドすると指が通った鍵盤が鳴ります。描いたノートは、長さと同じように、最後に置いた・タップした・変更したノートのベロシティを引き継ぎます。
 """
 
     private const val ZH_1 = """
@@ -11964,6 +11979,9 @@ b13a2d3d|- **1度に1モジュール** (1.2.0):Sapphire のチャンネルでモ
 1981|能量
 1982|它所听到声音的能量、亮度或活跃度（起音）
 1983|s
+1984|L+R
+1985|S&H
+1986|区域裁到选区
 """
 
     private const val MANUAL_ZH_1 = """
@@ -12675,6 +12693,7 @@ a17956a2|- **在手机上更稳定**（1.16.4）：音频线程告诉 Android �
 5e8bef3e|- **模块**用顶部的 ‹ › 选择。一切都在眼前 (1.17)：页面标签会自动换行，一个页面显示它的所有分组，上下排列，中间以细线分隔。面板高于屏幕时可以滚动。屏幕上不会弹出提示 (0.75)：有疑问时，点 **?** — 在每个模块顶部，以及 Sapphire 的顶行 — 即可打开本手册。双击滑块可恢复默认值；拖动时数值会浮在滑块上方（手指移离滑块以更细步进调节时显示“精细”）。
 988c56b8|- **一切都在眼前** (1.17.0)：模块的所有页面和分组都会显示（不再有“显示更多”）；包络和 LFO 按实际发声的样子绘制，各自位于其控件旁边，每个阶段的时间写在下方。
 b13a2d3d|- **一次一个模块** (1.2.0)：在 Sapphire 通道中，点模块名称即可在整个工作室上方打开它；其表头的 ˅ (1.3.0) 会让其他内容回来。LFO 1 在 ENVELOPE 下，LFO 2 在 FILTER 下，每幅图都在其控件旁边 (1.17)：包络的各阶段按其时间所需的宽度绘制，采用压缩刻度，短的阶段也能看到，每个时间写在下方，延音 (sustain) 为虚线（按住琴键时一直持续）。点音符显示它的按键；长按空白处标记粘贴位置。开启 ✎ 时绘制自动化。**横屏** 在 ⚙ 中。
+715a0057|- **琴键与力度** (1.17.1)：钢琴卷帘左侧的琴键可以弹奏——按住时发声，滑动会弹奏手指经过的琴键；新画的音符沿用最后放置、点击或修改的音符的力度，就像沿用其时值一样。
 """
 
     private const val HI_1 = """
@@ -14632,6 +14651,9 @@ b13a2d3d|- **一次一个模块** (1.2.0)：在 Sapphire 通道中，点模块�
 1981|ऊर्जा
 1982|जो वह सुनता है उसकी ऊर्जा, चमक या सक्रियता (आघात)
 1983|s
+1984|L+R
+1985|S&H
+1986|क्षेत्र चयन तक
 """
 
     private const val MANUAL_HI_1 = """
@@ -15349,6 +15371,10 @@ a17956a2|- **फ़ोन पर ज़्यादा स्थिर** (1.16.4
 5e8bef3e|- **मॉड्यूल** ऊपर ‹ › से चुने जाते हैं। सब कुछ सामने रहता है (1.17): पेजों के टैब कई पंक्तियों में आ जाते हैं, और एक पेज अपने सारे ग्रुप एक के नीचे एक दिखाता है, बीच में एक पतली रेखा के साथ। पैनल स्क्रीन से लंबा हो तो स्क्रॉल होता है। स्क्रीन पर कोई टिप नहीं आती (0.75): जब शक हो, तो **?** — हर मॉड्यूल के ऊपर और Sapphire की ऊपरी पंक्ति में — यह मैनुअल खोलता है। स्लाइडर पर डबल टैप करने से वह अपनी डिफ़ॉल्ट वैल्यू पर लौट आता है, और खींचते समय उसकी वैल्यू ऊपर तैरती दिखती है (उंगली स्लाइडर से दूर ले जाने पर बारीक कदमों के लिए "बारीक" लिखा आता है)।
 988c56b8|- **सब कुछ सामने** (1.17.0): मॉड्यूल के सारे पेज और ग्रुप दिखते हैं (और दिखाएं अब नहीं); एनवेलप और LFO वैसे ही बनते हैं जैसे बजते हैं, हर एक अपने कंट्रोल के बगल में, हर चरण का समय उसके नीचे लिखा।
 b13a2d3d|- **एक बार में एक मॉड्यूल** (1.2.0): Sapphire चैनल में मॉड्यूल के नाम पर टैप करें, वह पूरे स्टूडियो के ऊपर खुलेगा; उसके हेडर का ˅ (1.3.0) बाकी को वापस लाता है। LFO 1, ENVELOPE के नीचे है, LFO 2, FILTER के नीचे, हर चित्र अपने कंट्रोल के बगल में (1.17): एनवेलप के चरण उतने चौड़े जितना उनका समय मांगता है, एक सिकुड़े पैमाने पर ताकि छोटा चरण भी दिखे, हर समय नीचे लिखा, सस्टेन डैश वाली रेखा में (जब तक की दबी रहे, चलता है)। नोट के बटन के लिए उस पर टैप करें; पेस्ट की जगह मार्क करने के लिए खाली जगह दबाए रखें। ऑटोमेशन ✎ चालू होने पर ड्रॉ होता है। **आड़ा लेआउट** ⚙ में है।
+"""
+
+    private const val MANUAL_HI_6 = """
+715a0057|- **कीज़ और वेलोसिटी** (1.17.1): पियानो रोल की बाईं ओर की कीज़ बजती हैं — दबाए रखने तक की बजती है, और फिसलाने पर उंगली जिन कीज़ से गुज़रती है वे बजती हैं; बनाया गया नोट आखिरी रखे, छुए या बदले गए नोट की वेलोसिटी लेता है, जैसे उसकी लंबाई लेता है।
 """
 
     private const val FR_1 = """
@@ -17303,6 +17329,9 @@ b13a2d3d|- **एक बार में एक मॉड्यूल** (1.2.0): 
 1981|énergie
 1982|l'énergie, la brillance ou l'activité (les attaques) de ce qu'il entend
 1983|s
+1984|L+R
+1985|S&H
+1986|régions à la sélection
 """
 
     private const val MANUAL_FR_1 = """
@@ -18014,6 +18043,7 @@ a17956a2|- **Plus stable sur le téléphone** (1.16.4) : les fils audio disent �
 5e8bef3e|- **Les modules** se choisissent avec ‹ › en haut. Tout est visible (1.17) : les onglets des pages passent à la ligne, et une page montre tous ses groupes, l'un sous l'autre, séparés par un trait fin. Le panneau défile quand il dépasse la hauteur de l'écran. Aucune astuce ne recouvre l'écran (0.75) : en cas de doute, le **?** — en haut de chaque module et dans la rangée du haut de Sapphire — ouvre ce manuel. Un double appui sur un curseur le remet à sa valeur par défaut, et pendant qu'on le fait glisser, sa valeur flotte au-dessus (avec « fin » quand le doigt s'écarte du curseur pour des pas plus fins).
 988c56b8|- **Tout est visible** (1.17.0) : toutes les pages et tous les groupes d'un module s'affichent (plus de Afficher plus) ; les enveloppes et les LFO sont dessinés comme ils sonnent, chacun à côté de ses commandes, la durée de chaque étape écrite dessous.
 b13a2d3d|- **Un module à la fois** (1.2.0) : dans un canal de Sapphire, appuyez sur le nom d'un module pour l'ouvrir par-dessus tout le studio ; le ˅ de son en-tête (1.3.0) ramène le reste. Le LFO 1 est sous ENVELOPE, le LFO 2 sous FILTER, chaque dessin à côté de ses commandes (1.17) : les étapes d'une enveloppe aussi larges que leurs durées le demandent, sur une échelle comprimée pour qu'une étape courte reste visible, chaque durée écrite dessous, le sustain en pointillé (il dure tant que la touche est tenue). Appuyez sur une note pour ses touches ; maintenez un espace vide pour marquer où coller. L'automation se dessine avec ✎ activé. **Paysage** est dans le ⚙.
+715a0057|- **Touches et vélocité** (1.17.1) : les touches du piano roll, à gauche, se jouent — une touche sonne tant qu'on la tient, un glissement joue les touches traversées ; une note dessinée garde la vélocité de la dernière note posée, touchée ou modifiée, comme elle garde sa durée.
 """
 
     private const val AR_1 = """
@@ -19968,6 +19998,9 @@ b13a2d3d|- **Un module à la fois** (1.2.0) : dans un canal de Sapphire, appuyez
 1981|الطاقة
 1982|طاقة ما يسمعه أو سطوعه أو نشاطه (الضربات)
 1983|s
+1984|L+R
+1985|S&H
+1986|المناطق إلى التحديد
 """
 
     private const val MANUAL_AR_1 = """
@@ -20682,6 +20715,7 @@ a17956a2|- **أكثر ثباتًا على الهاتف** (1.16.4): تخبر خي
 5e8bef3e|- **الوحدات** تُختار بـ ‹ › في الأعلى. كل شيء ظاهر (1.17): تنتقل تبويبات الصفحات إلى أسطر متعددة، وتعرض الصفحة كل مجموعاتها واحدة تحت الأخرى، بينها خط رفيع. تُمرَّر اللوحة إذا كانت أطول من الشاشة. لا تظهر نصائح تغطي الشاشة (0.75): عند الشك، اضغط **?** — أعلى كل وحدة وفي الصف العلوي من Sapphire — لفتح هذا الدليل. النقر المزدوج على شريط التمرير يعيده إلى قيمته الافتراضية، وأثناء سحبه تطفو قيمته فوقه (مع كلمة «دقيق» عندما يبتعد الإصبع عن الشريط للحصول على خطوات أدق).
 988c56b8|- **كل شيء ظاهر** (1.17.0): تظهر كل صفحات الوحدة ومجموعاتها (لا مزيد من «عرض المزيد»)؛ وتُرسم الأغلفة وLFO كما تُسمع، كل منها بجانب عناصر التحكم الخاصة به، وزمن كل مرحلة مكتوب تحتها.
 b13a2d3d|- **وحدة واحدة في كل مرة** (1.2.0): في قناة Sapphire انقر اسم وحدة لفتحها فوق الاستوديو كله؛ و˅ في رأسها (1.3.0) يعيد الباقي. LFO 1 تحت ENVELOPE، وLFO 2 تحت FILTER، وكل رسم بجانب عناصر التحكم الخاصة به (1.17): مراحل الغلاف بالعرض الذي تطلبه أزمنتها، على مقياس مضغوط حتى تظهر المرحلة القصيرة أيضًا، وكل زمن مكتوب تحتها، والاستدامة بخط متقطع (تدوم ما دام المفتاح مضغوطًا). انقر نوتة لأزرارها؛ واضغط مطولًا على مكان فارغ لتحديد موضع اللصق. تُرسم الأتمتة مع تفعيل ✎. **الوضع الأفقي** في ⚙.
+715a0057|- **المفاتيح والسرعة** (1.17.1): مفاتيح بيانو رول على اليسار تُعزف — يرن المفتاح ما دام مضغوطًا، والانزلاق يعزف المفاتيح التي يمر بها الإصبع؛ والنوتة المرسومة تأخذ سرعة آخر نوتة وُضعت أو نُقرت أو عُدّلت، كما تأخذ طولها.
 """
 
     private const val RU_1 = """
@@ -22636,6 +22670,9 @@ b13a2d3d|- **وحدة واحدة في كل مرة** (1.2.0): في قناة Sapph
 1981|энергия
 1982|энергию, яркость или активность (атаки) того, что он слышит
 1983|с
+1984|L+R
+1985|S&H
+1986|регионы по выделению
 """
 
     private const val MANUAL_RU_1 = """
@@ -23350,6 +23387,10 @@ a17956a2|- **Стабильнее на телефоне** (1.16.4): аудиоп
 5e8bef3e|- **Модули** выбираются кнопками ‹ › сверху. Всё на виду (1.17): вкладки страниц переносятся на новые строки, а страница показывает все свои группы одну под другой, разделённые тонкой линией. Панель прокручивается, если она выше экрана. Подсказки не закрывают экран (0.75): если что-то непонятно, **?** — вверху каждого модуля и в верхнем ряду Sapphire — открывает это руководство. Двойное касание ползунка возвращает его к значению по умолчанию, а пока ползунок перетаскивают, его значение показывается над ним (с пометкой «точно», когда палец отведён от ползунка для более мелкого шага).
 988c56b8|- **Всё на виду** (1.17.0): все страницы и группы модуля показаны сразу (без «Показать больше»); огибающие и LFO нарисованы так, как звучат, каждая рядом со своими регуляторами, с временем каждой стадии под ней.
 b13a2d3d|- **Один модуль за раз** (1.2.0): в канале Sapphire коснитесь названия модуля, чтобы открыть его поверх всей студии; ˅ в его заголовке (1.3.0) возвращает остальное. LFO 1 — под ENVELOPE, LFO 2 — под FILTER, каждый рисунок рядом со своими регуляторами (1.17): стадии огибающей такой ширины, какой требует их время, в сжатой шкале, чтобы короткая стадия тоже была видна, время каждой подписано под ней, сустейн пунктиром (он длится, пока нажата клавиша). Коснитесь ноты для её кнопок; удерживайте пустое место, чтобы отметить, куда вставить. Автоматизация рисуется при включённом ✎. **Горизонтальный режим** — в ⚙.
+"""
+
+    private const val MANUAL_RU_5 = """
+715a0057|- **Клавиши и velocity** (1.17.1): клавиши piano roll слева играют — клавиша звучит, пока её держат, а скольжение играет клавиши, которые пересекает палец; нарисованная нота берёт velocity последней поставленной, нажатой или изменённой ноты, как и её длительность.
 """
 
     private const val BN_1 = """
@@ -25307,6 +25348,9 @@ b13a2d3d|- **Один модуль за раз** (1.2.0): в канале Sapphi
 1981|শক্তি
 1982|যা সে শোনে তার শক্তি, উজ্জ্বলতা বা সক্রিয়তা (আঘাত)
 1983|s
+1984|L+R
+1985|S&H
+1986|অঞ্চল নির্বাচন পর্যন্ত
 """
 
     private const val MANUAL_BN_1 = """
@@ -26024,6 +26068,7 @@ a17956a2|- **ফোনে আরও স্থির** (1.16.4): অডিও থ
 5e8bef3e|- **মডিউল** বাছা হয় ওপরের ‹ › দিয়ে। সবকিছু চোখের সামনে থাকে (1.17): পেজের ট্যাবগুলো একাধিক সারিতে ভাঙে, আর একটি পেজ তার সব গ্রুপ একটির নিচে আরেকটি দেখায়, মাঝে একটি সরু রেখা। প্যানেল স্ক্রিনের চেয়ে লম্বা হলে স্ক্রল হয়। স্ক্রিন ঢেকে কোনো টিপস আসে না (0.75): সন্দেহ হলে **?** — প্রতিটি মডিউলের ওপরে আর Sapphire-এর ওপরের সারিতে — এই ম্যানুয়াল খোলে। স্লাইডারে ডাবল ট্যাপ করলে সেটি ডিফল্ট মানে ফেরে, আর টানার সময় তার মান ওপরে ভেসে থাকে (আরও সূক্ষ্ম ধাপের জন্য আঙুল স্লাইডার থেকে সরালে "সূক্ষ্ম" লেখা থাকে)।
 988c56b8|- **সবকিছু চোখের সামনে** (1.17.0): একটি মডিউলের সব পেজ আর গ্রুপ দেখানো হয় (আর দেখান আর নেই); এনভেলপ আর LFO আঁকা হয় যেমন শোনায় তেমন, প্রতিটি তার কন্ট্রোলের পাশে, প্রতিটি ধাপের সময় নিচে লেখা।
 b13a2d3d|- **একবারে একটি মডিউল** (1.2.0): Sapphire চ্যানেলে মডিউলের নামে ট্যাপ করলে সেটি পুরো স্টুডিওর ওপর খোলে; তার হেডারের ˅ (1.3.0) বাকিগুলো ফিরিয়ে আনে। LFO 1 আছে ENVELOPE-এর নিচে, LFO 2 FILTER-এর নিচে, প্রতিটি ছবি তার কন্ট্রোলের পাশে (1.17): এনভেলপের ধাপগুলো তাদের সময় যতটা চায় ততটা চওড়া, একটি সংকুচিত মাপে যাতে ছোট ধাপও দেখা যায়, প্রতিটি সময় নিচে লেখা, সাসটেইন ড্যাশ দেওয়া রেখায় (কী চেপে রাখা পর্যন্ত চলে)। নোটের বোতামের জন্য নোটে ট্যাপ করুন; কোথায় পেস্ট হবে চিহ্নিত করতে খালি জায়গা চেপে ধরুন। ✎ চালু থাকলে অটোমেশন আঁকা হয়। **আড়াআড়ি** আছে ⚙-এ।
+715a0057|- **কী আর ভেলোসিটি** (1.17.1): পিয়ানো রোলের বাঁ দিকের কীগুলো বাজানো যায় — চেপে রাখলে কী বাজে, আর আঙুল টানলে যে কীগুলোর ওপর দিয়ে যায় সেগুলো বাজে; আঁকা নোট শেষ রাখা, ট্যাপ করা বা বদলানো নোটের ভেলোসিটি নেয়, ঠিক যেমন তার দৈর্ঘ্য নেয়।
 """
 
     private const val KO_1 = """
@@ -27978,6 +28023,9 @@ b13a2d3d|- **একবারে একটি মডিউল** (1.2.0): Sapphire
 1981|에너지
 1982|듣는 소리의 에너지, 밝기 또는 활동(어택)
 1983|s
+1984|L+R
+1985|S&H
+1986|리전을 선택 범위로
 """
 
     private const val MANUAL_KO_1 = """
@@ -28689,6 +28737,7 @@ a17956a2|- **휴대폰에서 더 안정적** (1.16.4): 오디오 스레드가 �
 5e8bef3e|- **모듈**은 위쪽의 ‹ ›로 고릅니다. 모든 것이 보입니다(1.17). 페이지 탭은 여러 줄로 넘어가고, 페이지는 모든 그룹을 위아래로 차례로, 가는 선으로 나누어 보여 줍니다. 패널이 화면보다 길면 스크롤됩니다. 화면을 가리는 도움말은 없습니다(0.75). 헷갈릴 때는 각 모듈 위쪽과 Sapphire 맨 위 줄에 있는 **?**를 누르면 이 설명서가 열립니다. 슬라이더를 두 번 탭하면 기본값으로 돌아가고, 드래그하는 동안에는 값이 위에 떠서 보입니다(손가락을 슬라이더에서 떼어 더 세밀하게 움직이면 "미세"라고 표시).
 988c56b8|- **모든 것이 보입니다**(1.17.0): 모듈의 모든 페이지와 그룹이 표시됩니다(더 보기 없음). 엔벨로프와 LFO는 실제로 소리 나는 대로 그려지며, 각각 자기 컨트롤 옆에 있고 각 단계의 시간이 아래에 적힙니다.
 b13a2d3d|- **한 번에 모듈 하나**(1.2.0): Sapphire 채널에서 모듈 이름을 탭하면 스튜디오 전체 위로 열리고, 헤더의 ˅(1.3.0)로 나머지가 돌아옵니다. LFO 1은 ENVELOPE 아래, LFO 2는 FILTER 아래에 있고, 각 그림은 자기 컨트롤 옆에 있습니다(1.17). 엔벨로프의 단계는 시간이 요구하는 만큼의 너비로, 짧은 단계도 보이도록 압축된 눈금으로 그려지며, 각 시간이 아래에 적히고, 서스테인은 점선입니다(건반을 누르고 있는 동안 지속). 음표를 탭하면 그 버튼이, 빈 곳을 길게 누르면 붙여넣을 위치가 표시됩니다. 오토메이션은 ✎를 켜고 그립니다. **가로 화면**은 ⚙에 있습니다.
+715a0057|- **건반과 벨로시티**(1.17.1): 피아노 롤 왼쪽의 건반을 연주할 수 있습니다. 누르고 있는 동안 소리가 나고, 밀면 손가락이 지나는 건반이 연주됩니다. 새로 그린 음표는 길이처럼 마지막으로 놓거나 탭하거나 바꾼 음표의 벨로시티를 이어받습니다.
 """
 
     private const val UR_1 = """
@@ -30643,6 +30692,9 @@ b13a2d3d|- **한 번에 모듈 하나**(1.2.0): Sapphire 채널에서 모듈 이
 1981|توانائی
 1982|جو وہ سنتا ہے اس کی توانائی، چمک یا سرگرمی (ضربیں)
 1983|s
+1984|L+R
+1985|S&H
+1986|خطے انتخاب تک
 """
 
     private const val MANUAL_UR_1 = """
@@ -31357,5 +31409,6 @@ a17956a2|- **فون پر زیادہ مستحکم** (1.16.4): آڈیو تھریڈ
 5e8bef3e|- **ماڈیولز** اوپر ‹ › سے چنے جاتے ہیں۔ سب کچھ سامنے رہتا ہے (1.17): صفحات کے ٹیبز کئی سطروں میں آ جاتے ہیں، اور ایک صفحہ اپنے سارے گروپ ایک کے نیچے ایک دکھاتا ہے، بیچ میں ایک باریک لکیر کے ساتھ۔ پینل اسکرین سے لمبا ہو تو اسکرول ہوتا ہے۔ اسکرین پر کوئی ٹپ نہیں آتی (0.75): شک ہو تو **?** — ہر ماڈیول کے اوپر اور Sapphire کی اوپری قطار میں — یہ رہنما کتاب کھولتا ہے۔ سلائیڈر پر دو بار ٹیپ کرنے سے وہ اپنی ڈیفالٹ قدر پر آ جاتا ہے، اور کھینچتے وقت اس کی قدر اوپر تیرتی دکھتی ہے (انگلی سلائیڈر سے دور لے جانے پر باریک قدموں کے لیے "باریک" لکھا آتا ہے)۔
 988c56b8|- **سب کچھ سامنے** (1.17.0): ماڈیول کے سارے صفحات اور گروپ دکھتے ہیں (مزید دکھائیں اب نہیں)؛ اینویلپ اور LFO ویسے ہی بنتے ہیں جیسے بجتے ہیں، ہر ایک اپنے کنٹرولز کے ساتھ، ہر مرحلے کا وقت اس کے نیچے لکھا۔
 b13a2d3d|- **ایک وقت میں ایک ماڈیول** (1.2.0): Sapphire چینل میں ماڈیول کے نام پر ٹیپ کریں، وہ پورے اسٹوڈیو کے اوپر کھلے گا؛ اس کے ہیڈر کا ˅ ‏(1.3.0) باقی کو واپس لاتا ہے۔ LFO 1، ENVELOPE کے نیچے ہے، LFO 2، FILTER کے نیچے، ہر تصویر اپنے کنٹرولز کے ساتھ (1.17): اینویلپ کے مراحل اتنے چوڑے جتنا ان کا وقت مانگتا ہے، ایک سکڑے ہوئے پیمانے پر تاکہ چھوٹا مرحلہ بھی دکھے، ہر وقت نیچے لکھا، سسٹین ٹوٹی لکیر میں (جب تک کی دبی رہے چلتا ہے)۔ نوٹ کے بٹنوں کے لیے اس پر ٹیپ کریں؛ پیسٹ کی جگہ نشان زد کرنے کے لیے خالی جگہ دبائے رکھیں۔ آٹومیشن ✎ آن ہونے پر بنتا ہے۔ **افقی ترتیب** ⚙ میں ہے۔
+715a0057|- **کیز اور ویلاسٹی** (1.17.1): پیانو رول کی بائیں طرف کی کیز بجتی ہیں — دبائے رکھنے تک کی بجتی ہے، اور انگلی پھسلانے پر جن کیز سے گزرتی ہے وہ بجتی ہیں؛ بنایا گیا نوٹ آخری رکھے، چھوئے یا بدلے گئے نوٹ کی ویلاسٹی لیتا ہے، جیسے اس کی لمبائی لیتا ہے۔
 """
 }
