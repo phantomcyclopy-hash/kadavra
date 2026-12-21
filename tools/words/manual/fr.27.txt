@@ -1,0 +1,1 @@
+138191ca|- **MPE, pitch bend et aftertouch** (1.9.2) : la molette de pitch d'un clavier MIDI (±2 demi-tons) et l'aftertouch atteignent le synthé que jouent les touches ; depuis un contrôleur MPE, chaque note a son propre bend (48 demi-tons) et sa pression (appuyer plus fort la fait enfler).

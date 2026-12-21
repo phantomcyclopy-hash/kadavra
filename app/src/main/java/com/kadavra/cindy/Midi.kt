@@ -11,6 +11,15 @@ class MidiParser(var channel: Int = -1, private val sink: Sink) {
         fun noteOn(note: Int, velocity: Float)
         fun noteOff(note: Int)
         fun allOff()
+        /** 1.9.2: the same, with the MIDI channel (0..15) it came on — MPE gives each note its own. */
+        fun noteOnAt(channel: Int, note: Int, velocity: Float) = noteOn(note, velocity)
+        fun noteOffAt(channel: Int, note: Int) = noteOff(note)
+        /** 1.9.2: a channel's pitch bend, −1..1 (the 14-bit value around its middle). */
+        fun bend(channel: Int, value: Float) {}
+        /** 1.9.2: a channel's pressure (aftertouch), 0..1. */
+        fun pressure(channel: Int, value: Float) {}
+        /** 1.9.2: one key's pressure (polyphonic aftertouch), 0..1. */
+        fun keyPressure(note: Int, value: Float) {}
     }
 
     private var status = 0
@@ -39,9 +48,12 @@ class MidiParser(var channel: Int = -1, private val sink: Sink) {
         val ch = status and 0x0F
         if (channel >= 0 && ch != channel) return
         when (status and 0xF0) {
-            0x90 -> if (data[1] == 0) sink.noteOff(data[0]) else sink.noteOn(data[0], data[1] / 127f)
-            0x80 -> sink.noteOff(data[0])
+            0x90 -> if (data[1] == 0) sink.noteOffAt(ch, data[0]) else sink.noteOnAt(ch, data[0], data[1] / 127f)
+            0x80 -> sink.noteOffAt(ch, data[0])
             0xB0 -> if (data[0] == 123 || data[0] == 120) sink.allOff()
+            0xE0 -> sink.bend(ch, (((data[1] shl 7) or data[0]) - 8192) / 8192f)
+            0xD0 -> sink.pressure(ch, data[0] / 127f)
+            0xA0 -> sink.keyPressure(data[0], data[1] / 127f)
         }
     }
 

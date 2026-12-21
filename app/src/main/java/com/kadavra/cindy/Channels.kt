@@ -39,6 +39,10 @@ interface ChannelInstrument {
 interface PlayableInstrument : InstrumentSource {
     fun noteOn(note: Int, velocity: Float)
     fun noteOff(note: Int)
+    /** 1.9.2 (MPE, pitch bend, aftertouch from MIDI): one note's bend and level, every note's bend. Default: ignored. */
+    fun noteBend(note: Int, semis: Float) {}
+    fun noteGain(note: Int, gain: Float) {}
+    fun bendAll(semis: Float) {}
     fun allNotesOff()
     var recording: Boolean
     fun drainRecorded(): List<NoteEvent>

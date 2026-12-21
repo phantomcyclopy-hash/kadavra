@@ -246,6 +246,10 @@ class CindyController(internal val h: SessionHost) {
         if (on && e is com.kadavra.cindy.SongPlayback && midiTarget == track()?.id) h.launchSafe { h.sapphire.keyNote(note) }
     }
     fun midiAllOff() { h.instruments[midiTarget]?.allNotesOff() }
+    /** 1.9.2: MPE and pitch bend, aftertouch from MIDI, to the instrument the keys play. */
+    fun midiBend(note: Int, semis: Float) { h.instruments[midiTarget]?.noteBend(note, semis) }
+    fun midiGain(note: Int, gain: Float) { h.instruments[midiTarget]?.noteGain(note, gain) }
+    fun midiBendAll(semis: Float) { h.instruments[midiTarget]?.bendAll(semis) }
 
     /** Keeps the MIDI target on the selected instrument track (called when the selection or the tracks change). */
     internal fun followSelection() {

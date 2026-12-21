@@ -1,0 +1,1 @@
+MIDI controllers now bend and press: an MPE controller gives each note its own pitch bend and pressure, and an ordinary keyboard's pitch wheel and aftertouch reach Sapphire's synths.

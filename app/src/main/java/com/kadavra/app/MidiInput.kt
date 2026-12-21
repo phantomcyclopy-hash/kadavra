@@ -48,11 +48,15 @@ class MidiInput(private val h: SessionHost) {
         m.openDevice(info, MidiManager.OnDeviceOpenedListener { dev ->
             if (dev == null) return@OnDeviceOpenedListener
             val port = dev.openOutputPort(0) ?: run { try { dev.close() } catch (_: Exception) {}; return@OnDeviceOpenedListener }
-            val parser = MidiParser(-1, object : MidiParser.Sink {
+            // 1.9.2: through MPE (per-note bend and pressure; plain pitch bend and aftertouch too)
+            val parser = MidiParser(-1, com.kadavra.cindy.MpeRouter(object : com.kadavra.cindy.MpeRouter.Out {
                 override fun noteOn(note: Int, velocity: Float) = h.cindy.midiNote(true, note, velocity)
                 override fun noteOff(note: Int) = h.cindy.midiNote(false, note, 0f)
                 override fun allOff() = h.cindy.midiAllOff()
-            })
+                override fun noteBend(note: Int, semis: Float) = h.cindy.midiBend(note, semis)
+                override fun noteGain(note: Int, gain: Float) = h.cindy.midiGain(note, gain)
+                override fun bendAll(semis: Float) = h.cindy.midiBendAll(semis)
+            }))
             port.connect(object : MidiReceiver() {
                 override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) = parser.feed(msg, offset, count)
             })

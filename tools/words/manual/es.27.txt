@@ -1,0 +1,1 @@
+138191ca|- **MPE, pitch bend y aftertouch** (1.9.2): la rueda de pitch de un teclado MIDI (±2 semitonos) y el aftertouch llegan al sintetizador que tocan las teclas; desde un controlador MPE, cada nota tiene su propio bend (48 semitonos) y su presión (apretar más la hace crecer).

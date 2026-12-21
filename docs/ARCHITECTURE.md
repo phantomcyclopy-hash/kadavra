@@ -280,6 +280,13 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## MPE (1.9.2)
+- `MidiParser.Sink`: `noteOnAt` / `noteOffAt` with the channel, `bend`, `pressure`, `keyPressure` (defaults keep the old
+  sinks). `cindy/Mpe.kt`: `MpeRouter` keeps each key's channel, members' bends and pressures (kept for a note sent after
+  them), the master's bend for all.
+- `PlayableInstrument.noteBend` / `noteGain` / `bendAll` (default no-op); `NotePlayer` queues them beside the notes
+  (`queueF`) and applies them to the keys' instrument; `MidiInput` routes the parser through an `MpeRouter`.
+
 ## Duophonic and paraphonic (1.9.1)
 - `VoiceMode.DUO`, `PARA` (appended), `label`, `PATCH` (the modular patch's three). `LayerSynth`: both place notes as
   POLY (DUO with two voices); DUO keeps the held keys (`holdKey`) and gives a freed voice to the latest held note

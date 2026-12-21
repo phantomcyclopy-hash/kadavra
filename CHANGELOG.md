@@ -1,4 +1,11 @@
 # Changelog
+## 1.9.2 — MPE, pitch bend and aftertouch from MIDI
+- **MPE in.** From an MPE controller (USB or Bluetooth MIDI, lower zone): each note's own **bend** (48 semitones on
+  its member channel, the MPE default) and **pressure** (pressing harder swells the note, up to twice as loud); the
+  master channel's bend moves every note. A bend sent before its note (as MPE does) is kept for it.
+- **Plain keyboards**: the pitch wheel (±2 semitones, every note) and aftertouch — channel pressure for the notes on
+  that channel, polyphonic aftertouch per key — now reach the synth the keys play.
+- Through Sapphire's instrument queue (the audio thread applies them between blocks, as the notes).
 ## 1.9.1 — duophonic and paraphonic voices
 - **Duophonic** (VOICE → MODE): two voices; a third note takes the older one, and when a key is let go a note still
   held that lost its voice comes back — the two-voice leads and basses of the late 70s.

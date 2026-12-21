@@ -4211,6 +4211,7 @@ b4b0e78e|- **Os moduladores de um canal** (1.8.1): + Adicionar → *Modulador* d
 b14ab1d4|- **Os moduladores do master; anéis** (1.8.2): o master também tem + Adicionar → *Modulador* — compartilhado pelos seus efeitos ("LFO 1 · master") e baixando o seu VOLUME, ouvindo a mixagem inteira ou um canal. Enquanto a música toca, cada controle movido (∿) mostra um anel no seu slider: onde a modulação o tem agora.
 401ec76d|- **O sintetizador ouve os moduladores do canal** (1.9.0): na seção MOD de um oscilador, a fonte de uma rota pode ser *modulador 1* a *modulador 4* — a caixa Moduladores do canal. Um LFO do canal dá a todas as vozes o mesmo vibrato ou a mesma varredura de filtro; o nível ou os ataques de outro canal podem fechar um filtro a cada batida.
 f898c72b|- **Duofônico e parafônico** (1.9.1): VOZ → MODO de um oscilador oferece *duofônico* (duas vozes; uma nota tomada por uma terceira volta quando essa tecla é solta) e *parafônico* (uma nota tocada enquanto outras estão seguras entra no envelope delas onde ele está, sem ataque próprio).
+138191ca|- **MPE, pitch bend e aftertouch** (1.9.2): a roda de pitch de um teclado MIDI (±2 semitons) e o aftertouch chegam ao sintetizador que as teclas tocam; de um controlador MPE, cada nota tem o seu próprio bend (48 semitons) e a sua pressão (apertar mais a faz crescer).
 """
 
     private const val ES_1 = """
@@ -6628,6 +6629,7 @@ b4b0e78e|- **Los moduladores de un canal** (1.8.1): + Añadir → *Modulador* da
 b14ab1d4|- **Los moduladores del máster; anillos** (1.8.2): el máster también tiene + Añadir → *Modulador* — compartido por sus efectos ("LFO 1 · master") y bajando su VOLUMEN, oyendo toda la mezcla o un canal. Mientras suena la canción, cada control movido (∿) muestra un anillo en su deslizador: dónde lo tiene ahora la modulación.
 401ec76d|- **El sintetizador oye los moduladores del canal** (1.9.0): en la sección MOD de un oscilador, la fuente de una ruta puede ser *modulador 1* a *modulador 4* — la caja Moduladores del canal. Un LFO del canal da a todas las voces el mismo vibrato o barrido de filtro; el nivel o los ataques de otro canal pueden cerrar un filtro en cada golpe.
 f898c72b|- **Duofónico y parafónico** (1.9.1): VOZ → MODO de un oscilador ofrece *duofónico* (dos voces; una nota tomada por una tercera vuelve cuando se suelta esa tecla) y *parafónico* (una nota tocada mientras otras se mantienen entra en su envolvente donde está, sin ataque propio).
+138191ca|- **MPE, pitch bend y aftertouch** (1.9.2): la rueda de pitch de un teclado MIDI (±2 semitonos) y el aftertouch llegan al sintetizador que tocan las teclas; desde un controlador MPE, cada nota tiene su propio bend (48 semitonos) y su presión (apretar más la hace crecer).
 """
 
     private const val JA_1 = """
@@ -9045,6 +9047,7 @@ b4b0e78e|- **チャンネルのモジュレーター**（1.8.1）：+ 追加 →
 b14ab1d4|- **マスターのモジュレーター、リング**（1.8.2）：マスターにも + 追加 → *モジュレーター* があります — マスターのエフェクトで共有され（「LFO 1 · master」）、音量 を下げ、ミックス全体または1つのチャンネルを聞きます。曲の再生中、動かされている各コントロール（∿）のスライダーにリングが表示されます：モジュレーションが今そのコントロールを置いている位置です。
 401ec76d|- **シンセがチャンネルのモジュレーターを聞く**（1.9.0）：オシレーターの MOD セクションで、ルートのソースに *モジュレーター 1*〜*モジュレーター 4*（チャンネルのモジュレーターボックス）を選べます。チャンネルの LFO ひとつで全ボイスに同じビブラートやフィルタースイープを与え、別のチャンネルのレベルやアタックで一打ごとにフィルターを閉じられます。
 f898c72b|- **デュオフォニックとパラフォニック**（1.9.1）：オシレーターの ボイス → モード に *デュオフォニック*（2ボイス。3つ目の音に奪われた音は、そのキーを離すと戻ります）と *パラフォニック*（他の音を押さえている間に弾いた音は、自分のアタックなしで、その時点のエンベロープに加わります）があります。
+138191ca|- **MPE、ピッチベンド、アフタータッチ**（1.9.2）：MIDI キーボードのピッチホイール（±2 半音）とアフタータッチが、鍵盤で弾くシンセに届きます。MPE コントローラーからは各音が自分のベンド（48 半音）と圧力（強く押すと膨らむ）を持ちます。
 """
 
     private const val ZH_1 = """
@@ -11453,6 +11456,7 @@ b4b0e78e|- **通道的调制器**（1.8.1）：+ 添加 → *调制器* 会给�
 b14ab1d4|- **主控的调制器；圆环**（1.8.2）：主控同样有 + 添加 → *调制器* —— 由其效果共享（“LFO 1 · master”），降低它的 音量，监听整个混音或某个通道。歌曲播放时，每个被调制的控件（∿）的滑块上都会显示一个圆环：调制此刻把它带到的位置。
 401ec76d|- **合成器能听到通道的调制器**（1.9.0）：在振荡器的 MOD 部分，路由的来源可以是 *调制器 1* 到 *调制器 4* —— 通道的调制器框。一个通道 LFO 让所有声部拥有同样的颤音或滤波扫频；另一个通道的电平或起音可以在每一击时关闭滤波器。
 f898c72b|- **双音与伪复音**（1.9.1）：振荡器的 声部 → 模式 提供 *双音*（两个声部；被第三个音占用的音在那个键松开后回来）和 *伪复音*（在其他音按住时弹下的音加入它们当前所在的包络，没有自己的起音）。
+138191ca|- **MPE、弯音与触后**（1.9.2）：MIDI 键盘的弯音轮（±2 个半音）和触后会传到琴键演奏的合成器；来自 MPE 控制器时，每个音都有自己的弯音（48 个半音）和压力（按得越重声音越强）。
 """
 
     private const val HI_1 = """
@@ -13873,6 +13877,7 @@ b4b0e78e|- **चैनल के मॉड्यूलेटर** (1.8.1): + ज
 b14ab1d4|- **मास्टर के मॉड्यूलेटर; रिंग** (1.8.2): मास्टर में भी + जोड़ें → *मॉड्यूलेटर* है — उसके इफ़ेक्ट में साझा ("LFO 1 · master"), उसका वॉल्यूम घटाता है, पूरे मिक्स या किसी चैनल को सुनता है। गाना बजते समय हर हिलाए जा रहे कंट्रोल (∿) के स्लाइडर पर एक रिंग दिखती है: मॉड्यूलेशन ने उसे अभी कहाँ रखा है।
 401ec76d|- **सिंथ चैनल के मॉड्यूलेटर सुनता है** (1.9.0): किसी ऑसिलेटर के MOD सेक्शन में रूट का स्रोत *मॉड्यूलेटर 1* से *मॉड्यूलेटर 4* हो सकता है — चैनल का मॉड्यूलेटर बॉक्स। चैनल का एक LFO हर आवाज़ को एक जैसा वाइब्रेटो या फ़िल्टर स्वीप देता है; किसी दूसरे चैनल का लेवल या अटैक हर चोट पर फ़िल्टर बंद कर सकता है।
 f898c72b|- **डुओफ़ोनिक और पैराफ़ोनिक** (1.9.1): किसी ऑसिलेटर के VOICE → MODE में *डुओफ़ोनिक* (दो आवाज़ें; तीसरे नोट से छिना नोट उस कुंजी को छोड़ने पर लौट आता है) और *पैराफ़ोनिक* (दूसरे नोट दबे रहते बजाया गया नोट बिना अपने अटैक के, उनके एनवेलप में वहीं जुड़ता है जहाँ वह है) हैं।
+138191ca|- **MPE, पिच बेंड और आफ़्टरटच** (1.9.2): MIDI कीबोर्ड का पिच व्हील (±2 सेमीटोन) और आफ़्टरटच उस सिंथ तक पहुँचते हैं जिसे कुंजियाँ बजाती हैं; MPE कंट्रोलर से हर नोट का अपना बेंड (48 सेमीटोन) और दबाव (ज़्यादा दबाने पर नोट उभरता है) होता है।
 """
 
     private const val FR_1 = """
@@ -16284,6 +16289,7 @@ b4b0e78e|- **Les modulateurs d'un canal** (1.8.1) : + Ajouter → *Modulateur* d
 b14ab1d4|- **Les modulateurs du master ; anneaux** (1.8.2) : le master a aussi + Ajouter → *Modulateur* — partagé par ses effets (« LFO 1 · master ») et baissant son VOLUME, à l'écoute du mixage entier ou d'un canal. Pendant la lecture, chaque contrôle qui bouge (∿) montre un anneau sur son curseur : là où la modulation le place maintenant.
 401ec76d|- **Le synthé entend les modulateurs du canal** (1.9.0) : dans la section MOD d'un oscillateur, la source d'une route peut être *modulateur 1* à *modulateur 4* — la boîte Modulateurs du canal. Un LFO du canal donne à toutes les voix le même vibrato ou le même balayage de filtre ; le niveau ou les attaques d'un autre canal peuvent fermer un filtre à chaque coup.
 f898c72b|- **Duophonique et paraphonique** (1.9.1) : VOIX → MODE d'un oscillateur propose *duophonique* (deux voix ; une note prise par une troisième revient quand cette touche est relâchée) et *paraphonique* (une note jouée pendant que d'autres sont tenues rejoint leur enveloppe là où elle en est, sans attaque propre).
+138191ca|- **MPE, pitch bend et aftertouch** (1.9.2) : la molette de pitch d'un clavier MIDI (±2 demi-tons) et l'aftertouch atteignent le synthé que jouent les touches ; depuis un contrôleur MPE, chaque note a son propre bend (48 demi-tons) et sa pression (appuyer plus fort la fait enfler).
 """
 
     private const val AR_1 = """
@@ -18695,6 +18701,7 @@ b4b0e78e|- **معدِّلات القناة** (1.8.1): يمنح + إضافة → 
 b14ab1d4|- **معدِّلات الماستر؛ الحلقات** (1.8.2): للماستر أيضًا + إضافة → *معدِّل* — تتشاركه مؤثراته ("LFO 1 · master") ويخفض مستوى صوته، ويستمع إلى المزج كله أو إلى قناة. أثناء تشغيل الأغنية يُظهر كل عنصر تحكّم متحرّك (∿) حلقة على شريطه: حيث يضعه التعديل الآن.
 401ec76d|- **السنث يسمع معدِّلات القناة** (1.9.0): في قسم MOD للمذبذب يمكن أن يكون مصدر المسار *معدِّل 1* حتى *معدِّل 4* — صندوق المعدِّلات في القناة. يمنح LFO واحد للقناة كل الأصوات الاهتزاز نفسه أو مسح المرشّح نفسه؛ ويمكن لمستوى قناة أخرى أو هجماتها أن يغلق المرشّح مع كل ضربة.
 f898c72b|- **ثنائي الأصوات وشبه متعدد الأصوات** (1.9.1): يقدّم VOICE → MODE في المذبذب *ثنائي الأصوات* (صوتان؛ النغمة التي تأخذ مكانها نغمة ثالثة تعود عند ترك ذلك المفتاح) و*شبه متعدد الأصوات* (نغمة تُعزف بينما غيرها مضغوط تنضم إلى غلافها حيث هو، بلا هجوم خاص بها).
+138191ca|- **MPE وثني النغمة واللمس اللاحق** (1.9.2): تصل عجلة ثني النغمة في لوحة MIDI (±2 نصف تون) واللمس اللاحق إلى السنث الذي تعزفه المفاتيح؛ ومن متحكّم MPE يكون لكل نغمة ثنيها الخاص (48 نصف تون) وضغطها (كلما ضغطت أكثر انتفخت النغمة).
 """
 
     private const val RU_1 = """
@@ -21109,6 +21116,7 @@ b4b0e78e|- **Модуляторы канала** (1.8.1): + Добавить →
 b14ab1d4|- **Модуляторы мастера; кольца** (1.8.2): у мастера тоже есть + Добавить → *Модулятор* — общий для его эффектов («LFO 1 · master»), понижающий его ГРОМКОСТЬ и слушающий весь микс или канал. Пока песня играет, у каждого движимого регулятора (∿) на ползунке видно кольцо: где модуляция держит его сейчас.
 401ec76d|- **Синтезатор слышит модуляторы канала** (1.9.0): в разделе MOD осциллятора источником маршрута может быть *модулятор 1*–*модулятор 4* — блок Модуляторы канала. Один LFO канала даёт всем голосам одно вибрато или одну развёртку фильтра; уровень или атаки другого канала могут закрывать фильтр на каждом ударе.
 f898c72b|- **Дуофонический и парафонический** (1.9.1): ГОЛОС → РЕЖИМ осциллятора предлагает *дуофонический* (два голоса; нота, отобранная третьей, возвращается, когда эту клавишу отпускают) и *парафонический* (нота, сыгранная, пока другие удерживаются, входит в их огибающую там, где она есть, без собственной атаки).
+138191ca|- **MPE, питч-бенд и послекасание** (1.9.2): колесо питча MIDI-клавиатуры (±2 полутона) и послекасание доходят до синтезатора, на котором играют клавиши; с MPE-контроллера у каждой ноты свой бенд (48 полутонов) и своё давление (нажмите сильнее — нота нарастает).
 """
 
     private const val BN_1 = """
@@ -23529,6 +23537,7 @@ b4b0e78e|- **চ্যানেলের মডুলেটর** (1.8.1): + য�
 b14ab1d4|- **মাস্টারের মডুলেটর; রিং** (1.8.2): মাস্টারেও + যোগ করুন → *মডুলেটর* আছে — এর ইফেক্টগুলোর মধ্যে ভাগ করা ("LFO 1 · master"), এর ভলিউম কমায়, পুরো মিক্স বা একটি চ্যানেল শোনে। গান বাজার সময় প্রতিটি নাড়ানো কন্ট্রোলের (∿) স্লাইডারে একটি রিং দেখা যায়: মডুলেশন এখন এটিকে কোথায় রেখেছে।
 401ec76d|- **সিন্থ চ্যানেলের মডুলেটর শোনে** (1.9.0): কোনো অসিলেটরের MOD অংশে রুটের উৎস হতে পারে *মডুলেটর 1* থেকে *মডুলেটর 4* — চ্যানেলের মডুলেটর বক্স। চ্যানেলের একটি LFO সব ভয়েসকে একই ভাইব্রাটো বা ফিল্টার সুইপ দেয়; অন্য চ্যানেলের লেভেল বা অ্যাটাক প্রতিটি আঘাতে ফিল্টার বন্ধ করতে পারে।
 f898c72b|- **ডুওফোনিক ও প্যারাফোনিক** (1.9.1): কোনো অসিলেটরের VOICE → MODE-এ আছে *ডুওফোনিক* (দুটি ভয়েস; তৃতীয় নোটে হারানো নোট সেই কী ছাড়লে ফিরে আসে) ও *প্যারাফোনিক* (অন্য নোট ধরে রাখার সময় বাজানো নোট নিজের অ্যাটাক ছাড়াই তাদের এনভেলপে যেখানে আছে সেখানে যোগ দেয়)।
+138191ca|- **MPE, পিচ বেন্ড ও আফটারটাচ** (1.9.2): MIDI কিবোর্ডের পিচ হুইল (±2 সেমিটোন) ও আফটারটাচ সেই সিন্থে পৌঁছায় যেটি কীগুলো বাজায়; MPE কন্ট্রোলার থেকে প্রতিটি নোটের নিজস্ব বেন্ড (48 সেমিটোন) ও চাপ (জোরে চাপলে নোট ফুলে ওঠে) থাকে।
 """
 
     private const val KO_1 = """
@@ -25940,6 +25949,7 @@ b4b0e78e|- **채널의 모듈레이터** (1.8.1): + 추가 → *모듈레이터*
 b14ab1d4|- **마스터의 모듈레이터, 링** (1.8.2): 마스터에도 + 추가 → *모듈레이터*가 있습니다 — 마스터의 이펙트가 함께 쓰며("LFO 1 · master") 볼륨을 낮추고, 전체 믹스나 한 채널을 듣습니다. 곡이 재생되는 동안 움직이는 각 컨트롤(∿)의 슬라이더에 링이 보입니다: 모듈레이션이 지금 그 컨트롤을 둔 위치입니다.
 401ec76d|- **신스가 채널의 모듈레이터를 듣습니다** (1.9.0): 오실레이터의 MOD 섹션에서 라우트의 소스로 *모듈레이터 1*~*모듈레이터 4*(채널의 모듈레이터 상자)를 고를 수 있습니다. 채널 LFO 하나로 모든 보이스에 같은 비브라토나 필터 스윕을 주고, 다른 채널의 레벨이나 어택으로 칠 때마다 필터를 닫을 수 있습니다.
 f898c72b|- **듀오포닉과 파라포닉** (1.9.1): 오실레이터의 보이스 → 모드에 *듀오포닉*(두 보이스; 세 번째 음에 자리를 내준 음은 그 키를 떼면 돌아옵니다)과 *파라포닉*(다른 음을 누르고 있는 동안 친 음은 자기 어택 없이 그들의 엔벌로프에 지금 위치에서 합류합니다)이 있습니다.
+138191ca|- **MPE, 피치 벤드, 애프터터치** (1.9.2): MIDI 키보드의 피치 휠(±2 반음)과 애프터터치가 건반이 연주하는 신스에 전달됩니다. MPE 컨트롤러에서는 각 음이 자기만의 벤드(48 반음)와 압력(세게 누를수록 커짐)을 가집니다.
 """
 
     private const val UR_1 = """
@@ -28354,5 +28364,6 @@ b4b0e78e|- **چینل کے ماڈیولیٹرز** (1.8.1): + شامل کریں �
 b14ab1d4|- **ماسٹر کے ماڈیولیٹرز؛ رِنگ** (1.8.2): ماسٹر میں بھی + شامل کریں → *ماڈیولیٹر* ہے — اس کے ایفیکٹس میں مشترک ("LFO 1 · master")، اس کا والیوم کم کرتا ہے، پورا مکس یا کوئی چینل سنتا ہے۔ گانا چلتے وقت ہر ہلائے جا رہے کنٹرول (∿) کے سلائیڈر پر ایک رِنگ دکھتا ہے: ماڈیولیشن نے اسے ابھی کہاں رکھا ہے۔
 401ec76d|- **سنتھ چینل کے ماڈیولیٹرز سنتا ہے** (1.9.0): کسی آسیلیٹر کے MOD حصے میں روٹ کا سورس *ماڈیولیٹر 1* سے *ماڈیولیٹر 4* ہو سکتا ہے — چینل کا ماڈیولیٹرز باکس۔ چینل کا ایک LFO ہر آواز کو ایک جیسا وائبریٹو یا فلٹر سویپ دیتا ہے؛ کسی دوسرے چینل کا لیول یا اٹیک ہر ضرب پر فلٹر بند کر سکتا ہے۔
 f898c72b|- **ڈوفونک اور پیرافونک** (1.9.1): کسی آسیلیٹر کے VOICE → MODE میں *ڈوفونک* (دو آوازیں؛ تیسرے نوٹ کے ہاتھوں جگہ کھونے والا نوٹ اس کلید کو چھوڑنے پر لوٹ آتا ہے) اور *پیرافونک* (دوسرے نوٹ دبے ہوں تو بجایا گیا نوٹ اپنے اٹیک کے بغیر ان کے اینویلپ میں وہیں شامل ہوتا ہے جہاں وہ ہے) ہیں۔
+138191ca|- **MPE، پچ بینڈ اور آفٹرٹچ** (1.9.2): MIDI کی بورڈ کا پچ وہیل (±2 سیمی ٹون) اور آفٹرٹچ اس سنتھ تک پہنچتے ہیں جسے کلیدیں بجاتی ہیں؛ MPE کنٹرولر سے ہر نوٹ کا اپنا بینڈ (48 سیمی ٹون) اور دباؤ (زیادہ دبانے پر نوٹ ابھرتا ہے) ہوتا ہے۔
 """
 }

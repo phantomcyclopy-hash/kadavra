@@ -230,6 +230,7 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **MPE, pitch bend and aftertouch** (1.9.2): a MIDI keyboard's pitch wheel (±2 semitones) and aftertouch reach the synth the keys play; from an MPE controller each note has its own bend (48 semitones) and pressure (pressing harder swells it).
 - **Duophonic and paraphonic** (1.9.1): an oscillator's VOICE → MODE offers *duophonic* (two voices; a note taken by a third comes back when that key is let go) and *paraphonic* (a note played while others are held joins their envelope where it is, without its own attack).
 - **The synth hears the channel's modulators** (1.9.0): in an oscillator's MOD section a route's source can be *modulator 1* to *modulator 4* — the channel's Modulators box. One channel LFO gives every voice the same vibrato or filter sweep; another channel's level or attacks can close a filter on each hit.
 - **The master's modulators; rings** (1.8.2): the master has + Add → *Modulator* too — shared by its effects ("LFO 1 · master") and lowering its VOLUME, hearing the whole mix or a channel. While a song plays, every moved control (∿) shows a ring on its slider: where the modulation has it now.

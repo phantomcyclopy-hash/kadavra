@@ -512,12 +512,20 @@ class NotePlayer(
     @Volatile override var sounding: Int = 0
         private set
 
-    @Synchronized private fun push(o: Int, nt: Int, vel: Int) {
+    @Synchronized private fun push(o: Int, nt: Int, vel: Int, f: Float = 0f) {
         val w = qWrite.get()
         if (w - qRead.get() >= queue.size) return
         queue[w and (queue.size - 1)] = (o shl 16) or ((nt and 127) shl 8) or vel
+        queueF[w and (queue.size - 1)] = f
         qWrite.set(w + 1)
     }
+    /** 1.9.2: the float that goes with a queued bend or level. */
+    private val queueF = FloatArray(512)
+
+    // 1.9.2: MPE, pitch bend and aftertouch for the keys' instrument (queued like the notes: the audio thread applies them)
+    override fun noteBend(note: Int, semis: Float) = push(2, note, 0, semis)
+    override fun noteGain(note: Int, gain: Float) = push(3, note, 0, gain)
+    override fun bendAll(semis: Float) = push(4, 0, 0, semis)
     override fun noteOn(note: Int, velocity: Float) = push(1, note, (velocity * 127).toInt().coerceIn(1, 127))
     override fun noteOff(note: Int) = push(0, note, 0)
     override fun allNotesOff() { allOff = true }
@@ -653,7 +661,14 @@ class NotePlayer(
         while (r < w) {
             val x = queue[r and (queue.size - 1)]; r++
             val nt = (x shr 8) and 127; val vel = x and 127
-            if (pv != null) { if ((x shr 16) == 1) pv.noteOn(nt, vel / 127f) else pv.noteOff(nt) }
+            val f = queueF[(r - 1) and (queue.size - 1)]
+            if (pv != null) when (x shr 16) {
+                1 -> pv.noteOn(nt, vel / 127f)
+                0 -> pv.noteOff(nt)
+                2 -> pv.noteBend(nt, f)
+                3 -> pv.noteGain(nt, f)
+                4 -> pv.bend = f
+            }
             if (pv != null && previewOn !== pv) { previewOn?.cut(); previewOn = pv }
         }
         qRead.set(r)
