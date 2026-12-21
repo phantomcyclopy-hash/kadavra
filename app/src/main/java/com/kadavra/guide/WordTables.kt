@@ -1985,6 +1985,14 @@ internal object WordTables {
 1972|its colours, a chord a bar
 1973|the picture gives no notes (too dark?)
 1974|notes from a picture
+1975|Biology's senses — energy, brightness, activity — slow, following the mix
+1976|MOOD
+1977|Organism
+1978|Senses
+1979|What the organism senses
+1980|activity
+1981|energy
+1982|the energy, the brightness or the activity (the attacks) of what it hears
 """
 
     private const val PT_1 = """
@@ -3936,6 +3944,14 @@ internal object WordTables {
 1972|as cores, um acorde por compasso
 1973|a imagem não dá notas (escura demais?)
 1974|notas de uma imagem
+1975|os sentidos do Biology — energia, brilho, atividade — lentos, seguindo a mixagem
+1976|HUMOR
+1977|Organismo
+1978|Sentidos
+1979|O que o organismo sente
+1980|atividade
+1981|energia
+1982|a energia, o brilho ou a atividade (os ataques) do que ele ouve
 """
 
     private const val MANUAL_PT_1 = """
@@ -4644,6 +4660,7 @@ c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lê uma 
 c9c4dd8f|- **Takes** (1.16.1): o TAKE da página da música dá outra execução da mesma música — as chances das notas, os arpejos e o acaso de cada modulador sorteados de novo; voltar a 0 é a música como foi feita.
 4aa769d5|- **TAKE**: Outra execução da mesma música: as chances das notas, os arpejos e o acaso de cada modulador sorteados de novo. 0 é a música como foi feita.
 5a56497b|- **Uma imagem como partitura** (1.16.2): toque num lugar vazio de um canal → Picture… → Steps (células acesas como passos em semicolcheias de uma escala maior, os graves embaixo) ou Chords (as cores como um acorde por compasso): um novo bloco de notas, para tocar com qualquer instrumento e editar como qualquer outro.
+126b0deb|- **Organismo** (1.16.3): uma fonte de modulação que sente o que ouve como o Biology do Lambda — energia, brilho ou atividade — frente ao que ouviu há pouco, para seguir a mixagem; MOOD define o quão devagar, e ele respira um pouco por conta própria.
 """
 
     private const val ES_1 = """
@@ -6595,6 +6612,14 @@ c9c4dd8f|- **Takes** (1.16.1): o TAKE da página da música dá outra execução
 1972|los colores, un acorde por compás
 1973|la imagen no da notas (¿demasiado oscura?)
 1974|notas de una imagen
+1975|los sentidos de Biology — energía, brillo, actividad — lentos, siguiendo la mezcla
+1976|ÁNIMO
+1977|Organismo
+1978|Sentidos
+1979|Lo que siente el organismo
+1980|actividad
+1981|energía
+1982|la energía, el brillo o la actividad (los ataques) de lo que oye
 """
 
     private const val MANUAL_ES_1 = """
@@ -7303,6 +7328,7 @@ c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lee una 
 c9c4dd8f|- **Tomas** (1.16.1): TAKE en la página de la canción da otra interpretación de la misma canción — las probabilidades de las notas, los arpegios y el azar de cada modulador sorteados de nuevo; volver a 0 es la canción como se hizo.
 4aa769d5|- **TAKE**: Otra interpretación de la misma canción: las probabilidades de las notas, los arpegios y el azar de cada modulador sorteados de nuevo. 0 es la canción como se hizo.
 5a56497b|- **Una imagen como partitura** (1.16.2): toca un lugar vacío de un canal → Picture… → Steps (celdas encendidas como pasos en semicorcheas de una escala mayor, los graves abajo) o Chords (los colores como un acorde por compás): un nuevo bloque de notas, para tocar con cualquier instrumento y editar como cualquier otro.
+126b0deb|- **Organismo** (1.16.3): una fuente de modulación que siente lo que oye como Biology de Lambda — energía, brillo o actividad — frente a lo que ha oído hace poco, para seguir la mezcla; MOOD define cuán despacio, y respira un poco por sí mismo.
 """
 
     private const val JA_1 = """
@@ -9254,6 +9280,14 @@ c9c4dd8f|- **Tomas** (1.16.1): TAKE en la página de la canción da otra interpr
 1972|その色、1 小節に 1 和音
 1973|画像からノートが出ない（暗すぎる？）
 1974|画像からのノート
+1975|Biology の感覚——エネルギー、明るさ、活動——ゆっくりとミックスに従う
+1976|気分
+1977|生命体
+1978|感覚
+1979|生命体が感じるもの
+1980|活動
+1981|エネルギー
+1982|聴いている音のエネルギー、明るさ、または活動（アタック）
 """
 
     private const val MANUAL_JA_1 = """
@@ -9962,6 +9996,7 @@ c586cfb5|- **楽器としての Velazquez**（1.13.5）：+ Add → Velazquez �
 c9c4dd8f|- **テイク**（1.16.1）：曲ページの TAKE で同じ曲の別の演奏になる——ノートの確率、アルペジオ、各モジュレーターのランダムを引き直す。0 に戻せば作ったときの曲。
 4aa769d5|- **TAKE**：同じ曲の別の演奏：ノートの確率、アルペジオ、各モジュレーターのランダムを引き直す。0 は作ったときの曲。
 5a56497b|- **画像を楽譜に**（1.16.2）：チャンネルの空いた場所をタップ → Picture… → Steps（明るいマスを長音階の 16 分音符ステップに、低音は下）または Chords（色を 1 小節 1 和音に）：新しいノートのブロックができ、どの楽器でも鳴らせ、他と同じく編集できる。
+126b0deb|- **生命体（Organism）**（1.16.3）：Lambda の Biology のように聴いた音を感じ取るモジュレーション・ソース——エネルギー、明るさ、活動——を最近聴いたものと比べるので、ミックスに従う。MOOD で追従の遅さを決め、それ自身も少し呼吸する。
 """
 
     private const val ZH_1 = """
@@ -11907,6 +11942,14 @@ c9c4dd8f|- **テイク**（1.16.1）：曲ページの TAKE で同じ曲の別�
 1972|它的颜色，每小节一个和弦
 1973|图片没有生成音符（太暗？）
 1974|来自图片的音符
+1975|Biology 的感官——能量、亮度、活跃度——缓慢地跟随混音
+1976|情绪
+1977|有机体
+1978|感官
+1979|有机体感知的内容
+1980|活跃度
+1981|能量
+1982|它所听到声音的能量、亮度或活跃度（起音）
 """
 
     private const val MANUAL_ZH_1 = """
@@ -12615,6 +12658,7 @@ c586cfb5|- **Velazquez 作为乐器**（1.13.5）：+ Add → Velazquez 把一�
 c9c4dd8f|- **版本（Take）**（1.16.1）：歌曲页面的 TAKE 给出同一首歌的另一次演奏——音符的概率、琶音和每个调制器的随机性重新抽取；回到 0 即为歌曲原样。
 4aa769d5|- **TAKE**：同一首歌的另一次演奏：音符的概率、琶音和每个调制器的随机性重新抽取。0 即歌曲原样。
 5a56497b|- **把图片当作乐谱**（1.16.2）：点击通道的空白处 → Picture… → Steps（亮的格子作为大调音阶上的十六分音符步进，低音在下）或 Chords（颜色作为每小节一个和弦）：一个新的音符块，可用任何乐器演奏，并像其他块一样编辑。
+126b0deb|- **有机体（Organism）**（1.16.3）：一种调制源，像 Lambda 的 Biology 那样感知所听到的声音——能量、亮度或活跃度——并与最近听到的相比较，从而跟随混音；MOOD 设定跟随的快慢，它还会自己轻轻呼吸。
 """
 
     private const val HI_1 = """
@@ -14563,6 +14607,14 @@ c9c4dd8f|- **版本（Take）**（1.16.1）：歌曲页面的 TAKE 给出同一�
 1972|उसके रंग, हर बार एक कॉर्ड
 1973|चित्र से कोई स्वर नहीं निकला (बहुत गहरा?)
 1974|एक चित्र से स्वर
+1975|Biology की इंद्रियाँ — ऊर्जा, चमक, सक्रियता — धीमी, मिक्स के साथ चलती
+1976|मूड
+1977|जीव
+1978|इंद्रियाँ
+1979|जीव क्या महसूस करता है
+1980|सक्रियता
+1981|ऊर्जा
+1982|जो वह सुनता है उसकी ऊर्जा, चमक या सक्रियता (आघात)
 """
 
     private const val MANUAL_HI_1 = """
@@ -15277,6 +15329,7 @@ c586cfb5|- **वाद्य के रूप में Velazquez** (1.13.5): + 
 c9c4dd8f|- **टेक** (1.16.1): गाने के पेज का TAKE उसी गाने का एक और प्रदर्शन देता है — स्वरों की संभावनाएँ, आर्पेजियो और हर मॉड्यूलेटर की बेतरतीबी फिर से निकाली जाती है; 0 पर लौटना वही गाना है जैसा बनाया गया।
 4aa769d5|- **TAKE**: उसी गाने का एक और प्रदर्शन: स्वरों की संभावनाएँ, आर्पेजियो और हर मॉड्यूलेटर की बेतरतीबी फिर से निकाली जाती है। 0 वही गाना है जैसा बनाया गया।
 5a56497b|- **स्वरलिपि के रूप में चित्र** (1.16.2): किसी चैनल की खाली जगह छुएँ → Picture… → Steps (रोशन कोशिकाएँ मेजर स्केल के सोलहवें-स्वर कदमों की तरह, नीचे मंद्र) या Chords (उसके रंग हर बार एक कॉर्ड की तरह): स्वरों का एक नया ब्लॉक, किसी भी वाद्य से बजाने और किसी और की तरह संपादित करने के लिए।
+126b0deb|- **जीव (Organism)** (1.16.3): एक मॉड्यूलेशन स्रोत जो सुनी ध्वनि को Lambda के Biology की तरह महसूस करता है — ऊर्जा, चमक या सक्रियता — हाल में सुनी चीज़ के मुक़ाबले, ताकि मिक्स के साथ चले; MOOD तय करता है कितना धीरे, और वह अपने आप थोड़ा साँस लेता है।
 """
 
     private const val FR_1 = """
@@ -17222,6 +17275,14 @@ c9c4dd8f|- **टेक** (1.16.1): गाने के पेज का TAKE उ
 1972|ses couleurs, un accord par mesure
 1973|l'image ne donne pas de notes (trop sombre ?)
 1974|notes d'une image
+1975|les sens de Biology — énergie, brillance, activité — lents, suivant le mix
+1976|HUMEUR
+1977|Organisme
+1978|Sens
+1979|Ce que l'organisme perçoit
+1980|activité
+1981|énergie
+1982|l'énergie, la brillance ou l'activité (les attaques) de ce qu'il entend
 """
 
     private const val MANUAL_FR_1 = """
@@ -17930,6 +17991,7 @@ c586cfb5|- **Velazquez en instrument** (1.13.5) : + Add → Velazquez lit une im
 c9c4dd8f|- **Prises** (1.16.1) : TAKE sur la page du morceau donne une autre interprétation du même morceau — les chances des notes, les arpèges et le hasard de chaque modulateur tirés à nouveau ; revenir à 0 rend le morceau tel qu'il a été fait.
 4aa769d5|- **TAKE** : Une autre interprétation du même morceau : les chances des notes, les arpèges et le hasard de chaque modulateur tirés à nouveau. 0 est le morceau tel qu'il a été fait.
 5a56497b|- **Une image comme partition** (1.16.2) : touchez un endroit vide d'une voie → Picture… → Steps (les cases allumées en pas de doubles croches d'une gamme majeure, les graves en bas) ou Chords (ses couleurs en un accord par mesure) : un nouveau bloc de notes, à jouer avec n'importe quel instrument et à éditer comme les autres.
+126b0deb|- **Organisme** (1.16.3) : une source de modulation qui perçoit ce qu'elle entend comme Biology de Lambda — énergie, brillance ou activité — par rapport à ce qu'elle a entendu récemment, pour suivre le mix ; MOOD règle sa lenteur, et elle respire un peu d'elle-même.
 """
 
     private const val AR_1 = """
@@ -19875,6 +19937,14 @@ c9c4dd8f|- **Prises** (1.16.1) : TAKE sur la page du morceau donne une autre int
 1972|ألوانها، تآلف لكل مازورة
 1973|الصورة لا تعطي نغمات (مظلمة جدًا؟)
 1974|نغمات من صورة
+1975|حواس Biology — الطاقة والسطوع والنشاط — بطيئة، تتبع المزيج
+1976|المزاج
+1977|كائن
+1978|الحواس
+1979|ما يحسّه الكائن
+1980|النشاط
+1981|الطاقة
+1982|طاقة ما يسمعه أو سطوعه أو نشاطه (الضربات)
 """
 
     private const val MANUAL_AR_1 = """
@@ -20586,6 +20656,7 @@ c586cfb5|- **Velazquez كآلة** (1.13.5): + Add → Velazquez يقرأ صور�
 c9c4dd8f|- **اللقطات** (1.16.1): يعطي TAKE في صفحة الأغنية أداءً آخر للأغنية نفسها — احتمالات النغمات والأربيجيو وعشوائية كل مُعدِّل تُسحب من جديد؛ والعودة إلى 0 هي الأغنية كما صُنعت.
 4aa769d5|- **TAKE**: أداء آخر للأغنية نفسها: احتمالات النغمات والأربيجيو وعشوائية كل مُعدِّل تُسحب من جديد. 0 هي الأغنية كما صُنعت.
 5a56497b|- **صورة كمدوّنة موسيقية** (1.16.2): المس مكانًا فارغًا في قناة → Picture… → Steps (الخلايا المضيئة كخطوات بأنصاف الأرباع في سلّم كبير، القرار في الأسفل) أو Chords (ألوانها كتآلف لكل مازورة): كتلة نغمات جديدة تعزفها أي آلة وتُحرَّر كغيرها.
+126b0deb|- **كائن (Organism)** (1.16.3): مصدر تعديل يحسّ ما يسمعه كما يفعل Biology في Lambda — الطاقة أو السطوع أو النشاط — مقارنةً بما سمعه مؤخرًا، فيتبع المزيج؛ ويحدد MOOD مدى بطئه، ويتنفس قليلًا من تلقاء نفسه.
 """
 
     private const val RU_1 = """
@@ -22531,6 +22602,14 @@ c9c4dd8f|- **اللقطات** (1.16.1): يعطي TAKE في صفحة الأغني
 1972|цвета, аккорд на такт
 1973|изображение не даёт нот (слишком тёмное?)
 1974|ноты из изображения
+1975|чувства Biology — энергия, яркость, активность — медленные, следующие за миксом
+1976|НАСТРОЕНИЕ
+1977|Организм
+1978|Чувства
+1979|Что чувствует организм
+1980|активность
+1981|энергия
+1982|энергию, яркость или активность (атаки) того, что он слышит
 """
 
     private const val MANUAL_RU_1 = """
@@ -23242,6 +23321,7 @@ c586cfb5|- **Velazquez как инструмент** (1.13.5): + Add → Velazqu
 c9c4dd8f|- **Дубли** (1.16.1): TAKE на странице песни даёт другое исполнение той же песни — вероятности нот, арпеджио и случайность каждого модулятора выбираются заново; возврат к 0 — песня как была сделана.
 4aa769d5|- **TAKE**: Другое исполнение той же песни: вероятности нот, арпеджио и случайность каждого модулятора выбираются заново. 0 — песня как была сделана.
 5a56497b|- **Изображение как партитура** (1.16.2): коснитесь пустого места канала → Picture… → Steps (светлые клетки как шаги шестнадцатыми в мажорной гамме, низкие внизу) или Chords (цвета как аккорд на такт): новый блок нот, чтобы играть любым инструментом и править как любой другой.
+126b0deb|- **Организм** (1.16.3): источник модуляции, который чувствует то, что слышит, как Biology из Lambda — энергию, яркость или активность — относительно недавно услышанного, чтобы следовать за миксом; MOOD задаёт, насколько медленно, и он немного дышит сам по себе.
 """
 
     private const val BN_1 = """
@@ -25190,6 +25270,14 @@ c9c4dd8f|- **Дубли** (1.16.1): TAKE на странице песни даё
 1972|তার রং, প্রতি বারে একটি কর্ড
 1973|ছবি থেকে কোনো নোট আসেনি (খুব অন্ধকার?)
 1974|একটি ছবি থেকে নোট
+1975|Biology-র ইন্দ্রিয় — শক্তি, উজ্জ্বলতা, সক্রিয়তা — ধীরে, মিক্স অনুসরণ করে
+1976|মেজাজ
+1977|জীব
+1978|ইন্দ্রিয়
+1979|জীবটি যা অনুভব করে
+1980|সক্রিয়তা
+1981|শক্তি
+1982|যা সে শোনে তার শক্তি, উজ্জ্বলতা বা সক্রিয়তা (আঘাত)
 """
 
     private const val MANUAL_BN_1 = """
@@ -25904,6 +25992,7 @@ c586cfb5|- **যন্ত্র হিসেবে Velazquez** (1.13.5): + Add �
 c9c4dd8f|- **টেক** (1.16.1): গানের পাতার TAKE একই গানের আরেকটি পরিবেশন দেয় — নোটের সম্ভাবনা, আর্পেজিও আর প্রতিটি মডুলেটরের এলোমেলোতা নতুন করে টানা হয়; 0-তে ফিরলে যেমন বানানো তেমন গান।
 4aa769d5|- **TAKE**: একই গানের আরেকটি পরিবেশন: নোটের সম্ভাবনা, আর্পেজিও আর প্রতিটি মডুলেটরের এলোমেলোতা নতুন করে টানা হয়। 0 হলো যেমন বানানো তেমন গান।
 5a56497b|- **স্বরলিপি হিসেবে ছবি** (1.16.2): কোনো চ্যানেলের ফাঁকা জায়গায় ছুঁয়ে → Picture… → Steps (আলোকিত ঘরগুলো মেজর স্কেলের ষোড়শ-নোট ধাপ হিসেবে, নিচে খাদ) বা Chords (তার রং প্রতি বারে একটি কর্ড হিসেবে): নোটের একটি নতুন ব্লক, যেকোনো যন্ত্রে বাজানো ও অন্য যেকোনোটির মতো সম্পাদনা করার জন্য।
+126b0deb|- **জীব (Organism)** (1.16.3): একটি মডুলেশন উৎস যা Lambda-র Biology-র মতো শোনা শব্দ অনুভব করে — শক্তি, উজ্জ্বলতা বা সক্রিয়তা — সম্প্রতি যা শুনেছে তার তুলনায়, যাতে মিক্স অনুসরণ করে; MOOD ঠিক করে কতটা ধীরে, আর সে নিজে থেকে একটু শ্বাস নেয়।
 """
 
     private const val KO_1 = """
@@ -27849,6 +27938,14 @@ c9c4dd8f|- **টেক** (1.16.1): গানের পাতার TAKE এক�
 1972|그 색들, 한 마디에 한 화음
 1973|그림에서 음이 나오지 않는다 (너무 어둡나?)
 1974|그림에서 나온 음
+1975|Biology의 감각 — 에너지, 밝기, 활동 — 느리게, 믹스를 따라
+1976|기분
+1977|유기체
+1978|감각
+1979|유기체가 느끼는 것
+1980|활동
+1981|에너지
+1982|듣는 소리의 에너지, 밝기 또는 활동(어택)
 """
 
     private const val MANUAL_KO_1 = """
@@ -28557,6 +28654,7 @@ c586cfb5|- **악기로서의 Velazquez** (1.13.5): + Add → Velazquez는 그림
 c9c4dd8f|- **테이크** (1.16.1): 곡 페이지의 TAKE는 같은 곡의 다른 연주를 준다 — 음의 확률, 아르페지오, 모든 모듈레이터의 무작위가 새로 뽑힌다; 0으로 돌아가면 만든 그대로의 곡.
 4aa769d5|- **TAKE**: 같은 곡의 다른 연주: 음의 확률, 아르페지오, 모든 모듈레이터의 무작위가 새로 뽑힌다. 0은 만든 그대로의 곡.
 5a56497b|- **악보가 된 그림** (1.16.2): 채널의 빈 곳을 탭 → Picture… → Steps(밝은 칸을 장음계의 16분음표 스텝으로, 낮은 음은 아래) 또는 Chords(색을 한 마디에 한 화음으로): 새로운 음 블록이 생겨 어떤 악기로도 연주하고 다른 블록처럼 편집할 수 있다.
+126b0deb|- **유기체(Organism)** (1.16.3): Lambda의 Biology처럼 듣는 소리를 느끼는 모듈레이션 소스 — 에너지, 밝기 또는 활동 — 를 최근에 들은 것과 비교해 믹스를 따른다; MOOD는 얼마나 천천히 따를지 정하고, 스스로 조금씩 숨 쉰다.
 """
 
     private const val UR_1 = """
@@ -30502,6 +30600,14 @@ c9c4dd8f|- **테이크** (1.16.1): 곡 페이지의 TAKE는 같은 곡의 다른
 1972|اس کے رنگ، ہر بار میں ایک کارڈ
 1973|تصویر سے کوئی سُر نہیں نکلا (بہت تاریک؟)
 1974|ایک تصویر سے سُر
+1975|Biology کے حواس — توانائی، چمک، سرگرمی — دھیمے، مکس کے ساتھ چلتے
+1976|مزاج
+1977|جاندار
+1978|حواس
+1979|جاندار کیا محسوس کرتا ہے
+1980|سرگرمی
+1981|توانائی
+1982|جو وہ سنتا ہے اس کی توانائی، چمک یا سرگرمی (ضربیں)
 """
 
     private const val MANUAL_UR_1 = """
@@ -31213,5 +31319,6 @@ c586cfb5|- **ساز کے طور پر Velazquez** (1.13.5): + Add → Velazquez �
 c9c4dd8f|- **ٹیک** (1.16.1): گانے کے صفحے کا TAKE اسی گانے کی ایک اور پیشکش دیتا ہے — سُروں کے امکانات، آرپیجیو اور ہر ماڈیولیٹر کی بے ترتیبی دوبارہ نکالی جاتی ہے؛ 0 پر واپسی وہی گانا ہے جیسا بنایا گیا۔
 4aa769d5|- **TAKE**: اسی گانے کی ایک اور پیشکش: سُروں کے امکانات، آرپیجیو اور ہر ماڈیولیٹر کی بے ترتیبی دوبارہ نکالی جاتی ہے۔ 0 وہی گانا ہے جیسا بنایا گیا۔
 5a56497b|- **سُرلیپی کے طور پر تصویر** (1.16.2): کسی چینل کی خالی جگہ چھوئیں → Picture… → Steps (روشن خانے میجر اسکیل کے سولہویں سُر کے قدموں کی طرح، نیچے بھاری سُر) یا Chords (اس کے رنگ ہر بار میں ایک کارڈ کی طرح): سُروں کا ایک نیا بلاک، کسی بھی ساز سے بجانے اور کسی اور کی طرح ترمیم کرنے کے لیے۔
+126b0deb|- **جاندار (Organism)** (1.16.3): ایک ماڈیولیشن ماخذ جو سنی آواز کو Lambda کے Biology کی طرح محسوس کرتا ہے — توانائی، چمک یا سرگرمی — حال میں سنی چیز کے مقابلے میں، تاکہ مکس کے ساتھ چلے؛ MOOD طے کرتا ہے کتنا دھیرے، اور وہ خود سے تھوڑا سانس لیتا ہے۔
 """
 }

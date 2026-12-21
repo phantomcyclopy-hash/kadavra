@@ -98,6 +98,10 @@ internal fun ModSourceChips(vm: KadavraViewModel, song: com.kadavra.cindy.SSong,
             vm.pick("Listens to", names, src.listen.coerceIn(0, names.size - 1)) { i -> set { it.copy(listen = i) } }
         }
     }
+    if (src.kind == ModKind.ORGANISM) PChip("What the organism senses: the energy, the brightness or the activity (the attacks) of what it hears",
+        "Senses: ${ModSource.SENSES[src.sense.coerceIn(0, 2)]}") {
+        vm.pick("Senses", ModSource.SENSES, src.sense.coerceIn(0, 2)) { i -> set { it.copy(sense = i) } }
+    }
     if (src.kind == ModKind.LFO) PChip("The LFO's wave", src.wave.label) {
         vm.pick("SHAPE", LfoWave.values().map { it.label }, src.wave.ordinal) { i -> set { it.copy(wave = LfoWave.values()[i]) } }
     }
@@ -153,6 +157,9 @@ internal fun modSourceCells(s: ModSource, set: ((ModSource) -> ModSource) -> Uni
                 { fr -> set { it.copy(sensitivity = fr.toDouble()) } }, { t -> set { it.copy(sensitivity = (t / 100.0).coerceIn(0.0, 1.0)) } }),
             logCell("RELEASE", s.releaseMs, 5.0, 3000.0, "%.0f ms") { m, v -> m.copy(releaseMs = v) })
         ModKind.BRIGHTNESS -> listOf(logCell("SMOOTH", s.releaseMs, 5.0, 2000.0, "%.0f ms") { m, v -> m.copy(releaseMs = v) })
+        // 1.16.3: how slowly its mood follows, how fast it breathes
+        ModKind.ORGANISM -> listOf(logCell("MOOD", s.releaseMs, 50.0, 20000.0, "%.0f ms") { m, v -> m.copy(releaseMs = v) },
+            logCell("BREATH", s.rateHz, 0.01, 2.0, "%.2f Hz") { m, v -> m.copy(rateHz = v) })
     }
 }
 

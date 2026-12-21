@@ -1937,3 +1937,11 @@
 1972|ses couleurs, un accord par mesure
 1973|l'image ne donne pas de notes (trop sombre ?)
 1974|notes d'une image
+1975|les sens de Biology — énergie, brillance, activité — lents, suivant le mix
+1976|HUMEUR
+1977|Organisme
+1978|Sens
+1979|Ce que l'organisme perçoit
+1980|activité
+1981|énergie
+1982|l'énergie, la brillance ou l'activité (les attaques) de ce qu'il entend

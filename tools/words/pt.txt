@@ -1943,3 +1943,11 @@
 1972|as cores, um acorde por compasso
 1973|a imagem não dá notas (escura demais?)
 1974|notas de uma imagem
+1975|os sentidos do Biology — energia, brilho, atividade — lentos, seguindo a mixagem
+1976|HUMOR
+1977|Organismo
+1978|Sentidos
+1979|O que o organismo sente
+1980|atividade
+1981|energia
+1982|a energia, o brilho ou a atividade (os ataques) do que ele ouve

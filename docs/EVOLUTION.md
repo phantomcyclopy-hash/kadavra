@@ -113,4 +113,4 @@ So the integration gap is three concrete missing pieces, not an abstract one:
   offer several takes of the same patch. **1.16.1 written** (the song's TAKE: every seed of the song moved together, reversible).
 - **Image as a score**: Velazquez's STEP and HARMONY readings writing notes into a Sapphire block (the event domain),
   not only audio. **1.16.2 written** (the Tracker's Picture… → Steps or Chords, a new block).
-- **Biology as a modulator**: the organism's senses (energy, brightness, activity) as sources that drift with the mix.
+- **Biology as a modulator**: the organism's senses (energy, brightness, activity) as sources that drift with the mix. **1.16.3 written** (the Organism source: a sense against what it has heard lately, a slow mood, a breath).

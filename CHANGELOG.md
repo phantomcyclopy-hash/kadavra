@@ -1,4 +1,10 @@
 # Changelog
+## 1.16.3 — Biology as a modulator
+- **Organism**, a new modulation source (effects, channels, the master): Lambda's Biology as a modulator. It senses
+  what it hears as Biology does — its **energy**, its **brightness** or its **activity** (the attacks) — each against
+  what it has heard lately (it starts knowing the whole range and learns the mix over about 8 s), so it follows the
+  music rather than fixed levels; its **MOOD** sets how slowly it follows, and it **BREATH**es a little on its own
+  (seeded). It listens to its own sound or another channel's, like Level. Being a listener, it cannot be baked.
 ## 1.16.2 — A picture as a score
 - **Picture…** (tap an empty place of a channel in the Tracker): notes read from a picture, written as a new block —
   **Steps**: Velazquez's STEP reading, the picture's columns as sixteenth-note steps and its rows as a major scale over

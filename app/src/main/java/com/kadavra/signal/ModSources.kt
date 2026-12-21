@@ -77,6 +77,7 @@ class SourceRun(def: ModSource, private val rate: Int) {
         // an equation's x: the level of what it hears, as Level's starting attack and release
         cAtk = if (def.kind == ModKind.EQUATION) coef(10.0) else coef(def.attackMs); cRel = if (def.kind == ModKind.EQUATION) coef(200.0) else coef(def.releaseMs); cHold = coef(def.releaseMs)
         fA = coef(0.3); fR = coef(15.0); sA = coef(25.0); sR = coef(250.0)
+        oAtk = coef(10.0); oRel = coef(120.0); oSm = coef(50.0)
     }
 
     private fun coef(ms: Double): Double = if (ms <= 0.0) 1.0 else 1.0 - exp(-1.0 / (ms * 0.001 * rate))
@@ -84,6 +85,7 @@ class SourceRun(def: ModSource, private val rate: Int) {
     fun reset() {
         phase = 0.0; rng = XorShift64(d.seed); a = 0.0; b = 0.0; primed = false
         env = 0.0; fast = 0.0; slow = 0.0; jolt = 0.0; e0 = 0.0; e1 = 0.0; prev = 0.0; bright = 0.0; cool = 0; out = 0.0
+        oLo = Double.NaN; oHi = Double.NaN; mood = 0.0; breath = 0.0; oAct = 0.0
     }
 
     /** One stereo frame of the sound coming in (sources that do not listen ignore it). */
@@ -108,6 +110,17 @@ class SourceRun(def: ModSource, private val rate: Int) {
                 val dx = x - prev; prev = x
                 e0 += (x * x - e0) * cHold
                 e1 += (dx * dx - e1) * cHold
+            }
+            // 1.16.3: Biology's three senses at once (the one asked for is read): energy, brightness, activity
+            ModKind.ORGANISM -> {
+                val a = max(abs(l), abs(r)).toDouble()
+                env += (a - env) * (if (a > env) oAtk else oRel)
+                fast += (a - fast) * (if (a > fast) fA else fR)
+                slow += (a - slow) * (if (a > slow) sA else sR)
+                val x = 0.5 * (l + r)
+                val dx = x - prev; prev = x
+                e0 += (x * x - e0) * oSm
+                e1 += (dx * dx - e1) * oSm
             }
             else -> {}
         }
@@ -173,6 +186,7 @@ class SourceRun(def: ModSource, private val rate: Int) {
                 }
             }
             ModKind.LEVEL -> out = level()
+            ModKind.ORGANISM -> out = organism(frames)
             ModKind.TRANSIENTS -> out = jolt.coerceIn(0.0, 1.0)
             ModKind.BRIGHTNESS -> {
                 // the sound's mean frequency (its second spectral moment): a sine's own frequency; held through silence
@@ -183,6 +197,34 @@ class SourceRun(def: ModSource, private val rate: Int) {
                 out = bright
             }
         }
+    }
+
+    // 1.16.3, Organism: what it has heard lately (the low and the high, drawn together slowly), its mood, its breath
+    private var oLo = Double.NaN; private var oHi = Double.NaN; private var mood = 0.0; private var breath = 0.0
+    private var oAtk = 0.0; private var oRel = 0.0; private var oSm = 0.0; private var oAct = 0.0
+
+    /** The sense asked for, raw; against the low and high heard lately (from the whole range, they draw in over about 8 s); the mood follows. */
+    private fun organism(frames: Int): Double {
+        val raw = when (d.sense) {
+            1 -> { if (e0 > 1e-9) { val f = rate / PI * asin(min(1.0, sqrt(e1 / e0) / 2)); bright = ln(max(f, LOW_HZ) / LOW_HZ) / ln(HIGH_HZ / LOW_HZ) }; bright }
+            // the attacks: each jolt held and let go over about 0.3 s, so a busy passage reads busy between its hits
+            2 -> { oAct = max(kotlin.math.tanh(4.0 * max(0.0, fast - slow) / max(slow, 1e-3)), oAct * exp(-frames / (0.3 * rate))); oAct }
+            else -> level()
+        }
+        // it starts knowing the whole range (0..1) and learns what this mix holds
+        if (oLo.isNaN()) { oLo = 0.0; oHi = 1.0 }
+        val forget = 1.0 - exp(-frames / (8.0 * rate))
+        oHi = max(raw, oHi - (oHi - oLo) * forget); oLo = min(raw, oLo + (oHi - oLo) * forget)
+        val span = oHi - oLo
+        val norm = if (span > 0.05) ((raw - oLo) / span).coerceIn(0.0, 1.0) else 0.5
+        val k = if (d.releaseMs <= 0.0) 1.0 else 1.0 - exp(-frames / (d.releaseMs * 0.001 * rate))
+        mood += (norm - mood) * k
+        // a slow breath of its own (seeded): it is alive even when the mix holds still
+        phase += d.rateHz.coerceIn(0.0, 10.0) * frames / rate
+        if (phase >= 1.0) { phase -= floor(phase); a = b; b = rng.nextDouble() * 2 - 1 }
+        if (!primed) { a = rng.nextDouble() * 2 - 1; b = rng.nextDouble() * 2 - 1; primed = true }
+        breath = a + (b - a) * (0.5 - 0.5 * kotlin.math.cos(PI * phase))
+        return (mood + 0.08 * breath).coerceIn(0.0, 1.0)
     }
 
     private fun level(): Double = if (env <= 1e-6) 0.0 else ((20 * log10(env) + 60.0) / 60.0).coerceIn(0.0, 1.0)

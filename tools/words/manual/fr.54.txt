@@ -1,0 +1,1 @@
+126b0deb|- **Organisme** (1.16.3) : une source de modulation qui perçoit ce qu'elle entend comme Biology de Lambda — énergie, brillance ou activité — par rapport à ce qu'elle a entendu récemment, pour suivre le mix ; MOOD règle sa lenteur, et elle respire un peu d'elle-même.

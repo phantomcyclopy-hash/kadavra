@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Organism source (1.16.3)
+- `ModKind.ORGANISM` (fromSound), `ModSource.sense` (0 energy, 1 brightness, 2 activity; `SENSES`). `SourceRun`:
+  `feed` follows level (10/120 ms), fast/slow envelopes and the spectral moments at once; `organism()` reads the sense
+  (activity's jolts held over 0.3 s), normalises it between a low and a high that start at 0..1 and draw in over ~8 s,
+  smooths it by `releaseMs` (MOOD) and adds a seeded breath (±0.08 at `rateHz`). ModPanel: Senses chip, MOOD, BREATH.
+
 ## Image as a score (1.16.2)
 - `velazquez/ImageScore`: `step(image, steps, scale, octaves, root, gate, invert, gamma)` reads `Field` as STEP does
   (merging a row's lit run into one held note), `harmony(image, chords, voices, root, octaves)` weighs hues by

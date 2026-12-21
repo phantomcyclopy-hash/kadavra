@@ -14,7 +14,13 @@ enum class ModKind(val label: String, val fromSound: Boolean) {
     LFO("LFO", false), RANDOM("Random", false), DRIFT("Drift", false),
     LEVEL("Level", true), TRANSIENTS("Transients", true), BRIGHTNESS("Brightness", true),
     EQUATION("Equation", false), CHAOS("Chaos", false), AUTOMATON("Automaton", false),
-    FIELD("Field", false), CURVE("Curve", false);
+    FIELD("Field", false), CURVE("Curve", false),
+    /**
+     * 1.16.3: Lambda's Biology as a modulator — an organism that senses the sound as Biology does ([ModSource.sense]:
+     * energy, brightness or activity), each against what it has heard lately (so it follows the mix, not fixed levels),
+     * its mood slow ([ModSource.releaseMs]) and breathing a little on its own. 0..1.
+     */
+    ORGANISM("Organism", true);
 
     /** Whether it reads sound (an equation's x is the level of what it hears, though it is not itself a reading). */
     val hears: Boolean get() = fromSound || this == EQUATION
@@ -32,6 +38,7 @@ enum class ModKind(val label: String, val fromSound: Boolean) {
         AUTOMATON -> "Automaton: a row of cells growing by a rule"
         FIELD -> "Field: Lambda's field, read along its path"
         CURVE -> "Curve: read from an image or a video"
+        ORGANISM -> "Organism: Biology's senses — energy, brightness, activity — slow, following the mix"
     }
 }
 
@@ -88,6 +95,8 @@ data class ModSource(
      */
     val curve: List<Double> = emptyList(),
     val curveName: String = "",
+    /** 1.16.3: what an Organism senses: 0 energy, 1 brightness, 2 activity (the attacks). */
+    val sense: Int = 0,
 ) {
     fun validate() {
         require(rateHz.isFinite() && rateHz in 0.0..100.0) { "rate" }
@@ -100,6 +109,7 @@ data class ModSource(
         require(family in -1..5) { "family" }
         require(curve.size <= FeatureCurves.MAX_POINTS && curve.all { it.isFinite() && it in 0.0..1.0 }) { "curve" }
         require(expr.length <= Expr.MAX_LENGTH) { "formula" }
+        require(sense in 0..2) { "sense" }
     }
 
     companion object {
@@ -116,7 +126,10 @@ data class ModSource(
             ModKind.AUTOMATON -> ModSource(kind, rateHz = 4.0, seed = seed, rule = 30)
             ModKind.FIELD -> ModSource(kind, rateHz = 0.1, seed = seed)
             ModKind.CURVE -> ModSource(kind, rateHz = 0.25, seed = seed)
+            ModKind.ORGANISM -> ModSource(kind, rateHz = 0.08, releaseMs = 1500.0, seed = seed)
         }
+        /** 1.16.3: an Organism's senses, by [ModSource.sense]. */
+        val SENSES = listOf("energy", "brightness", "activity")
     }
 }
 

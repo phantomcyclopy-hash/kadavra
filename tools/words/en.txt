@@ -1943,3 +1943,11 @@
 1972|its colours, a chord a bar
 1973|the picture gives no notes (too dark?)
 1974|notes from a picture
+1975|Biology's senses — energy, brightness, activity — slow, following the mix
+1976|MOOD
+1977|Organism
+1978|Senses
+1979|What the organism senses
+1980|activity
+1981|energy
+1982|the energy, the brightness or the activity (the attacks) of what it hears
