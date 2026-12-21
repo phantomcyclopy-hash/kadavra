@@ -1,4 +1,11 @@
 # Changelog
+## 1.13.5 — Velazquez as a source
+- **Velazquez** as an instrument (+ Add → Velazquez, then a picture from the phone): the picture read as Velazquez's
+  SPECTRAL mode reads it — the bottom low, the top high on a log axis, lightness the level — into the eight cycles of a
+  wavetable, one per vertical strip, its 32 harmonics the strip's light at their heights (sloped by 1/√h, so white is
+  bright, not harsh; a black strip is a silent cycle). The position sweeps through the picture and back (12 s each way);
+  the wavetable editor's POS motion and frames change it like any other.
+- In the wavetable editor, **Picture…** fills a table's frames from a picture the same way.
 ## 1.13.4 — Guglielmo as a live source
 - **Guglielmo** as an instrument (+ Add → Guglielmo, or + Layer): its noise and drone played from the keys. Each note
   gets its own **bank** — noise through up to 16 resonant band-passes on its partials (**MODES**, **RESONANCE** 5 to

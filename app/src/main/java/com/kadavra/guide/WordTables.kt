@@ -1954,6 +1954,13 @@ internal object WordTables {
 1941|noise and drone under the keys
 1942|a resonant bank on each note's partials, a wall of detuned oscillators, chaos
 1943|chaos speed
+1944|Velazquez
+1945|a picture as a wavetable
+1946|each strip a cycle, its light the harmonics (low at the bottom), played left to right
+1947|Every frame from a picture
+1948|each strip a cycle, its light the harmonics, low at the bottom
+1949|reading the picture
+1950|wavetable from a picture
 """
 
     private const val PT_1 = """
@@ -3874,6 +3881,13 @@ internal object WordTables {
 1941|ruído e drone sob as teclas
 1942|um banco ressonante nos parciais de cada nota, uma parede de osciladores desafinados, caos
 1943|velocidade do caos
+1944|Velazquez
+1945|uma imagem como wavetable
+1946|cada faixa um ciclo, a sua luz os harmônicos (graves embaixo), tocada da esquerda para a direita
+1947|Cada quadro a partir de uma imagem
+1948|cada faixa um ciclo, a sua luz os harmônicos, graves embaixo
+1949|lendo a imagem
+1950|wavetable de uma imagem
 """
 
     private const val MANUAL_PT_1 = """
@@ -4573,6 +4587,7 @@ e943a778|- **THRESH**: O quão alta a banda 1 precisa estar para a dinâmica com
 3c94df56|- **Safo como insert** (1.13.2): + Add → Safo coloca uma nuvem granular em qualquer canal — grãos dos últimos 4 s que entraram, recuados por BACK, espalhados por SPRAY, afinados por PITCH ± SPREAD, alguns ao contrário (REVERSE), com pan ao acaso; FEEDBACK faz grãos de grãos, FREEZE segura os últimos 4 s, BLEND mistura a nuvem com o canal.
 f2ffdc6b|- **Mouton como insert** (1.13.3): o esticamento do Mouton olha muito à frente e não roda ao vivo; + Add → Mouton é a sua forma ao vivo — FREEZE segura cada banda do que entra (o nível e a própria altura) sem fim, SMEAR deixa as bandas arrastarem e crescerem, SCATTER desfaz as fases no som esticado do modo Extreme, WIDTH separa os dois lados, WINDOW troca nitidez no tempo por nitidez na altura, BLEND mistura com o canal.
 292b2915|- **Guglielmo como instrumento** (1.13.4): + Add → Guglielmo toca o seu ruído e drone pelas teclas — cada nota com o seu próprio banco ressonante nos seus parciais (MODES, RESONANCE, STRETCH, COLOR) e a sua própria parede de osciladores desafinados (WALL, SPREAD), o seu próprio caos entortando o banco (CHAOS, SPEED); o movimento SHAPE move a ressonância.
+c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lê uma imagem para uma wavetable — cada faixa vertical um ciclo, a sua luz numa altura o harmônico dali (graves embaixo), uma faixa preta em silêncio — e a toca da esquerda para a direita e de volta sob as teclas; no editor de wavetable, Picture… preenche os quadros de uma tabela do mesmo jeito.
 """
 
     private const val ES_1 = """
@@ -6493,6 +6508,13 @@ f2ffdc6b|- **Mouton como insert** (1.13.3): o esticamento do Mouton olha muito �
 1941|ruido y drone bajo las teclas
 1942|un banco resonante en los parciales de cada nota, una pared de osciladores desafinados, caos
 1943|velocidad del caos
+1944|Velazquez
+1945|una imagen como wavetable
+1946|cada franja un ciclo, su luz los armónicos (graves abajo), tocada de izquierda a derecha
+1947|Cada cuadro a partir de una imagen
+1948|cada franja un ciclo, su luz los armónicos, graves abajo
+1949|leyendo la imagen
+1950|wavetable de una imagen
 """
 
     private const val MANUAL_ES_1 = """
@@ -7192,6 +7214,7 @@ e943a778|- **THRESH**: Qué tan fuerte debe estar la banda 1 para que empiece su
 3c94df56|- **Safo como insert** (1.13.2): + Add → Safo pone una nube granular en cualquier canal — granos de los últimos 4 s que entraron, retrasados por BACK, dispersos por SPRAY, afinados por PITCH ± SPREAD, algunos al revés (REVERSE), con paneo al azar; FEEDBACK hace granos de granos, FREEZE retiene los últimos 4 s, BLEND mezcla la nube con el canal.
 f2ffdc6b|- **Mouton como insert** (1.13.3): el estiramiento de Mouton mira muy adelante y no puede ir en vivo; + Add → Mouton es su forma en vivo — FREEZE retiene cada banda de lo que entra (su nivel y su propia altura) sin fin, SMEAR deja que las bandas se arrastren y crezcan, SCATTER deshace sus fases en el sonido estirado del modo Extreme, WIDTH separa los dos lados, WINDOW cambia nitidez en el tiempo por nitidez en la altura, BLEND lo mezcla con el canal.
 292b2915|- **Guglielmo como instrumento** (1.13.4): + Add → Guglielmo toca su ruido y drone desde las teclas — cada nota con su propio banco resonante en sus parciales (MODES, RESONANCE, STRETCH, COLOR) y su propia pared de osciladores desafinados (WALL, SPREAD), su propio caos curvando el banco (CHAOS, SPEED); el movimiento SHAPE mueve la resonancia.
+c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lee una imagen en una wavetable — cada franja vertical un ciclo, su luz a una altura el armónico de ahí (graves abajo), una franja negra en silencio — y la toca de izquierda a derecha y de vuelta bajo las teclas; en el editor de wavetable, Picture… llena los cuadros de una tabla del mismo modo.
 """
 
     private const val JA_1 = """
@@ -9112,6 +9135,13 @@ f2ffdc6b|- **Mouton como insert** (1.13.3): el estiramiento de Mouton mira muy a
 1941|鍵盤の下のノイズとドローン
 1942|各ノートの倍音上の共鳴バンク、デチューンしたオシレーターの壁、カオス
 1943|カオスの速さ
+1944|Velazquez
+1945|画像をウェーブテーブルに
+1946|縦の帯がそれぞれ 1 周期、その明るさが倍音（低音は下）、左から右へ演奏
+1947|すべてのフレームを画像から
+1948|縦の帯がそれぞれ 1 周期、その明るさが倍音、低音は下
+1949|画像を読み込み中
+1950|画像からのウェーブテーブル
 """
 
     private const val MANUAL_JA_1 = """
@@ -9811,6 +9841,7 @@ e943a778|- **THRESH**：ダイナミクスが始まるのにバンド 1 がど�
 3c94df56|- **インサートとしての Safo**（1.13.2）：+ Add → Safo で任意のチャンネルにグラニュラー・クラウドを置ける——入力の直近 4 秒から取ったグレインを BACK で遡り、SPRAY で散らし、PITCH ± SPREAD でピッチを変え、一部を逆再生（REVERSE）し、ランダムにパンする。FEEDBACK はグレインのグレインを作り、FREEZE は直近 4 秒を保持し、BLEND はクラウドとチャンネルを混ぜる。
 f2ffdc6b|- **インサートとしての Mouton**（1.13.3）：Mouton のストレッチは遠くまで先読みするためリアルタイムでは動かない。+ Add → Mouton はそのリアルタイム版——FREEZE は入力の各帯域（レベルと固有のピッチ）を終わりなく保持し、SMEAR は帯域を尾を引かせて膨らませ、SCATTER は位相を崩して Extreme モードの引き伸ばされた音にし、WIDTH は左右を離し、WINDOW は時間の鮮明さとピッチの鮮明さを入れ替え、BLEND はチャンネルと混ぜる。
 292b2915|- **楽器としての Guglielmo**（1.13.4）：+ Add → Guglielmo はそのノイズとドローンを鍵盤から鳴らす——各ノートが自分の倍音上の共鳴バンク（MODES、RESONANCE、STRETCH、COLOR）、デチューンしたオシレーターの壁（WALL、SPREAD）、バンクを曲げるカオス（CHAOS、SPEED）を持つ。SHAPE モーションは共鳴を動かす。
+c586cfb5|- **楽器としての Velazquez**（1.13.5）：+ Add → Velazquez は画像をウェーブテーブルに読み込む——縦の帯がそれぞれ 1 周期、ある高さの明るさがそこの倍音（低音は下）、黒い帯は無音——そして鍵盤の下で左から右へ、また戻って演奏する。ウェーブテーブル・エディターでは Picture… が同じ方法でテーブルのフレームを埋める。
 """
 
     private const val ZH_1 = """
@@ -11725,6 +11756,13 @@ f2ffdc6b|- **インサートとしての Mouton**（1.13.3）：Mouton のスト
 1941|琴键下的噪声与持续音
 1942|每个音符泛音上的共振滤波器组、一堵失谐振荡器之墙、混沌
 1943|混沌速度
+1944|Velazquez
+1945|把图片当作波表
+1946|每个竖条是一个周期，其亮度是谐波（低音在下），从左到右演奏
+1947|每一帧都来自一张图片
+1948|每个竖条是一个周期，其亮度是谐波，低音在下
+1949|正在读取图片
+1950|来自图片的波表
 """
 
     private const val MANUAL_ZH_1 = """
@@ -12424,6 +12462,7 @@ e943a778|- **THRESH**：第 1 段要多响，动态才开始；高出 12 dB 时�
 3c94df56|- **Safo 作为插入效果**（1.13.2）：+ Add → Safo 可在任意通道上加入颗粒云——颗粒取自最近输入的 4 秒，由 BACK 决定往回多远，SPRAY 散开，PITCH ± SPREAD 变调，部分倒放（REVERSE），随机声像；FEEDBACK 生成颗粒的颗粒，FREEZE 保持最后 4 秒，BLEND 将颗粒云与通道混合。
 f2ffdc6b|- **Mouton 作为插入效果**（1.13.3）：Mouton 的拉伸需要预读很远，无法实时运行；+ Add → Mouton 是它的实时形式——FREEZE 无限保持输入的每个频段（其电平与自身音高），SMEAR 让频段拖尾并渐强，SCATTER 将相位打散成 Extreme 模式的拉伸声音，WIDTH 让左右两侧分开，WINDOW 在时间清晰度与音高清晰度之间取舍，BLEND 与通道混合。
 292b2915|- **Guglielmo 作为乐器**（1.13.4）：+ Add → Guglielmo 用琴键演奏它的噪声与持续音——每个音符都有自己在泛音上的共振滤波器组（MODES、RESONANCE、STRETCH、COLOR）、自己的失谐振荡器之墙（WALL、SPREAD），以及弯曲滤波器组的混沌（CHAOS、SPEED）；SHAPE 动态控制共振。
+c586cfb5|- **Velazquez 作为乐器**（1.13.5）：+ Add → Velazquez 把一张图片读成波表——每个竖条是一个周期，某一高度的亮度就是该处的谐波（低音在下），黑色竖条无声——并在琴键下从左到右再返回地演奏；在波表编辑器中，Picture… 以同样方式填充表的各帧。
 """
 
     private const val HI_1 = """
@@ -14341,6 +14380,13 @@ f2ffdc6b|- **Mouton 作为插入效果**（1.13.3）：Mouton 的拉伸需要预
 1941|कुंजियों के नीचे शोर और ड्रोन
 1942|हर स्वर के आंशिकों पर अनुनादी बैंक, बेसुरे ऑसिलेटरों की दीवार, अराजकता
 1943|अराजकता की गति
+1944|Velazquez
+1945|वेवटेबल के रूप में एक चित्र
+1946|हर पट्टी एक चक्र, उसकी रोशनी हार्मोनिक्स (नीचे मंद्र), बाएँ से दाएँ बजता है
+1947|हर फ़्रेम एक चित्र से
+1948|हर पट्टी एक चक्र, उसकी रोशनी हार्मोनिक्स, नीचे मंद्र
+1949|चित्र पढ़ा जा रहा है
+1950|चित्र से वेवटेबल
 """
 
     private const val MANUAL_HI_1 = """
@@ -15046,6 +15092,7 @@ e943a778|- **THRESH**: गतिशीलता शुरू होने के
 3c94df56|- **इन्सर्ट के रूप में Safo** (1.13.2): + Add → Safo किसी भी चैनल पर ग्रेन का बादल लगाता है — आई हुई आख़िरी 4 s ध्वनि के ग्रेन, BACK से पीछे, SPRAY से बिखरे, PITCH ± SPREAD से सुर बदले, कुछ उल्टे (REVERSE), बेतरतीब पैन के साथ; FEEDBACK ग्रेन के ग्रेन बनाता है, FREEZE आख़िरी 4 s थामे रखता है, BLEND बादल को चैनल से मिलाता है।
 f2ffdc6b|- **इन्सर्ट के रूप में Mouton** (1.13.3): Mouton का खिंचाव बहुत आगे तक देखता है और लाइव नहीं चल सकता; + Add → Mouton उसका लाइव रूप है — FREEZE आने वाली ध्वनि के हर बैंड (उसका स्तर और उसका अपना सुर) को बिना अंत थामे रखता है, SMEAR बैंडों को घिसटने और उभरने देता है, SCATTER उनके फ़ेज़ बिखेरकर Extreme मोड की खिंची ध्वनि बनाता है, WIDTH दोनों तरफ़ अलग करता है, WINDOW समय की स्पष्टता को सुर की स्पष्टता से बदलता है, BLEND उसे चैनल से मिलाता है।
 292b2915|- **वाद्य के रूप में Guglielmo** (1.13.4): + Add → Guglielmo अपना शोर और ड्रोन कुंजियों से बजाता है — हर स्वर का अपने आंशिकों पर अपना अनुनादी बैंक (MODES, RESONANCE, STRETCH, COLOR), बेसुरे ऑसिलेटरों की अपनी दीवार (WALL, SPREAD), और बैंक को मोड़ती अपनी अराजकता (CHAOS, SPEED); SHAPE गति अनुनाद को बदलती है।
+c586cfb5|- **वाद्य के रूप में Velazquez** (1.13.5): + Add → Velazquez एक चित्र को वेवटेबल में पढ़ता है — हर खड़ी पट्टी एक चक्र, किसी ऊँचाई पर उसकी रोशनी वहाँ का हार्मोनिक (नीचे मंद्र), काली पट्टी मौन — और उसे कुंजियों के नीचे बाएँ से दाएँ और वापस बजाता है; वेवटेबल संपादक में Picture… उसी तरह तालिका के फ़्रेम भरता है।
 """
 
     private const val FR_1 = """
@@ -16960,6 +17007,13 @@ f2ffdc6b|- **इन्सर्ट के रूप में Mouton** (1.13.3):
 1941|bruit et drone sous les touches
 1942|un banc résonant sur les partiels de chaque note, un mur d'oscillateurs désaccordés, le chaos
 1943|vitesse du chaos
+1944|Velazquez
+1945|une image comme table d'ondes
+1946|chaque bande un cycle, sa lumière les harmoniques (graves en bas), jouée de gauche à droite
+1947|Chaque trame à partir d'une image
+1948|chaque bande un cycle, sa lumière les harmoniques, graves en bas
+1949|lecture de l'image
+1950|table d'ondes d'une image
 """
 
     private const val MANUAL_FR_1 = """
@@ -17659,6 +17713,7 @@ e943a778|- **THRESH** : À quel niveau la bande 1 doit arriver pour que sa dynam
 3c94df56|- **Safo en insert** (1.13.2) : + Add → Safo pose un nuage granulaire sur n'importe quelle voie — des grains des 4 dernières s entrées, reculés par BACK, dispersés par SPRAY, transposés par PITCH ± SPREAD, certains à l'envers (REVERSE), panoramiqués au hasard ; FEEDBACK fait des grains de grains, FREEZE fige les 4 dernières s, BLEND mélange le nuage à la voie.
 f2ffdc6b|- **Mouton en insert** (1.13.3) : l'étirement de Mouton regarde loin devant et ne peut pas tourner en direct ; + Add → Mouton est sa forme en direct — FREEZE tient sans fin chaque bande de ce qui entre (son niveau et sa propre hauteur), SMEAR laisse les bandes traîner et enfler, SCATTER délave leurs phases dans le son étiré du mode Extreme, WIDTH écarte les deux côtés, WINDOW échange la netteté dans le temps contre celle de la hauteur, BLEND le mélange à la voie.
 292b2915|- **Guglielmo en instrument** (1.13.4) : + Add → Guglielmo joue son bruit et son drone depuis les touches — chaque note avec son propre banc résonant sur ses partiels (MODES, RESONANCE, STRETCH, COLOR) et son propre mur d'oscillateurs désaccordés (WALL, SPREAD), son propre chaos qui courbe le banc (CHAOS, SPEED) ; le mouvement SHAPE déplace la résonance.
+c586cfb5|- **Velazquez en instrument** (1.13.5) : + Add → Velazquez lit une image dans une table d'ondes — chaque bande verticale un cycle, sa lumière à une hauteur l'harmonique de là (graves en bas), une bande noire silencieuse — et la joue de gauche à droite et retour sous les touches ; dans l'éditeur de table d'ondes, Picture… remplit les trames d'une table de la même façon.
 """
 
     private const val AR_1 = """
@@ -19573,6 +19628,13 @@ f2ffdc6b|- **Mouton en insert** (1.13.3) : l'étirement de Mouton regarde loin d
 1941|ضجيج ودرون تحت المفاتيح
 1942|بنك رنّان على توافقيات كل نغمة، وجدار من المذبذبات غير المضبوطة، وفوضى
 1943|سرعة الفوضى
+1944|Velazquez
+1945|صورة كجدول موجي
+1946|كل شريط دورة، وضوؤه التوافقيات (القرار في الأسفل)، تُعزف من اليسار إلى اليمين
+1947|كل إطار من صورة
+1948|كل شريط دورة، وضوؤه التوافقيات، القرار في الأسفل
+1949|جارٍ قراءة الصورة
+1950|جدول موجي من صورة
 """
 
     private const val MANUAL_AR_1 = """
@@ -20275,6 +20337,7 @@ e943a778|- **THRESH**: كم يجب أن يعلو النطاق 1 لتبدأ دي�
 3c94df56|- **Safo كإدراج** (1.13.2): + Add → Safo يضع سحابة حبيبية على أي قناة — حبيبات من آخر 4 ث دخلت، يرجعها BACK إلى الوراء، ويبعثرها SPRAY، وتتغير طبقتها بـ PITCH ± SPREAD، وبعضها معكوس (REVERSE)، بتوزيع ستيريو عشوائي؛ FEEDBACK يصنع حبيبات من حبيبات، وFREEZE يثبّت آخر 4 ث، وBLEND يمزج السحابة مع القناة.
 f2ffdc6b|- **Mouton كإدراج** (1.13.3): تمطيط Mouton ينظر بعيدًا إلى الأمام ولا يمكن تشغيله مباشرة؛ + Add → Mouton هو شكله المباشر — FREEZE يمسك كل نطاق مما يدخل (مستواه وطبقته الخاصة) بلا نهاية، وSMEAR يدع النطاقات تمتد وتتضخم، وSCATTER يذيب أطوارها في الصوت الممطوط لوضع Extreme، وWIDTH يباعد بين الجانبين، وWINDOW يبادل وضوح الزمن بوضوح الطبقة، وBLEND يمزجه مع القناة.
 292b2915|- **Guglielmo كآلة** (1.13.4): + Add → Guglielmo يعزف ضجيجه ودرونه من المفاتيح — لكل نغمة بنكها الرنّان على توافقياتها (MODES، RESONANCE، STRETCH، COLOR) وجدارها من المذبذبات غير المضبوطة (WALL، SPREAD) وفوضاها التي تلوي البنك (CHAOS، SPEED)؛ وحركة SHAPE تحرّك الرنين.
+c586cfb5|- **Velazquez كآلة** (1.13.5): + Add → Velazquez يقرأ صورة في جدول موجي — كل شريط عمودي دورة، وضوؤه عند ارتفاع ما هو التوافقي هناك (القرار في الأسفل)، والشريط الأسود صامت — ويعزفها تحت المفاتيح من اليسار إلى اليمين وعودًا؛ وفي محرر الجدول الموجي يملأ Picture… إطارات الجدول بالطريقة نفسها.
 """
 
     private const val RU_1 = """
@@ -22189,6 +22252,13 @@ f2ffdc6b|- **Mouton كإدراج** (1.13.3): تمطيط Mouton ينظر بعيد
 1941|шум и дрон под клавишами
 1942|резонансный банк на обертонах каждой ноты, стена расстроенных осцилляторов, хаос
 1943|скорость хаоса
+1944|Velazquez
+1945|изображение как волновая таблица
+1946|каждая полоса — цикл, её свет — гармоники (низкие внизу), играется слева направо
+1947|Каждый кадр из изображения
+1948|каждая полоса — цикл, её свет — гармоники, низкие внизу
+1949|чтение изображения
+1950|волновая таблица из изображения
 """
 
     private const val MANUAL_RU_1 = """
@@ -22891,6 +22961,7 @@ e943a778|- **THRESH**: Насколько громкой должна быть �
 3c94df56|- **Safo как инсерт** (1.13.2): + Add → Safo ставит гранулярное облако на любой канал — зёрна последних 4 с входящего звука, отнесённые назад BACK, разбросанные SPRAY, со сдвигом высоты PITCH ± SPREAD, некоторые задом наперёд (REVERSE), со случайной панорамой; FEEDBACK делает зёрна из зёрен, FREEZE удерживает последние 4 с, BLEND смешивает облако с каналом.
 f2ffdc6b|- **Mouton как инсерт** (1.13.3): растяжение Mouton заглядывает далеко вперёд и не может работать вживую; + Add → Mouton — его живая форма: FREEZE бесконечно удерживает каждую полосу входящего звука (её уровень и собственную высоту), SMEAR даёт полосам тянуться и нарастать, SCATTER размывает их фазы в растянутый звук режима Extreme, WIDTH разводит две стороны, WINDOW меняет чёткость во времени на чёткость по высоте, BLEND смешивает с каналом.
 292b2915|- **Guglielmo как инструмент** (1.13.4): + Add → Guglielmo играет свой шум и дрон с клавиш — у каждой ноты свой резонансный банк на её обертонах (MODES, RESONANCE, STRETCH, COLOR) и своя стена расстроенных осцилляторов (WALL, SPREAD), свой хаос, изгибающий банк (CHAOS, SPEED); движение SHAPE двигает резонанс.
+c586cfb5|- **Velazquez как инструмент** (1.13.5): + Add → Velazquez читает изображение в волновую таблицу — каждая вертикальная полоса — цикл, её свет на высоте — гармоника там (низкие внизу), чёрная полоса молчит — и играет её слева направо и обратно под клавишами; в редакторе волновой таблицы Picture… так же заполняет кадры таблицы.
 """
 
     private const val BN_1 = """
@@ -24808,6 +24879,13 @@ f2ffdc6b|- **Mouton как инсерт** (1.13.3): растяжение Mouton 
 1941|চাবির নিচে নয়েজ ও ড্রোন
 1942|প্রতিটি নোটের পার্শিয়ালে অনুরণনশীল ব্যাংক, বেসুরো অসিলেটরের দেয়াল, বিশৃঙ্খলা
 1943|বিশৃঙ্খলার গতি
+1944|Velazquez
+1945|ওয়েভটেবল হিসেবে একটি ছবি
+1946|প্রতিটি ফালি একটি চক্র, তার আলো হারমোনিক (নিচে খাদ), বাঁ থেকে ডানে বাজে
+1947|প্রতিটি ফ্রেম একটি ছবি থেকে
+1948|প্রতিটি ফালি একটি চক্র, তার আলো হারমোনিক, নিচে খাদ
+1949|ছবি পড়া হচ্ছে
+1950|ছবি থেকে ওয়েভটেবল
 """
 
     private const val MANUAL_BN_1 = """
@@ -25513,6 +25591,7 @@ e943a778|- **THRESH**: গতিশীলতা শুরু হতে ব্য
 3c94df56|- **ইনসার্ট হিসেবে Safo** (1.13.2): + Add → Safo যেকোনো চ্যানেলে গ্রেনের একটি মেঘ বসায় — আসা শেষ 4 s শব্দের গ্রেন, BACK দিয়ে পেছনে, SPRAY দিয়ে ছড়ানো, PITCH ± SPREAD দিয়ে সুর বদলানো, কিছু উল্টো (REVERSE), এলোমেলো প্যানে; FEEDBACK গ্রেনের গ্রেন বানায়, FREEZE শেষ 4 s ধরে রাখে, BLEND মেঘটিকে চ্যানেলের সঙ্গে মেশায়।
 f2ffdc6b|- **ইনসার্ট হিসেবে Mouton** (1.13.3): Mouton-এর টান অনেক দূর সামনে দেখে, তাই লাইভ চলতে পারে না; + Add → Mouton তার লাইভ রূপ — FREEZE আসা শব্দের প্রতিটি ব্যান্ড (তার মাত্রা ও নিজস্ব সুর) অফুরান ধরে রাখে, SMEAR ব্যান্ডগুলোকে টেনে নিয়ে ফুলে উঠতে দেয়, SCATTER তাদের ফেজ ছড়িয়ে Extreme মোডের টানা শব্দ বানায়, WIDTH দুই পাশ আলাদা করে, WINDOW সময়ের স্পষ্টতার বদলে সুরের স্পষ্টতা দেয়, BLEND চ্যানেলের সঙ্গে মেশায়।
 292b2915|- **যন্ত্র হিসেবে Guglielmo** (1.13.4): + Add → Guglielmo তার নয়েজ ও ড্রোন চাবি থেকে বাজায় — প্রতিটি নোটের নিজের পার্শিয়ালে নিজস্ব অনুরণনশীল ব্যাংক (MODES, RESONANCE, STRETCH, COLOR), বেসুরো অসিলেটরের নিজস্ব দেয়াল (WALL, SPREAD), আর ব্যাংককে বাঁকানো নিজস্ব বিশৃঙ্খলা (CHAOS, SPEED); SHAPE গতি অনুরণন সরায়।
+c586cfb5|- **যন্ত্র হিসেবে Velazquez** (1.13.5): + Add → Velazquez একটি ছবিকে ওয়েভটেবলে পড়ে — প্রতিটি খাড়া ফালি একটি চক্র, কোনো উচ্চতায় তার আলো সেখানকার হারমোনিক (নিচে খাদ), কালো ফালি নীরব — আর চাবির নিচে বাঁ থেকে ডানে ও ফিরে বাজায়; ওয়েভটেবল এডিটরে Picture… একইভাবে টেবিলের ফ্রেম ভরে।
 """
 
     private const val KO_1 = """
@@ -27427,6 +27506,13 @@ f2ffdc6b|- **ইনসার্ট হিসেবে Mouton** (1.13.3): Mouton-
 1941|건반 아래의 노이즈와 드론
 1942|각 음의 배음에 놓인 공명 뱅크, 디튠된 오실레이터의 벽, 카오스
 1943|카오스 속도
+1944|Velazquez
+1945|웨이브테이블이 된 그림
+1946|세로 띠마다 한 주기, 그 밝기가 배음 (낮은 음은 아래), 왼쪽에서 오른쪽으로 연주
+1947|모든 프레임을 그림에서
+1948|세로 띠마다 한 주기, 그 밝기가 배음, 낮은 음은 아래
+1949|그림을 읽는 중
+1950|그림에서 만든 웨이브테이블
 """
 
     private const val MANUAL_KO_1 = """
@@ -28126,6 +28212,7 @@ e943a778|- **THRESH**: 다이내믹이 시작되려면 밴드 1이 얼마나 커
 3c94df56|- **인서트로서의 Safo** (1.13.2): + Add → Safo는 어떤 채널에든 그래뉼러 구름을 얹는다 — 들어온 마지막 4초에서 가져온 그레인을 BACK만큼 거슬러 올라가고, SPRAY로 흩뜨리고, PITCH ± SPREAD로 음높이를 바꾸고, 일부는 역재생(REVERSE)하며, 무작위로 팬한다. FEEDBACK은 그레인의 그레인을 만들고, FREEZE는 마지막 4초를 붙잡고, BLEND는 구름과 채널을 섞는다.
 f2ffdc6b|- **인서트로서의 Mouton** (1.13.3): Mouton의 늘이기는 멀리 앞을 내다봐야 해서 실시간으로 돌 수 없다. + Add → Mouton은 그 실시간 형태다 — FREEZE는 들어오는 소리의 모든 대역(레벨과 고유한 음높이)을 끝없이 붙잡고, SMEAR는 대역이 끌리며 부풀게 하고, SCATTER는 위상을 흩뜨려 Extreme 모드의 늘어진 소리로 만들고, WIDTH는 양쪽을 벌리고, WINDOW는 시간의 선명함과 음높이의 선명함을 맞바꾸고, BLEND는 채널과 섞는다.
 292b2915|- **악기로서의 Guglielmo** (1.13.4): + Add → Guglielmo는 노이즈와 드론을 건반으로 연주한다 — 각 음마다 자기 배음 위의 공명 뱅크(MODES, RESONANCE, STRETCH, COLOR)와 디튠된 오실레이터의 벽(WALL, SPREAD), 뱅크를 휘게 하는 카오스(CHAOS, SPEED)를 가진다. SHAPE 모션은 공명을 움직인다.
+c586cfb5|- **악기로서의 Velazquez** (1.13.5): + Add → Velazquez는 그림을 웨이브테이블로 읽는다 — 세로 띠마다 한 주기, 어떤 높이의 밝기가 그곳의 배음(낮은 음은 아래), 검은 띠는 무음 — 그리고 건반 아래에서 왼쪽에서 오른쪽으로, 다시 돌아오며 연주한다. 웨이브테이블 편집기에서 Picture…는 같은 방식으로 테이블의 프레임을 채운다.
 """
 
     private const val UR_1 = """
@@ -30040,6 +30127,13 @@ f2ffdc6b|- **인서트로서의 Mouton** (1.13.3): Mouton의 늘이기는 멀리
 1941|کلیدوں کے نیچے شور اور ڈرون
 1942|ہر سُر کے جزوی سُروں پر گونجتا بینک، بے سُرے آسیلیٹروں کی دیوار، انتشار
 1943|انتشار کی رفتار
+1944|Velazquez
+1945|ویو ٹیبل کے طور پر ایک تصویر
+1946|ہر پٹی ایک چکر، اس کی روشنی ہارمونکس (نیچے بھاری سُر)، بائیں سے دائیں بجتی ہے
+1947|ہر فریم ایک تصویر سے
+1948|ہر پٹی ایک چکر، اس کی روشنی ہارمونکس، نیچے بھاری سُر
+1949|تصویر پڑھی جا رہی ہے
+1950|تصویر سے ویو ٹیبل
 """
 
     private const val MANUAL_UR_1 = """
@@ -30742,5 +30836,6 @@ e943a778|- **THRESH**: حرکت شروع ہونے کے لیے بینڈ 1 کتن�
 3c94df56|- **انسرٹ کے طور پر Safo** (1.13.2): + Add → Safo کسی بھی چینل پر گرین کا بادل لگاتا ہے — آنے والی آخری 4 s آواز کے گرین، BACK سے پیچھے، SPRAY سے بکھرے، PITCH ± SPREAD سے سُر بدلے، کچھ الٹے (REVERSE)، بے ترتیب پین کے ساتھ؛ FEEDBACK گرین کے گرین بناتا ہے، FREEZE آخری 4 s تھامے رکھتا ہے، BLEND بادل کو چینل سے ملاتا ہے۔
 f2ffdc6b|- **انسرٹ کے طور پر Mouton** (1.13.3): Mouton کا کھنچاؤ بہت آگے تک دیکھتا ہے اور لائیو نہیں چل سکتا؛ + Add → Mouton اس کی لائیو شکل ہے — FREEZE آنے والی آواز کے ہر بینڈ (اس کی سطح اور اس کا اپنا سُر) کو بے انتہا تھامے رکھتا ہے، SMEAR بینڈز کو گھسٹنے اور ابھرنے دیتا ہے، SCATTER ان کے فیز بکھیر کر Extreme موڈ کی کھنچی آواز بناتا ہے، WIDTH دونوں اطراف الگ کرتا ہے، WINDOW وقت کی وضاحت کو سُر کی وضاحت سے بدلتا ہے، BLEND اسے چینل سے ملاتا ہے۔
 292b2915|- **ساز کے طور پر Guglielmo** (1.13.4): + Add → Guglielmo اپنا شور اور ڈرون کلیدوں سے بجاتا ہے — ہر سُر کا اپنے جزوی سُروں پر اپنا گونجتا بینک (MODES، RESONANCE، STRETCH، COLOR)، بے سُرے آسیلیٹروں کی اپنی دیوار (WALL، SPREAD)، اور بینک کو موڑتا اپنا انتشار (CHAOS، SPEED)؛ SHAPE حرکت گونج کو ہلاتی ہے۔
+c586cfb5|- **ساز کے طور پر Velazquez** (1.13.5): + Add → Velazquez ایک تصویر کو ویو ٹیبل میں پڑھتا ہے — ہر کھڑی پٹی ایک چکر، کسی اونچائی پر اس کی روشنی وہاں کا ہارمونک (نیچے بھاری سُر)، کالی پٹی خاموش — اور اسے کلیدوں کے نیچے بائیں سے دائیں اور واپس بجاتا ہے؛ ویو ٹیبل ایڈیٹر میں Picture… اسی طرح ٹیبل کے فریم بھرتا ہے۔
 """
 }

@@ -1912,3 +1912,10 @@
 1941|noise and drone under the keys
 1942|a resonant bank on each note's partials, a wall of detuned oscillators, chaos
 1943|chaos speed
+1944|Velazquez
+1945|a picture as a wavetable
+1946|each strip a cycle, its light the harmonics (low at the bottom), played left to right
+1947|Every frame from a picture
+1948|each strip a cycle, its light the harmonics, low at the bottom
+1949|reading the picture
+1950|wavetable from a picture

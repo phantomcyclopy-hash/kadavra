@@ -1906,3 +1906,10 @@
 1941|bruit et drone sous les touches
 1942|un banc résonant sur les partiels de chaque note, un mur d'oscillateurs désaccordés, le chaos
 1943|vitesse du chaos
+1944|Velazquez
+1945|une image comme table d'ondes
+1946|chaque bande un cycle, sa lumière les harmoniques (graves en bas), jouée de gauche à droite
+1947|Chaque trame à partir d'une image
+1948|chaque bande un cycle, sa lumière les harmoniques, graves en bas
+1949|lecture de l'image
+1950|table d'ondes d'une image

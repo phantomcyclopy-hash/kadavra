@@ -1,0 +1,1 @@
+Velazquez turns a picture into a wavetable instrument: each strip a cycle, its light the harmonics, played from left to right under the keys.

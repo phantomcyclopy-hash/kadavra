@@ -128,6 +128,10 @@ internal fun WaveTableEditor(vm: KadavraViewModel, l: Layer, col: Color) {
                 val fams = listOf("seed's") + com.kadavra.lambda.MathematicalFamily.values().map { it.name.lowercase() }
                 vm.pick("FAMILY", fams) { i -> sp.layer("wavetable from Field") { x -> x.copy(table = com.kadavra.lambda.FieldTable.frames((1L..99999L).random(), i - 1)) } }
             }
+            // 1.13.5: Velazquez — every frame a strip of a picture, its light the harmonics
+            PChip("Every frame from a picture: each strip a cycle, its light the harmonics, low at the bottom", "Picture…") {
+                vm.banks.pickFile(arrayOf("image/*")) { uri -> sp.picture(-1, uri, intoLayer = true) }
+            }
             PChip("Softens the frame: its highest harmonics fade", "Smooth") { put(fi, WaveTables.smooth(f)) }
             if (frames.size < TableFrame.MAX) PChip("Adds a frame after this one (a copy of it, to change)", "+ Frame") {
                 sp.layer("wavetable") { x -> val list = x.frames.toMutableList(); list.add(fi + 1, f); x.copy(table = list.take(TableFrame.MAX)) }; sel = fi + 1

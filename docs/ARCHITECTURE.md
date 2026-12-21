@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Velazquez live (1.13.5)
+- `velazquez/PictureTable.kt`: `frames(ImageGrid, invert, gamma)` — `TableFrame.MAX` strips, harmonic h the mean
+  lightness (γ) of the rows between log₂(h − ½) and log₂(h + ½) of log₂ 32.5, × h^−½, normalised (under 0.03: silent);
+  `layer(frames)`: a TABLE layer whose position a global triangle sweeps. `SapphireController.picture` decodes off the
+  audio thread (`decodeImage`) into a new channel instrument or the edited layer; `Action.PICTURE`; `Picture…` chip.
+
 ## Guglielmo live (1.13.4)
 - `LayerSource.DRONE` (`Layer.gugModes` / `gugQ` / `gugStretch` / `gugColor` / `gugWall` / `gugSpread` / `gugChaos` /
   `gugRate`, defaults so older layers are unchanged); `LayerSynth.droneBlock`: per voice × layer, two-pole band-passes

@@ -1912,3 +1912,10 @@
 1941|ruído e drone sob as teclas
 1942|um banco ressonante nos parciais de cada nota, uma parede de osciladores desafinados, caos
 1943|velocidade do caos
+1944|Velazquez
+1945|uma imagem como wavetable
+1946|cada faixa um ciclo, a sua luz os harmônicos (graves embaixo), tocada da esquerda para a direita
+1947|Cada quadro a partir de uma imagem
+1948|cada faixa um ciclo, a sua luz os harmônicos, graves embaixo
+1949|lendo a imagem
+1950|wavetable de uma imagem

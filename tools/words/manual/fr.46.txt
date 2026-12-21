@@ -1,0 +1,1 @@
+c586cfb5|- **Velazquez en instrument** (1.13.5) : + Add → Velazquez lit une image dans une table d'ondes — chaque bande verticale un cycle, sa lumière à une hauteur l'harmonique de là (graves en bas), une bande noire silencieuse — et la joue de gauche à droite et retour sous les touches ; dans l'éditeur de table d'ondes, Picture… remplit les trames d'une table de la même façon.

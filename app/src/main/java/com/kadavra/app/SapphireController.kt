@@ -1235,6 +1235,23 @@ class SapphireController(internal val h: SessionHost) {
     /** 0.94.0: a wavetable (a sine morphing into a saw as POSITION rises; drawn or additive frames to change). */
     private fun tableLayer() = Layer("Table", source = LayerSource.TABLE, table = com.kadavra.cindy.TableFrame.DEFAULT, tablePos = 0.3,
         cutoff = 9000.0, amp = com.kadavra.cindy.Envelope(5.0, 400.0, 0.8, 400.0), level = -8.0)
+    /**
+     * 1.13.5: Velazquez as an instrument — the picture at [uri] read into a wavetable ([com.kadavra.velazquez.PictureTable]),
+     * a new channel instrument playing it (or, [intoLayer], the layer being edited takes its cycles).
+     */
+    fun picture(ch: Int, uri: Uri, intoLayer: Boolean = false) {
+        val name = (uri.lastPathSegment ?: "picture").substringAfterLast('/').substringAfterLast(':').substringBeforeLast('.').take(24).ifBlank { "picture" }
+        say("reading the picture…")
+        h.launchSafe {
+            try {
+                val frames = withContext(Dispatchers.IO) { com.kadavra.velazquez.PictureTable.frames(h.modules.decodeImage(uri).grid) }
+                if (intoLayer) layer("wavetable from a picture") { x -> x.copy(table = frames) }
+                else newChannelInstrument(ch, TrackerInstrument(name, kind = "layers", voicing = Voicing(), layers = listOf(com.kadavra.velazquez.PictureTable.layer(frames, name))))
+            } catch (e: Exception) {
+                say("could not read it: ${e.message ?: e.javaClass.simpleName}")
+            }
+        }
+    }
     fun newField(ch: Int, seed: Long = (1L..99999L).random()) = newChannelInstrument(ch, TrackerInstrument("Field", kind = "layers", voicing = Voicing(), layers = listOf(com.kadavra.lambda.FieldTable.layer(seed))))
 
     fun newTable(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Wavetable", kind = "layers", voicing = Voicing(), layers = listOf(tableLayer())))

@@ -1,0 +1,1 @@
+c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lê uma imagem para uma wavetable — cada faixa vertical um ciclo, a sua luz numa altura o harmônico dali (graves embaixo), uma faixa preta em silêncio — e a toca da esquerda para a direita e de volta sob as teclas; no editor de wavetable, Picture… preenche os quadros de uma tabela do mesmo jeito.
