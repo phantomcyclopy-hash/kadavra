@@ -1877,3 +1877,10 @@
 1893|How far around the delay time the grains are taken
 1894|The grains' pitch, in semitones; with feedback, it climbs on every repeat
 1895|The chance that a grain plays backwards
+1896|scatter
+1897|Delays each band of frequencies on its own
+1898|the repeats come apart into their colours
+1899|Which bands come back last
+1900|the lows to one side, the highs to the other, all together in the middle
+1901|Moves every band's time a little at random
+1902|the repeats shimmer and smear

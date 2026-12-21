@@ -280,6 +280,11 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Heisenberg spectral (1.12.3)
+- `SpectralDelay`: 1024-point STFT, hop 256, √Hann in and out; per band a ring of complex frames (written: in + fb ×
+  ring[d back]; heard: ring[d back]); each band's frames = (time × (0.25 + 0.75 × tilt along log frequency) × scatter −
+  1024) / 256. Made in `setParams`; `HeisenbergParams.spectral` / `specTilt` / `specScatter`; `MOD_IDS` gains the last two.
+
 ## Heisenberg grains (1.12.2)
 - `GrainCloud` (24 grains: distance behind the write head, its step 1 ∓ speed, a Hann window; the start kept so the
   whole grain stays behind the head and inside the line; level ∝ 1/√(0.375 × overlap)). `HeisenbergParams.granular`,

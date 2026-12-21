@@ -201,6 +201,13 @@ object HeisenbergParamSpecs {
         { it.grainPitch }, { p, v -> p.copy(grainPitch = v) })
     val grainReverse = unit("grainReverse", "REVERSE", 0.0, { it.grainReverse }) { p, v -> p.copy(grainReverse = v) }
 
+    // 1.12.3
+    val spectral = ParamBinding<HeisenbergParams>(ParamSpec.toggle("heisenberg.spectral", "SPECTRAL", false),
+        { if (it.spectral) 1.0 else 0.0 }, { p, v -> p.copy(spectral = v >= 0.5) })
+    val specTilt = ParamBinding<HeisenbergParams>(ParamSpec("heisenberg.specTilt", "TILT", -1.0, 1.0, 0.5, resolution = 100.0, format = "%+.2f"),
+        { it.specTilt }, { p, v -> p.copy(specTilt = v) })
+    val specScatter = unit("specScatter", "SCATTER", 0.0, { it.specScatter }) { p, v -> p.copy(specScatter = v) }
+
     val module = ModuleParams("heisenberg", listOf(
         delayMs, feedback, delayMix, pingPong, tailSeconds, shift, fbLowHz, fbHighHz,
         shape, drive, distMix, levelDb, bits, rate, distAfter,
@@ -208,6 +215,7 @@ object HeisenbergParamSpecs {
         freqShiftHz, diffusion, tapPattern,
         multiband, xLowHz, xHighHz, driveLow, driveMid, driveHigh,
         granular, grainMs, grainDensity, grainSpray, grainPitch, grainReverse,
+        spectral, specTilt, specScatter,
     ))
 }
 

@@ -1877,3 +1877,10 @@
 1893|Qué tan lejos del tiempo del delay se toman los granos
 1894|La altura de los granos, en semitonos; con feedback, sube en cada repetición
 1895|La probabilidad de que un grano suene al revés
+1896|dispersión
+1897|Retrasa cada banda de frecuencias por su cuenta
+1898|las repeticiones se separan en sus colores
+1899|Qué bandas vuelven al final
+1900|los graves a un lado, los agudos al otro, todas juntas en el medio
+1901|Mueve un poco al azar el tiempo de cada banda
+1902|las repeticiones centellean y se difuminan

@@ -1871,3 +1871,10 @@
 1893|À quelle distance du temps de délai les grains sont pris
 1894|La hauteur des grains, en demi-tons ; avec du feedback, elle monte à chaque répétition
 1895|La probabilité qu'un grain joue à l'envers
+1896|dispersion
+1897|Retarde chaque bande de fréquences à part
+1898|les répétitions se séparent en leurs couleurs
+1899|Quelles bandes reviennent en dernier
+1900|les graves d'un côté, les aigus de l'autre, toutes ensemble au milieu
+1901|Déplace un peu au hasard le temps de chaque bande
+1902|les répétitions scintillent et s'étalent

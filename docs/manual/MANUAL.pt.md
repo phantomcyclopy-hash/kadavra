@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.12.2)
+# Kadavra — manual (v1.12.3)
 
 Feito a partir das próprias descrições do app sobre seus módulos, páginas e controles. No app: ? no painel de um módulo.
 
@@ -34,6 +34,7 @@ Feito a partir das próprias descrições do app sobre seus módulos, páginas e
 - **Stutter** (+ Adicionar → Breaks e sujeira): um beat repeat — a cada tempo, 2 tempos, compasso…, a partir de ONDE e POR QUANTO TEMPO, uma fatia da GRADE (1/4 a 1/64, tercinas) é capturada e repetida, cada repetição com mais FADE e PITCH, ao contrário se pedido, com uma CHANCE decidida sempre do mesmo jeito. **Crusher**: drive numa forma (suave, dura, dobra, retificação), taxa de amostragem, bits, timbre, saída. Os dois funcionam também em faixas, buses e no master, no tempo da música.
 - **Synthwave** (0.62): + Adicionar → **Sintetizador FM** (dois operadores: RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — pianos elétricos, sinos, baixos), osciladores com até 7 vozes em uníssono (um supersaw); efeitos **Chorus** (modos I, II, I+II ou livre) e **Pump** (o nível abaixa a cada tempo, 1/8, 1/2 ou compasso e volta por uma curva: o "bombeamento" de sidechain no tempo da música).
 - **Módulos mais profundos, sem presets** (0.65): sons são construídos, não escolhidos — + Adicionar oferece só módulos. **Corda dedilhada** (Karplus–Strong): BRIGHTNESS (de feltro a palheta), RING (segundos até sumir no dó central; notas graves soam mais), POSITION (perto do cavalete, fino; no meio, redondo); com o envelope, filtro, LFOs e modulação de qualquer módulo — violões, harpas, kotos, baixos, sinos dedilhados. Todo módulo de oscilador, FM e corda tem um modo de filtro **FORMANT** (três ressonâncias de vogal: o controle de corte vira VOWEL, u o a e i, e se move com o envelope do filtro, LFOs e modulação — baixos que falam, coros, varreduras de vogal) e **DRIVE** (saturação depois do filtro).
+- **Heisenberg espectral** (1.12.3): SPECTRAL atrasa cada faixa de frequências por conta própria. TILT faz os graves ou os agudos voltarem por último (no meio, todos juntos), SCATTER move um pouco ao acaso o tempo de cada faixa; FEEDBACK realimenta cada faixa, FREEZE as segura. Até 2 s.
 - **Grãos do Heisenberg** (1.12.2): GRAINS transforma as repetições em grãos do som atrasado — GRAIN SIZE, DENSITY, SPRAY (quão longe do tempo do delay), GRAIN PITCH (com feedback, cada repetição sobe de novo) e REVERSE (a chance de um grão tocar de trás para frente). Com FREEZE, os grãos leem o que o delay guarda.
 - **Heisenberg multibanda** (1.12.1): MULTIBAND divide a distorção em graves, médios e agudos em SPLIT LOW e SPLIT HIGH, cada banda com seu drive (DRIVE LOW, DRIVE MID, DRIVE HIGH): um médio sujo sobre um grave limpo, ou um grave crocante sob agudos claros.
 - **O laço do Heisenberg** (1.12.0): FREQ SHIFT move cada repetição alguns Hz (não semitons), então as repetições sobem ou descem em espiral e ficam metálicas; DIFFUSION as espalha, de ecos limpos a um véu; com mais de um tap, PATTERN os põe por igual, acelerando, arrastando ou com swing.
@@ -378,15 +379,18 @@ Corta a entrada em fatias e as reordena antes de este módulo processá-la (um p
 - **QUALIDADE**: Roda a distorção a 2× ou 4× a taxa: HARD e FOLD deixam de gerar aliasing áspero. Um pouco mais de CPU.
 - **TAXA**: Retenção de amostras do bit crusher, de 1 a 64 (mais alto = taxa de amostragem efetiva menor).
 - **REVERSE**: A chance de um grão tocar de trás para frente.
+- **SCATTER**: Move um pouco ao acaso o tempo de cada faixa: as repetições cintilam e se espalham.
 - **FORMA**: Curva da distorção: clip suave, clip duro, assimétrica, dobra de onda ou redução de bits. Ainda sem superamostragem: duro, dobra e redução geram aliasing.
 - **DESLOCAR**: Mudança de altura aplicada de novo a cada repetição, de -12 a +12 semitons (espirais que sobem ou descem).
 - **FATIAS**: Liga ou desliga o pré-estágio de fatias. Desligado: o módulo processa a entrada como ela é.
+- **SPECTRAL**: Atrasa cada faixa de frequências por conta própria: as repetições se separam em suas cores.
 - **SPLIT HIGH**: Onde a banda média termina e a aguda começa.
 - **SPLIT LOW**: Onde a banda grave termina e a média começa.
 - **SPRAY**: Quão longe do tempo do delay os grãos são tirados.
 - **SYNC**: O delay como valor de nota no andamento da sessão (1/4 = um tempo). Livre: TEMPO em ms.
 - **CAUDA**: Tempo extra acrescentado depois da entrada para os ecos terminarem de soar, de 0 a 10 s.
 - **TAPS**: De 1 a 4 ecos espalhados por igual no tempo, alternando lados, os últimos mais altos: padrões rítmicos.
+- **TILT**: Quais faixas voltam por último: os graves para um lado, os agudos para o outro, todas juntas no meio.
 - **TEMPO**: Tempo entre ecos, de 1 a 2000 ms.
 - **VARIAÇÃO**: Quanto as durações das fatias diferem: 0 = fatias iguais, 1 = durações variam até ±90%.
 

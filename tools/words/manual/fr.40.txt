@@ -1,0 +1,4 @@
+577e5c74|- **Heisenberg spectral** (1.12.3) : SPECTRAL retarde chaque bande de fréquences à part. TILT fait revenir les graves ou les aigus en dernier (au milieu, toutes ensemble), SCATTER déplace un peu au hasard le temps de chaque bande ; FEEDBACK nourrit chaque bande, FREEZE les retient. Jusqu'à 2 s.
+e1f11c30|- **SCATTER** : Déplace un peu au hasard le temps de chaque bande : les répétitions scintillent et s'étalent.
+6dd90d84|- **SPECTRAL** : Retarde chaque bande de fréquences à part : les répétitions se séparent en leurs couleurs.
+fbc95e22|- **TILT** : Quelles bandes reviennent en dernier : les graves d'un côté, les aigus de l'autre, toutes ensemble au milieu.

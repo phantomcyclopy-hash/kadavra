@@ -1,0 +1,4 @@
+577e5c74|- **Heisenberg espectral** (1.12.3): SPECTRAL atrasa cada faixa de frequências por conta própria. TILT faz os graves ou os agudos voltarem por último (no meio, todos juntos), SCATTER move um pouco ao acaso o tempo de cada faixa; FEEDBACK realimenta cada faixa, FREEZE as segura. Até 2 s.
+e1f11c30|- **SCATTER**: Move um pouco ao acaso o tempo de cada faixa: as repetições cintilam e se espalham.
+6dd90d84|- **SPECTRAL**: Atrasa cada faixa de frequências por conta própria: as repetições se separam em suas cores.
+fbc95e22|- **TILT**: Quais faixas voltam por último: os graves para um lado, os agudos para o outro, todas juntas no meio.

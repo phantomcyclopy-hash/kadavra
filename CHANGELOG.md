@@ -1,4 +1,10 @@
 # Changelog
+## 1.12.3 — Heisenberg: spectral delay
+- **SPECTRAL** on Heisenberg's LOOP page: the sound cut into 513 frequency bands, each delayed and fed back on its
+  own — **TILT** sends the lows or the highs back last (at its middle, all together: a plain delay), **SCATTER** moves
+  each band's time a little at random (the repeats shimmer and smear). FEEDBACK feeds every band; FREEZE holds them.
+- Up to 2 s; its memory is made the first time it is switched on (not on the audio thread). The loop's filters,
+  shifts, diffusion, grains and taps stand aside while it is on. Tilt and scatter can be moved by modulation.
 ## 1.12.2 — Heisenberg: granular delay
 - **GRAINS** on Heisenberg's LOOP page: what is heard and fed back is not one read of the line but grains of it —
   **GRAIN SIZE** (10–500 ms), **DENSITY** (1–100 a second), **SPRAY** (how far around the delay time), **GRAIN PITCH**

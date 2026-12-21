@@ -88,6 +88,15 @@ data class HeisenbergParams(
     val grainSpray: Double = 0.2,
     val grainPitch: Double = 0.0,
     val grainReverse: Double = 0.0,
+    /**
+     * 1.12.3: a spectral delay — the sound cut into 513 frequency bands (an STFT), each delayed on its own: [specTilt]
+     * −1 (the lows at the full time, the highs at a quarter of it) .. 0 (all at the time) .. 1 (the highs last), [specScatter]
+     * each band moved at random (a fixed scatter), every band fed back by FEEDBACK. At most [SPECTRAL_MAX_MS]; the loop's
+     * filters, shifts, diffusion and grains are not in its way.
+     */
+    val spectral: Boolean = false,
+    val specTilt: Double = 0.5,
+    val specScatter: Double = 0.0,
 ) {
     val isNoOp: Boolean get() = delayMix == 0.0 && shape == DistShape.OFF
 
@@ -127,6 +136,7 @@ data class HeisenbergParams(
         r("low drive", driveLow, 0.0, 1.0); r("mid drive", driveMid, 0.0, 1.0); r("high drive", driveHigh, 0.0, 1.0)
         r("grain size (ms)", grainMs, 10.0, 500.0); r("grain density", grainDensity, 1.0, 100.0); r("grain spray", grainSpray, 0.0, 1.0)
         r("grain pitch (st)", grainPitch, -12.0, 12.0); r("grain reverse", grainReverse, 0.0, 1.0)
+        r("spectral tilt", specTilt, -1.0, 1.0); r("spectral scatter", specScatter, 0.0, 1.0)
         if (tapPattern !in 0 until TAP_PATTERNS.size) throw InvalidParamException("tap pattern must be one of ${TAP_PATTERNS.size} (got $tapPattern).")
         if (sync != 0 && timeMs() > MAX_TIME_MS) throw InvalidParamException("at $bpm BPM ${syncLabel(sync, syncFeel)} is longer than ${MAX_TIME_MS / 1000} s: pick a shorter value.")
     }
@@ -136,6 +146,8 @@ data class HeisenbergParams(
     companion object {
         const val MAX_TAPS = 4
         const val MAX_TIME_MS = 4000.0
+        /** 1.12.3: the spectral delay's longest band delay (its memory: 513 bands × this). */
+        const val SPECTRAL_MAX_MS = 2000.0
         /** The note values of [sync] (1-based), as fractions of a whole note. */
         val SYNC_VALUES = listOf(1, 2, 4, 8, 16, 32)
         val FEELS = listOf("straight", "dotted", "triplet")
@@ -284,6 +296,110 @@ class GrainCloud(private val sr: Int) {
     }
 }
 
+/**
+ * 1.12.3: a stereo spectral delay — short-time Fourier frames ([N] samples, a quarter overlapping, √Hann in and out),
+ * each band's frames kept in its own ring and read back [delayFrames] frames later, fed back into it. The memory is made
+ * once (up to [HeisenbergParams.SPECTRAL_MAX_MS]); [process] allocates nothing. The frames add [N] samples of delay,
+ * taken off each band's time.
+ */
+class SpectralDelay(private val sr: Int) {
+    companion object {
+        const val N = 1024
+        const val HOP = N / 4
+        const val BINS = N / 2 + 1
+    }
+    private val maxFrames = (HeisenbergParams.SPECTRAL_MAX_MS / 1000.0 * sr / HOP).toInt() + 2
+    private val win = FloatArray(N) { Math.sqrt(0.5 - 0.5 * Math.cos(2 * PI * it / N)).toFloat() }
+    private val inL = FloatArray(N); private val inR = FloatArray(N)
+    private val outL = FloatArray(N); private val outR = FloatArray(N)
+    private var pos = 0; private var hopCount = 0
+    // per channel: the bands' rings (re, im), maxFrames frames each
+    private val ringRe = Array(2) { FloatArray(BINS * maxFrames) }; private val ringIm = Array(2) { FloatArray(BINS * maxFrames) }
+    private var frame = 0
+    private val re = DoubleArray(N); private val im = DoubleArray(N)
+    private val delayFrames = IntArray(BINS)
+    private val scatter = DoubleArray(BINS).also { a -> val r = XorShift64(0x5BEC7L); for (k in a.indices) a[k] = r.nextDouble() * 2 - 1 }
+    private val rev = IntArray(N).also { t -> val bits = Integer.numberOfTrailingZeros(N); for (i in 0 until N) t[i] = Integer.reverse(i) ushr (32 - bits) }
+    private val cosT = DoubleArray(N / 2) { Math.cos(2 * PI * it / N) }; private val sinT = DoubleArray(N / 2) { Math.sin(2 * PI * it / N) }
+    var heardL = 0f; private set
+    var heardR = 0f; private set
+    private var lastTime = -1.0; private var lastTilt = Double.NaN; private var lastScatter = Double.NaN
+
+    /** Each band's delay in frames: [time] samples moved by the tilt over log frequency (to a quarter at the far end), scattered. */
+    private fun retime(time: Double, tilt: Double, sc: Double) {
+        if (time == lastTime && tilt == lastTilt && sc == lastScatter) return
+        lastTime = time; lastTilt = tilt; lastScatter = sc
+        val top = Math.log(BINS.toDouble())
+        for (k in 0 until BINS) {
+            val pos = if (k == 0) 0.0 else Math.log(k.toDouble()) / top       // 0 the lowest band … 1 the highest
+            val along = if (tilt >= 0) pos * tilt + (1 - tilt) else (1 - pos) * -tilt + (1 + tilt)  // 1 at full time
+            val f = (0.25 + 0.75 * along) * (1.0 + 0.6 * sc * scatter[k])
+            val t = (time * f - N).coerceAtLeast(HOP.toDouble())
+            delayFrames[k] = Math.round(t / HOP).toInt().coerceIn(1, maxFrames - 1)
+        }
+    }
+
+    fun reset() {
+        java.util.Arrays.fill(inL, 0f); java.util.Arrays.fill(inR, 0f); java.util.Arrays.fill(outL, 0f); java.util.Arrays.fill(outR, 0f)
+        for (c in 0 until 2) { java.util.Arrays.fill(ringRe[c], 0f); java.util.Arrays.fill(ringIm[c], 0f) }
+        pos = 0; hopCount = 0; frame = 0
+    }
+
+    /** One stereo sample in; [heardL]/[heardR] what comes out now. [time] in samples (≤ the maximum), [fb] each band's feedback. */
+    fun process(l: Float, r: Float, time: Double, tilt: Double, sc: Double, fb: Float) {
+        inL[pos] = l; inR[pos] = r
+        heardL = outL[pos]; heardR = outR[pos]
+        outL[pos] = 0f; outR[pos] = 0f
+        pos = (pos + 1) % N
+        if (++hopCount < HOP) return
+        hopCount = 0
+        retime(time.coerceAtMost(HeisenbergParams.SPECTRAL_MAX_MS / 1000.0 * sr), tilt, sc)
+        val g = fb.coerceIn(0f, 0.97f)
+        for (c in 0 until 2) {
+            val src = if (c == 0) inL else inR
+            for (i in 0 until N) { re[i] = (src[(pos + i) % N] * win[i]).toDouble(); im[i] = 0.0 }
+            fft(false)
+            val rr = ringRe[c]; val ri = ringIm[c]
+            for (k in 0 until BINS) {
+                val d = delayFrames[k]
+                var back = frame - d; if (back < 0) back += maxFrames
+                val o = k * maxFrames
+                val yr = rr[o + back]; val yi = ri[o + back]
+                // the band's ring: what came in now plus its own echo fed back; heard: the ring d frames ago
+                rr[o + frame] = (re[k] + g * yr).toFloat(); ri[o + frame] = (im[k] + g * yi).toFloat()
+                re[k] = yr.toDouble(); im[k] = yi.toDouble()
+            }
+            // the other half mirrors (a real signal)
+            for (k in 1 until N / 2) { re[N - k] = re[k]; im[N - k] = -im[k] }
+            fft(true)
+            val dst = if (c == 0) outL else outR
+            // overlap-add (√Hann twice over a quarter hop sums to 2: halved)
+            for (i in 0 until N) { val v = (re[i] / N * win[i] * 0.5).toFloat(); val j = (pos + i) % N; dst[j] += if (v.isFinite()) v else 0f }
+        }
+        frame = (frame + 1) % maxFrames
+    }
+
+    private fun fft(inverse: Boolean) {
+        for (i in 0 until N) { val j = rev[i]; if (i < j) { var t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t } }
+        var len = 2
+        while (len <= N) {
+            val step = N / len
+            // (while loops: a stepped range would make a progression object each time)
+            var i = 0
+            while (i < N) {
+                for (k in 0 until len / 2) {
+                    val wr = cosT[k * step]; val wi = if (inverse) sinT[k * step] else -sinT[k * step]
+                    val a = i + k; val b = a + len / 2
+                    val vr = re[b] * wr - im[b] * wi; val vi = re[b] * wi + im[b] * wr
+                    re[b] = re[a] - vr; im[b] = im[a] - vi; re[a] += vr; im[a] += vi
+                }
+                i += len
+            }
+            len = len shl 1
+        }
+    }
+}
+
 /** 1.12.0: four Schroeder all-passes in a row (mutually prime lengths): a repeat smeared into a wash by [process]'s g. */
 class Diffuser(sr: Int) {
     private val lens = doubleArrayOf(4.77, 3.59, 12.73, 9.31).let { ms -> IntArray(4) { k -> maxOf(1, (ms[k] * sr / 1000.0).toInt()) } }
@@ -315,7 +431,9 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
             // 1.12.1
             "heisenberg.driveLow", "heisenberg.driveMid", "heisenberg.driveHigh",
             // 1.12.2
-            "heisenberg.grainMs", "heisenberg.grainDensity", "heisenberg.grainSpray", "heisenberg.grainPitch")
+            "heisenberg.grainMs", "heisenberg.grainDensity", "heisenberg.grainSpray", "heisenberg.grainPitch",
+            // 1.12.3
+            "heisenberg.specTilt", "heisenberg.specScatter")
     }
 
     var outL = 0f
@@ -353,6 +471,9 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
     // 1.12.2: the granular delay's grains and their settings now
     private val grains = GrainCloud(sr)
     private var gMs = 80.0; private var gDensity = 20.0; private var gSpray = 0.2; private var gRatio = 1.0
+    // 1.12.3: the spectral delay, made the first time it is asked for (off the audio thread: in setParams)
+    @Volatile private var spec: SpectralDelay? = null
+    private var sTilt = 0.5; private var sScatter = 0.0
     private var gain = 1f
     private var outGain = 1f
     private var ratio = 1.0
@@ -404,6 +525,7 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
             lat = os[0].latency
             dryLat.clear(); dryLatR.clear()
         }
+        if (np.spectral && spec == null) spec = SpectralDelay(sr)
         p = np
         outGain = 10.0.pow(np.levelDb / 20.0).toFloat()
         quantSteps = 2.0.pow(np.bits - 1.0).toFloat()
@@ -452,6 +574,7 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
         bandGain[2] = 10.0.pow(live.or(14, np.driveHigh) * 30.0 / 20.0).toFloat()
         gMs = live.or(15, np.grainMs).coerceIn(10.0, 500.0); gDensity = live.or(16, np.grainDensity).coerceIn(1.0, 100.0)
         gSpray = live.or(17, np.grainSpray).coerceIn(0.0, 1.0); gRatio = 2.0.pow(live.or(18, np.grainPitch).coerceIn(-12.0, 12.0) / 12.0)
+        sTilt = live.or(19, np.specTilt).coerceIn(-1.0, 1.0); sScatter = live.or(20, np.specScatter).coerceIn(0.0, 1.0)
     }
 
     private fun fold(v: Float): Float {
@@ -587,8 +710,14 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
         } else 0f
         val dl: Float; val dr: Float
         val gran = p.granular
-        if (gran) grains.process(lineL, lineR, (d + m).toDouble(), (maxLen - 4).toDouble(), gMs, gDensity, gSpray, gRatio, p.grainReverse)
-        if (p.freeze) {
+        val sp = if (p.spectral) spec else null
+        if (gran && sp == null) grains.process(lineL, lineR, (d + m).toDouble(), (maxLen - 4).toDouble(), gMs, gDensity, gSpray, gRatio, p.grainReverse)
+        if (sp != null) {
+            // 1.12.3: each band its own delay and feedback (the time line not used: the frames are the memory)
+            val fbS = if (p.freeze) 0.97f else effFb
+            sp.process(if (p.freeze) 0f else l, if (p.freeze) 0f else r, d.toDouble(), sTilt, sScatter, fbS)
+            dl = sp.heardL; dr = sp.heardR
+        } else if (p.freeze) {
             // the buffer goes round unchanged (whole samples: no interpolation dulling it); grains read what it holds
             val di = Math.round(d).toFloat()
             val ll = lineL.read(di - 1f); val rr = lineR.read(di - 1f)
@@ -611,7 +740,7 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
         }
         // what is heard: the last tap (the full time), and the earlier ones spread evenly, quieter the earlier they are
         var wl = dl; var wr = dr
-        val n = p.taps
+        val n = if (sp != null) 1 else p.taps
         if (n > 1) for (k in 1 until n) {
             val t = if (p.tapPattern == 0) d * k / n else (d * HeisenbergParams.tapAt(k, n, p.tapPattern)).toFloat()
             val g = 0.4f + 0.6f * k / n

@@ -1,4 +1,4 @@
-# Kadavra — manuel (v1.12.2)
+# Kadavra — manuel (v1.12.3)
 
 Rédigé à partir des propres descriptions de l'app : ses modules, ses pages et ses commandes. Dans l'app : ? dans le panneau d'un module.
 
@@ -34,6 +34,7 @@ Rédigé à partir des propres descriptions de l'app : ses modules, ses pages et
 - **Stutter** (+ Ajouter → Breaks et saleté) : un beat repeat — à chaque temps, 2 temps, mesure…, depuis OÙ et pendant COMBIEN DE TEMPS, une tranche de la GRILLE (1/4 à 1/64, triolets) est capturée et répétée, chaque répétition avec plus de FADE et de PITCH, à l'envers si demandé, avec une PROBABILITÉ décidée chaque fois de la même façon. **Crusher** : saturation vers une forme (douce, dure, repli, redressement), fréquence d'échantillonnage, bits, timbre, sortie. Les deux fonctionnent aussi sur les pistes, les bus et le master, au tempo du morceau.
 - **Synthwave** (0.62) : + Ajouter → **Synthé FM** (deux opérateurs : RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — pianos électriques, cloches, basses), oscillateurs jusqu'à 7 voix à l'unisson (un supersaw) ; effets **Chorus** (modes I, II, I+II ou libre) et **Pump** (le niveau baisse à chaque temps, 1/8, 1/2 ou mesure et revient selon une courbe : le pompage de sidechain au tempo du morceau).
 - **Des modules plus poussés, sans presets** (0.65) : les sons se construisent, ils ne se choisissent pas — + Ajouter ne propose que des modules. **Corde pincée** (Karplus–Strong) : BRIGHTNESS (du feutre au médiator), RING (secondes avant extinction au do central ; les notes graves résonnent plus longtemps), POSITION (près du chevalet, mince ; au milieu, rond) ; avec l'enveloppe, le filtre, les LFO et la modulation de n'importe quel module — guitares, harpes, kotos, basses, cloches pincées. Chaque module d'oscillateur, FM et corde a un mode de filtre **FORMANT** (trois résonances de voyelle : le curseur de coupure devient VOWEL, u o a e i, et suit l'enveloppe du filtre, les LFO et la modulation — basses qui parlent, chœurs, balayages de voyelles) et **DRIVE** (saturation après le filtre).
+- **Heisenberg spectral** (1.12.3) : SPECTRAL retarde chaque bande de fréquences à part. TILT fait revenir les graves ou les aigus en dernier (au milieu, toutes ensemble), SCATTER déplace un peu au hasard le temps de chaque bande ; FEEDBACK nourrit chaque bande, FREEZE les retient. Jusqu'à 2 s.
 - **Grains de Heisenberg** (1.12.2) : GRAINS change les répétitions en grains du son retardé — GRAIN SIZE, DENSITY, SPRAY (à quelle distance du temps de délai), GRAIN PITCH (avec du feedback, chaque répétition remonte) et REVERSE (la probabilité qu'un grain joue à l'envers). Avec FREEZE, les grains lisent ce que le délai garde.
 - **Heisenberg multibande** (1.12.1) : MULTIBAND sépare la distorsion en graves, médiums et aigus à SPLIT LOW et SPLIT HIGH, chaque bande avec son drive (DRIVE LOW, DRIVE MID, DRIVE HIGH) : un médium sale sur une basse propre, ou des graves croustillants sous des aigus clairs.
 - **La boucle de Heisenberg** (1.12.0) : FREQ SHIFT déplace chaque répétition de quelques Hz (pas de demi-tons), si bien que les répétitions montent ou descendent en spirale et deviennent métalliques ; DIFFUSION les étale, d'échos nets à un voile ; avec plus d'un tap, PATTERN les place également, pressés, traînants ou swingués.
@@ -378,15 +379,18 @@ Découpe l'entrée en tranches et les réordonne avant que ce module ne la trait
 - **QUALITÉ** : Fait tourner la distorsion à 2× ou 4× la fréquence : HARD et FOLD cessent de créer un repliement rêche. Un peu plus de CPU.
 - **VITESSE** : Maintien d'échantillon du bit crusher, de 1 à 64 (plus haut = fréquence d'échantillonnage effective plus basse).
 - **REVERSE** : La probabilité qu'un grain joue à l'envers.
+- **SCATTER** : Déplace un peu au hasard le temps de chaque bande : les répétitions scintillent et s'étalent.
 - **FORME** : Courbe de distorsion : écrêtage doux, écrêtage dur, asymétrique, repli d'onde ou réduction de bits. Pas encore de suréchantillonnage : dur, repli et réduction créent du repliement.
 - **DÉCALER** : Transposition réappliquée à chaque répétition, de -12 à +12 demi-tons (spirales montantes ou descendantes).
 - **TRANCHES** : Active ou désactive le pré-traitement en tranches. Désactivé : le module traite l'entrée telle quelle.
+- **SPECTRAL** : Retarde chaque bande de fréquences à part : les répétitions se séparent en leurs couleurs.
 - **SPLIT HIGH** : Où le médium finit et la bande aiguë commence.
 - **SPLIT LOW** : Où la bande grave finit et le médium commence.
 - **SPRAY** : À quelle distance du temps de délai les grains sont pris.
 - **SYNC** : Le délai en valeur de note au tempo de la session (1/4 = un temps). Libre : TEMPS en ms.
 - **QUEUE** : Temps ajouté après l'entrée pour laisser les échos s'éteindre, de 0 à 10 s.
 - **RÉPÉTITIONS** : De 1 à 4 échos répartis également dans le temps, en alternant les côtés, les derniers plus forts : des motifs rythmiques.
+- **TILT** : Quelles bandes reviennent en dernier : les graves d'un côté, les aigus de l'autre, toutes ensemble au milieu.
 - **TEMPS** : Temps entre les échos, de 1 à 2000 ms.
 - **VARIATION** : À quel point les longueurs des tranches diffèrent : 0 = tranches égales, 1 = longueurs variant jusqu'à ±90 %.
 

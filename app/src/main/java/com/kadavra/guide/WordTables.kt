@@ -1919,6 +1919,13 @@ internal object WordTables {
 1893|How far around the delay time the grains are taken
 1894|The grains' pitch, in semitones; with feedback, it climbs on every repeat
 1895|The chance that a grain plays backwards
+1896|scatter
+1897|Delays each band of frequencies on its own
+1898|the repeats come apart into their colours
+1899|Which bands come back last
+1900|the lows to one side, the highs to the other, all together in the middle
+1901|Moves every band's time a little at random
+1902|the repeats shimmer and smear
 """
 
     private const val PT_1 = """
@@ -3804,6 +3811,13 @@ internal object WordTables {
 1893|Quão longe do tempo do delay os grãos são tirados
 1894|A altura dos grãos, em semitons; com feedback, sobe a cada repetição
 1895|A chance de um grão tocar de trás para frente
+1896|dispersão
+1897|Atrasa cada faixa de frequências por conta própria
+1898|as repetições se separam em suas cores
+1899|Quais faixas voltam por último
+1900|os graves para um lado, os agudos para o outro, todas juntas no meio
+1901|Move um pouco ao acaso o tempo de cada faixa
+1902|as repetições cintilam e se espalham
 """
 
     private const val MANUAL_PT_1 = """
@@ -4486,6 +4500,10 @@ eb68a18e|- **DENSITY**: Quantos grãos por segundo.
 676e029e|- **GRAINS**: As repetições em grãos: pedaços curtos do som atrasado, espalhados, afinados, de trás para frente.
 f1b42cb2|- **REVERSE**: A chance de um grão tocar de trás para frente.
 a27087d5|- **SPRAY**: Quão longe do tempo do delay os grãos são tirados.
+577e5c74|- **Heisenberg espectral** (1.12.3): SPECTRAL atrasa cada faixa de frequências por conta própria. TILT faz os graves ou os agudos voltarem por último (no meio, todos juntos), SCATTER move um pouco ao acaso o tempo de cada faixa; FEEDBACK realimenta cada faixa, FREEZE as segura. Até 2 s.
+e1f11c30|- **SCATTER**: Move um pouco ao acaso o tempo de cada faixa: as repetições cintilam e se espalham.
+6dd90d84|- **SPECTRAL**: Atrasa cada faixa de frequências por conta própria: as repetições se separam em suas cores.
+fbc95e22|- **TILT**: Quais faixas voltam por último: os graves para um lado, os agudos para o outro, todas juntas no meio.
 """
 
     private const val ES_1 = """
@@ -6371,6 +6389,13 @@ a27087d5|- **SPRAY**: Quão longe do tempo do delay os grãos são tirados.
 1893|Qué tan lejos del tiempo del delay se toman los granos
 1894|La altura de los granos, en semitonos; con feedback, sube en cada repetición
 1895|La probabilidad de que un grano suene al revés
+1896|dispersión
+1897|Retrasa cada banda de frecuencias por su cuenta
+1898|las repeticiones se separan en sus colores
+1899|Qué bandas vuelven al final
+1900|los graves a un lado, los agudos al otro, todas juntas en el medio
+1901|Mueve un poco al azar el tiempo de cada banda
+1902|las repeticiones centellean y se difuminan
 """
 
     private const val MANUAL_ES_1 = """
@@ -7053,6 +7078,10 @@ eb68a18e|- **DENSITY**: Cuántos granos por segundo.
 676e029e|- **GRAINS**: Las repeticiones en granos: trozos cortos del sonido retrasado, dispersos, afinados, al revés.
 f1b42cb2|- **REVERSE**: La probabilidad de que un grano suene al revés.
 a27087d5|- **SPRAY**: Qué tan lejos del tiempo del delay se toman los granos.
+577e5c74|- **Heisenberg espectral** (1.12.3): SPECTRAL retrasa cada banda de frecuencias por su cuenta. TILT hace que los graves o los agudos vuelvan al final (en el medio, todos juntos), SCATTER mueve un poco al azar el tiempo de cada banda; FEEDBACK realimenta cada banda, FREEZE las sostiene. Hasta 2 s.
+e1f11c30|- **SCATTER**: Mueve un poco al azar el tiempo de cada banda: las repeticiones centellean y se difuminan.
+6dd90d84|- **SPECTRAL**: Retrasa cada banda de frecuencias por su cuenta: las repeticiones se separan en sus colores.
+fbc95e22|- **TILT**: Qué bandas vuelven al final: los graves a un lado, los agudos al otro, todas juntas en el medio.
 """
 
     private const val JA_1 = """
@@ -8938,6 +8967,13 @@ a27087d5|- **SPRAY**: Qué tan lejos del tiempo del delay se toman los granos.
 1893|ディレイタイムの周りからどれだけ離れてグレインを取るか
 1894|グレインのピッチ（半音）。フィードバックがあると繰り返しごとに上がる
 1895|グレインが逆再生される確率
+1896|散らばり
+1897|周波数帯ごとに別々に遅らせる
+1898|繰り返しがそれぞれの色に分かれる
+1899|どの帯域が最後に戻るか
+1900|低域を一方に、高域をもう一方に、中央ではすべて一緒
+1901|各帯域の時間を少しランダムに動かす
+1902|繰り返しがきらめき、にじむ
 """
 
     private const val MANUAL_JA_1 = """
@@ -9620,6 +9656,10 @@ eb68a18e|- **DENSITY**：1 秒あたりのグレイン数。
 676e029e|- **GRAINS**：繰り返しを粒に：遅れた音の短い断片を、散らし、ピッチを変え、逆再生。
 f1b42cb2|- **REVERSE**：グレインが逆再生される確率。
 a27087d5|- **SPRAY**：ディレイタイムの周りからどれだけ離れてグレインを取るか。
+577e5c74|- **Heisenberg スペクトラル**（1.12.3）：SPECTRAL は周波数帯ごとに別々に遅らせます。TILT で低域か高域を最後に戻し（中央ではすべて一緒）、SCATTER で各帯域の時間を少しランダムに動かします。FEEDBACK は各帯域に戻り、FREEZE で保持します。最大 2 秒。
+e1f11c30|- **SCATTER**：各帯域の時間を少しランダムに動かす：繰り返しがきらめき、にじむ。
+6dd90d84|- **SPECTRAL**：周波数帯ごとに別々に遅らせる：繰り返しがそれぞれの色に分かれる。
+fbc95e22|- **TILT**：どの帯域が最後に戻るか：低域を一方に、高域をもう一方に、中央ではすべて一緒。
 """
 
     private const val ZH_1 = """
@@ -11499,6 +11539,13 @@ a27087d5|- **SPRAY**：ディレイタイムの周りからどれだけ離れて
 1893|颗粒在延迟时间附近取多远
 1894|颗粒的音高（半音）；有反馈时每次重复都会升高
 1895|颗粒倒放的概率
+1896|散布
+1897|让每个频段各自延迟
+1898|重复声分解成各自的色彩
+1899|哪些频段最后回来
+1900|低频偏一边、高频偏另一边，中间则一起
+1901|随机稍微移动每个频段的时间
+1902|重复声闪烁并晕开
 """
 
     private const val MANUAL_ZH_1 = """
@@ -12181,6 +12228,10 @@ eb68a18e|- **DENSITY**：每秒多少颗粒。
 676e029e|- **GRAINS**：把重复变成颗粒：延迟声音的短片段，散开、变调、倒放。
 f1b42cb2|- **REVERSE**：颗粒倒放的概率。
 a27087d5|- **SPRAY**：颗粒在延迟时间附近取多远。
+577e5c74|- **Heisenberg 频谱延迟**（1.12.3）：SPECTRAL 让每个频段各自延迟。TILT 让低频或高频最后回来（在中间时一起回来），SCATTER 随机稍微移动每个频段的时间；FEEDBACK 反馈到每个频段，FREEZE 把它们保持住。最长 2 秒。
+e1f11c30|- **SCATTER**：随机稍微移动每个频段的时间：重复声闪烁并晕开。
+6dd90d84|- **SPECTRAL**：让每个频段各自延迟：重复声分解成各自的色彩。
+fbc95e22|- **TILT**：哪些频段最后回来：低频偏一边、高频偏另一边，中间则一起。
 """
 
     private const val HI_1 = """
@@ -14063,6 +14114,13 @@ a27087d5|- **SPRAY**：颗粒在延迟时间附近取多远。
 1893|देरी के समय के आसपास कितनी दूर से दाने लिए जाते हैं
 1894|दानों का सुर, सेमीटोन में; फ़ीडबैक के साथ हर दोहराव पर चढ़ता है
 1895|किसी दाने के उल्टा बजने की संभावना
+1896|बिखराव
+1897|आवृत्तियों के हर बैंड को अलग से देरी देता है
+1898|दोहराव अपने रंगों में बँट जाते हैं
+1899|कौन-से बैंड सबसे बाद लौटते हैं
+1900|निचले एक ओर, ऊँचे दूसरी ओर, बीच में सब साथ
+1901|हर बैंड का समय थोड़ा यादृच्छिक खिसकाता है
+1902|दोहराव झिलमिलाते और फैलते हैं
 """
 
     private const val MANUAL_HI_1 = """
@@ -14751,6 +14809,10 @@ eb68a18e|- **DENSITY**: हर सेकंड कितने दाने।
 676e029e|- **GRAINS**: दोहराव दानों में: देर से आई ध्वनि के छोटे टुकड़े, बिखरे, सुर बदले, उल्टे।
 f1b42cb2|- **REVERSE**: किसी दाने के उल्टा बजने की संभावना।
 a27087d5|- **SPRAY**: देरी के समय के आसपास कितनी दूर से दाने लिए जाते हैं।
+577e5c74|- **Heisenberg स्पेक्ट्रल** (1.12.3): SPECTRAL आवृत्तियों के हर बैंड को अलग से देरी देता है। TILT निचले या ऊँचे को सबसे बाद लौटाता है (बीच में सब साथ), SCATTER हर बैंड का समय थोड़ा यादृच्छिक खिसकाता है; FEEDBACK हर बैंड को लौटाता है, FREEZE उन्हें थामता है। 2 सेकंड तक।
+e1f11c30|- **SCATTER**: हर बैंड का समय थोड़ा यादृच्छिक खिसकाता है: दोहराव झिलमिलाते और फैलते हैं।
+6dd90d84|- **SPECTRAL**: आवृत्तियों के हर बैंड को अलग से देरी देता है: दोहराव अपने रंगों में बँट जाते हैं।
+fbc95e22|- **TILT**: कौन-से बैंड सबसे बाद लौटते हैं: निचले एक ओर, ऊँचे दूसरी ओर, बीच में सब साथ।
 """
 
     private const val FR_1 = """
@@ -16630,6 +16692,13 @@ a27087d5|- **SPRAY**: देरी के समय के आसपास क�
 1893|À quelle distance du temps de délai les grains sont pris
 1894|La hauteur des grains, en demi-tons ; avec du feedback, elle monte à chaque répétition
 1895|La probabilité qu'un grain joue à l'envers
+1896|dispersion
+1897|Retarde chaque bande de fréquences à part
+1898|les répétitions se séparent en leurs couleurs
+1899|Quelles bandes reviennent en dernier
+1900|les graves d'un côté, les aigus de l'autre, toutes ensemble au milieu
+1901|Déplace un peu au hasard le temps de chaque bande
+1902|les répétitions scintillent et s'étalent
 """
 
     private const val MANUAL_FR_1 = """
@@ -17312,6 +17381,10 @@ eb68a18e|- **DENSITY** : Combien de grains par seconde.
 676e029e|- **GRAINS** : Les répétitions en grains : de courts morceaux du son retardé, éparpillés, transposés, à l'envers.
 f1b42cb2|- **REVERSE** : La probabilité qu'un grain joue à l'envers.
 a27087d5|- **SPRAY** : À quelle distance du temps de délai les grains sont pris.
+577e5c74|- **Heisenberg spectral** (1.12.3) : SPECTRAL retarde chaque bande de fréquences à part. TILT fait revenir les graves ou les aigus en dernier (au milieu, toutes ensemble), SCATTER déplace un peu au hasard le temps de chaque bande ; FEEDBACK nourrit chaque bande, FREEZE les retient. Jusqu'à 2 s.
+e1f11c30|- **SCATTER** : Déplace un peu au hasard le temps de chaque bande : les répétitions scintillent et s'étalent.
+6dd90d84|- **SPECTRAL** : Retarde chaque bande de fréquences à part : les répétitions se séparent en leurs couleurs.
+fbc95e22|- **TILT** : Quelles bandes reviennent en dernier : les graves d'un côté, les aigus de l'autre, toutes ensemble au milieu.
 """
 
     private const val AR_1 = """
@@ -19191,6 +19264,13 @@ a27087d5|- **SPRAY** : À quelle distance du temps de délai les grains sont pri
 1893|كم بعيدًا حول زمن التأخير تؤخذ الحبيبات
 1894|طبقة الحبيبات بأنصاف التون؛ مع التغذية الراجعة ترتفع في كل تكرار
 1895|احتمال أن تُعزف حبيبة معكوسة
+1896|التبعثر
+1897|يؤخّر كل نطاق من الترددات وحده
+1898|تنفصل التكرارات إلى ألوانها
+1899|أي النطاقات تعود أخيرًا
+1900|المنخفضات إلى جهة والعاليات إلى الأخرى، وكلها معًا في الوسط
+1901|يحرّك زمن كل نطاق قليلًا عشوائيًا
+1902|تتلألأ التكرارات وتتموّه
 """
 
     private const val MANUAL_AR_1 = """
@@ -19876,6 +19956,10 @@ eb68a18e|- **DENSITY**: كم حبيبة في الثانية.
 676e029e|- **GRAINS**: التكرارات حبيبات: قطع قصيرة من الصوت المؤخَّر، مبعثرة، بطبقة مغيّرة، معكوسة.
 f1b42cb2|- **REVERSE**: احتمال أن تُعزف حبيبة معكوسة.
 a27087d5|- **SPRAY**: كم بعيدًا حول زمن التأخير تؤخذ الحبيبات.
+577e5c74|- **Heisenberg الطيفي** (1.12.3): يؤخّر SPECTRAL كل نطاق من الترددات وحده. يجعل TILT المنخفضات أو العاليات تعود أخيرًا (في الوسط، كلها معًا)، ويحرّك SCATTER زمن كل نطاق قليلًا عشوائيًا؛ ويغذّي FEEDBACK كل نطاق، ويثبّتها FREEZE. حتى ثانيتين.
+e1f11c30|- **SCATTER**: يحرّك زمن كل نطاق قليلًا عشوائيًا: تتلألأ التكرارات وتتموّه.
+6dd90d84|- **SPECTRAL**: يؤخّر كل نطاق من الترددات وحده: تنفصل التكرارات إلى ألوانها.
+fbc95e22|- **TILT**: أي النطاقات تعود أخيرًا: المنخفضات إلى جهة والعاليات إلى الأخرى، وكلها معًا في الوسط.
 """
 
     private const val RU_1 = """
@@ -21755,6 +21839,13 @@ a27087d5|- **SPRAY**: كم بعيدًا حول زمن التأخير تؤخذ ا
 1893|Насколько далеко от времени задержки берутся зёрна
 1894|Высота зёрен в полутонах; с обратной связью растёт с каждым повтором
 1895|Вероятность, что зерно сыграет задом наперёд
+1896|разброс
+1897|Задерживает каждую полосу частот отдельно
+1898|повторы распадаются на свои цвета
+1899|Какие полосы возвращаются последними
+1900|низы в одну сторону, верхи в другую, посередине все вместе
+1901|Немного случайно сдвигает время каждой полосы
+1902|повторы мерцают и размываются
 """
 
     private const val MANUAL_RU_1 = """
@@ -22440,6 +22531,10 @@ eb68a18e|- **DENSITY**: Сколько зёрен в секунду.
 676e029e|- **GRAINS**: Повторы зёрнами: короткие кусочки задержанного звука, разбросанные, транспонированные, задом наперёд.
 f1b42cb2|- **REVERSE**: Вероятность, что зерно сыграет задом наперёд.
 a27087d5|- **SPRAY**: Насколько далеко от времени задержки берутся зёрна.
+577e5c74|- **Спектральный Heisenberg** (1.12.3): SPECTRAL задерживает каждую полосу частот отдельно. TILT заставляет низы или верхи возвращаться последними (посередине — все вместе), SCATTER немного случайно сдвигает время каждой полосы; FEEDBACK питает каждую полосу, FREEZE удерживает их. До 2 с.
+e1f11c30|- **SCATTER**: Немного случайно сдвигает время каждой полосы: повторы мерцают и размываются.
+6dd90d84|- **SPECTRAL**: Задерживает каждую полосу частот отдельно: повторы распадаются на свои цвета.
+fbc95e22|- **TILT**: Какие полосы возвращаются последними: низы в одну сторону, верхи в другую, посередине все вместе.
 """
 
     private const val BN_1 = """
@@ -24322,6 +24417,13 @@ a27087d5|- **SPRAY**: Насколько далеко от времени зад
 1893|বিলম্ব সময়ের আশেপাশে কত দূর থেকে দানা নেওয়া হয়
 1894|দানাগুলোর সুর, সেমিটোনে; ফিডব্যাকে প্রতি পুনরাবৃত্তিতে ওঠে
 1895|একটি দানা উল্টো বাজার সম্ভাবনা
+1896|ছড়ানো
+1897|কম্পাঙ্কের প্রতিটি ব্যান্ডকে আলাদাভাবে বিলম্বিত করে
+1898|পুনরাবৃত্তিগুলো নিজেদের রঙে ভাগ হয়ে যায়
+1899|কোন ব্যান্ডগুলো সবার শেষে ফেরে
+1900|নিচগুলো এক দিকে, উঁচুগুলো অন্য দিকে, মাঝে সব একসঙ্গে
+1901|প্রতিটি ব্যান্ডের সময় একটু এলোমেলো সরায়
+1902|পুনরাবৃত্তিগুলো ঝিকমিক করে আর ছড়িয়ে পড়ে
 """
 
     private const val MANUAL_BN_1 = """
@@ -25010,6 +25112,10 @@ eb68a18e|- **DENSITY**: প্রতি সেকেন্ডে কতগুল
 676e029e|- **GRAINS**: পুনরাবৃত্তি দানায়: বিলম্বিত শব্দের ছোট টুকরো, ছড়ানো, সুর বদলানো, উল্টো।
 f1b42cb2|- **REVERSE**: একটি দানা উল্টো বাজার সম্ভাবনা।
 a27087d5|- **SPRAY**: বিলম্ব সময়ের আশেপাশে কত দূর থেকে দানা নেওয়া হয়।
+577e5c74|- **Heisenberg স্পেকট্রাল** (1.12.3): SPECTRAL কম্পাঙ্কের প্রতিটি ব্যান্ডকে আলাদাভাবে বিলম্বিত করে। TILT নিচ বা উঁচুকে সবার শেষে ফেরায় (মাঝে সব একসঙ্গে), SCATTER প্রতিটি ব্যান্ডের সময় একটু এলোমেলো সরায়; FEEDBACK প্রতিটি ব্যান্ডে ফেরত দেয়, FREEZE সেগুলো ধরে রাখে। ২ সেকেন্ড পর্যন্ত।
+e1f11c30|- **SCATTER**: প্রতিটি ব্যান্ডের সময় একটু এলোমেলো সরায়: পুনরাবৃত্তিগুলো ঝিকমিক করে আর ছড়িয়ে পড়ে।
+6dd90d84|- **SPECTRAL**: কম্পাঙ্কের প্রতিটি ব্যান্ডকে আলাদাভাবে বিলম্বিত করে: পুনরাবৃত্তিগুলো নিজেদের রঙে ভাগ হয়ে যায়।
+fbc95e22|- **TILT**: কোন ব্যান্ডগুলো সবার শেষে ফেরে: নিচগুলো এক দিকে, উঁচুগুলো অন্য দিকে, মাঝে সব একসঙ্গে।
 """
 
     private const val KO_1 = """
@@ -26889,6 +26995,13 @@ a27087d5|- **SPRAY**: বিলম্ব সময়ের আশেপাশ�
 1893|딜레이 시간 주변에서 얼마나 멀리 그레인을 가져올지
 1894|그레인의 음높이(반음); 피드백이 있으면 반복마다 올라감
 1895|그레인이 거꾸로 재생될 확률
+1896|흩뿌림
+1897|주파수 대역마다 따로 지연
+1898|반복이 저마다의 색으로 갈라짐
+1899|어떤 대역이 마지막에 돌아오는지
+1900|저역은 한쪽, 고역은 다른 쪽, 가운데는 모두 함께
+1901|각 대역의 시간을 조금씩 무작위로 옮김
+1902|반복이 반짝이며 번짐
 """
 
     private const val MANUAL_KO_1 = """
@@ -27571,6 +27684,10 @@ eb68a18e|- **DENSITY**: 초당 그레인 수.
 676e029e|- **GRAINS**: 반복을 알갱이로: 지연된 소리의 짧은 조각을 흩고, 음정을 바꾸고, 거꾸로.
 f1b42cb2|- **REVERSE**: 그레인이 거꾸로 재생될 확률.
 a27087d5|- **SPRAY**: 딜레이 시간 주변에서 얼마나 멀리 그레인을 가져올지.
+577e5c74|- **Heisenberg 스펙트럴** (1.12.3): SPECTRAL은 주파수 대역마다 따로 지연합니다. TILT는 저역이나 고역을 마지막에 돌아오게 하고(가운데는 모두 함께), SCATTER는 각 대역의 시간을 조금씩 무작위로 옮깁니다. FEEDBACK은 각 대역에 되먹이고, FREEZE는 붙잡습니다. 최대 2초.
+e1f11c30|- **SCATTER**: 각 대역의 시간을 조금씩 무작위로 옮김: 반복이 반짝이며 번짐.
+6dd90d84|- **SPECTRAL**: 주파수 대역마다 따로 지연: 반복이 저마다의 색으로 갈라짐.
+fbc95e22|- **TILT**: 어떤 대역이 마지막에 돌아오는지: 저역은 한쪽, 고역은 다른 쪽, 가운데는 모두 함께.
 """
 
     private const val UR_1 = """
@@ -29450,6 +29567,13 @@ a27087d5|- **SPRAY**: 딜레이 시간 주변에서 얼마나 멀리 그레인�
 1893|تاخیر کے وقت کے آس پاس کتنی دور سے ذرّے لیے جاتے ہیں
 1894|ذرّوں کا سُر، سیمی ٹون میں؛ فیڈبیک کے ساتھ ہر تکرار پر چڑھتا ہے
 1895|کسی ذرّے کے الٹا بجنے کا امکان
+1896|بکھراؤ
+1897|فریکوئنسیوں کے ہر بینڈ کو الگ تاخیر دیتا ہے
+1898|تکرار اپنے رنگوں میں بکھر جاتے ہیں
+1899|کون سے بینڈ سب سے آخر میں لوٹتے ہیں
+1900|نیچے ایک طرف، اونچے دوسری طرف، درمیان میں سب ساتھ
+1901|ہر بینڈ کا وقت تھوڑا بے ترتیب کھسکاتا ہے
+1902|تکرار جھلملاتے اور پھیلتے ہیں
 """
 
     private const val MANUAL_UR_1 = """
@@ -30135,5 +30259,9 @@ eb68a18e|- **DENSITY**: فی سیکنڈ کتنے ذرّے۔
 676e029e|- **GRAINS**: تکرار ذرّوں میں: دیر سے آئی آواز کے چھوٹے ٹکڑے، بکھرے، سُر بدلے، الٹے۔
 f1b42cb2|- **REVERSE**: کسی ذرّے کے الٹا بجنے کا امکان۔
 a27087d5|- **SPRAY**: تاخیر کے وقت کے آس پاس کتنی دور سے ذرّے لیے جاتے ہیں۔
+577e5c74|- **Heisenberg طیفی** (1.12.3): SPECTRAL فریکوئنسیوں کے ہر بینڈ کو الگ تاخیر دیتا ہے۔ TILT نیچے یا اونچے کو سب سے آخر میں لوٹاتا ہے (درمیان میں سب ساتھ)، SCATTER ہر بینڈ کا وقت تھوڑا بے ترتیب کھسکاتا ہے؛ FEEDBACK ہر بینڈ کو لوٹاتا ہے، FREEZE انہیں تھامتا ہے۔ 2 سیکنڈ تک۔
+e1f11c30|- **SCATTER**: ہر بینڈ کا وقت تھوڑا بے ترتیب کھسکاتا ہے: تکرار جھلملاتے اور پھیلتے ہیں۔
+6dd90d84|- **SPECTRAL**: فریکوئنسیوں کے ہر بینڈ کو الگ تاخیر دیتا ہے: تکرار اپنے رنگوں میں بکھر جاتے ہیں۔
+fbc95e22|- **TILT**: کون سے بینڈ سب سے آخر میں لوٹتے ہیں: نیچے ایک طرف، اونچے دوسری طرف، درمیان میں سب ساتھ۔
 """
 }

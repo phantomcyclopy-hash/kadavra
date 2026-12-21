@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.12.2)
+# Kadavra — manual (v1.12.3)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Heisenberg spectral** (1.12.3): SPECTRAL delays every band of frequencies on its own. TILT sends the lows or the highs back last (in the middle, all together), SCATTER moves each band's time a little at random; FEEDBACK feeds every band, FREEZE holds them. Up to 2 s.
 - **Heisenberg grains** (1.12.2): GRAINS turns the repeats into grains of the delayed sound — GRAIN SIZE, DENSITY, SPRAY (how far around the delay time), GRAIN PITCH (with feedback, every repeat climbs again) and REVERSE (the chance a grain plays backwards). With FREEZE, the grains read what the delay holds.
 - **Heisenberg multiband** (1.12.1): MULTIBAND splits the distortion into lows, middle and highs at SPLIT LOW and SPLIT HIGH, each band with its own drive (DRIVE LOW, DRIVE MID, DRIVE HIGH): a dirty middle over a clean bass, or a crunchy low end under clear highs.
 - **Heisenberg's loop** (1.12.0): FREQ SHIFT moves every repeat by a number of Hz (not semitones), so the repeats spiral up or down and turn metallic; DIFFUSION smears them, from clean echoes to a wash; with more than one tap, PATTERN places them evenly, rushing, dragging or swung.
@@ -552,15 +553,18 @@ Cuts the input into slices and reorders them before this module processes it (a 
 - **QUALITY**: Runs the distortion at 2× or 4× the rate: HARD and FOLD stop making harsh aliases. A little more CPU.
 - **RATE**: Bit crusher sample hold, 1 to 64 (higher = lower effective sample rate).
 - **REVERSE**: The chance that a grain plays backwards.
+- **SCATTER**: Moves every band's time a little at random: the repeats shimmer and smear.
 - **SHAPE**: Distortion curve: soft clip, hard clip, asymmetric, wave fold or bit crush. No oversampling yet: hard, fold and crush alias.
 - **SHIFT**: Pitch shift applied again on every repeat, -12 to +12 semitones (rising or falling spirals).
 - **SLICES**: Turns the slice pre-stage on or off. Off: the module processes the input as it is.
+- **SPECTRAL**: Delays each band of frequencies on its own: the repeats come apart into their colours.
 - **SPLIT HIGH**: Where the middle ends and the high band begins.
 - **SPLIT LOW**: Where the low band ends and the middle begins.
 - **SPRAY**: How far around the delay time the grains are taken.
 - **SYNC**: The delay as a note value at the session's tempo (1/4 = one beat). Free: TIME in ms.
 - **TAIL**: Extra time added after the input so the echoes can ring out, 0 to 10 s.
 - **TAPS**: 1 to 4 echoes spread evenly over the time, alternating sides, the later ones louder: rhythmic patterns.
+- **TILT**: Which bands come back last: the lows to one side, the highs to the other, all together in the middle.
 - **TIME**: Time between echoes, 1 to 2000 ms.
 - **VARIATION**: How much the slice lengths differ: 0 = equal slices, 1 = lengths vary by up to ±90%.
 

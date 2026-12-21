@@ -31,6 +31,7 @@ debb07de|- **Other instrument formats** (0.61): Import… in the SoundFont list 
 83a59278|- **Stutter** (+ Add → Breaks & dirt): a beat repeat — every beat, 2 beats, bar…, from WHERE for HOW LONG, a slice of GRID (1/4 to 1/64, triplets) is caught and repeated, each repeat FADEd and PITCHed further, backwards if asked, with a CHANCE decided the same way every time. **Crusher**: drive into a shape (soft, hard, fold, rectify), sample rate, bits, tone, output. Both work on tracks, buses and the master too, on the song's beat.
 56ed95eb|- **Synthwave** (0.62): + Add → **FM synth** (two operators: RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — electric pianos, bells, basses), oscillators with up to 7 unison voices (a supersaw); effects **Chorus** (modes I, II, I+II or free) and **Pump** (the level ducks on every beat, 1/8, 1/2 or bar and comes back along a curve: sidechain pumping in time with the song).
 76ff0a08|- **Deeper modules, no presets** (0.65): sounds are built, not picked — + Add offers modules only. **Plucked string** (Karplus–Strong): BRIGHTNESS (felt to pick), RING (seconds to fade at middle C; low notes ring longer), POSITION (near the bridge thin, the middle round); with the envelope, filter, LFOs and modulation of any module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+577e5c74|- **Heisenberg spectral** (1.12.3): SPECTRAL delays every band of frequencies on its own. TILT sends the lows or the highs back last (in the middle, all together), SCATTER moves each band's time a little at random; FEEDBACK feeds every band, FREEZE holds them. Up to 2 s.
 45ac8b60|- **Heisenberg grains** (1.12.2): GRAINS turns the repeats into grains of the delayed sound — GRAIN SIZE, DENSITY, SPRAY (how far around the delay time), GRAIN PITCH (with feedback, every repeat climbs again) and REVERSE (the chance a grain plays backwards). With FREEZE, the grains read what the delay holds.
 0c2119db|- **Heisenberg multiband** (1.12.1): MULTIBAND splits the distortion into lows, middle and highs at SPLIT LOW and SPLIT HIGH, each band with its own drive (DRIVE LOW, DRIVE MID, DRIVE HIGH): a dirty middle over a clean bass, or a crunchy low end under clear highs.
 d3ccc4d0|- **Heisenberg's loop** (1.12.0): FREQ SHIFT moves every repeat by a number of Hz (not semitones), so the repeats spiral up or down and turn metallic; DIFFUSION smears them, from clean echoes to a wash; with more than one tap, PATTERN places them evenly, rushing, dragging or swung.
@@ -290,14 +291,17 @@ cbd78e06|- **ORDER**: Whether the distortion comes before (pre) or after (post) 
 91e583fd|- **QUALITY**: Runs the distortion at 2× or 4× the rate: HARD and FOLD stop making harsh aliases. A little more CPU.
 c5ee89b6|- **RATE**: Bit crusher sample hold, 1 to 64 (higher = lower effective sample rate).
 f1b42cb2|- **REVERSE**: The chance that a grain plays backwards.
+e1f11c30|- **SCATTER**: Moves every band's time a little at random: the repeats shimmer and smear.
 346c8aa1|- **SHAPE**: Distortion curve: soft clip, hard clip, asymmetric, wave fold or bit crush. No oversampling yet: hard, fold and crush alias.
 2d4f039f|- **SHIFT**: Pitch shift applied again on every repeat, -12 to +12 semitones (rising or falling spirals).
+6dd90d84|- **SPECTRAL**: Delays each band of frequencies on its own: the repeats come apart into their colours.
 9340a10e|- **SPLIT HIGH**: Where the middle ends and the high band begins.
 9c8a4dfa|- **SPLIT LOW**: Where the low band ends and the middle begins.
 a27087d5|- **SPRAY**: How far around the delay time the grains are taken.
 b6a31242|- **SYNC**: The delay as a note value at the session's tempo (1/4 = one beat). Free: TIME in ms.
 e2e63e62|- **TAIL**: Extra time added after the input so the echoes can ring out, 0 to 10 s.
 36ccd732|- **TAPS**: 1 to 4 echoes spread evenly over the time, alternating sides, the later ones louder: rhythmic patterns.
+fbc95e22|- **TILT**: Which bands come back last: the lows to one side, the highs to the other, all together in the middle.
 d344d8cb|- **TIME**: Time between echoes, 1 to 2000 ms.
 ff74207b|## Guglielmo
 acc79453|Noise and drone generator (needs no audio): a resonant filter bank, a wall of micro-oscillators, chaos and feedback.

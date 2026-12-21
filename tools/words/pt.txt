@@ -1877,3 +1877,10 @@
 1893|Quão longe do tempo do delay os grãos são tirados
 1894|A altura dos grãos, em semitons; com feedback, sobe a cada repetição
 1895|A chance de um grão tocar de trás para frente
+1896|dispersão
+1897|Atrasa cada faixa de frequências por conta própria
+1898|as repetições se separam em suas cores
+1899|Quais faixas voltam por último
+1900|os graves para um lado, os agudos para o outro, todas juntas no meio
+1901|Move um pouco ao acaso o tempo de cada faixa
+1902|as repetições cintilam e se espalham
