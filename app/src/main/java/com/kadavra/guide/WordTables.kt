@@ -4661,6 +4661,7 @@ c9c4dd8f|- **Takes** (1.16.1): o TAKE da página da música dá outra execução
 4aa769d5|- **TAKE**: Outra execução da mesma música: as chances das notas, os arpejos e o acaso de cada modulador sorteados de novo. 0 é a música como foi feita.
 5a56497b|- **Uma imagem como partitura** (1.16.2): toque num lugar vazio de um canal → Picture… → Steps (células acesas como passos em semicolcheias de uma escala maior, os graves embaixo) ou Chords (as cores como um acorde por compasso): um novo bloco de notas, para tocar com qualquer instrumento e editar como qualquer outro.
 126b0deb|- **Organismo** (1.16.3): uma fonte de modulação que sente o que ouve como o Biology do Lambda — energia, brilho ou atividade — frente ao que ouviu há pouco, para seguir a mixagem; MOOD define o quão devagar, e ele respira um pouco por conta própria.
+a17956a2|- **Mais estável no celular** (1.16.4): as threads de áudio dizem ao Android quanto tempo cada bloco pode levar, para que o sistema as mantenha rápidas o bastante (Android 12 ou mais novo); o diagnóstico mostra se ele fez isso e que tipo de build mediu.
 """
 
     private const val ES_1 = """
@@ -7329,6 +7330,7 @@ c9c4dd8f|- **Tomas** (1.16.1): TAKE en la página de la canción da otra interpr
 4aa769d5|- **TAKE**: Otra interpretación de la misma canción: las probabilidades de las notas, los arpegios y el azar de cada modulador sorteados de nuevo. 0 es la canción como se hizo.
 5a56497b|- **Una imagen como partitura** (1.16.2): toca un lugar vacío de un canal → Picture… → Steps (celdas encendidas como pasos en semicorcheas de una escala mayor, los graves abajo) o Chords (los colores como un acorde por compás): un nuevo bloque de notas, para tocar con cualquier instrumento y editar como cualquier otro.
 126b0deb|- **Organismo** (1.16.3): una fuente de modulación que siente lo que oye como Biology de Lambda — energía, brillo o actividad — frente a lo que ha oído hace poco, para seguir la mezcla; MOOD define cuán despacio, y respira un poco por sí mismo.
+a17956a2|- **Más estable en el teléfono** (1.16.4): los hilos de audio le dicen a Android cuánto puede tardar cada bloque, para que el sistema los mantenga lo bastante rápidos (Android 12 o más nuevo); el diagnóstico muestra si lo hizo y qué tipo de build midió.
 """
 
     private const val JA_1 = """
@@ -9997,6 +9999,7 @@ c9c4dd8f|- **テイク**（1.16.1）：曲ページの TAKE で同じ曲の別�
 4aa769d5|- **TAKE**：同じ曲の別の演奏：ノートの確率、アルペジオ、各モジュレーターのランダムを引き直す。0 は作ったときの曲。
 5a56497b|- **画像を楽譜に**（1.16.2）：チャンネルの空いた場所をタップ → Picture… → Steps（明るいマスを長音階の 16 分音符ステップに、低音は下）または Chords（色を 1 小節 1 和音に）：新しいノートのブロックができ、どの楽器でも鳴らせ、他と同じく編集できる。
 126b0deb|- **生命体（Organism）**（1.16.3）：Lambda の Biology のように聴いた音を感じ取るモジュレーション・ソース——エネルギー、明るさ、活動——を最近聴いたものと比べるので、ミックスに従う。MOOD で追従の遅さを決め、それ自身も少し呼吸する。
+a17956a2|- **スマートフォンでより安定**（1.16.4）：オーディオ・スレッドが各ブロックにかけてよい時間を Android に伝え、システムが十分な速さを保つ（Android 12 以降）。診断は、そうなったかどうかと、どの種類のビルドを測ったかを示す。
 """
 
     private const val ZH_1 = """
@@ -12659,6 +12662,7 @@ c9c4dd8f|- **版本（Take）**（1.16.1）：歌曲页面的 TAKE 给出同一�
 4aa769d5|- **TAKE**：同一首歌的另一次演奏：音符的概率、琶音和每个调制器的随机性重新抽取。0 即歌曲原样。
 5a56497b|- **把图片当作乐谱**（1.16.2）：点击通道的空白处 → Picture… → Steps（亮的格子作为大调音阶上的十六分音符步进，低音在下）或 Chords（颜色作为每小节一个和弦）：一个新的音符块，可用任何乐器演奏，并像其他块一样编辑。
 126b0deb|- **有机体（Organism）**（1.16.3）：一种调制源，像 Lambda 的 Biology 那样感知所听到的声音——能量、亮度或活跃度——并与最近听到的相比较，从而跟随混音；MOOD 设定跟随的快慢，它还会自己轻轻呼吸。
+a17956a2|- **在手机上更稳定**（1.16.4）：音频线程告诉 Android 每个块可以用多长时间，让系统保持它们足够快（Android 12 及更新版本）；诊断会显示系统是否这样做，以及测量的是哪种构建。
 """
 
     private const val HI_1 = """
@@ -15330,6 +15334,7 @@ c9c4dd8f|- **टेक** (1.16.1): गाने के पेज का TAKE उ
 4aa769d5|- **TAKE**: उसी गाने का एक और प्रदर्शन: स्वरों की संभावनाएँ, आर्पेजियो और हर मॉड्यूलेटर की बेतरतीबी फिर से निकाली जाती है। 0 वही गाना है जैसा बनाया गया।
 5a56497b|- **स्वरलिपि के रूप में चित्र** (1.16.2): किसी चैनल की खाली जगह छुएँ → Picture… → Steps (रोशन कोशिकाएँ मेजर स्केल के सोलहवें-स्वर कदमों की तरह, नीचे मंद्र) या Chords (उसके रंग हर बार एक कॉर्ड की तरह): स्वरों का एक नया ब्लॉक, किसी भी वाद्य से बजाने और किसी और की तरह संपादित करने के लिए।
 126b0deb|- **जीव (Organism)** (1.16.3): एक मॉड्यूलेशन स्रोत जो सुनी ध्वनि को Lambda के Biology की तरह महसूस करता है — ऊर्जा, चमक या सक्रियता — हाल में सुनी चीज़ के मुक़ाबले, ताकि मिक्स के साथ चले; MOOD तय करता है कितना धीरे, और वह अपने आप थोड़ा साँस लेता है।
+a17956a2|- **फ़ोन पर ज़्यादा स्थिर** (1.16.4): ऑडियो थ्रेड Android को बताते हैं कि हर ब्लॉक कितना समय ले सकता है, ताकि सिस्टम उन्हें पर्याप्त तेज़ रखे (Android 12 और नए); डायग्नोस्टिक दिखाता है कि ऐसा हुआ या नहीं, और किस तरह का बिल्ड मापा गया।
 """
 
     private const val FR_1 = """
@@ -17992,6 +17997,7 @@ c9c4dd8f|- **Prises** (1.16.1) : TAKE sur la page du morceau donne une autre int
 4aa769d5|- **TAKE** : Une autre interprétation du même morceau : les chances des notes, les arpèges et le hasard de chaque modulateur tirés à nouveau. 0 est le morceau tel qu'il a été fait.
 5a56497b|- **Une image comme partition** (1.16.2) : touchez un endroit vide d'une voie → Picture… → Steps (les cases allumées en pas de doubles croches d'une gamme majeure, les graves en bas) ou Chords (ses couleurs en un accord par mesure) : un nouveau bloc de notes, à jouer avec n'importe quel instrument et à éditer comme les autres.
 126b0deb|- **Organisme** (1.16.3) : une source de modulation qui perçoit ce qu'elle entend comme Biology de Lambda — énergie, brillance ou activité — par rapport à ce qu'elle a entendu récemment, pour suivre le mix ; MOOD règle sa lenteur, et elle respire un peu d'elle-même.
+a17956a2|- **Plus stable sur le téléphone** (1.16.4) : les fils audio disent à Android combien de temps chaque bloc peut prendre, pour que le système les garde assez rapides (Android 12 et plus récent) ; le diagnostic montre s'il l'a fait, et quel type de build il a mesuré.
 """
 
     private const val AR_1 = """
@@ -20657,6 +20663,7 @@ c9c4dd8f|- **اللقطات** (1.16.1): يعطي TAKE في صفحة الأغني
 4aa769d5|- **TAKE**: أداء آخر للأغنية نفسها: احتمالات النغمات والأربيجيو وعشوائية كل مُعدِّل تُسحب من جديد. 0 هي الأغنية كما صُنعت.
 5a56497b|- **صورة كمدوّنة موسيقية** (1.16.2): المس مكانًا فارغًا في قناة → Picture… → Steps (الخلايا المضيئة كخطوات بأنصاف الأرباع في سلّم كبير، القرار في الأسفل) أو Chords (ألوانها كتآلف لكل مازورة): كتلة نغمات جديدة تعزفها أي آلة وتُحرَّر كغيرها.
 126b0deb|- **كائن (Organism)** (1.16.3): مصدر تعديل يحسّ ما يسمعه كما يفعل Biology في Lambda — الطاقة أو السطوع أو النشاط — مقارنةً بما سمعه مؤخرًا، فيتبع المزيج؛ ويحدد MOOD مدى بطئه، ويتنفس قليلًا من تلقاء نفسه.
+a17956a2|- **أكثر ثباتًا على الهاتف** (1.16.4): تخبر خيوط الصوت Android بالمدة التي يمكن أن تستغرقها كل كتلة، ليبقيها النظام سريعة بما يكفي (Android 12 وما بعده)؛ ويُظهر التشخيص هل فعل ذلك، وأي نوع من البناء قاس.
 """
 
     private const val RU_1 = """
@@ -23322,6 +23329,7 @@ c9c4dd8f|- **Дубли** (1.16.1): TAKE на странице песни даё
 4aa769d5|- **TAKE**: Другое исполнение той же песни: вероятности нот, арпеджио и случайность каждого модулятора выбираются заново. 0 — песня как была сделана.
 5a56497b|- **Изображение как партитура** (1.16.2): коснитесь пустого места канала → Picture… → Steps (светлые клетки как шаги шестнадцатыми в мажорной гамме, низкие внизу) или Chords (цвета как аккорд на такт): новый блок нот, чтобы играть любым инструментом и править как любой другой.
 126b0deb|- **Организм** (1.16.3): источник модуляции, который чувствует то, что слышит, как Biology из Lambda — энергию, яркость или активность — относительно недавно услышанного, чтобы следовать за миксом; MOOD задаёт, насколько медленно, и он немного дышит сам по себе.
+a17956a2|- **Стабильнее на телефоне** (1.16.4): аудиопотоки сообщают Android, сколько времени может занять каждый блок, чтобы система держала их достаточно быстрыми (Android 12 и новее); диагностика показывает, сделала ли она это и какую сборку измеряла.
 """
 
     private const val BN_1 = """
@@ -25993,6 +26001,7 @@ c9c4dd8f|- **টেক** (1.16.1): গানের পাতার TAKE এক�
 4aa769d5|- **TAKE**: একই গানের আরেকটি পরিবেশন: নোটের সম্ভাবনা, আর্পেজিও আর প্রতিটি মডুলেটরের এলোমেলোতা নতুন করে টানা হয়। 0 হলো যেমন বানানো তেমন গান।
 5a56497b|- **স্বরলিপি হিসেবে ছবি** (1.16.2): কোনো চ্যানেলের ফাঁকা জায়গায় ছুঁয়ে → Picture… → Steps (আলোকিত ঘরগুলো মেজর স্কেলের ষোড়শ-নোট ধাপ হিসেবে, নিচে খাদ) বা Chords (তার রং প্রতি বারে একটি কর্ড হিসেবে): নোটের একটি নতুন ব্লক, যেকোনো যন্ত্রে বাজানো ও অন্য যেকোনোটির মতো সম্পাদনা করার জন্য।
 126b0deb|- **জীব (Organism)** (1.16.3): একটি মডুলেশন উৎস যা Lambda-র Biology-র মতো শোনা শব্দ অনুভব করে — শক্তি, উজ্জ্বলতা বা সক্রিয়তা — সম্প্রতি যা শুনেছে তার তুলনায়, যাতে মিক্স অনুসরণ করে; MOOD ঠিক করে কতটা ধীরে, আর সে নিজে থেকে একটু শ্বাস নেয়।
+a17956a2|- **ফোনে আরও স্থির** (1.16.4): অডিও থ্রেডগুলো Android-কে জানায় প্রতিটি ব্লক কতটা সময় নিতে পারে, যাতে সিস্টেম সেগুলোকে যথেষ্ট দ্রুত রাখে (Android 12 ও নতুন); ডায়াগনস্টিক দেখায় তা হয়েছে কি না, আর কোন ধরনের বিল্ড মাপা হয়েছে।
 """
 
     private const val KO_1 = """
@@ -28655,6 +28664,7 @@ c9c4dd8f|- **테이크** (1.16.1): 곡 페이지의 TAKE는 같은 곡의 다른
 4aa769d5|- **TAKE**: 같은 곡의 다른 연주: 음의 확률, 아르페지오, 모든 모듈레이터의 무작위가 새로 뽑힌다. 0은 만든 그대로의 곡.
 5a56497b|- **악보가 된 그림** (1.16.2): 채널의 빈 곳을 탭 → Picture… → Steps(밝은 칸을 장음계의 16분음표 스텝으로, 낮은 음은 아래) 또는 Chords(색을 한 마디에 한 화음으로): 새로운 음 블록이 생겨 어떤 악기로도 연주하고 다른 블록처럼 편집할 수 있다.
 126b0deb|- **유기체(Organism)** (1.16.3): Lambda의 Biology처럼 듣는 소리를 느끼는 모듈레이션 소스 — 에너지, 밝기 또는 활동 — 를 최근에 들은 것과 비교해 믹스를 따른다; MOOD는 얼마나 천천히 따를지 정하고, 스스로 조금씩 숨 쉰다.
+a17956a2|- **휴대폰에서 더 안정적** (1.16.4): 오디오 스레드가 각 블록에 쓸 수 있는 시간을 Android에 알려, 시스템이 충분히 빠르게 유지한다 (Android 12 이상); 진단은 그렇게 됐는지, 어떤 종류의 빌드를 측정했는지 보여 준다.
 """
 
     private const val UR_1 = """
@@ -31320,5 +31330,6 @@ c9c4dd8f|- **ٹیک** (1.16.1): گانے کے صفحے کا TAKE اسی گانے
 4aa769d5|- **TAKE**: اسی گانے کی ایک اور پیشکش: سُروں کے امکانات، آرپیجیو اور ہر ماڈیولیٹر کی بے ترتیبی دوبارہ نکالی جاتی ہے۔ 0 وہی گانا ہے جیسا بنایا گیا۔
 5a56497b|- **سُرلیپی کے طور پر تصویر** (1.16.2): کسی چینل کی خالی جگہ چھوئیں → Picture… → Steps (روشن خانے میجر اسکیل کے سولہویں سُر کے قدموں کی طرح، نیچے بھاری سُر) یا Chords (اس کے رنگ ہر بار میں ایک کارڈ کی طرح): سُروں کا ایک نیا بلاک، کسی بھی ساز سے بجانے اور کسی اور کی طرح ترمیم کرنے کے لیے۔
 126b0deb|- **جاندار (Organism)** (1.16.3): ایک ماڈیولیشن ماخذ جو سنی آواز کو Lambda کے Biology کی طرح محسوس کرتا ہے — توانائی، چمک یا سرگرمی — حال میں سنی چیز کے مقابلے میں، تاکہ مکس کے ساتھ چلے؛ MOOD طے کرتا ہے کتنا دھیرے، اور وہ خود سے تھوڑا سانس لیتا ہے۔
+a17956a2|- **فون پر زیادہ مستحکم** (1.16.4): آڈیو تھریڈز Android کو بتاتے ہیں کہ ہر بلاک کتنا وقت لے سکتا ہے، تاکہ سسٹم انہیں کافی تیز رکھے (Android 12 اور نئے)؛ ڈائیگنوسٹک دکھاتا ہے کہ ایسا ہوا یا نہیں، اور کس قسم کا بلڈ ناپا گیا۔
 """
 }

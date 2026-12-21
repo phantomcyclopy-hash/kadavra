@@ -1,0 +1,1 @@
+a17956a2|- **Plus stable sur le téléphone** (1.16.4) : les fils audio disent à Android combien de temps chaque bloc peut prendre, pour que le système les garde assez rapides (Android 12 et plus récent) ; le diagnostic montre s'il l'a fait, et quel type de build il a mesuré.

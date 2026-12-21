@@ -1,0 +1,1 @@
+The audio threads ask Android to keep them fast enough for each block, and an optimized test APK is built.

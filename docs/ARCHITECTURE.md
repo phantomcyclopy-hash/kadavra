@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Performance hint and fast APK (1.16.4)
+- `audio/CpuHint`: `init(context)` (SessionHost.start), `open(targetNs)` creates a `PerformanceHintManager` session
+  for the calling thread (API 31+, else a no-op), `report(workNs)` each block, `close()`. Used by `MixPlayer`,
+  `SafoLive` and the diagnostic's real-time worker (target 0.8 × the block's time). Build type `fast`:
+  `initWith(release)`, debug signing, not debuggable; `build.yml` assembles and uploads it. `docs/BENCHMARK_A55.md`.
+
 ## Organism source (1.16.3)
 - `ModKind.ORGANISM` (fromSound), `ModSource.sense` (0 energy, 1 brightness, 2 activity; `SENSES`). `SourceRun`:
   `feed` follows level (10/120 ms), fast/slow envelopes and the spectral moments at once; `organism()` reads the sense

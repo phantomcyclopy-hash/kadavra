@@ -1,0 +1,1 @@
+a17956a2|- **Mais estável no celular** (1.16.4): as threads de áudio dizem ao Android quanto tempo cada bloco pode levar, para que o sistema as mantenha rápidas o bastante (Android 12 ou mais novo); o diagnóstico mostra se ele fez isso e que tipo de build mediu.

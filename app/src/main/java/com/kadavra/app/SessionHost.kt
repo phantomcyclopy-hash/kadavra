@@ -468,6 +468,8 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
 
     /** Restores the saved session and starts saving changes (the ViewModel calls it once the controllers exist). */
     fun start() {
+        // 1.16.4: the audio threads' performance hint (ADPF) needs the application's context
+        com.kadavra.audio.CpuHint.init(app)
         projects.restoreProject()
         // every change to the session or the panels is saved shortly after (see requestSave)
         scope.launch { _ui.collect { projects.requestSave() } }

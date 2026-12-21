@@ -55,8 +55,8 @@ android {
         applicationId = "com.kadavra"
         minSdk = 26
         targetSdk = 36
-        versionCode = 175
-        versionName = "1.16.3"
+        versionCode = 176
+        versionName = "1.16.4"
         // 0.55.0: device tests (app/src/androidTest), run on an emulator by .github/workflows/device-tests.yml
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -94,6 +94,16 @@ android {
             isDebuggable = false
             // signed only with the release key from outside the repository (see releaseKeystore above, docs/RELEASE.md)
             if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
+        }
+        // 1.16.4: the release build (not debuggable: the runtime compiles the audio code fully, as it will for users)
+        // signed with the shared debug key, to install over the debug APK and test on a phone. Not for distribution: the
+        // debug key is public. The A55's diagnostic on the debug APK ran several times slower than the same code on an
+        // optimized runtime.
+        create("fast") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            matchingFallbacks += listOf("release")
         }
     }
     compileOptions {

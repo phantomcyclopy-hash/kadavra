@@ -14,7 +14,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.13
-      - run: gradle testDebugUnitTest assembleDebug --stacktrace
+      # 1.16.4: and the "fast" APK — the release build signed with the shared debug key, not debuggable (to test speed)
+      - run: gradle testDebugUnitTest assembleDebug assembleFast --stacktrace
       # F9.3 (0.51.0): APIs newer than the minimum Android version (8.0) used without a check
       - name: Compatibility (lint NewApi)
         run: gradle lintDebug --stacktrace
@@ -25,4 +26,10 @@ jobs:
           name: kadavra-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           # a few days is enough to install it; older APKs filled the account's storage (2.7 GB in December 2026)
+          retention-days: 5
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: kadavra-fast-apk
+          path: app/build/outputs/apk/fast/*.apk
           retention-days: 5

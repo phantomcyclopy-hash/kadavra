@@ -56,6 +56,9 @@ class DiagnosticRunner(
         out += "device" to "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (${android.os.Build.HARDWARE}), Android ${android.os.Build.VERSION.RELEASE} " +
             "(API ${android.os.Build.VERSION.SDK_INT}), ${android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "?"}"
         out += "cpu" to cpu()
+        // 1.16.4: a debug APK runs under the debugger's rules (the runtime compiles less, and less well): far slower
+        val debuggable = (ctx.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        out += "build" to if (debuggable) "debug APK (debuggable: the code runs slower than in an optimized build)" else "optimized (not debuggable)"
         val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
         if (am != null) {
             val mi = android.app.ActivityManager.MemoryInfo(); am.getMemoryInfo(mi)
@@ -101,6 +104,9 @@ class DiagnosticRunner(
 
     private class Raw(val atSec: Double, val underruns: Int, val p50: Long, val p99: Long, val max: Long)
 
+    /** 1.16.4: the real-time run's performance hint (ADPF), when the system gives one. */
+    @Volatile private var hint: com.kadavra.audio.CpuHint.Session? = null
+
     /** F10.D (0.79.0): the output latency measured during the real-time run (median ms), the buffer and the block. */
     private var latency: DiagReport.Latency? = null
 
@@ -125,6 +131,9 @@ class DiagnosticRunner(
             var t: AudioTrack? = null
             try {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO)
+                // 1.16.4: as the player does — the system told each block's time (ADPF)
+                com.kadavra.audio.CpuHint.init(ctx)
+                hint = com.kadavra.audio.CpuHint.open((budgetNs * 0.8).toLong())
                 val minBuf = AudioTrack.getMinBufferSize(sr, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_FLOAT)
                 t = AudioTrack.Builder()
                     .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
@@ -145,7 +154,9 @@ class DiagnosticRunner(
                     mixer.render(a, block)
                     song.render(b, block, songPos, true)
                     for (i in a.indices) a[i] = (a[i] + b[i] * 0.25f).coerceIn(-1f, 1f)
-                    stats.add(System.nanoTime() - t0)
+                    val spent = System.nanoTime() - t0
+                    stats.add(spent)
+                    hint?.report(spent)
                     songPos += block
                 }
                 repeat(2) { render(); t.write(a, 0, a.size, AudioTrack.WRITE_BLOCKING) }
@@ -179,6 +190,7 @@ class DiagnosticRunner(
                 }
             } catch (e: Throwable) { failure.set(e) }
             finally {
+                hint?.close()
                 try { t?.stop() } catch (_: Exception) {}
                 try { t?.release() } catch (_: Exception) {}
                 finished.set(true)
@@ -197,6 +209,7 @@ class DiagnosticRunner(
         }
         worker.join()
         failure.get()?.let { throw it }
-        return "7 tracks with EQ + compressor, a reverb bus, a limiter, and a Sapphire song of 8 channels, at $sr Hz"
+        return "7 tracks with EQ + compressor, a reverb bus, a limiter, and a Sapphire song of 8 channels, at $sr Hz; " +
+            "performance hint " + (if (hint?.active == true) "on" else "not offered")
     }
 }

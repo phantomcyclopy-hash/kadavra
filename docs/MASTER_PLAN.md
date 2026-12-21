@@ -66,7 +66,7 @@ and analysis. Each module deep enough to be a serious tool on its own; together,
 
 ---
 
-## 2. Real state of 1.16.3
+## 2. Real state of 1.16.4
 
 Separate states, as asked: **Code** (implemented in the repository), **Actions** (the GitHub build compiles and the unit
 tests pass there; since 0.55.0 this includes the screens walk on an Android 14 emulator), **A55** (checked on the phone).
@@ -324,6 +324,10 @@ counter, not the app; 0.37.1 warms the counter first. Rule: allocation tests mea
 classpath) though present on the JVM that runs them; 0.26.1 reaches it by reflection. Rule from now on: no
 `java.lang.management`, `javax.*`, `com.sun.*` or `sun.*` names in test code; the sources are searched for them before
 packaging, since the local type-check covers only the app code.
+
+**A55 checklist for 1.16.4**:
+- Install kadavra-fast-apk over the debug one; Settings → Diagnostics: "build optimized" and "performance hint on"; compare the numbers with docs/BENCHMARK_A55.md.
+- The ten-minute real-time run: a steady median block, and no burst of clicks.
 
 **A55 checklist for 1.16.3**:
 - A reverb's mix moved by an Organism sensing a drum channel's activity: wetter in the busy parts.

@@ -1,4 +1,13 @@
 # Changelog
+## 1.16.4 — Stage 7: the A55's report — a fast APK and a performance hint
+- From the A55's diagnostic (docs/BENCHMARK_A55.md): every case 5–10× slower than the same code on a desktop runtime,
+  the median block 22 % slower after a minute, and ten seconds when the audio thread was starved (1148 clicks).
+- **A performance hint** (Android 12+): the player, the live Safo voice and the diagnostic tell Android, block by block,
+  how long a block may take and how long it took (ADPF), so the system keeps the audio thread on a core and at a clock
+  that meet it, instead of guessing from the load. The diagnostic says whether it was given.
+- **A fast APK** on every build ("kadavra-fast-apk" beside the debug one): the release build — not debuggable, so the
+  runtime optimizes the audio code fully — signed with the shared debug key, so it installs over the debug APK. For
+  testing speed; not for distribution. The diagnostic now says which kind of build it ran on.
 ## 1.16.3 — Biology as a modulator
 - **Organism**, a new modulation source (effects, channels, the master): Lambda's Biology as a modulator. It senses
   what it hears as Biology does — its **energy**, its **brightness** or its **activity** (the attacks) — each against

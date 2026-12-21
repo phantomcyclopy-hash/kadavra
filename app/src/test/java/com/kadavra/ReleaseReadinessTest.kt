@@ -37,9 +37,14 @@ class ReleaseReadinessTest {
 
     @Test fun theReleaseIsSignedOnlyFromOutside() {
         val g = file("app/build.gradle.kts").readText()
-        val release = g.substring(g.indexOf("        release {"), g.indexOf("    compileOptions"))
+        // 1.16.4: the release block alone (the "fast" test build after it is another build type)
+        val end = g.indexOf("        create(\"fast\")").takeIf { it > 0 } ?: g.indexOf("    compileOptions")
+        val release = g.substring(g.indexOf("        release {"), end)
         assertFalse("release must not use the debug key", release.contains("getByName(\"debug\")"))
         assertTrue(release.contains("signingConfigs.getByName(\"release\")"))
+        // the fast build: the debug key (public: never for distribution), not debuggable — a test build, not a release
+        val fast = g.substring(g.indexOf("        create(\"fast\")"), g.indexOf("    compileOptions"))
+        assertTrue(fast.contains("signingConfigs.getByName(\"debug\")") && fast.contains("isDebuggable = false"))
         assertTrue(g.contains("System.getenv(name)"))
     }
 

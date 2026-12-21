@@ -116,6 +116,8 @@ class MixPlayer(
             bufferFrames = applySize(t, tuner.frames)
             val out = FloatArray(block * 2)
             val budgetNs = block * 1e9 / sr
+            // 1.16.4: the system told how long a block may take (a fifth kept spare) and, block by block, how long it took
+            hint = com.kadavra.audio.CpuHint.open((budgetNs * 0.8).toLong())
             headBase = t.playbackHeadPosition.toLong() and 0xFFFFFFFFL
             prefill(t, out, block, bufferFrames / block)
             t.play()
@@ -132,7 +134,9 @@ class MixPlayer(
                 }
                 val t0 = System.nanoTime()
                 mixer.render(out, block)
-                load = load * 0.9f + 0.1f * ((System.nanoTime() - t0) / budgetNs).toFloat()
+                val spent = System.nanoTime() - t0
+                hint?.report(spent)
+                load = load * 0.9f + 0.1f * (spent / budgetNs).toFloat()
                 val w = t.write(out, 0, out.size, AudioTrack.WRITE_BLOCKING)
                 if (w < 0) { onError("audio output error ($w)"); break }
                 written += block
@@ -145,6 +149,7 @@ class MixPlayer(
         } finally {
             running = false
             track = null
+            hint?.close(); hint = null
             try { t?.stop() } catch (_: Exception) {}
             try { t?.release() } catch (_: Exception) {}
         }
@@ -166,6 +171,8 @@ class MixPlayer(
             if (w > 0) written += block
         }
     }
+
+    private var hint: com.kadavra.audio.CpuHint.Session? = null
 
     /** 1.5.2: whether the system gave the low-latency path at the last start (shown by the diagnostic). */
     @Volatile var lowLatency = false

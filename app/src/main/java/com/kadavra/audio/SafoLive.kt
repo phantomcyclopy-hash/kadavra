@@ -77,11 +77,13 @@ class SafoLive(
             t.play()
             val out = FloatArray(BLOCK * 2)
             val budgetNs = BLOCK * 1e9 / sr
+            hint = com.kadavra.audio.CpuHint.open((budgetNs * 0.8).toLong())
             while (running) {
                 val t0 = System.nanoTime()
                 s.render(out, BLOCK, frozen)
                 for (i in out.indices) { val v = out[i]; if (v > 1f) out[i] = 1f else if (v < -1f) out[i] = -1f }
                 val spent = System.nanoTime() - t0
+                hint?.report(spent)
                 load = load * 0.9f + 0.1f * (spent / budgetNs).toFloat()
                 val w = t.write(out, 0, out.size, AudioTrack.WRITE_BLOCKING)
                 if (w < 0) { onError("audio output error ($w)"); break }
@@ -90,10 +92,13 @@ class SafoLive(
             if (running) onError(e.message ?: e.javaClass.simpleName)
         } finally {
             running = false
+            hint?.close(); hint = null
             try { track?.stop() } catch (_: Exception) {}
             try { track?.release() } catch (_: Exception) {}
         }
     }
+
+    private var hint: com.kadavra.audio.CpuHint.Session? = null
 
     private companion object { const val BLOCK = 1024 }
 }

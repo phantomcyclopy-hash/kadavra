@@ -1,0 +1,1 @@
+a17956a2|- **Más estable en el teléfono** (1.16.4): los hilos de audio le dicen a Android cuánto puede tardar cada bloque, para que el sistema los mantenga lo bastante rápidos (Android 12 o más nuevo); el diagnóstico muestra si lo hizo y qué tipo de build midió.
