@@ -1843,3 +1843,13 @@
 1865|position de l'archet
 1866|anche
 1867|archet
+1868|décalage de fréquence
+1869|diffusion
+1870|Déplace chaque répétition de tant de Hz, pas de demi-tons
+1871|les répétitions montent ou descendent en spirale et deviennent métalliques
+1872|Étale chaque répétition
+1873|d'échos nets à un voile proche d'une réverbe
+1874|Où tombent les taps
+1875|également, en se pressant de plus en plus, en traînant de plus en plus, ou swingués
+1876|presser
+1877|traîner

@@ -1849,3 +1849,13 @@
 1865|posición del arco
 1866|lengüeta
 1867|arco
+1868|desplazamiento de frecuencia
+1869|difusión
+1870|Mueve cada repetición tantos Hz, no semitonos
+1871|las repeticiones suben o bajan en espiral y se vuelven metálicas
+1872|Difumina cada repetición
+1873|de ecos limpios a un velo cerca de una reverb
+1874|Dónde caen los taps
+1875|por igual, acelerando cada vez más juntos, arrastrando cada vez más separados, o con swing
+1876|acelerar
+1877|arrastrar

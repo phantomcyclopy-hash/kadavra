@@ -1891,6 +1891,16 @@ internal object WordTables {
 1865|bow position
 1866|reed
 1867|bow
+1868|freq shift
+1869|diffusion
+1870|Moves every repeat by this many Hz, not semitones
+1871|the repeats spiral up or down and turn metallic
+1872|Smears each repeat
+1873|from clean echoes to a wash near a reverb
+1874|Where the taps fall
+1875|evenly, rushing closer together, dragging further apart, or swung
+1876|rush
+1877|drag
 """
 
     private const val PT_1 = """
@@ -3748,6 +3758,16 @@ internal object WordTables {
 1865|posição do arco
 1866|palheta
 1867|arco
+1868|desvio de frequência
+1869|difusão
+1870|Move cada repetição tantos Hz, não semitons
+1871|as repetições sobem ou descem em espiral e ficam metálicas
+1872|Espalha cada repetição
+1873|de ecos limpos a um véu perto de um reverb
+1874|Onde os taps caem
+1875|por igual, acelerando cada vez mais juntos, arrastando cada vez mais separados, ou com swing
+1876|acelerar
+1877|arrastar
 """
 
     private const val MANUAL_PT_1 = """
@@ -4412,6 +4432,10 @@ aca0aa6e|- **Aditiva** (1.11.1): um instrumento ou camada de até 32 parciais se
 362d3876|- **FM 4 operadores** (1.11.2): quatro operadores senoidais ligados por um de oito algoritmos (ALGORITHM mostra como), o operador 4 realimentando a si mesmo (FEEDBACK). OPERATOR passa por eles; cada um tem RATIO, LEVEL (o volume de uma portadora, a profundidade de um modulador), DETUNE e envelope (ATTACK, DECAY, SUSTAIN). O movimento SHAPE move todas as profundidades juntas. As notas agudas ficam limpas: o que passaria do topo do espectro fica de fora.
 851d0652|- **Modal** (1.11.3): um corpo percutido ressoando em seus próprios modos. BODY: barra, marimba, sino, placa, tambor, vidro ou corda. RING define quanto tempo ele ressoa, DAMPING quanto antes os modos mais altos morrem (o movimento SHAPE o move), HARDNESS a baqueta (de feltro a metal; golpes mais fortes são mais brilhantes), POSITION onde ele é golpeado (o meio deixa de fora os modos que têm um nó ali). Um segundo golpe se soma ao que ainda ressoa.
 7d4d0c02|- **Guias de onda: palheta soprada e corda friccionada** (1.11.4): modelos físicos que soam enquanto a tecla está pressionada — um tubo soprado por uma palheta (como um clarinete) ou uma corda friccionada por arco. BREATH ou BOW WEIGHT (o movimento SHAPE o move), NOISE (sopro ou breu), TONE (o brilho com que as pontas refletem) e, na corda, POSITION (mais perto do cavalete é mais brilhante). Eles tocam afinados por todo o teclado.
+d3ccc4d0|- **O laço do Heisenberg** (1.12.0): FREQ SHIFT move cada repetição alguns Hz (não semitons), então as repetições sobem ou descem em espiral e ficam metálicas; DIFFUSION as espalha, de ecos limpos a um véu; com mais de um tap, PATTERN os põe por igual, acelerando, arrastando ou com swing.
+dee50674|- **DIFFUSION**: Espalha cada repetição: de ecos limpos a um véu perto de um reverb.
+ccc9c660|- **FREQ SHIFT**: Move cada repetição tantos Hz, não semitons: as repetições sobem ou descem em espiral e ficam metálicas.
+6fbe8515|- **PATTERN**: Onde os taps caem: por igual, acelerando cada vez mais juntos, arrastando cada vez mais separados, ou com swing.
 """
 
     private const val ES_1 = """
@@ -6269,6 +6293,16 @@ aca0aa6e|- **Aditiva** (1.11.1): um instrumento ou camada de até 32 parciais se
 1865|posición del arco
 1866|lengüeta
 1867|arco
+1868|desplazamiento de frecuencia
+1869|difusión
+1870|Mueve cada repetición tantos Hz, no semitonos
+1871|las repeticiones suben o bajan en espiral y se vuelven metálicas
+1872|Difumina cada repetición
+1873|de ecos limpios a un velo cerca de una reverb
+1874|Dónde caen los taps
+1875|por igual, acelerando cada vez más juntos, arrastrando cada vez más separados, o con swing
+1876|acelerar
+1877|arrastrar
 """
 
     private const val MANUAL_ES_1 = """
@@ -6933,6 +6967,10 @@ aca0aa6e|- **Aditiva** (1.11.1): un instrumento o capa de hasta 32 parciales sen
 362d3876|- **FM 4 operadores** (1.11.2): cuatro operadores senoidales conectados por uno de ocho algoritmos (ALGORITHM muestra cómo), el operador 4 realimentándose (FEEDBACK). OPERATOR pasa por ellos; cada uno tiene RATIO, LEVEL (el volumen de una portadora, la profundidad de un modulador), DETUNE y envolvente (ATTACK, DECAY, SUSTAIN). El movimiento SHAPE mueve todas las profundidades juntas. Las notas agudas quedan limpias: lo que pasaría del tope del espectro queda fuera.
 851d0652|- **Modal** (1.11.3): un cuerpo golpeado que resuena en sus propios modos. BODY: barra, marimba, campana, placa, tambor, vidrio o cuerda. RING fija cuánto resuena, DAMPING cuánto antes mueren los modos altos (el movimiento SHAPE lo mueve), HARDNESS la baqueta (de fieltro a metal; los golpes fuertes son más brillantes), POSITION dónde se golpea (el centro deja fuera los modos con un nodo allí). Un segundo golpe se suma a lo que aún resuena.
 7d4d0c02|- **Guías de onda: lengüeta soplada y cuerda frotada** (1.11.4): modelos físicos que suenan mientras se mantiene la tecla — un tubo soplado por una lengüeta (como un clarinete) o una cuerda frotada con arco. BREATH o BOW WEIGHT (el movimiento SHAPE lo mueve), NOISE (soplo o resina), TONE (el brillo con que reflejan los extremos) y, en la cuerda, POSITION (más cerca del puente es más brillante). Suenan afinados en todo el teclado.
+d3ccc4d0|- **El bucle de Heisenberg** (1.12.0): FREQ SHIFT mueve cada repetición unos Hz (no semitonos), así que las repeticiones suben o bajan en espiral y se vuelven metálicas; DIFFUSION las difumina, de ecos limpios a un velo; con más de un tap, PATTERN los coloca por igual, acelerando, arrastrando o con swing.
+dee50674|- **DIFFUSION**: Difumina cada repetición: de ecos limpios a un velo cerca de una reverb.
+ccc9c660|- **FREQ SHIFT**: Mueve cada repetición tantos Hz, no semitonos: las repeticiones suben o bajan en espiral y se vuelven metálicas.
+6fbe8515|- **PATTERN**: Dónde caen los taps: por igual, acelerando cada vez más juntos, arrastrando cada vez más separados, o con swing.
 """
 
     private const val JA_1 = """
@@ -8790,6 +8828,16 @@ aca0aa6e|- **Aditiva** (1.11.1): un instrumento o capa de hasta 32 parciales sen
 1865|弓の位置
 1866|リード
 1867|弓
+1868|周波数シフト
+1869|ディフュージョン
+1870|繰り返しのたびに半音ではなくこの Hz だけ動かす
+1871|繰り返しがらせん状に上がり下がりし、金属的になる
+1872|繰り返しをにじませる
+1873|クリーンなエコーからリバーブに近い広がりまで
+1874|タップの位置
+1875|均等、だんだん詰まる、だんだん離れる、またはスウィング
+1876|詰める
+1877|引きずる
 """
 
     private const val MANUAL_JA_1 = """
@@ -9454,6 +9502,10 @@ aca0aa6e|- **加算合成**（1.11.1）：最大 32 個のサイン部分音に�
 362d3876|- **FM 4 オペレーター**（1.11.2）：4 つのサイン・オペレーターを 8 つのアルゴリズムのいずれかで接続し（ALGORITHM が接続を表示）、オペレーター 4 は自分自身にフィードバックします（FEEDBACK）。OPERATOR で切り替え、それぞれに RATIO、LEVEL（キャリアの音量、モジュレーターの深さ）、DETUNE、エンベロープ（ATTACK、DECAY、SUSTAIN）があります。SHAPE モーションですべての深さを一緒に動かせます。高音もきれいなままで、スペクトルの上限を超えるものは省かれます。
 851d0652|- **モーダル**（1.11.3）：叩かれた物体が自らのモードで鳴ります。BODY：バー、マリンバ、ベル、プレート、ドラム、ガラス、弦。RING は鳴る長さ、DAMPING は高いモードがどれだけ早く消えるか（SHAPE モーションで動かせます）、HARDNESS はマレット（フェルトから金属まで。強く叩くほど明るい）、POSITION は打つ位置（中央では、そこに節があるモードが消えます）。2 打目はまだ鳴っている音に重なります。
 7d4d0c02|- **導波管：リード吹奏と擦弦**（1.11.4）：鍵盤を押さえている間鳴り続ける物理モデル。リードを通して吹く管（クラリネットのよう）か、弓で弾く弦。BREATH または BOW WEIGHT（SHAPE モーションで動かせます）、NOISE（息や松脂）、TONE（両端の反射の明るさ）、弦には POSITION（駒に近いほど明るい）。鍵盤全体で正しい音程で鳴ります。
+d3ccc4d0|- **Heisenberg のループ**（1.12.0）：FREQ SHIFT は繰り返しのたびに数 Hz（半音ではなく）ずらすので、繰り返しがらせん状に上がり下がりし金属的になります。DIFFUSION はそれをにじませ、クリーンなエコーから広がりまで。タップが複数あるとき、PATTERN は均等・詰める・引きずる・スウィングに並べます。
+dee50674|- **DIFFUSION**：繰り返しをにじませる：クリーンなエコーからリバーブに近い広がりまで。
+ccc9c660|- **FREQ SHIFT**：繰り返しのたびに半音ではなくこの Hz だけ動かす：繰り返しがらせん状に上がり下がりし、金属的になる。
+6fbe8515|- **PATTERN**：タップの位置：均等、だんだん詰まる、だんだん離れる、またはスウィング。
 """
 
     private const val ZH_1 = """
@@ -11305,6 +11357,16 @@ aca0aa6e|- **加算合成**（1.11.1）：最大 32 個のサイン部分音に�
 1865|拉弓位置
 1866|簧片
 1867|弓
+1868|频移
+1869|扩散
+1870|每次重复移动这么多赫兹，而不是半音
+1871|重复声呈螺旋上升或下降并变得有金属感
+1872|把每次重复抹开
+1873|从干净的回声到接近混响的一片
+1874|抽头落在哪里
+1875|均匀、越来越密、越来越疏，或摇摆
+1876|渐快
+1877|渐慢
 """
 
     private const val MANUAL_ZH_1 = """
@@ -11969,6 +12031,10 @@ aca0aa6e|- **加法合成**（1.11.1）：最多 32 个正弦分音组成的乐�
 362d3876|- **FM 四算子**（1.11.2）：四个正弦算子按八种算法之一连接（ALGORITHM 显示方式），算子 4 可自反馈（FEEDBACK）。OPERATOR 在它们之间切换；每个都有 RATIO、LEVEL（载波的音量、调制器的深度）、DETUNE 和包络（ATTACK、DECAY、SUSTAIN）。SHAPE 运动同时改变所有深度。高音保持干净：会超出频谱顶端的部分被省去。
 851d0652|- **模态**（1.11.3）：受击物体在自身的模态中鸣响。BODY：音条、马林巴、钟、板、鼓、玻璃或弦。RING 决定鸣响多久，DAMPING 决定高模态提前消失多少（SHAPE 运动可驱动），HARDNESS 是槌（从毛毡到金属；越用力越明亮），POSITION 是敲击位置（中间会去掉在此处有节点的模态）。第二次敲击会叠加到仍在鸣响的声音上。
 7d4d0c02|- **波导：吹奏簧片与弓弦**（1.11.4）：按住琴键时持续发声的物理模型——经簧片吹奏的管（像单簧管）或被弓拉奏的弦。BREATH 或 BOW WEIGHT（SHAPE 运动可驱动），NOISE（气息或松香），TONE（两端反射的明亮程度），弦还有 POSITION（越靠近琴马越明亮）。它们在整个键盘上音准准确。
+d3ccc4d0|- **Heisenberg 的反馈环**（1.12.0）：FREQ SHIFT 让每次重复移动若干赫兹（不是半音），使重复呈螺旋上升或下降并带金属感；DIFFUSION 把它们抹开，从干净的回声到一片；有多个抽头时，PATTERN 让它们均匀、渐密、渐疏或摇摆地排列。
+dee50674|- **DIFFUSION**：把每次重复抹开：从干净的回声到接近混响的一片。
+ccc9c660|- **FREQ SHIFT**：每次重复移动这么多赫兹，而不是半音：重复声呈螺旋上升或下降并变得有金属感。
+6fbe8515|- **PATTERN**：抽头落在哪里：均匀、越来越密、越来越疏，或摇摆。
 """
 
     private const val HI_1 = """
@@ -13823,6 +13889,16 @@ aca0aa6e|- **加法合成**（1.11.1）：最多 32 个正弦分音组成的乐�
 1865|गज की जगह
 1866|रीड
 1867|गज
+1868|आवृत्ति खिसकाव
+1869|विसरण
+1870|हर दोहराव को इतने Hz खिसकाता है, सेमीटोन नहीं
+1871|दोहराव सर्पिल में ऊपर या नीचे जाते हैं और धात्विक हो जाते हैं
+1872|हर दोहराव को फैलाता है
+1873|साफ़ गूँजों से रिवर्ब के पास की धुंध तक
+1874|टैप कहाँ पड़ते हैं
+1875|बराबर, और पास-पास, और दूर-दूर, या स्विंग में
+1876|जल्दी
+1877|खिंचाव
 """
 
     private const val MANUAL_HI_1 = """
@@ -14493,6 +14569,10 @@ aca0aa6e|- **योगात्मक** (1.11.1): अधिकतम 32 सा�
 362d3876|- **FM 4-ऑपरेटर** (1.11.2): चार साइन ऑपरेटर आठ एल्गोरिद्म में से एक से जुड़े (ALGORITHM दिखाता है कैसे), ऑपरेटर 4 अपने आप में फ़ीडबैक देता है (FEEDBACK)। OPERATOR उनके बीच चलता है; हर एक में RATIO, LEVEL (वाहक की प्रबलता, मॉड्युलेटर की गहराई), DETUNE और एनवेलप (ATTACK, DECAY, SUSTAIN) है। SHAPE गति सभी गहराइयों को साथ चलाती है। ऊँचे स्वर साफ़ रहते हैं: जो स्पेक्ट्रम के शीर्ष से आगे जाता, वह छोड़ दिया जाता है।
 851d0652|- **मोडल** (1.11.3): एक प्रहार किया गया पिंड अपने ही मोड में गूँजता है। BODY: छड़, मारिम्बा, घंटी, प्लेट, ढोल, काँच या तार। RING तय करता है कि वह कितनी देर गूँजे, DAMPING कि ऊँचे मोड कितना पहले मिटें (SHAPE गति इसे चलाती है), HARDNESS हथौड़ी (फ़ेल्ट से धातु तक; ज़ोर के प्रहार ज़्यादा चमकीले), POSITION कहाँ प्रहार हो (बीच उन मोड को हटाता है जिनका वहाँ नोड है)। दूसरा प्रहार जो अभी गूँज रहा है उसमें जुड़ता है।
 7d4d0c02|- **वेवगाइड: फूँकी गई रीड और गज से बजा तार** (1.11.4): भौतिक मॉडल जो कुंजी दबी रहने तक बजते हैं — रीड से फूँकी गई नली (क्लैरिनेट जैसी) या गज से बजाया गया तार। BREATH या BOW WEIGHT (SHAPE गति इसे चलाती है), NOISE (साँस या बिरोजा), TONE (सिरे कितना चमकीला परावर्तन करते हैं) और तार के लिए POSITION (घोड़ी के पास ज़्यादा चमकीला)। ये पूरे कीबोर्ड पर सुर में बजते हैं।
+d3ccc4d0|- **Heisenberg का लूप** (1.12.0): FREQ SHIFT हर दोहराव को कुछ Hz (सेमीटोन नहीं) खिसकाता है, जिससे दोहराव सर्पिल में ऊपर या नीचे जाते हैं और धात्विक होते हैं; DIFFUSION उन्हें फैलाता है, साफ़ गूँजों से धुंध तक; एक से ज़्यादा टैप हों तो PATTERN उन्हें बराबर, जल्दी, खिंचाव या स्विंग में रखता है।
+dee50674|- **DIFFUSION**: हर दोहराव को फैलाता है: साफ़ गूँजों से रिवर्ब के पास की धुंध तक।
+ccc9c660|- **FREQ SHIFT**: हर दोहराव को इतने Hz खिसकाता है, सेमीटोन नहीं: दोहराव सर्पिल में ऊपर या नीचे जाते हैं और धात्विक हो जाते हैं।
+6fbe8515|- **PATTERN**: टैप कहाँ पड़ते हैं: बराबर, और पास-पास, और दूर-दूर, या स्विंग में।
 """
 
     private const val FR_1 = """
@@ -16344,6 +16424,16 @@ aca0aa6e|- **योगात्मक** (1.11.1): अधिकतम 32 सा�
 1865|position de l'archet
 1866|anche
 1867|archet
+1868|décalage de fréquence
+1869|diffusion
+1870|Déplace chaque répétition de tant de Hz, pas de demi-tons
+1871|les répétitions montent ou descendent en spirale et deviennent métalliques
+1872|Étale chaque répétition
+1873|d'échos nets à un voile proche d'une réverbe
+1874|Où tombent les taps
+1875|également, en se pressant de plus en plus, en traînant de plus en plus, ou swingués
+1876|presser
+1877|traîner
 """
 
     private const val MANUAL_FR_1 = """
@@ -17008,6 +17098,10 @@ aca0aa6e|- **Additive** (1.11.1) : un instrument ou une couche d'au plus 32 part
 362d3876|- **FM 4 opérateurs** (1.11.2) : quatre opérateurs sinusoïdaux reliés par l'un de huit algorithmes (ALGORITHM montre comment), l'opérateur 4 se réinjectant (FEEDBACK). OPERATOR les parcourt ; chacun a RATIO, LEVEL (le volume d'une porteuse, la profondeur d'un modulateur), DETUNE et son enveloppe (ATTACK, DECAY, SUSTAIN). Le mouvement SHAPE déplace toutes les profondeurs ensemble. Les notes aiguës restent propres : ce qui dépasserait le haut du spectre est laissé de côté.
 851d0652|- **Modal** (1.11.3) : un corps frappé qui résonne dans ses propres modes. BODY : barre, marimba, cloche, plaque, tambour, verre ou corde. RING règle combien de temps il résonne, DAMPING combien plus tôt meurent les modes aigus (le mouvement SHAPE le déplace), HARDNESS la mailloche (du feutre au métal ; les coups forts sont plus brillants), POSITION où il est frappé (le milieu écarte les modes qui y ont un nœud). Un second coup s'ajoute à ce qui résonne encore.
 7d4d0c02|- **Guides d'onde : anche soufflée et corde frottée** (1.11.4) : des modèles physiques qui sonnent tant que la touche est tenue — un tube soufflé par une anche (comme une clarinette) ou une corde frottée à l'archet. BREATH ou BOW WEIGHT (le mouvement SHAPE le déplace), NOISE (souffle ou colophane), TONE (la brillance des réflexions aux extrémités) et, pour la corde, POSITION (plus près du chevalet, plus brillant). Ils jouent juste sur tout le clavier.
+d3ccc4d0|- **La boucle de Heisenberg** (1.12.0) : FREQ SHIFT déplace chaque répétition de quelques Hz (pas de demi-tons), si bien que les répétitions montent ou descendent en spirale et deviennent métalliques ; DIFFUSION les étale, d'échos nets à un voile ; avec plus d'un tap, PATTERN les place également, pressés, traînants ou swingués.
+dee50674|- **DIFFUSION** : Étale chaque répétition : d'échos nets à un voile proche d'une réverbe.
+ccc9c660|- **FREQ SHIFT** : Déplace chaque répétition de tant de Hz, pas de demi-tons : les répétitions montent ou descendent en spirale et deviennent métalliques.
+6fbe8515|- **PATTERN** : Où tombent les taps : également, en se pressant de plus en plus, en traînant de plus en plus, ou swingués.
 """
 
     private const val AR_1 = """
@@ -18859,6 +18953,16 @@ aca0aa6e|- **Additive** (1.11.1) : un instrument ou une couche d'au plus 32 part
 1865|موضع القوس
 1866|قصبة
 1867|قوس
+1868|إزاحة التردد
+1869|الانتشار
+1870|يزيح كل تكرار بهذا العدد من الهرتز، لا بأنصاف التون
+1871|تصعد التكرارات أو تهبط في لولب وتصبح معدنية
+1872|يُمَوِّه كل تكرار
+1873|من أصداء نظيفة إلى غشاء قريب من الصدى
+1874|أين تقع النقرات
+1875|بالتساوي، أو تتقارب شيئًا فشيئًا، أو تتباعد شيئًا فشيئًا، أو بالتأرجح
+1876|تسارع
+1877|تباطؤ
 """
 
     private const val MANUAL_AR_1 = """
@@ -19526,6 +19630,10 @@ aca0aa6e|- **جمعي** (1.11.1): آلة أو طبقة من حتى 32 جزئيً
 362d3876|- **FM رباعي المشغلات** (1.11.2): أربعة مشغلات جيبية موصولة بإحدى ثماني خوارزميات (يُظهر ALGORITHM الطريقة)، والمشغل 4 يغذّي نفسه راجعًا (FEEDBACK). ينتقل OPERATOR بينها؛ لكل منها RATIO وLEVEL (جهر الحامل، عمق المعدِّل) وDETUNE وغلاف (ATTACK وDECAY وSUSTAIN). تحرّك حركة SHAPE كل الأعماق معًا. تبقى النغمات العالية نظيفة: ما كان سيتجاوز أعلى الطيف يُترك.
 851d0652|- **نمطي** (1.11.3): جسم مضروب يرنّ بأنماطه الخاصة. BODY: قضيب، ماريمبا، جرس، صفيحة، طبل، زجاج أو وتر. يحدد RING مدة الرنين، وDAMPING كم تخفت الأنماط العالية أبكر (تحرّكه حركة SHAPE)، وHARDNESS المطرقة (من اللباد إلى المعدن؛ الضربات الأقوى أسطع)، وPOSITION موضع الضربة (المنتصف يُسقط الأنماط التي لها عقدة هناك). الضربة الثانية تُضاف إلى ما زال يرنّ.
 7d4d0c02|- **الأدلة الموجية: قصبة منفوخة ووتر بالقوس** (1.11.4): نماذج فيزيائية تصدر الصوت ما دام المفتاح مضغوطًا — أنبوب يُنفخ عبر قصبة (يشبه الكلارينيت) أو وتر يُعزف بالقوس. BREATH أو BOW WEIGHT (تحرّكه حركة SHAPE)، وNOISE (النفَس أو القلفونية)، وTONE (مدى سطوع الانعكاس عند الطرفين)، وللوتر POSITION (الأقرب إلى الفرس أسطع). تعزف مضبوطة على امتداد لوحة المفاتيح.
+d3ccc4d0|- **حلقة Heisenberg** (1.12.0): يزيح FREQ SHIFT كل تكرار ببضعة هرتز (لا بأنصاف التون)، فتصعد التكرارات أو تهبط في لولب وتصبح معدنية؛ ويموّهها DIFFUSION من أصداء نظيفة إلى غشاء؛ ومع أكثر من نقرة يضعها PATTERN بالتساوي أو متسارعة أو متباطئة أو بالتأرجح.
+dee50674|- **DIFFUSION**: يُمَوِّه كل تكرار: من أصداء نظيفة إلى غشاء قريب من الصدى.
+ccc9c660|- **FREQ SHIFT**: يزيح كل تكرار بهذا العدد من الهرتز، لا بأنصاف التون: تصعد التكرارات أو تهبط في لولب وتصبح معدنية.
+6fbe8515|- **PATTERN**: أين تقع النقرات: بالتساوي، أو تتقارب شيئًا فشيئًا، أو تتباعد شيئًا فشيئًا، أو بالتأرجح.
 """
 
     private const val RU_1 = """
@@ -21377,6 +21485,16 @@ aca0aa6e|- **جمعي** (1.11.1): آلة أو طبقة من حتى 32 جزئيً
 1865|место смычка
 1866|трость
 1867|смычок
+1868|сдвиг частоты
+1869|диффузия
+1870|Сдвигает каждый повтор на столько Гц, а не полутонов
+1871|повторы уходят по спирали вверх или вниз и звучат металлически
+1872|Размывает каждый повтор
+1873|от чистого эха до пелены, близкой к реверберации
+1874|Где ложатся отводы
+1875|равномерно, всё теснее, всё реже или со свингом
+1876|ускорение
+1877|замедление
 """
 
     private const val MANUAL_RU_1 = """
@@ -22044,6 +22162,10 @@ aca0aa6e|- **Аддитивный** (1.11.1): инструмент или сло
 362d3876|- **FM 4 оператора** (1.11.2): четыре синусоидальных оператора, соединённых одним из восьми алгоритмов (ALGORITHM показывает как), оператор 4 с обратной связью на себя (FEEDBACK). OPERATOR перебирает их; у каждого RATIO, LEVEL (громкость несущей, глубина модулятора), DETUNE и огибающая (ATTACK, DECAY, SUSTAIN). Движение SHAPE двигает все глубины вместе. Высокие ноты остаются чистыми: то, что вышло бы за верх спектра, отбрасывается.
 851d0652|- **Модальный** (1.11.3): ударяемое тело, звучащее своими модами. BODY: брусок, маримба, колокол, пластина, барабан, стекло или струна. RING задаёт, как долго оно звучит, DAMPING — насколько раньше затухают высокие моды (движение SHAPE двигает его), HARDNESS — молоточек (от войлока до металла; сильные удары ярче), POSITION — куда ударить (середина убирает моды с узлом в ней). Второй удар добавляется к тому, что ещё звучит.
 7d4d0c02|- **Волноводы: трость с дыханием и смычковая струна** (1.11.4): физические модели, звучащие, пока нажата клавиша, — трубка, в которую дуют через трость (как кларнет), или струна под смычком. BREATH или BOW WEIGHT (движение SHAPE двигает его), NOISE (дыхание или канифоль), TONE (насколько ярко отражают концы) и для струны POSITION (ближе к подставке — ярче). Они строят по всей клавиатуре.
+d3ccc4d0|- **Петля Heisenberg** (1.12.0): FREQ SHIFT сдвигает каждый повтор на несколько Гц (не полутонов), так что повторы уходят по спирали вверх или вниз и звучат металлически; DIFFUSION размывает их, от чистого эха до пелены; при нескольких отводах PATTERN расставляет их равномерно, всё теснее, всё реже или со свингом.
+dee50674|- **DIFFUSION**: Размывает каждый повтор: от чистого эха до пелены, близкой к реверберации.
+ccc9c660|- **FREQ SHIFT**: Сдвигает каждый повтор на столько Гц, а не полутонов: повторы уходят по спирали вверх или вниз и звучат металлически.
+6fbe8515|- **PATTERN**: Где ложатся отводы: равномерно, всё теснее, всё реже или со свингом.
 """
 
     private const val BN_1 = """
@@ -23898,6 +24020,16 @@ aca0aa6e|- **Аддитивный** (1.11.1): инструмент или сло
 1865|ছড়ের অবস্থান
 1866|রিড
 1867|ছড়
+1868|কম্পাঙ্ক সরণ
+1869|বিস্তার
+1870|প্রতিটি পুনরাবৃত্তি এত Hz সরায়, সেমিটোন নয়
+1871|পুনরাবৃত্তিগুলো সর্পিলভাবে ওঠে বা নামে আর ধাতব হয়
+1872|প্রতিটি পুনরাবৃত্তি ছড়িয়ে দেয়
+1873|পরিষ্কার প্রতিধ্বনি থেকে রিভার্বের কাছাকাছি আবরণ পর্যন্ত
+1874|ট্যাপগুলো কোথায় পড়ে
+1875|সমানভাবে, ক্রমশ কাছাকাছি, ক্রমশ দূরে, বা সুইং-এ
+1876|তাড়া
+1877|টান
 """
 
     private const val MANUAL_BN_1 = """
@@ -24568,6 +24700,10 @@ aca0aa6e|- **যোগাত্মক** (1.11.1): সর্বোচ্চ ৩�
 362d3876|- **FM ৪-অপারেটর** (1.11.2): চারটি সাইন অপারেটর আটটি অ্যালগরিদমের একটিতে যুক্ত (ALGORITHM দেখায় কীভাবে), অপারেটর ৪ নিজেকে ফিডব্যাক দেয় (FEEDBACK)। OPERATOR তাদের মধ্যে ঘোরে; প্রতিটির RATIO, LEVEL (বাহকের জোর, মডুলেটরের গভীরতা), DETUNE ও এনভেলপ (ATTACK, DECAY, SUSTAIN) আছে। SHAPE গতি সব গভীরতা একসঙ্গে নাড়ায়। উঁচু নোট পরিষ্কার থাকে: যা বর্ণালির শীর্ষ পেরোত তা বাদ পড়ে।
 851d0652|- **মোডাল** (1.11.3): আঘাত পাওয়া একটি বস্তু নিজের মোডে বাজে। BODY: দণ্ড, মারিম্বা, ঘণ্টা, পাত, ঢোল, কাচ বা তার। RING ঠিক করে কতক্ষণ বাজবে, DAMPING উঁচু মোডগুলো কত আগে মিলাবে (SHAPE গতি এটি নাড়ায়), HARDNESS হাতুড়ি (ফেল্ট থেকে ধাতু; জোরে আঘাত বেশি উজ্জ্বল), POSITION কোথায় আঘাত হবে (মাঝখান সেই মোডগুলো বাদ দেয় যাদের সেখানে নোড আছে)। দ্বিতীয় আঘাত যা এখনও বাজছে তার সঙ্গে যোগ হয়।
 7d4d0c02|- **ওয়েভগাইড: ফুঁ দেওয়া রিড ও ছড় টানা তার** (1.11.4): চাবি চেপে রাখা পর্যন্ত বাজা ভৌত মডেল — রিড দিয়ে ফুঁ দেওয়া নল (ক্লারিনেটের মতো) বা ছড়ে বাজানো তার। BREATH বা BOW WEIGHT (SHAPE গতি এটি নাড়ায়), NOISE (শ্বাস বা রজন), TONE (প্রান্তগুলো কতটা উজ্জ্বলভাবে প্রতিফলিত করে) আর তারের জন্য POSITION (ব্রিজের কাছে বেশি উজ্জ্বল)। পুরো কিবোর্ডে সুরে বাজে।
+d3ccc4d0|- **Heisenberg-এর লুপ** (1.12.0): FREQ SHIFT প্রতিটি পুনরাবৃত্তি কয়েক Hz (সেমিটোন নয়) সরায়, ফলে পুনরাবৃত্তিগুলো সর্পিলভাবে ওঠে বা নামে আর ধাতব হয়; DIFFUSION সেগুলো ছড়িয়ে দেয়, পরিষ্কার প্রতিধ্বনি থেকে আবরণ পর্যন্ত; একাধিক ট্যাপ থাকলে PATTERN সেগুলো সমানভাবে, তাড়ায়, টানে বা সুইং-এ রাখে।
+dee50674|- **DIFFUSION**: প্রতিটি পুনরাবৃত্তি ছড়িয়ে দেয়: পরিষ্কার প্রতিধ্বনি থেকে রিভার্বের কাছাকাছি আবরণ পর্যন্ত।
+ccc9c660|- **FREQ SHIFT**: প্রতিটি পুনরাবৃত্তি এত Hz সরায়, সেমিটোন নয়: পুনরাবৃত্তিগুলো সর্পিলভাবে ওঠে বা নামে আর ধাতব হয়।
+6fbe8515|- **PATTERN**: ট্যাপগুলো কোথায় পড়ে: সমানভাবে, ক্রমশ কাছাকাছি, ক্রমশ দূরে, বা সুইং-এ।
 """
 
     private const val KO_1 = """
@@ -26419,6 +26555,16 @@ aca0aa6e|- **যোগাত্মক** (1.11.1): সর্বোচ্চ ৩�
 1865|활 위치
 1866|리드
 1867|활
+1868|주파수 시프트
+1869|확산
+1870|반음이 아니라 이만큼의 Hz씩 매 반복을 옮김
+1871|반복이 나선형으로 오르거나 내리며 금속성이 됨
+1872|매 반복을 번지게 함
+1873|깨끗한 에코에서 리버브에 가까운 번짐까지
+1874|탭이 떨어지는 곳
+1875|고르게, 점점 촘촘히, 점점 멀리, 또는 스윙
+1876|당김
+1877|끌림
 """
 
     private const val MANUAL_KO_1 = """
@@ -27083,6 +27229,10 @@ aca0aa6e|- **가산 합성** (1.11.1): 최대 32개의 사인 부분음으로 �
 362d3876|- **FM 4 오퍼레이터** (1.11.2): 네 개의 사인 오퍼레이터를 여덟 알고리즘 중 하나로 연결하며(ALGORITHM이 방식을 보여줌), 오퍼레이터 4는 자기 자신에게 피드백합니다(FEEDBACK). OPERATOR로 넘겨 보며, 각각 RATIO, LEVEL(캐리어의 음량, 모듈레이터의 깊이), DETUNE, 엔벨로프(ATTACK, DECAY, SUSTAIN)를 가집니다. SHAPE 모션은 모든 깊이를 함께 움직입니다. 높은 음도 깨끗합니다: 스펙트럼 위를 넘을 부분은 빠집니다.
 851d0652|- **모달** (1.11.3): 맞은 물체가 자기 모드로 울립니다. BODY: 막대, 마림바, 종, 판, 북, 유리, 현. RING은 얼마나 오래 울리는지, DAMPING은 높은 모드가 얼마나 먼저 사라지는지(SHAPE 모션이 움직임), HARDNESS는 말렛(펠트에서 금속까지; 세게 칠수록 밝음), POSITION은 치는 위치(가운데는 그곳에 마디가 있는 모드를 뺍니다)를 정합니다. 두 번째 타격은 아직 울리는 소리에 더해집니다.
 7d4d0c02|- **도파관: 리드 관악과 찰현** (1.11.4): 건반을 누르는 동안 소리 나는 물리 모델 — 리드로 부는 관(클라리넷 같은) 또는 활로 켜는 현. BREATH 또는 BOW WEIGHT(SHAPE 모션이 움직임), NOISE(숨이나 송진), TONE(양 끝이 얼마나 밝게 반사하는지), 현에는 POSITION(브리지에 가까울수록 밝음)이 있습니다. 건반 전체에서 음정이 맞습니다.
+d3ccc4d0|- **Heisenberg의 루프** (1.12.0): FREQ SHIFT는 매 반복을 몇 Hz씩(반음이 아니라) 옮겨, 반복이 나선형으로 오르거나 내리며 금속성이 됩니다. DIFFUSION은 그것을 번지게 해 깨끗한 에코에서 번짐까지 만들고, 탭이 여럿일 때 PATTERN은 고르게, 당기며, 끌며, 또는 스윙으로 놓습니다.
+dee50674|- **DIFFUSION**: 매 반복을 번지게 함: 깨끗한 에코에서 리버브에 가까운 번짐까지.
+ccc9c660|- **FREQ SHIFT**: 반음이 아니라 이만큼의 Hz씩 매 반복을 옮김: 반복이 나선형으로 오르거나 내리며 금속성이 됨.
+6fbe8515|- **PATTERN**: 탭이 떨어지는 곳: 고르게, 점점 촘촘히, 점점 멀리, 또는 스윙.
 """
 
     private const val UR_1 = """
@@ -28934,6 +29084,16 @@ aca0aa6e|- **가산 합성** (1.11.1): 최대 32개의 사인 부분음으로 �
 1865|گز کی جگہ
 1866|ریڈ
 1867|گز
+1868|فریکوئنسی کھسکاؤ
+1869|پھیلاؤ
+1870|ہر تکرار کو اتنے Hz کھسکاتا ہے، سیمی ٹون نہیں
+1871|تکرار مرغولے میں اوپر یا نیچے جاتے ہیں اور دھاتی ہو جاتے ہیں
+1872|ہر تکرار کو پھیلاتا ہے
+1873|صاف گونج سے ریورب کے قریب دھند تک
+1874|ٹیپ کہاں پڑتے ہیں
+1875|برابر، قریب تر ہوتے، دور تر ہوتے، یا سوئنگ میں
+1876|تیزی
+1877|گھسیٹ
 """
 
     private const val MANUAL_UR_1 = """
@@ -29601,5 +29761,9 @@ aca0aa6e|- **جمعی** (1.11.1): زیادہ سے زیادہ 32 سائن جزو�
 362d3876|- **FM 4-آپریٹر** (1.11.2): چار سائن آپریٹر آٹھ الگورتھم میں سے ایک سے جڑے (ALGORITHM دکھاتا ہے کیسے)، آپریٹر 4 خود کو فیڈبیک دیتا ہے (FEEDBACK)۔ OPERATOR ان کے درمیان چلتا ہے؛ ہر ایک کا RATIO، LEVEL (کیریئر کی بلندی، ماڈیولیٹر کی گہرائی)، DETUNE اور اینویلپ (ATTACK، DECAY، SUSTAIN) ہے۔ SHAPE حرکت سب گہرائیاں ساتھ چلاتی ہے۔ اونچے سُر صاف رہتے ہیں: جو طیف کی چوٹی سے آگے جاتا وہ چھوڑ دیا جاتا ہے۔
 851d0652|- **موڈل** (1.11.3): ضرب کھایا ہوا جسم اپنے ہی موڈز میں گونجتا ہے۔ BODY: سلاخ، مارمبا، گھنٹی، پلیٹ، ڈھول، شیشہ یا تار۔ RING طے کرتا ہے کہ کتنی دیر گونجے، DAMPING کہ اونچے موڈ کتنا پہلے ختم ہوں (SHAPE حرکت اسے چلاتی ہے)، HARDNESS ہتھوڑی (فیلٹ سے دھات تک؛ زور کی ضرب زیادہ روشن)، POSITION کہاں ضرب لگے (درمیان ان موڈز کو ہٹاتا ہے جن کا وہاں نوڈ ہے)۔ دوسری ضرب جو ابھی گونج رہا ہے اس میں جڑتی ہے۔
 7d4d0c02|- **ویو گائیڈ: پھونکی گئی ریڈ اور گز سے بجتا تار** (1.11.4): طبعی ماڈل جو کلید دبی رہنے تک بجتے ہیں — ریڈ سے پھونکی گئی نلی (کلیرینیٹ جیسی) یا گز سے بجایا گیا تار۔ BREATH یا BOW WEIGHT (SHAPE حرکت اسے چلاتی ہے)، NOISE (سانس یا بروزہ)، TONE (سرے کتنی روشنی سے منعکس کرتے ہیں) اور تار کے لیے POSITION (گھوڑی کے قریب زیادہ روشن)۔ یہ پورے کی بورڈ پر سُر میں بجتے ہیں۔
+d3ccc4d0|- **Heisenberg کا لوپ** (1.12.0): FREQ SHIFT ہر تکرار کو چند Hz (سیمی ٹون نہیں) کھسکاتا ہے، تو تکرار مرغولے میں اوپر یا نیچے جاتے ہیں اور دھاتی ہو جاتے ہیں؛ DIFFUSION انہیں پھیلاتا ہے، صاف گونج سے دھند تک؛ ایک سے زیادہ ٹیپ ہوں تو PATTERN انہیں برابر، تیزی، گھسیٹ یا سوئنگ میں رکھتا ہے۔
+dee50674|- **DIFFUSION**: ہر تکرار کو پھیلاتا ہے: صاف گونج سے ریورب کے قریب دھند تک۔
+ccc9c660|- **FREQ SHIFT**: ہر تکرار کو اتنے Hz کھسکاتا ہے، سیمی ٹون نہیں: تکرار مرغولے میں اوپر یا نیچے جاتے ہیں اور دھاتی ہو جاتے ہیں۔
+6fbe8515|- **PATTERN**: ٹیپ کہاں پڑتے ہیں: برابر، قریب تر ہوتے، دور تر ہوتے، یا سوئنگ میں۔
 """
 }

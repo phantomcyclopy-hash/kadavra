@@ -1,0 +1,4 @@
+d3ccc4d0|- **O laço do Heisenberg** (1.12.0): FREQ SHIFT move cada repetição alguns Hz (não semitons), então as repetições sobem ou descem em espiral e ficam metálicas; DIFFUSION as espalha, de ecos limpos a um véu; com mais de um tap, PATTERN os põe por igual, acelerando, arrastando ou com swing.
+dee50674|- **DIFFUSION**: Espalha cada repetição: de ecos limpos a um véu perto de um reverb.
+ccc9c660|- **FREQ SHIFT**: Move cada repetição tantos Hz, não semitons: as repetições sobem ou descem em espiral e ficam metálicas.
+6fbe8515|- **PATTERN**: Onde os taps caem: por igual, acelerando cada vez mais juntos, arrastando cada vez mais separados, ou com swing.

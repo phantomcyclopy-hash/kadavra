@@ -1849,3 +1849,13 @@
 1865|posição do arco
 1866|palheta
 1867|arco
+1868|desvio de frequência
+1869|difusão
+1870|Move cada repetição tantos Hz, não semitons
+1871|as repetições sobem ou descem em espiral e ficam metálicas
+1872|Espalha cada repetição
+1873|de ecos limpos a um véu perto de um reverb
+1874|Onde os taps caem
+1875|por igual, acelerando cada vez mais juntos, arrastando cada vez mais separados, ou com swing
+1876|acelerar
+1877|arrastar

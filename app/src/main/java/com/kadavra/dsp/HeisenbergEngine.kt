@@ -57,6 +57,15 @@ data class HeisenbergParams(
     val modRateHz: Double = 0.5,
     val fbDrive: Double = 0.0,
     val freeze: Boolean = false,
+    /**
+     * 1.12.0: in the loop, a frequency shifter — every repeat moved [freqShiftHz] Hz (not semitones: the harmonics stop
+     * being harmonic, the repeats climb or fall in a spiral); 0 off.
+     */
+    val freqShiftHz: Double = 0.0,
+    /** 1.12.0: in the loop, four all-pass diffusers — each repeat smeared, 0 (clean echoes) .. 1 (a wash, near a reverb). */
+    val diffusion: Double = 0.0,
+    /** 1.12.0: where the taps fall in the time — 0 evenly, 1 rushing (closer and closer), 2 dragging (further apart), 3 swung. */
+    val tapPattern: Int = 0,
 ) {
     val isNoOp: Boolean get() = delayMix == 0.0 && shape == DistShape.OFF
 
@@ -88,6 +97,9 @@ data class HeisenbergParams(
         r("modulation depth (ms)", modDepthMs, 0.0, 10.0)
         r("modulation rate (Hz)", modRateHz, 0.05, 10.0)
         r("feedback drive", fbDrive, 0.0, 1.0)
+        r("frequency shift (Hz)", freqShiftHz, -1000.0, 1000.0)
+        r("diffusion", diffusion, 0.0, 1.0)
+        if (tapPattern !in 0 until TAP_PATTERNS.size) throw InvalidParamException("tap pattern must be one of ${TAP_PATTERNS.size} (got $tapPattern).")
         if (sync != 0 && timeMs() > MAX_TIME_MS) throw InvalidParamException("at $bpm BPM ${syncLabel(sync, syncFeel)} is longer than ${MAX_TIME_MS / 1000} s: pick a shorter value.")
     }
 
@@ -99,6 +111,16 @@ data class HeisenbergParams(
         /** The note values of [sync] (1-based), as fractions of a whole note. */
         val SYNC_VALUES = listOf(1, 2, 4, 8, 16, 32)
         val FEELS = listOf("straight", "dotted", "triplet")
+        /** 1.12.0: [tapPattern]'s names. */
+        val TAP_PATTERNS = listOf("even", "rush", "drag", "swing")
+
+        /** 1.12.0: where tap [k] of [n] (1 ≤ k < n) falls, as a fraction of the time, for [pattern]. */
+        fun tapAt(k: Int, n: Int, pattern: Int): Double = when (pattern) {
+            1 -> Math.pow(k.toDouble() / n, 0.55)
+            2 -> Math.pow(k.toDouble() / n, 1.8)
+            3 -> minOf((k + (k % 2) / 3.0) / n, (n - 0.5) / n)
+            else -> k.toDouble() / n
+        }
 
         /** A note value's length in ms at [bpm] (a quarter = one beat). */
         fun syncedMs(bpm: Double, sync: Int, feel: Int): Double {
@@ -141,12 +163,69 @@ class PitchShifter(sampleRate: Int) {
     }
 }
 
+/**
+ * 1.12.0: a frequency shifter (single sideband): a Hilbert pair from two chains of four all-passes (Olli Niemitalo's
+ * coefficients, 90° apart from about 20 Hz to near Nyquist), turned by an oscillator — every frequency moved by the same
+ * number of Hz, up or down. Allocation-free.
+ */
+class FreqShifter(private val sr: Int) {
+    private val a = doubleArrayOf(0.6923878, 0.9360654322959, 0.9882295226860, 0.9987488452737).map { it * it }.toDoubleArray()
+    private val b = doubleArrayOf(0.4021921162426, 0.8561710882420, 0.9722909545651, 0.9952884791278).map { it * it }.toDoubleArray()
+    private val ax1 = DoubleArray(4); private val ax2 = DoubleArray(4); private val ay1 = DoubleArray(4); private val ay2 = DoubleArray(4)
+    private val bx1 = DoubleArray(4); private val bx2 = DoubleArray(4); private val by1 = DoubleArray(4); private val by2 = DoubleArray(4)
+    private var aDelay = 0.0
+    private var phase = 0.0
+
+    fun process(x: Float, hz: Double): Float {
+        var u = x.toDouble(); var w = x.toDouble()
+        for (k in 0 until 4) {
+            val y = a[k] * (u + ay2[k]) - ax2[k]
+            ax2[k] = ax1[k]; ax1[k] = u; ay2[k] = ay1[k]; ay1[k] = y; u = y
+            val z = b[k] * (w + by2[k]) - bx2[k]
+            bx2[k] = bx1[k]; bx1[k] = w; by2[k] = by1[k]; by1[k] = z; w = z
+        }
+        // the first path one sample later: the two now 90° apart
+        val re = aDelay; aDelay = u
+        phase += 2 * PI * hz / sr
+        if (phase > PI) phase -= 2 * PI else if (phase < -PI) phase += 2 * PI
+        val out = re * kotlin.math.cos(phase) + w * sin(phase)
+        return if (out.isFinite()) out.toFloat() else { reset(); 0f }
+    }
+
+    fun reset() {
+        for (arr in arrayOf(ax1, ax2, ay1, ay2, bx1, bx2, by1, by2)) java.util.Arrays.fill(arr, 0.0)
+        aDelay = 0.0; phase = 0.0
+    }
+}
+
+/** 1.12.0: four Schroeder all-passes in a row (mutually prime lengths): a repeat smeared into a wash by [process]'s g. */
+class Diffuser(sr: Int) {
+    private val lens = doubleArrayOf(4.77, 3.59, 12.73, 9.31).let { ms -> IntArray(4) { k -> maxOf(1, (ms[k] * sr / 1000.0).toInt()) } }
+    private val bufs = Array(4) { FloatArray(lens[it]) }
+    private val pos = IntArray(4)
+
+    fun process(x: Float, g: Float): Float {
+        var v = x
+        for (k in 0 until 4) {
+            val buf = bufs[k]; val i = pos[k]
+            val d = buf[i]
+            val y = -g * v + d
+            buf[i] = v + g * y
+            pos[k] = if (i + 1 >= buf.size) 0 else i + 1
+            v = y
+        }
+        return v
+    }
+}
+
 /** The per-sample effect, stereo in/out through [outL]/[outR]. Safe to drive live: [setParams] may be called between samples. */
 class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
     companion object {
         /** 1.7.0: what the modulation layer can move (see [modulate]). */
         val MOD_IDS = arrayOf("heisenberg.delayMs", "heisenberg.feedback", "heisenberg.delayMix", "heisenberg.drive", "heisenberg.distMix",
-            "heisenberg.fbLowHz", "heisenberg.fbHighHz", "heisenberg.shift", "heisenberg.modDepthMs", "heisenberg.modRateHz")
+            "heisenberg.fbLowHz", "heisenberg.fbHighHz", "heisenberg.shift", "heisenberg.modDepthMs", "heisenberg.modRateHz",
+            // 1.12.0
+            "heisenberg.freqShiftHz", "heisenberg.diffusion")
     }
 
     var outL = 0f
@@ -164,6 +243,13 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
     private val hpR = OnePole.forCutoff(20.0, sr)
     private val psL = PitchShifter(sr)
     private val psR = PitchShifter(sr)
+    // 1.12.0: the loop's frequency shifters and diffusers
+    private val fsL = FreqShifter(sr)
+    private val fsR = FreqShifter(sr)
+    private val dfL = Diffuser(sr)
+    private val dfR = Diffuser(sr)
+    private var effFreqShift = 0.0
+    private var effDiffuse = 0f
     private var gain = 1f
     private var outGain = 1f
     private var ratio = 1.0
@@ -248,6 +334,8 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
         if (!timeGlide) timeSamples = timeTarget
         modDepth = (live.or(8, np.modDepthMs) * sr / 1000.0).toFloat()
         modInc = 2 * PI * live.or(9, np.modRateHz) / sr
+        effFreqShift = live.or(10, np.freqShiftHz).coerceIn(-1000.0, 1000.0)
+        effDiffuse = (0.72 * live.or(11, np.diffusion).coerceIn(0.0, 1.0)).toFloat()
     }
 
     private fun fold(v: Float): Float {
@@ -326,11 +414,14 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
         return (1f + e / (1f + e)) * (if (x < 0f) -1f else 1f)
     }
 
-    private fun feedbackPath(d: Float, lp: OnePole, hp: OnePole, ps: PitchShifter, amount: Float): Float {
+    private fun feedbackPath(d: Float, lp: OnePole, hp: OnePole, ps: PitchShifter, fs: FreqShifter, df: Diffuser, amount: Float): Float {
         var f = d
         if (effLowHz < 19999.0) f = lp.process(f)
         if (effHighHz > 20.5) f -= hp.process(f)
         if (effShift != 0.0) f = ps.process(f, ratio)
+        // 1.12.0: off, these leave the loop exactly as it was
+        if (effFreqShift != 0.0) f = fs.process(f, effFreqShift)
+        if (effDiffuse > 0f) f = df.process(f, effDiffuse)
         if (p.fbDrive > 0.0) f = (tanh((f * fbK).toDouble()) / fbK).toFloat()
         return limit(f).coerceIn(-4f, 4f) * amount
     }
@@ -358,8 +449,8 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
             dr = lineR.read(d - 1f + m)
             val fbL = effFb
             val fbR = if (p.linkFeedback) fbL else p.feedbackR.toFloat()
-            val fl = feedbackPath(dl, lpL, hpL, psL, fbL)
-            val fr = feedbackPath(dr, lpR, hpR, psR, fbR)
+            val fl = feedbackPath(dl, lpL, hpL, psL, fsL, dfL, fbL)
+            val fr = feedbackPath(dr, lpR, hpR, psR, fsR, dfR, fbR)
             if (p.pingPong) {
                 lineL.write((l + r) * 0.5f + fr)
                 lineR.write(fl)
@@ -372,7 +463,7 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
         var wl = dl; var wr = dr
         val n = p.taps
         if (n > 1) for (k in 1 until n) {
-            val t = d * k / n
+            val t = if (p.tapPattern == 0) d * k / n else (d * HeisenbergParams.tapAt(k, n, p.tapPattern)).toFloat()
             val g = 0.4f + 0.6f * k / n
             // alternate sides: odd taps lean left, even taps right
             val gl = if (k % 2 == 1) g else g * 0.35f

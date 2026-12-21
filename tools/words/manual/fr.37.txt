@@ -1,0 +1,4 @@
+d3ccc4d0|- **La boucle de Heisenberg** (1.12.0) : FREQ SHIFT déplace chaque répétition de quelques Hz (pas de demi-tons), si bien que les répétitions montent ou descendent en spirale et deviennent métalliques ; DIFFUSION les étale, d'échos nets à un voile ; avec plus d'un tap, PATTERN les place également, pressés, traînants ou swingués.
+dee50674|- **DIFFUSION** : Étale chaque répétition : d'échos nets à un voile proche d'une réverbe.
+ccc9c660|- **FREQ SHIFT** : Déplace chaque répétition de tant de Hz, pas de demi-tons : les répétitions montent ou descendent en spirale et deviennent métalliques.
+6fbe8515|- **PATTERN** : Où tombent les taps : également, en se pressant de plus en plus, en traînant de plus en plus, ou swingués.

@@ -171,10 +171,18 @@ object HeisenbergParamSpecs {
     val freeze = ParamBinding<HeisenbergParams>(ParamSpec.toggle("heisenberg.freeze", "FREEZE", false),
         { if (it.freeze) 1.0 else 0.0 }, { p, v -> p.copy(freeze = v >= 0.5) })
 
+    // 1.12.0
+    val freqShiftHz = ParamBinding<HeisenbergParams>(ParamSpec("heisenberg.freqShiftHz", "FREQ SHIFT", -1000.0, 1000.0, 0.0, resolution = 1.0, format = "%+.0f Hz"),
+        { it.freqShiftHz }, { p, v -> p.copy(freqShiftHz = v) })
+    val diffusion = unit("diffusion", "DIFFUSION", 0.0, { it.diffusion }) { p, v -> p.copy(diffusion = v) }
+    val tapPattern = ParamBinding<HeisenbergParams>(ParamSpec.choice("heisenberg.tapPattern", "PATTERN", HeisenbergParams.TAP_PATTERNS, 0),
+        { it.tapPattern.toDouble() }, { p, v -> p.copy(tapPattern = v.toInt().coerceIn(0, HeisenbergParams.TAP_PATTERNS.size - 1)) })
+
     val module = ModuleParams("heisenberg", listOf(
         delayMs, feedback, delayMix, pingPong, tailSeconds, shift, fbLowHz, fbHighHz,
         shape, drive, distMix, levelDb, bits, rate, distAfter,
         oversample, sync, syncFeel, bpm, linkFeedback, feedbackR, taps, modDepthMs, modRateHz, fbDrive, freeze,
+        freqShiftHz, diffusion, tapPattern,
     ))
 }
 

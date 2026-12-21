@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.11.4)
+# Kadavra — manual (v1.12.0)
 
 Feito a partir das próprias descrições do app sobre seus módulos, páginas e controles. No app: ? no painel de um módulo.
 
@@ -34,6 +34,7 @@ Feito a partir das próprias descrições do app sobre seus módulos, páginas e
 - **Stutter** (+ Adicionar → Breaks e sujeira): um beat repeat — a cada tempo, 2 tempos, compasso…, a partir de ONDE e POR QUANTO TEMPO, uma fatia da GRADE (1/4 a 1/64, tercinas) é capturada e repetida, cada repetição com mais FADE e PITCH, ao contrário se pedido, com uma CHANCE decidida sempre do mesmo jeito. **Crusher**: drive numa forma (suave, dura, dobra, retificação), taxa de amostragem, bits, timbre, saída. Os dois funcionam também em faixas, buses e no master, no tempo da música.
 - **Synthwave** (0.62): + Adicionar → **Sintetizador FM** (dois operadores: RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — pianos elétricos, sinos, baixos), osciladores com até 7 vozes em uníssono (um supersaw); efeitos **Chorus** (modos I, II, I+II ou livre) e **Pump** (o nível abaixa a cada tempo, 1/8, 1/2 ou compasso e volta por uma curva: o "bombeamento" de sidechain no tempo da música).
 - **Módulos mais profundos, sem presets** (0.65): sons são construídos, não escolhidos — + Adicionar oferece só módulos. **Corda dedilhada** (Karplus–Strong): BRIGHTNESS (de feltro a palheta), RING (segundos até sumir no dó central; notas graves soam mais), POSITION (perto do cavalete, fino; no meio, redondo); com o envelope, filtro, LFOs e modulação de qualquer módulo — violões, harpas, kotos, baixos, sinos dedilhados. Todo módulo de oscilador, FM e corda tem um modo de filtro **FORMANT** (três ressonâncias de vogal: o controle de corte vira VOWEL, u o a e i, e se move com o envelope do filtro, LFOs e modulação — baixos que falam, coros, varreduras de vogal) e **DRIVE** (saturação depois do filtro).
+- **O laço do Heisenberg** (1.12.0): FREQ SHIFT move cada repetição alguns Hz (não semitons), então as repetições sobem ou descem em espiral e ficam metálicas; DIFFUSION as espalha, de ecos limpos a um véu; com mais de um tap, PATTERN os põe por igual, acelerando, arrastando ou com swing.
 - **Guias de onda: palheta soprada e corda friccionada** (1.11.4): modelos físicos que soam enquanto a tecla está pressionada — um tubo soprado por uma palheta (como um clarinete) ou uma corda friccionada por arco. BREATH ou BOW WEIGHT (o movimento SHAPE o move), NOISE (sopro ou breu), TONE (o brilho com que as pontas refletem) e, na corda, POSITION (mais perto do cavalete é mais brilhante). Eles tocam afinados por todo o teclado.
 - **Modal** (1.11.3): um corpo percutido ressoando em seus próprios modos. BODY: barra, marimba, sino, placa, tambor, vidro ou corda. RING define quanto tempo ele ressoa, DAMPING quanto antes os modos mais altos morrem (o movimento SHAPE o move), HARDNESS a baqueta (de feltro a metal; golpes mais fortes são mais brilhantes), POSITION onde ele é golpeado (o meio deixa de fora os modos que têm um nó ali). Um segundo golpe se soma ao que ainda ressoa.
 - **FM 4 operadores** (1.11.2): quatro operadores senoidais ligados por um de oito algoritmos (ALGORITHM mostra como), o operador 4 realimentando a si mesmo (FEEDBACK). OPERATOR passa por eles; cada um tem RATIO, LEVEL (o volume de uma portadora, a profundidade de um modulador), DETUNE e envelope (ATTACK, DECAY, SUSTAIN). O movimento SHAPE move todas as profundidades juntas. As notas agudas ficam limpas: o que passaria do topo do espectro fica de fora.
@@ -345,6 +346,7 @@ Corta a entrada em fatias e as reordena antes de este módulo processá-la (um p
 
 - **BITS**: Resolução do bit crusher, de 1 a 16 bits (menos = mais áspero).
 - **BPM**: O andamento que os delays sincronizados seguem (o da sessão, definido na hora de rodar).
+- **DIFFUSION**: Espalha cada repetição: de ecos limpos a um véu perto de um reverb.
 - **DRIVE**: Com que força o sinal é empurrado para a curva, de 0 a 1.
 - **FATOR**: Em quantas fatias a entrada é cortada antes do processamento (2 a 512); elas são reordenadas ao acaso (com semente).
 - **DRIVE DO FB**: Saturação dentro do loop: cada repetição um pouco mais suja e arredondada.
@@ -354,12 +356,14 @@ Corta a entrada em fatias e as reordena antes de este módulo processá-la (um p
 - **FEEDBACK D**: O feedback do lado direito quando VINCULAR está desligado: repetições que duram mais de um lado.
 - **LEVADA**: Com SYNC: normal, pontuado (×1,5) ou tercina (×2/3).
 - **CONGELAR**: Segura o que está no delay e repete sem fim; a entrada para de entrar.
+- **FREQ SHIFT**: Move cada repetição tantos Hz, não semitons: as repetições sobem ou descem em espiral e ficam metálicas.
 - **NÍVEL**: Nível de saída depois da distorção, de -24 a +12 dB.
 - **VINCULAR**: Ligado: os dois lados repetem com FEEDBACK. Desligado: o lado direito tem sua própria quantidade (FEEDBACK D).
 - **MIX**: Equilíbrio entre seco e ecos, de 0 a 1.
 - **PROF. DA MOD.**: Faz o tempo do delay oscilar até esse tanto: repetições como chorus ou fita.
 - **TAXA DA MOD.**: A velocidade com que a PROF. DA MOD. faz o tempo oscilar.
 - **ORDEM**: Se a distorção vem antes (pré) ou depois (pós) do delay.
+- **PATTERN**: Onde os taps caem: por igual, acelerando cada vez mais juntos, arrastando cada vez mais separados, ou com swing.
 - **PING**: Pingue-pongue: os ecos alternam entre esquerda e direita.
 - **QUALIDADE**: Roda a distorção a 2× ou 4× a taxa: HARD e FOLD deixam de gerar aliasing áspero. Um pouco mais de CPU.
 - **TAXA**: Retenção de amostras do bit crusher, de 1 a 64 (mais alto = taxa de amostragem efetiva menor).

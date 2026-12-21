@@ -1,4 +1,4 @@
-# Kadavra — manuel (v1.11.4)
+# Kadavra — manuel (v1.12.0)
 
 Rédigé à partir des propres descriptions de l'app : ses modules, ses pages et ses commandes. Dans l'app : ? dans le panneau d'un module.
 
@@ -34,6 +34,7 @@ Rédigé à partir des propres descriptions de l'app : ses modules, ses pages et
 - **Stutter** (+ Ajouter → Breaks et saleté) : un beat repeat — à chaque temps, 2 temps, mesure…, depuis OÙ et pendant COMBIEN DE TEMPS, une tranche de la GRILLE (1/4 à 1/64, triolets) est capturée et répétée, chaque répétition avec plus de FADE et de PITCH, à l'envers si demandé, avec une PROBABILITÉ décidée chaque fois de la même façon. **Crusher** : saturation vers une forme (douce, dure, repli, redressement), fréquence d'échantillonnage, bits, timbre, sortie. Les deux fonctionnent aussi sur les pistes, les bus et le master, au tempo du morceau.
 - **Synthwave** (0.62) : + Ajouter → **Synthé FM** (deux opérateurs : RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — pianos électriques, cloches, basses), oscillateurs jusqu'à 7 voix à l'unisson (un supersaw) ; effets **Chorus** (modes I, II, I+II ou libre) et **Pump** (le niveau baisse à chaque temps, 1/8, 1/2 ou mesure et revient selon une courbe : le pompage de sidechain au tempo du morceau).
 - **Des modules plus poussés, sans presets** (0.65) : les sons se construisent, ils ne se choisissent pas — + Ajouter ne propose que des modules. **Corde pincée** (Karplus–Strong) : BRIGHTNESS (du feutre au médiator), RING (secondes avant extinction au do central ; les notes graves résonnent plus longtemps), POSITION (près du chevalet, mince ; au milieu, rond) ; avec l'enveloppe, le filtre, les LFO et la modulation de n'importe quel module — guitares, harpes, kotos, basses, cloches pincées. Chaque module d'oscillateur, FM et corde a un mode de filtre **FORMANT** (trois résonances de voyelle : le curseur de coupure devient VOWEL, u o a e i, et suit l'enveloppe du filtre, les LFO et la modulation — basses qui parlent, chœurs, balayages de voyelles) et **DRIVE** (saturation après le filtre).
+- **La boucle de Heisenberg** (1.12.0) : FREQ SHIFT déplace chaque répétition de quelques Hz (pas de demi-tons), si bien que les répétitions montent ou descendent en spirale et deviennent métalliques ; DIFFUSION les étale, d'échos nets à un voile ; avec plus d'un tap, PATTERN les place également, pressés, traînants ou swingués.
 - **Guides d'onde : anche soufflée et corde frottée** (1.11.4) : des modèles physiques qui sonnent tant que la touche est tenue — un tube soufflé par une anche (comme une clarinette) ou une corde frottée à l'archet. BREATH ou BOW WEIGHT (le mouvement SHAPE le déplace), NOISE (souffle ou colophane), TONE (la brillance des réflexions aux extrémités) et, pour la corde, POSITION (plus près du chevalet, plus brillant). Ils jouent juste sur tout le clavier.
 - **Modal** (1.11.3) : un corps frappé qui résonne dans ses propres modes. BODY : barre, marimba, cloche, plaque, tambour, verre ou corde. RING règle combien de temps il résonne, DAMPING combien plus tôt meurent les modes aigus (le mouvement SHAPE le déplace), HARDNESS la mailloche (du feutre au métal ; les coups forts sont plus brillants), POSITION où il est frappé (le milieu écarte les modes qui y ont un nœud). Un second coup s'ajoute à ce qui résonne encore.
 - **FM 4 opérateurs** (1.11.2) : quatre opérateurs sinusoïdaux reliés par l'un de huit algorithmes (ALGORITHM montre comment), l'opérateur 4 se réinjectant (FEEDBACK). OPERATOR les parcourt ; chacun a RATIO, LEVEL (le volume d'une porteuse, la profondeur d'un modulateur), DETUNE et son enveloppe (ATTACK, DECAY, SUSTAIN). Le mouvement SHAPE déplace toutes les profondeurs ensemble. Les notes aiguës restent propres : ce qui dépasserait le haut du spectre est laissé de côté.
@@ -345,6 +346,7 @@ Découpe l'entrée en tranches et les réordonne avant que ce module ne la trait
 
 - **BITS** : Résolution du bit crusher, de 1 à 16 bits (moins = plus rêche).
 - **BPM** : Le tempo que suivent les délais synchronisés (celui de la session, fixé à l'exécution).
+- **DIFFUSION** : Étale chaque répétition : d'échos nets à un voile proche d'une réverbe.
 - **SATURATION** : Avec quelle force le signal est poussé dans la courbe, de 0 à 1.
 - **FACTEUR** : En combien de tranches l'entrée est découpée avant le traitement (2 à 512) ; elles sont réordonnées au hasard (avec graine).
 - **SATURATION FB** : Saturation dans la boucle : chaque répétition un peu plus sale et plus ronde.
@@ -354,12 +356,14 @@ Découpe l'entrée en tranches et les réordonne avant que ce module ne la trait
 - **RÉINJECTION D** : La réinjection du côté droit quand LIER est désactivé : des répétitions qui durent plus d'un côté.
 - **GROOVE** : Avec SYNC : normal, pointé (×1,5) ou triolet (×2/3).
 - **FIGER** : Maintient ce qui est dans le délai et le répète sans fin ; l'entrée n'y entre plus.
+- **FREQ SHIFT** : Déplace chaque répétition de tant de Hz, pas de demi-tons : les répétitions montent ou descendent en spirale et deviennent métalliques.
 - **NIVEAU** : Niveau de sortie après la distorsion, de -24 à +12 dB.
 - **LIER** : Activé : les deux côtés répètent avec RÉINJECTION. Désactivé : le côté droit a sa propre valeur (RÉINJECTION D).
 - **MIX** : Équilibre entre son direct et échos, de 0 à 1.
 - **PROF. DE MOD.** : Fait onduler le temps de délai jusqu'à cette valeur : des répétitions façon chorus ou bande.
 - **VITESSE DE MOD.** : La vitesse à laquelle PROF. DE MOD. fait onduler le temps.
 - **ORDRE** : Si la distorsion vient avant (pré) ou après (post) le délai.
+- **PATTERN** : Où tombent les taps : également, en se pressant de plus en plus, en traînant de plus en plus, ou swingués.
 - **PING** : Ping-pong : les échos alternent entre gauche et droite.
 - **QUALITÉ** : Fait tourner la distorsion à 2× ou 4× la fréquence : HARD et FOLD cessent de créer un repliement rêche. Un peu plus de CPU.
 - **VITESSE** : Maintien d'échantillon du bit crusher, de 1 à 64 (plus haut = fréquence d'échantillonnage effective plus basse).

@@ -1,4 +1,11 @@
 # Changelog
+## 1.12.0 — Heisenberg: frequency shifter, diffusion, tap patterns
+- **FREQ SHIFT** (−1000..1000 Hz) in Heisenberg's loop: each time round, every frequency moves by that many Hz — not
+  semitones, so the repeats spiral up or down and turn metallic (a single-sideband shifter, the other side suppressed).
+- **DIFFUSION**: four all-passes in the loop smear each repeat — from clean echoes to a wash near a reverb; the loop
+  stays bounded at any feedback.
+- **PATTERN** for the taps: even, rush (closer and closer), drag (further apart), swing.
+- Both new loop controls can be moved by modulation. Off, Heisenberg sounds exactly as before (checked sample for sample).
 ## 1.11.4 — Waveguide models: blown reed and bowed string
 - **Blown reed** and **Bowed string** (+ Add, or a new **Waveguide** layer with MODEL reed or bow): digital waveguides —
   travelling waves in delay lines, reflected at the ends, kept going by the breath or the bow while the key is held, dying

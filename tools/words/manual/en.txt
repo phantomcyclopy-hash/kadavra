@@ -31,6 +31,7 @@ debb07de|- **Other instrument formats** (0.61): Import… in the SoundFont list 
 83a59278|- **Stutter** (+ Add → Breaks & dirt): a beat repeat — every beat, 2 beats, bar…, from WHERE for HOW LONG, a slice of GRID (1/4 to 1/64, triplets) is caught and repeated, each repeat FADEd and PITCHed further, backwards if asked, with a CHANCE decided the same way every time. **Crusher**: drive into a shape (soft, hard, fold, rectify), sample rate, bits, tone, output. Both work on tracks, buses and the master too, on the song's beat.
 56ed95eb|- **Synthwave** (0.62): + Add → **FM synth** (two operators: RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — electric pianos, bells, basses), oscillators with up to 7 unison voices (a supersaw); effects **Chorus** (modes I, II, I+II or free) and **Pump** (the level ducks on every beat, 1/8, 1/2 or bar and comes back along a curve: sidechain pumping in time with the song).
 76ff0a08|- **Deeper modules, no presets** (0.65): sounds are built, not picked — + Add offers modules only. **Plucked string** (Karplus–Strong): BRIGHTNESS (felt to pick), RING (seconds to fade at middle C; low notes ring longer), POSITION (near the bridge thin, the middle round); with the envelope, filter, LFOs and modulation of any module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+d3ccc4d0|- **Heisenberg's loop** (1.12.0): FREQ SHIFT moves every repeat by a number of Hz (not semitones), so the repeats spiral up or down and turn metallic; DIFFUSION smears them, from clean echoes to a wash; with more than one tap, PATTERN places them evenly, rushing, dragging or swung.
 7d4d0c02|- **Waveguides: blown reed and bowed string** (1.11.4): physical models that sound while the key is held — a tube blown through a reed (clarinet-like) or a string bowed. BREATH or BOW WEIGHT (the SHAPE motion moves it), NOISE (breath or rosin), TONE (how bright the ends reflect) and, for the string, POSITION (nearer the bridge is brighter). They play in tune over the keyboard.
 851d0652|- **Modal** (1.11.3): a struck body ringing in its own modes. BODY: bar, marimba, bell, plate, drum, glass or string. RING sets how long it rings, DAMPING how much sooner the higher modes die (the SHAPE motion moves it), HARDNESS the mallet (felt to metal; harder strikes are brighter), POSITION where it is struck (the middle leaves out the modes with a node there). A second strike adds to what still rings.
 362d3876|- **FM 4-op** (1.11.2): four sine operators connected by one of eight algorithms (ALGORITHM shows how), operator 4 feeding back into itself (FEEDBACK). OPERATOR steps through them; each has its RATIO, LEVEL (a carrier's loudness, a modulator's depth), DETUNE and envelope (ATTACK, DECAY, SUSTAIN). The SHAPE motion moves every depth together. High notes stay clean: what would pass the top of the spectrum is left out.
@@ -258,6 +259,7 @@ bbe30979|What happens to each repeat: filters, pitch, saturation, wobble; freeze
 c81e36fa|Distortion: shape, drive, mix, level, the bit crusher, and 2x/4x oversampling.
 bd2639d6|- **BITS**: Bit crusher resolution, 1 to 16 bits (fewer = harsher).
 9af4f2f3|- **BPM**: The tempo synced delays follow (the session's, set when it runs).
+dee50674|- **DIFFUSION**: Smears each repeat: from clean echoes to a wash near a reverb.
 ef742271|- **DRIVE**: How hard the signal is pushed into the curve, 0 to 1.
 94d434b2|- **FB DRIVE**: Saturation inside the loop: each repeat a little dirtier and rounder.
 ede45d0a|- **FB HIGH**: High-pass filter in the echo loop (20 Hz to 2 kHz, 'off' at 20 Hz): each repeat gets thinner.
@@ -266,12 +268,14 @@ ce26c5f2|- **FB LOW**: Low-pass filter in the echo loop (200 Hz to 20 kHz, 'off'
 09fad644|- **FEEDBACK R**: The right side's feedback when LINK is off: repeats that last longer on one side.
 a6b738fc|- **FEEL**: With SYNC: straight, dotted (×1.5) or triplet (×2/3).
 16ef66a7|- **FREEZE**: Holds what is in the delay and repeats it without end; the input stops going in.
+ccc9c660|- **FREQ SHIFT**: Moves every repeat by this many Hz, not semitones: the repeats spiral up or down and turn metallic.
 4f9110bc|- **LEVEL**: Output level after the distortion, -24 to +12 dB.
 e22c0879|- **LINK**: On: both sides repeat with FEEDBACK. Off: the right side has its own amount (FEEDBACK R).
 4d61c835|- **MIX**: Dry/wet balance of the echoes, 0 to 1.
 cfb0abd0|- **MOD DEPTH**: Wobbles the delay time by up to this much: chorus-like, tape-like repeats.
 f71ba03c|- **MOD RATE**: How fast MOD DEPTH wobbles the time.
 cbd78e06|- **ORDER**: Whether the distortion comes before (pre) or after (post) the delay.
+6fbe8515|- **PATTERN**: Where the taps fall: evenly, rushing closer together, dragging further apart, or swung.
 5574ee19|- **PING**: Ping-pong: echoes alternate between left and right.
 91e583fd|- **QUALITY**: Runs the distortion at 2× or 4× the rate: HARD and FOLD stop making harsh aliases. A little more CPU.
 c5ee89b6|- **RATE**: Bit crusher sample hold, 1 to 64 (higher = lower effective sample rate).

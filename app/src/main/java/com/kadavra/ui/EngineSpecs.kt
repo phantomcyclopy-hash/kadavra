@@ -436,9 +436,11 @@ fun heisenbergSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): Engine
         if (!hp.linkFeedback) boundSlider(h.feedbackR, hp, up) else null,
         boundSlider(h.delayMix, hp, up),
     )
-    val delay2 = listOf<Cell>(boundButton(vm, h.pingPong, hp, !b, "ping", up), boundSlider(h.taps, hp, up))
+    val delay2 = listOfNotNull<Cell>(boundButton(vm, h.pingPong, hp, !b, "ping", up), boundSlider(h.taps, hp, up),
+        if (hp.taps > 1) boundButton(vm, h.tapPattern, hp, !b, "pattern", up) else null)
     val loop1 = listOf<Cell>(
         boundSlider(h.fbLowHz, hp, up), boundSlider(h.fbHighHz, hp, up), boundSlider(h.shift, hp, up), boundSlider(h.fbDrive, hp, up),
+        boundSlider(h.freqShiftHz, hp, up), boundSlider(h.diffusion, hp, up),
     )
     val loop2 = listOf<Cell>(boundSlider(h.modDepthMs, hp, up), boundSlider(h.modRateHz, hp, up), boundButton(vm, h.freeze, hp, !b, "freeze", up), boundSlider(h.tailSeconds, hp, up))
     val dist = listOf<Cell>(

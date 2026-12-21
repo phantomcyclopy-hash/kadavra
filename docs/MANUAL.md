@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.11.4)
+# Kadavra — manual (v1.12.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Heisenberg's loop** (1.12.0): FREQ SHIFT moves every repeat by a number of Hz (not semitones), so the repeats spiral up or down and turn metallic; DIFFUSION smears them, from clean echoes to a wash; with more than one tap, PATTERN places them evenly, rushing, dragging or swung.
 - **Waveguides: blown reed and bowed string** (1.11.4): physical models that sound while the key is held — a tube blown through a reed (clarinet-like) or a string bowed. BREATH or BOW WEIGHT (the SHAPE motion moves it), NOISE (breath or rosin), TONE (how bright the ends reflect) and, for the string, POSITION (nearer the bridge is brighter). They play in tune over the keyboard.
 - **Modal** (1.11.3): a struck body ringing in its own modes. BODY: bar, marimba, bell, plate, drum, glass or string. RING sets how long it rings, DAMPING how much sooner the higher modes die (the SHAPE motion moves it), HARDNESS the mallet (felt to metal; harder strikes are brighter), POSITION where it is struck (the middle leaves out the modes with a node there). A second strike adds to what still rings.
 - **FM 4-op** (1.11.2): four sine operators connected by one of eight algorithms (ALGORITHM shows how), operator 4 feeding back into itself (FEEDBACK). OPERATOR steps through them; each has its RATIO, LEVEL (a carrier's loudness, a modulator's depth), DETUNE and envelope (ATTACK, DECAY, SUSTAIN). The SHAPE motion moves every depth together. High notes stay clean: what would pass the top of the spectrum is left out.
@@ -519,6 +520,7 @@ Cuts the input into slices and reorders them before this module processes it (a 
 
 - **BITS**: Bit crusher resolution, 1 to 16 bits (fewer = harsher).
 - **BPM**: The tempo synced delays follow (the session's, set when it runs).
+- **DIFFUSION**: Smears each repeat: from clean echoes to a wash near a reverb.
 - **DRIVE**: How hard the signal is pushed into the curve, 0 to 1.
 - **FACTOR**: How many slices the input is cut into before processing (2 to 512); they are reordered at random (seeded).
 - **FB DRIVE**: Saturation inside the loop: each repeat a little dirtier and rounder.
@@ -528,12 +530,14 @@ Cuts the input into slices and reorders them before this module processes it (a 
 - **FEEDBACK R**: The right side's feedback when LINK is off: repeats that last longer on one side.
 - **FEEL**: With SYNC: straight, dotted (×1.5) or triplet (×2/3).
 - **FREEZE**: Holds what is in the delay and repeats it without end; the input stops going in.
+- **FREQ SHIFT**: Moves every repeat by this many Hz, not semitones: the repeats spiral up or down and turn metallic.
 - **LEVEL**: Output level after the distortion, -24 to +12 dB.
 - **LINK**: On: both sides repeat with FEEDBACK. Off: the right side has its own amount (FEEDBACK R).
 - **MIX**: Dry/wet balance of the echoes, 0 to 1.
 - **MOD DEPTH**: Wobbles the delay time by up to this much: chorus-like, tape-like repeats.
 - **MOD RATE**: How fast MOD DEPTH wobbles the time.
 - **ORDER**: Whether the distortion comes before (pre) or after (post) the delay.
+- **PATTERN**: Where the taps fall: evenly, rushing closer together, dragging further apart, or swung.
 - **PING**: Ping-pong: echoes alternate between left and right.
 - **QUALITY**: Runs the distortion at 2× or 4× the rate: HARD and FOLD stop making harsh aliases. A little more CPU.
 - **RATE**: Bit crusher sample hold, 1 to 64 (higher = lower effective sample rate).

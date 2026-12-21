@@ -280,6 +280,11 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Heisenberg loop (1.12.0)
+- `FreqShifter` (two chains of four all-passes, 90° apart, turned by an oscillator), `Diffuser` (four Schroeder
+  all-passes, g = 0.72 × diffusion) in `HeisenbergFx.feedbackPath`, skipped when off. `HeisenbergParams.freqShiftHz` /
+  `diffusion` / `tapPattern`, `tapAt`; `MOD_IDS` gains the first two.
+
 ## Waveguides (1.11.4)
 - `LayerSource.WAVEGUIDE`, `WaveguideModel` (REED, BOW); `Layer.wgModel` / `wgPressure` / `wgNoise` / `wgTone` / `wgPosition`.
 - `LayerSynth`: a breath/bow envelope (25 ms up, 60 ms down) per voice. REED: one line of rate/(2f) − the bell filter's

@@ -1,0 +1,4 @@
+d3ccc4d0|- **El bucle de Heisenberg** (1.12.0): FREQ SHIFT mueve cada repetición unos Hz (no semitonos), así que las repeticiones suben o bajan en espiral y se vuelven metálicas; DIFFUSION las difumina, de ecos limpios a un velo; con más de un tap, PATTERN los coloca por igual, acelerando, arrastrando o con swing.
+dee50674|- **DIFFUSION**: Difumina cada repetición: de ecos limpios a un velo cerca de una reverb.
+ccc9c660|- **FREQ SHIFT**: Mueve cada repetición tantos Hz, no semitonos: las repeticiones suben o bajan en espiral y se vuelven metálicas.
+6fbe8515|- **PATTERN**: Dónde caen los taps: por igual, acelerando cada vez más juntos, arrastrando cada vez más separados, o con swing.

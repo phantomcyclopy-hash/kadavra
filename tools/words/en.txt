@@ -1849,3 +1849,13 @@
 1865|bow position
 1866|reed
 1867|bow
+1868|freq shift
+1869|diffusion
+1870|Moves every repeat by this many Hz, not semitones
+1871|the repeats spiral up or down and turn metallic
+1872|Smears each repeat
+1873|from clean echoes to a wash near a reverb
+1874|Where the taps fall
+1875|evenly, rushing closer together, dragging further apart, or swung
+1876|rush
+1877|drag
