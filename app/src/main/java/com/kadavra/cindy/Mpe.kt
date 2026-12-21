@@ -20,6 +20,9 @@ class MpeRouter(private val out: Out, var memberRange: Float = 48f, var masterRa
         fun noteGain(note: Int, gain: Float)
         /** Every note's bend (semitones). */
         fun bendAll(semis: Float)
+        /** 1.15.0: [note]'s pressure and timbre, 0..1 (the routes' PRESSURE and TIMBRE). */
+        fun notePressure(note: Int, value: Float) {}
+        fun noteTimbre(note: Int, value: Float) {}
     }
 
     /** The channel each key sounds on (−1: off). */
@@ -27,6 +30,7 @@ class MpeRouter(private val out: Out, var memberRange: Float = 48f, var masterRa
     private val notesOn = IntArray(16)
     private val bendOf = FloatArray(16)
     private val pressOf = FloatArray(16)
+    private val timbreOf = FloatArray(16)
 
     private fun member(ch: Int) = ch in 1..15
 
@@ -41,8 +45,10 @@ class MpeRouter(private val out: Out, var memberRange: Float = 48f, var masterRa
         // MPE sends a member's bend and pressure before its note: they belong to it from the start
         if (member(channel) && notesOn[channel] == 1) {
             if (bendOf[channel] != 0f) out.noteBend(k, bendOf[channel] * memberRange)
-            if (pressOf[channel] != 0f) out.noteGain(k, 1f + pressOf[channel])
+            if (pressOf[channel] != 0f) { out.noteGain(k, 1f + pressOf[channel]); out.notePressure(k, pressOf[channel]) }
         }
+        // 1.15.0: the timbre its channel holds (a plain keyboard's CC 74 on channel 1 holds for every note after it)
+        if (timbreOf[channel and 15] != 0f) out.noteTimbre(k, timbreOf[channel and 15])
     }
 
     override fun noteOffAt(channel: Int, note: Int) {
@@ -53,6 +59,14 @@ class MpeRouter(private val out: Out, var memberRange: Float = 48f, var masterRa
     }
 
     override fun allOff() { java.util.Arrays.fill(chOf, -1); java.util.Arrays.fill(notesOn, 0); out.allOff() }
+
+    /** 1.15.0: CC 74, MPE's timbre — its channel's notes (on a member: the one note; on channel 1: every note there). */
+    override fun control(channel: Int, cc: Int, value: Float) {
+        if (cc != 74) return
+        val c = channel and 15
+        timbreOf[c] = value
+        for (k in 0 until 128) if (chOf[k] == c) out.noteTimbre(k, value)
+    }
 
     override fun bend(channel: Int, value: Float) {
         val c = channel and 15
@@ -66,9 +80,9 @@ class MpeRouter(private val out: Out, var memberRange: Float = 48f, var masterRa
     override fun pressure(channel: Int, value: Float) {
         val c = channel and 15
         pressOf[c] = value
-        for (k in 0 until 128) if (chOf[k] == c) out.noteGain(k, 1f + value)
+        for (k in 0 until 128) if (chOf[k] == c) { out.noteGain(k, 1f + value); out.notePressure(k, value) }
     }
 
-    override fun keyPressure(note: Int, value: Float) { if (chOf[note and 127] >= 0) out.noteGain(note and 127, 1f + value) }
+    override fun keyPressure(note: Int, value: Float) { if (chOf[note and 127] >= 0) { out.noteGain(note and 127, 1f + value); out.notePressure(note and 127, value) } }
 
 }

@@ -526,6 +526,8 @@ class NotePlayer(
     override fun noteBend(note: Int, semis: Float) = push(2, note, 0, semis)
     override fun noteGain(note: Int, gain: Float) = push(3, note, 0, gain)
     override fun bendAll(semis: Float) = push(4, 0, 0, semis)
+    override fun notePressure(note: Int, value: Float) = push(5, note, 0, value)
+    override fun noteTimbre(note: Int, value: Float) = push(6, note, 0, value)
     override fun noteOn(note: Int, velocity: Float) = push(1, note, (velocity * 127).toInt().coerceIn(1, 127))
     override fun noteOff(note: Int) = push(0, note, 0)
     override fun allNotesOff() { allOff = true }
@@ -668,6 +670,8 @@ class NotePlayer(
                 2 -> pv.noteBend(nt, f)
                 3 -> pv.noteGain(nt, f)
                 4 -> pv.bend = f
+                5 -> pv.notePressure(nt, f)
+                6 -> pv.noteTimbre(nt, f)
             }
             if (pv != null && previewOn !== pv) { previewOn?.cut(); previewOn = pv }
         }

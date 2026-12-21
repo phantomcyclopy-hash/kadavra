@@ -23,6 +23,9 @@ interface ChannelInstrument {
     fun noteBend(note: Int, semis: Float) {}
     /** Gain of the voices of [note] only (its expression). */
     fun noteGain(note: Int, gain: Float) {}
+    /** 1.15.0: how hard [note] is pressed (0..1) and its timbre (MPE's CC 74, 0..1): the routes' PRESSURE and TIMBRE. */
+    fun notePressure(note: Int, value: Float) {}
+    fun noteTimbre(note: Int, value: Float) {}
     /** The index of an automatable parameter named [id], or −1 (asked off the audio thread). */
     fun paramIndex(id: String): Int = -1
 
@@ -43,6 +46,9 @@ interface PlayableInstrument : InstrumentSource {
     fun noteBend(note: Int, semis: Float) {}
     fun noteGain(note: Int, gain: Float) {}
     fun bendAll(semis: Float) {}
+    /** 1.15.0: one note's pressure and timbre (MPE), for the instruments whose routes read them. Default: ignored. */
+    fun notePressure(note: Int, value: Float) {}
+    fun noteTimbre(note: Int, value: Float) {}
     fun allNotesOff()
     var recording: Boolean
     fun drainRecorded(): List<NoteEvent>

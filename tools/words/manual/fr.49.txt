@@ -1,0 +1,1 @@
+2f273fdb|- **Pression et timbre par note** (1.15.0) : deux sources de routage du synthé à couches, propres à chaque note — la pression (MPE, aftertouch) et le timbre (CC 74 du MPE, en glissant le long de la touche) — pour qu'appuyer ou glisser ne bouge que le filtre, le niveau ou la forme de cette note.

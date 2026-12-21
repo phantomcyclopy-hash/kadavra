@@ -1,0 +1,1 @@
+2f273fdb|- **Pressão e timbre por nota** (1.15.0): duas fontes de rota do sintetizador de camadas, de cada nota — pressão (MPE, aftertouch) e timbre (CC 74 do MPE, deslizando pela tecla) — para que apertar ou deslizar mova só o filtro, o nível ou a forma daquela nota.

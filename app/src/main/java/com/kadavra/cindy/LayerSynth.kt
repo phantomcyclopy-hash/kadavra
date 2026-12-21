@@ -74,6 +74,8 @@ class LayerSynth(
     private val vBend = FloatArray(nv)
     private val vGain = FloatArray(nv) { 1f }
     private val vRnd = FloatArray(nv)
+    // 1.15.0: each note's pressure and timbre (MPE), 0 when it starts until the controller says otherwise
+    private val vPress = FloatArray(nv); private val vTimbre = FloatArray(nv)
     private val vTime = LongArray(nv)          // frames since the note started (LFO delay)
     private var clock = 0L
     private var lastPitch = Float.NaN
@@ -244,7 +246,7 @@ class LayerSynth(
         lastPitch = p
         vNote[v] = k; vVel[v] = vel; vGate[v] = true; vActive[v] = true; vAge[v] = clock++; vBend[v] = 0f; vGain[v] = 1f
         if (retrigger) {
-            vRnd[v] = rng.bi(); vTime[v] = 0L
+            vRnd[v] = rng.bi(); vTime[v] = 0L; vPress[v] = 0f; vTimbre[v] = 0f
             for (i in 0 until nl) {
                 val l = layers[i]; val x = v * nl + i
                 val v127 = (vel * 127).toInt()
@@ -370,6 +372,8 @@ class LayerSynth(
 
     override fun noteBend(note: Int, semis: Float) { for (v in 0 until nv) if (vActive[v] && vNote[v] == note) vBend[v] = semis }
     override fun noteGain(note: Int, gain: Float) { for (v in 0 until nv) if (vActive[v] && vNote[v] == note) vGain[v] = gain }
+    override fun notePressure(note: Int, value: Float) { for (v in 0 until nv) if (vActive[v] && vNote[v] == note) vPress[v] = value.coerceIn(0f, 1f) }
+    override fun noteTimbre(note: Int, value: Float) { for (v in 0 until nv) if (vActive[v] && vNote[v] == note) vTimbre[v] = value.coerceIn(0f, 1f) }
 
     override fun paramIndex(id: String): Int {
         if (id == "level") return PARAM_LEVEL
@@ -433,6 +437,7 @@ class LayerSynth(
                         ModSource.LFO1 -> lv1; ModSource.LFO2 -> lv2
                         ModSource.VELOCITY -> vVel[v].toDouble(); ModSource.KEY -> (vNote[v] - 60) / 60.0
                         ModSource.EXPRESSION -> vGain[v].toDouble(); ModSource.MOD_WHEEL -> wheel.toDouble(); ModSource.RANDOM -> vRnd[v].toDouble()
+                        ModSource.PRESSURE -> vPress[v].toDouble(); ModSource.TIMBRE -> vTimbre[v].toDouble()
                         ModSource.MOD1 -> sharedAt(0); ModSource.MOD2 -> sharedAt(1); ModSource.MOD3 -> sharedAt(2); ModSource.MOD4 -> sharedAt(3)
                     } * ma[q]
                     when (md[q]) {

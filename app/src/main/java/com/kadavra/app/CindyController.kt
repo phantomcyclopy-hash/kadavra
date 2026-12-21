@@ -250,6 +250,9 @@ class CindyController(internal val h: SessionHost) {
     fun midiBend(note: Int, semis: Float) { h.instruments[midiTarget]?.noteBend(note, semis) }
     fun midiGain(note: Int, gain: Float) { h.instruments[midiTarget]?.noteGain(note, gain) }
     fun midiBendAll(semis: Float) { h.instruments[midiTarget]?.bendAll(semis) }
+    /** 1.15.0: MPE's pressure and timbre per note, for the routes that read them. */
+    fun midiPressure(note: Int, value: Float) { h.instruments[midiTarget]?.notePressure(note, value) }
+    fun midiTimbre(note: Int, value: Float) { h.instruments[midiTarget]?.noteTimbre(note, value) }
 
     /** Keeps the MIDI target on the selected instrument track (called when the selection or the tracks change). */
     internal fun followSelection() {

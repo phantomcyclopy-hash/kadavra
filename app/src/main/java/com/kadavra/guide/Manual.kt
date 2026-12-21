@@ -230,6 +230,7 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Per-note pressure and timbre** (1.15.0): two route sources of the layer synth, each note's own — pressure (MPE, aftertouch) and timbre (MPE's CC 74, sliding along the key) — so pressing or sliding moves only that note's filter, level or shape.
 - **Faster distortion and modular synth** (1.14.1): oversampled distortion, the instruments' pitches and CINDY's modulated filter take far less processor — the same sound, sample for sample.
 - **Faster instruments** (1.14.0): the layer synth's sources each run as their own compiled routine — the same sound, a fraction of the processor; the benchmark in Settings → Diagnostics now measures the effects and instruments added since 1.7 too.
 - **Velazquez as an instrument** (1.13.5): + Add → Velazquez reads a picture into a wavetable — each vertical strip a cycle, its light at a height the harmonic there (low at the bottom), a black strip silent — and plays it from left to right and back under the keys; in the wavetable editor, Picture… fills a table's frames the same way.

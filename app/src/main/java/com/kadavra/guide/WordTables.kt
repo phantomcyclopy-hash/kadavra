@@ -4590,6 +4590,7 @@ f2ffdc6b|- **Mouton como insert** (1.13.3): o esticamento do Mouton olha muito �
 c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lê uma imagem para uma wavetable — cada faixa vertical um ciclo, a sua luz numa altura o harmônico dali (graves embaixo), uma faixa preta em silêncio — e a toca da esquerda para a direita e de volta sob as teclas; no editor de wavetable, Picture… preenche os quadros de uma tabela do mesmo jeito.
 529f48cc|- **Instrumentos mais rápidos** (1.14.0): cada fonte do sintetizador de camadas roda como a sua própria rotina compilada — o mesmo som, uma fração do processador; o benchmark em Settings → Diagnostics agora mede também os efeitos e instrumentos adicionados desde a 1.7.
 2ebaae93|- **Distorção e sintetizador modular mais rápidos** (1.14.1): a distorção com sobreamostragem, as alturas dos instrumentos e o filtro modulado do CINDY usam muito menos processador — o mesmo som, amostra por amostra.
+2f273fdb|- **Pressão e timbre por nota** (1.15.0): duas fontes de rota do sintetizador de camadas, de cada nota — pressão (MPE, aftertouch) e timbre (CC 74 do MPE, deslizando pela tecla) — para que apertar ou deslizar mova só o filtro, o nível ou a forma daquela nota.
 """
 
     private const val ES_1 = """
@@ -7219,6 +7220,7 @@ f2ffdc6b|- **Mouton como insert** (1.13.3): el estiramiento de Mouton mira muy a
 c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lee una imagen en una wavetable — cada franja vertical un ciclo, su luz a una altura el armónico de ahí (graves abajo), una franja negra en silencio — y la toca de izquierda a derecha y de vuelta bajo las teclas; en el editor de wavetable, Picture… llena los cuadros de una tabla del mismo modo.
 529f48cc|- **Instrumentos más rápidos** (1.14.0): cada fuente del sintetizador de capas corre como su propia rutina compilada — el mismo sonido, una fracción del procesador; el benchmark en Settings → Diagnostics ahora mide también los efectos e instrumentos añadidos desde la 1.7.
 2ebaae93|- **Distorsión y sintetizador modular más rápidos** (1.14.1): la distorsión con sobremuestreo, las alturas de los instrumentos y el filtro modulado de CINDY usan mucho menos procesador — el mismo sonido, muestra por muestra.
+2f273fdb|- **Presión y timbre por nota** (1.15.0): dos fuentes de ruta del sintetizador de capas, de cada nota — presión (MPE, aftertouch) y timbre (CC 74 de MPE, deslizando por la tecla) — para que presionar o deslizar mueva solo el filtro, el nivel o la forma de esa nota.
 """
 
     private const val JA_1 = """
@@ -9848,6 +9850,7 @@ f2ffdc6b|- **インサートとしての Mouton**（1.13.3）：Mouton のスト
 c586cfb5|- **楽器としての Velazquez**（1.13.5）：+ Add → Velazquez は画像をウェーブテーブルに読み込む——縦の帯がそれぞれ 1 周期、ある高さの明るさがそこの倍音（低音は下）、黒い帯は無音——そして鍵盤の下で左から右へ、また戻って演奏する。ウェーブテーブル・エディターでは Picture… が同じ方法でテーブルのフレームを埋める。
 529f48cc|- **より速い楽器**（1.14.0）：レイヤー・シンセの各ソースがそれぞれ独立したコンパイル済みルーチンとして動く——同じ音で、プロセッサーの負荷はわずか。Settings → Diagnostics のベンチマークは 1.7 以降に追加されたエフェクトと楽器も測定する。
 2ebaae93|- **より速いディストーションとモジュラー・シンセ**（1.14.1）：オーバーサンプリングしたディストーション、楽器のピッチ、CINDY の変調されたフィルターがはるかに少ないプロセッサーで動く——音はサンプル単位で同じ。
+2f273fdb|- **ノートごとのプレッシャーと音色**（1.15.0）：レイヤー・シンセのルートに 2 つのソース、各ノート固有の——プレッシャー（MPE、アフタータッチ）と音色（MPE の CC 74、鍵盤の上を指で滑らせる）——押したり滑らせたりすると、そのノートのフィルター、レベル、形だけが動く。
 """
 
     private const val ZH_1 = """
@@ -12471,6 +12474,7 @@ f2ffdc6b|- **Mouton 作为插入效果**（1.13.3）：Mouton 的拉伸需要预
 c586cfb5|- **Velazquez 作为乐器**（1.13.5）：+ Add → Velazquez 把一张图片读成波表——每个竖条是一个周期，某一高度的亮度就是该处的谐波（低音在下），黑色竖条无声——并在琴键下从左到右再返回地演奏；在波表编辑器中，Picture… 以同样方式填充表的各帧。
 529f48cc|- **更快的乐器**（1.14.0）：分层合成器的每个音源都作为独立的编译例程运行——声音不变，只占一小部分处理器；Settings → Diagnostics 中的基准测试现在也测量自 1.7 起新增的效果器和乐器。
 2ebaae93|- **更快的失真和模块合成器**（1.14.1）：带过采样的失真、乐器的音高以及 CINDY 的受调制滤波器占用的处理器大幅减少——声音逐样本完全相同。
+2f273fdb|- **每个音符的压力与音色**（1.15.0）：分层合成器路由的两个新源，属于每个音符自身——压力（MPE、触后）和音色（MPE 的 CC 74，沿琴键滑动）——按压或滑动只改变该音符的滤波器、电平或波形。
 """
 
     private const val HI_1 = """
@@ -15103,6 +15107,7 @@ f2ffdc6b|- **इन्सर्ट के रूप में Mouton** (1.13.3):
 c586cfb5|- **वाद्य के रूप में Velazquez** (1.13.5): + Add → Velazquez एक चित्र को वेवटेबल में पढ़ता है — हर खड़ी पट्टी एक चक्र, किसी ऊँचाई पर उसकी रोशनी वहाँ का हार्मोनिक (नीचे मंद्र), काली पट्टी मौन — और उसे कुंजियों के नीचे बाएँ से दाएँ और वापस बजाता है; वेवटेबल संपादक में Picture… उसी तरह तालिका के फ़्रेम भरता है।
 529f48cc|- **तेज़ वाद्य** (1.14.0): लेयर सिंथ का हर स्रोत अपनी संकलित रूटीन के रूप में चलता है — वही ध्वनि, प्रोसेसर का एक अंश; Settings → Diagnostics का बेंचमार्क अब 1.7 के बाद जोड़े गए इफ़ेक्ट और वाद्य भी मापता है।
 2ebaae93|- **तेज़ डिस्टॉर्शन और मॉड्यूलर सिंथ** (1.14.1): ओवरसैंपल किया डिस्टॉर्शन, वाद्यों के सुर और CINDY का मॉड्यूलेटेड फ़िल्टर बहुत कम प्रोसेसर लेते हैं — वही ध्वनि, सैंपल दर सैंपल।
+2f273fdb|- **हर स्वर का दबाव और टिम्बर** (1.15.0): लेयर सिंथ के रूटों के दो स्रोत, हर स्वर के अपने — दबाव (MPE, आफ़्टरटच) और टिम्बर (MPE का CC 74, कुंजी पर उँगली सरकाना) — ताकि दबाने या सरकाने से सिर्फ़ उस स्वर का फ़िल्टर, स्तर या आकार बदले।
 """
 
     private const val FR_1 = """
@@ -17726,6 +17731,7 @@ f2ffdc6b|- **Mouton en insert** (1.13.3) : l'étirement de Mouton regarde loin d
 c586cfb5|- **Velazquez en instrument** (1.13.5) : + Add → Velazquez lit une image dans une table d'ondes — chaque bande verticale un cycle, sa lumière à une hauteur l'harmonique de là (graves en bas), une bande noire silencieuse — et la joue de gauche à droite et retour sous les touches ; dans l'éditeur de table d'ondes, Picture… remplit les trames d'une table de la même façon.
 529f48cc|- **Des instruments plus rapides** (1.14.0) : chaque source du synthé à couches tourne comme sa propre routine compilée — le même son, une fraction du processeur ; le benchmark dans Settings → Diagnostics mesure aussi les effets et instruments ajoutés depuis la 1.7.
 2ebaae93|- **Distorsion et synthé modulaire plus rapides** (1.14.1) : la distorsion suréchantillonnée, les hauteurs des instruments et le filtre modulé de CINDY prennent bien moins de processeur — le même son, échantillon par échantillon.
+2f273fdb|- **Pression et timbre par note** (1.15.0) : deux sources de routage du synthé à couches, propres à chaque note — la pression (MPE, aftertouch) et le timbre (CC 74 du MPE, en glissant le long de la touche) — pour qu'appuyer ou glisser ne bouge que le filtre, le niveau ou la forme de cette note.
 """
 
     private const val AR_1 = """
@@ -20352,6 +20358,7 @@ f2ffdc6b|- **Mouton كإدراج** (1.13.3): تمطيط Mouton ينظر بعيد
 c586cfb5|- **Velazquez كآلة** (1.13.5): + Add → Velazquez يقرأ صورة في جدول موجي — كل شريط عمودي دورة، وضوؤه عند ارتفاع ما هو التوافقي هناك (القرار في الأسفل)، والشريط الأسود صامت — ويعزفها تحت المفاتيح من اليسار إلى اليمين وعودًا؛ وفي محرر الجدول الموجي يملأ Picture… إطارات الجدول بالطريقة نفسها.
 529f48cc|- **آلات أسرع** (1.14.0): كل مصدر في مُركِّب الطبقات يعمل كروتين مُجمَّع خاص به — الصوت نفسه، بجزء من المعالج؛ ويقيس اختبار الأداء في Settings → Diagnostics الآن أيضًا المؤثرات والآلات المضافة منذ 1.7.
 2ebaae93|- **تشويه ومُركِّب معياري أسرع** (1.14.1): التشويه مع فرط المعاينة وطبقات الآلات ومرشح CINDY المُعدَّل تستهلك معالجًا أقل بكثير — الصوت نفسه، عينةً بعينة.
+2f273fdb|- **الضغط والطابع لكل نغمة** (1.15.0): مصدران لمسارات مُركِّب الطبقات، خاصّان بكل نغمة — الضغط (MPE، اللمس اللاحق) والطابع (CC 74 في MPE، بتمرير الإصبع على المفتاح) — فيحرّك الضغط أو التمرير مرشح تلك النغمة أو مستواها أو شكلها وحدها.
 """
 
     private const val RU_1 = """
@@ -22978,6 +22985,7 @@ f2ffdc6b|- **Mouton как инсерт** (1.13.3): растяжение Mouton 
 c586cfb5|- **Velazquez как инструмент** (1.13.5): + Add → Velazquez читает изображение в волновую таблицу — каждая вертикальная полоса — цикл, её свет на высоте — гармоника там (низкие внизу), чёрная полоса молчит — и играет её слева направо и обратно под клавишами; в редакторе волновой таблицы Picture… так же заполняет кадры таблицы.
 529f48cc|- **Более быстрые инструменты** (1.14.0): каждый источник послойного синтезатора работает как отдельная скомпилированная процедура — тот же звук, доля нагрузки на процессор; бенчмарк в Settings → Diagnostics теперь измеряет и эффекты и инструменты, добавленные с 1.7.
 2ebaae93|- **Более быстрые дисторшн и модульный синтезатор** (1.14.1): дисторшн с передискретизацией, высоты инструментов и модулируемый фильтр CINDY требуют гораздо меньше процессора — тот же звук, сэмпл в сэмпл.
+2f273fdb|- **Давление и тембр каждой ноты** (1.15.0): два источника маршрутов послойного синтезатора, свои у каждой ноты — давление (MPE, aftertouch) и тембр (CC 74 в MPE, скольжение вдоль клавиши), — так что нажим или скольжение двигают фильтр, уровень или форму только этой ноты.
 """
 
     private const val BN_1 = """
@@ -25610,6 +25618,7 @@ f2ffdc6b|- **ইনসার্ট হিসেবে Mouton** (1.13.3): Mouton-
 c586cfb5|- **যন্ত্র হিসেবে Velazquez** (1.13.5): + Add → Velazquez একটি ছবিকে ওয়েভটেবলে পড়ে — প্রতিটি খাড়া ফালি একটি চক্র, কোনো উচ্চতায় তার আলো সেখানকার হারমোনিক (নিচে খাদ), কালো ফালি নীরব — আর চাবির নিচে বাঁ থেকে ডানে ও ফিরে বাজায়; ওয়েভটেবল এডিটরে Picture… একইভাবে টেবিলের ফ্রেম ভরে।
 529f48cc|- **দ্রুততর যন্ত্র** (1.14.0): লেয়ার সিন্থের প্রতিটি উৎস নিজস্ব কম্পাইল করা রুটিন হিসেবে চলে — একই শব্দ, প্রসেসরের সামান্য অংশ; Settings → Diagnostics-এর বেঞ্চমার্ক এখন 1.7 থেকে যোগ হওয়া ইফেক্ট ও যন্ত্রও মাপে।
 2ebaae93|- **দ্রুততর ডিস্টরশন ও মডিউলার সিন্থ** (1.14.1): ওভারস্যাম্পল করা ডিস্টরশন, যন্ত্রের সুর আর CINDY-র মডুলেটেড ফিল্টার অনেক কম প্রসেসর নেয় — একই শব্দ, স্যাম্পল ধরে ধরে।
+2f273fdb|- **প্রতিটি নোটের চাপ ও টিম্বার** (1.15.0): লেয়ার সিন্থের রুটের দুটি উৎস, প্রতিটি নোটের নিজস্ব — চাপ (MPE, আফটারটাচ) ও টিম্বার (MPE-র CC 74, চাবির ওপর আঙুল সরানো) — যাতে চাপ দিলে বা সরালে শুধু সেই নোটের ফিল্টার, মাত্রা বা আকার বদলায়।
 """
 
     private const val KO_1 = """
@@ -28233,6 +28242,7 @@ f2ffdc6b|- **인서트로서의 Mouton** (1.13.3): Mouton의 늘이기는 멀리
 c586cfb5|- **악기로서의 Velazquez** (1.13.5): + Add → Velazquez는 그림을 웨이브테이블로 읽는다 — 세로 띠마다 한 주기, 어떤 높이의 밝기가 그곳의 배음(낮은 음은 아래), 검은 띠는 무음 — 그리고 건반 아래에서 왼쪽에서 오른쪽으로, 다시 돌아오며 연주한다. 웨이브테이블 편집기에서 Picture…는 같은 방식으로 테이블의 프레임을 채운다.
 529f48cc|- **더 빠른 악기** (1.14.0): 레이어 신스의 각 소스가 저마다 컴파일된 루틴으로 돈다 — 같은 소리, 프로세서는 일부만; Settings → Diagnostics의 벤치마크는 이제 1.7 이후 추가된 이펙트와 악기도 측정한다.
 2ebaae93|- **더 빠른 디스토션과 모듈러 신스** (1.14.1): 오버샘플링된 디스토션, 악기의 음높이, CINDY의 변조된 필터가 훨씬 적은 프로세서를 쓴다 — 샘플 하나하나까지 같은 소리.
+2f273fdb|- **음마다의 압력과 음색** (1.15.0): 레이어 신스 경로의 두 소스, 각 음의 것 — 압력(MPE, 애프터터치)과 음색(MPE의 CC 74, 건반 위로 미끄러지기) — 누르거나 미끄러지면 그 음의 필터, 레벨, 모양만 움직인다.
 """
 
     private const val UR_1 = """
@@ -30859,5 +30869,6 @@ f2ffdc6b|- **انسرٹ کے طور پر Mouton** (1.13.3): Mouton کا کھنچ
 c586cfb5|- **ساز کے طور پر Velazquez** (1.13.5): + Add → Velazquez ایک تصویر کو ویو ٹیبل میں پڑھتا ہے — ہر کھڑی پٹی ایک چکر، کسی اونچائی پر اس کی روشنی وہاں کا ہارمونک (نیچے بھاری سُر)، کالی پٹی خاموش — اور اسے کلیدوں کے نیچے بائیں سے دائیں اور واپس بجاتا ہے؛ ویو ٹیبل ایڈیٹر میں Picture… اسی طرح ٹیبل کے فریم بھرتا ہے۔
 529f48cc|- **تیز تر ساز** (1.14.0): لیئر سنتھ کا ہر ماخذ اپنی مرتب شدہ روٹین کے طور پر چلتا ہے — وہی آواز، پروسیسر کا ایک حصہ؛ Settings → Diagnostics کا بینچ مارک اب 1.7 کے بعد شامل کیے گئے ایفیکٹس اور ساز بھی ناپتا ہے۔
 2ebaae93|- **تیز تر ڈسٹارشن اور ماڈیولر سنتھ** (1.14.1): اوور سیمپل شدہ ڈسٹارشن، سازوں کے سُر اور CINDY کا ماڈیولیٹڈ فلٹر بہت کم پروسیسر لیتے ہیں — وہی آواز، سیمپل در سیمپل۔
+2f273fdb|- **ہر سُر کا دباؤ اور ٹمبر** (1.15.0): لیئر سنتھ کے راستوں کے دو ماخذ، ہر سُر کے اپنے — دباؤ (MPE، آفٹر ٹچ) اور ٹمبر (MPE کا CC 74، کلید پر انگلی سرکانا) — تاکہ دبانے یا سرکانے سے صرف اسی سُر کا فلٹر، سطح یا شکل بدلے۔
 """
 }

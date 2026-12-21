@@ -1,0 +1,1 @@
+Each note's own pressure and timbre (MPE) can move its sound: filter, level, pitch, anything the layer's routes reach.

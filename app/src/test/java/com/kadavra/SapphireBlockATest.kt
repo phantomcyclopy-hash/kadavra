@@ -144,8 +144,8 @@ class SapphireBlockATest {
         assertTrue("the level moves", windows.maxOrNull()!! > windows.minOrNull()!! * 3)
         // the key moves the cutoff
         // (0.88.0: a tenth destination, the resonator's mix)
-        // 1.9.0: four more sources — the channel's modulators
-        assertTrue(ModDest.values().size == 10 && ModSource.values().size == 13)
+        // 1.9.0: four more sources — the channel's modulators; 1.15.0: two more — each note's pressure and timbre
+        assertTrue(ModDest.values().size == 10 && ModSource.values().size == 15)
     }
 
     @Test fun monoLegatoGlidesWithoutRestartingTheEnvelope() {

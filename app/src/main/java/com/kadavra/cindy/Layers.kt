@@ -114,9 +114,15 @@ enum class LfoShape { SINE, TRIANGLE, SAW, SQUARE, RANDOM, DRIFT, RAMP }
  * 1.9.0: MOD1..MOD4 — the channel's modulators 1..4 (signal/ChannelMods: an LFO, a drift, another channel's level,
  * attacks or brightness…), the same for every voice; 0 where the channel has no such modulator.
  */
-enum class ModSource { AMP_ENV, FILTER_ENV, LFO1, LFO2, VELOCITY, KEY, EXPRESSION, MOD_WHEEL, RANDOM, MOD1, MOD2, MOD3, MOD4;
+enum class ModSource { AMP_ENV, FILTER_ENV, LFO1, LFO2, VELOCITY, KEY, EXPRESSION, MOD_WHEEL, RANDOM, MOD1, MOD2, MOD3, MOD4,
+    /**
+     * 1.15.0, per note: how hard the note is pressed now (its channel's pressure in MPE, the key's polyphonic aftertouch,
+     * or the keyboard's channel pressure), 0..1; and its timbre, MPE's third dimension (CC 74 on its channel, sliding a
+     * finger up and down the key), 0..1. 0 until the controller sends them. (RANDOM is already each note's own.)
+     */
+    PRESSURE, TIMBRE;
     /** As the route's list shows it ("modulator 2" for the channel's). */
-    val label: String get() = if (ordinal >= MOD1.ordinal) "modulator ${ordinal - MOD1.ordinal + 1}" else name.lowercase()
+    val label: String get() = if (ordinal in MOD1.ordinal..MOD4.ordinal) "modulator ${ordinal - MOD1.ordinal + 1}" else name.lowercase()
 }
 
 /**

@@ -280,6 +280,13 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Per-note sources (1.15.0)
+- `ModSource.PRESSURE` / `TIMBRE` (appended; `label` names only MOD1..MOD4 as modulators). `MidiParser.Sink.control`
+  (CC; 120/123 still all-off), `MpeRouter`: CC 74 per channel (kept and given to a note at its start), pressure and
+  poly aftertouch also as `notePressure`; `MpeRouter.Out` / `PlayableInstrument` / `ChannelInstrument` gain
+  `notePressure` / `noteTimbre` (default: ignored); `NotePlayer` queues them (5, 6) to the keys' instrument;
+  `LayerSynth` keeps `vPress` / `vTimbre` per voice (0 at its start) and reads them in the matrix.
+
 ## Oversampler and exp2 (1.14.1)
 - `Oversampler.Stage`: a 2·TAPS history written twice (the window contiguous), `real`/`zero` for the up stages (the
   centre tap after a sample, the odd taps after a zero), `push` for the discarded down outputs — the same products in

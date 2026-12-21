@@ -1,4 +1,11 @@
 # Changelog
+## 1.15.0 — Per-note pressure and timbre
+- Two new sources in the layer synth's routes, each note's own: **pressure** (its channel's pressure in MPE, the key's
+  polyphonic aftertouch, or the keyboard's channel pressure) and **timbre** (MPE's third dimension, CC 74 — sliding a
+  finger up and down the key). Route them to the cutoff, the level, the shape, anything a route reaches: only that note
+  moves. A timbre sent before its note (as MPE does) is the note's from its start; a plain keyboard's CC 74 moves
+  every note on its channel. (RANDOM was already each note's own.)
+- Pressure still swells the note's level as in 1.9.2; with a route it can do more. Older instruments sound as before.
 ## 1.14.1 — Stage 7: oversampling, exp2 and the modular filter
 - **Oversampling** (Heisenberg's distortion, every engine that oversamples): the half-band filters read a doubled
   history instead of wrapping every tap, compute only the taps that meet a sample (up-sampling stuffs zeros) and skip

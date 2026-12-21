@@ -20,6 +20,8 @@ class MidiParser(var channel: Int = -1, private val sink: Sink) {
         fun pressure(channel: Int, value: Float) {}
         /** 1.9.2: one key's pressure (polyphonic aftertouch), 0..1. */
         fun keyPressure(note: Int, value: Float) {}
+        /** 1.15.0: a controller change [cc] on a channel, its value 0..1 (only MPE's CC 74, timbre, is used). */
+        fun control(channel: Int, cc: Int, value: Float) {}
     }
 
     private var status = 0
@@ -50,7 +52,7 @@ class MidiParser(var channel: Int = -1, private val sink: Sink) {
         when (status and 0xF0) {
             0x90 -> if (data[1] == 0) sink.noteOffAt(ch, data[0]) else sink.noteOnAt(ch, data[0], data[1] / 127f)
             0x80 -> sink.noteOffAt(ch, data[0])
-            0xB0 -> if (data[0] == 123 || data[0] == 120) sink.allOff()
+            0xB0 -> if (data[0] == 123 || data[0] == 120) sink.allOff() else sink.control(ch, data[0], data[1] / 127f)
             0xE0 -> sink.bend(ch, (((data[1] shl 7) or data[0]) - 8192) / 8192f)
             0xD0 -> sink.pressure(ch, data[0] / 127f)
             0xA0 -> sink.keyPressure(data[0], data[1] / 127f)

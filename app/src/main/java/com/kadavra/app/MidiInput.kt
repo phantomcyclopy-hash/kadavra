@@ -56,6 +56,8 @@ class MidiInput(private val h: SessionHost) {
                 override fun noteBend(note: Int, semis: Float) = h.cindy.midiBend(note, semis)
                 override fun noteGain(note: Int, gain: Float) = h.cindy.midiGain(note, gain)
                 override fun bendAll(semis: Float) = h.cindy.midiBendAll(semis)
+                override fun notePressure(note: Int, value: Float) = h.cindy.midiPressure(note, value)
+                override fun noteTimbre(note: Int, value: Float) = h.cindy.midiTimbre(note, value)
             }))
             port.connect(object : MidiReceiver() {
                 override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) = parser.feed(msg, offset, count)
