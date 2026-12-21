@@ -1,0 +1,2 @@
+c9c4dd8f|- **Prises** (1.16.1) : TAKE sur la page du morceau donne une autre interprétation du même morceau — les chances des notes, les arpèges et le hasard de chaque modulateur tirés à nouveau ; revenir à 0 rend le morceau tel qu'il a été fait.
+4aa769d5|- **TAKE** : Une autre interprétation du même morceau : les chances des notes, les arpèges et le hasard de chaque modulateur tirés à nouveau. 0 est le morceau tel qu'il a été fait.

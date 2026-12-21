@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.16.0)
+# Kadavra — manual (v1.16.1)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Takes** (1.16.1): the song page's TAKE gives another performance of the same song — the notes' chances, the arpeggios and every modulator's randomness drawn anew; back to 0 is the song as it was made.
 - **Bake** (1.16.0): in an effect's MOD tab, Bake writes what moves a control into an automation row over the whole song — the same values the modulation gives while playing — and takes the modulation away, so it can be drawn on by hand; only what needs no sound can be baked. Every control a modulation can move can now be automated too.
 - **Ready before it is played** (1.15.1): a few seconds after the app opens, every effect and instrument is played once in silence on copies, so the phone has compiled their code before you use them — no stutter the first time; the benchmark shows each case's slowest block after its first second.
 - **Per-note pressure and timbre** (1.15.0): two route sources of the layer synth, each note's own — pressure (MPE, aftertouch) and timbre (MPE's CC 74, sliding along the key) — so pressing or sliding moves only that note's filter, level or shape.
@@ -1080,6 +1081,7 @@ A new instrument, the four examples, and presets kept in the session.
 - **START**: Where in the sample the notes start.
 - **STEP**: How many rows the cursor moves after a typed note.
 - **SUSTAIN**: The level held while the key is down.
+- **TAKE**: Another performance of the same song: the notes' chances, the arpeggios and every modulator's randomness drawn anew. 0 is the song as made.
 - **TRACKER**: On: the instrument becomes a tracker song (its patch is instrument 01). Off: back to the single patch (Undo restores the song).
 - **TRANSPOSE**: Moves the selected notes by semitones; on a SoundFont module, the whole preset (±24).
 - **UNISON**: Oscillators per voice, detuned (DETUNE) and spread across the stereo field.

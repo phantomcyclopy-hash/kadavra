@@ -110,7 +110,7 @@ So the integration gap is three concrete missing pieces, not an abstract one:
   itself without a single extra file.
 - **Bake**: a modulation recorded into an automation lane, to edit it by hand afterwards. **1.16.0 written** (an effect's MOD tab → Bake; every modulation target can have a lane).
 - **Seeds everywhere**: every random and chaotic source seeded, so a render is repeatable and a "variations" key can
-  offer several takes of the same patch.
+  offer several takes of the same patch. **1.16.1 written** (the song's TAKE: every seed of the song moved together, reversible).
 - **Image as a score**: Velazquez's STEP and HARMONY readings writing notes into a Sapphire block (the event domain),
   not only audio.
 - **Biology as a modulator**: the organism's senses (energy, brightness, activity) as sources that drift with the mix.

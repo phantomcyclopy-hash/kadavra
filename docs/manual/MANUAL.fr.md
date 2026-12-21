@@ -1,4 +1,4 @@
-# Kadavra — manuel (v1.16.0)
+# Kadavra — manuel (v1.16.1)
 
 Rédigé à partir des propres descriptions de l'app : ses modules, ses pages et ses commandes. Dans l'app : ? dans le panneau d'un module.
 
@@ -34,6 +34,7 @@ Rédigé à partir des propres descriptions de l'app : ses modules, ses pages et
 - **Stutter** (+ Ajouter → Breaks et saleté) : un beat repeat — à chaque temps, 2 temps, mesure…, depuis OÙ et pendant COMBIEN DE TEMPS, une tranche de la GRILLE (1/4 à 1/64, triolets) est capturée et répétée, chaque répétition avec plus de FADE et de PITCH, à l'envers si demandé, avec une PROBABILITÉ décidée chaque fois de la même façon. **Crusher** : saturation vers une forme (douce, dure, repli, redressement), fréquence d'échantillonnage, bits, timbre, sortie. Les deux fonctionnent aussi sur les pistes, les bus et le master, au tempo du morceau.
 - **Synthwave** (0.62) : + Ajouter → **Synthé FM** (deux opérateurs : RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — pianos électriques, cloches, basses), oscillateurs jusqu'à 7 voix à l'unisson (un supersaw) ; effets **Chorus** (modes I, II, I+II ou libre) et **Pump** (le niveau baisse à chaque temps, 1/8, 1/2 ou mesure et revient selon une courbe : le pompage de sidechain au tempo du morceau).
 - **Des modules plus poussés, sans presets** (0.65) : les sons se construisent, ils ne se choisissent pas — + Ajouter ne propose que des modules. **Corde pincée** (Karplus–Strong) : BRIGHTNESS (du feutre au médiator), RING (secondes avant extinction au do central ; les notes graves résonnent plus longtemps), POSITION (près du chevalet, mince ; au milieu, rond) ; avec l'enveloppe, le filtre, les LFO et la modulation de n'importe quel module — guitares, harpes, kotos, basses, cloches pincées. Chaque module d'oscillateur, FM et corde a un mode de filtre **FORMANT** (trois résonances de voyelle : le curseur de coupure devient VOWEL, u o a e i, et suit l'enveloppe du filtre, les LFO et la modulation — basses qui parlent, chœurs, balayages de voyelles) et **DRIVE** (saturation après le filtre).
+- **Prises** (1.16.1) : TAKE sur la page du morceau donne une autre interprétation du même morceau — les chances des notes, les arpèges et le hasard de chaque modulateur tirés à nouveau ; revenir à 0 rend le morceau tel qu'il a été fait.
 - **Figer (Bake)** (1.16.0) : dans l'onglet MOD d'un effet, Bake écrit ce qui bouge un réglage dans une ligne d'automation sur tout le morceau — les mêmes valeurs que la modulation donne en jouant — et retire la modulation, pour la redessiner à la main ; seul ce qui n'a pas besoin du son se fige. Tout réglage qu'une modulation bouge peut désormais aussi être automatisé.
 - **Prêt avant d'être joué** (1.15.1) : quelques secondes après l'ouverture de l'app, chaque effet et instrument est joué une fois en silence, sur des copies, pour que le téléphone ait compilé leur code avant que vous ne les utilisiez — pas d'à-coup la première fois ; le benchmark montre le bloc le plus lent de chaque cas après sa première seconde.
 - **Pression et timbre par note** (1.15.0) : deux sources de routage du synthé à couches, propres à chaque note — la pression (MPE, aftertouch) et le timbre (CC 74 du MPE, en glissant le long de la touche) — pour qu'appuyer ou glisser ne bouge que le filtre, le niveau ou la forme de cette note.
@@ -906,6 +907,7 @@ Un nouvel instrument, les quatre exemples et les presets gardés dans la session
 - **DÉBUT** : Où commencent les notes dans le sample.
 - **PAS** : De combien de lignes le curseur avance après une note saisie.
 - **MAINTIEN** : Le niveau tenu tant que la touche est enfoncée.
+- **TAKE** : Une autre interprétation du même morceau : les chances des notes, les arpèges et le hasard de chaque modulateur tirés à nouveau. 0 est le morceau tel qu'il a été fait.
 - **TRACKER** : Activé : l'instrument devient un morceau de tracker (son patch est l'instrument 01). Désactivé : retour au patch unique (Annuler restaure le morceau).
 - **TRANSPOSER** : Décale les notes sélectionnées en demi-tons ; sur un module SoundFont, tout le preset (±24).
 - **UNISSON** : Oscillateurs par voix, désaccordés (DÉSACCORD) et répartis dans le champ stéréo.

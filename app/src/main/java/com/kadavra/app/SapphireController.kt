@@ -1284,6 +1284,8 @@ class SapphireController(internal val h: SessionHost) {
     // ------------------------------------------------------------------ general: tempo and metre
 
     /** The song's own tempo (0 = the project's). */
+    /** 1.16.1: take [n] of the song (another performance of its chances; −… and back). */
+    fun setTake(n: Int) = edit("song take") { SongEdits.take(it, n.coerceIn(-9999, 9999)) }
     fun setBpm(v: Double) = edit("song tempo") { it.copy(bpm = if (v <= 0) 0.0 else Math.round(v.coerceIn(com.kadavra.cindy.SongClock.MIN_BPM, com.kadavra.cindy.SongClock.MAX_BPM) * 100) / 100.0) }
     fun bpm(): Double { val s = song(); return if (s != null && s.bpm > 0) s.bpm else h._ui.value.session.bpm }
     fun setBeatsPerBar(n: Int) = edit("beats per bar") { it.copy(beatsPerBar = n.coerceIn(1, 16)) }

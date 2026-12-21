@@ -1931,3 +1931,7 @@
 1960|nada o move
 1961|esse efeito não existe
 1962|esse parâmetro não existe
+1963|TAKE
+1964|take da música
+1965|Outra execução da mesma música
+1966|as chances das notas, os arpejos e o acaso de cada modulador sorteados de novo. 0 é a música como foi feita

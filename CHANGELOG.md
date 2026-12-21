@@ -1,4 +1,12 @@
 # Changelog
+## 1.16.1 — Takes
+- **TAKE** (the song's page): another performance of the same song — every seed it has moves together: the notes'
+  probability, the arpeggiator's random choices, and every modulator's random, drift, chaos, automaton, field and
+  equation r (the channels', the master's, each effect's). Step through takes and keep the one you like; back to 0 is
+  the song exactly as it was made. Kept with the song; older songs are take 0, unchanged.
+- Fixed: a song project's files were found (and renamed on the way in) by their quoted name anywhere in the song file —
+  a file called like one of its fields ("take", "seed", "volume") was taken for a file, or the field's name renamed.
+  Only values count now.
 ## 1.16.0 — Bake a modulation into automation
 - **Bake** (an effect's MOD tab, on each modulation): what moves that control — every modulation to it, worked out
   along the song exactly as the modulation layer works it out while playing, synced sources on the song's beats — is

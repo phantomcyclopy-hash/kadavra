@@ -1059,6 +1059,24 @@ object SongEdits {
         return t1.copy(patterns = pats, clips = t1.clips + SClip(pats.size - 1, 0L, 0L, 0, ch, param)) to "baked"
     }
 
+    /** 1.16.1: how far one take moves every seed. */
+    const val TAKE_STEP = 7919L
+
+    /**
+     * 1.16.1: take [n] of the song — every seed moved by (n − the take now) × [TAKE_STEP]: the notes' probability and the
+     * arpeggiator (the song's seed), and every modulator's (the channels', the master's, each effect's). Going back gives
+     * back exactly the song as it was.
+     */
+    fun take(s: SSong, n: Int): SSong {
+        val d = (n - s.take) * TAKE_STEP
+        if (d == 0L) return s
+        fun ms(m: com.kadavra.signal.ModSet) = if (m.sources.isEmpty()) m else m.copy(sources = m.sources.map { it.copy(seed = it.seed + d) })
+        fun fx(l: List<com.kadavra.session.InsertSlot>) = l.map { if (it.mods.sources.isEmpty()) it else it.copy(mods = ms(it.mods)) }
+        return s.copy(seed = s.seed + d, take = n,
+            channels = s.channels.map { c -> c.copy(fx = fx(c.fx), mods = ms(c.mods)) },
+            master = s.master.copy(fx = fx(s.master.fx), mods = ms(s.master.mods)))
+    }
+
     /** The short name of a parameter for a row's head and a block. */
     fun autoName(param: String): String = when (param) {
         SLane.VOLUME -> "Volume"; SLane.PAN -> "Pan"; SLane.VELOCITY -> "Velocity"; SLane.PITCH -> "Pitch"

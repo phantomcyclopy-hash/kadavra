@@ -1931,3 +1931,7 @@
 1960|nada lo mueve
 1961|ese efecto no existe
 1962|ese parámetro no existe
+1963|TOMA
+1964|toma de la canción
+1965|Otra interpretación de la misma canción
+1966|las probabilidades de las notas, los arpegios y el azar de cada modulador sorteados de nuevo. 0 es la canción como se hizo

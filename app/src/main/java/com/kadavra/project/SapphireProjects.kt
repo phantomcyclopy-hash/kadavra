@@ -36,13 +36,19 @@ object SapphireProjects {
     }
 
     /** The file names of [names] that the song file's [text] refers to (as whole strings). */
-    fun referenced(text: String, names: Collection<String>): List<String> = names.filter { text.contains(Json.write(it)) }
+    fun referenced(text: String, names: Collection<String>): List<String> = names.filter { asValue(it).containsMatchIn(text) }
+
+    /**
+     * 1.16.1: [name] as a string value in the JSON, never as a key (a key is followed by ':') — a file called like a field
+     * ("take", "seed") is neither found nor renamed where the field's name stands.
+     */
+    private fun asValue(name: String) = Regex(Regex.escape(Json.write(name)) + "(?!\\s*:)")
 
     /** [model] with its references to files renamed by [map] (old name → new name). */
     fun remap(model: InstrumentModel, map: Map<String, String>): InstrumentModel {
         if (map.isEmpty()) return model
         var t = Json.write(ParamCodec().encode(model))
-        for ((a, b) in map) t = t.replace(Json.write(a), Json.write(b))
+        for ((a, b) in map) t = asValue(a).replace(t, Regex.escapeReplacement(Json.write(b)))
         return ParamCodec().decode(Json.parse(t), InstrumentModel::class.java, model)
     }
 }

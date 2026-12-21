@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.16.0)
+# Kadavra — manual (v1.16.1)
 
 Feito a partir das próprias descrições do app sobre seus módulos, páginas e controles. No app: ? no painel de um módulo.
 
@@ -34,6 +34,7 @@ Feito a partir das próprias descrições do app sobre seus módulos, páginas e
 - **Stutter** (+ Adicionar → Breaks e sujeira): um beat repeat — a cada tempo, 2 tempos, compasso…, a partir de ONDE e POR QUANTO TEMPO, uma fatia da GRADE (1/4 a 1/64, tercinas) é capturada e repetida, cada repetição com mais FADE e PITCH, ao contrário se pedido, com uma CHANCE decidida sempre do mesmo jeito. **Crusher**: drive numa forma (suave, dura, dobra, retificação), taxa de amostragem, bits, timbre, saída. Os dois funcionam também em faixas, buses e no master, no tempo da música.
 - **Synthwave** (0.62): + Adicionar → **Sintetizador FM** (dois operadores: RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — pianos elétricos, sinos, baixos), osciladores com até 7 vozes em uníssono (um supersaw); efeitos **Chorus** (modos I, II, I+II ou livre) e **Pump** (o nível abaixa a cada tempo, 1/8, 1/2 ou compasso e volta por uma curva: o "bombeamento" de sidechain no tempo da música).
 - **Módulos mais profundos, sem presets** (0.65): sons são construídos, não escolhidos — + Adicionar oferece só módulos. **Corda dedilhada** (Karplus–Strong): BRIGHTNESS (de feltro a palheta), RING (segundos até sumir no dó central; notas graves soam mais), POSITION (perto do cavalete, fino; no meio, redondo); com o envelope, filtro, LFOs e modulação de qualquer módulo — violões, harpas, kotos, baixos, sinos dedilhados. Todo módulo de oscilador, FM e corda tem um modo de filtro **FORMANT** (três ressonâncias de vogal: o controle de corte vira VOWEL, u o a e i, e se move com o envelope do filtro, LFOs e modulação — baixos que falam, coros, varreduras de vogal) e **DRIVE** (saturação depois do filtro).
+- **Takes** (1.16.1): o TAKE da página da música dá outra execução da mesma música — as chances das notas, os arpejos e o acaso de cada modulador sorteados de novo; voltar a 0 é a música como foi feita.
 - **Gravar (Bake)** (1.16.0): na aba MOD de um efeito, Bake escreve o que move um controle numa linha de automação ao longo da música toda — os mesmos valores que a modulação dá tocando — e tira a modulação, para que se possa desenhar à mão; só se grava o que não precisa de som. Todo controle que uma modulação move agora também pode ser automatizado.
 - **Pronto antes de tocar** (1.15.1): alguns segundos depois de o app abrir, cada efeito e instrumento é tocado uma vez em silêncio, em cópias, para que o celular já tenha compilado o código deles quando você os usar — sem engasgo na primeira vez; o benchmark mostra o bloco mais lento de cada caso depois do primeiro segundo.
 - **Pressão e timbre por nota** (1.15.0): duas fontes de rota do sintetizador de camadas, de cada nota — pressão (MPE, aftertouch) e timbre (CC 74 do MPE, deslizando pela tecla) — para que apertar ou deslizar mova só o filtro, o nível ou a forma daquela nota.
@@ -906,6 +907,7 @@ Um instrumento novo, os quatro exemplos e os presets guardados na sessão.
 - **INÍCIO**: Onde, no sample, as notas começam.
 - **PASSO**: Quantas linhas o cursor anda depois de uma nota digitada.
 - **SUSTENTAÇÃO**: O nível mantido enquanto a tecla está pressionada.
+- **TAKE**: Outra execução da mesma música: as chances das notas, os arpejos e o acaso de cada modulador sorteados de novo. 0 é a música como foi feita.
 - **TRACKER**: Ligado: o instrumento vira uma música de tracker (seu patch é o instrumento 01). Desligado: volta ao patch único (Desfazer restaura a música).
 - **TRANSPOR**: Move as notas selecionadas em semitons; num módulo SoundFont, o preset inteiro (±24).
 - **UNÍSSONO**: Osciladores por voz, desafinados (DESAFINAÇÃO) e abertos no campo estéreo.

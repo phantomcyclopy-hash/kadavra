@@ -1925,3 +1925,7 @@
 1960|rien ne le bouge
 1961|cet effet n'existe pas
 1962|ce paramètre n'existe pas
+1963|PRISE
+1964|prise du morceau
+1965|Une autre interprétation du même morceau
+1966|les chances des notes, les arpèges et le hasard de chaque modulateur tirés à nouveau. 0 est le morceau tel qu'il a été fait

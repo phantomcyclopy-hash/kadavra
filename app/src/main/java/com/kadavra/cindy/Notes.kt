@@ -269,6 +269,12 @@ data class SSong(
     val patterns: List<SPattern> = listOf(SPattern(length = PPQ * 16)),
     val clips: List<SClip> = listOf(SClip()),
     val seed: Long = 1L,
+    /**
+     * 1.16.1: which **take** of the song plays — every seed of it (the notes' probability, the arpeggiator's choices, every
+     * modulator's random, drift, chaos, automaton, field and equation r) moved together by [SongEdits.TAKE_STEP] a take,
+     * so the next take is another performance of the same song and the last one comes back. 0: as it was made.
+     */
+    val take: Int = 0,
     /** The scale the editors show and keep to ([Scales]). */
     val scale: String = "chromatic",
     val scaleRoot: Int = 0,

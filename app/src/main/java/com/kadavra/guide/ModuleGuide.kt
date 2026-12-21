@@ -326,6 +326,7 @@ object ModuleGuides {
                 "NEW" to "PATCH: makes the empty track an instrument, or reloads the basic voice. PATTERN: adds an empty pattern to the song.",
                 "CHANNELS" to "Channels of the tracker (7 to 16); each plays one note at a time with the instrument its notes name.",
                 "ROWS/BEAT" to "Rows per beat of the session tempo: 4 makes each row a sixteenth note in 4/4.",
+                "TAKE" to "Another performance of the same song: the notes' chances, the arpeggios and every modulator's randomness drawn anew. 0 is the song as made.",
                 "SPEED" to "Ticks per row: how finely slides, vibrato, delays and retriggers move (Axx changes it in the song).",
                 "VIEW" to "What the view area shows in Sapphire: the timeline or the tracker.",
                 "CHANNEL" to "The channel the CHANNEL page sets (the tracker cursor's channel).",

@@ -71,6 +71,8 @@ fun sapphirePages(ui: UiState, vm: KadavraViewModel, song: SSong): List<ModulePa
         ButtonCell("SCALE", song.scale) { pickScale(vm, song) },
         NumberCell("ROOT", Scales.ROOTS[Math.floorMod(song.scaleRoot, 12)], { sp.setScaleRoot(it.toInt()) }, { sp.setScaleRoot(song.scaleRoot - 1) }, { sp.setScaleRoot(song.scaleRoot + 1) }),
         ButtonCell("SCALE LOCK", if (song.scaleLock) "ON" else "off") { sp.toggleScaleLock() },
+        // 1.16.1: another performance of the song's chances (probability, arpeggios, every modulator's random)
+        NumberCell("TAKE", "${song.take}", { sp.setTake(it.toInt()) }, { sp.setTake(song.take - 1) }, { sp.setTake(song.take + 1) }),
     ))))
 
     // ---- NOTE

@@ -280,6 +280,11 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Takes (1.16.1)
+- `SSong.take` (0 by default); `SongEdits.take(s, n)` moves the song's seed and every `ModSource.seed` of the channels',
+  the master's and every effect's `ModSet` by (n − take) × `TAKE_STEP` (7919) — reversible exactly. The SONG page's
+  TAKE cell.
+
 ## Bake (1.16.0)
 - `signal/Bake`: `values(routes, own, shared, spec, setting, rate, ppq, endTick, step, framesAt)` runs one
   `SourceRun` per source in control blocks of 64 frames (beat from the song's clock at each block's end), sums the routes

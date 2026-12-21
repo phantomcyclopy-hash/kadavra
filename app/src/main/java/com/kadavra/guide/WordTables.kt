@@ -1973,6 +1973,10 @@ internal object WordTables {
 1960|nothing moves it
 1961|no such effect
 1962|no such parameter
+1963|TAKE
+1964|song take
+1965|Another performance of the same song
+1966|the notes' chances, the arpeggios and every modulator's randomness drawn anew. 0 is the song as made
 """
 
     private const val PT_1 = """
@@ -3912,6 +3916,10 @@ internal object WordTables {
 1960|nada o move
 1961|esse efeito não existe
 1962|esse parâmetro não existe
+1963|TAKE
+1964|take da música
+1965|Outra execução da mesma música
+1966|as chances das notas, os arpejos e o acaso de cada modulador sorteados de novo. 0 é a música como foi feita
 """
 
     private const val MANUAL_PT_1 = """
@@ -4617,6 +4625,8 @@ c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lê uma 
 2f273fdb|- **Pressão e timbre por nota** (1.15.0): duas fontes de rota do sintetizador de camadas, de cada nota — pressão (MPE, aftertouch) e timbre (CC 74 do MPE, deslizando pela tecla) — para que apertar ou deslizar mova só o filtro, o nível ou a forma daquela nota.
 8dea9dda|- **Pronto antes de tocar** (1.15.1): alguns segundos depois de o app abrir, cada efeito e instrumento é tocado uma vez em silêncio, em cópias, para que o celular já tenha compilado o código deles quando você os usar — sem engasgo na primeira vez; o benchmark mostra o bloco mais lento de cada caso depois do primeiro segundo.
 91b72ced|- **Gravar (Bake)** (1.16.0): na aba MOD de um efeito, Bake escreve o que move um controle numa linha de automação ao longo da música toda — os mesmos valores que a modulação dá tocando — e tira a modulação, para que se possa desenhar à mão; só se grava o que não precisa de som. Todo controle que uma modulação move agora também pode ser automatizado.
+c9c4dd8f|- **Takes** (1.16.1): o TAKE da página da música dá outra execução da mesma música — as chances das notas, os arpejos e o acaso de cada modulador sorteados de novo; voltar a 0 é a música como foi feita.
+4aa769d5|- **TAKE**: Outra execução da mesma música: as chances das notas, os arpejos e o acaso de cada modulador sorteados de novo. 0 é a música como foi feita.
 """
 
     private const val ES_1 = """
@@ -6556,6 +6566,10 @@ c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lê uma 
 1960|nada lo mueve
 1961|ese efecto no existe
 1962|ese parámetro no existe
+1963|TOMA
+1964|toma de la canción
+1965|Otra interpretación de la misma canción
+1966|las probabilidades de las notas, los arpegios y el azar de cada modulador sorteados de nuevo. 0 es la canción como se hizo
 """
 
     private const val MANUAL_ES_1 = """
@@ -7261,6 +7275,8 @@ c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lee una 
 2f273fdb|- **Presión y timbre por nota** (1.15.0): dos fuentes de ruta del sintetizador de capas, de cada nota — presión (MPE, aftertouch) y timbre (CC 74 de MPE, deslizando por la tecla) — para que presionar o deslizar mueva solo el filtro, el nivel o la forma de esa nota.
 8dea9dda|- **Listo antes de tocar** (1.15.1): unos segundos después de abrirse la app, cada efecto e instrumento se toca una vez en silencio, en copias, para que el teléfono ya haya compilado su código cuando los uses — sin tirones la primera vez; el benchmark muestra el bloque más lento de cada caso después del primer segundo.
 91b72ced|- **Grabar (Bake)** (1.16.0): en la pestaña MOD de un efecto, Bake escribe lo que mueve un control en una fila de automatización a lo largo de toda la canción — los mismos valores que la modulación da al tocar — y quita la modulación, para poder dibujar a mano; solo se graba lo que no necesita sonido. Todo control que una modulación mueve ahora también se puede automatizar.
+c9c4dd8f|- **Tomas** (1.16.1): TAKE en la página de la canción da otra interpretación de la misma canción — las probabilidades de las notas, los arpegios y el azar de cada modulador sorteados de nuevo; volver a 0 es la canción como se hizo.
+4aa769d5|- **TAKE**: Otra interpretación de la misma canción: las probabilidades de las notas, los arpegios y el azar de cada modulador sorteados de nuevo. 0 es la canción como se hizo.
 """
 
     private const val JA_1 = """
@@ -9200,6 +9216,10 @@ c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lee una 
 1960|何も動かしていない
 1961|そのエフェクトはない
 1962|そのパラメーターはない
+1963|テイク
+1964|曲のテイク
+1965|同じ曲の別の演奏
+1966|ノートの確率、アルペジオ、各モジュレーターのランダムを引き直す。0 は作ったときの曲
 """
 
     private const val MANUAL_JA_1 = """
@@ -9905,6 +9925,8 @@ c586cfb5|- **楽器としての Velazquez**（1.13.5）：+ Add → Velazquez �
 2f273fdb|- **ノートごとのプレッシャーと音色**（1.15.0）：レイヤー・シンセのルートに 2 つのソース、各ノート固有の——プレッシャー（MPE、アフタータッチ）と音色（MPE の CC 74、鍵盤の上を指で滑らせる）——押したり滑らせたりすると、そのノートのフィルター、レベル、形だけが動く。
 8dea9dda|- **弾く前に準備完了**（1.15.1）：アプリを開いて数秒後、すべてのエフェクトと楽器がコピー上で無音のまま一度鳴らされ、使う前にスマートフォンがそのコードをコンパイルしておく——初回でも途切れない。ベンチマークは各ケースの最初の 1 秒以降で最も遅いブロックを示す。
 91b72ced|- **焼き込み（Bake）**（1.16.0）：エフェクトの MOD タブで Bake を押すと、コントロールを動かすものを曲全体のオートメーション行に書き込み——演奏中にモジュレーションが与える値と同じ——モジュレーションを外すので、手で描き直せる。音を必要としないものだけ焼き込める。モジュレーションが動かせるコントロールはすべてオートメーションもできるようになった。
+c9c4dd8f|- **テイク**（1.16.1）：曲ページの TAKE で同じ曲の別の演奏になる——ノートの確率、アルペジオ、各モジュレーターのランダムを引き直す。0 に戻せば作ったときの曲。
+4aa769d5|- **TAKE**：同じ曲の別の演奏：ノートの確率、アルペジオ、各モジュレーターのランダムを引き直す。0 は作ったときの曲。
 """
 
     private const val ZH_1 = """
@@ -11838,6 +11860,10 @@ c586cfb5|- **楽器としての Velazquez**（1.13.5）：+ Add → Velazquez �
 1960|没有东西驱动它
 1961|没有这个效果器
 1962|没有这个参数
+1963|版本
+1964|歌曲版本
+1965|同一首歌的另一次演奏
+1966|音符的概率、琶音和每个调制器的随机性重新抽取。0 即歌曲原样
 """
 
     private const val MANUAL_ZH_1 = """
@@ -12543,6 +12569,8 @@ c586cfb5|- **Velazquez 作为乐器**（1.13.5）：+ Add → Velazquez 把一�
 2f273fdb|- **每个音符的压力与音色**（1.15.0）：分层合成器路由的两个新源，属于每个音符自身——压力（MPE、触后）和音色（MPE 的 CC 74，沿琴键滑动）——按压或滑动只改变该音符的滤波器、电平或波形。
 8dea9dda|- **演奏前即已就绪**（1.15.1）：应用打开几秒后，每个效果器和乐器都会在副本上静音播放一次，让手机在你使用之前就编译好它们的代码——第一次使用也不卡顿；基准测试显示每个用例在第一秒之后最慢的块。
 91b72ced|- **烘焙（Bake）**（1.16.0）：在效果器的 MOD 标签中，Bake 把驱动某个控件的内容写成贯穿整首歌的自动化行——与播放时调制给出的值相同——并移除调制，以便手绘修改；只有不需要声音的才能烘焙。现在凡是调制能驱动的控件也都能自动化。
+c9c4dd8f|- **版本（Take）**（1.16.1）：歌曲页面的 TAKE 给出同一首歌的另一次演奏——音符的概率、琶音和每个调制器的随机性重新抽取；回到 0 即为歌曲原样。
+4aa769d5|- **TAKE**：同一首歌的另一次演奏：音符的概率、琶音和每个调制器的随机性重新抽取。0 即歌曲原样。
 """
 
     private const val HI_1 = """
@@ -14479,6 +14507,10 @@ c586cfb5|- **Velazquez 作为乐器**（1.13.5）：+ Add → Velazquez 把一�
 1960|इसे कुछ नहीं हिलाता
 1961|ऐसा इफ़ेक्ट नहीं है
 1962|ऐसा पैरामीटर नहीं है
+1963|टेक
+1964|गाने का टेक
+1965|उसी गाने का एक और प्रदर्शन
+1966|स्वरों की संभावनाएँ, आर्पेजियो और हर मॉड्यूलेटर की बेतरतीबी फिर से निकाली जाती है। 0 वही गाना है जैसा बनाया गया
 """
 
     private const val MANUAL_HI_1 = """
@@ -15190,6 +15222,8 @@ c586cfb5|- **वाद्य के रूप में Velazquez** (1.13.5): + 
 2f273fdb|- **हर स्वर का दबाव और टिम्बर** (1.15.0): लेयर सिंथ के रूटों के दो स्रोत, हर स्वर के अपने — दबाव (MPE, आफ़्टरटच) और टिम्बर (MPE का CC 74, कुंजी पर उँगली सरकाना) — ताकि दबाने या सरकाने से सिर्फ़ उस स्वर का फ़िल्टर, स्तर या आकार बदले।
 8dea9dda|- **बजाने से पहले तैयार** (1.15.1): ऐप खुलने के कुछ सेकंड बाद हर इफ़ेक्ट और वाद्य प्रतियों पर एक बार चुपचाप बजाया जाता है, ताकि आपके इस्तेमाल से पहले फ़ोन उनका कोड संकलित कर ले — पहली बार भी कोई अटकन नहीं; बेंचमार्क हर केस का पहले सेकंड के बाद का सबसे धीमा ब्लॉक दिखाता है।
 91b72ced|- **बेक (Bake)** (1.16.0): किसी इफ़ेक्ट के MOD टैब में Bake किसी नियंत्रण को हिलाने वाली चीज़ को पूरे गाने पर एक ऑटोमेशन पंक्ति में लिखता है — वही मान जो बजते समय मॉड्यूलेशन देता है — और मॉड्यूलेशन हटा देता है, ताकि हाथ से बनाया जा सके; सिर्फ़ वही बेक होता है जिसे ध्वनि नहीं चाहिए। जिस नियंत्रण को मॉड्यूलेशन हिलाता है, उसे अब ऑटोमेट भी किया जा सकता है।
+c9c4dd8f|- **टेक** (1.16.1): गाने के पेज का TAKE उसी गाने का एक और प्रदर्शन देता है — स्वरों की संभावनाएँ, आर्पेजियो और हर मॉड्यूलेटर की बेतरतीबी फिर से निकाली जाती है; 0 पर लौटना वही गाना है जैसा बनाया गया।
+4aa769d5|- **TAKE**: उसी गाने का एक और प्रदर्शन: स्वरों की संभावनाएँ, आर्पेजियो और हर मॉड्यूलेटर की बेतरतीबी फिर से निकाली जाती है। 0 वही गाना है जैसा बनाया गया।
 """
 
     private const val FR_1 = """
@@ -17123,6 +17157,10 @@ c586cfb5|- **वाद्य के रूप में Velazquez** (1.13.5): + 
 1960|rien ne le bouge
 1961|cet effet n'existe pas
 1962|ce paramètre n'existe pas
+1963|PRISE
+1964|prise du morceau
+1965|Une autre interprétation du même morceau
+1966|les chances des notes, les arpèges et le hasard de chaque modulateur tirés à nouveau. 0 est le morceau tel qu'il a été fait
 """
 
     private const val MANUAL_FR_1 = """
@@ -17828,6 +17866,8 @@ c586cfb5|- **Velazquez en instrument** (1.13.5) : + Add → Velazquez lit une im
 2f273fdb|- **Pression et timbre par note** (1.15.0) : deux sources de routage du synthé à couches, propres à chaque note — la pression (MPE, aftertouch) et le timbre (CC 74 du MPE, en glissant le long de la touche) — pour qu'appuyer ou glisser ne bouge que le filtre, le niveau ou la forme de cette note.
 8dea9dda|- **Prêt avant d'être joué** (1.15.1) : quelques secondes après l'ouverture de l'app, chaque effet et instrument est joué une fois en silence, sur des copies, pour que le téléphone ait compilé leur code avant que vous ne les utilisiez — pas d'à-coup la première fois ; le benchmark montre le bloc le plus lent de chaque cas après sa première seconde.
 91b72ced|- **Figer (Bake)** (1.16.0) : dans l'onglet MOD d'un effet, Bake écrit ce qui bouge un réglage dans une ligne d'automation sur tout le morceau — les mêmes valeurs que la modulation donne en jouant — et retire la modulation, pour la redessiner à la main ; seul ce qui n'a pas besoin du son se fige. Tout réglage qu'une modulation bouge peut désormais aussi être automatisé.
+c9c4dd8f|- **Prises** (1.16.1) : TAKE sur la page du morceau donne une autre interprétation du même morceau — les chances des notes, les arpèges et le hasard de chaque modulateur tirés à nouveau ; revenir à 0 rend le morceau tel qu'il a été fait.
+4aa769d5|- **TAKE** : Une autre interprétation du même morceau : les chances des notes, les arpèges et le hasard de chaque modulateur tirés à nouveau. 0 est le morceau tel qu'il a été fait.
 """
 
     private const val AR_1 = """
@@ -19761,6 +19801,10 @@ c586cfb5|- **Velazquez en instrument** (1.13.5) : + Add → Velazquez lit une im
 1960|لا شيء يحرّكه
 1961|لا يوجد هذا المؤثر
 1962|لا يوجد هذا المعامل
+1963|لقطة
+1964|لقطة الأغنية
+1965|أداء آخر للأغنية نفسها
+1966|احتمالات النغمات والأربيجيو وعشوائية كل مُعدِّل تُسحب من جديد. 0 هي الأغنية كما صُنعت
 """
 
     private const val MANUAL_AR_1 = """
@@ -20469,6 +20513,8 @@ c586cfb5|- **Velazquez كآلة** (1.13.5): + Add → Velazquez يقرأ صور�
 2f273fdb|- **الضغط والطابع لكل نغمة** (1.15.0): مصدران لمسارات مُركِّب الطبقات، خاصّان بكل نغمة — الضغط (MPE، اللمس اللاحق) والطابع (CC 74 في MPE، بتمرير الإصبع على المفتاح) — فيحرّك الضغط أو التمرير مرشح تلك النغمة أو مستواها أو شكلها وحدها.
 8dea9dda|- **جاهز قبل العزف** (1.15.1): بعد ثوانٍ من فتح التطبيق، يُعزف كل مؤثر وكل آلة مرة واحدة بصمت على نسخ، ليكون الهاتف قد جمّع شيفرتها قبل أن تستخدمها — بلا تقطّع في المرة الأولى؛ ويُظهر اختبار الأداء أبطأ كتلة لكل حالة بعد ثانيتها الأولى.
 91b72ced|- **التثبيت (Bake)** (1.16.0): في تبويب MOD لمؤثر، يكتب Bake ما يحرّك متحكمًا في صف أتمتة على امتداد الأغنية كلها — القيم نفسها التي يعطيها التعديل أثناء العزف — ويزيل التعديل، ليُرسم باليد؛ ولا يُثبَّت إلا ما لا يحتاج إلى صوت. وكل متحكم يحرّكه تعديل يمكن الآن أتمتته أيضًا.
+c9c4dd8f|- **اللقطات** (1.16.1): يعطي TAKE في صفحة الأغنية أداءً آخر للأغنية نفسها — احتمالات النغمات والأربيجيو وعشوائية كل مُعدِّل تُسحب من جديد؛ والعودة إلى 0 هي الأغنية كما صُنعت.
+4aa769d5|- **TAKE**: أداء آخر للأغنية نفسها: احتمالات النغمات والأربيجيو وعشوائية كل مُعدِّل تُسحب من جديد. 0 هي الأغنية كما صُنعت.
 """
 
     private const val RU_1 = """
@@ -22402,6 +22448,10 @@ c586cfb5|- **Velazquez كآلة** (1.13.5): + Add → Velazquez يقرأ صور�
 1960|его ничто не двигает
 1961|такого эффекта нет
 1962|такого параметра нет
+1963|ДУБЛЬ
+1964|дубль песни
+1965|Другое исполнение той же песни
+1966|вероятности нот, арпеджио и случайность каждого модулятора выбираются заново. 0 — песня как была сделана
 """
 
     private const val MANUAL_RU_1 = """
@@ -23110,6 +23160,8 @@ c586cfb5|- **Velazquez как инструмент** (1.13.5): + Add → Velazqu
 2f273fdb|- **Давление и тембр каждой ноты** (1.15.0): два источника маршрутов послойного синтезатора, свои у каждой ноты — давление (MPE, aftertouch) и тембр (CC 74 в MPE, скольжение вдоль клавиши), — так что нажим или скольжение двигают фильтр, уровень или форму только этой ноты.
 8dea9dda|- **Готово до игры** (1.15.1): через несколько секунд после запуска приложения каждый эффект и инструмент один раз проигрывается в тишине на копиях, чтобы телефон скомпилировал их код до того, как вы ими воспользуетесь, — без заиканий в первый раз; бенчмарк показывает самый медленный блок каждого случая после первой секунды.
 91b72ced|- **Запекание (Bake)** (1.16.0): во вкладке MOD эффекта Bake записывает то, что двигает регулятор, в строку автоматизации на всю песню — те же значения, что модуляция даёт при игре, — и убирает модуляцию, чтобы её можно было рисовать вручную; запекается только то, чему не нужен звук. Любой регулятор, который двигает модуляция, теперь можно и автоматизировать.
+c9c4dd8f|- **Дубли** (1.16.1): TAKE на странице песни даёт другое исполнение той же песни — вероятности нот, арпеджио и случайность каждого модулятора выбираются заново; возврат к 0 — песня как была сделана.
+4aa769d5|- **TAKE**: Другое исполнение той же песни: вероятности нот, арпеджио и случайность каждого модулятора выбираются заново. 0 — песня как была сделана.
 """
 
     private const val BN_1 = """
@@ -25046,6 +25098,10 @@ c586cfb5|- **Velazquez как инструмент** (1.13.5): + Add → Velazqu
 1960|কিছুই এটি নাড়ায় না
 1961|এমন ইফেক্ট নেই
 1962|এমন প্যারামিটার নেই
+1963|টেক
+1964|গানের টেক
+1965|একই গানের আরেকটি পরিবেশন
+1966|নোটের সম্ভাবনা, আর্পেজিও আর প্রতিটি মডুলেটরের এলোমেলোতা নতুন করে টানা হয়। 0 হলো যেমন বানানো তেমন গান
 """
 
     private const val MANUAL_BN_1 = """
@@ -25757,6 +25813,8 @@ c586cfb5|- **যন্ত্র হিসেবে Velazquez** (1.13.5): + Add �
 2f273fdb|- **প্রতিটি নোটের চাপ ও টিম্বার** (1.15.0): লেয়ার সিন্থের রুটের দুটি উৎস, প্রতিটি নোটের নিজস্ব — চাপ (MPE, আফটারটাচ) ও টিম্বার (MPE-র CC 74, চাবির ওপর আঙুল সরানো) — যাতে চাপ দিলে বা সরালে শুধু সেই নোটের ফিল্টার, মাত্রা বা আকার বদলায়।
 8dea9dda|- **বাজানোর আগেই প্রস্তুত** (1.15.1): অ্যাপ খোলার কয়েক সেকেন্ড পরে প্রতিটি ইফেক্ট ও যন্ত্র কপির ওপর একবার নিঃশব্দে বাজানো হয়, যাতে আপনি ব্যবহারের আগেই ফোন তাদের কোড কম্পাইল করে রাখে — প্রথমবারেও আটকায় না; বেঞ্চমার্ক প্রতিটি কেসের প্রথম সেকেন্ডের পরের সবচেয়ে ধীর ব্লক দেখায়।
 91b72ced|- **বেক (Bake)** (1.16.0): কোনো ইফেক্টের MOD ট্যাবে Bake একটি নিয়ন্ত্রণকে যা নাড়ায় তা পুরো গানের ওপর একটি অটোমেশন সারিতে লেখে — বাজানোর সময় মডুলেশন যে মান দেয় তাই — আর মডুলেশন সরিয়ে দেয়, যাতে হাতে আঁকা যায়; শুধু যার শব্দ লাগে না তাই বেক হয়। মডুলেশন যে নিয়ন্ত্রণ নাড়ায় তা এখন অটোমেটও করা যায়।
+c9c4dd8f|- **টেক** (1.16.1): গানের পাতার TAKE একই গানের আরেকটি পরিবেশন দেয় — নোটের সম্ভাবনা, আর্পেজিও আর প্রতিটি মডুলেটরের এলোমেলোতা নতুন করে টানা হয়; 0-তে ফিরলে যেমন বানানো তেমন গান।
+4aa769d5|- **TAKE**: একই গানের আরেকটি পরিবেশন: নোটের সম্ভাবনা, আর্পেজিও আর প্রতিটি মডুলেটরের এলোমেলোতা নতুন করে টানা হয়। 0 হলো যেমন বানানো তেমন গান।
 """
 
     private const val KO_1 = """
@@ -27690,6 +27748,10 @@ c586cfb5|- **যন্ত্র হিসেবে Velazquez** (1.13.5): + Add �
 1960|아무것도 움직이지 않는다
 1961|그런 이펙트가 없다
 1962|그런 파라미터가 없다
+1963|테이크
+1964|곡 테이크
+1965|같은 곡의 다른 연주
+1966|음의 확률, 아르페지오, 모든 모듈레이터의 무작위가 새로 뽑힌다. 0은 만든 그대로의 곡
 """
 
     private const val MANUAL_KO_1 = """
@@ -28395,6 +28457,8 @@ c586cfb5|- **악기로서의 Velazquez** (1.13.5): + Add → Velazquez는 그림
 2f273fdb|- **음마다의 압력과 음색** (1.15.0): 레이어 신스 경로의 두 소스, 각 음의 것 — 압력(MPE, 애프터터치)과 음색(MPE의 CC 74, 건반 위로 미끄러지기) — 누르거나 미끄러지면 그 음의 필터, 레벨, 모양만 움직인다.
 8dea9dda|- **연주하기 전에 준비 완료** (1.15.1): 앱이 열린 몇 초 뒤, 모든 이펙트와 악기가 복사본에서 소리 없이 한 번 연주되어, 사용하기 전에 휴대폰이 그 코드를 컴파일해 둔다 — 처음에도 끊김이 없다. 벤치마크는 각 경우의 첫 1초 이후 가장 느린 블록을 보여 준다.
 91b72ced|- **굽기(Bake)** (1.16.0): 이펙트의 MOD 탭에서 Bake는 컨트롤을 움직이는 것을 곡 전체의 오토메이션 줄로 적고 — 연주 중 모듈레이션이 주는 것과 같은 값 — 모듈레이션을 빼서 손으로 다시 그릴 수 있게 한다; 소리가 필요 없는 것만 구울 수 있다. 모듈레이션이 움직이는 모든 컨트롤은 이제 오토메이션도 된다.
+c9c4dd8f|- **테이크** (1.16.1): 곡 페이지의 TAKE는 같은 곡의 다른 연주를 준다 — 음의 확률, 아르페지오, 모든 모듈레이터의 무작위가 새로 뽑힌다; 0으로 돌아가면 만든 그대로의 곡.
+4aa769d5|- **TAKE**: 같은 곡의 다른 연주: 음의 확률, 아르페지오, 모든 모듈레이터의 무작위가 새로 뽑힌다. 0은 만든 그대로의 곡.
 """
 
     private const val UR_1 = """
@@ -30328,6 +30392,10 @@ c586cfb5|- **악기로서의 Velazquez** (1.13.5): + Add → Velazquez는 그림
 1960|اسے کچھ نہیں ہلاتا
 1961|ایسا ایفیکٹ نہیں ہے
 1962|ایسا پیرامیٹر نہیں ہے
+1963|ٹیک
+1964|گانے کا ٹیک
+1965|اسی گانے کی ایک اور پیشکش
+1966|سُروں کے امکانات، آرپیجیو اور ہر ماڈیولیٹر کی بے ترتیبی دوبارہ نکالی جاتی ہے۔ 0 وہی گانا ہے جیسا بنایا گیا
 """
 
     private const val MANUAL_UR_1 = """
@@ -31036,5 +31104,7 @@ c586cfb5|- **ساز کے طور پر Velazquez** (1.13.5): + Add → Velazquez �
 2f273fdb|- **ہر سُر کا دباؤ اور ٹمبر** (1.15.0): لیئر سنتھ کے راستوں کے دو ماخذ، ہر سُر کے اپنے — دباؤ (MPE، آفٹر ٹچ) اور ٹمبر (MPE کا CC 74، کلید پر انگلی سرکانا) — تاکہ دبانے یا سرکانے سے صرف اسی سُر کا فلٹر، سطح یا شکل بدلے۔
 8dea9dda|- **بجانے سے پہلے تیار** (1.15.1): ایپ کھلنے کے چند سیکنڈ بعد ہر ایفیکٹ اور ساز نقول پر ایک بار خاموشی سے بجایا جاتا ہے، تاکہ آپ کے استعمال سے پہلے فون ان کا کوڈ مرتب کر لے — پہلی بار بھی کوئی اٹکاؤ نہیں؛ بینچ مارک ہر کیس کا پہلے سیکنڈ کے بعد کا سب سے سست بلاک دکھاتا ہے۔
 91b72ced|- **بیک (Bake)** (1.16.0): کسی ایفیکٹ کے MOD ٹیب میں Bake کسی کنٹرول کو ہلانے والی چیز کو پورے گانے پر ایک آٹومیشن قطار میں لکھتا ہے — وہی قدریں جو بجتے وقت ماڈیولیشن دیتی ہے — اور ماڈیولیشن ہٹا دیتا ہے، تاکہ ہاتھ سے بنایا جا سکے؛ صرف وہی بیک ہوتا ہے جسے آواز نہیں چاہیے۔ جس کنٹرول کو ماڈیولیشن ہلاتی ہے، اب اسے آٹومیٹ بھی کیا جا سکتا ہے۔
+c9c4dd8f|- **ٹیک** (1.16.1): گانے کے صفحے کا TAKE اسی گانے کی ایک اور پیشکش دیتا ہے — سُروں کے امکانات، آرپیجیو اور ہر ماڈیولیٹر کی بے ترتیبی دوبارہ نکالی جاتی ہے؛ 0 پر واپسی وہی گانا ہے جیسا بنایا گیا۔
+4aa769d5|- **TAKE**: اسی گانے کی ایک اور پیشکش: سُروں کے امکانات، آرپیجیو اور ہر ماڈیولیٹر کی بے ترتیبی دوبارہ نکالی جاتی ہے۔ 0 وہی گانا ہے جیسا بنایا گیا۔
 """
 }

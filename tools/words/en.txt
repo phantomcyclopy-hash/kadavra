@@ -1931,3 +1931,7 @@
 1960|nothing moves it
 1961|no such effect
 1962|no such parameter
+1963|TAKE
+1964|song take
+1965|Another performance of the same song
+1966|the notes' chances, the arpeggios and every modulator's randomness drawn anew. 0 is the song as made
