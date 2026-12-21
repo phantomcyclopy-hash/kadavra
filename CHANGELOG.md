@@ -1,4 +1,12 @@
 # Changelog
+## 1.13.3 — Mouton's live freeze
+- **Mouton** as an insert (+ Add → Space): its live form, a spectral freeze and smear. **FREEZE** holds every band of
+  what comes in — its level and its own pitch — and plays it without end; **SMEAR** lets each band trail and swell over
+  30 ms to 9 s; **SCATTER** washes the phases out (at 100 % the stretched sound of Mouton's Extreme mode); **WIDTH**
+  scatters the two sides apart; **WINDOW** short, medium or long; **BLEND**.
+- With SMEAR and SCATTER at 0 it passes the sound unchanged, a window late. As loud as what comes in whatever the
+  scatter; the same at any block size; nothing allocated while it plays; SMEAR, SCATTER, WIDTH and BLEND can be
+  moved by the modulation layer.
 ## 1.13.2 — Safo as a live insert
 - **Safo** as an insert (+ Add → Space): grains of what comes in, taken **BACK** up to 4 s in the past, scattered by
   **SPRAY**, **GRAIN** 5 ms to 1 s long, **DENSITY** 1 to 200 a second, **PITCH** ± **SPREAD** in semitones (the length

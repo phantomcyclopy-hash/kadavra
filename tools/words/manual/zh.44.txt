@@ -1,0 +1,1 @@
+f2ffdc6b|- **Mouton 作为插入效果**（1.13.3）：Mouton 的拉伸需要预读很远，无法实时运行；+ Add → Mouton 是它的实时形式——FREEZE 无限保持输入的每个频段（其电平与自身音高），SMEAR 让频段拖尾并渐强，SCATTER 将相位打散成 Extreme 模式的拉伸声音，WIDTH 让左右两侧分开，WINDOW 在时间清晰度与音高清晰度之间取舍，BLEND 与通道混合。

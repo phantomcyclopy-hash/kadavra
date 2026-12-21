@@ -1896,3 +1896,9 @@
 1931|un nuage de grains de ce qui entre
 1932|transposés, dispersés, à l'envers, figés
 1933|Safo
+1934|courte
+1935|moyenne
+1936|longue
+1937|un gel et un flou spectraux
+1938|ce qui entre tenu sans fin ou délavé comme un lent étirement
+1939|Mouton

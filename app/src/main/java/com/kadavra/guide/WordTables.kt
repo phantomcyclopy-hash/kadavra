@@ -1944,6 +1944,12 @@ internal object WordTables {
 1931|a cloud of grains of what comes in
 1932|pitched, scattered, backwards, frozen
 1933|Safo
+1934|short
+1935|medium
+1936|long
+1937|a spectral freeze and smear
+1938|what comes in held without end or washed out like a slow stretch
+1939|Mouton
 """
 
     private const val PT_1 = """
@@ -3854,6 +3860,12 @@ internal object WordTables {
 1931|uma nuvem de grãos do que entra
 1932|afinados, espalhados, ao contrário, congelados
 1933|Safo
+1934|curta
+1935|média
+1936|longa
+1937|um congelamento e borrão espectral
+1938|o que entra segurado sem fim ou desfeito como um esticamento lento
+1939|Mouton
 """
 
     private const val MANUAL_PT_1 = """
@@ -4551,6 +4563,7 @@ bcf9d40a|- **SHIMMER**: Realimenta a cauda afinada para cima: cada passagem sobe
 b9ea23ec|- **DYNAMIC**: O ganho da banda 1 segue o próprio nível: o quanto ele se move quando a banda está alta (− abaixa, + realça).
 e943a778|- **THRESH**: O quão alta a banda 1 precisa estar para a dinâmica começar; toda ela 12 dB acima.
 3c94df56|- **Safo como insert** (1.13.2): + Add → Safo coloca uma nuvem granular em qualquer canal — grãos dos últimos 4 s que entraram, recuados por BACK, espalhados por SPRAY, afinados por PITCH ± SPREAD, alguns ao contrário (REVERSE), com pan ao acaso; FEEDBACK faz grãos de grãos, FREEZE segura os últimos 4 s, BLEND mistura a nuvem com o canal.
+f2ffdc6b|- **Mouton como insert** (1.13.3): o esticamento do Mouton olha muito à frente e não roda ao vivo; + Add → Mouton é a sua forma ao vivo — FREEZE segura cada banda do que entra (o nível e a própria altura) sem fim, SMEAR deixa as bandas arrastarem e crescerem, SCATTER desfaz as fases no som esticado do modo Extreme, WIDTH separa os dois lados, WINDOW troca nitidez no tempo por nitidez na altura, BLEND mistura com o canal.
 """
 
     private const val ES_1 = """
@@ -6461,6 +6474,12 @@ e943a778|- **THRESH**: O quão alta a banda 1 precisa estar para a dinâmica com
 1931|una nube de granos de lo que entra
 1932|afinados, dispersos, al revés, congelados
 1933|Safo
+1934|corta
+1935|media
+1936|larga
+1937|un congelado y difuminado espectral
+1938|lo que entra retenido sin fin o deshecho como un estiramiento lento
+1939|Mouton
 """
 
     private const val MANUAL_ES_1 = """
@@ -7158,6 +7177,7 @@ bcf9d40a|- **SHIMMER**: Realimenta la cola afinada hacia arriba: cada pasada sub
 b9ea23ec|- **DYNAMIC**: La ganancia de la banda 1 sigue su propio nivel: cuánto se mueve cuando la banda está fuerte (− la baja, + la realza).
 e943a778|- **THRESH**: Qué tan fuerte debe estar la banda 1 para que empiece su dinámica; toda 12 dB por encima.
 3c94df56|- **Safo como insert** (1.13.2): + Add → Safo pone una nube granular en cualquier canal — granos de los últimos 4 s que entraron, retrasados por BACK, dispersos por SPRAY, afinados por PITCH ± SPREAD, algunos al revés (REVERSE), con paneo al azar; FEEDBACK hace granos de granos, FREEZE retiene los últimos 4 s, BLEND mezcla la nube con el canal.
+f2ffdc6b|- **Mouton como insert** (1.13.3): el estiramiento de Mouton mira muy adelante y no puede ir en vivo; + Add → Mouton es su forma en vivo — FREEZE retiene cada banda de lo que entra (su nivel y su propia altura) sin fin, SMEAR deja que las bandas se arrastren y crezcan, SCATTER deshace sus fases en el sonido estirado del modo Extreme, WIDTH separa los dos lados, WINDOW cambia nitidez en el tiempo por nitidez en la altura, BLEND lo mezcla con el canal.
 """
 
     private const val JA_1 = """
@@ -9068,6 +9088,12 @@ e943a778|- **THRESH**: Qué tan fuerte debe estar la banda 1 para que empiece su
 1931|入力から作るグレインのクラウド
 1932|ピッチ変更、散らし、逆再生、フリーズ
 1933|Safo
+1934|短い
+1935|中
+1936|長い
+1937|スペクトル・フリーズとスミア
+1938|入力を終わりなく保持するか、ゆっくりしたストレッチのように洗い流す
+1939|Mouton
 """
 
     private const val MANUAL_JA_1 = """
@@ -9765,6 +9791,7 @@ bcf9d40a|- **SHIMMER**：テールのピッチを上げて戻す: 消えなが�
 b9ea23ec|- **DYNAMIC**：バンド 1 のゲインが自身のレベルに従う：バンドが大きいときにどれだけ動くか（− で下げ、+ で上げる）。
 e943a778|- **THRESH**：ダイナミクスが始まるのにバンド 1 がどれだけ大きくなればよいか。12 dB 超えで全量。
 3c94df56|- **インサートとしての Safo**（1.13.2）：+ Add → Safo で任意のチャンネルにグラニュラー・クラウドを置ける——入力の直近 4 秒から取ったグレインを BACK で遡り、SPRAY で散らし、PITCH ± SPREAD でピッチを変え、一部を逆再生（REVERSE）し、ランダムにパンする。FEEDBACK はグレインのグレインを作り、FREEZE は直近 4 秒を保持し、BLEND はクラウドとチャンネルを混ぜる。
+f2ffdc6b|- **インサートとしての Mouton**（1.13.3）：Mouton のストレッチは遠くまで先読みするためリアルタイムでは動かない。+ Add → Mouton はそのリアルタイム版——FREEZE は入力の各帯域（レベルと固有のピッチ）を終わりなく保持し、SMEAR は帯域を尾を引かせて膨らませ、SCATTER は位相を崩して Extreme モードの引き伸ばされた音にし、WIDTH は左右を離し、WINDOW は時間の鮮明さとピッチの鮮明さを入れ替え、BLEND はチャンネルと混ぜる。
 """
 
     private const val ZH_1 = """
@@ -11669,6 +11696,12 @@ e943a778|- **THRESH**：ダイナミクスが始まるのにバンド 1 がど�
 1931|由输入声音生成的颗粒云
 1932|变调、散开、倒放、冻结
 1933|Safo
+1934|短
+1935|中
+1936|长
+1937|频谱冻结与涂抹
+1938|输入的声音被无限保持，或像缓慢拉伸一样被洗开
+1939|Mouton
 """
 
     private const val MANUAL_ZH_1 = """
@@ -12366,6 +12399,7 @@ bcf9d40a|- **SHIMMER**：把尾音升调后反馈回去: 每一轮在消散时�
 b9ea23ec|- **DYNAMIC**：第 1 段的增益随自身电平变化：频段响时它移动多少（− 压低，+ 提升）。
 e943a778|- **THRESH**：第 1 段要多响，动态才开始；高出 12 dB 时完全作用。
 3c94df56|- **Safo 作为插入效果**（1.13.2）：+ Add → Safo 可在任意通道上加入颗粒云——颗粒取自最近输入的 4 秒，由 BACK 决定往回多远，SPRAY 散开，PITCH ± SPREAD 变调，部分倒放（REVERSE），随机声像；FEEDBACK 生成颗粒的颗粒，FREEZE 保持最后 4 秒，BLEND 将颗粒云与通道混合。
+f2ffdc6b|- **Mouton 作为插入效果**（1.13.3）：Mouton 的拉伸需要预读很远，无法实时运行；+ Add → Mouton 是它的实时形式——FREEZE 无限保持输入的每个频段（其电平与自身音高），SMEAR 让频段拖尾并渐强，SCATTER 将相位打散成 Extreme 模式的拉伸声音，WIDTH 让左右两侧分开，WINDOW 在时间清晰度与音高清晰度之间取舍，BLEND 与通道混合。
 """
 
     private const val HI_1 = """
@@ -14273,6 +14307,12 @@ e943a778|- **THRESH**：第 1 段要多响，动态才开始；高出 12 dB 时�
 1931|आने वाली ध्वनि के ग्रेन का बादल
 1932|सुर बदले, बिखरे, उल्टे, जमे हुए
 1933|Safo
+1934|छोटा
+1935|मध्यम
+1936|लंबा
+1937|स्पेक्ट्रल फ़्रीज़ और धुंधलापन
+1938|आने वाली ध्वनि बिना अंत थमी रहती है या धीमे खिंचाव की तरह धुल जाती है
+1939|Mouton
 """
 
     private const val MANUAL_HI_1 = """
@@ -14976,6 +15016,7 @@ bcf9d40a|- **SHIMMER**: पूँछ को सुर ऊपर करके ल
 b9ea23ec|- **DYNAMIC**: बैंड 1 का बूस्ट उसके अपने स्तर के पीछे चलता है: बैंड तेज़ होने पर वह कितना हिलता है (− नीचे, + ऊपर)।
 e943a778|- **THRESH**: गतिशीलता शुरू होने के लिए बैंड 1 कितना तेज़ हो; पूरी 12 dB ऊपर।
 3c94df56|- **इन्सर्ट के रूप में Safo** (1.13.2): + Add → Safo किसी भी चैनल पर ग्रेन का बादल लगाता है — आई हुई आख़िरी 4 s ध्वनि के ग्रेन, BACK से पीछे, SPRAY से बिखरे, PITCH ± SPREAD से सुर बदले, कुछ उल्टे (REVERSE), बेतरतीब पैन के साथ; FEEDBACK ग्रेन के ग्रेन बनाता है, FREEZE आख़िरी 4 s थामे रखता है, BLEND बादल को चैनल से मिलाता है।
+f2ffdc6b|- **इन्सर्ट के रूप में Mouton** (1.13.3): Mouton का खिंचाव बहुत आगे तक देखता है और लाइव नहीं चल सकता; + Add → Mouton उसका लाइव रूप है — FREEZE आने वाली ध्वनि के हर बैंड (उसका स्तर और उसका अपना सुर) को बिना अंत थामे रखता है, SMEAR बैंडों को घिसटने और उभरने देता है, SCATTER उनके फ़ेज़ बिखेरकर Extreme मोड की खिंची ध्वनि बनाता है, WIDTH दोनों तरफ़ अलग करता है, WINDOW समय की स्पष्टता को सुर की स्पष्टता से बदलता है, BLEND उसे चैनल से मिलाता है।
 """
 
     private const val FR_1 = """
@@ -16880,6 +16921,12 @@ e943a778|- **THRESH**: गतिशीलता शुरू होने के
 1931|un nuage de grains de ce qui entre
 1932|transposés, dispersés, à l'envers, figés
 1933|Safo
+1934|courte
+1935|moyenne
+1936|longue
+1937|un gel et un flou spectraux
+1938|ce qui entre tenu sans fin ou délavé comme un lent étirement
+1939|Mouton
 """
 
     private const val MANUAL_FR_1 = """
@@ -17577,6 +17624,7 @@ bcf9d40a|- **SHIMMER**: Réinjecte la queue transposée vers le haut: chaque pas
 b9ea23ec|- **DYNAMIC** : Le gain de la bande 1 suit son propre niveau : de combien il bouge quand la bande est forte (− la baisse, + la relève).
 e943a778|- **THRESH** : À quel niveau la bande 1 doit arriver pour que sa dynamique commence ; en entier 12 dB au-dessus.
 3c94df56|- **Safo en insert** (1.13.2) : + Add → Safo pose un nuage granulaire sur n'importe quelle voie — des grains des 4 dernières s entrées, reculés par BACK, dispersés par SPRAY, transposés par PITCH ± SPREAD, certains à l'envers (REVERSE), panoramiqués au hasard ; FEEDBACK fait des grains de grains, FREEZE fige les 4 dernières s, BLEND mélange le nuage à la voie.
+f2ffdc6b|- **Mouton en insert** (1.13.3) : l'étirement de Mouton regarde loin devant et ne peut pas tourner en direct ; + Add → Mouton est sa forme en direct — FREEZE tient sans fin chaque bande de ce qui entre (son niveau et sa propre hauteur), SMEAR laisse les bandes traîner et enfler, SCATTER délave leurs phases dans le son étiré du mode Extreme, WIDTH écarte les deux côtés, WINDOW échange la netteté dans le temps contre celle de la hauteur, BLEND le mélange à la voie.
 """
 
     private const val AR_1 = """
@@ -19481,6 +19529,12 @@ e943a778|- **THRESH** : À quel niveau la bande 1 doit arriver pour que sa dynam
 1931|سحابة حبيبات مما يدخل
 1932|مغيّرة الطبقة، مبعثرة، معكوسة، مجمّدة
 1933|Safo
+1934|قصيرة
+1935|متوسطة
+1936|طويلة
+1937|تجميد وتلطيخ طيفيان
+1938|ما يدخل يُمسك بلا نهاية أو يُغسل كتمطيط بطيء
+1939|Mouton
 """
 
     private const val MANUAL_AR_1 = """
@@ -20181,6 +20235,7 @@ bcf9d40a|- **SHIMMER**: يعيد الذيل بطبقة مرفوعة: كل مرو
 b9ea23ec|- **DYNAMIC**: تعزيز النطاق 1 يتبع مستواه: كم يتحرك حين يعلو النطاق (− يخفضه، + يرفعه).
 e943a778|- **THRESH**: كم يجب أن يعلو النطاق 1 لتبدأ ديناميكيته؛ كلها عند 12 dB فوقه.
 3c94df56|- **Safo كإدراج** (1.13.2): + Add → Safo يضع سحابة حبيبية على أي قناة — حبيبات من آخر 4 ث دخلت، يرجعها BACK إلى الوراء، ويبعثرها SPRAY، وتتغير طبقتها بـ PITCH ± SPREAD، وبعضها معكوس (REVERSE)، بتوزيع ستيريو عشوائي؛ FEEDBACK يصنع حبيبات من حبيبات، وFREEZE يثبّت آخر 4 ث، وBLEND يمزج السحابة مع القناة.
+f2ffdc6b|- **Mouton كإدراج** (1.13.3): تمطيط Mouton ينظر بعيدًا إلى الأمام ولا يمكن تشغيله مباشرة؛ + Add → Mouton هو شكله المباشر — FREEZE يمسك كل نطاق مما يدخل (مستواه وطبقته الخاصة) بلا نهاية، وSMEAR يدع النطاقات تمتد وتتضخم، وSCATTER يذيب أطوارها في الصوت الممطوط لوضع Extreme، وWIDTH يباعد بين الجانبين، وWINDOW يبادل وضوح الزمن بوضوح الطبقة، وBLEND يمزجه مع القناة.
 """
 
     private const val RU_1 = """
@@ -22085,6 +22140,12 @@ e943a778|- **THRESH**: كم يجب أن يعلو النطاق 1 لتبدأ دي�
 1931|облако зёрен из входящего звука
 1932|со сдвигом высоты, разбросанные, задом наперёд, замороженные
 1933|Safo
+1934|короткое
+1935|среднее
+1936|длинное
+1937|спектральная заморозка и размытие
+1938|входящий звук удерживается без конца или размывается, как медленное растяжение
+1939|Mouton
 """
 
     private const val MANUAL_RU_1 = """
@@ -22785,6 +22846,7 @@ bcf9d40a|- **SHIMMER**: Возвращает хвост, поднятый по �
 b9ea23ec|- **DYNAMIC**: Усиление полосы 1 следует за её уровнем: насколько оно меняется, когда полоса громкая (− опускает, + поднимает).
 e943a778|- **THRESH**: Насколько громкой должна быть полоса 1, чтобы её динамика началась; полностью на 12 дБ выше.
 3c94df56|- **Safo как инсерт** (1.13.2): + Add → Safo ставит гранулярное облако на любой канал — зёрна последних 4 с входящего звука, отнесённые назад BACK, разбросанные SPRAY, со сдвигом высоты PITCH ± SPREAD, некоторые задом наперёд (REVERSE), со случайной панорамой; FEEDBACK делает зёрна из зёрен, FREEZE удерживает последние 4 с, BLEND смешивает облако с каналом.
+f2ffdc6b|- **Mouton как инсерт** (1.13.3): растяжение Mouton заглядывает далеко вперёд и не может работать вживую; + Add → Mouton — его живая форма: FREEZE бесконечно удерживает каждую полосу входящего звука (её уровень и собственную высоту), SMEAR даёт полосам тянуться и нарастать, SCATTER размывает их фазы в растянутый звук режима Extreme, WIDTH разводит две стороны, WINDOW меняет чёткость во времени на чёткость по высоте, BLEND смешивает с каналом.
 """
 
     private const val BN_1 = """
@@ -24692,6 +24754,12 @@ e943a778|- **THRESH**: Насколько громкой должна быть �
 1931|আসা শব্দ থেকে গ্রেনের একটি মেঘ
 1932|সুর বদলানো, ছড়ানো, উল্টো, জমাট
 1933|Safo
+1934|ছোট
+1935|মাঝারি
+1936|লম্বা
+1937|স্পেকট্রাল ফ্রিজ ও ঝাপসা
+1938|আসা শব্দ অফুরান ধরে রাখা হয় বা ধীর টানের মতো ধুয়ে যায়
+1939|Mouton
 """
 
     private const val MANUAL_BN_1 = """
@@ -25395,6 +25463,7 @@ bcf9d40a|- **SHIMMER**: লেজকে সুর তুলে ফেরত দ�
 b9ea23ec|- **DYNAMIC**: ব্যান্ড 1-এর বুস্ট তার নিজের মাত্রা অনুসরণ করে: ব্যান্ড জোরে হলে তা কতটা সরে (− নামায়, + তোলে)।
 e943a778|- **THRESH**: গতিশীলতা শুরু হতে ব্যান্ড 1 কতটা জোরে হতে হবে; পুরোটা 12 dB ওপরে।
 3c94df56|- **ইনসার্ট হিসেবে Safo** (1.13.2): + Add → Safo যেকোনো চ্যানেলে গ্রেনের একটি মেঘ বসায় — আসা শেষ 4 s শব্দের গ্রেন, BACK দিয়ে পেছনে, SPRAY দিয়ে ছড়ানো, PITCH ± SPREAD দিয়ে সুর বদলানো, কিছু উল্টো (REVERSE), এলোমেলো প্যানে; FEEDBACK গ্রেনের গ্রেন বানায়, FREEZE শেষ 4 s ধরে রাখে, BLEND মেঘটিকে চ্যানেলের সঙ্গে মেশায়।
+f2ffdc6b|- **ইনসার্ট হিসেবে Mouton** (1.13.3): Mouton-এর টান অনেক দূর সামনে দেখে, তাই লাইভ চলতে পারে না; + Add → Mouton তার লাইভ রূপ — FREEZE আসা শব্দের প্রতিটি ব্যান্ড (তার মাত্রা ও নিজস্ব সুর) অফুরান ধরে রাখে, SMEAR ব্যান্ডগুলোকে টেনে নিয়ে ফুলে উঠতে দেয়, SCATTER তাদের ফেজ ছড়িয়ে Extreme মোডের টানা শব্দ বানায়, WIDTH দুই পাশ আলাদা করে, WINDOW সময়ের স্পষ্টতার বদলে সুরের স্পষ্টতা দেয়, BLEND চ্যানেলের সঙ্গে মেশায়।
 """
 
     private const val KO_1 = """
@@ -27299,6 +27368,12 @@ e943a778|- **THRESH**: গতিশীলতা শুরু হতে ব্য
 1931|들어오는 소리로 만든 그레인 구름
 1932|음높이 변경, 흩뜨림, 역재생, 정지
 1933|Safo
+1934|짧게
+1935|중간
+1936|길게
+1937|스펙트럼 프리즈와 번짐
+1938|들어오는 소리를 끝없이 붙잡거나 느린 늘이기처럼 씻어 낸다
+1939|Mouton
 """
 
     private const val MANUAL_KO_1 = """
@@ -27996,6 +28071,7 @@ bcf9d40a|- **SHIMMER**: 꼬리를 음정을 올려 되먹임: 사라지며 매�
 b9ea23ec|- **DYNAMIC**: 밴드 1의 게인이 자기 레벨을 따름: 밴드가 클 때 얼마나 움직이는지(−는 낮추고, +는 올림).
 e943a778|- **THRESH**: 다이내믹이 시작되려면 밴드 1이 얼마나 커야 하는지; 12 dB 위에서 전부.
 3c94df56|- **인서트로서의 Safo** (1.13.2): + Add → Safo는 어떤 채널에든 그래뉼러 구름을 얹는다 — 들어온 마지막 4초에서 가져온 그레인을 BACK만큼 거슬러 올라가고, SPRAY로 흩뜨리고, PITCH ± SPREAD로 음높이를 바꾸고, 일부는 역재생(REVERSE)하며, 무작위로 팬한다. FEEDBACK은 그레인의 그레인을 만들고, FREEZE는 마지막 4초를 붙잡고, BLEND는 구름과 채널을 섞는다.
+f2ffdc6b|- **인서트로서의 Mouton** (1.13.3): Mouton의 늘이기는 멀리 앞을 내다봐야 해서 실시간으로 돌 수 없다. + Add → Mouton은 그 실시간 형태다 — FREEZE는 들어오는 소리의 모든 대역(레벨과 고유한 음높이)을 끝없이 붙잡고, SMEAR는 대역이 끌리며 부풀게 하고, SCATTER는 위상을 흩뜨려 Extreme 모드의 늘어진 소리로 만들고, WIDTH는 양쪽을 벌리고, WINDOW는 시간의 선명함과 음높이의 선명함을 맞바꾸고, BLEND는 채널과 섞는다.
 """
 
     private const val UR_1 = """
@@ -29900,6 +29976,12 @@ e943a778|- **THRESH**: 다이내믹이 시작되려면 밴드 1이 얼마나 커
 1931|آنے والی آواز کے گرین کا بادل
 1932|سُر بدلے، بکھرے، الٹے، جمے ہوئے
 1933|Safo
+1934|چھوٹی
+1935|درمیانی
+1936|لمبی
+1937|اسپیکٹرل فریز اور دھندلاہٹ
+1938|آنے والی آواز بے انتہا تھامی رہتی ہے یا دھیمے کھنچاؤ کی طرح دھل جاتی ہے
+1939|Mouton
 """
 
     private const val MANUAL_UR_1 = """
@@ -30600,5 +30682,6 @@ bcf9d40a|- **SHIMMER**: دم کو سُر اوپر کر کے لوٹاتا ہے: �
 b9ea23ec|- **DYNAMIC**: بینڈ 1 کا بوسٹ اس کی اپنی سطح کے پیچھے چلتا ہے: بینڈ تیز ہونے پر وہ کتنا ہلتا ہے (− نیچے، + اوپر)۔
 e943a778|- **THRESH**: حرکت شروع ہونے کے لیے بینڈ 1 کتنا تیز ہو؛ پوری 12 dB اوپر۔
 3c94df56|- **انسرٹ کے طور پر Safo** (1.13.2): + Add → Safo کسی بھی چینل پر گرین کا بادل لگاتا ہے — آنے والی آخری 4 s آواز کے گرین، BACK سے پیچھے، SPRAY سے بکھرے، PITCH ± SPREAD سے سُر بدلے، کچھ الٹے (REVERSE)، بے ترتیب پین کے ساتھ؛ FEEDBACK گرین کے گرین بناتا ہے، FREEZE آخری 4 s تھامے رکھتا ہے، BLEND بادل کو چینل سے ملاتا ہے۔
+f2ffdc6b|- **انسرٹ کے طور پر Mouton** (1.13.3): Mouton کا کھنچاؤ بہت آگے تک دیکھتا ہے اور لائیو نہیں چل سکتا؛ + Add → Mouton اس کی لائیو شکل ہے — FREEZE آنے والی آواز کے ہر بینڈ (اس کی سطح اور اس کا اپنا سُر) کو بے انتہا تھامے رکھتا ہے، SMEAR بینڈز کو گھسٹنے اور ابھرنے دیتا ہے، SCATTER ان کے فیز بکھیر کر Extreme موڈ کی کھنچی آواز بناتا ہے، WIDTH دونوں اطراف الگ کرتا ہے، WINDOW وقت کی وضاحت کو سُر کی وضاحت سے بدلتا ہے، BLEND اسے چینل سے ملاتا ہے۔
 """
 }

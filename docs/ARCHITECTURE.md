@@ -280,6 +280,13 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Mouton live (1.13.3)
+- `dsp/MoutonLive.kt`: `MoutonLiveSpecs.freeze` and `MoutonLiveProcessor` (an STFT of 2048/4096/8192 at 48 kHz,
+  √Hann in and out a quarter window apart; per band a one-pole magnitude smear, the phase vocoder's turn per window
+  kept for the freeze, seeded random phases scaled by SCATTER, the right side's apart by WIDTH; the overlap-add gain
+  1/√(1 + 3·sinc²(π·scatter)) so scattered windows add as loud as coherent ones). `InsertKind.MOUTON` last; another
+  WINDOW makes a new processor (`canTake`), the rest is updated in place.
+
 ## Safo live (1.13.2)
 - `dsp/SafoLive.kt`: `SafoLiveSpecs.grains` and `SafoLiveProcessor` (a 4 s stereo ring, 48 grain slots with a Hann
   window, seeded `XorShift64`, level scaled by 1/√(0.375 · density · length); a grain's start kept so its whole life

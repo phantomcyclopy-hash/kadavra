@@ -1902,3 +1902,9 @@
 1931|a cloud of grains of what comes in
 1932|pitched, scattered, backwards, frozen
 1933|Safo
+1934|short
+1935|medium
+1936|long
+1937|a spectral freeze and smear
+1938|what comes in held without end or washed out like a slow stretch
+1939|Mouton

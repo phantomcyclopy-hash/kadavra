@@ -83,7 +83,7 @@ object ChannelRack {
 
     fun sectionOf(kind: InsertKind): Section = when (kind) {
         InsertKind.CHARON, InsertKind.DYNEQ -> Section.EQ
-        InsertKind.TAPE, InsertKind.CONVOLVER, InsertKind.SAFO -> Section.SPACE
+        InsertKind.TAPE, InsertKind.CONVOLVER, InsertKind.SAFO, InsertKind.MOUTON -> Section.SPACE
         InsertKind.COMPRESSOR, InsertKind.GATE, InsertKind.LIMITER, InsertKind.MULTIBAND, InsertKind.DEESSER, InsertKind.TRANSIENT -> Section.LEVEL
         InsertKind.HEISENBERG, InsertKind.WAGNER -> Section.SPACE
         InsertKind.STUTTER, InsertKind.CRUSHER -> Section.BREAKS
@@ -108,6 +108,7 @@ object ChannelRack {
         InsertKind.TAPE -> "a tape echo: wow and flutter, darker and saturated repeats, free or on the beat"
         InsertKind.CONVOLVER -> "convolution reverb on Kadavra's own spaces: room, hall, plate, cathedral, bright, dark"
         InsertKind.SAFO -> "a cloud of grains of what comes in: pitched, scattered, backwards, frozen"
+        InsertKind.MOUTON -> "a spectral freeze and smear: what comes in held without end or washed out like a slow stretch"
     }
 
     /**

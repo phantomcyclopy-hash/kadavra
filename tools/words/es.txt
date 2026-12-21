@@ -1902,3 +1902,9 @@
 1931|una nube de granos de lo que entra
 1932|afinados, dispersos, al revés, congelados
 1933|Safo
+1934|corta
+1935|media
+1936|larga
+1937|un congelado y difuminado espectral
+1938|lo que entra retenido sin fin o deshecho como un estiramiento lento
+1939|Mouton
