@@ -1,4 +1,10 @@
 # Changelog
+## 1.10.1 — Field as a modulation source
+- **Field** source: the seed's field (one of Lambda's six families, or the seed's own) read along the path the Field
+  module plays it, once a cycle — free at its rate or in time with the song; a new seed is a new movement, the same
+  seed always the same. On every MOD tab and as channel and master modulators.
+- The field's value is now worked out on its own, allocation-free, for the audio thread; the Field module's sound is
+  unchanged (checked against a hash of its output from before).
 ## 1.10.0 — Equation, Chaos and Automaton modulation sources
 - **Equation** source: a formula you type, of `t` (seconds), `p` (its own phase 0..1, free or in time with the song),
   `b` (the song's beats), `x` (the level of what it hears) and `r` (a random value each cycle); + − × / % ^, parentheses,

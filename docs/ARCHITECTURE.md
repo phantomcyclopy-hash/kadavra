@@ -280,6 +280,11 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Field source (1.10.1)
+- `MathematicalComposition.valueAt` (the value alone, no `FieldPoint`); `evaluate` takes it from there, bit for bit as before.
+- `ModKind.FIELD`, `ModSource.family`; `SourceRun` makes the composition in `retune` (off the audio thread) and reads
+  `valueAt(2p − 1, sin 2πp, p × duration)` each control block.
+
 ## Lambda sources (1.10.0)
 - `signal/Expr.kt`: a recursive-descent parser compiling to a postfix program (`IntArray` code, `DoubleArray` constants,
   stack depth known); `eval` is allocation-free; results kept within −1..1, NaN or infinity 0.

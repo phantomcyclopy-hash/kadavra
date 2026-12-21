@@ -99,6 +99,13 @@ internal fun ModSourceChips(vm: KadavraViewModel, song: com.kadavra.cindy.SSong,
     if (src.kind == ModKind.AUTOMATON) PChip("Rules that grow well", "Rules") {
         vm.pick("RULE", Automaton.GOOD.map { it.toString() }, Automaton.GOOD.indexOf(src.rule)) { i -> set { it.copy(rule = Automaton.GOOD[i]) } }
     }
+    if (src.kind == ModKind.FIELD) {
+        val fams = listOf("seed's") + com.kadavra.lambda.MathematicalFamily.values().map { it.name.lowercase() }
+        PChip("The kind of field: the seed's own, or one of Lambda's", fams[src.family + 1], active = src.family >= 0) {
+            vm.pick("FAMILY", fams, src.family + 1) { i -> set { it.copy(family = i - 1) } }
+        }
+        PChip("Another field: a new seed", "Seed ${src.seed}") { set { it.copy(seed = (1L..99999L).random()) } }
+    }
     if (!src.kind.fromSound) PChip("In time with the song (a cycle of this many beats), or free at its own rate", ModSync.label(src.syncBeats), active = src.syncBeats > 0) {
         vm.pick("SYNC", ModSync.LABELS, ModSync.BEATS.indexOfFirst { it == src.syncBeats }) { i -> set { it.copy(syncBeats = ModSync.BEATS[i]) } }
     }
@@ -110,7 +117,7 @@ internal fun modSourceCells(s: ModSource, set: ((ModSource) -> ModSource) -> Uni
         SliderCell(label, String.format(Locale.US, fmt, v), (ln(v.coerceIn(lo, hi) / lo) / ln(hi / lo)).toFloat(),
             { fr -> set { f(it, lo * exp(fr * ln(hi / lo))) } }, { t -> set { f(it, t.coerceIn(lo, hi)) } })
     return when (s.kind) {
-        ModKind.LFO, ModKind.RANDOM, ModKind.DRIFT, ModKind.EQUATION ->
+        ModKind.LFO, ModKind.RANDOM, ModKind.DRIFT, ModKind.EQUATION, ModKind.FIELD ->
             if (s.syncBeats > 0) emptyList() else listOf(logCell("RATE", s.rateHz, 0.02, 40.0, "%.2f Hz") { m, v -> m.copy(rateHz = v) })
         ModKind.CHAOS -> (if (s.syncBeats > 0) emptyList() else listOf(logCell("RATE", s.rateHz, 0.02, 40.0, "%.2f Hz") { m, v -> m.copy(rateHz = v) })) +
             SliderCell("CHAOS", String.format(Locale.US, "%.0f %%", s.amount * 100), s.amount.toFloat(),

@@ -64,16 +64,14 @@ data class MathematicalComposition(
 ) {
 
     /**
-     * Evaluates the shared field at one spatial and temporal coordinate.
-     *
-     * Coordinates normally range from -1.0 to 1.0.
-     * Time is expressed in seconds.
+     * 1.10.1: the field's value alone at one coordinate (−1..1), allocation-free — what [evaluate] derives the rest from
+     * (a modulation source reads it on the audio thread).
      */
-    fun evaluate(
+    fun valueAt(
         x: Double,
         y: Double,
         timeSeconds: Double
-    ): FieldPoint {
+    ): Double {
 
         val nx = x * parameters.scale
         val ny = y * parameters.scale
@@ -87,7 +85,7 @@ data class MathematicalComposition(
         val normalizedTime =
             (timeSeconds / safeDuration).coerceIn(0.0, 1.0)
 
-        val value = when (family) {
+        return when (family) {
 
             MathematicalFamily.SPIRAL -> {
                 val radius = hypot(rx, ry)
@@ -157,9 +155,34 @@ data class MathematicalComposition(
                     grid * 0.3 +
                     interference * 0.3
             }
-        }
+        }.coerceIn(-1.0, 1.0)
+    }
 
-        val normalized = value.coerceIn(-1.0, 1.0)
+    /**
+     * Evaluates the shared field at one spatial and temporal coordinate (its value from [valueAt]).
+     *
+     * Coordinates normally range from -1.0 to 1.0.
+     * Time is expressed in seconds.
+     */
+    fun evaluate(
+        x: Double,
+        y: Double,
+        timeSeconds: Double
+    ): FieldPoint {
+
+        val nx = x * parameters.scale
+        val ny = y * parameters.scale
+
+        val angle = parameters.rotation
+
+        val rx = nx * cos(angle) - ny * sin(angle)
+        val ry = nx * sin(angle) + ny * cos(angle)
+
+        val safeDuration = durationSeconds.coerceAtLeast(1)
+        val normalizedTime =
+            (timeSeconds / safeDuration).coerceIn(0.0, 1.0)
+
+        val normalized = valueAt(x, y, timeSeconds)
 
         val phase = atan2(
             sin(normalized * PI),

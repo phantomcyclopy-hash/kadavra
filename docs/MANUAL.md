@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.10.0)
+# Kadavra — manual (v1.10.1)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Field source** (1.10.1): Lambda's Field moves any control — the seed's field read along its path once a cycle, free or in time with the song. Seed gives a new field, FAMILY its kind (the seed's own or one of Lambda's six); the same seed always moves the same way.
 - **Equation, Chaos and Automaton** (1.10.0): three more sources for any modulation. **Equation**: a formula you type, of t (seconds), p (its phase 0..1, free or in time), b (the song's beats), x (the level of what it hears, 0..1) and r (a random value each cycle), with + − × / % ^, parentheses, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi and e; the result is kept within −1..1, and a formula that cannot be read turns red and is not taken. **Chaos**: a path that never repeats (Lorenz's system); CHAOS sets how wild it is, and at 0 it settles. **Automaton**: a row of 16 cells grown by a rule (0–255) once per cycle; its middle cells give a stepped value; Rules lists the rules that keep growing.
 - **MPE, pitch bend and aftertouch** (1.9.2): a MIDI keyboard's pitch wheel (±2 semitones) and aftertouch reach the synth the keys play; from an MPE controller each note has its own bend (48 semitones) and pressure (pressing harder swells it).
 - **Duophonic and paraphonic** (1.9.1): an oscillator's VOICE → MODE offers *duophonic* (two voices; a note taken by a third comes back when that key is let go) and *paraphonic* (a note played while others are held joins their envelope where it is, without its own attack).

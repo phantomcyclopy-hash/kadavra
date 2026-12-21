@@ -1764,3 +1764,7 @@
 1780|Automaton: a row of cells growing by a rule
 1781|Rules that grow well
 1782|This formula cannot be read
+1783|Field: Lambda's field, read along its path
+1784|The kind of field: the seed's own, or one of Lambda's
+1785|Another field: a new seed
+1786|Field

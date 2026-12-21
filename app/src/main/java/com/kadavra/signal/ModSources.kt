@@ -48,6 +48,9 @@ class SourceRun(def: ModSource, private val rate: Int) {
     private var frames = 0L
     private var lx = 0.0; private var ly = 0.0; private var lz = 0.0
     private var cells = 0
+    // 1.10.1: Field: the seed's composition (made off the audio thread) and what it was made from
+    private var field: com.kadavra.lambda.MathematicalComposition? = null
+    private var fieldOf = Long.MIN_VALUE to -2
 
     init { retune(def); start() }
 
@@ -61,6 +64,11 @@ class SourceRun(def: ModSource, private val rate: Int) {
     fun retune(def: ModSource) {
         // an equation is compiled here, off the audio thread (one that cannot be read gives 0)
         if (def.kind == ModKind.EQUATION) { val src = def.expr.ifBlank { "0" }; if (src != expr.text) expr = Expr.orZero(src) }
+        if (def.kind == ModKind.FIELD && fieldOf != (def.seed to def.family)) {
+            val c = com.kadavra.lambda.MathematicalComposition.generate(def.seed)
+            field = if (def.family in 0..5) c.copy(family = com.kadavra.lambda.MathematicalFamily.values()[def.family]) else c
+            fieldOf = def.seed to def.family
+        }
         d = def
         // an equation's x: the level of what it hears, as Level's starting attack and release
         cAtk = if (def.kind == ModKind.EQUATION) coef(10.0) else coef(def.attackMs); cRel = if (def.kind == ModKind.EQUATION) coef(200.0) else coef(def.releaseMs); cHold = coef(def.releaseMs)
@@ -108,7 +116,7 @@ class SourceRun(def: ModSource, private val rate: Int) {
      */
     fun control(frames: Int, framesPerBeat: Double, beat: Double) {
         when (d.kind) {
-            ModKind.LFO, ModKind.RANDOM, ModKind.DRIFT, ModKind.EQUATION, ModKind.CHAOS, ModKind.AUTOMATON -> {
+            ModKind.LFO, ModKind.RANDOM, ModKind.DRIFT, ModKind.EQUATION, ModKind.CHAOS, ModKind.AUTOMATON, ModKind.FIELD -> {
                 val synced = d.syncBeats > 0.0 && framesPerBeat > 0.0
                 val wrapped: Boolean
                 if (synced && beat >= 0.0) {
@@ -132,6 +140,11 @@ class SourceRun(def: ModSource, private val rate: Int) {
                         expr.eval(vars, stack)
                     }
                     ModKind.CHAOS -> chaos(if (synced) frames / (d.syncBeats * framesPerBeat) else d.rateHz * frames / rate)
+                    ModKind.FIELD -> {
+                        // once a cycle, the whole field as Lambda's Field plays it: along x, swaying in y, through its time
+                        val c = field
+                        if (c == null) 0.0 else c.valueAt(phase * 2.0 - 1.0, sin(2 * PI * phase), phase * c.durationSeconds)
+                    }
                     ModKind.AUTOMATON -> {
                         if (wrapped) cells = Automaton.step(cells, d.rule)
                         // the four middle cells read as a number, 0..15 → −1..1

@@ -1764,3 +1764,7 @@
 1780|Autômato: uma fileira de células que cresce por uma regra
 1781|Regras que crescem bem
 1782|Esta fórmula não pode ser lida
+1783|Field: o campo do Lambda, lido ao longo do seu caminho
+1784|O tipo de campo: o da própria semente, ou um dos do Lambda
+1785|Outro campo: uma nova semente
+1786|Field

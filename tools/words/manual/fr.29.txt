@@ -1,0 +1,1 @@
+9362b53b|- **Source Field** (1.10.1) : le Field de Lambda déplace n'importe quelle commande — le champ de la graine lu le long de son chemin une fois par cycle, libre ou en rythme avec le morceau. Seed donne un nouveau champ, FAMILY son type (celui de la graine ou l'un des six de Lambda) ; la même graine bouge toujours de la même façon.

@@ -13,7 +13,8 @@ package com.kadavra.signal
 enum class ModKind(val label: String, val fromSound: Boolean) {
     LFO("LFO", false), RANDOM("Random", false), DRIFT("Drift", false),
     LEVEL("Level", true), TRANSIENTS("Transients", true), BRIGHTNESS("Brightness", true),
-    EQUATION("Equation", false), CHAOS("Chaos", false), AUTOMATON("Automaton", false);
+    EQUATION("Equation", false), CHAOS("Chaos", false), AUTOMATON("Automaton", false),
+    FIELD("Field", false);
 
     /** Whether it reads sound (an equation's x is the level of what it hears, though it is not itself a reading). */
     val hears: Boolean get() = fromSound || this == EQUATION
@@ -29,6 +30,7 @@ enum class ModKind(val label: String, val fromSound: Boolean) {
         EQUATION -> "Equation: a formula you write"
         CHAOS -> "Chaos: a path that never repeats"
         AUTOMATON -> "Automaton: a row of cells growing by a rule"
+        FIELD -> "Field: Lambda's field, read along its path"
     }
 }
 
@@ -53,8 +55,8 @@ object ModSync {
 /**
  * A source. [rateHz] for LFO, Random and Drift (or [syncBeats] a cycle, when > 0, in time with the song); [wave] for
  * the LFO; [attackMs] and [releaseMs] for Level (and the release for Transients and Brightness: how long they hold);
- * [sensitivity] for Transients (0..1, higher catches softer attacks); [seed] for Random, Drift, Chaos and Automaton and
- * an equation's r.
+ * [sensitivity] for Transients (0..1, higher catches softer attacks); [seed] for Random, Drift, Chaos, Automaton and
+ * Field and an equation's r.
  */
 data class ModSource(
     val kind: ModKind = ModKind.LFO,
@@ -77,6 +79,8 @@ data class ModSource(
     val rule: Int = 30,
     /** 1.10.0: how wild Chaos is (0 settles into a spiral, 1 wanders widely). */
     val amount: Double = 0.7,
+    /** 1.10.1: a Field's family: −1 the seed's own, 0..5 Lambda's families in order. */
+    val family: Int = -1,
 ) {
     fun validate() {
         require(rateHz.isFinite() && rateHz in 0.0..100.0) { "rate" }
@@ -86,6 +90,7 @@ data class ModSource(
         require(listen >= 0) { "listen" }
         require(rule in 0..255) { "rule" }
         require(amount.isFinite()) { "amount" }
+        require(family in -1..5) { "family" }
         require(expr.length <= Expr.MAX_LENGTH) { "formula" }
     }
 
@@ -101,6 +106,7 @@ data class ModSource(
             ModKind.EQUATION -> ModSource(kind, rateHz = 0.5, seed = seed, expr = "sin(2*pi*p) * (0.5 + 0.5*x)")
             ModKind.CHAOS -> ModSource(kind, rateHz = 0.5, seed = seed, amount = 0.7)
             ModKind.AUTOMATON -> ModSource(kind, rateHz = 4.0, seed = seed, rule = 30)
+            ModKind.FIELD -> ModSource(kind, rateHz = 0.1, seed = seed)
         }
     }
 }

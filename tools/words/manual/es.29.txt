@@ -1,0 +1,1 @@
+9362b53b|- **Fuente Field** (1.10.1): el Field de Lambda mueve cualquier control — el campo de la semilla leído a lo largo de su camino una vez por ciclo, libre o a tempo con la canción. Seed da un campo nuevo, FAMILY su tipo (el de la propia semilla o uno de los seis de Lambda); la misma semilla siempre se mueve igual.

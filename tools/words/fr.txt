@@ -1758,3 +1758,7 @@
 1780|Automate : une rangée de cellules qui pousse selon une règle
 1781|Règles qui poussent bien
 1782|Cette formule ne peut pas être lue
+1783|Field : le champ de Lambda, lu le long de son chemin
+1784|Le type de champ : celui de la graine, ou l'un de ceux de Lambda
+1785|Un autre champ : une nouvelle graine
+1786|Field
