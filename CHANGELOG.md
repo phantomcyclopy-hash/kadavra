@@ -1,4 +1,11 @@
 # Changelog
+## 1.11.1 — Additive synthesis
+- **Additive** (+ Add → Additive, or a new layer): up to **32 sine partials**. **TILT** sets their levels (0 all equal,
+  1 a saw's, 2 a triangle's; the SHAPE motion moves it), **ODD / EVEN** keeps the odd or the even ones, **STRETCH**
+  spaces them a little wider as they rise (bells, pianos), **HIGHS FADE** lets the higher ones die first as a note holds.
+  The partials are drawn above the controls.
+- Loudness stays the same whatever the tilt (the partials' levels are scaled together); a partial that would pass the
+  Nyquist frequency is faded out, so nothing folds back.
 ## 1.11.0 — Phase distortion and wavefolding
 - **Phase distortion** (+ Add → Phase distortion, or a new layer): a cosine whose phase is bent — **saw**, **pulse** or
   **resonant** (a peak that moves up the harmonics) — by SHAPE; its PW motion (now SHAPE) opens it at each note.

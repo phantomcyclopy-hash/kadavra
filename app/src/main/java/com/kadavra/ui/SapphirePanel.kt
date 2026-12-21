@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -213,7 +214,7 @@ private fun SoundHead(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrument,
             // 0.88.0: a layer of its own scheme (its own envelopes, filter, motion) beside this one; a sub wave keeps this
             // layer's (SOURCE → + Wave)
             if (ins.layers.size < TrackerInstrument.MAX_LAYERS) PChip("Add a layer with its own envelopes, filter and motion", "+ Layer") {
-                vm.pick("New layer", listOf("Oscillator", "FM", "Plucked string", "Wavetable", "Granular", "Phase distortion", "Wavefolder")) { i -> sp.addLayer(listOf(LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.TABLE, LayerSource.GRAIN, LayerSource.PD, LayerSource.FOLD)[i]); sp.selectLayer(ins.layers.size) }
+                vm.pick("New layer", listOf("Oscillator", "FM", "Plucked string", "Wavetable", "Granular", "Phase distortion", "Wavefolder", "Additive")) { i -> sp.addLayer(listOf(LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.TABLE, LayerSource.GRAIN, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD)[i]); sp.selectLayer(ins.layers.size) }
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -323,6 +324,17 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
             SliderCell("FOLD", pct(l.shapeAmount), l.shapeAmount.toFloat(), { f -> upd("fold") { it.copy(shapeAmount = f.toDouble()) } }, { x -> upd("fold") { it.copy(shapeAmount = (x / 100).coerceIn(0.0, 1.0)) } }),
             SliderCell("SYMMETRY", String.format(Locale.US, "%+.0f %%", l.foldSymmetry * 100), ((l.foldSymmetry + 1) / 2).toFloat(),
                 { f -> upd("fold symmetry") { it.copy(foldSymmetry = f * 2.0 - 1) } }, { x -> upd("fold symmetry") { it.copy(foldSymmetry = (x / 100).coerceIn(-1.0, 1.0)) } }, default = 0.5f, centered = true),
+        )
+        // 1.11.1: additive — how many partials, their tilt, odd against even, stretch, how the highs fade
+        LayerSource.ADD -> source += listOf(
+            CustomCell { PartialsView(l, Aero.Accent) },
+            NumberCell("PARTIALS", "${l.addPartials}", { x -> upd("partials") { it.copy(addPartials = x.toInt().coerceIn(1, Layer.MAX_PARTIALS)) } },
+                { upd("partials") { it.copy(addPartials = (it.addPartials - 1).coerceAtLeast(1)) } }, { upd("partials") { it.copy(addPartials = (it.addPartials + 1).coerceAtMost(Layer.MAX_PARTIALS)) } }),
+            SliderCell("TILT", String.format(Locale.US, "%.2f", l.addTilt), (l.addTilt / 3).toFloat(), { f -> upd("tilt") { it.copy(addTilt = f * 3.0) } }, { x -> upd("tilt") { it.copy(addTilt = x.coerceIn(0.0, 3.0)) } }, default = 1 / 3f),
+            SliderCell("ODD / EVEN", String.format(Locale.US, "%+.0f %%", l.addOdd * 100), ((l.addOdd + 1) / 2).toFloat(),
+                { f -> upd("odd and even") { it.copy(addOdd = f * 2.0 - 1) } }, { x -> upd("odd and even") { it.copy(addOdd = (x / 100).coerceIn(-1.0, 1.0)) } }, default = 0.5f, centered = true),
+            SliderCell("STRETCH", pct(l.addStretch), l.addStretch.toFloat(), { f -> upd("stretch") { it.copy(addStretch = f.toDouble()) } }, { x -> upd("stretch") { it.copy(addStretch = (x / 100).coerceIn(0.0, 1.0)) } }),
+            SliderCell("HIGHS FADE", pct(l.addDamp), l.addDamp.toFloat(), { f -> upd("highs fade") { it.copy(addDamp = f.toDouble()) } }, { x -> upd("highs fade") { it.copy(addDamp = (x / 100).coerceIn(0.0, 1.0)) } }),
         )
         // 0.65.0: a plucked string — how bright, how long it rings, where it is plucked
         LayerSource.PLUCK -> source += listOf(
@@ -580,4 +592,27 @@ private fun pickFx(vm: KadavraViewModel, slot: Int, now: String) {
     val ks = vm.sapphire.fxChoices
     val names = ks.map { it?.label ?: "none" }
     vm.pick("FX ${slot + 1}", names, names.indexOf(now)) { i -> vm.sapphire.setFx(slot, ks[i]) }
+}
+
+/** 1.11.1: an additive layer's partials as bars, their levels as the synth sets them at the start of a note. */
+@Composable
+internal fun PartialsView(l: Layer, col: Color) {
+    val np = l.addPartials.coerceIn(1, Layer.MAX_PARTIALS)
+    val lv = DoubleArray(np) { k ->
+        val h = k + 1
+        var a = if (k == 0) 1.0 else Math.pow(h.toDouble(), -l.addTilt.coerceIn(0.0, 3.0))
+        if (k > 0) { if (h % 2 == 0 && l.addOdd > 0) a *= 1 - l.addOdd; if (h % 2 == 1 && l.addOdd < 0) a *= 1 + l.addOdd }
+        a
+    }
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(56.dp)) {
+        val bw = size.width / Layer.MAX_PARTIALS
+        val st = 0.0015 * l.addStretch.coerceIn(0.0, 1.0)
+        for (k in 0 until np) {
+            val h = k + 1
+            // where the partial sits: n × the note, a little further when stretched
+            val x = (h * Math.sqrt(1.0 + st * h * h) - 1) / Layer.MAX_PARTIALS * size.width
+            val bh = (Math.sqrt(lv[k]) * size.height * 0.95).toFloat()
+            drawRect(col.copy(alpha = 0.35f + 0.6f * lv[k].toFloat()), androidx.compose.ui.geometry.Offset(x.toFloat(), size.height - bh), androidx.compose.ui.geometry.Size(bw * 0.7f, bh))
+        }
+    }
 }

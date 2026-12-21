@@ -871,6 +871,7 @@ class SapphireController(internal val h: SessionHost) {
             LayerSource.GRAIN -> grainLayer("")
             LayerSource.PD -> pdLayer()
             LayerSource.FOLD -> foldLayer()
+            LayerSource.ADD -> addLayer()
         }
         edit("add layer") { x ->
             SongEdits.updateInstrument(x, i) { y ->
@@ -1192,6 +1193,10 @@ class SapphireController(internal val h: SessionHost) {
     private fun foldLayer() = Layer("Fold", source = LayerSource.FOLD, shapeAmount = 0.25, filter = com.kadavra.cindy.FilterMode.LOWPASS, cutoff = 9000.0,
         amp = com.kadavra.cindy.Envelope(5.0, 600.0, 0.75, 400.0), level = -8.0,
         motions = listOf(com.kadavra.cindy.Motion(com.kadavra.cindy.ModDest.PULSE_WIDTH, env = com.kadavra.cindy.Envelope(20.0, 900.0, 0.2, 400.0), envAmount = 0.25)))
+    /** 1.11.1: additive — 24 partials as a saw, its highs fading as the note holds (an organ-like body, a bright start). */
+    private fun addLayer() = Layer("Additive", source = LayerSource.ADD, addPartials = 24, addTilt = 1.0, addDamp = 0.3, filter = com.kadavra.cindy.FilterMode.OFF,
+        amp = com.kadavra.cindy.Envelope(4.0, 1200.0, 0.7, 500.0), level = -9.0)
+    fun newAdditive(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Additive", kind = "layers", voicing = Voicing(), layers = listOf(addLayer())))
     fun newPd(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Phase distortion", kind = "layers", voicing = Voicing(), layers = listOf(pdLayer())))
     fun newFold(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Wavefolder", kind = "layers", voicing = Voicing(), layers = listOf(foldLayer())))
 

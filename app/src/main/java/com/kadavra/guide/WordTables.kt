@@ -1845,6 +1845,14 @@ internal object WordTables {
 1822|fold symmetry
 1823|PD
 1824|resonant
+1825|Additive
+1826|up to 32 sine partials
+1827|their tilt, odd against even, stretched like a bell, the highs fading
+1828|partials
+1829|odd
+1830|even
+1831|highs fade
+1832|odd and even
 """
 
     private const val PT_1 = """
@@ -3659,6 +3667,14 @@ internal object WordTables {
 1822|simetria da dobra
 1823|PD
 1824|ressonante
+1825|Aditiva
+1826|até 32 parciais senoidais
+1827|sua inclinação, ímpares contra pares, esticados como um sino, os agudos sumindo
+1828|parciais
+1829|ímpares
+1830|pares
+1831|agudos somem
+1832|ímpares e pares
 """
 
     private const val MANUAL_PT_1 = """
@@ -4319,6 +4335,7 @@ ee5c2aff|- **Equação, Caos e Autômato** (1.10.0): mais três fontes para qual
 11a0f58a|- **Instrumento Field** (1.10.2): + Add → Field toca o campo de uma semente como wavetable — ciclos lidos em círculo no campo em momentos do seu tempo — com a posição varrendo devagar, de modo que o campo flui sob as teclas; todos os controles do sintetizador valem. Field… em qualquer camada wavetable tira os quadros do campo de uma nova semente.
 64d01d00|- **Fonte Curve** (1.10.3): uma curva lida de uma imagem (coluna a coluna) ou de um vídeo (quadro a quadro) move qualquer controle. Escolha o que ela lê — brilho, movimento, saturação, matiz, vermelho, verde, azul, detalhe ou altura (onde a luz fica) — e a sua faixa: como medido, ou esticada para preencher; a profundidade, o deslocamento e a curva da rota a mapeiam no controle. Ela toca uma vez por ciclo: de início no próprio comprimento do vídeo, em qualquer taxa, ou no tempo da música.
 8f4af50c|- **Distorção de fase e dobrador de onda** (1.11.0): mais duas fontes de síntese, como instrumentos ou camadas. **A distorção de fase** dobra a fase de um cosseno em uma serra, um pulso ou um pico ressonante (WAVE), até onde SHAPE mandar; **o dobrador de onda** dobra um seno sobre si mesmo (FOLD), fora do centro com SYMMETRY. O movimento SHAPE move qualquer um dos dois (o envelope dele dá o ataque brilhante). Ambos mantêm os harmônicos abaixo do que a altura permite, então as notas agudas ficam limpas.
+aca0aa6e|- **Aditiva** (1.11.1): um instrumento ou camada de até 32 parciais senoidais. TILT define a rapidez com que seus níveis caem (0 todos iguais, 1 uma serra, 2 um triângulo; o movimento SHAPE o move), ODD / EVEN mantém os ímpares ou os pares, STRETCH os espaça mais conforme sobem (sinos, pianos), HIGHS FADE faz os mais altos morrerem primeiro. O volume fica o mesmo quando a inclinação muda, e nada passa do que a altura permite.
 """
 
     private const val ES_1 = """
@@ -6133,6 +6150,14 @@ ee5c2aff|- **Equação, Caos e Autômato** (1.10.0): mais três fontes para qual
 1822|simetría del pliegue
 1823|PD
 1824|resonante
+1825|Aditiva
+1826|hasta 32 parciales senoidales
+1827|su inclinación, impares contra pares, estirados como una campana, los agudos apagándose
+1828|parciales
+1829|impares
+1830|pares
+1831|agudos se apagan
+1832|impares y pares
 """
 
     private const val MANUAL_ES_1 = """
@@ -6793,6 +6818,7 @@ ee5c2aff|- **Ecuación, Caos y Autómata** (1.10.0): tres fuentes más para cual
 11a0f58a|- **Instrumento Field** (1.10.2): + Add → Field toca el campo de una semilla como wavetable — ciclos leídos en círculo en el campo en momentos de su tiempo — con la posición barriendo despacio, de modo que el campo fluye bajo las teclas; todos los controles del sintetizador valen. Field… en cualquier capa wavetable toma sus cuadros del campo de una semilla nueva.
 64d01d00|- **Fuente Curve** (1.10.3): una curva leída de una imagen (columna a columna) o de un vídeo (cuadro a cuadro) mueve cualquier control. Elige lo que lee — brillo, movimiento, saturación, tono, rojo, verde, azul, detalle o altura (dónde está la luz) — y su rango: tal como se mide, o estirada para llenar; la profundidad, el desplazamiento y la curva de la ruta la mapean sobre el control. Suena una vez por ciclo: al principio, la duración propia del vídeo; cualquier velocidad; o a tempo con la canción.
 8f4af50c|- **Distorsión de fase y plegador de onda** (1.11.0): dos fuentes de síntesis más, como instrumentos o capas. **La distorsión de fase** dobla la fase de un coseno en una sierra, un pulso o un pico resonante (WAVE), hasta donde diga SHAPE; **el plegador de onda** pliega un seno sobre sí mismo (FOLD), fuera del centro con SYMMETRY. El movimiento SHAPE mueve cualquiera de los dos (su envolvente da el ataque brillante). Ambos mantienen sus armónicos por debajo de lo que permite la altura, así que las notas agudas quedan limpias.
+aca0aa6e|- **Aditiva** (1.11.1): un instrumento o capa de hasta 32 parciales senoidales. TILT fija lo rápido que caen sus niveles (0 todos iguales, 1 una sierra, 2 un triángulo; el movimiento SHAPE lo mueve), ODD / EVEN conserva los impares o los pares, STRETCH los separa más a medida que suben (campanas, pianos), HIGHS FADE hace que los más altos mueran primero. El volumen se mantiene al cambiar la inclinación, y nada pasa de lo que permite la altura.
 """
 
     private const val JA_1 = """
@@ -8607,6 +8633,14 @@ ee5c2aff|- **Ecuación, Caos y Autómata** (1.10.0): tres fuentes más para cual
 1822|フォールドの対称性
 1823|PD
 1824|レゾナント
+1825|加算合成
+1826|最大 32 個のサイン部分音
+1827|傾き、奇数対偶数、鐘のような伸び、消えていく高域
+1828|部分音
+1829|奇数
+1830|偶数
+1831|高域の減衰
+1832|奇数と偶数
 """
 
     private const val MANUAL_JA_1 = """
@@ -9267,6 +9301,7 @@ ee5c2aff|- **数式、カオス、オートマトン**（1.10.0）：どのモ�
 11a0f58a|- **Field インストゥルメント**（1.10.2）：+ Add → Field は、シードのフィールドをウェーブテーブルとして鳴らします。フィールド内の円周に沿い、その時間のさまざまな瞬間で読んだサイクルで、ポジションがゆっくり動くため、フィールドが鍵盤の下で流れます。シンセのすべてのコントロールが使えます。どのウェーブテーブル・レイヤーでも Field… で新しいシードのフィールドからフレームを作れます。
 64d01d00|- **Curve ソース**（1.10.3）：画像（列ごと）や動画（フレームごと）から読んだカーブが、どのコントロールでも動かします。読むもの（明るさ、動き、彩度、色相、赤、緑、青、ディテール、高さ＝光の位置）と範囲（測ったまま、または全体に引き伸ばす）を選び、ルートの深さ・オフセット・カーブでコントロールに割り当てます。サイクルごとに一度再生され、最初は動画自身の長さ、任意のレート、または曲のテンポに合わせられます。
 8f4af50c|- **位相歪みとウェーブフォルダー**（1.11.0）：インストゥルメントにもレイヤーにも使える 2 つの新しい音源。**位相歪み**はコサインの位相を曲げてノコギリ波・パルス・共鳴ピーク（WAVE）にし、その度合いは SHAPE で決まります。**ウェーブフォルダー**はサイン波を自分自身に折り返し（FOLD）、SYMMETRY で中心からずらします。SHAPE モーションでどちらも動かせ、そのエンベロープで明るいアタックが得られます。どちらも倍音を音高が許す範囲に収めるので、高音でもきれいです。
+aca0aa6e|- **加算合成**（1.11.1）：最大 32 個のサイン部分音によるインストゥルメントまたはレイヤー。TILT はレベルの下がり方（0 はすべて同じ、1 はノコギリ波、2 は三角波。SHAPE モーションで動かせます）、ODD / EVEN は奇数か偶数の部分音を残し、STRETCH は上に行くほど間隔を広げ（鐘、ピアノ）、HIGHS FADE は高い部分音から先に消えます。傾きを変えても音量は変わらず、音高が許す範囲を超えるものはありません。
 """
 
     private const val ZH_1 = """
@@ -11075,6 +11110,14 @@ ee5c2aff|- **数式、カオス、オートマトン**（1.10.0）：どのモ�
 1822|折叠对称
 1823|PD
 1824|共振
+1825|加法合成
+1826|最多 32 个正弦分音
+1827|它们的倾斜、奇次与偶次、像钟一样拉伸、高频逐渐消失
+1828|分音
+1829|奇次
+1830|偶次
+1831|高频衰减
+1832|奇次与偶次
 """
 
     private const val MANUAL_ZH_1 = """
@@ -11735,6 +11778,7 @@ ee5c2aff|- **方程、混沌与自动机**（1.10.0）：又多了三个可用�
 11a0f58a|- **Field 乐器**（1.10.2）：+ Add → Field 把一个种子的场作为波表演奏——在场中沿圆周、于其时间的不同时刻读取的周期——位置缓慢扫动，使场在琴键下流动；所有合成器控件都适用。在任何波表层上点 Field… 会从新种子的场中取得各帧。
 64d01d00|- **Curve 来源**（1.10.3）：从图像（逐列）或视频（逐帧）读取的曲线可以驱动任何控件。选择它读取什么——亮度、运动、饱和度、色相、红、绿、蓝、细节或高度（光所在的位置）——以及范围：按测量值，或拉伸以填满；路由的深度、偏移和曲线把它映射到控件上。它每个周期播放一次：起初为视频自身的长度，也可任意速率，或跟随歌曲节拍。
 8f4af50c|- **相位失真与波形折叠器**（1.11.0）：又多了两种合成来源，可作为乐器或层。**相位失真**把余弦的相位弯成锯齿波、脉冲波或共振峰（WAVE），程度由 SHAPE 决定；**波形折叠器**把正弦波折回自身（FOLD），用 SYMMETRY 偏离中心。SHAPE 运动可以驱动两者（其包络带来明亮的起音）。两者都把谐波保持在音高允许的范围内，因此高音依然干净。
+aca0aa6e|- **加法合成**（1.11.1）：最多 32 个正弦分音组成的乐器或层。TILT 决定其电平下降的快慢（0 全部相等，1 锯齿波，2 三角波；SHAPE 运动可驱动它），ODD / EVEN 保留奇次或偶次分音，STRETCH 让它们越高间距越大（钟、钢琴），HIGHS FADE 让高分音先消失。改变倾斜时响度保持不变，且不会超出音高允许的范围。
 """
 
     private const val HI_1 = """
@@ -13546,6 +13590,14 @@ ee5c2aff|- **方程、混沌与自动机**（1.10.0）：又多了三个可用�
 1822|फ़ोल्ड समरूपता
 1823|PD
 1824|अनुनादी
+1825|योगात्मक
+1826|अधिकतम 32 साइन आंशिक
+1827|उनका झुकाव, विषम बनाम सम, घंटी की तरह खिंचे हुए, ऊँचे स्वर मिटते हुए
+1828|आंशिक
+1829|विषम
+1830|सम
+1831|ऊँचे स्वर मिटें
+1832|विषम और सम
 """
 
     private const val MANUAL_HI_1 = """
@@ -14212,6 +14264,7 @@ ee5c2aff|- **समीकरण, अराजकता और ऑटोमेट
 11a0f58a|- **Field वाद्य** (1.10.2): + Add → Field एक बीज के क्षेत्र को वेवटेबल की तरह बजाता है — क्षेत्र में एक वृत्त पर, उसके समय के क्षणों में पढ़े गए चक्र — उसकी स्थिति धीरे-धीरे घूमती है, जिससे क्षेत्र कुंजियों के नीचे बहता है; सिंथ के सभी नियंत्रण लागू होते हैं। किसी भी वेवटेबल परत पर Field… नए बीज के क्षेत्र से उसके फ़्रेम लेता है।
 64d01d00|- **Curve स्रोत** (1.10.3): किसी छवि (कॉलम-दर-कॉलम) या वीडियो (फ़्रेम-दर-फ़्रेम) से पढ़ा गया वक्र किसी भी नियंत्रण को चलाता है। चुनें कि वह क्या पढ़े — चमक, गति, संतृप्ति, रंगत, लाल, हरा, नीला, विवरण या ऊँचाई (प्रकाश कहाँ है) — और उसकी सीमा: जैसा मापा गया, या भरने तक फैलाया गया; रूट की गहराई, ऑफ़सेट और वक्र उसे नियंत्रण पर मैप करते हैं। यह हर चक्र में एक बार बजता है: शुरू में वीडियो की अपनी लंबाई पर, किसी भी दर पर, या गीत की ताल में।
 8f4af50c|- **फ़ेज़ विरूपण और वेवफ़ोल्डर** (1.11.0): वाद्य या परत के रूप में दो और संश्लेषण स्रोत। **फ़ेज़ विरूपण** कोसाइन के फ़ेज़ को आरी, पल्स या अनुनादी शिखर (WAVE) में मोड़ता है, जितना SHAPE कहे; **वेवफ़ोल्डर** साइन को अपने ऊपर मोड़ता है (FOLD), SYMMETRY से केंद्र से हटाकर। SHAPE गति दोनों को चलाती है (उसका एनवेलप चमकीला आक्रमण देता है)। दोनों अपने हार्मोनिक्स को पिच की अनुमति के भीतर रखते हैं, इसलिए ऊँचे स्वर साफ़ रहते हैं।
+aca0aa6e|- **योगात्मक** (1.11.1): अधिकतम 32 साइन आंशिकों का वाद्य या परत। TILT तय करता है कि उनके स्तर कितनी तेज़ी से गिरें (0 सब बराबर, 1 आरी, 2 त्रिकोण; SHAPE गति इसे चलाती है), ODD / EVEN विषम या सम रखता है, STRETCH ऊपर जाते हुए उन्हें और दूर करता है (घंटियाँ, पियानो), HIGHS FADE ऊँचे आंशिकों को पहले मिटाता है। झुकाव बदलने पर प्रबलता वही रहती है, और कुछ भी पिच की अनुमति से आगे नहीं जाता।
 """
 
     private const val FR_1 = """
@@ -16020,6 +16073,14 @@ ee5c2aff|- **समीकरण, अराजकता और ऑटोमेट
 1822|symétrie du repli
 1823|PD
 1824|résonant
+1825|Additive
+1826|jusqu'à 32 partiels sinusoïdaux
+1827|leur pente, impairs contre pairs, étirés comme une cloche, les aigus qui s'éteignent
+1828|partiels
+1829|impairs
+1830|pairs
+1831|aigus s'éteignent
+1832|impairs et pairs
 """
 
     private const val MANUAL_FR_1 = """
@@ -16680,6 +16741,7 @@ ee5c2aff|- **Équation, Chaos et Automate** (1.10.0) : trois sources de plus pou
 11a0f58a|- **Instrument Field** (1.10.2) : + Add → Field joue le champ d'une graine en wavetable — des cycles lus en cercle dans le champ à des moments de son temps — sa position balayant lentement, si bien que le champ coule sous les touches ; toutes les commandes du synthé s'appliquent. Field… sur n'importe quelle couche wavetable prend ses trames dans le champ d'une nouvelle graine.
 64d01d00|- **Source Curve** (1.10.3) : une courbe lue dans une image (colonne par colonne) ou une vidéo (image par image) déplace n'importe quelle commande. Choisissez ce qu'elle lit — luminosité, mouvement, saturation, teinte, rouge, vert, bleu, détail ou hauteur (où se trouve la lumière) — et sa plage : telle que mesurée, ou étirée pour remplir ; la profondeur, le décalage et la courbe de la route la projettent sur la commande. Elle joue une fois par cycle : d'abord à la durée propre de la vidéo, à n'importe quelle vitesse, ou en rythme avec le morceau.
 8f4af50c|- **Distorsion de phase et replieur d'onde** (1.11.0) : deux sources de synthèse de plus, en instruments ou en couches. **La distorsion de phase** plie la phase d'un cosinus en dent de scie, en impulsion ou en pic résonant (WAVE), aussi loin que le dit SHAPE ; **le replieur d'onde** replie un sinus sur lui-même (FOLD), décentré avec SYMMETRY. Le mouvement SHAPE déplace l'un ou l'autre (son enveloppe donne l'attaque brillante). Tous deux gardent leurs harmoniques sous ce que la hauteur permet, de sorte que les notes aiguës restent propres.
+aca0aa6e|- **Additive** (1.11.1) : un instrument ou une couche d'au plus 32 partiels sinusoïdaux. TILT règle la vitesse à laquelle leurs niveaux baissent (0 tous égaux, 1 une dent de scie, 2 un triangle ; le mouvement SHAPE le déplace), ODD / EVEN garde les impairs ou les pairs, STRETCH les écarte davantage en montant (cloches, pianos), HIGHS FADE fait mourir les plus hauts d'abord. Le volume reste le même quand la pente change, et rien ne dépasse ce que la hauteur permet.
 """
 
     private const val AR_1 = """
@@ -18488,6 +18550,14 @@ ee5c2aff|- **Équation, Chaos et Automate** (1.10.0) : trois sources de plus pou
 1822|تناظر الطي
 1823|PD
 1824|رنّان
+1825|جمعي
+1826|حتى 32 جزئيًا جيبيًا
+1827|ميلها، الفردية مقابل الزوجية، ممدودة كجرس، والحادة تخفت
+1828|الجزئيات
+1829|فردية
+1830|زوجية
+1831|خفوت الحادة
+1832|الفردية والزوجية
 """
 
     private const val MANUAL_AR_1 = """
@@ -19151,6 +19221,7 @@ ee5c2aff|- **المعادلة والفوضى والآلة الخلوية** (1.10
 11a0f58a|- **آلة Field** (1.10.2): + Add → Field يعزف حقل بذرة كجدول موجي — دورات مقروءة على دائرة في الحقل في لحظات من زمنه — وموضعه يمسح ببطء، فيتدفق الحقل تحت المفاتيح؛ وتنطبق كل عناصر تحكم السنث. ويأخذ Field… على أي طبقة جدول موجي إطاراتها من حقل بذرة جديدة.
 64d01d00|- **مصدر Curve** (1.10.3): منحنى يُقرأ من صورة (عمودًا بعمود) أو من فيديو (إطارًا بإطار) يحرّك أي عنصر تحكم. اختر ما يقرؤه — السطوع أو الحركة أو التشبع أو الصبغة أو الأحمر أو الأخضر أو الأزرق أو التفاصيل أو الارتفاع (حيث يقع الضوء) — ومداه: كما قيس، أو ممدودًا ليملأ؛ ثم تحوّله عمق المسار وإزاحته ومنحناه إلى عنصر التحكم. يُعزف مرة كل دورة: بطول الفيديو نفسه في البداية، أو بأي معدل، أو مع إيقاع الأغنية.
 8f4af50c|- **تشويه الطور وطاوي الموجة** (1.11.0): مصدرا تركيب إضافيان، كآلات أو طبقات. **تشويه الطور** يثني طور جيب التمام إلى منشار أو نبضة أو قمة رنانة (WAVE)، بالقدر الذي يحدده SHAPE؛ و**طاوي الموجة** يطوي موجة جيبية على نفسها (FOLD)، بعيدًا عن المركز مع SYMMETRY. تحرّك حركة SHAPE أيًّا منهما (وغلافها يعطي الهجوم الساطع). يُبقي كلاهما توافقياته تحت ما تسمح به طبقة النغمة، فتبقى النغمات العالية نظيفة.
+aca0aa6e|- **جمعي** (1.11.1): آلة أو طبقة من حتى 32 جزئيًا جيبيًا. يحدد TILT سرعة هبوط مستوياتها (0 كلها متساوية، 1 منشار، 2 مثلث؛ وتحرّكه حركة SHAPE)، ويُبقي ODD / EVEN الفردية أو الزوجية، ويباعد STRETCH بينها أكثر كلما ارتفعت (أجراس، بيانو)، ويجعل HIGHS FADE الأعلى تخفت أولًا. يبقى الجهر كما هو حين يتغير الميل، ولا يتجاوز شيء ما تسمح به طبقة النغمة.
 """
 
     private const val RU_1 = """
@@ -20959,6 +21030,14 @@ ee5c2aff|- **المعادلة والفوضى والآلة الخلوية** (1.10
 1822|симметрия складывания
 1823|PD
 1824|резонансная
+1825|Аддитивный
+1826|до 32 синусоидальных партиалов
+1827|их наклон, нечётные против чётных, растянутые как колокол, затухающие верхи
+1828|партиалы
+1829|нечётные
+1830|чётные
+1831|затухание верхов
+1832|нечётные и чётные
 """
 
     private const val MANUAL_RU_1 = """
@@ -21622,6 +21701,7 @@ ee5c2aff|- **Уравнение, Хаос и Автомат** (1.10.0): ещё �
 11a0f58a|- **Инструмент Field** (1.10.2): + Add → Field играет поле зерна как волновую таблицу — циклы, прочитанные по кругу в поле в моменты его времени, — а позиция медленно движется, так что поле течёт под клавишами; действуют все регуляторы синтезатора. Field… на любом слое волновой таблицы берёт кадры из поля нового зерна.
 64d01d00|- **Источник Curve** (1.10.3): кривая, прочитанная из изображения (по столбцам) или видео (по кадрам), двигает любой регулятор. Выберите, что она читает — яркость, движение, насыщенность, оттенок, красный, зелёный, синий, детали или высоту (где находится свет), — и её диапазон: как измерено или растянуто на весь диапазон; глубина, смещение и кривая маршрута отображают её на регулятор. Она звучит один раз за цикл: сначала с собственной длиной видео, с любой скоростью или в темп песни.
 8f4af50c|- **Фазовое искажение и волновой складыватель** (1.11.0): ещё два источника синтеза — как инструменты или слои. **Фазовое искажение** изгибает фазу косинуса в пилу, импульс или резонансный пик (WAVE) настолько, насколько велит SHAPE; **складыватель** складывает синус сам на себя (FOLD), со смещением от центра через SYMMETRY. Движение SHAPE двигает любой из них (его огибающая даёт яркую атаку). Оба держат гармоники ниже того, что позволяет высота, поэтому высокие ноты остаются чистыми.
+aca0aa6e|- **Аддитивный** (1.11.1): инструмент или слой до 32 синусоидальных партиалов. TILT задаёт, как быстро падают их уровни (0 — все равны, 1 — пила, 2 — треугольник; движение SHAPE двигает его), ODD / EVEN оставляет нечётные или чётные, STRETCH раздвигает их шире по мере подъёма (колокола, фортепиано), HIGHS FADE заставляет верхние затухать первыми. Громкость не меняется при смене наклона, и ничто не выходит за то, что позволяет высота.
 """
 
     private const val BN_1 = """
@@ -23433,6 +23513,14 @@ ee5c2aff|- **Уравнение, Хаос и Автомат** (1.10.0): ещё �
 1822|ভাঁজের প্রতিসাম্য
 1823|PD
 1824|অনুরণিত
+1825|যোগাত্মক
+1826|সর্বোচ্চ ৩২টি সাইন আংশিক
+1827|তাদের ঢাল, বিজোড় বনাম জোড়, ঘণ্টার মতো প্রসারিত, উঁচু সুর মিলিয়ে যাওয়া
+1828|আংশিক
+1829|বিজোড়
+1830|জোড়
+1831|উঁচু সুর মিলায়
+1832|বিজোড় ও জোড়
 """
 
     private const val MANUAL_BN_1 = """
@@ -24099,6 +24187,7 @@ ee5c2aff|- **সমীকরণ, বিশৃঙ্খলা ও অটোমে
 11a0f58a|- **Field যন্ত্র** (1.10.2): + Add → Field একটি বীজের ক্ষেত্রকে ওয়েভটেবিল হিসেবে বাজায় — ক্ষেত্রের ভেতরে একটি বৃত্ত ধরে, তার সময়ের বিভিন্ন মুহূর্তে পড়া চক্র — অবস্থান ধীরে সরে, ফলে ক্ষেত্রটি কীগুলোর নিচে বয়ে চলে; সিন্থের সব নিয়ন্ত্রণ খাটে। যেকোনো ওয়েভটেবিল স্তরে Field… নতুন বীজের ক্ষেত্র থেকে ফ্রেম নেয়।
 64d01d00|- **Curve উৎস** (1.10.3): একটি ছবি (কলাম ধরে) বা ভিডিও (ফ্রেম ধরে) থেকে পড়া বক্ররেখা যেকোনো নিয়ন্ত্রণ নাড়ায়। বেছে নিন এটি কী পড়বে — উজ্জ্বলতা, গতি, স্যাচুরেশন, রঙের আভা, লাল, সবুজ, নীল, খুঁটিনাটি বা উচ্চতা (আলো কোথায়) — আর তার পরিসর: যেমন মাপা হয়েছে, বা পূর্ণ করতে প্রসারিত; রুটের গভীরতা, অফসেট ও বক্ররেখা একে নিয়ন্ত্রণে বসায়। এটি প্রতি চক্রে একবার বাজে: শুরুতে ভিডিওর নিজস্ব দৈর্ঘ্যে, যেকোনো হারে, বা গানের তালে।
 8f4af50c|- **ফেজ বিকৃতি ও ওয়েভফোল্ডার** (1.11.0): যন্ত্র বা স্তর হিসেবে আরও দুটি সংশ্লেষণ উৎস। **ফেজ বিকৃতি** একটি কোসাইনের ফেজ বাঁকিয়ে করাত, পালস বা অনুরণিত শিখর (WAVE) বানায়, SHAPE যতটা বলে; **ওয়েভফোল্ডার** একটি সাইনকে নিজের ওপর ভাঁজ করে (FOLD), SYMMETRY দিয়ে কেন্দ্র থেকে সরিয়ে। SHAPE গতি দুটোকেই নাড়ায় (এর এনভেলপ উজ্জ্বল আক্রমণ দেয়)। দুটোই হারমোনিকগুলো পিচের অনুমোদিত সীমার নিচে রাখে, তাই উঁচু নোটও পরিষ্কার থাকে।
+aca0aa6e|- **যোগাত্মক** (1.11.1): সর্বোচ্চ ৩২টি সাইন আংশিকের একটি যন্ত্র বা স্তর। TILT ঠিক করে তাদের মাত্রা কত দ্রুত কমে (0 সব সমান, 1 করাত, 2 ত্রিভুজ; SHAPE গতি এটি নাড়ায়), ODD / EVEN বিজোড় বা জোড়গুলো রাখে, STRETCH ওপরে যেতে যেতে তাদের আরও দূরে সরায় (ঘণ্টা, পিয়ানো), HIGHS FADE উঁচুগুলোকে আগে মিলিয়ে দেয়। ঢাল বদলালেও জোর একই থাকে, আর পিচ যা অনুমতি দেয় তার বাইরে কিছু যায় না।
 """
 
     private const val KO_1 = """
@@ -25907,6 +25996,14 @@ ee5c2aff|- **সমীকরণ, বিশৃঙ্খলা ও অটোমে
 1822|폴드 대칭
 1823|PD
 1824|공명
+1825|가산 합성
+1826|최대 32개의 사인 부분음
+1827|기울기, 홀수 대 짝수, 종처럼 늘어남, 사라지는 고음
+1828|부분음
+1829|홀수
+1830|짝수
+1831|고음 감쇠
+1832|홀수와 짝수
 """
 
     private const val MANUAL_KO_1 = """
@@ -26567,6 +26664,7 @@ ee5c2aff|- **수식, 카오스, 오토마톤** (1.10.0): 어떤 모듈레이션�
 11a0f58a|- **Field 악기** (1.10.2): + Add → Field는 시드의 필드를 웨이브테이블로 연주합니다. 필드 안의 원을 따라 그 시간의 여러 순간에 읽은 사이클이며, 위치가 천천히 움직여 필드가 건반 아래로 흐릅니다. 신스의 모든 컨트롤이 적용됩니다. 어떤 웨이브테이블 레이어에서든 Field…는 새 시드의 필드에서 프레임을 가져옵니다.
 64d01d00|- **Curve 소스** (1.10.3): 이미지(열마다)나 동영상(프레임마다)에서 읽은 곡선이 어떤 컨트롤이든 움직입니다. 무엇을 읽을지(밝기, 움직임, 채도, 색상, 빨강, 초록, 파랑, 디테일, 높이 = 빛이 있는 곳)와 범위(측정한 그대로, 또는 가득 차게 늘림)를 고르면, 라우트의 깊이·오프셋·곡선이 컨트롤에 맞춰 줍니다. 주기마다 한 번 재생되며, 처음에는 동영상 자체의 길이로, 또는 어떤 속도로든, 곡의 템포에 맞춰서도 재생됩니다.
 8f4af50c|- **위상 왜곡과 웨이브폴더** (1.11.0): 악기나 레이어로 쓸 수 있는 합성 소스 두 가지가 더해졌습니다. **위상 왜곡**은 코사인의 위상을 구부려 톱니파, 펄스, 공명 피크(WAVE)로 만들며 정도는 SHAPE가 정합니다. **웨이브폴더**는 사인파를 자기 자신 위로 접고(FOLD), SYMMETRY로 중심에서 벗어나게 합니다. SHAPE 모션이 둘 다 움직이며 그 엔벨로프가 밝은 어택을 줍니다. 둘 다 배음을 음높이가 허용하는 범위 안에 두므로 높은 음도 깨끗합니다.
+aca0aa6e|- **가산 합성** (1.11.1): 최대 32개의 사인 부분음으로 된 악기나 레이어. TILT는 레벨이 얼마나 빨리 떨어지는지(0 모두 같음, 1 톱니파, 2 삼각파; SHAPE 모션이 움직임), ODD / EVEN은 홀수나 짝수만 남기고, STRETCH는 올라갈수록 간격을 넓히며(종, 피아노), HIGHS FADE는 높은 부분음부터 먼저 사라지게 합니다. 기울기를 바꿔도 음량은 같고, 음높이가 허용하는 범위를 넘는 것은 없습니다.
 """
 
     private const val UR_1 = """
@@ -28375,6 +28473,14 @@ ee5c2aff|- **수식, 카오스, 오토마톤** (1.10.0): 어떤 모듈레이션�
 1822|فولڈ کی ہم آہنگی
 1823|PD
 1824|گونجتی
+1825|جمعی
+1826|زیادہ سے زیادہ 32 سائن جزوی
+1827|ان کا جھکاؤ، طاق بمقابلہ جفت، گھنٹی کی طرح کھنچے ہوئے، اونچے سُر مدھم ہوتے
+1828|جزوی
+1829|طاق
+1830|جفت
+1831|اونچے سُر مدھم
+1832|طاق اور جفت
 """
 
     private const val MANUAL_UR_1 = """
@@ -29038,5 +29144,6 @@ ee5c2aff|- **مساوات، افراتفری اور آٹومیٹن** (1.10.0): �
 11a0f58a|- **Field ساز** (1.10.2): + Add → Field ایک بیج کے میدان کو ویو ٹیبل کی طرح بجاتا ہے — میدان میں ایک دائرے پر، اس کے وقت کے لمحوں میں پڑھے گئے چکر — اس کی جگہ آہستہ آہستہ گھومتی ہے، تاکہ میدان کلیدوں کے نیچے بہے؛ سنتھ کے سب کنٹرول لاگو ہوتے ہیں۔ کسی بھی ویو ٹیبل تہہ پر Field… نئے بیج کے میدان سے اس کے فریم لیتا ہے۔
 64d01d00|- **Curve ذریعہ** (1.10.3): کسی تصویر (کالم بہ کالم) یا ویڈیو (فریم بہ فریم) سے پڑھا گیا خم کسی بھی کنٹرول کو حرکت دیتا ہے۔ چنیں کہ یہ کیا پڑھے — چمک، حرکت، سیچوریشن، رنگت، سرخ، سبز، نیلا، تفصیل یا اونچائی (روشنی کہاں ہے) — اور اس کی حد: جیسا ناپا گیا، یا بھرنے تک پھیلایا گیا؛ روٹ کی گہرائی، آفسیٹ اور خم اسے کنٹرول پر بٹھاتے ہیں۔ یہ ہر چکر میں ایک بار بجتا ہے: شروع میں ویڈیو کی اپنی لمبائی پر، کسی بھی رفتار پر، یا گانے کی تال میں۔
 8f4af50c|- **فیز بگاڑ اور ویو فولڈر** (1.11.0): ساز یا تہہ کے طور پر دو مزید سنتھیسس ذرائع۔ **فیز بگاڑ** کوسائن کے فیز کو آری، پلس یا گونجتی چوٹی (WAVE) میں موڑتا ہے، جتنا SHAPE کہے؛ **ویو فولڈر** سائن کو اپنے اوپر تہہ کرتا ہے (FOLD)، SYMMETRY سے مرکز سے ہٹا کر۔ SHAPE حرکت دونوں کو چلاتی ہے (اس کا اینویلپ روشن حملہ دیتا ہے)۔ دونوں اپنے ہارمونکس کو پچ کی اجازت کے اندر رکھتے ہیں، اس لیے اونچے سُر صاف رہتے ہیں۔
+aca0aa6e|- **جمعی** (1.11.1): زیادہ سے زیادہ 32 سائن جزوی کا ساز یا تہہ۔ TILT طے کرتا ہے کہ ان کی سطحیں کتنی تیزی سے گریں (0 سب برابر، 1 آری، 2 تکون؛ SHAPE حرکت اسے چلاتی ہے)، ODD / EVEN طاق یا جفت رکھتا ہے، STRETCH اوپر جاتے ہوئے انہیں زیادہ دور کرتا ہے (گھنٹیاں، پیانو)، HIGHS FADE اونچے جزوی پہلے ختم کرتا ہے۔ جھکاؤ بدلنے پر بلندی وہی رہتی ہے، اور کچھ بھی پچ کی اجازت سے آگے نہیں جاتا۔
 """
 }

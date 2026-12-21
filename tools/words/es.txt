@@ -1806,3 +1806,11 @@
 1822|simetría del pliegue
 1823|PD
 1824|resonante
+1825|Aditiva
+1826|hasta 32 parciales senoidales
+1827|su inclinación, impares contra pares, estirados como una campana, los agudos apagándose
+1828|parciales
+1829|impares
+1830|pares
+1831|agudos se apagan
+1832|impares y pares

@@ -35,7 +35,7 @@ object ChannelRack {
     }
 
     /** 0.65.0: no preset sounds any more — modules to build any sound from (PLUCK: a plucked string). */
-    enum class Action { PASTE, SAW, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO, FM, CONSOLE, PLUCK, TABLE, GRAIN, MODS, FIELD, PD, FOLD }
+    enum class Action { PASTE, SAW, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO, FM, CONSOLE, PLUCK, TABLE, GRAIN, MODS, FIELD, PD, FOLD, ADD }
 
     /**
      * Something "+ Add" offers. [arg]: the [InsertKind]'s ordinal for
@@ -134,6 +134,7 @@ object ChannelRack {
             items += Item(Section.INSTRUMENT, "Field", "Lambda's field as a wavetable: a seed's mathematics streaming under the keys", Action.FIELD, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Phase distortion", "a cosine bent into saws, pulses and resonant peaks: clean, bright, digital", Action.PD, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Wavefolder", "a sine folded back on itself: from round to metallic as it folds", Action.FOLD, enabled = !full, note = why)
+            items += Item(Section.INSTRUMENT, "Additive", "up to 32 sine partials: their tilt, odd against even, stretched like a bell, the highs fading", Action.ADD, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Granular", "a sample in grains: clouds, frozen moments, textures — where, how long, how many, how scattered", Action.GRAIN, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Sampler", "a sample from the app's bank, or a .wav from your phone, across the keyboard", Action.SAMPLER, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "SoundFont", "from the app's bank or a file — .sf2, .sf3, SFZ or DecentSampler (.zip): pianos, strings, drums, General MIDI", Action.SOUNDFONT, enabled = !full, note = why)

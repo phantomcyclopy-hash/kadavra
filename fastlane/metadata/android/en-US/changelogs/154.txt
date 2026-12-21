@@ -1,0 +1,1 @@
+Additive synthesis: up to 32 sine partials shaped by tilt, odd against even, a bell-like stretch and highs that fade, with steady loudness.

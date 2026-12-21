@@ -55,7 +55,7 @@ class LayerSynth(
             // 0.94.0: the granulator reads the same part kept as the sampler; the wavetable is built (or found) once
             LayerSource.GRAIN -> samples(l.sample)?.let { SampleEdit.prepare(it, l.copy(slices = emptyList())) }?.let { sample[i] = it.data }
             LayerSource.TABLE -> tables[i] = WaveTables.build(l.frames)
-            LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.PD, LayerSource.FOLD -> {}
+            LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD -> {}
         }
         hasVoiceLayer = layers.indices.any { val l = layers[it]; l.perVoice && (!l.usesSample || sample[it] != null) }
     }
@@ -110,6 +110,10 @@ class LayerSynth(
     private val spos = DoubleArray(n2)
     // 0.62.0, FM: the modulator's phase, its last output (feedback) and its depth envelope, per voice × layer
     private val mph = DoubleArray(n2); private val mfb = DoubleArray(n2); private val mEnv = FloatArray(n2)
+    // 1.11.1, ADD: each partial's rotating phasor (cos, sin) and level last block, per voice × layer × partial
+    private val nad = if (layers.any { it.source == LayerSource.ADD }) n2 * Layer.MAX_PARTIALS else 0
+    private val adC = DoubleArray(nad); private val adS = DoubleArray(nad); private val adA = FloatArray(nad)
+    private val adNew = FloatArray(Layer.MAX_PARTIALS)
     // 1.11.0, FOLD: a DC blocker per voice × layer (an off-centre fold has an offset)
     private val dcX = FloatArray(n2); private val dcY = FloatArray(n2)
     // 0.65.0, PLUCK: a delay line per voice × layer (only when a layer plucks), its write place and loss filter's memory
@@ -231,6 +235,7 @@ class LayerSynth(
                 if (rsLen > 0) { java.util.Arrays.fill(rsBuf, x * rsLen, x * rsLen + rsLen, 0f); rsW[x] = 0; rsLp[x] = 0f }
                 for (u in 0 until Layer.MAX_UNISON) { ph[x * Layer.MAX_UNISON + u] = if (u == 0) 0.0 else ((u * 0.618) % 1.0); tri[x * Layer.MAX_UNISON + u] = -1f }
                 mph[x] = 0.0; mfb[x] = 0.0; mEnv[x] = 1f
+                if (nad > 0) { val o = x * Layer.MAX_PARTIALS; java.util.Arrays.fill(adC, o, o + Layer.MAX_PARTIALS, 1.0); java.util.Arrays.fill(adS, o, o + Layer.MAX_PARTIALS, 0.0); java.util.Arrays.fill(adA, o, o + Layer.MAX_PARTIALS, 0f) }
                 if (l.source == LayerSource.PLUCK && plLen > 0 && inZone) pluck(x, l, p + l.octave * 12 + l.semitone + l.fine / 100.0, vel)
                 if (fmt.isNotEmpty()) java.util.Arrays.fill(fmt, x * 12, x * 12 + 12, 0.0)
                 if (ng > 0) { java.util.Arrays.fill(gAge, x * GRAINS, x * GRAINS + GRAINS, -1); gNext[x] = 0.0; gScan[x] = 0.0 }
@@ -594,6 +599,52 @@ class LayerSynth(
                         }
                         gNext[x] = next
                     }
+                } else if (l.source == LayerSource.ADD && nad > 0) {
+                    // 1.11.1: the partials, each a phasor turned once a sample; their levels set once a block (ramped
+                    // across it), those at or above 0.45 × the rate silent (faded in from 0.40): nothing above Nyquist
+                    val dt = (hzFast(pitch) * inv).coerceIn(1e-7, 0.45)
+                    val np = l.addPartials.coerceIn(1, Layer.MAX_PARTIALS)
+                    val tilt = (l.addTilt - mPw * 2).coerceIn(0.0, 3.0)
+                    val odd = l.addOdd.coerceIn(-1.0, 1.0)
+                    val bStretch = 0.0015 * l.addStretch.coerceIn(0.0, 1.0)
+                    val damp = l.addDamp.coerceIn(0.0, 1.0) * 6.0 * vTime[v] / rate
+                    var sum2 = 0.0
+                    for (k in 0 until np) {
+                        val h = k + 1
+                        val ratio = h * Math.sqrt(1.0 + bStretch * h * h)
+                        val inc = dt * ratio
+                        var a = if (k == 0) 1.0 else Math.pow(h.toDouble(), -tilt)
+                        if (k > 0) { if (h % 2 == 0 && odd > 0) a *= 1 - odd; if (h % 2 == 1 && odd < 0) a *= 1 + odd }
+                        if (damp > 0 && np > 1) a *= Math.exp(-damp * k / (np - 1))
+                        if (inc >= 0.45) a = 0.0 else if (inc > 0.40) a *= (0.45 - inc) / 0.05
+                        adNew[k] = a.toFloat(); sum2 += a * a
+                    }
+                    val norm = if (sum2 > 1e-12) (1.0 / Math.sqrt(sum2)).toFloat() else 0f
+                    val ang = (pan + 1) * PI / 4
+                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+                    val o0 = x * Layer.MAX_PARTIALS
+                    val invN = 1f / n
+                    for (k in 0 until np) {
+                        val o = o0 + k
+                        val a1 = adNew[k] * norm; val a0 = adA[o]
+                        if (a0 == 0f && a1 == 0f) continue
+                        val h = k + 1
+                        val w = 2 * PI * dt * h * Math.sqrt(1.0 + bStretch * h * h)
+                        val cw = cos(w); val sw = sin(w)
+                        var c = adC[o]; var sn = adS[o]
+                        val da = (a1 - a0) * invN
+                        var a = a0
+                        for (j in 0 until n) {
+                            val c2 = c * cw - sn * sw; sn = sn * cw + c * sw; c = c2
+                            a += da
+                            vbL[j] += sn.toFloat() * a
+                        }
+                        // keep the phasor on the circle (rounding would drift it)
+                        val m = 1.0 / Math.sqrt(c * c + sn * sn)
+                        adC[o] = c * m; adS[o] = sn * m; adA[o] = a1
+                    }
+                    for (k in np until Layer.MAX_PARTIALS) adA[o0 + k] = 0f
+                    for (j in 0 until n) { val o = vbL[j]; vbL[j] = o * pl; vbR[j] = o * pr }
                 } else if (l.source == LayerSource.PD || l.source == LayerSource.FOLD) {
                     // 1.11.0: phase distortion and wavefolding — the shape's reach capped by the pitch, so what it adds stays
                     // under the Nyquist frequency (aliasing checked by spectrum)

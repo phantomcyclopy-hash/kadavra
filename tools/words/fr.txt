@@ -1800,3 +1800,11 @@
 1822|symétrie du repli
 1823|PD
 1824|résonant
+1825|Additive
+1826|jusqu'à 32 partiels sinusoïdaux
+1827|leur pente, impairs contre pairs, étirés comme une cloche, les aigus qui s'éteignent
+1828|partiels
+1829|impairs
+1830|pairs
+1831|aigus s'éteignent
+1832|impairs et pairs

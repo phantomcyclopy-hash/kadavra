@@ -1806,3 +1806,11 @@
 1822|simetria da dobra
 1823|PD
 1824|ressonante
+1825|Aditiva
+1826|até 32 parciais senoidais
+1827|sua inclinação, ímpares contra pares, esticados como um sino, os agudos sumindo
+1828|parciais
+1829|ímpares
+1830|pares
+1831|agudos somem
+1832|ímpares e pares

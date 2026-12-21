@@ -17,7 +17,11 @@ package com.kadavra.cindy
  * 1.11.0: PD — phase distortion, a cosine whose phase is bent ([Layer.pdWave], by [Layer.shapeAmount]); FOLD — a sine
  * folded back on itself ([Layer.shapeAmount] how often, [Layer.foldSymmetry] which way). Both band-limited by the pitch.
  */
-enum class LayerSource { OSC, WAV, SF2, PATCH, FM, PLUCK, TABLE, GRAIN, PD, FOLD }
+/**
+ * 1.11.1: ADD — additive: up to [Layer.MAX_PARTIALS] sine partials, their levels by a tilt (and odd against even), their
+ * spacing stretched like a stiff string's, the higher ones dying sooner.
+ */
+enum class LayerSource { OSC, WAV, SF2, PATCH, FM, PLUCK, TABLE, GRAIN, PD, FOLD, ADD }
 
 /** 1.11.0: what phase distortion makes of the cosine: a saw, a pulse, a resonant peak. */
 enum class PdWave(val label: String) { SAW("saw"), PULSE("pulse"), RESONANT("resonant") }
@@ -194,6 +198,17 @@ data class Layer(
     val shapeAmount: Double = 0.5,
     val pdWave: PdWave = PdWave.SAW,
     val foldSymmetry: Double = 0.0,
+    /**
+     * 1.11.1, ADD: [addPartials] partials (1..[MAX_PARTIALS]); partial n's level n^−[addTilt] (0 all equal, 1 a saw's, 2 a
+     * triangle's; the PW motion — SHAPE — moves it); [addOdd] −1 (even only, with the fundamental) .. 0 .. 1 (odd only);
+     * [addStretch] 0..1 (each partial a little sharper than n × the note, more as n rises: bells, pianos); [addDamp] 0..1
+     * (the higher partials fade first, over a few seconds).
+     */
+    val addPartials: Int = 24,
+    val addTilt: Double = 1.0,
+    val addOdd: Double = 0.0,
+    val addStretch: Double = 0.0,
+    val addDamp: Double = 0.0,
     /** 0.94.0, TABLE: its frames (empty: [TableFrame.DEFAULT]) and where it reads among them, 0 (the first) .. 1 (the last). */
     val table: List<TableFrame> = emptyList(),
     val tablePos: Double = 0.0,
@@ -261,7 +276,7 @@ data class Layer(
     val velHigh: Int = 127,
 ) {
     val perVoice: Boolean get() = source == LayerSource.OSC || source == LayerSource.WAV || source == LayerSource.FM || source == LayerSource.PLUCK ||
-        source == LayerSource.TABLE || source == LayerSource.GRAIN || source == LayerSource.PD || source == LayerSource.FOLD
+        source == LayerSource.TABLE || source == LayerSource.GRAIN || source == LayerSource.PD || source == LayerSource.FOLD || source == LayerSource.ADD
 
     /** 0.94.0: the wavetable played ([table], or the default's when empty). */
     val frames: List<TableFrame> get() = table.take(TableFrame.MAX).ifEmpty { TableFrame.DEFAULT }
@@ -281,6 +296,8 @@ data class Layer(
     companion object {
         /** 0.62.0: 7 (a supersaw); 4 before. */
         const val MAX_UNISON = 7
+        /** 1.11.1: an additive layer's partials at most. */
+        const val MAX_PARTIALS = 32
     }
 }
 

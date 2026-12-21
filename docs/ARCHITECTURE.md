@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Additive (1.11.1)
+- `LayerSource.ADD`; `Layer.addPartials` / `addTilt` / `addOdd` / `addStretch` / `addDamp`, `MAX_PARTIALS` = 32.
+- `LayerSynth`: each partial a phasor (cos, sin) turned once a sample, renormalised each block; levels set per block
+  (n^−tilt, odd/even, exp(−damp × 6 × t × k/(N−1)), faded over 0.40–0.45 × rate), ramped across it, scaled to unit RMS.
+- `PartialsView` in `SapphirePanel`.
+
 ## PD and FOLD (1.11.0)
 - `LayerSource.PD` / `FOLD`, `PdWave`; `Layer.shapeAmount`, `pdWave`, `foldSymmetry` (defaults: older layers unchanged).
 - `LayerSynth`: PD saw (knee d = 0.5 × 0.02^amount ≥ 6 samples), pulse (width 0.03^amount, mean removed), resonant

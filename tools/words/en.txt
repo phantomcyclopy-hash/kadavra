@@ -1806,3 +1806,11 @@
 1822|fold symmetry
 1823|PD
 1824|resonant
+1825|Additive
+1826|up to 32 sine partials
+1827|their tilt, odd against even, stretched like a bell, the highs fading
+1828|partials
+1829|odd
+1830|even
+1831|highs fade
+1832|odd and even

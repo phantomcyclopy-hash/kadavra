@@ -59,3 +59,36 @@ internal object TestSf2 {
     fun bank(sr: Int): com.kadavra.cindy.Sf2Bank =
         com.kadavra.cindy.Sf2Bank.parse(java.nio.ByteBuffer.wrap(bytes(sr)).order(java.nio.ByteOrder.LITTLE_ENDIAN))
 }
+
+/** 1.11.1: a power spectrum (Blackman–Harris window, radix-2 FFT) of [x] (its length a power of two), bins 0..n/2. */
+internal object Spectrum {
+    fun of(x: DoubleArray): DoubleArray {
+        val n = x.size
+        val re = DoubleArray(n); val im = DoubleArray(n)
+        for (i in 0 until n) { val t = 2 * Math.PI * i / (n - 1); re[i] = x[i] * (0.35875 - 0.48829 * Math.cos(t) + 0.14128 * Math.cos(2 * t) - 0.01168 * Math.cos(3 * t)) }
+        var j = 0
+        for (i in 1 until n) { var bit = n shr 1; while (j and bit != 0) { j = j xor bit; bit = bit shr 1 }; j = j xor bit; if (i < j) { var t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t } }
+        var len = 2
+        while (len <= n) {
+            val a = -2 * Math.PI / len
+            for (i in 0 until n step len) for (k in 0 until len / 2) {
+                val wr = Math.cos(a * k); val wi = Math.sin(a * k)
+                val ur = re[i + k]; val ui = im[i + k]
+                val vr = re[i + k + len / 2] * wr - im[i + k + len / 2] * wi; val vi = re[i + k + len / 2] * wi + im[i + k + len / 2] * wr
+                re[i + k] = ur + vr; im[i + k] = ui + vi; re[i + k + len / 2] = ur - vr; im[i + k + len / 2] = ui - vi
+            }
+            len = len shl 1
+        }
+        return DoubleArray(n / 2 + 1) { re[it] * re[it] + im[it] * im[it] }
+    }
+
+    /** The energy within ±4 bins of [hz] (n samples at [rate]). */
+    fun band(p: DoubleArray, hz: Double, rate: Int): Double { val n = (p.size - 1) * 2; val c = (hz * n / rate).toInt(); return (c - 4..c + 4).sumOf { p[it.coerceIn(0, p.size - 1)] } }
+
+    /** The bin (as Hz) of the highest energy between [lo] and [hi] Hz. */
+    fun peakHz(p: DoubleArray, lo: Double, hi: Double, rate: Int): Double {
+        val n = (p.size - 1) * 2
+        val b = ((lo * n / rate).toInt()..(hi * n / rate).toInt()).maxByOrNull { p[it] }!!
+        return b.toDouble() * rate / n
+    }
+}
