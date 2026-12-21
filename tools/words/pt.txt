@@ -1834,3 +1834,18 @@
 1850|marimba
 1851|tambor
 1852|vidro
+1853|Guia de onda
+1854|Palheta soprada
+1855|Corda friccionada
+1856|um tubo soprado por uma palheta, modelado
+1857|como um clarinete, com sopro, vivo enquanto segurado
+1858|uma corda friccionada por arco, modelada
+1859|o arco agarra e escorrega — peso, onde ele fricciona, breu
+1860|modelo
+1861|sopro
+1862|peso do arco
+1863|modelo de guia de onda
+1864|pressão
+1865|posição do arco
+1866|palheta
+1867|arco

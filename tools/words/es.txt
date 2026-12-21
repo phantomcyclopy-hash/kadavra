@@ -1834,3 +1834,18 @@
 1850|marimba
 1851|tambor
 1852|vidrio
+1853|Guía de onda
+1854|Lengüeta soplada
+1855|Cuerda frotada
+1856|un tubo soplado a través de una lengüeta, modelado
+1857|como un clarinete, con aire, vivo mientras se mantiene
+1858|una cuerda frotada con arco, modelada
+1859|el arco agarra y resbala — peso, dónde frota, resina
+1860|modelo
+1861|soplo
+1862|peso del arco
+1863|modelo de guía de onda
+1864|presión
+1865|posición del arco
+1866|lengüeta
+1867|arco

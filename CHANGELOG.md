@@ -1,4 +1,13 @@
 # Changelog
+## 1.11.4 — Waveguide models: blown reed and bowed string
+- **Blown reed** and **Bowed string** (+ Add, or a new **Waveguide** layer with MODEL reed or bow): digital waveguides —
+  travelling waves in delay lines, reflected at the ends, kept going by the breath or the bow while the key is held, dying
+  away after. **BREATH** / **BOW WEIGHT** (the SHAPE motion moves it), **NOISE** (breath or rosin), **TONE** (how
+  bright the ends reflect), **POSITION** (where the string is bowed: nearer the bridge brighter).
+- In tune over the keyboard: the end filters' own delay at the note is taken off the lines (within 10 cents, tested from
+  E2 to C6). The reed's tube gives odd harmonics, as a clarinet's.
+- The bowed string runs at twice the rate and comes back through a half-band filter, its loss following the note; the
+  controls span the region where the string keeps to its note (lighter or darker, a modelled string flips octaves).
 ## 1.11.3 — Modal synthesis
 - **Modal** (+ Add → Modal, or a new layer): a struck body ringing in its own modes — **BODY** bar, marimba, bell,
   plate, drum, glass or string (their measured mode ratios). **RING** how long the fundamental rings, **DAMPING** how

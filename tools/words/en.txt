@@ -1834,3 +1834,18 @@
 1850|marimba
 1851|drum
 1852|glass
+1853|Waveguide
+1854|Blown reed
+1855|Bowed string
+1856|a tube blown through a reed, modelled
+1857|clarinet-like, breathy, alive while held
+1858|a string bowed, modelled
+1859|the bow grips and slips — weight, where it bows, rosin
+1860|model
+1861|breath
+1862|bow weight
+1863|waveguide model
+1864|pressure
+1865|bow position
+1866|reed
+1867|bow

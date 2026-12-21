@@ -214,7 +214,7 @@ private fun SoundHead(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrument,
             // 0.88.0: a layer of its own scheme (its own envelopes, filter, motion) beside this one; a sub wave keeps this
             // layer's (SOURCE → + Wave)
             if (ins.layers.size < TrackerInstrument.MAX_LAYERS) PChip("Add a layer with its own envelopes, filter and motion", "+ Layer") {
-                vm.pick("New layer", listOf("Oscillator", "FM", "Plucked string", "Wavetable", "Granular", "Phase distortion", "Wavefolder", "Additive", "FM 4-op", "Modal")) { i -> sp.addLayer(listOf(LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.TABLE, LayerSource.GRAIN, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD, LayerSource.FM4, LayerSource.MODAL)[i]); sp.selectLayer(ins.layers.size) }
+                vm.pick("New layer", listOf("Oscillator", "FM", "Plucked string", "Wavetable", "Granular", "Phase distortion", "Wavefolder", "Additive", "FM 4-op", "Modal", "Waveguide")) { i -> sp.addLayer(listOf(LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.TABLE, LayerSource.GRAIN, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD, LayerSource.FM4, LayerSource.MODAL, LayerSource.WAVEGUIDE)[i]); sp.selectLayer(ins.layers.size) }
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -346,6 +346,14 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
                 SliderCell("SUSTAIN", pct(op.sustain), op.sustain.toFloat(), { f -> sp.fmOp("FM sustain", k) { it.copy(sustain = f.toDouble()) } }, { x -> sp.fmOp("FM sustain", k) { it.copy(sustain = (x / 100).coerceIn(0.0, 1.0)) } }),
             )
         }
+        // 1.11.4: a waveguide — reed or bow, the breath or the bow's weight, its noise, how bright, where it is bowed
+        LayerSource.WAVEGUIDE -> source += listOfNotNull(
+            ButtonCell("MODEL", l.wgModel.label) { vm.pick("MODEL", com.kadavra.cindy.WaveguideModel.values().map { it.label }, l.wgModel.ordinal) { i -> upd("waveguide model") { it.copy(wgModel = com.kadavra.cindy.WaveguideModel.values()[i]) } } },
+            SliderCell(if (l.wgModel == com.kadavra.cindy.WaveguideModel.REED) "BREATH" else "BOW WEIGHT", pct(l.wgPressure), l.wgPressure.toFloat(), { f -> upd("pressure") { it.copy(wgPressure = f.toDouble()) } }, { x -> upd("pressure") { it.copy(wgPressure = (x / 100).coerceIn(0.0, 1.0)) } }),
+            SliderCell("NOISE", pct(l.wgNoise), l.wgNoise.toFloat(), { f -> upd("noise") { it.copy(wgNoise = f.toDouble()) } }, { x -> upd("noise") { it.copy(wgNoise = (x / 100).coerceIn(0.0, 1.0)) } }),
+            SliderCell("TONE", pct(l.wgTone), l.wgTone.toFloat(), { f -> upd("tone") { it.copy(wgTone = f.toDouble()) } }, { x -> upd("tone") { it.copy(wgTone = (x / 100).coerceIn(0.0, 1.0)) } }),
+            if (l.wgModel == com.kadavra.cindy.WaveguideModel.BOW) SliderCell("POSITION", pct(l.wgPosition), ((l.wgPosition - 0.05) / 0.45).toFloat(), { f -> upd("bow position") { it.copy(wgPosition = 0.05 + f * 0.45) } }, { x -> upd("bow position") { it.copy(wgPosition = (x / 100).coerceIn(0.05, 0.5)) } }) else null,
+        )
         // 1.11.3: a struck body — what it is, how long it rings, how its highs die, the mallet, where it is struck
         LayerSource.MODAL -> source += listOf(
             ButtonCell("BODY", l.modalBody.label) { vm.pick("BODY", com.kadavra.cindy.ModalBody.values().map { it.label }, l.modalBody.ordinal) { i -> upd("body") { it.copy(modalBody = com.kadavra.cindy.ModalBody.values()[i]) } } },

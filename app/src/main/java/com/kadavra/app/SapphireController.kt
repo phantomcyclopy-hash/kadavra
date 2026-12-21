@@ -875,6 +875,7 @@ class SapphireController(internal val h: SessionHost) {
             LayerSource.ADD -> addLayer()
             LayerSource.FM4 -> fm4Layer()
             LayerSource.MODAL -> modalLayer()
+            LayerSource.WAVEGUIDE -> waveguideLayer(com.kadavra.cindy.WaveguideModel.REED)
         }
         edit("add layer") { x ->
             SongEdits.updateInstrument(x, i) { y ->
@@ -1211,6 +1212,12 @@ class SapphireController(internal val h: SessionHost) {
     private fun modalLayer() = Layer("Modal", source = LayerSource.MODAL, modalBody = com.kadavra.cindy.ModalBody.MARIMBA, modalDecay = 1.6, modalDamp = 0.5,
         modalHardness = 0.5, modalPosition = 0.22, filter = com.kadavra.cindy.FilterMode.OFF, amp = com.kadavra.cindy.Envelope(0.0, 100.0, 1.0, 1500.0), level = -4.0)
     fun newModal(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Modal", kind = "layers", voicing = Voicing(voices = 12), layers = listOf(modalLayer())))
+    /** 1.11.4: a blown reed (a clarinet-like tube) or a bowed string; the breath or bow follows the key, the amp only closes it. */
+    private fun waveguideLayer(m: com.kadavra.cindy.WaveguideModel) = Layer(if (m == com.kadavra.cindy.WaveguideModel.REED) "Reed" else "Bow", source = LayerSource.WAVEGUIDE, wgModel = m,
+        wgPressure = if (m == com.kadavra.cindy.WaveguideModel.REED) 0.6 else 0.5, filter = com.kadavra.cindy.FilterMode.OFF,
+        amp = com.kadavra.cindy.Envelope(0.0, 100.0, 1.0, 250.0), level = -6.0, velocity = 0.4)
+    fun newWaveguide(ch: Int, m: com.kadavra.cindy.WaveguideModel) = newChannelInstrument(ch, TrackerInstrument(if (m == com.kadavra.cindy.WaveguideModel.REED) "Blown reed" else "Bowed string",
+        kind = "layers", voicing = Voicing(voices = 6), layers = listOf(waveguideLayer(m))))
     fun newAdditive(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Additive", kind = "layers", voicing = Voicing(), layers = listOf(addLayer())))
     fun newPd(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Phase distortion", kind = "layers", voicing = Voicing(), layers = listOf(pdLayer())))
     fun newFold(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Wavefolder", kind = "layers", voicing = Voicing(), layers = listOf(foldLayer())))

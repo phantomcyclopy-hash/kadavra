@@ -21,7 +21,10 @@ package com.kadavra.cindy
  * 1.11.1: ADD — additive: up to [Layer.MAX_PARTIALS] sine partials, their levels by a tilt (and odd against even), their
  * spacing stretched like a stiff string's, the higher ones dying sooner.
  */
-enum class LayerSource { OSC, WAV, SF2, PATCH, FM, PLUCK, TABLE, GRAIN, PD, FOLD, ADD, FM4, MODAL }
+enum class LayerSource { OSC, WAV, SF2, PATCH, FM, PLUCK, TABLE, GRAIN, PD, FOLD, ADD, FM4, MODAL, WAVEGUIDE }
+
+/** 1.11.4: what a WAVEGUIDE layer models — a reed blown into a tube (a clarinet's), a string bowed. */
+enum class WaveguideModel(val label: String) { REED("reed"), BOW("bow") }
 
 /**
  * 1.11.3: what a MODAL layer's body is — its modes' frequencies as ratios to the note (measured shapes: a free bar's, a
@@ -270,6 +273,17 @@ data class Layer(
     val modalDamp: Double = 0.5,
     val modalHardness: Double = 0.6,
     val modalPosition: Double = 0.2,
+    /**
+     * 1.11.4, WAVEGUIDE: a tube blown through a reed or a string bowed — travelling waves in delay lines, reflected at the
+     * ends, kept going by the breath or the bow while the key is held. [wgPressure] 0..1 the breath, or the bow's weight
+     * (the SHAPE motion moves it); [wgNoise] 0..1 breath or rosin noise; [wgTone] 0..1 how bright the ends reflect;
+     * [wgPosition] 0.05..0.5 where the string is bowed.
+     */
+    val wgModel: WaveguideModel = WaveguideModel.REED,
+    val wgPressure: Double = 0.6,
+    val wgNoise: Double = 0.15,
+    val wgTone: Double = 0.5,
+    val wgPosition: Double = 0.13,
     /** 0.94.0, TABLE: its frames (empty: [TableFrame.DEFAULT]) and where it reads among them, 0 (the first) .. 1 (the last). */
     val table: List<TableFrame> = emptyList(),
     val tablePos: Double = 0.0,
@@ -337,7 +351,7 @@ data class Layer(
     val velHigh: Int = 127,
 ) {
     val perVoice: Boolean get() = source == LayerSource.OSC || source == LayerSource.WAV || source == LayerSource.FM || source == LayerSource.PLUCK ||
-        source == LayerSource.TABLE || source == LayerSource.GRAIN || source == LayerSource.PD || source == LayerSource.FOLD || source == LayerSource.ADD || source == LayerSource.FM4 || source == LayerSource.MODAL
+        source == LayerSource.TABLE || source == LayerSource.GRAIN || source == LayerSource.PD || source == LayerSource.FOLD || source == LayerSource.ADD || source == LayerSource.FM4 || source == LayerSource.MODAL || source == LayerSource.WAVEGUIDE
 
     /** 0.94.0: the wavetable played ([table], or the default's when empty). */
     val frames: List<TableFrame> get() = table.take(TableFrame.MAX).ifEmpty { TableFrame.DEFAULT }

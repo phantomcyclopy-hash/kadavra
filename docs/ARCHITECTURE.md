@@ -280,6 +280,13 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Waveguides (1.11.4)
+- `LayerSource.WAVEGUIDE`, `WaveguideModel` (REED, BOW); `Layer.wgModel` / `wgPressure` / `wgNoise` / `wgTone` / `wgPosition`.
+- `LayerSynth`: a breath/bow envelope (25 ms up, 60 ms down) per voice. REED: one line of rate/(2f) − the bell filter's
+  phase delay, reflected inverted through a two-tap low-pass, reed table 0.7 − 0.3Δp. BOW: at 2× rate, bridge and neck
+  lines split at POSITION, the bridge's one-pole loss (corner a number of harmonics up) and its phase delay taken off,
+  friction (|Δv·slope| + 0.75)^−4; a 47-tap half-band filter (−67 dB) back to the rate.
+
 ## Modal (1.11.3)
 - `LayerSource.MODAL`, `ModalBody` (mode ratios); `Layer.modalBody` / `modalDecay` / `modalDamp` / `modalHardness` / `modalPosition`.
 - `LayerSynth`: up to 16 two-pole resonators per voice (r, ω per block; τ_k = RING / (1 + 4·damp·(ratio − 1))); a strike

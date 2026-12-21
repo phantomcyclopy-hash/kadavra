@@ -1828,3 +1828,18 @@
 1850|marimba
 1851|tambour
 1852|verre
+1853|Guide d'onde
+1854|Anche soufflée
+1855|Corde frottée
+1856|un tube soufflé par une anche, modélisé
+1857|comme une clarinette, avec du souffle, vivant tant qu'on tient
+1858|une corde frottée à l'archet, modélisée
+1859|l'archet accroche et glisse — poids, où il frotte, colophane
+1860|modèle
+1861|souffle
+1862|poids de l'archet
+1863|modèle de guide d'onde
+1864|pression
+1865|position de l'archet
+1866|anche
+1867|archet

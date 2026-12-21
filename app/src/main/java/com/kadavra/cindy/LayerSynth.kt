@@ -55,7 +55,7 @@ class LayerSynth(
             // 0.94.0: the granulator reads the same part kept as the sampler; the wavetable is built (or found) once
             LayerSource.GRAIN -> samples(l.sample)?.let { SampleEdit.prepare(it, l.copy(slices = emptyList())) }?.let { sample[i] = it.data }
             LayerSource.TABLE -> tables[i] = WaveTables.build(l.frames)
-            LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD, LayerSource.FM4, LayerSource.MODAL -> {}
+            LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD, LayerSource.FM4, LayerSource.MODAL, LayerSource.WAVEGUIDE -> {}
         }
         hasVoiceLayer = layers.indices.any { val l = layers[it]; l.perVoice && (!l.usesSample || sample[it] != null) }
     }
@@ -110,6 +110,15 @@ class LayerSynth(
     private val spos = DoubleArray(n2)
     // 0.62.0, FM: the modulator's phase, its last output (feedback) and its depth envelope, per voice × layer
     private val mph = DoubleArray(n2); private val mfb = DoubleArray(n2); private val mEnv = FloatArray(n2)
+    // 1.11.4, WAVEGUIDE: two delay lines per voice × layer (the bow's bridge and neck sides; the reed's tube uses the
+    // first), their write places, the ends' loss filters, the breath or bow's own envelope
+    // (a bowed string runs at twice the rate, its lines twice as long, then a half-band filter brings it back: the bow's
+    // grip and slip makes harmonics far up, which would otherwise fold back)
+    private val wgLen = if (layers.any { it.source == LayerSource.WAVEGUIDE }) rate / 8 + 8 else 0
+    private val wgH = FloatArray(if (wgLen > 0) n2 * HB_N else 0); private val wgHi = IntArray(if (wgLen > 0) n2 else 0)
+    private val wgA = FloatArray(if (wgLen > 0) n2 * wgLen else 0); private val wgB = FloatArray(wgA.size)
+    private val wgWa = IntArray(if (wgLen > 0) n2 else 0); private val wgWb = IntArray(wgWa.size)
+    private val wgLp = FloatArray(wgWa.size); private val wgPrev = FloatArray(wgWa.size); private val wgEnv = FloatArray(wgWa.size)
     // 1.11.3, MODAL: per voice × layer × mode — the resonator's two last outputs; a strike waiting (its velocity)
     private val nmd = if (layers.any { it.source == LayerSource.MODAL }) n2 * Layer.MAX_MODES else 0
     private val mdY1 = DoubleArray(nmd); private val mdY2 = DoubleArray(nmd)
@@ -251,6 +260,10 @@ class LayerSynth(
                 if (rsLen > 0) { java.util.Arrays.fill(rsBuf, x * rsLen, x * rsLen + rsLen, 0f); rsW[x] = 0; rsLp[x] = 0f }
                 for (u in 0 until Layer.MAX_UNISON) { ph[x * Layer.MAX_UNISON + u] = if (u == 0) 0.0 else ((u * 0.618) % 1.0); tri[x * Layer.MAX_UNISON + u] = -1f }
                 mph[x] = 0.0; mfb[x] = 0.0; mEnv[x] = 1f
+                // a waveguide starts at rest (a voice taken over keeps nothing of the last note)
+                if (wgLen > 0 && l.source == LayerSource.WAVEGUIDE) {
+                    if (!retrigger || aStage[x] == 0) { java.util.Arrays.fill(wgA, x * wgLen, x * wgLen + wgLen, 0f); java.util.Arrays.fill(wgB, x * wgLen, x * wgLen + wgLen, 0f); wgLp[x] = 0f; wgPrev[x] = 0f; wgEnv[x] = 0f; java.util.Arrays.fill(wgH, x * HB_N, x * HB_N + HB_N, 0f) }
+                }
                 // a modal body is struck (its modes keep ringing from before: a second strike adds to them)
                 if (nmd > 0 && l.source == LayerSource.MODAL && inZone) mdHit[x] = maxOf(0.05f, vel)
                 if (n4 > 0) { for (k in 0 until 4) { f4Ph[x * 4 + k] = 0.0; f4El[x * 4 + k] = 0f; f4St[x * 4 + k] = 1 }; f4Fb[x * 2] = 0.0; f4Fb[x * 2 + 1] = 0.0 }
@@ -618,6 +631,99 @@ class LayerSynth(
                         }
                         gNext[x] = next
                     }
+                } else if (l.source == LayerSource.WAVEGUIDE && wgLen > 0) {
+                    // 1.11.4: digital waveguides. The breath or bow rises over 25 ms while the key is held, falls over 60 ms after
+                    val hz = hzFast(pitch).coerceIn(20.0, rate * 0.2)
+                    val press = (l.wgPressure + mPw * 2).coerceIn(0.0, 1.0)
+                    val noiseK = l.wgNoise.coerceIn(0.0, 1.0).toFloat()
+                    val tone = l.wgTone.coerceIn(0.0, 1.0)
+                    val up = (1.0 / (0.025 * rate)).toFloat(); val down = (1.0 / (0.06 * rate)).toFloat()
+                    val gate = vGate[v]
+                    val ang = (pan + 1) * PI / 4
+                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+                    val base = x * wgLen
+                    var env = wgEnv[x]; var lp = wgLp[x]; var prev = wgPrev[x]
+                    var wa = wgWa[x]; var wb = wgWb[x]
+                    if (l.wgModel == WaveguideModel.REED) {
+                        // a clarinet's: one tube, closed at the reed, open at the bell (odd harmonics). The bell reflects back
+                        // inverted through a two-tap low-pass (its delay b at low pitch); the reed opens with the pressure
+                        // difference (0.7 − 0.3 Δp, clamped) — the loop lasts half a period each way
+                        val b = (0.5 - 0.4 * tone).toFloat(); val a = 1f - b
+                        val loss = (0.9 + 0.09 * tone).toFloat()
+                        // the low-pass's own delay at the note's frequency (its phase delay), taken off the line so it plays in tune
+                        val wq = 2 * PI * hz / rate
+                        val fd = Math.atan2(b * sin(wq), a + b * cos(wq)) / wq
+                        val d = (rate / (2.0 * hz) - fd).coerceIn(2.0, wgLen - 3.0)
+                        val di = d.toInt(); val df = (d - di).toFloat()
+                        val breathMax = (0.55 + 0.45 * press).toFloat()
+                        for (j in 0 until n) {
+                            env = if (gate) minOf(1f, env + up) else maxOf(0f, env - down)
+                            var r0 = wa - di; if (r0 < 0) r0 += wgLen
+                            var r1 = r0 - 1; if (r1 < 0) r1 += wgLen
+                            val y = wgA[base + r0] * (1 - df) + wgA[base + r1] * df
+                            val f = a * y + b * prev; prev = y
+                            val breath = breathMax * env * (1f + noiseK * 0.4f * noise.bi())
+                            val pd = -loss * f - breath
+                            val reed = (0.7f - 0.3f * pd).coerceIn(-1f, 1f)
+                            wgA[base + wa] = breath + pd * reed
+                            wa++; if (wa >= wgLen) wa = 0
+                            vbL[j] = y * 1.5f
+                        }
+                    } else {
+                        // a bowed string, at twice the rate: two lines either side of the bow; the bridge reflects through a one-pole
+                        // low-pass, the nut inverts; where they meet the bow grips or slips (friction (|Δv × slope| + 0.75)^−4)
+                        val r2 = 2.0 * rate
+                        // the bridge's loss follows the note (its corner a number of harmonics up, more as TONE rises), so the
+                        // string behaves alike over the keyboard
+                        // (the controls span the region where the string keeps to its note: darker or lighter, it flips octaves)
+                        val toneB = 0.35 + 0.45 * tone; val pressB = 0.5 + 0.5 * press
+                        val corner = minOf(hz * (3.0 + 30.0 * toneB * toneB), 0.2 * r2)
+                        val g = (1.0 - Math.exp(-2 * PI * corner / r2)).toFloat()
+                        val wq = 2 * PI * hz / r2
+                        val fd = Math.atan2((1 - g) * sin(wq), 1 - (1 - g) * cos(wq)) / wq
+                        val total = (r2 / hz - fd).coerceIn(4.0, 2.0 * wgLen - 8.0)
+                        val beta = l.wgPosition.coerceIn(0.05, 0.5)
+                        val dA = (total * beta).coerceIn(2.0, wgLen - 3.0); val dB = (total - dA).coerceIn(2.0, wgLen - 3.0)
+                        val ai = dA.toInt(); val af = (dA - ai).toFloat(); val bi = dB.toInt(); val bf = (dB - bi).toFloat()
+                        val slope = (3.5 - 2.5 * pressB).toFloat()
+                        val speed = (0.03f + 0.2f * vVel[v])
+                        val h0 = x * HB_N
+                        var hi = wgHi[x]
+                        for (j in 0 until n) {
+                            env = if (gate) minOf(1f, env + up * 0.5f) else maxOf(0f, env - down * 0.5f)
+                            for (q in 0 until 2) {
+                                var ra = wa - ai; if (ra < 0) ra += wgLen
+                                var ra1 = ra - 1; if (ra1 < 0) ra1 += wgLen
+                                val bridgeOut = wgA[base + ra] * (1 - af) + wgA[base + ra1] * af
+                                var rb = wb - bi; if (rb < 0) rb += wgLen
+                                var rb1 = rb - 1; if (rb1 < 0) rb1 += wgLen
+                                val neckOut = wgB[base + rb] * (1 - bf) + wgB[base + rb1] * bf
+                                lp += (bridgeOut - lp) * g
+                                val bridgeRefl = -0.95f * lp
+                                val nutRefl = -neckOut
+                                val vs = bridgeRefl + nutRefl
+                                val bow = speed * env * (1f + noiseK * 0.3f * noise.bi())
+                                val dv = bow - vs
+                                var fr = Math.abs(dv * slope) + 0.75f
+                                fr = 1f / (fr * fr * fr * fr); if (fr > 1f) fr = 1f
+                                val nv = dv * fr
+                                wgB[base + wb] = bridgeRefl + nv
+                                wgA[base + wa] = nutRefl + nv
+                                wa++; if (wa >= wgLen) wa = 0
+                                wb++; if (wb >= wgLen) wb = 0
+                                wgH[h0 + hi] = bridgeOut; hi++; if (hi >= HB_N) hi = 0
+                            }
+                            // the half-band filter, read at every other sample: back to the rate
+                            var acc = 0f
+                            var t = hi
+                            for (c in 0 until HB_N) { acc += HB[c] * wgH[h0 + t]; t++; if (t >= HB_N) t = 0 }
+                            vbL[j] = acc * 2f
+                        }
+                        wgHi[x] = hi
+                    }
+                    if (!lp.isFinite() || !prev.isFinite()) { lp = 0f; prev = 0f; java.util.Arrays.fill(wgA, base, base + wgLen, 0f); java.util.Arrays.fill(wgB, base, base + wgLen, 0f) }
+                    wgEnv[x] = env; wgLp[x] = lp; wgPrev[x] = prev; wgWa[x] = wa; wgWb[x] = wb
+                    for (j in 0 until n) { val o = vbL[j].coerceIn(-4f, 4f); vbL[j] = o * pl; vbR[j] = o * pr }
                 } else if (l.source == LayerSource.MODAL && nmd > 0) {
                     // 1.11.3: the modes, each a two-pole resonator (r, ω set once a block); a strike puts a·sin ω into each, so
                     // mode k rings a·r^n·sin((n+1)ω). Modes at or past 0.45 × the rate are left out.
@@ -1014,6 +1120,12 @@ class LayerSynth(
      * chosen again at every sample). [k] ≥ 0: a unison oscillator's triangle state in [tri]; < 0: a sub wave's, in
      * [subTri] at −1 − k. Returns the phase.
      */
+    /** 1.11.4: the half-band low-pass that brings a bowed string back from twice the rate (47 taps, −67 dB past 0.29). */
+    private val HB = floatArrayOf(-0.000616639f, 0f, 0.001243800f, 0f, -0.002415327f, 0f, 0.004234392f, 0f, -0.006921714f, 0f, 0.010785831f, 0f,
+        -0.016281408f, 0f, 0.024215919f, 0f, -0.036261480f, 0f, 0.056777762f, 0f, -0.101844263f, 0f, 0.316869034f, 0.500004320f, 0.316869034f, 0f,
+        -0.101844263f, 0f, 0.056777762f, 0f, -0.036261480f, 0f, 0.024215919f, 0f, -0.016281408f, 0f, 0.010785831f, 0f, -0.006921714f, 0f,
+        0.004234392f, 0f, -0.002415327f, 0f, 0.001243800f, 0f, -0.000616639f)
+
     /** 1.11.0: PD's steepest stretch is kept this many samples wide at least (its corner's harmonics under Nyquist). */
     private val PD_REACH = 6.0
 
@@ -1081,6 +1193,8 @@ class LayerSynth(
     private fun blockCoef(ms: Double, n: Int): Float = (1.0 - Math.pow(1.0 - coefOf(ms), n.toDouble())).toFloat()
 
     companion object {
+        /** 1.11.4: the half-band filter's length. */
+        private const val HB_N = 47
         /** 1.5.0: the polyBLEP correction (as [Vco.blep]), here where the oscillators call it at every sample. */
         @Suppress("NOTHING_TO_INLINE")
         private inline fun blep(t: Double, dt: Double): Double =
