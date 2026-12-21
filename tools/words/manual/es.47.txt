@@ -1,0 +1,1 @@
+529f48cc|- **Instrumentos más rápidos** (1.14.0): cada fuente del sintetizador de capas corre como su propia rutina compilada — el mismo sonido, una fracción del procesador; el benchmark en Settings → Diagnostics ahora mide también los efectos e instrumentos añadidos desde la 1.7.

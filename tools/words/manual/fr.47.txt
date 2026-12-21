@@ -1,0 +1,1 @@
+529f48cc|- **Des instruments plus rapides** (1.14.0) : chaque source du synthé à couches tourne comme sa propre routine compilée — le même son, une fraction du processeur ; le benchmark dans Settings → Diagnostics mesure aussi les effets et instruments ajoutés depuis la 1.7.

@@ -1,0 +1,1 @@
+The layer synth's instruments use far less processor: room for more voices and more channels at once.

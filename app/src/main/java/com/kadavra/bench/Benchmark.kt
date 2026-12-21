@@ -125,7 +125,7 @@ object Benchmark {
             "Sapphire song 8 ch, chords (live)" to { sapphireSong(inputSeconds, cancelled) },
             "Sapphire layers: strings x8 notes (live)" to { layers8(inputSeconds, cancelled) },
             "Loudness + true peak" to { meters(data) },
-        )
+        ) + liveCases(data, src.sampleRate, inputSeconds, cancelled)
         val out = ArrayList<BenchResult>()
         for ((i, c) in cases.withIndex()) {
             if (cancelled()) break
@@ -220,6 +220,50 @@ object Benchmark {
         tp.process(data, frames)
         check(lm.integrated.isFinite() && tp.dbtp.isFinite())
         return frames.toLong()
+    }
+
+    /**
+     * 1.14.0 (stage 7): what 1.7–1.13 added, each live in 1024-frame blocks — the new inserts at their heaviest settings,
+     * one effect under modulation, and the new layer sources holding a chord — so their cost on the A55 is a number.
+     */
+    private fun liveCases(data: FloatArray, r: Int, seconds: Double, cancelled: () -> Boolean): List<Pair<String, () -> Long>> {
+        fun fx(make: () -> com.kadavra.dsp.Processor): () -> Long = { processor(data, make(), seconds, cancelled) }
+        fun syn(voices: Int, notes: Int, l: () -> com.kadavra.cindy.Layer): () -> Long = { chord(l(), voices, notes, seconds, cancelled) }
+        val dyn = com.kadavra.dsp.CharonParams.DEFAULT_BANDS.mapIndexed { i, b -> if (i in 1..4) b.copy(type = com.kadavra.dsp.EqType.BELL, gainDb = 2.0, dynamic = -6.0, threshDb = -30.0, on = true) else b }
+        val lfo = com.kadavra.signal.ModSet(listOf(com.kadavra.signal.ModSource(rateHz = 0.7), com.kadavra.signal.ModSource(kind = com.kadavra.signal.ModKind.RANDOM, rateHz = 4.0)),
+            listOf(com.kadavra.signal.ModRoute(0, "chorus.depth"), com.kadavra.signal.ModRoute(1, "chorus.width"), com.kadavra.signal.ModRoute(0, "chorus.rate"), com.kadavra.signal.ModRoute(1, "chorus.depth", depth = 0.2)))
+        return listOf(
+            "Heisenberg granular (live)" to fx { com.kadavra.dsp.HeisenbergProcessor(r, HeisenbergParams(feedback = 0.6, delayMix = 0.5, granular = true, grainDensity = 60.0, grainMs = 120.0, grainPitch = 7.0, diffusion = 0.5, freqShiftHz = 30.0)) },
+            "Heisenberg spectral (live)" to fx { com.kadavra.dsp.HeisenbergProcessor(r, HeisenbergParams(feedback = 0.6, delayMix = 0.5, spectral = true, specScatter = 0.5)) },
+            "Heisenberg multiband 4x (live)" to fx { com.kadavra.dsp.HeisenbergProcessor(r, HeisenbergParams(shape = DistShape.FOLD, multiband = true, oversample = 4, driveLow = 0.3, driveMid = 0.7, driveHigh = 0.5)) },
+            "Wagner shimmer + gate (live)" to fx { com.kadavra.dsp.WagnerProcessor(r, WagnerParams(shimmer = 0.5, gateMs = 300.0, lowCutHz = 150.0, highCutHz = 8000.0)) },
+            "Charon 4 dynamic bands (live)" to fx { com.kadavra.dsp.CharonProcessor(r, com.kadavra.dsp.CharonParams(dyn)) },
+            "Safo insert (live)" to fx { com.kadavra.dsp.SafoLiveProcessor(r, com.kadavra.dsp.SafoLiveProcessor.Params(density = 120.0, grainMs = 200.0, spread = 7.0, feedback = 0.5)) },
+            "Mouton freeze long (live)" to fx { com.kadavra.dsp.MoutonLiveProcessor(r, com.kadavra.dsp.MoutonLiveProcessor.Params(window = 2, smear = 0.6)) },
+            "Chorus under 4 routes (live)" to fx { com.kadavra.session.InsertSpecs.create(com.kadavra.session.InsertSlot(1, com.kadavra.session.InsertKind.CHORUS, listOf(com.kadavra.session.PValue("chorus.mode", 3.0)), mods = lfo), r) },
+            "FM 4-op x8 notes (live)" to syn(8, 8) { com.kadavra.cindy.Layer("fm4", source = com.kadavra.cindy.LayerSource.FM4, fm4Feedback = 0.3) },
+            "Additive 32 x8 notes (live)" to syn(8, 8) { com.kadavra.cindy.Layer("add", source = com.kadavra.cindy.LayerSource.ADD, addPartials = 32) },
+            "Modal bell x8 notes (live)" to syn(12, 8) { com.kadavra.cindy.Layer("modal", source = com.kadavra.cindy.LayerSource.MODAL, modalBody = com.kadavra.cindy.ModalBody.BELL, modalDecay = 4.0) },
+            "Bowed string x6 notes (live)" to syn(6, 6) { com.kadavra.cindy.Layer("bow", source = com.kadavra.cindy.LayerSource.WAVEGUIDE, wgModel = com.kadavra.cindy.WaveguideModel.BOW) },
+            "Guglielmo 16 modes x6 (live)" to syn(6, 6) { com.kadavra.cindy.Layer("drone", source = com.kadavra.cindy.LayerSource.DRONE, gugModes = 16, gugWall = 0.5, gugChaos = 0.5) },
+        )
+    }
+
+    /** [p] over [data] (stereo, looped) in the live blocks. */
+    private fun processor(data: FloatArray, p: com.kadavra.dsp.Processor, seconds: Double, cancelled: () -> Boolean): Long {
+        var at = 0
+        return blocks(seconds, cancelled) { out, n ->
+            for (i in 0 until 2 * n) { out[i] = data[at]; at = if (at + 1 >= data.size) 0 else at + 1 }
+            p.process(out, n)
+        }
+    }
+
+    /** A layer synth of one layer [l] holding [notes] notes (a chord spread over three octaves) with [voices] voices. */
+    private fun chord(l: com.kadavra.cindy.Layer, voices: Int, notes: Int, seconds: Double, cancelled: () -> Boolean): Long {
+        val e = com.kadavra.cindy.LayerSynth(RATE, com.kadavra.cindy.TrackerInstrument("bench", kind = "layers", voicing = com.kadavra.cindy.Voicing(voices = voices), layers = listOf(l)), { null }, { null })
+        for (k in 0 until notes) e.noteOn(43 + k * 5, 0.8f)
+        var pos = 0L
+        return blocks(seconds, cancelled) { out, n -> e.render(out, n, pos, true); pos += n }
     }
 
     private fun safoLive(src: ArrayPcmSource, seconds: Double, cancelled: () -> Boolean): Long {

@@ -1,0 +1,1 @@
+529f48cc|- **Instrumentos mais rápidos** (1.14.0): cada fonte do sintetizador de camadas roda como a sua própria rotina compilada — o mesmo som, uma fração do processador; o benchmark em Settings → Diagnostics agora mede também os efeitos e instrumentos adicionados desde a 1.7.

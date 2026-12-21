@@ -280,6 +280,14 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## LayerSynth split (1.14.0)
+- `LayerSynth.block` keeps the per-voice matrix, motions, envelopes and filter; each source is a method
+  (`wavBlock`, `pluckBlock`, `tableBlock`, `grainBlock`, `waveguideBlock`, `modalBlock`, `fm4Block`, `addBlock`,
+  `pdFoldBlock`, `fmBlock`, `droneBlock`) as are `subWaves` and `resonate`: `block` went from about 14.5 kB of bytecode
+  (over HotSpot's 8000-byte limit, so never compiled) to about 6.2 kB. V1140Test hashes 19 layers against 1.13.5 and
+  parses the class files of cindy, dsp, session, signal, lambda and velazquez for methods over 8000 bytes (only
+  `NotePlayer.build`, run once off the audio thread, is larger). `Benchmark.liveCases`: 13 new live cases.
+
 ## Velazquez live (1.13.5)
 - `velazquez/PictureTable.kt`: `frames(ImageGrid, invert, gamma)` — `TableFrame.MAX` strips, harmonic h the mean
   lightness (γ) of the rows between log₂(h − ½) and log₂(h + ½) of log₂ 32.5, × h^−½, normalised (under 0.03: silent);

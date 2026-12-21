@@ -514,466 +514,27 @@ class LayerSynth(
                 java.util.Arrays.fill(vbL, 0, n, 0f); java.util.Arrays.fill(vbR, 0, n, 0f)
                 var ended = false
                 if (l.source == LayerSource.WAV && smp != null) {
-                    var sp = spos[x]
-                    // 0.54.0: a sliced or fixed-pitch sample sounds at its own pitch on every key (tuning and bends still act)
-                    val sliced = l.slices.isNotEmpty()
-                    val p0 = if (l.fixedPitch || sliced) pitch - vPitch[v] + (l.root - 69) else pitch
-                    val sInc = exp2((p0 - (l.root - 69)) / 12.0) * smp.rate * inv
-                    // the loop is the prepared copy's (the layer's own or the file's, already in its frames)
-                    val loopS = smp.loopStart.toDouble()
-                    val loopE = smp.loopEnd.toDouble()
-                    val looped = !sliced && loopE > loopS + 1
-                    val stop = send[x].coerceIn(1, smp.frames)
-                    val ang = (pan + 1) * PI / 4
-                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
-                    val d = smp.data
-                    for (j in 0 until n) {
-                        val fi = sp.toInt()
-                        if (fi >= stop - 1 && !looped) { ended = true; break }
-                        val fr = (sp - fi).toFloat()
-                        val f2 = if (fi + 1 < smp.frames) fi + 1 else fi
-                        if (smp.channels == 2) {
-                            vbL[j] = (d[fi * 2] + (d[f2 * 2] - d[fi * 2]) * fr) * pl
-                            vbR[j] = (d[fi * 2 + 1] + (d[f2 * 2 + 1] - d[fi * 2 + 1]) * fr) * pr
-                        } else { val o = d[fi] + (d[f2] - d[fi]) * fr; vbL[j] = o * pl; vbR[j] = o * pr }
-                        sp += sInc
-                        if (looped && sp >= loopE) sp = loopS + (sp - loopE) % (loopE - loopS)
-                    }
-                    spos[x] = sp
+                    ended = wavBlock(x, v, l, smp, pitch, pan, n, inv)
                 } else if (l.source == LayerSource.PLUCK && plLen > 0) {
-                    // 0.65.0: Karplus–Strong — the delay line read a period back (linear), its loss filter, fed back
-                    val hz = hzFast(pitch).coerceIn(20.0, rate * 0.25)
-                    val sLoss = (0.05 + 0.45 * (1.0 - l.pluckBright.coerceIn(0.0, 1.0)))
-                    val delay = (rate / hz - sLoss).coerceIn(2.0, plLen - 3.0)
-                    val t60 = (l.pluckDecay.coerceIn(0.05, 30.0) * Math.sqrt(261.63 / hz)).coerceIn(0.03, 40.0)
-                    val gLoop = Math.pow(10.0, -3.0 / (t60 * hz)).toFloat()
-                    val a0 = (1 - sLoss).toFloat(); val a1s = sLoss.toFloat()
-                    val ang = (pan + 1) * PI / 4
-                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
-                    val base = x * plLen
-                    var w = plW[x]; var prev = plPrev[x]
-                    val di = delay.toInt(); val df = (delay - di).toFloat()
-                    for (j in 0 until n) {
-                        var r0 = w - di; if (r0 < 0) r0 += plLen
-                        var r1 = r0 - 1; if (r1 < 0) r1 += plLen
-                        val o = plBuf[base + r0] * (1 - df) + plBuf[base + r1] * df
-                        val y = a0 * o + a1s * prev
-                        prev = o
-                        plBuf[base + w] = y * gLoop
-                        w++; if (w >= plLen) w = 0
-                        val out = o * 1.6f
-                        vbL[j] = out * pl; vbR[j] = out * pr
-                    }
-                    if (!prev.isFinite()) { prev = 0f; java.util.Arrays.fill(plBuf, base, base + plLen, 0f) }
-                    plW[x] = w; plPrev[x] = prev
+                    pluckBlock(x, l, pitch, pan, n)
                 } else if (l.source == LayerSource.TABLE) {
-                    // 0.94.0: the wavetable — two neighbouring frames at the bandwidth the pitch allows, morphed by the
-                    // position (PW's motion and routes move it over the whole table)
-                    val tb = tables[i]!!
-                    val nf = tb.frames
-                    val posF = (l.tablePos + mPw * 2).coerceIn(0.0, 1.0) * (nf - 1)
-                    val f0 = posF.toInt().coerceAtMost(nf - 1); val f1 = minOf(f0 + 1, nf - 1); val ff = (posF - f0).toFloat()
-                    val d = tb.data
-                    val base = x * Layer.MAX_UNISON
-                    for (u in 0 until uni) {
-                        val spread = if (uni == 1) 0.0 else u / (uni - 1.0) * 2 - 1
-                        val dt = (hzFast(pitch + spread * l.detune / 100.0) * inv).coerceIn(0.0, 0.45)
-                        val lv = WaveTables.level(dt)
-                        val o0 = tb.offset(f0, lv); val o1 = tb.offset(f1, lv)
-                        val ang = ((pan + spread * 0.5).coerceIn(-1.0, 1.0) + 1) * PI / 4
-                        val pl = cos(ang).toFloat() * 1.4142135f * uniNorm; val pr = sin(ang).toFloat() * 1.4142135f * uniNorm
-                        var p = ph[base + u]
-                        for (j in 0 until n) {
-                            p += dt; if (p >= 1.0) p -= 1.0
-                            val xx = p * WaveTables.SIZE; val k = xx.toInt() and (WaveTables.SIZE - 1); val fr = (xx - Math.floor(xx)).toFloat()
-                            val k2 = (k + 1) and (WaveTables.SIZE - 1)
-                            val a = d[o0 + k] + (d[o0 + k2] - d[o0 + k]) * fr
-                            val o = if (f1 == f0 || ff == 0f) a else { val b = d[o1 + k] + (d[o1 + k2] - d[o1 + k]) * fr; a + (b - a) * ff }
-                            vbL[j] += o * pl; vbR[j] += o * pr
-                        }
-                        ph[base + u] = p
-                    }
+                    tableBlock(x, i, l, pitch, pan, mPw, n, inv, uni, uniNorm)
                 } else if (l.source == LayerSource.GRAIN && smp != null && ng > 0) {
-                    // 0.94.0: grains of the part kept, Hann-windowed, each with its own place, pitch and pan
-                    val fr = smp.frames
-                    if (fr >= 4) {
-                        val p0 = if (l.fixedPitch) pitch - vPitch[v] + (l.root - 69) else pitch
-                        val baseInc = exp2((p0 - (l.root - 69)) / 12.0) * smp.rate * inv
-                        val lenF = (l.grainMs.coerceIn(5.0, 2000.0) * 0.001 * rate).toInt().coerceIn(16, fr.coerceAtLeast(16))
-                        val interval = rate / l.grainDensity.coerceIn(0.5, 200.0)
-                        val norm = (1.0 / Math.sqrt(maxOf(1.0, lenF / interval * 0.375))).toFloat()
-                        val spray = l.grainSpray.coerceIn(0.0, 1.0); val width = l.grainWidth.coerceIn(0.0, 1.0)
-                        val prand = l.grainPitchRand.coerceIn(0.0, 2400.0)
-                        val g0 = x * GRAINS
-                        val dd = smp.data; val st = smp.channels == 2
-                        val center = ((l.grainPos + mSt + gScan[x]) % 1.0 + 1.0) % 1.0
-                        gScan[x] = (gScan[x] + l.grainScan.coerceIn(-4.0, 4.0) * n * smp.rate * inv / fr) % 1.0
-                        var next = gNext[x]
-                        for (j in 0 until n) {
-                            next -= 1.0
-                            if (next <= 0.0) {
-                                next += interval * (0.85 + 0.15 * noise.bi())
-                                var slot = -1
-                                for (q in 0 until GRAINS) if (gAge[g0 + q] < 0) { slot = q; break }
-                                if (slot >= 0) {
-                                    val o = g0 + slot
-                                    val at = ((center + spray * 0.5 * noise.bi()) % 1.0 + 1.0) % 1.0
-                                    gPos[o] = at * (fr - 1)
-                                    gInc[o] = baseInc * (if (prand > 0) exp2(prand * noise.bi() / 1200.0) else 1.0)
-                                    gAge[o] = 0; gLen[o] = lenF
-                                    val ang = ((pan + width * noise.bi()).coerceIn(-1.0, 1.0) + 1) * PI / 4
-                                    grL[o] = cos(ang).toFloat() * 1.4142135f * norm; grR[o] = sin(ang).toFloat() * 1.4142135f * norm
-                                }
-                            }
-                            var sl = 0f; var sr = 0f
-                            for (q in 0 until GRAINS) {
-                                val o = g0 + q
-                                val age = gAge[o]; if (age < 0) continue
-                                val w = HANN[(age.toLong() * HANN_N / gLen[o]).toInt()]
-                                var gp = gPos[o]
-                                val fi = gp.toInt(); val f2 = if (fi + 1 < fr) fi + 1 else 0; val ft = (gp - fi).toFloat()
-                                if (st) {
-                                    sl += (dd[fi * 2] + (dd[f2 * 2] - dd[fi * 2]) * ft) * w * grL[o]
-                                    sr += (dd[fi * 2 + 1] + (dd[f2 * 2 + 1] - dd[fi * 2 + 1]) * ft) * w * grR[o]
-                                } else { val m = (dd[fi] + (dd[f2] - dd[fi]) * ft) * w; sl += m * grL[o]; sr += m * grR[o] }
-                                gp += gInc[o]
-                                if (gp >= fr - 1) gp -= (fr - 1) else if (gp < 0) gp += (fr - 1)
-                                gPos[o] = gp
-                                gAge[o] = if (age + 1 >= gLen[o]) -1 else age + 1
-                            }
-                            vbL[j] = sl; vbR[j] = sr
-                        }
-                        gNext[x] = next
-                    }
+                    grainBlock(x, v, l, smp, pitch, pan, mSt, n, inv)
                 } else if (l.source == LayerSource.WAVEGUIDE && wgLen > 0) {
-                    // 1.11.4: digital waveguides. The breath or bow rises over 25 ms while the key is held, falls over 60 ms after
-                    val hz = hzFast(pitch).coerceIn(20.0, rate * 0.2)
-                    val press = (l.wgPressure + mPw * 2).coerceIn(0.0, 1.0)
-                    val noiseK = l.wgNoise.coerceIn(0.0, 1.0).toFloat()
-                    val tone = l.wgTone.coerceIn(0.0, 1.0)
-                    val up = (1.0 / (0.025 * rate)).toFloat(); val down = (1.0 / (0.06 * rate)).toFloat()
-                    val gate = vGate[v]
-                    val ang = (pan + 1) * PI / 4
-                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
-                    val base = x * wgLen
-                    var env = wgEnv[x]; var lp = wgLp[x]; var prev = wgPrev[x]
-                    var wa = wgWa[x]; var wb = wgWb[x]
-                    if (l.wgModel == WaveguideModel.REED) {
-                        // a clarinet's: one tube, closed at the reed, open at the bell (odd harmonics). The bell reflects back
-                        // inverted through a two-tap low-pass (its delay b at low pitch); the reed opens with the pressure
-                        // difference (0.7 − 0.3 Δp, clamped) — the loop lasts half a period each way
-                        val b = (0.5 - 0.4 * tone).toFloat(); val a = 1f - b
-                        val loss = (0.9 + 0.09 * tone).toFloat()
-                        // the low-pass's own delay at the note's frequency (its phase delay), taken off the line so it plays in tune
-                        val wq = 2 * PI * hz / rate
-                        val fd = Math.atan2(b * sin(wq), a + b * cos(wq)) / wq
-                        val d = (rate / (2.0 * hz) - fd).coerceIn(2.0, wgLen - 3.0)
-                        val di = d.toInt(); val df = (d - di).toFloat()
-                        val breathMax = (0.55 + 0.45 * press).toFloat()
-                        for (j in 0 until n) {
-                            env = if (gate) minOf(1f, env + up) else maxOf(0f, env - down)
-                            var r0 = wa - di; if (r0 < 0) r0 += wgLen
-                            var r1 = r0 - 1; if (r1 < 0) r1 += wgLen
-                            val y = wgA[base + r0] * (1 - df) + wgA[base + r1] * df
-                            val f = a * y + b * prev; prev = y
-                            val breath = breathMax * env * (1f + noiseK * 0.4f * noise.bi())
-                            val pd = -loss * f - breath
-                            val reed = (0.7f - 0.3f * pd).coerceIn(-1f, 1f)
-                            wgA[base + wa] = breath + pd * reed
-                            wa++; if (wa >= wgLen) wa = 0
-                            vbL[j] = y * 1.5f
-                        }
-                    } else {
-                        // a bowed string, at twice the rate: two lines either side of the bow; the bridge reflects through a one-pole
-                        // low-pass, the nut inverts; where they meet the bow grips or slips (friction (|Δv × slope| + 0.75)^−4)
-                        val r2 = 2.0 * rate
-                        // the bridge's loss follows the note (its corner a number of harmonics up, more as TONE rises), so the
-                        // string behaves alike over the keyboard
-                        // (the controls span the region where the string keeps to its note: darker or lighter, it flips octaves)
-                        val toneB = 0.35 + 0.45 * tone; val pressB = 0.5 + 0.5 * press
-                        val corner = minOf(hz * (3.0 + 30.0 * toneB * toneB), 0.2 * r2)
-                        val g = (1.0 - Math.exp(-2 * PI * corner / r2)).toFloat()
-                        val wq = 2 * PI * hz / r2
-                        val fd = Math.atan2((1 - g) * sin(wq), 1 - (1 - g) * cos(wq)) / wq
-                        val total = (r2 / hz - fd).coerceIn(4.0, 2.0 * wgLen - 8.0)
-                        val beta = l.wgPosition.coerceIn(0.05, 0.5)
-                        val dA = (total * beta).coerceIn(2.0, wgLen - 3.0); val dB = (total - dA).coerceIn(2.0, wgLen - 3.0)
-                        val ai = dA.toInt(); val af = (dA - ai).toFloat(); val bi = dB.toInt(); val bf = (dB - bi).toFloat()
-                        val slope = (3.5 - 2.5 * pressB).toFloat()
-                        val speed = (0.03f + 0.2f * vVel[v])
-                        val h0 = x * HB_N
-                        var hi = wgHi[x]
-                        for (j in 0 until n) {
-                            env = if (gate) minOf(1f, env + up * 0.5f) else maxOf(0f, env - down * 0.5f)
-                            for (q in 0 until 2) {
-                                var ra = wa - ai; if (ra < 0) ra += wgLen
-                                var ra1 = ra - 1; if (ra1 < 0) ra1 += wgLen
-                                val bridgeOut = wgA[base + ra] * (1 - af) + wgA[base + ra1] * af
-                                var rb = wb - bi; if (rb < 0) rb += wgLen
-                                var rb1 = rb - 1; if (rb1 < 0) rb1 += wgLen
-                                val neckOut = wgB[base + rb] * (1 - bf) + wgB[base + rb1] * bf
-                                lp += (bridgeOut - lp) * g
-                                val bridgeRefl = -0.95f * lp
-                                val nutRefl = -neckOut
-                                val vs = bridgeRefl + nutRefl
-                                val bow = speed * env * (1f + noiseK * 0.3f * noise.bi())
-                                val dv = bow - vs
-                                var fr = Math.abs(dv * slope) + 0.75f
-                                fr = 1f / (fr * fr * fr * fr); if (fr > 1f) fr = 1f
-                                val nv = dv * fr
-                                wgB[base + wb] = bridgeRefl + nv
-                                wgA[base + wa] = nutRefl + nv
-                                wa++; if (wa >= wgLen) wa = 0
-                                wb++; if (wb >= wgLen) wb = 0
-                                wgH[h0 + hi] = bridgeOut; hi++; if (hi >= HB_N) hi = 0
-                            }
-                            // the half-band filter, read at every other sample: back to the rate
-                            var acc = 0f
-                            var t = hi
-                            for (c in 0 until HB_N) { acc += HB[c] * wgH[h0 + t]; t++; if (t >= HB_N) t = 0 }
-                            vbL[j] = acc * 2f
-                        }
-                        wgHi[x] = hi
-                    }
-                    if (!lp.isFinite() || !prev.isFinite()) { lp = 0f; prev = 0f; java.util.Arrays.fill(wgA, base, base + wgLen, 0f); java.util.Arrays.fill(wgB, base, base + wgLen, 0f) }
-                    wgEnv[x] = env; wgLp[x] = lp; wgPrev[x] = prev; wgWa[x] = wa; wgWb[x] = wb
-                    for (j in 0 until n) { val o = vbL[j].coerceIn(-4f, 4f); vbL[j] = o * pl; vbR[j] = o * pr }
+                    waveguideBlock(x, v, l, pitch, pan, mPw, n)
                 } else if (l.source == LayerSource.MODAL && nmd > 0) {
-                    // 1.11.3: the modes, each a two-pole resonator (r, ω set once a block); a strike puts a·sin ω into each, so
-                    // mode k rings a·r^n·sin((n+1)ω). Modes at or past 0.45 × the rate are left out.
-                    val f = hzFast(pitch) * inv
-                    val ratios = l.modalBody.ratios
-                    val nm = minOf(ratios.size, Layer.MAX_MODES)
-                    val damp = (l.modalDamp + mPw * 2).coerceIn(0.0, 1.0)
-                    val dec = l.modalDecay.coerceIn(0.02, 30.0)
-                    val hit = mdHit[x]
-                    val hard = (l.modalHardness + 0.4 * (hit - 0.6)).coerceIn(0.0, 1.0)
-                    val pos = l.modalPosition.coerceIn(0.02, 0.5)
-                    var sum2 = 0.0
-                    for (k in 0 until nm) {
-                        val inc = f * ratios[k]
-                        if (inc >= 0.45 || inc <= 0.0) { mdB1[k] = 0.0; mdB2[k] = 0.0; mdIn[k] = 0.0; continue }
-                        val w = 2 * PI * inc
-                        // higher modes die sooner: the fundamental's time over (1 + damp × 4 × (ratio − 1))
-                        val tau = dec / (1.0 + damp * 4.0 * maxOf(0.0, ratios[k] - 1.0))
-                        val r = Math.exp(-6.9 / (tau * rate))
-                        mdB1[k] = 2 * r * cos(w); mdB2[k] = -r * r
-                        // the strike: softer mallets leave out the high modes; where it is struck, the modes with a node there
-                        var a = Math.exp(-maxOf(0.0, ratios[k] - 1.0) * (1.0 - hard) * 0.9) * Math.abs(sin(PI * (k + 1) * pos))
-                        if (inc > 0.40) a *= (0.45 - inc) / 0.05
-                        mdIn[k] = a * sin(w); sum2 += a * a
-                    }
-                    val norm = if (sum2 > 1e-12) hit / Math.sqrt(sum2) else 0.0
-                    val ang = (pan + 1) * PI / 4
-                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
-                    val o0 = x * Layer.MAX_MODES
-                    java.util.Arrays.fill(vbL, 0, n, 0f)
-                    for (k in 0 until nm) {
-                        val b1 = mdB1[k]; val b2 = mdB2[k]
-                        var y1 = mdY1[o0 + k]; var y2 = mdY2[o0 + k]
-                        if (b1 == 0.0 && b2 == 0.0) { mdY1[o0 + k] = 0.0; mdY2[o0 + k] = 0.0; continue }
-                        var inp = if (hit > 0f) mdIn[k] * norm else 0.0
-                        for (j in 0 until n) {
-                            val y = b1 * y1 + b2 * y2 + inp
-                            inp = 0.0
-                            y2 = y1; y1 = y
-                            vbL[j] += y.toFloat()
-                        }
-                        if (!y1.isFinite() || !y2.isFinite()) { y1 = 0.0; y2 = 0.0 }
-                        mdY1[o0 + k] = y1; mdY2[o0 + k] = y2
-                    }
-                    mdHit[x] = 0f
-                    for (j in 0 until n) { val o = vbL[j]; vbL[j] = o * pl; vbR[j] = o * pr }
+                    modalBlock(x, l, pitch, pan, mPw, n, inv)
                 } else if (l.source == LayerSource.DRONE && ndr > 0) {
                     droneBlock(x, l, pitch, pan, mPw, n, inv)
                 } else if (l.source == LayerSource.FM4 && n4 > 0) {
-                    // 1.11.2: four operators. Each modulator's depth is capped so what it makes stays under Nyquist:
-                    // an operator reaches (its ratio + Σ over its modulators of (depth + 1) × their reach) × the note (Carson),
-                    // and every depth is scaled down together until each carrier's reach fits
-                    val dt = (hzFast(pitch) * inv).coerceIn(1e-7, 0.45)
-                    val ops = f4Ops[i]; val link = f4Link[i]; val car = f4Car[i]
-                    val depthK = (1.0 + mPw * 2).coerceAtLeast(0.0)
-                    for (k in 0 until 4) {
-                        val op = ops[k]
-                        f4Inc[k] = dt * op.ratio.coerceIn(0.125, 32.0) * exp2(op.detune / 1200.0)
-                        // a modulator past Nyquist would fold back whatever its depth: silent
-                        f4Idx[k] = if (f4Inc[k] >= 0.45) 0.0 else Fm4.MAX_INDEX * op.level.coerceIn(0.0, 1.0).let { it * it } * depthK
-                        f4A[k] = rateOf(op.attackMs); f4D[k] = coefOf(op.decayMs)
-                    }
-                    var scale = 1.0
-                    for (iter in 0 until 12) {
-                        for (k in 3 downTo 0) {
-                            var r = f4Inc[k]
-                            // sidebands reach (depth + 1) × the modulator's reach; a shallow one only its first, faintly
-                            for (m in k + 1 until 4) {
-                                // a connection whose first sideband (this one + the modulator's reach) would pass Nyquist is cut
-                                val on = link[k * 4 + m] && f4Idx[m] > 0.0 && f4Inc[k] + f4Reach[m] < 0.42
-                                f4Gate[k * 4 + m] = on
-                                if (on) { val d = f4Idx[m] * scale; r += (d + minOf(1.0, d * 4)) * f4Reach[m] }
-                            }
-                            f4Reach[k] = r
-                        }
-                        var worst = 0.0
-                        for (k in 0 until 4) if (car[k]) worst = maxOf(worst, f4Reach[k])
-                        if (worst <= 0.3) break
-                        scale *= 0.6
-                    }
-                    // feedback: as a modulator of itself, capped by the pitch the same way
-                    val fbMax = ((0.3 / f4Inc[3] - 1) / 6).coerceIn(0.0, 1.0)
-                    val fb = (l.fm4Feedback.coerceIn(0.0, 1.0) * fbMax) * 1.5
-                    val ang = (pan + 1) * PI / 4
-                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
-                    var nCar = 0; for (k in 0 until 4) if (car[k]) nCar++
-                    // a carrier at or past 0.45 × the rate is silent (faded in from 0.40)
-                    for (k in 0 until 4) f4Out[k] = 0.0
-                    val carK = 1.0 / Math.sqrt(nCar.toDouble())
-                    val o4 = x * 4
-                    var fb1 = f4Fb[x * 2]; var fb2 = f4Fb[x * 2 + 1]
-                    for (j in 0 until n) {
-                        var out = 0.0
-                        for (k in 3 downTo 0) {
-                            // the operator's envelope: attack up, then down to its sustain
-                            var el = f4El[o4 + k]
-                            if (f4St[o4 + k] == 1) { el += f4A[k]; if (el >= 1f) { el = 1f; f4St[o4 + k] = 2 } }
-                            else el += (ops[k].sustain.toFloat() - el) * f4D[k]
-                            f4El[o4 + k] = el
-                            var pm = 0.0
-                            for (m in k + 1 until 4) if (f4Gate[k * 4 + m]) pm += f4Out[m] * f4Idx[m] * scale
-                            if (k == 3) pm += fb * (fb1 + fb2) * 0.5
-                            var p = f4Ph[o4 + k] + f4Inc[k]; if (p >= 1.0) p -= 1.0; f4Ph[o4 + k] = p
-                            val o = sin(2 * PI * p + pm) * el
-                            if (k == 3) { fb2 = fb1; fb1 = o }
-                            f4Out[k] = o
-                            if (car[k]) { val ci = f4Inc[k]; out += o * ops[k].level.coerceIn(0.0, 1.0) * (if (ci >= 0.45) 0.0 else if (ci > 0.40) (0.45 - ci) / 0.05 else 1.0) }
-                        }
-                        val v = (out * carK).toFloat()
-                        vbL[j] = v * pl; vbR[j] = v * pr
-                    }
-                    f4Fb[x * 2] = fb1; f4Fb[x * 2 + 1] = fb2
+                    fm4Block(x, i, l, pitch, pan, mPw, n, inv)
                 } else if (l.source == LayerSource.ADD && nad > 0) {
-                    // 1.11.1: the partials, each a phasor turned once a sample; their levels set once a block (ramped
-                    // across it), those at or above 0.45 × the rate silent (faded in from 0.40): nothing above Nyquist
-                    val dt = (hzFast(pitch) * inv).coerceIn(1e-7, 0.45)
-                    val np = l.addPartials.coerceIn(1, Layer.MAX_PARTIALS)
-                    val tilt = (l.addTilt - mPw * 2).coerceIn(0.0, 3.0)
-                    val odd = l.addOdd.coerceIn(-1.0, 1.0)
-                    val bStretch = 0.0015 * l.addStretch.coerceIn(0.0, 1.0)
-                    val damp = l.addDamp.coerceIn(0.0, 1.0) * 6.0 * vTime[v] / rate
-                    var sum2 = 0.0
-                    for (k in 0 until np) {
-                        val h = k + 1
-                        val ratio = h * Math.sqrt(1.0 + bStretch * h * h)
-                        val inc = dt * ratio
-                        var a = if (k == 0) 1.0 else Math.pow(h.toDouble(), -tilt)
-                        if (k > 0) { if (h % 2 == 0 && odd > 0) a *= 1 - odd; if (h % 2 == 1 && odd < 0) a *= 1 + odd }
-                        if (damp > 0 && np > 1) a *= Math.exp(-damp * k / (np - 1))
-                        if (inc >= 0.45) a = 0.0 else if (inc > 0.40) a *= (0.45 - inc) / 0.05
-                        adNew[k] = a.toFloat(); sum2 += a * a
-                    }
-                    val norm = if (sum2 > 1e-12) (1.0 / Math.sqrt(sum2)).toFloat() else 0f
-                    val ang = (pan + 1) * PI / 4
-                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
-                    val o0 = x * Layer.MAX_PARTIALS
-                    val invN = 1f / n
-                    for (k in 0 until np) {
-                        val o = o0 + k
-                        val a1 = adNew[k] * norm; val a0 = adA[o]
-                        if (a0 == 0f && a1 == 0f) continue
-                        val h = k + 1
-                        val w = 2 * PI * dt * h * Math.sqrt(1.0 + bStretch * h * h)
-                        val cw = cos(w); val sw = sin(w)
-                        var c = adC[o]; var sn = adS[o]
-                        val da = (a1 - a0) * invN
-                        var a = a0
-                        for (j in 0 until n) {
-                            val c2 = c * cw - sn * sw; sn = sn * cw + c * sw; c = c2
-                            a += da
-                            vbL[j] += sn.toFloat() * a
-                        }
-                        // keep the phasor on the circle (rounding would drift it)
-                        val m = 1.0 / Math.sqrt(c * c + sn * sn)
-                        adC[o] = c * m; adS[o] = sn * m; adA[o] = a1
-                    }
-                    for (k in np until Layer.MAX_PARTIALS) adA[o0 + k] = 0f
-                    for (j in 0 until n) { val o = vbL[j]; vbL[j] = o * pl; vbR[j] = o * pr }
+                    addBlock(x, v, l, pitch, pan, mPw, n, inv)
                 } else if (l.source == LayerSource.PD || l.source == LayerSource.FOLD) {
-                    // 1.11.0: phase distortion and wavefolding — the shape's reach capped by the pitch, so what it adds stays
-                    // under the Nyquist frequency (aliasing checked by spectrum)
-                    val dt = (hzFast(pitch) * inv).coerceIn(1e-7, 0.45)
-                    val amt = (l.shapeAmount + mPw * 2).coerceIn(0.0, 1.0)
-                    val ang = (pan + 1) * PI / 4
-                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
-                    val base = x * Layer.MAX_UNISON
-                    var p = ph[base]
-                    if (l.source == LayerSource.PD) when (l.pdWave) {
-                        PdWave.SAW -> {
-                            // the cosine's first half squeezed into [0, d): its steepest part a 1/(2d) harmonic, kept low
-                            val d = maxOf(0.5 * Math.pow(0.02, amt), dt * PD_REACH).coerceAtMost(0.5)
-                            val k1 = 0.5 / d; val k2 = 0.5 / (1 - d)
-                            for (j in 0 until n) {
-                                p += dt; if (p >= 1.0) p -= 1.0
-                                val f = if (p < d) p * k1 else 0.5 + (p - d) * k2
-                                val o = -cos(2 * PI * f).toFloat()
-                                vbL[j] = o * pl; vbR[j] = o * pr
-                            }
-                        }
-                        PdWave.PULSE -> {
-                            // a whole cosine in [0, w), then rest: a pulse w wide (its mean taken away)
-                            val w = maxOf(Math.pow(0.03, amt), dt * PD_REACH * 2).coerceAtMost(1.0)
-                            val mean = (1.0 - w).toFloat()
-                            for (j in 0 until n) {
-                                p += dt; if (p >= 1.0) p -= 1.0
-                                val o = (if (p < w) -cos(2 * PI * p / w).toFloat() else -1f) + mean
-                                vbL[j] = o * pl; vbR[j] = o * pr
-                            }
-                        }
-                        PdWave.RESONANT -> {
-                            // a cosine r times faster under a raised-cosine window: a peak near the r-th harmonic, r capped
-                            val r = minOf(1.0 + 15.0 * amt, 0.3 / dt - 2.0).coerceAtLeast(1.0)
-                            for (j in 0 until n) {
-                                p += dt; if (p >= 1.0) p -= 1.0
-                                val wv = sin(PI * p); val o = (2.0 * wv * wv * cos(2 * PI * p * r)).toFloat()
-                                vbL[j] = o * pl; vbR[j] = o * pr
-                            }
-                        }
-                    } else {
-                        // sin(g·(sin θ + s)): its harmonics fade past g + 1 (Bessel), so g stays well under the room left
-                        val g = minOf(0.2 + 18.6 * amt, 0.3 / dt - 3.0).coerceAtLeast(0.2)
-                        // the same peak whatever g (below π/2 the sine is not yet folded)
-                        val norm = (1.0 / sin(minOf(g, PI / 2))).toFloat()
-                        val sym = l.foldSymmetry.coerceIn(-1.0, 1.0) * 0.5
-                        var xp = dcX[x]; var yp = dcY[x]
-                        for (j in 0 until n) {
-                            p += dt; if (p >= 1.0) p -= 1.0
-                            val v = sin(g * (sin(2 * PI * p) + sym)).toFloat() * norm
-                            val y = v - xp + 0.9985f * yp; xp = v; yp = y
-                            vbL[j] = y * pl; vbR[j] = y * pr
-                        }
-                        dcX[x] = xp; dcY[x] = if (yp.isFinite()) yp else 0f
-                    }
-                    ph[base] = p
+                    pdFoldBlock(x, l, pitch, pan, mPw, n, inv)
                 } else if (l.source == LayerSource.FM) {
-                    // 0.62.0: carrier sin(2π·p + I·e·m), modulator m = sin(2π·q + fb·m) at ratio × the note
-                    val dt = (hzFast(pitch) * inv).coerceIn(0.0, 0.45)
-                    val dm = dt * l.fmRatio.coerceIn(0.125, 32.0)
-                    val idx = l.fmIndex.coerceIn(0.0, 20.0)
-                    val fb = l.fmFeedback.coerceIn(0.0, 1.0) * 1.5
-                    val sus = l.fmSustain.toFloat().coerceIn(0f, 1f)
-                    val dec = coefOf(l.fmDecayMs)
-                    val ang = (pan + 1) * PI / 4
-                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
-                    val base = x * Layer.MAX_UNISON
-                    var p = ph[base]; var q = mph[x]; var prev = mfb[x]; var e = mEnv[x]
-                    for (j in 0 until n) {
-                        q += dm; if (q >= 1.0) q -= 1.0
-                        val m = sin(2 * PI * q + fb * prev)
-                        prev = m
-                        e += (sus - e) * dec
-                        p += dt; if (p >= 1.0) p -= 1.0
-                        val o = sin(2 * PI * p + idx * e * m).toFloat()
-                        vbL[j] = o * pl; vbR[j] = o * pr
-                    }
-                    ph[base] = p; mph[x] = q; mfb[x] = prev; mEnv[x] = e
+                    fmBlock(x, l, pitch, pan, n, inv)
                 } else {
                     val pw = (l.pulseWidth + mPw).coerceIn(0.05, 0.95)
                     val base = x * Layer.MAX_UNISON
@@ -986,46 +547,9 @@ class LayerSynth(
                         ph[k] = osc(l.wave, ph[k], dt, pw, k, n, pl, pr, 1f)
                     }
                 }
-                // ---- 1b. 0.88.0: the sub waves, under the same envelopes and filter
-                val sw = subs[i]
-                if (sw.isNotEmpty() && subPh.isNotEmpty()) {
-                    val ang = (pan + 1) * PI / 4
-                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
-                    for (k in sw.indices) {
-                        val w = sw[k]; val o = x * SubWave.MAX + k
-                        val dt = (hzFast(pitch + w.octave * 12 + w.semitone + w.fine / 100.0) * inv).coerceIn(0.0, 0.45)
-                        val g = Math.pow(10.0, w.level / 20.0).toFloat()
-                        val pws = w.pulseWidth.coerceIn(0.05, 0.95)
-                        subPh[o] = osc(w.wave, subPh[o], dt, pws, -1 - o, n, pl, pr, g)
-                    }
-                }
-                // ---- 1c. 0.88.0: the resonator — a comb tuned to the note, damped, mixed in
-                val rsn = l.resonator
-                val rsMix = if (rsLen > 0 && (rsn.on || mRs != 0.0)) (rsn.mix + mRs).coerceIn(0.0, 1.0).toFloat() else 0f
-                if (rsMix > 0f) {
-                    val hz = (hzFast(pitch + rsn.semitones) * rsn.ratio.coerceIn(0.25, 8.0)).coerceIn(16.0, rate * 0.25)
-                    val delay = (rate / hz).coerceIn(2.0, rsLen - 3.0)
-                    val di = delay.toInt(); val df = (delay - di).toFloat()
-                    val fb = rsn.feedback.coerceIn(0.0, 0.99).toFloat()
-                    val dmp = rsn.damp.coerceIn(0.0, 1.0).toFloat() * 0.9f
-                    val base = x * rsLen
-                    var w = rsW[x]; var lp = rsLp[x]
-                    for (j in 0 until n) {
-                        var r0 = w - di; if (r0 < 0) r0 += rsLen
-                        var r1 = r0 - 1; if (r1 < 0) r1 += rsLen
-                        val d = rsBuf[base + r0] * (1 - df) + rsBuf[base + r1] * df
-                        lp = d + (lp - d) * dmp
-                        val inp = (vbL[j] + vbR[j]) * 0.5f
-                        val y = inp + lp * fb
-                        rsBuf[base + w] = y
-                        w++; if (w >= rsLen) w = 0
-                        val wet = d * (1f - fb * 0.5f)
-                        vbL[j] = vbL[j] * (1 - rsMix) + wet * rsMix
-                        vbR[j] = vbR[j] * (1 - rsMix) + wet * rsMix
-                    }
-                    if (!lp.isFinite()) { lp = 0f; java.util.Arrays.fill(rsBuf, base, base + rsLen, 0f) }
-                    rsW[x] = w; rsLp[x] = lp
-                }
+                // ---- 1b. 0.88.0: the sub waves, under the same envelopes and filter; 1c. the resonator
+                subWaves(x, i, pitch, pan, n, inv)
+                resonate(x, l, pitch, mRs, n)
                 // ---- 2. envelopes, filter (left and right), level
                 val driveK = if (l.drive > 0.001) 1.0 + 9.0 * l.drive.coerceIn(0.0, 1.0) else 0.0
                 val driveN = if (driveK > 0.0) 1.0 / kotlin.math.tanh(driveK) else 1.0
@@ -1207,6 +731,542 @@ class LayerSynth(
 
     /** 0.88.0: an exponential segment's step over [n] frames at once (block rate): 1 − (1 − c)ⁿ. */
     private fun blockCoef(ms: Double, n: Int): Float = (1.0 - Math.pow(1.0 - coefOf(ms), n.toDouble())).toFloat()
+
+    /** 1.14.0: the sub waves (0.88.0) added to [vbL]/[vbR] (moved out of [block] as they were). */
+    private fun subWaves(x: Int, i: Int, pitch: Double, pan: Double, n: Int, inv: Double) {
+        val sw = subs[i]
+        if (sw.isNotEmpty() && subPh.isNotEmpty()) {
+            val ang = (pan + 1) * PI / 4
+            val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+            for (k in sw.indices) {
+                val w = sw[k]; val o = x * SubWave.MAX + k
+                val dt = (hzFast(pitch + w.octave * 12 + w.semitone + w.fine / 100.0) * inv).coerceIn(0.0, 0.45)
+                val g = Math.pow(10.0, w.level / 20.0).toFloat()
+                val pws = w.pulseWidth.coerceIn(0.05, 0.95)
+                subPh[o] = osc(w.wave, subPh[o], dt, pws, -1 - o, n, pl, pr, g)
+            }
+        }
+    }
+
+    /** 1.14.0: the resonator (0.88.0) over [vbL]/[vbR] (moved out of [block] as it was). */
+    private fun resonate(x: Int, l: Layer, pitch: Double, mRs: Double, n: Int) {
+        val rsn = l.resonator
+        val rsMix = if (rsLen > 0 && (rsn.on || mRs != 0.0)) (rsn.mix + mRs).coerceIn(0.0, 1.0).toFloat() else 0f
+        if (rsMix > 0f) {
+            val hz = (hzFast(pitch + rsn.semitones) * rsn.ratio.coerceIn(0.25, 8.0)).coerceIn(16.0, rate * 0.25)
+            val delay = (rate / hz).coerceIn(2.0, rsLen - 3.0)
+            val di = delay.toInt(); val df = (delay - di).toFloat()
+            val fb = rsn.feedback.coerceIn(0.0, 0.99).toFloat()
+            val dmp = rsn.damp.coerceIn(0.0, 1.0).toFloat() * 0.9f
+            val base = x * rsLen
+            var w = rsW[x]; var lp = rsLp[x]
+            for (j in 0 until n) {
+                var r0 = w - di; if (r0 < 0) r0 += rsLen
+                var r1 = r0 - 1; if (r1 < 0) r1 += rsLen
+                val d = rsBuf[base + r0] * (1 - df) + rsBuf[base + r1] * df
+                lp = d + (lp - d) * dmp
+                val inp = (vbL[j] + vbR[j]) * 0.5f
+                val y = inp + lp * fb
+                rsBuf[base + w] = y
+                w++; if (w >= rsLen) w = 0
+                val wet = d * (1f - fb * 0.5f)
+                vbL[j] = vbL[j] * (1 - rsMix) + wet * rsMix
+                vbR[j] = vbR[j] * (1 - rsMix) + wet * rsMix
+            }
+            if (!lp.isFinite()) { lp = 0f; java.util.Arrays.fill(rsBuf, base, base + rsLen, 0f) }
+            rsW[x] = w; rsLp[x] = lp
+        }
+    }
+
+    /** 1.14.0: one block of the sample player into [vbL]/[vbR] (moved out of [block] as it was); true when the sample ended. */
+    private fun wavBlock(x: Int, v: Int, l: Layer, smp: SampleData, pitch: Double, pan: Double, n: Int, inv: Double): Boolean {
+        var sp = spos[x]
+        // 0.54.0: a sliced or fixed-pitch sample sounds at its own pitch on every key (tuning and bends still act)
+        val sliced = l.slices.isNotEmpty()
+        val p0 = if (l.fixedPitch || sliced) pitch - vPitch[v] + (l.root - 69) else pitch
+        val sInc = exp2((p0 - (l.root - 69)) / 12.0) * smp.rate * inv
+        // the loop is the prepared copy's (the layer's own or the file's, already in its frames)
+        val loopS = smp.loopStart.toDouble()
+        val loopE = smp.loopEnd.toDouble()
+        val looped = !sliced && loopE > loopS + 1
+        val stop = send[x].coerceIn(1, smp.frames)
+        val ang = (pan + 1) * PI / 4
+        val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+        val d = smp.data
+        for (j in 0 until n) {
+            val fi = sp.toInt()
+            if (fi >= stop - 1 && !looped) { spos[x] = sp; return true }
+            val fr = (sp - fi).toFloat()
+            val f2 = if (fi + 1 < smp.frames) fi + 1 else fi
+            if (smp.channels == 2) {
+                vbL[j] = (d[fi * 2] + (d[f2 * 2] - d[fi * 2]) * fr) * pl
+                vbR[j] = (d[fi * 2 + 1] + (d[f2 * 2 + 1] - d[fi * 2 + 1]) * fr) * pr
+            } else { val o = d[fi] + (d[f2] - d[fi]) * fr; vbL[j] = o * pl; vbR[j] = o * pr }
+            sp += sInc
+            if (looped && sp >= loopE) sp = loopS + (sp - loopE) % (loopE - loopS)
+        }
+        spos[x] = sp
+        return false
+    }
+
+    /** 1.14.0: one block of the plucked string into [vbL]/[vbR] (moved out of [block] as it was: the same sound). */
+    private fun pluckBlock(x: Int, l: Layer, pitch: Double, pan: Double, n: Int) {
+        // 0.65.0: Karplus–Strong — the delay line read a period back (linear), its loss filter, fed back
+        val hz = hzFast(pitch).coerceIn(20.0, rate * 0.25)
+        val sLoss = (0.05 + 0.45 * (1.0 - l.pluckBright.coerceIn(0.0, 1.0)))
+        val delay = (rate / hz - sLoss).coerceIn(2.0, plLen - 3.0)
+        val t60 = (l.pluckDecay.coerceIn(0.05, 30.0) * Math.sqrt(261.63 / hz)).coerceIn(0.03, 40.0)
+        val gLoop = Math.pow(10.0, -3.0 / (t60 * hz)).toFloat()
+        val a0 = (1 - sLoss).toFloat(); val a1s = sLoss.toFloat()
+        val ang = (pan + 1) * PI / 4
+        val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+        val base = x * plLen
+        var w = plW[x]; var prev = plPrev[x]
+        val di = delay.toInt(); val df = (delay - di).toFloat()
+        for (j in 0 until n) {
+            var r0 = w - di; if (r0 < 0) r0 += plLen
+            var r1 = r0 - 1; if (r1 < 0) r1 += plLen
+            val o = plBuf[base + r0] * (1 - df) + plBuf[base + r1] * df
+            val y = a0 * o + a1s * prev
+            prev = o
+            plBuf[base + w] = y * gLoop
+            w++; if (w >= plLen) w = 0
+            val out = o * 1.6f
+            vbL[j] = out * pl; vbR[j] = out * pr
+        }
+        if (!prev.isFinite()) { prev = 0f; java.util.Arrays.fill(plBuf, base, base + plLen, 0f) }
+        plW[x] = w; plPrev[x] = prev
+    }
+
+    /** 1.14.0: one block of the wavetable into [vbL]/[vbR] (moved out of [block] as it was: the same sound). */
+    private fun tableBlock(x: Int, i: Int, l: Layer, pitch: Double, pan: Double, mPw: Double, n: Int, inv: Double, uni: Int, uniNorm: Float) {
+        // 0.94.0: the wavetable — two neighbouring frames at the bandwidth the pitch allows, morphed by the
+        // position (PW's motion and routes move it over the whole table)
+        val tb = tables[i]!!
+        val nf = tb.frames
+        val posF = (l.tablePos + mPw * 2).coerceIn(0.0, 1.0) * (nf - 1)
+        val f0 = posF.toInt().coerceAtMost(nf - 1); val f1 = minOf(f0 + 1, nf - 1); val ff = (posF - f0).toFloat()
+        val d = tb.data
+        val base = x * Layer.MAX_UNISON
+        for (u in 0 until uni) {
+            val spread = if (uni == 1) 0.0 else u / (uni - 1.0) * 2 - 1
+            val dt = (hzFast(pitch + spread * l.detune / 100.0) * inv).coerceIn(0.0, 0.45)
+            val lv = WaveTables.level(dt)
+            val o0 = tb.offset(f0, lv); val o1 = tb.offset(f1, lv)
+            val ang = ((pan + spread * 0.5).coerceIn(-1.0, 1.0) + 1) * PI / 4
+            val pl = cos(ang).toFloat() * 1.4142135f * uniNorm; val pr = sin(ang).toFloat() * 1.4142135f * uniNorm
+            var p = ph[base + u]
+            for (j in 0 until n) {
+                p += dt; if (p >= 1.0) p -= 1.0
+                val xx = p * WaveTables.SIZE; val k = xx.toInt() and (WaveTables.SIZE - 1); val fr = (xx - Math.floor(xx)).toFloat()
+                val k2 = (k + 1) and (WaveTables.SIZE - 1)
+                val a = d[o0 + k] + (d[o0 + k2] - d[o0 + k]) * fr
+                val o = if (f1 == f0 || ff == 0f) a else { val b = d[o1 + k] + (d[o1 + k2] - d[o1 + k]) * fr; a + (b - a) * ff }
+                vbL[j] += o * pl; vbR[j] += o * pr
+            }
+            ph[base + u] = p
+        }
+    }
+
+    /** 1.14.0: one block of the granulator into [vbL]/[vbR] (moved out of [block] as it was: the same sound). */
+    private fun grainBlock(x: Int, v: Int, l: Layer, smp: SampleData, pitch: Double, pan: Double, mSt: Double, n: Int, inv: Double) {
+        // 0.94.0: grains of the part kept, Hann-windowed, each with its own place, pitch and pan
+        val fr = smp.frames
+        if (fr >= 4) {
+            val p0 = if (l.fixedPitch) pitch - vPitch[v] + (l.root - 69) else pitch
+            val baseInc = exp2((p0 - (l.root - 69)) / 12.0) * smp.rate * inv
+            val lenF = (l.grainMs.coerceIn(5.0, 2000.0) * 0.001 * rate).toInt().coerceIn(16, fr.coerceAtLeast(16))
+            val interval = rate / l.grainDensity.coerceIn(0.5, 200.0)
+            val norm = (1.0 / Math.sqrt(maxOf(1.0, lenF / interval * 0.375))).toFloat()
+            val spray = l.grainSpray.coerceIn(0.0, 1.0); val width = l.grainWidth.coerceIn(0.0, 1.0)
+            val prand = l.grainPitchRand.coerceIn(0.0, 2400.0)
+            val g0 = x * GRAINS
+            val dd = smp.data; val st = smp.channels == 2
+            val center = ((l.grainPos + mSt + gScan[x]) % 1.0 + 1.0) % 1.0
+            gScan[x] = (gScan[x] + l.grainScan.coerceIn(-4.0, 4.0) * n * smp.rate * inv / fr) % 1.0
+            var next = gNext[x]
+            for (j in 0 until n) {
+                next -= 1.0
+                if (next <= 0.0) {
+                    next += interval * (0.85 + 0.15 * noise.bi())
+                    var slot = -1
+                    for (q in 0 until GRAINS) if (gAge[g0 + q] < 0) { slot = q; break }
+                    if (slot >= 0) {
+                        val o = g0 + slot
+                        val at = ((center + spray * 0.5 * noise.bi()) % 1.0 + 1.0) % 1.0
+                        gPos[o] = at * (fr - 1)
+                        gInc[o] = baseInc * (if (prand > 0) exp2(prand * noise.bi() / 1200.0) else 1.0)
+                        gAge[o] = 0; gLen[o] = lenF
+                        val ang = ((pan + width * noise.bi()).coerceIn(-1.0, 1.0) + 1) * PI / 4
+                        grL[o] = cos(ang).toFloat() * 1.4142135f * norm; grR[o] = sin(ang).toFloat() * 1.4142135f * norm
+                    }
+                }
+                var sl = 0f; var sr = 0f
+                for (q in 0 until GRAINS) {
+                    val o = g0 + q
+                    val age = gAge[o]; if (age < 0) continue
+                    val w = HANN[(age.toLong() * HANN_N / gLen[o]).toInt()]
+                    var gp = gPos[o]
+                    val fi = gp.toInt(); val f2 = if (fi + 1 < fr) fi + 1 else 0; val ft = (gp - fi).toFloat()
+                    if (st) {
+                        sl += (dd[fi * 2] + (dd[f2 * 2] - dd[fi * 2]) * ft) * w * grL[o]
+                        sr += (dd[fi * 2 + 1] + (dd[f2 * 2 + 1] - dd[fi * 2 + 1]) * ft) * w * grR[o]
+                    } else { val m = (dd[fi] + (dd[f2] - dd[fi]) * ft) * w; sl += m * grL[o]; sr += m * grR[o] }
+                    gp += gInc[o]
+                    if (gp >= fr - 1) gp -= (fr - 1) else if (gp < 0) gp += (fr - 1)
+                    gPos[o] = gp
+                    gAge[o] = if (age + 1 >= gLen[o]) -1 else age + 1
+                }
+                vbL[j] = sl; vbR[j] = sr
+            }
+            gNext[x] = next
+        }
+    }
+
+    /** 1.14.0: one block of the waveguides into [vbL]/[vbR] (moved out of [block] as it was: the same sound). */
+    private fun waveguideBlock(x: Int, v: Int, l: Layer, pitch: Double, pan: Double, mPw: Double, n: Int) {
+        // 1.11.4: digital waveguides. The breath or bow rises over 25 ms while the key is held, falls over 60 ms after
+        val hz = hzFast(pitch).coerceIn(20.0, rate * 0.2)
+        val press = (l.wgPressure + mPw * 2).coerceIn(0.0, 1.0)
+        val noiseK = l.wgNoise.coerceIn(0.0, 1.0).toFloat()
+        val tone = l.wgTone.coerceIn(0.0, 1.0)
+        val up = (1.0 / (0.025 * rate)).toFloat(); val down = (1.0 / (0.06 * rate)).toFloat()
+        val gate = vGate[v]
+        val ang = (pan + 1) * PI / 4
+        val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+        val base = x * wgLen
+        var env = wgEnv[x]; var lp = wgLp[x]; var prev = wgPrev[x]
+        var wa = wgWa[x]; var wb = wgWb[x]
+        if (l.wgModel == WaveguideModel.REED) {
+            // a clarinet's: one tube, closed at the reed, open at the bell (odd harmonics). The bell reflects back
+            // inverted through a two-tap low-pass (its delay b at low pitch); the reed opens with the pressure
+            // difference (0.7 − 0.3 Δp, clamped) — the loop lasts half a period each way
+            val b = (0.5 - 0.4 * tone).toFloat(); val a = 1f - b
+            val loss = (0.9 + 0.09 * tone).toFloat()
+            // the low-pass's own delay at the note's frequency (its phase delay), taken off the line so it plays in tune
+            val wq = 2 * PI * hz / rate
+            val fd = Math.atan2(b * sin(wq), a + b * cos(wq)) / wq
+            val d = (rate / (2.0 * hz) - fd).coerceIn(2.0, wgLen - 3.0)
+            val di = d.toInt(); val df = (d - di).toFloat()
+            val breathMax = (0.55 + 0.45 * press).toFloat()
+            for (j in 0 until n) {
+                env = if (gate) minOf(1f, env + up) else maxOf(0f, env - down)
+                var r0 = wa - di; if (r0 < 0) r0 += wgLen
+                var r1 = r0 - 1; if (r1 < 0) r1 += wgLen
+                val y = wgA[base + r0] * (1 - df) + wgA[base + r1] * df
+                val f = a * y + b * prev; prev = y
+                val breath = breathMax * env * (1f + noiseK * 0.4f * noise.bi())
+                val pd = -loss * f - breath
+                val reed = (0.7f - 0.3f * pd).coerceIn(-1f, 1f)
+                wgA[base + wa] = breath + pd * reed
+                wa++; if (wa >= wgLen) wa = 0
+                vbL[j] = y * 1.5f
+            }
+        } else {
+            // a bowed string, at twice the rate: two lines either side of the bow; the bridge reflects through a one-pole
+            // low-pass, the nut inverts; where they meet the bow grips or slips (friction (|Δv × slope| + 0.75)^−4)
+            val r2 = 2.0 * rate
+            // the bridge's loss follows the note (its corner a number of harmonics up, more as TONE rises), so the
+            // string behaves alike over the keyboard
+            // (the controls span the region where the string keeps to its note: darker or lighter, it flips octaves)
+            val toneB = 0.35 + 0.45 * tone; val pressB = 0.5 + 0.5 * press
+            val corner = minOf(hz * (3.0 + 30.0 * toneB * toneB), 0.2 * r2)
+            val g = (1.0 - Math.exp(-2 * PI * corner / r2)).toFloat()
+            val wq = 2 * PI * hz / r2
+            val fd = Math.atan2((1 - g) * sin(wq), 1 - (1 - g) * cos(wq)) / wq
+            val total = (r2 / hz - fd).coerceIn(4.0, 2.0 * wgLen - 8.0)
+            val beta = l.wgPosition.coerceIn(0.05, 0.5)
+            val dA = (total * beta).coerceIn(2.0, wgLen - 3.0); val dB = (total - dA).coerceIn(2.0, wgLen - 3.0)
+            val ai = dA.toInt(); val af = (dA - ai).toFloat(); val bi = dB.toInt(); val bf = (dB - bi).toFloat()
+            val slope = (3.5 - 2.5 * pressB).toFloat()
+            val speed = (0.03f + 0.2f * vVel[v])
+            val h0 = x * HB_N
+            var hi = wgHi[x]
+            for (j in 0 until n) {
+                env = if (gate) minOf(1f, env + up * 0.5f) else maxOf(0f, env - down * 0.5f)
+                for (q in 0 until 2) {
+                    var ra = wa - ai; if (ra < 0) ra += wgLen
+                    var ra1 = ra - 1; if (ra1 < 0) ra1 += wgLen
+                    val bridgeOut = wgA[base + ra] * (1 - af) + wgA[base + ra1] * af
+                    var rb = wb - bi; if (rb < 0) rb += wgLen
+                    var rb1 = rb - 1; if (rb1 < 0) rb1 += wgLen
+                    val neckOut = wgB[base + rb] * (1 - bf) + wgB[base + rb1] * bf
+                    lp += (bridgeOut - lp) * g
+                    val bridgeRefl = -0.95f * lp
+                    val nutRefl = -neckOut
+                    val vs = bridgeRefl + nutRefl
+                    val bow = speed * env * (1f + noiseK * 0.3f * noise.bi())
+                    val dv = bow - vs
+                    var fr = Math.abs(dv * slope) + 0.75f
+                    fr = 1f / (fr * fr * fr * fr); if (fr > 1f) fr = 1f
+                    val nv = dv * fr
+                    wgB[base + wb] = bridgeRefl + nv
+                    wgA[base + wa] = nutRefl + nv
+                    wa++; if (wa >= wgLen) wa = 0
+                    wb++; if (wb >= wgLen) wb = 0
+                    wgH[h0 + hi] = bridgeOut; hi++; if (hi >= HB_N) hi = 0
+                }
+                // the half-band filter, read at every other sample: back to the rate
+                var acc = 0f
+                var t = hi
+                for (c in 0 until HB_N) { acc += HB[c] * wgH[h0 + t]; t++; if (t >= HB_N) t = 0 }
+                vbL[j] = acc * 2f
+            }
+            wgHi[x] = hi
+        }
+        if (!lp.isFinite() || !prev.isFinite()) { lp = 0f; prev = 0f; java.util.Arrays.fill(wgA, base, base + wgLen, 0f); java.util.Arrays.fill(wgB, base, base + wgLen, 0f) }
+        wgEnv[x] = env; wgLp[x] = lp; wgPrev[x] = prev; wgWa[x] = wa; wgWb[x] = wb
+        for (j in 0 until n) { val o = vbL[j].coerceIn(-4f, 4f); vbL[j] = o * pl; vbR[j] = o * pr }
+    }
+
+    /** 1.14.0: one block of the modal body into [vbL]/[vbR] (moved out of [block] as it was: the same sound). */
+    private fun modalBlock(x: Int, l: Layer, pitch: Double, pan: Double, mPw: Double, n: Int, inv: Double) {
+        // 1.11.3: the modes, each a two-pole resonator (r, ω set once a block); a strike puts a·sin ω into each, so
+        // mode k rings a·r^n·sin((n+1)ω). Modes at or past 0.45 × the rate are left out.
+        val f = hzFast(pitch) * inv
+        val ratios = l.modalBody.ratios
+        val nm = minOf(ratios.size, Layer.MAX_MODES)
+        val damp = (l.modalDamp + mPw * 2).coerceIn(0.0, 1.0)
+        val dec = l.modalDecay.coerceIn(0.02, 30.0)
+        val hit = mdHit[x]
+        val hard = (l.modalHardness + 0.4 * (hit - 0.6)).coerceIn(0.0, 1.0)
+        val pos = l.modalPosition.coerceIn(0.02, 0.5)
+        var sum2 = 0.0
+        for (k in 0 until nm) {
+            val inc = f * ratios[k]
+            if (inc >= 0.45 || inc <= 0.0) { mdB1[k] = 0.0; mdB2[k] = 0.0; mdIn[k] = 0.0; continue }
+            val w = 2 * PI * inc
+            // higher modes die sooner: the fundamental's time over (1 + damp × 4 × (ratio − 1))
+            val tau = dec / (1.0 + damp * 4.0 * maxOf(0.0, ratios[k] - 1.0))
+            val r = Math.exp(-6.9 / (tau * rate))
+            mdB1[k] = 2 * r * cos(w); mdB2[k] = -r * r
+            // the strike: softer mallets leave out the high modes; where it is struck, the modes with a node there
+            var a = Math.exp(-maxOf(0.0, ratios[k] - 1.0) * (1.0 - hard) * 0.9) * Math.abs(sin(PI * (k + 1) * pos))
+            if (inc > 0.40) a *= (0.45 - inc) / 0.05
+            mdIn[k] = a * sin(w); sum2 += a * a
+        }
+        val norm = if (sum2 > 1e-12) hit / Math.sqrt(sum2) else 0.0
+        val ang = (pan + 1) * PI / 4
+        val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+        val o0 = x * Layer.MAX_MODES
+        java.util.Arrays.fill(vbL, 0, n, 0f)
+        for (k in 0 until nm) {
+            val b1 = mdB1[k]; val b2 = mdB2[k]
+            var y1 = mdY1[o0 + k]; var y2 = mdY2[o0 + k]
+            if (b1 == 0.0 && b2 == 0.0) { mdY1[o0 + k] = 0.0; mdY2[o0 + k] = 0.0; continue }
+            var inp = if (hit > 0f) mdIn[k] * norm else 0.0
+            for (j in 0 until n) {
+                val y = b1 * y1 + b2 * y2 + inp
+                inp = 0.0
+                y2 = y1; y1 = y
+                vbL[j] += y.toFloat()
+            }
+            if (!y1.isFinite() || !y2.isFinite()) { y1 = 0.0; y2 = 0.0 }
+            mdY1[o0 + k] = y1; mdY2[o0 + k] = y2
+        }
+        mdHit[x] = 0f
+        for (j in 0 until n) { val o = vbL[j]; vbL[j] = o * pl; vbR[j] = o * pr }
+    }
+
+    /** 1.14.0: one block of four-operator FM into [vbL]/[vbR] (moved out of [block] as it was: the same sound). */
+    private fun fm4Block(x: Int, i: Int, l: Layer, pitch: Double, pan: Double, mPw: Double, n: Int, inv: Double) {
+        // 1.11.2: four operators. Each modulator's depth is capped so what it makes stays under Nyquist:
+        // an operator reaches (its ratio + Σ over its modulators of (depth + 1) × their reach) × the note (Carson),
+        // and every depth is scaled down together until each carrier's reach fits
+        val dt = (hzFast(pitch) * inv).coerceIn(1e-7, 0.45)
+        val ops = f4Ops[i]; val link = f4Link[i]; val car = f4Car[i]
+        val depthK = (1.0 + mPw * 2).coerceAtLeast(0.0)
+        for (k in 0 until 4) {
+            val op = ops[k]
+            f4Inc[k] = dt * op.ratio.coerceIn(0.125, 32.0) * exp2(op.detune / 1200.0)
+            // a modulator past Nyquist would fold back whatever its depth: silent
+            f4Idx[k] = if (f4Inc[k] >= 0.45) 0.0 else Fm4.MAX_INDEX * op.level.coerceIn(0.0, 1.0).let { it * it } * depthK
+            f4A[k] = rateOf(op.attackMs); f4D[k] = coefOf(op.decayMs)
+        }
+        var scale = 1.0
+        for (iter in 0 until 12) {
+            for (k in 3 downTo 0) {
+                var r = f4Inc[k]
+                // sidebands reach (depth + 1) × the modulator's reach; a shallow one only its first, faintly
+                for (m in k + 1 until 4) {
+                    // a connection whose first sideband (this one + the modulator's reach) would pass Nyquist is cut
+                    val on = link[k * 4 + m] && f4Idx[m] > 0.0 && f4Inc[k] + f4Reach[m] < 0.42
+                    f4Gate[k * 4 + m] = on
+                    if (on) { val d = f4Idx[m] * scale; r += (d + minOf(1.0, d * 4)) * f4Reach[m] }
+                }
+                f4Reach[k] = r
+            }
+            var worst = 0.0
+            for (k in 0 until 4) if (car[k]) worst = maxOf(worst, f4Reach[k])
+            if (worst <= 0.3) break
+            scale *= 0.6
+        }
+        // feedback: as a modulator of itself, capped by the pitch the same way
+        val fbMax = ((0.3 / f4Inc[3] - 1) / 6).coerceIn(0.0, 1.0)
+        val fb = (l.fm4Feedback.coerceIn(0.0, 1.0) * fbMax) * 1.5
+        val ang = (pan + 1) * PI / 4
+        val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+        var nCar = 0; for (k in 0 until 4) if (car[k]) nCar++
+        // a carrier at or past 0.45 × the rate is silent (faded in from 0.40)
+        for (k in 0 until 4) f4Out[k] = 0.0
+        val carK = 1.0 / Math.sqrt(nCar.toDouble())
+        val o4 = x * 4
+        var fb1 = f4Fb[x * 2]; var fb2 = f4Fb[x * 2 + 1]
+        for (j in 0 until n) {
+            var out = 0.0
+            for (k in 3 downTo 0) {
+                // the operator's envelope: attack up, then down to its sustain
+                var el = f4El[o4 + k]
+                if (f4St[o4 + k] == 1) { el += f4A[k]; if (el >= 1f) { el = 1f; f4St[o4 + k] = 2 } }
+                else el += (ops[k].sustain.toFloat() - el) * f4D[k]
+                f4El[o4 + k] = el
+                var pm = 0.0
+                for (m in k + 1 until 4) if (f4Gate[k * 4 + m]) pm += f4Out[m] * f4Idx[m] * scale
+                if (k == 3) pm += fb * (fb1 + fb2) * 0.5
+                var p = f4Ph[o4 + k] + f4Inc[k]; if (p >= 1.0) p -= 1.0; f4Ph[o4 + k] = p
+                val o = sin(2 * PI * p + pm) * el
+                if (k == 3) { fb2 = fb1; fb1 = o }
+                f4Out[k] = o
+                if (car[k]) { val ci = f4Inc[k]; out += o * ops[k].level.coerceIn(0.0, 1.0) * (if (ci >= 0.45) 0.0 else if (ci > 0.40) (0.45 - ci) / 0.05 else 1.0) }
+            }
+            val v = (out * carK).toFloat()
+            vbL[j] = v * pl; vbR[j] = v * pr
+        }
+        f4Fb[x * 2] = fb1; f4Fb[x * 2 + 1] = fb2
+    }
+
+    /** 1.14.0: one block of the additive partials into [vbL]/[vbR] (moved out of [block] as it was: the same sound). */
+    private fun addBlock(x: Int, v: Int, l: Layer, pitch: Double, pan: Double, mPw: Double, n: Int, inv: Double) {
+        // 1.11.1: the partials, each a phasor turned once a sample; their levels set once a block (ramped
+        // across it), those at or above 0.45 × the rate silent (faded in from 0.40): nothing above Nyquist
+        val dt = (hzFast(pitch) * inv).coerceIn(1e-7, 0.45)
+        val np = l.addPartials.coerceIn(1, Layer.MAX_PARTIALS)
+        val tilt = (l.addTilt - mPw * 2).coerceIn(0.0, 3.0)
+        val odd = l.addOdd.coerceIn(-1.0, 1.0)
+        val bStretch = 0.0015 * l.addStretch.coerceIn(0.0, 1.0)
+        val damp = l.addDamp.coerceIn(0.0, 1.0) * 6.0 * vTime[v] / rate
+        var sum2 = 0.0
+        for (k in 0 until np) {
+            val h = k + 1
+            val ratio = h * Math.sqrt(1.0 + bStretch * h * h)
+            val inc = dt * ratio
+            var a = if (k == 0) 1.0 else Math.pow(h.toDouble(), -tilt)
+            if (k > 0) { if (h % 2 == 0 && odd > 0) a *= 1 - odd; if (h % 2 == 1 && odd < 0) a *= 1 + odd }
+            if (damp > 0 && np > 1) a *= Math.exp(-damp * k / (np - 1))
+            if (inc >= 0.45) a = 0.0 else if (inc > 0.40) a *= (0.45 - inc) / 0.05
+            adNew[k] = a.toFloat(); sum2 += a * a
+        }
+        val norm = if (sum2 > 1e-12) (1.0 / Math.sqrt(sum2)).toFloat() else 0f
+        val ang = (pan + 1) * PI / 4
+        val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+        val o0 = x * Layer.MAX_PARTIALS
+        val invN = 1f / n
+        for (k in 0 until np) {
+            val o = o0 + k
+            val a1 = adNew[k] * norm; val a0 = adA[o]
+            if (a0 == 0f && a1 == 0f) continue
+            val h = k + 1
+            val w = 2 * PI * dt * h * Math.sqrt(1.0 + bStretch * h * h)
+            val cw = cos(w); val sw = sin(w)
+            var c = adC[o]; var sn = adS[o]
+            val da = (a1 - a0) * invN
+            var a = a0
+            for (j in 0 until n) {
+                val c2 = c * cw - sn * sw; sn = sn * cw + c * sw; c = c2
+                a += da
+                vbL[j] += sn.toFloat() * a
+            }
+            // keep the phasor on the circle (rounding would drift it)
+            val m = 1.0 / Math.sqrt(c * c + sn * sn)
+            adC[o] = c * m; adS[o] = sn * m; adA[o] = a1
+        }
+        for (k in np until Layer.MAX_PARTIALS) adA[o0 + k] = 0f
+        for (j in 0 until n) { val o = vbL[j]; vbL[j] = o * pl; vbR[j] = o * pr }
+    }
+
+    /** 1.14.0: one block of phase distortion and the wavefolder into [vbL]/[vbR] (moved out of [block] as it was: the same sound). */
+    private fun pdFoldBlock(x: Int, l: Layer, pitch: Double, pan: Double, mPw: Double, n: Int, inv: Double) {
+        // 1.11.0: phase distortion and wavefolding — the shape's reach capped by the pitch, so what it adds stays
+        // under the Nyquist frequency (aliasing checked by spectrum)
+        val dt = (hzFast(pitch) * inv).coerceIn(1e-7, 0.45)
+        val amt = (l.shapeAmount + mPw * 2).coerceIn(0.0, 1.0)
+        val ang = (pan + 1) * PI / 4
+        val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+        val base = x * Layer.MAX_UNISON
+        var p = ph[base]
+        if (l.source == LayerSource.PD) when (l.pdWave) {
+            PdWave.SAW -> {
+                // the cosine's first half squeezed into [0, d): its steepest part a 1/(2d) harmonic, kept low
+                val d = maxOf(0.5 * Math.pow(0.02, amt), dt * PD_REACH).coerceAtMost(0.5)
+                val k1 = 0.5 / d; val k2 = 0.5 / (1 - d)
+                for (j in 0 until n) {
+                    p += dt; if (p >= 1.0) p -= 1.0
+                    val f = if (p < d) p * k1 else 0.5 + (p - d) * k2
+                    val o = -cos(2 * PI * f).toFloat()
+                    vbL[j] = o * pl; vbR[j] = o * pr
+                }
+            }
+            PdWave.PULSE -> {
+                // a whole cosine in [0, w), then rest: a pulse w wide (its mean taken away)
+                val w = maxOf(Math.pow(0.03, amt), dt * PD_REACH * 2).coerceAtMost(1.0)
+                val mean = (1.0 - w).toFloat()
+                for (j in 0 until n) {
+                    p += dt; if (p >= 1.0) p -= 1.0
+                    val o = (if (p < w) -cos(2 * PI * p / w).toFloat() else -1f) + mean
+                    vbL[j] = o * pl; vbR[j] = o * pr
+                }
+            }
+            PdWave.RESONANT -> {
+                // a cosine r times faster under a raised-cosine window: a peak near the r-th harmonic, r capped
+                val r = minOf(1.0 + 15.0 * amt, 0.3 / dt - 2.0).coerceAtLeast(1.0)
+                for (j in 0 until n) {
+                    p += dt; if (p >= 1.0) p -= 1.0
+                    val wv = sin(PI * p); val o = (2.0 * wv * wv * cos(2 * PI * p * r)).toFloat()
+                    vbL[j] = o * pl; vbR[j] = o * pr
+                }
+            }
+        } else {
+            // sin(g·(sin θ + s)): its harmonics fade past g + 1 (Bessel), so g stays well under the room left
+            val g = minOf(0.2 + 18.6 * amt, 0.3 / dt - 3.0).coerceAtLeast(0.2)
+            // the same peak whatever g (below π/2 the sine is not yet folded)
+            val norm = (1.0 / sin(minOf(g, PI / 2))).toFloat()
+            val sym = l.foldSymmetry.coerceIn(-1.0, 1.0) * 0.5
+            var xp = dcX[x]; var yp = dcY[x]
+            for (j in 0 until n) {
+                p += dt; if (p >= 1.0) p -= 1.0
+                val v = sin(g * (sin(2 * PI * p) + sym)).toFloat() * norm
+                val y = v - xp + 0.9985f * yp; xp = v; yp = y
+                vbL[j] = y * pl; vbR[j] = y * pr
+            }
+            dcX[x] = xp; dcY[x] = if (yp.isFinite()) yp else 0f
+        }
+        ph[base] = p
+    }
+
+    /** 1.14.0: one block of two-operator FM into [vbL]/[vbR] (moved out of [block] as it was: the same sound). */
+    private fun fmBlock(x: Int, l: Layer, pitch: Double, pan: Double, n: Int, inv: Double) {
+        // 0.62.0: carrier sin(2π·p + I·e·m), modulator m = sin(2π·q + fb·m) at ratio × the note
+        val dt = (hzFast(pitch) * inv).coerceIn(0.0, 0.45)
+        val dm = dt * l.fmRatio.coerceIn(0.125, 32.0)
+        val idx = l.fmIndex.coerceIn(0.0, 20.0)
+        val fb = l.fmFeedback.coerceIn(0.0, 1.0) * 1.5
+        val sus = l.fmSustain.toFloat().coerceIn(0f, 1f)
+        val dec = coefOf(l.fmDecayMs)
+        val ang = (pan + 1) * PI / 4
+        val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+        val base = x * Layer.MAX_UNISON
+        var p = ph[base]; var q = mph[x]; var prev = mfb[x]; var e = mEnv[x]
+        for (j in 0 until n) {
+            q += dm; if (q >= 1.0) q -= 1.0
+            val m = sin(2 * PI * q + fb * prev)
+            prev = m
+            e += (sus - e) * dec
+            p += dt; if (p >= 1.0) p -= 1.0
+            val o = sin(2 * PI * p + idx * e * m).toFloat()
+            vbL[j] = o * pl; vbR[j] = o * pr
+        }
+        ph[base] = p; mph[x] = q; mfb[x] = prev; mEnv[x] = e
+    }
 
     /**
      * 1.13.4: one block of a DRONE layer into [vbL]/[vbR] — Guglielmo's bank (white noise through two-pole band-passes of

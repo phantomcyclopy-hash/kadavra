@@ -1,4 +1,15 @@
 # Changelog
+## 1.14.0 — Stage 7: the layer synth runs compiled
+- The layer synth (every Sapphire instrument built from layers) had grown into one very long routine — past what a
+  just-in-time compiler takes: on a desktop JVM it ran interpreted, and big routines compile badly on phones too. Each
+  source now has its own (sample, pluck, wavetable, grains, waveguide, modal, FM, FM 4-op, additive, phase distortion,
+  wavefolder, sub waves, resonator). **Every sound is exactly as before** (19 kinds of layer checked sample for sample).
+  Measured on the JVM: strings 8 notes 3× → 17× real time, FM 4-op 2× → 20×, additive 32 partials 1.3× → 18×, bowed
+  string 1.6× → 50×, a dense song 14× → 27×.
+- A test reads the class files and fails if any method on the audio path grows past what a JIT compiles.
+- The benchmark (Settings → Diagnostics) measures what 1.7–1.13 added: Heisenberg's granular, spectral and multiband
+  delay, Wagner's shimmer, Charon's dynamic bands, the Safo and Mouton inserts, an effect under modulation, and FM 4-op,
+  additive, modal, bowed and Guglielmo instruments holding chords — 30 cases.
 ## 1.13.5 — Velazquez as a source
 - **Velazquez** as an instrument (+ Add → Velazquez, then a picture from the phone): the picture read as Velazquez's
   SPECTRAL mode reads it — the bottom low, the top high on a log axis, lightness the level — into the eight cycles of a
