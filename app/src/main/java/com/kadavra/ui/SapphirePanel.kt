@@ -224,13 +224,7 @@ private fun SoundHead(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrument,
             val wav = ins.layers.getOrNull(li)?.source == LayerSource.WAV
             SECTIONS.forEachIndexed { i, s0 -> val s = if (i == 0 && wav) "SAMPLE" else s0; PChip("Section $s", s, active = i == section) { vm.modules.setSub(i) } }
         }
-        // 1.1.0: where the scope was, the picture of what this section shapes — in the channel's colour
-        val l = ins.layers.getOrNull(li)
-        // (1.2.0: no picture of the wave on SOURCE — the scopes show it; the LFOs' pictures are with their keys)
-        if (l != null && l.perVoice) when (section) {
-            1 -> EnvelopeMini(l.amp, col, l.ampDelayMs, l.ampHoldMs)
-            2 -> if (l.filter != FilterMode.OFF) EnvelopeMini(l.filterEnv, col, l.filterDelayMs, l.filterHoldMs, (l.envAmount / 6.0).coerceIn(-1.0, 1.0))
-        }
+        // 1.1.0: the picture of what this section shapes was here; 1.17.0: it sits beside its own controls (a FigureCell)
     }
 }
 
@@ -433,20 +427,23 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
         val toggle = ButtonCell("LFO", if (r != null) "on" else "off") { upd(if (r != null) "LFO off" else "LFO on") { com.kadavra.cindy.LfoSlot.toggle(it, src) } }
         if (r == null) return listOf(toggle)
         fun route(f: (ModRoute) -> ModRoute) = upd("LFO") { com.kadavra.cindy.LfoSlot.update(it, src, f) }
-        return listOf(toggle,
-            CustomCell { LfoMini(o, ui.session.tempo.bpm, col) },
+        // 1.17.0: its picture beside where it goes, how much, its shape, rate, sync and delay
+        return listOf(toggle, FigureCell({ m -> LfoMini(o, ui.session.tempo.bpm, col, m) }, listOf(
             ButtonCell("LFO TO", r.dest.name.lowercase().replace('_', ' ')) {
                 vm.pick("LFO moves", ModDest.values().map { it.name.lowercase().replace('_', ' ') }, r.dest.ordinal) { i -> route { it.copy(dest = ModDest.values()[i]) } }
             },
             SliderCell("LFO AMOUNT", String.format(Locale.US, "%+.2f", r.amount), ((r.amount + 1) / 2).toFloat(),
                 { f -> route { it.copy(amount = f * 2.0 - 1) } }, { x -> route { it.copy(amount = x.coerceIn(-1.0, 1.0)) } }),
-        ) + lfoCells(n, o, put)
+        ) + lfoCells(n, o, put)))
     }
 
     // 1.1.0: with its delay and hold (they were only on MOTION)
     fun ms(label: String, v: Double, put: (Double) -> Unit) = SliderCell(label, f1(v, "ms"), msFrac(v), { f -> put(fracMs(f)) }, { x -> put(x.coerceIn(0.0, 10000.0)) })
-    val envelope = if (perVoice) listOf(head(1), ms("AMP DELAY", l.ampDelayMs) { v -> upd("amp delay") { it.copy(ampDelayMs = v) } }) + env("AMP", l.amp) { copy(amp = it) } +
-        ms("AMP HOLD", l.ampHoldMs) { v -> upd("amp hold") { it.copy(ampHoldMs = v) } } + lfoBlock(1, ModSource.LFO1, l.lfo1) { copy(lfo1 = it) }
+    // 1.17.0: the stages in the order they come (delay, attack, hold, decay, sustain, release), beside their picture
+    fun dahdsr(e: List<Cell>, delay: Cell, hold: Cell): List<Cell> = listOf(delay, e[0], hold, e[1], e[2], e[3])
+    val envelope = if (perVoice) listOf(head(1), FigureCell({ m -> EnvelopeMini(l.amp, col, l.ampDelayMs, l.ampHoldMs, modifier = m) },
+        dahdsr(env("AMP", l.amp) { copy(amp = it) }, ms("AMP DELAY", l.ampDelayMs) { v -> upd("amp delay") { it.copy(ampDelayMs = v) } },
+            ms("AMP HOLD", l.ampHoldMs) { v -> upd("amp hold") { it.copy(ampHoldMs = v) } }))) + lfoBlock(1, ModSource.LFO1, l.lfo1) { copy(lfo1 = it) }
         else listOf(head(1), CustomCell { WholeNote() })
 
     // FILTER
@@ -457,8 +454,9 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
         SliderCell("DRIVE", pct(l.drive), l.drive.toFloat(), { f -> upd("drive") { it.copy(drive = f.toDouble()) } }, { x -> upd("drive") { it.copy(drive = (x / 100).coerceIn(0.0, 1.0)) } }),
         SliderCell("ENV AMOUNT", String.format(Locale.US, "%+.1f oct", l.envAmount), ((l.envAmount + 6) / 12).toFloat(), { f -> upd("filter envelope") { it.copy(envAmount = f * 12.0 - 6) } }, { x -> upd("filter envelope") { it.copy(envAmount = x.coerceIn(-6.0, 6.0)) } }),
         SliderCell("KEY TRACK", pct(l.keyTrack), l.keyTrack.toFloat(), { f -> upd("key track") { it.copy(keyTrack = f.toDouble()) } }, { x -> upd("key track") { it.copy(keyTrack = (x / 100).coerceIn(0.0, 1.0)) } }),
-    ) + listOf(ms("FILTER DELAY", l.filterDelayMs) { v -> upd("filter delay") { it.copy(filterDelayMs = v) } }) + env("FILTER", l.filterEnv) { copy(filterEnv = it) } +
-        listOf(ms("FILTER HOLD", l.filterHoldMs) { v -> upd("filter hold") { it.copy(filterHoldMs = v) } }) +
+    ) + listOf(FigureCell(if (l.filter == FilterMode.OFF) null else { m -> EnvelopeMini(l.filterEnv, col, l.filterDelayMs, l.filterHoldMs, (l.envAmount / 6.0).coerceIn(-1.0, 1.0), m) },
+        dahdsr(env("FILTER", l.filterEnv) { copy(filterEnv = it) }, ms("FILTER DELAY", l.filterDelayMs) { v -> upd("filter delay") { it.copy(filterDelayMs = v) } },
+            ms("FILTER HOLD", l.filterHoldMs) { v -> upd("filter hold") { it.copy(filterHoldMs = v) } }))) +
         (if (perVoice) lfoBlock(2, ModSource.LFO2, l.lfo2) { copy(lfo2 = it) } else emptyList()) + if (!perVoice) emptyList() else {
         // 0.88.0: the resonator — a comb tuned to the note, after the source
         val r = l.resonator
@@ -535,13 +533,13 @@ private fun sf2Sections(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrumen
     val e = sh.amp
     val custom = sh.customEnvelope
     // 1.1.0: its picture, in the channel's colour, when the envelope is the module's own
-    val envelope = listOf(head(1)) + (if (custom) listOf(CustomCell { EnvelopeMini(sh.amp, chColor(song, ui.sapphire.ch)) }) else emptyList()) + listOf(
-        ButtonCell("ENVELOPE", if (custom) "custom" else "the SoundFont's own") { sp.toggleSf2Envelope() },
+    val envelope = listOf(head(1), ButtonCell("ENVELOPE", if (custom) "custom" else "the SoundFont's own") { sp.toggleSf2Envelope() },
+        FigureCell(if (custom) { m -> EnvelopeMini(sh.amp, chColor(song, ui.sapphire.ch), modifier = m) } else null, listOf(
         SliderCell("ATTACK", f1(e.attackMs, "ms"), msFrac(e.attackMs), { f -> upd("attack") { it.copy(amp = it.amp.copy(attackMs = fracMs(f))) } }, { x -> upd("attack") { it.copy(amp = it.amp.copy(attackMs = x.coerceIn(0.0, 10000.0))) } }, enabled = custom),
         SliderCell("DECAY", f1(e.decayMs, "ms"), msFrac(e.decayMs), { f -> upd("decay") { it.copy(amp = it.amp.copy(decayMs = fracMs(f))) } }, { x -> upd("decay") { it.copy(amp = it.amp.copy(decayMs = x.coerceIn(0.0, 10000.0))) } }, enabled = custom),
         SliderCell("SUSTAIN", pct(e.sustain), e.sustain.toFloat(), { f -> upd("sustain") { it.copy(amp = it.amp.copy(sustain = f.toDouble())) } }, { x -> upd("sustain") { it.copy(amp = it.amp.copy(sustain = (x / 100).coerceIn(0.0, 1.0))) } }, enabled = custom),
         SliderCell("RELEASE", f1(e.releaseMs, "ms"), msFrac(e.releaseMs), { f -> upd("release") { it.copy(amp = it.amp.copy(releaseMs = fracMs(f))) } }, { x -> upd("release") { it.copy(amp = it.amp.copy(releaseMs = x.coerceIn(0.0, 10000.0))) } }, enabled = custom),
-    )
+    )))
     val tone = listOf(head(2),
         NumberCell("TRANSPOSE", "%+d st".format(sh.transpose), { x -> upd("transpose") { it.copy(transpose = x.toInt().coerceIn(-24, 24)) } }, { upd("transpose") { it.copy(transpose = (it.transpose - 1).coerceAtLeast(-24)) } }, { upd("transpose") { it.copy(transpose = (it.transpose + 1).coerceAtMost(24)) } }),
         SliderCell("FINE", String.format(Locale.US, "%+.0f ct", sh.fine), ((sh.fine + 100) / 200).toFloat(), { f -> upd("fine") { it.copy(fine = f * 200.0 - 100) } }, { x -> upd("fine") { it.copy(fine = x.coerceIn(-100.0, 100.0)) } }),

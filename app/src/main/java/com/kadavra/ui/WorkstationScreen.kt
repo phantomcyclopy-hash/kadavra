@@ -1055,20 +1055,15 @@ private fun EnginePanel(
         if (!implemented) AeroText("This engine is not available yet.", size = 10.sp, color = Aero.TextDim)
         spec.header?.let { header -> header(); Spacer(Modifier.height(4.dp)) }
         key(ui.selectedEngine) {
-            val more = ui.prefs.showsMore(ui.selectedEngine)
-            // F9.6 (0.49.0): a task may ask for a page by name; the panel knows where it is (0.57.0: behind Show more, it opens it)
+            // F9.6 (0.49.0): a task may ask for a page by name; the panel knows where it is (1.17.0: every page is in sight)
             LaunchedEffect(ui.pendingPage, spec.pages) {
                 val want = ui.pendingPage ?: return@LaunchedEffect
                 val i = spec.pages.indexOfFirst { it.name == want }
-                if (i >= 0) {
-                    val main = com.kadavra.guide.SimpleView.pages(spec.pages.map { it.name }, com.kadavra.guide.ModuleGuides.of(ui.selectedEngine))
-                    if (i !in main && !more) vm.guide.setMore(true)
-                    vm.modules.setPage(i)
-                }
+                if (i >= 0) vm.modules.setPage(i)
                 vm.guide.pageShown()
             }
             ModuleView(spec.pages, ui.page, ui.sub, vm.modules::setPage, vm.modules::setSub, Modifier.fillMaxWidth(), moduleId = ui.selectedEngine,
-                more = more, onMore = vm.guide::setMore, onManual = vm.guide::openManual)
+                onManual = vm.guide::openManual)
         }
         Spacer(Modifier.height(6.dp))
         }

@@ -1,0 +1,1 @@
+Every page and control of a module is in sight, and envelopes and LFOs are drawn as they sound, beside their controls.

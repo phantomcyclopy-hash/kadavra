@@ -1,6 +1,5 @@
 package com.kadavra.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -64,8 +64,19 @@ class WideSliderCell(
 /** Free content spanning the panel's width (CINDY's rack and keyboard). */
 class CustomCell(val content: @Composable () -> Unit) : Cell
 
-/** A module page: one or more sub-pages, each a group of cells shown in a grid. */
-class ModulePage(val name: String, val subs: List<List<Cell>>)
+/**
+ * 1.17.0: a picture with the controls it shows (an envelope beside its delay, attack, hold, decay, sustain and release; an
+ * LFO beside its shape and rate). On a wide panel the picture sits at the left and the controls in two columns at its
+ * right; on a narrow one the picture is centred above them, never wider than [FIGURE_MAX]. [figure] null: the controls
+ * alone (an envelope that is off). [figure] gets the size it is to fill.
+ */
+class FigureCell(val figure: (@Composable (Modifier) -> Unit)?, val cells: List<Cell>) : Cell
+
+/**
+ * A module page: one or more groups of cells, each shown in a grid. 1.17.0: the groups are shown one under the other (no
+ * more one at a time behind ‹ 1/2 ›), each after the first under a thin line, with its title when [titles] gives one.
+ */
+class ModulePage(val name: String, val subs: List<List<Cell>>, val titles: List<String?> = emptyList())
 
 /** What an engine offers the screen: its pages and the actions behind [Process], [Preview] and [Live]. */
 class EngineSpec(
@@ -81,44 +92,26 @@ class EngineSpec(
 
 
 /**
- * A module's panel body, in three parts:
- * 1. the page tabs (they extend sideways; advanced pages carry a small "ADV" mark), and the group arrows of a page;
- * 2. a context line: the summary of the open page, or, once a control is touched, what that control does (from [ModuleGuides]);
- * 3. the controls in a grid (two columns on a phone, three on wider screens).
+ * A module's panel body: the page tabs, then the open page's controls.
  *
- * 0.57.0: at its natural height — the panel around it scrolls, so no control is ever squeezed into a thin line. And no more
- * Simple / Full switch: a module shows its main controls ([more] false: its main pages, their first group, its first
- * controls, see [com.kadavra.guide.SimpleView]) and **Show more**, under them, opens every page, group and control
- * ([more] true; **Show less** closes them again). Remembered per module.
+ * 1.17.0: everything in sight. The tabs wrap into as many lines as they need (none slides out of sight, none is hidden
+ * behind Show more), the ? stays at their right, and a page shows all its groups, one under the other, each after the first
+ * under a thin line with its title ([ModulePage.titles]). The panel around it scrolls, so no control is ever squeezed.
+ * Advanced pages keep their small "ADV" mark. ([sub] and [onSub] are kept for the callers; no page is split any more.)
  */
 @Composable
 fun ModuleView(
     pages: List<ModulePage>, page: Int, sub: Int, onPage: (Int) -> Unit, onSub: (Int) -> Unit,
-    modifier: Modifier = Modifier, moduleId: String? = null,
-    more: Boolean = true, onMore: ((Boolean) -> Unit)? = null, onManual: (() -> Unit)? = null,
+    modifier: Modifier = Modifier, moduleId: String? = null, onManual: (() -> Unit)? = null,
 ) {
     if (pages.isEmpty()) return
     val guide = ModuleGuides.of(moduleId)
-    val compact = !more && onMore != null
-    val shown = if (compact) com.kadavra.guide.SimpleView.pages(pages.map { it.name }, guide) else pages.indices.toList()
-    val asked = page.coerceIn(0, pages.size - 1)
-    val pi = if (asked in shown) asked else shown.first()
-    LaunchedEffect(compact, asked, moduleId) { if (asked != pi) onPage(pi) }
+    val pi = page.coerceIn(0, pages.size - 1)
     val pg = pages[pi]
-    val si = if (compact) 0 else sub.coerceIn(0, pg.subs.size - 1)
-    // 0.75.0: no line describing the touched control and no card on a long press — help lives behind the ? (the manual)
-    // what Show more adds: the other pages, the other groups of this page, the rest of this group
-    val all = pg.subs[si]
-    val free = all.map { it is CustomCell }
-    val keep = if (compact) com.kadavra.guide.SimpleView.cells(free) else all.indices.toList()
-    val morePages = pages.size - com.kadavra.guide.SimpleView.pages(pages.map { it.name }, guide).size
-    val moreControls = com.kadavra.guide.SimpleView.hidden(free) + pg.subs.drop(1).sumOf { it.size }
-    val anyMore = morePages > 0 || moreControls > 0
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Top) {
+            WrapRow(Modifier.weight(1f), gap = 4.dp) {
                 pages.forEachIndexed { i, p ->
-                    if (i !in shown) return@forEachIndexed
                     val advanced = guide?.page(p.name)?.tier == Tier.ADVANCED
                     AeroButton(p.name + if (advanced) " (advanced)" else "", { onPage(i) }, Modifier, active = i == pi, minHeight = 32.dp) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -129,35 +122,60 @@ fun ModuleView(
                     }
                 }
             }
-            if (!compact && pg.subs.size > 1) {
-                AeroButton("Previous group", { onSub((si + pg.subs.size - 1) % pg.subs.size) }, Modifier.width(36.dp), minHeight = 32.dp) { AeroText("‹", weight = FontWeight.Bold, align = TextAlign.Center) }
-                AeroText("${si + 1}/${pg.subs.size}", size = 11.sp, color = Aero.TextDim)
-                AeroButton("Next group", { onSub((si + 1) % pg.subs.size) }, Modifier.width(36.dp), minHeight = 32.dp) { AeroText("›", weight = FontWeight.Bold, align = TextAlign.Center) }
-            }
             if (onManual != null) AeroButton("Manual: this module's pages and controls", onManual, Modifier.width(36.dp), minHeight = 32.dp) { AeroText("?", weight = FontWeight.Bold, align = TextAlign.Center) }
         }
-        Spacer(Modifier.height(4.dp))
-        Box(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                key(pi, si, compact) { FadeIn { CellGrid(keep.map { all[it] }) } }
-                if (onMore != null && anyMore) ShowMoreKey(more, morePages, moreControls) { onMore(!more) }
+        Spacer(Modifier.height(6.dp))
+        key(pi) {
+            FadeIn {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    pg.subs.forEachIndexed { si, cells ->
+                        if (si > 0) GroupRule(pg.titles.getOrNull(si))
+                        CellGrid(cells)
+                    }
+                }
             }
         }
     }
 }
 
-/** 0.57.0: under the controls — Show more (with what it adds) or Show less. Full width, a comfortable height. */
+/** 1.17.0: between two groups of a page — a thin line, with the group's title at its left when it has one. */
 @Composable
-private fun ShowMoreKey(more: Boolean, pages: Int, controls: Int, onClick: () -> Unit) {
-    val what = com.kadavra.guide.SimpleView.moreText(pages, controls)
-    AeroButton(if (more) "Show less: the module's main controls only" else "Show more: every page, group and control of this module ($what)",
-        onClick, Modifier.fillMaxWidth(), minHeight = 44.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AeroText(if (more) "Show less" else "Show more", size = 12.sp, weight = FontWeight.Bold)
-            if (!more && what.isNotEmpty()) AeroText("  ·  $what", size = 10.sp, color = Aero.TextDim, maxLines = 1)
+private fun GroupRule(title: String?) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (!title.isNullOrEmpty()) AeroText(title, size = 9.sp, weight = FontWeight.SemiBold, color = Aero.TextDim, maxLines = 1)
+        Box(Modifier.weight(1f).height(1.dp).background(androidx.compose.ui.graphics.Color(0x1FFFFFFF)))
+    }
+}
+
+/**
+ * 1.17.0: its children left to right, wrapping into a new line where the next would not fit ([wrapLines]); each line as
+ * high as its tallest child, [gap] between children and between lines.
+ */
+@Composable
+private fun WrapRow(modifier: Modifier = Modifier, gap: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content, modifier) { ms, c ->
+        val loose = androidx.compose.ui.unit.Constraints(maxWidth = c.maxWidth)
+        val ps = ms.map { it.measure(loose) }
+        val g = gap.roundToPx()
+        val starts = wrapLines(IntArray(ps.size) { ps[it].width }, c.maxWidth, g)
+        val ends = starts.drop(1) + ps.size
+        val heights = starts.indices.map { l -> (starts[l] until ends[l]).maxOf { ps[it].height } }
+        val total = heights.sum() + g * maxOf(0, heights.size - 1)
+        layout(c.maxWidth, total.coerceIn(c.minHeight, maxOf(c.minHeight, c.maxHeight))) {
+            var y = 0
+            for (l in starts.indices) {
+                var x = 0
+                for (i in starts[l] until ends[l]) { ps[i].place(x, y + (heights[l] - ps[i].height) / 2); x += ps[i].width + g }
+                y += heights[l] + g
+            }
         }
     }
 }
+
+/** 1.17.0: the widest a [FigureCell]'s picture is drawn when it sits above its controls, and its shapes. */
+private val FIGURE_MAX = 340.dp
+private const val FIGURE_SIDE_RATIO = 1.8f
+private const val FIGURE_TOP_RATIO = 2.6f
 
 @Composable
 internal fun CellGrid(cells: List<Cell>) {
@@ -169,7 +187,7 @@ private fun CellRows(cells: List<Cell>, columns: Int) {
     val rows = ArrayList<List<Cell>>()
     var cur = ArrayList<Cell>()
     for (c in cells) {
-        if (c is WideSliderCell || c is CustomCell) {
+        if (c is WideSliderCell || c is CustomCell || c is FigureCell) {
             if (cur.isNotEmpty()) { rows.add(cur); cur = ArrayList() }
             rows.add(listOf(c))
         } else {
@@ -183,6 +201,8 @@ private fun CellRows(cells: List<Cell>, columns: Int) {
             val only = row.singleOrNull()
             if (only is CustomCell) {
                 only.content()
+            } else if (only is FigureCell) {
+                FigureRow(only, columns)
             } else if (only is WideSliderCell) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (only.onMinus != null) AeroButton("${only.label} minus", only.onMinus, Modifier.width(34.dp), minHeight = 32.dp) { AeroText("−", weight = FontWeight.Bold, align = TextAlign.Center) }
@@ -195,6 +215,24 @@ private fun CellRows(cells: List<Cell>, columns: Int) {
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
+        }
+    }
+}
+
+/** 1.17.0: a [FigureCell] — the picture at the left of its controls (wide), or centred above them (narrow). */
+@Composable
+private fun FigureRow(f: FigureCell, columns: Int) {
+    val fig = f.figure
+    if (fig == null) { CellRows(f.cells, columns); return }
+    if (columns >= 3) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(0.4f)) { fig(Modifier.fillMaxWidth().aspectRatio(FIGURE_SIDE_RATIO)) }
+            Box(Modifier.weight(0.6f)) { CellRows(f.cells, 2) }
+        }
+    } else {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            fig(Modifier.widthIn(max = FIGURE_MAX).fillMaxWidth().aspectRatio(FIGURE_TOP_RATIO))
+            CellRows(f.cells, columns)
         }
     }
 }
@@ -224,6 +262,7 @@ private fun CellView(cell: Cell, modifier: Modifier) {
             AeroButton("${cell.label} plus", { focus(cell.label, null); cell.onPlus() }, Modifier.width(36.dp), enabled = cell.enabled, minHeight = 34.dp) { AeroText("+", weight = FontWeight.Bold, align = TextAlign.Center) }
         }
         is WideSliderCell -> {}
+        is FigureCell -> {}
         is CustomCell -> cell.content()
     }
 }

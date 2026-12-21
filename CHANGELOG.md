@@ -1,4 +1,15 @@
 # Changelog
+## 1.17.0 — Everything in sight, and envelopes drawn as they sound
+- **Modules, everything in sight**: no more Show more and no more ‹ 1/2 ›. A module's page tabs wrap into lines (none
+  slides out of sight), and a page shows all its groups one under the other, a thin line between them. The panel scrolls.
+- **Envelopes drawn as they sound**: nothing before the note (a delay of 0 no longer looks like a delay); every stage that
+  takes time is seen, wider as it lasts longer on a compressed scale (a 2 ms attack beside a 10 s hold still shows); a
+  stage of 0 happens at once, as it sounds; the sustain is a dashed plateau (it lasts as long as the key); each stage's
+  time is written under it. The controls come in the stages' order: delay, attack, hold, decay, sustain, release.
+- **Beside their controls**: on a wide screen an envelope's or an LFO's picture sits at the left of its controls; on a
+  narrow one, centred above them. The LFO starts at the note (no flat stretch before it), its delay marked.
+- The diagnostic's real-time line says the real block size (it said 1024 frames whatever they were).
+- The A55's report on the fast APK in docs/BENCHMARK_A55.md: no underruns in ten minutes, the heavy cases 10–11× real time.
 ## 1.16.4 — Stage 7: the A55's report — a fast APK and a performance hint
 - From the A55's diagnostic (docs/BENCHMARK_A55.md): every case 5–10× slower than the same code on a desktop runtime,
   the median block 22 % slower after a minute, and ten seconds when the audio thread was starved (1148 clicks).

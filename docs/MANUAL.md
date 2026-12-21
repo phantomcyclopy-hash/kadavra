@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.16.4)
+# Kadavra — manual (v1.17.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -6,9 +6,8 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
 
 - **Tracks** sit along the top: add one (+), choose its kind — Kadavra (audio and its modules), Lambda (noise, drones,
   pictures), Sapphire (composition). The selected track's session decides which modules the panel offers.
-- **Modules** are chosen with ‹ › at the top. Each has pages (tabs) and shows its main controls first; **Show more**,
-  under them, opens every page, group and control (**Show less** closes them; kept per module). The panel scrolls when
-  it is taller than the screen. No tips cover the screen (0.75): when in doubt, the **?** — at the top of each module,
+- **Modules** are chosen with ‹ › at the top. Everything is in sight (1.17): the page tabs wrap into lines, and a page
+  shows all its groups, one under the other, a thin line between them. The panel scrolls when it is taller than the screen. No tips cover the screen (0.75): when in doubt, the **?** — at the top of each module,
   and in Sapphire's top row — opens this manual. A double tap on a slider puts it back to its default, and while one is dragged its value floats above it (with "fine" when the
   finger moved away from the slider for finer steps).
 - **The waveform** (0.77) is where audio is edited. **Tap**: the playhead goes there. **Drag** with one finger: pan;
@@ -136,6 +135,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Everything in sight** (1.17.0): a module's pages and groups are all shown (no Show more); envelopes and LFOs are drawn as they sound, each beside its controls, every stage's time written under it.
 - **Steadier on the phone** (1.16.4): the audio threads tell Android how long each block may take, so the system keeps them fast enough (Android 12 and newer); the diagnostic shows whether it did, and which kind of build it measured.
 - **Organism** (1.16.3): a modulation source that senses what it hears as Lambda's Biology does — energy, brightness or activity — against what it has heard lately, so it follows the mix; MOOD sets how slowly, and it breathes a little on its own.
 - **A picture as a score** (1.16.2): tap an empty place of a channel → Picture… → Steps (lit cells as sixteenth-note steps of a major scale, the bottom lowest) or Chords (its colours as a chord a bar): a new block of notes, to play with any instrument and edit like any other.
@@ -204,7 +204,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
 - **Slides** (1.3.0): in the piano roll, Slide on a note, then ∿ to shape it — drag it, its dot, pinch for vibrato;
   hold a second note to connect. Two quick taps delete a note (General → NOTES). Full screen: ⚙ → Status bar.
 - **One module at a time** (1.2.0): in a Sapphire channel tap a module's name to open it over the whole studio; the ˅ in its
-  head (1.3.0) brings the rest back. LFO 1 is under ENVELOPE, LFO 2 under FILTER. Tap a note for its keys; hold empty space to mark where to
+  head (1.3.0) brings the rest back. LFO 1 is under ENVELOPE, LFO 2 under FILTER, each picture beside its controls (1.17): an envelope's stages as wide as their times ask, on a compressed scale so a short one still shows, each time written under it, the sustain dashed (it lasts as long as the key). Tap a note for its keys; hold empty space to mark where to
   paste. Automation draws with ✎ on. **Landscape** is in the ⚙.
 - **Studios on their own** (1.1.0): each studio plays and exports by itself. **⚙** in every studio: export, scrubbing,
   the app's settings and diagnostics. **Process** puts its result in place; **Preview** plays it. **What to do** is behind

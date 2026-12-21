@@ -11,6 +11,8 @@ object DiagReport {
     data class Window(
         val atSec: Double, val underruns: Int, val p50Ms: Double, val p99Ms: Double, val maxMs: Double, val budgetMs: Double,
         val batteryC: Double? = null, val thermal: Int? = null, val headroom: Float? = null, val heapMb: Double = Double.NaN, val pssMb: Double? = null,
+        /** 1.17.0: the frames of a block (the report said 1024 whatever they were; 0: not known). */
+        val blockFrames: Int = 0,
     )
 
     data class Memory(val heapMb: Double, val nativeMb: Double, val pssMb: Double?)
@@ -59,7 +61,7 @@ object DiagReport {
 
         val w = d.windows
         if (w.isNotEmpty()) {
-            appendLine(); appendLine("REAL TIME, silent (${d.load}; 1024-frame blocks, budget ${f(w.first().budgetMs)} ms)")
+            appendLine(); appendLine("REAL TIME, silent (${d.load}; ${w.first().blockFrames.takeIf { it > 0 }?.let { "$it-frame blocks, " } ?: ""}budget ${f(w.first().budgetMs)} ms)")
             appendLine("  time   xruns  p50 ms  p99 ms  max ms  load  batt °C  thermal   headroom  heap MB  PSS MB")
             for (x in w) appendLine("  %5s  %5d  %6s  %6s  %6s  %3d%%  %7s  %-8s  %8s  %7s  %6s".format(
                 clock(x.atSec), x.underruns, f(x.p50Ms, 2), f(x.p99Ms, 2), f(x.maxMs, 2), (100 * x.p99Ms / x.budgetMs).toInt(),

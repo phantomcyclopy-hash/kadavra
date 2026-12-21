@@ -62,3 +62,16 @@ fun sliderStep(from: Float, dx: Float, widthPx: Int, knobPx: Float, scale: Float
 
 /** Columns of the control grid: two on a phone in portrait (wider sliders are easier to set), three from 600 dp up. */
 fun gridColumns(widthDp: Float): Int = if (widthDp < 600f) 2 else 3
+
+/**
+ * 1.17.0: a module's page tabs in lines, so every page shows (no tab slides out of sight): the index each line starts
+ * at, the items' widths [w] laid with [gap] between them in [max]. An item wider than the line has a line of its own.
+ */
+fun wrapLines(w: IntArray, max: Int, gap: Int): List<Int> {
+    val starts = ArrayList<Int>()
+    var x = 0
+    for (i in w.indices) {
+        if (i == 0 || x + gap + w[i] > max) { starts += i; x = w[i] } else x += gap + w[i]
+    }
+    return starts
+}

@@ -1945,3 +1945,4 @@
 1980|activité
 1981|énergie
 1982|l'énergie, la brillance ou l'activité (les attaques) de ce qu'il entend
+1983|s

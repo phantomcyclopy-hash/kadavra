@@ -1951,3 +1951,4 @@
 1980|actividad
 1981|energía
 1982|la energía, el brillo o la actividad (los ataques) de lo que oye
+1983|s

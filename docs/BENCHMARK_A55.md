@@ -50,5 +50,32 @@ run (no growth); battery 37.0 → 36.4 °C.
   before the runtime had compiled the code: **1.15.1** warms the audio code up at launch on copies, and the benchmark
   shows the slowest block after the first second apart.
 
-**Next:** the same diagnostic on 1.16.4's fast APK — it will say whether the build kind was the cost, and whether the
-hint holds the median steady over the ten minutes.
+## 1.16.4, the fast APK (2026-12-21)
+
+The same phone (SM-A556E, Android 17), build "optimized (not debuggable)", performance hint on. The sound check: all seven
+cases the same as the reference.
+
+| Case | Debug APK (1.14.0) × real time | Fast APK (1.16.4) × real time | p99 / max block, fast (ms of 23.2) |
+|---|---|---|---|
+| Sapphire pad 16 voices | 2.0 | **10.0** | 2.40 / 2.41 |
+| Heisenberg multiband 4× | 1.4 | **11.1** | 2.14 / 2.16 |
+| Mixer 7×2 inserts + bus | — | 17.2 | 1.56 / 3.09 |
+| Additive 32 × 8 notes | 3.4 | 12.4 | 1.95 / 1.98 |
+| FM 4-op × 8 notes | 3.9 | 16.8 | 1.44 / 1.48 |
+| Guglielmo 16 modes × 6 | 3.8 | 15.3 | 1.57 / 1.60 |
+| Lambda biology | — | 10.8 | (offline) |
+| Loudness + true peak | — | 7.4 | (offline) |
+
+Real time, 10 minutes, the same heavy session (192-frame blocks of 4.0 ms; the report said "1024-frame blocks", a stale
+label, fixed in 1.17.0): **no underruns in 10:00**; the median block 0.45–0.57 ms and the p99 0.6–1.3 ms all along (the
+p99 0.96 → 0.81 ms from the first minute to the last: no slowing); the slowest single block 3.92 ms of 4.0 (97 %, at
+1:50, without a click); thermal status "light" from 1:45, battery 36.3 → 36.5 °C; the heap's sawtooth steady (after a
+collection: heap 21 → 24 MB, PSS 225 → 181 MB). Output latency 35.2 ms (median), a key to its sound at most 39.2 ms.
+
+**What it says:** the build kind was the cost — the same code runs 4–8× faster as an optimized APK, and the real-time
+load is about 20 % of the budget where the debug APK used 70–90 %. The heavy cases now keep up five to eleven times over;
+nothing on the audio path needs optimizing for the A55 now. What is left to watch is the slowest single block (3.92 ms
+once in ten minutes): the performance hint holds the median, not every block.
+
+**Next:** stage 7 goes on with the user's own sessions on the fast APK (clicks heard, heat over long sessions); a new
+diagnostic when something feels heavy.

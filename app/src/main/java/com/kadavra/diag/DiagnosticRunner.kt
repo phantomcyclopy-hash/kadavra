@@ -15,7 +15,7 @@ import kotlin.math.max
  * 1. the phone (model, Android, processor cores and their top speeds, memory, its audio output);
  * 2. the sound check ([Golden]): the same sound as the tests' reference;
  * 3. the engines' speed ([Benchmark], with the slowest blocks of the live cases);
- * 4. real time, silent: an [AudioTrack] set as the app's own player (float stereo, low latency, 1024-frame blocks, the
+ * 4. real time, silent: an [AudioTrack] set as the app's own player (float stereo, low latency, blocks of the device's burst (OutputPlan), the
  *    audio thread's priority), at volume 0, fed for [seconds] with a heavy session — seven tracks with an EQ and a
  *    compressor each, a reverb bus, a limiter, plus a dense eight-channel Sapphire song. Every five seconds: underruns
  *    (the device's own count), the blocks' p50/p99/max against their budget, battery temperature, the thermal status and
@@ -203,7 +203,7 @@ class DiagnosticRunner(
             if (r == null) { try { Thread.sleep(250) } catch (_: InterruptedException) {}; continue }
             val m = memory(collect = false)
             windows += DiagReport.Window(r.atSec, r.underruns, r.p50 / 1e6, r.p99 / 1e6, r.max / 1e6, budgetNs / 1e6,
-                batteryC(), thermal(), headroom(), m.heapMb, m.pssMb)
+                batteryC(), thermal(), headroom(), m.heapMb, m.pssMb, block)
             progress(0.25f + 0.73f * (r.atSec / seconds).toFloat().coerceIn(0f, 1f), String.format(Locale.US, "real time %d:%02d of %d:%02d — keep the screen on",
                 (r.atSec / 60).toInt(), (r.atSec % 60).toInt(), seconds / 60, seconds % 60))
         }

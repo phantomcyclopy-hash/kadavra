@@ -77,7 +77,12 @@ class V140Test {
         assertTrue("the heads' band after the corner", studio.contains("drawRect(Color(0xFF0E141A), P(numW, 0f), S(w - numW, headH))"))
         assertTrue("Automation among what + adds", studio.contains("\"Automation (a row for the master)\""))
         val graph = src("ui/SectionGraph.kt")
-        assertTrue("black pane, white line, no dashes", graph.contains("Color(0xFF0A0A0B)") && graph.contains("Color(0xFFFFFFFF)") && !graph.contains("dashPathEffect"))
+        // 1.17.0, at your request: the sustain's plateau dashed (it is held by the key, not a time) — the only dashes; the
+        // grid and the edges between the stages stay solid, as 1.4.0 asked
+        assertTrue("black pane, white line", graph.contains("Color(0xFF0A0A0B)") && graph.contains("Color(0xFFFFFFFF)"))
+        assertEquals("one dashed line, the sustain's plateau", 1, Regex("dashPathEffect").findAll(graph).count())
+        val dash = graph.indexOf("dashPathEffect")
+        assertTrue("the dash is the plateau's", graph.lastIndexOf("if (plateau)", dash) in 0 until dash && dash - graph.lastIndexOf("if (plateau)", dash) < 300)
         assertFalse("the LFO not numbered", src("ui/SapphirePanel.kt").contains("\"LFO \$n"))
         assertTrue("sheets centred sideways", src("ui/SapphireSheets.kt").contains("fun sheetMaxWidth()"))
     }

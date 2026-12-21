@@ -1951,3 +1951,4 @@
 1980|activity
 1981|energy
 1982|the energy, the brightness or the activity (the attacks) of what it hears
+1983|s

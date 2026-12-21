@@ -16,7 +16,7 @@ internal object WordTables {
         "es" -> ES_1 + "\n" + ES_2
         "manual-es" -> MANUAL_ES_1 + "\n" + MANUAL_ES_2 + "\n" + MANUAL_ES_3
         "ja" -> JA_1 + "\n" + JA_2
-        "manual-ja" -> MANUAL_JA_1 + "\n" + MANUAL_JA_2 + "\n" + MANUAL_JA_3
+        "manual-ja" -> MANUAL_JA_1 + "\n" + MANUAL_JA_2 + "\n" + MANUAL_JA_3 + "\n" + MANUAL_JA_4
         "zh" -> ZH_1 + "\n" + ZH_2
         "manual-zh" -> MANUAL_ZH_1 + "\n" + MANUAL_ZH_2 + "\n" + MANUAL_ZH_3
         "hi" -> HI_1 + "\n" + HI_2 + "\n" + HI_3
@@ -1993,6 +1993,7 @@ internal object WordTables {
 1980|activity
 1981|energy
 1982|the energy, the brightness or the activity (the attacks) of what it hears
+1983|s
 """
 
     private const val PT_1 = """
@@ -3952,6 +3953,7 @@ internal object WordTables {
 1980|atividade
 1981|energia
 1982|a energia, o brilho ou a atividade (os ataques) do que ele ouve
+1983|s
 """
 
     private const val MANUAL_PT_1 = """
@@ -3959,7 +3961,6 @@ internal object WordTables {
 f8e07987|Feito a partir das próprias descrições do app sobre seus módulos, páginas e controles. No app: ? no painel de um módulo.
 305fe230|## Primeiros passos
 dce3f13d|- **Faixas** ficam no topo: adicione uma (+) e escolha o tipo — Kadavra (áudio e seus módulos), Lambda (ruído, drones, imagens), Sapphire (composição). A sessão da faixa selecionada define quais módulos o painel oferece.
-53cd9d57|- **Módulos** são escolhidos com ‹ › no topo. Cada um tem páginas (abas) e mostra primeiro seus controles principais; **Mostrar mais**, logo abaixo, abre todas as páginas, grupos e controles (**Mostrar menos** fecha; fica guardado por módulo). O painel rola quando é mais alto que a tela. Nenhuma dica cobre a tela (0.75): na dúvida, o **?** — no topo de cada módulo e na linha de cima do Sapphire — abre este manual. Um toque duplo num controle deslizante o volta ao padrão e, enquanto você arrasta, o valor aparece flutuando acima dele (com "fino" quando o dedo se afasta do controle para passos mais finos).
 10610aa1|- **A forma de onda** (0.77) é onde o áudio é editado. **Toque**: o cursor de reprodução vai até ali. **Arraste** com um dedo: desloca; com dois dedos: zoom. **Toque longo numa região**: ela é selecionada — arraste suas **bordas** para aparar, suas **alças de fade** redondas (cantos de cima) para ajustar os fades, ou **toque longo e arraste** o corpo para movê-la; as bordas se encaixam em outras bordas, no cursor e nos marcadores. **Toque longo e arraste** em qualquer outro lugar: uma seleção de tempo, cujas **bordas** também podem ser arrastadas. Arrastar uma borda ou um fade com o dedo acima ou abaixo da linha dá mais precisão (e não encaixa). Os botões acima da forma de onda acompanham o que está selecionado — uma região (dividir, duplicar, inverter, ganho, excluir…), uma seleção de tempo (fade in, fade out, silêncio, recortar, aparar, copiar, recortar, colar, excluir, loop, normalizar; o Twilight inteiro é um módulo próprio) — e **⋯** mostra todos os botões. Desfazer ↶ e Refazer ↷ estão sempre ali; o scrub é ligado na ⚙.
 0ea89635|- **No Sapphire** (0.78) **Desfazer** ↶ e **Refazer** ↷ ficam sempre na linha de cima: no Tracker, no piano roll, num canal, no master. A tela de um canal tem um **teclado** embaixo (**⌨ Teclas** abre ou recolhe; fica lembrado): vários dedos tocam acordes, um dedo deslizando toca cada tecla por onde passa; − e + mudam a oitava, Vel a força do toque. Ele toca pelo instrumento, efeitos e master do canal, então qualquer mudança é ouvida na hora. No piano roll, uma nota selecionada tem seu próprio ponto de duração; com várias, um ponto no canto inferior direito da seleção mostra a duração em comum (ou "misto") e muda todas; o anel no canto superior direito as alonga em proporção.
 af654300|- **Reprodução** (0.81): o botão ao lado do transporte diz como a reprodução segue — **→ Avançar** continua depois do fim até você parar, **↺ Loop** volta para onde a reprodução começou quando o conteúdo (ou o marcador de fim) acaba. ⟳ continua repetindo entre os marcadores.
@@ -3994,7 +3995,6 @@ a2492671|- **De ponta a ponta** (1.5.1): na horizontal a janela ocupa a tela int
 510906e3|- **A janela arrumada** (1.5.0): na horizontal o status fica ao lado do logo e o mixer ocupa toda a altura à direita. O Importar do Kadavra vira Ejetar quando a faixa já tem seu áudio. No Sapphire, um canal abre com uma linha compacta (menu, nome, seu osciloscópio, fechar) — volume e pan ficam no mixer; a linha do master fica no topo do mixer. Com o Tracker da esquerda para a direita, o botão da grade fica no canto. O master tem um limitador: mixes altos são abaixados em vez de distorcer.
 b7b672c3|- **A janela horizontal** (1.4.0): na horizontal o app é uma janela só — o mixer de lado à direita, o teclado de um canal embaixo; ⚙ → Ilhas para as colunas antigas. ⚙ → Idioma: Português, Español. Slides: o ponto é onde o glide chega (para o lado e para cima ou baixo); dois dedos para o lado: o ataque do vibrato.
 99d5d6ca|- **Slides** (1.3.0): no piano roll, Slide numa nota e depois ∿ para moldá-lo — arraste-o, arraste seu ponto, faça pinça para o vibrato; segure uma segunda nota para conectar. Dois toques rápidos excluem uma nota (Geral → NOTAS). Tela cheia: ⚙ → Barra de status.
-5e3e23f4|- **Um módulo por vez** (1.2.0): num canal do Sapphire, toque no nome de um módulo para abri-lo sobre o estúdio inteiro; o ˅ no cabeçalho dele (1.3.0) traz o resto de volta. O LFO 1 fica em ENVELOPE, o LFO 2 em FILTER. Toque numa nota para ver seus botões; segure num espaço vazio para marcar onde colar. A automação desenha com ✎ ligado. **Horizontal** fica na ⚙.
 955e26ec|- **Estúdios independentes** (1.1.0): cada estúdio toca e exporta sozinho. **⚙** em todo estúdio: exportar, scrub, ajustes do app e diagnóstico. **Processar** coloca o resultado no lugar; **Prévia** o toca. **O que fazer** fica atrás do ?. No Sapphire, o teclado de um canal aberto fica embaixo, no lugar do mixer.
 071af147|- **Kadavra 1.0** (1.0.0): a primeira versão completa — tudo o que está acima, junto.
 f5336e78|- **Efeitos** (0.99.5): **EQ dinâmico** (+ Adicionar → EQ), **Delay de fita** e **Convolver** (+ Adicionar → Espaço), e as salas Studio, Spring e Vast do Wagner. O convolver é o efeito mais pesado: num celular mais lento, mantenha seu LENGTH curto.
@@ -4137,9 +4137,6 @@ eb6e7153|- **HI**: Shelf de agudos: realça ou atenua tudo acima da sua frequên
 ac8019b3|- **HP**: Passa-alta: remove o que está abaixo da sua frequência (12 a 48 dB por oitava).
 0024387f|- **LO**: Shelf de graves: realça ou atenua tudo abaixo da sua frequência.
 fcb3ef9b|- **LP**: Passa-baixa: remove o que está acima da sua frequência (12 a 48 dB por oitava).
-"""
-
-    private const val MANUAL_PT_2 = """
 1b200a7a|- **MODO**: Estéreo: toda banda nos dois canais. Esquerda/Direita: bandas por canal. Mid/Side: bandas no centro (L+R) ou nas laterais (L−R).
 06c0cb80|- **NOTCH**: Notch: remove uma região estreita (zumbido, um apito, uma ressonância).
 fda7999e|- **LIGADO**: Banda 1 ligada ou desligada; desligada, não faz nada (seus ajustes ficam guardados).
@@ -4148,6 +4145,9 @@ fda7999e|- **LIGADO**: Banda 1 ligada ou desligada; desligada, não faz nada (se
 54889451|- **PRESET**: Pontos de partida (voz, corte de graves, ar, notch de zumbido, M/S…) e os presets que você salvou.
 4324a72f|- **Q**: Largura da banda 1, de 0,1 a 18: baixo = largo e suave, alto = estreito (sinos, notch); em filtros de passagem, acima de 0,71 forma um pico ressonante.
 1270783e|- **REDEFINIR**: Todas as bandas voltam ao padrão (plano), modo Estéreo, saída 0 dB.
+"""
+
+    private const val MANUAL_PT_2 = """
 e55dc738|- **SALVAR**: Salva o ajuste que está tocando como um preset desta sessão (novo, ou substituindo um dos seus).
 d543855b|- **SIDE**: Nos modos Esquerda/Direita ou Mid/Side: a banda 1 age nos dois lados, só na esquerda (ou mid) ou só na direita (ou side).
 9b0e5165|- **INCLINAÇÃO**: A inclinação da banda 1 como passa-alta ou passa-baixa: 12, 24, 36 ou 48 dB por oitava.
@@ -4571,9 +4571,6 @@ b0b2c636|- **REMOVER**: Volta a faixa a ser uma faixa vazia (desfazer traz o ins
 bb290659|- **TÔNICA**: A tecla em que o sample toca na própria altura (ou a primeira nota da escala em MÚSICA).
 04fc54c3|- **LINHAS**: Duração do padrão mostrado, em linhas (1 a 256).
 16cd81d5|- **LINHAS/TEMPO**: Linhas por tempo do andamento da sessão: 4 faz cada linha valer uma semicolcheia em 4/4.
-"""
-
-    private const val MANUAL_PT_3 = """
 3cae10d6|- **SALVAR PRESET**: Guarda este patch na sessão com o nome dele, para carregar em qualquer faixa de instrumento.
 ff9e8536|- **ESCALA**: A escala da música (14 embutidas). Com TRAVA DE ESCALA ligada, as notas digitadas caem nela.
 ba68328d|- **TRAVA DE ESCALA**: Ligado: uma nota digitada fora da escala é escrita na nota mais próxima da escala (empates vão para baixo).
@@ -4583,6 +4580,9 @@ e5faf274|- **VELOCIDADE**: Ticks por linha: com que finura slides, vibrato, atra
 12ff7ec0|- **ABERTURA**: O quanto as vozes em uníssono se abrem para a esquerda e a direita.
 3d833932|- **INÍCIO**: Onde, no sample, as notas começam.
 fa4ade62|- **PASSO**: Quantas linhas o cursor anda depois de uma nota digitada.
+"""
+
+    private const val MANUAL_PT_3 = """
 2d8bd2b7|- **SUSTENTAÇÃO**: O nível mantido enquanto a tecla está pressionada.
 553ed9e7|- **TRACKER**: Ligado: o instrumento vira uma música de tracker (seu patch é o instrumento 01). Desligado: volta ao patch único (Desfazer restaura a música).
 2794c945|- **TRANSPOR**: Move as notas selecionadas em semitons; num módulo SoundFont, o preset inteiro (±24).
@@ -4662,6 +4662,9 @@ c9c4dd8f|- **Takes** (1.16.1): o TAKE da página da música dá outra execução
 5a56497b|- **Uma imagem como partitura** (1.16.2): toque num lugar vazio de um canal → Picture… → Steps (células acesas como passos em semicolcheias de uma escala maior, os graves embaixo) ou Chords (as cores como um acorde por compasso): um novo bloco de notas, para tocar com qualquer instrumento e editar como qualquer outro.
 126b0deb|- **Organismo** (1.16.3): uma fonte de modulação que sente o que ouve como o Biology do Lambda — energia, brilho ou atividade — frente ao que ouviu há pouco, para seguir a mixagem; MOOD define o quão devagar, e ele respira um pouco por conta própria.
 a17956a2|- **Mais estável no celular** (1.16.4): as threads de áudio dizem ao Android quanto tempo cada bloco pode levar, para que o sistema as mantenha rápidas o bastante (Android 12 ou mais novo); o diagnóstico mostra se ele fez isso e que tipo de build mediu.
+5e8bef3e|- **Módulos** são escolhidos com ‹ › no topo. Tudo fica à vista (1.17): as abas das páginas quebram em linhas, e uma página mostra todos os seus grupos, um embaixo do outro, com uma linha fina entre eles. O painel rola quando é mais alto que a tela. Nenhuma dica cobre a tela (0.75): na dúvida, o **?** — no topo de cada módulo e na linha de cima do Sapphire — abre este manual. Um toque duplo num controle deslizante o volta ao padrão e, enquanto você arrasta, o valor aparece flutuando acima dele (com "fino" quando o dedo se afasta do controle para passos mais finos).
+988c56b8|- **Tudo à vista** (1.17.0): todas as páginas e grupos de um módulo aparecem (sem Mostrar mais); envelopes e LFOs são desenhados como soam, cada um ao lado dos seus controles, com o tempo de cada estágio escrito embaixo.
+b13a2d3d|- **Um módulo por vez** (1.2.0): num canal do Sapphire, toque no nome de um módulo para abri-lo sobre o estúdio inteiro; o ˅ no cabeçalho dele (1.3.0) traz o resto de volta. O LFO 1 fica em ENVELOPE, o LFO 2 em FILTER, cada desenho ao lado dos seus controles (1.17): os estágios de um envelope tão largos quanto seus tempos pedem, numa escala comprimida para que um curto ainda apareça, cada tempo escrito embaixo, o sustain tracejado (dura enquanto a tecla estiver pressionada). Toque numa nota para ver seus botões; segure num espaço vazio para marcar onde colar. A automação desenha com ✎ ligado. **Horizontal** fica na ⚙.
 """
 
     private const val ES_1 = """
@@ -6621,6 +6624,7 @@ a17956a2|- **Mais estável no celular** (1.16.4): as threads de áudio dizem ao 
 1980|actividad
 1981|energía
 1982|la energía, el brillo o la actividad (los ataques) de lo que oye
+1983|s
 """
 
     private const val MANUAL_ES_1 = """
@@ -6628,7 +6632,6 @@ a17956a2|- **Mais estável no celular** (1.16.4): as threads de áudio dizem ao 
 f8e07987|Hecho a partir de las propias descripciones de la app sobre sus módulos, páginas y controles. En la app: ? en el panel de un módulo.
 305fe230|## Primeros pasos
 dce3f13d|- **Las pistas** están arriba: añade una (+) y elige su tipo — Kadavra (audio y sus módulos), Lambda (ruido, drones, imágenes), Sapphire (composición). La sesión de la pista seleccionada decide qué módulos ofrece el panel.
-53cd9d57|- **Los módulos** se eligen con ‹ › arriba. Cada uno tiene páginas (pestañas) y muestra primero sus controles principales; **Mostrar más**, debajo, abre todas las páginas, grupos y controles (**Mostrar menos** los cierra; se recuerda por módulo). El panel se desplaza cuando es más alto que la pantalla. Ningún consejo tapa la pantalla (0.75): ante la duda, el **?** — arriba de cada módulo y en la fila superior de Sapphire — abre este manual. Un doble toque en un deslizador lo vuelve a su valor por defecto y, mientras lo arrastras, su valor flota encima (con "fino" cuando el dedo se aleja del deslizador para pasos más finos).
 10610aa1|- **La forma de onda** (0.77) es donde se edita el audio. **Toca**: el cursor de reproducción va ahí. **Arrastra** con un dedo: desplazar; con dos: zoom. **Mantén pulsada una región**: queda seleccionada — arrastra sus **bordes** para recortarla, sus **tiradores de fundido** redondos (esquinas superiores) para ajustar los fundidos, o **mantén pulsado y arrastra** su cuerpo para moverla; los bordes se ajustan a otros bordes, al cursor y a los marcadores. **Mantén pulsado y arrastra** en cualquier otro sitio: una selección de tiempo, cuyos **bordes** también se pueden arrastrar. Arrastrar un borde o un fundido con el dedo por encima o por debajo de la fila es más preciso (y no se ajusta). Los botones sobre la forma de onda siguen lo seleccionado — una región (dividir, duplicar, invertir, ganancia, eliminar…), una selección de tiempo (fundido de entrada, fundido de salida, silencio, recortar, ajustar, copiar, cortar, pegar, eliminar, bucle, normalizar; todo Twilight es su propio módulo) — y **⋯** muestra todos los botones. Deshacer ↶ y Rehacer ↷ siempre están ahí; el scrub se activa en el ⚙.
 0ea89635|- **En Sapphire** (0.78) **Deshacer** ↶ y **Rehacer** ↷ están siempre en la fila superior: en el Tracker, el piano roll, un canal, el master. La pantalla de un canal tiene un **teclado** abajo (**⌨ Teclas** lo abre o lo pliega; se recuerda): varios dedos tocan acordes, un dedo deslizándose toca cada tecla por la que pasa; − y + cambian la octava, Vel la fuerza con que toca. Suena a través del instrumento, los efectos y el master del canal, así que cualquier cambio se oye al momento. En el piano roll, una nota seleccionada tiene su propio punto de duración; con varias, un punto abajo a la derecha de la selección muestra su duración común (o "mixta") y las cambia todas; el anillo de arriba a la derecha las estira en proporción.
 af654300|- **Reproducción** (0.81): el botón junto al transporte indica cómo avanza — **→ Adelante** sigue más allá del final hasta que pares, **↺ Bucle** vuelve a donde empezó cuando termina el contenido (o el marcador de fin). ⟳ sigue repitiendo entre los marcadores.
@@ -6663,7 +6666,6 @@ a2492671|- **De borde a borde** (1.5.1): en horizontal la ventana ocupa toda la 
 510906e3|- **La ventana, ordenada** (1.5.0): en horizontal el estado va junto al logo y el mezclador ocupa toda la altura a la derecha. El Importar de Kadavra pasa a Expulsar cuando la pista ya tiene su audio. En Sapphire un canal se abre con una fila compacta (menú, nombre, su osciloscopio, cerrar) — su volumen y panorama están en el mezclador; la fila del master está arriba del mezclador. Con el Tracker de izquierda a derecha, el botón de la cuadrícula está en su esquina. El master tiene un limitador: las mezclas fuertes se bajan en vez de saturar.
 b7b672c3|- **La ventana horizontal** (1.4.0): en horizontal la app es una sola ventana — el mezclador de lado a la derecha, el teclado de un canal abajo; ⚙ → Islas para las columnas antiguas. ⚙ → Idioma: Português, Español. Slides: el punto es donde llega el glide (de lado y arriba o abajo); dos dedos de lado: el ataque del vibrato.
 99d5d6ca|- **Slides** (1.3.0): en el piano roll, Slide en una nota y luego ∿ para darle forma — arrástralo, arrastra su punto, pellizca para el vibrato; mantén pulsada una segunda nota para conectar. Dos toques rápidos eliminan una nota (General → NOTAS). Pantalla completa: ⚙ → Barra de estado.
-5e3e23f4|- **Un módulo a la vez** (1.2.0): en un canal de Sapphire toca el nombre de un módulo para abrirlo sobre todo el estudio; el ˅ de su cabecera (1.3.0) trae de vuelta el resto. El LFO 1 está bajo ENVELOPE, el LFO 2 bajo FILTER. Toca una nota para ver sus botones; mantén pulsado un hueco para marcar dónde pegar. La automatización dibuja con ✎ activado. **Horizontal** está en el ⚙.
 955e26ec|- **Estudios independientes** (1.1.0): cada estudio reproduce y exporta por su cuenta. **⚙** en cada estudio: exportar, scrub, ajustes de la app y diagnóstico. **Procesar** pone el resultado en su sitio; **Vista previa** lo reproduce. **Qué hacer** está tras el ?. En Sapphire el teclado de un canal abierto está abajo, en el lugar del mezclador.
 071af147|- **Kadavra 1.0** (1.0.0): la primera versión completa — todo lo anterior, junto.
 f5336e78|- **Efectos** (0.99.5): **EQ dinámico** (+ Añadir → EQ), **Delay de cinta** y **Convolver** (+ Añadir → Espacio), y las salas Studio, Spring y Vast de Wagner. El convolver es el efecto más pesado: en un teléfono más lento mantén su LENGTH corto.
@@ -6795,9 +6797,6 @@ f3795102|### BANDA
 080b6e97|La banda abierta: activa, tipo, frecuencia, ganancia, Q, pendiente, lado y solo. Arrastra su punto en la curva.
 ad331ffd|### EQ
 bb22e283|El ecualizador entero: modo estéreo, salida, comparación A/B, presets, el analizador, restablecer.
-"""
-
-    private const val MANUAL_ES_2 = """
 3ea65873|- **A/B**: Alterna entre dos ajustes, A y B, para compararlos; el que no se oye se conserva.
 d08e5e36|- **ANALIZADOR**: El espectro detrás de la curva: la pista en el cursor antes de Charon, después, ambos o apagado.
 7ea7f920|- **CAMPANA**: Campana (pico): realza o atenúa una región alrededor de su frecuencia.
@@ -6808,6 +6807,9 @@ c1ce2ef9|- **FREC.**: Frecuencia de la banda 1, de 20 Hz a 20 kHz: el centro de 
 eb6e7153|- **HI**: Shelf de agudos: realza o atenúa todo lo que está por encima de su frecuencia.
 ac8019b3|- **HP**: Paso alto: quita lo que está por debajo de su frecuencia (12 a 48 dB por octava).
 0024387f|- **LO**: Shelf de graves: realza o atenúa todo lo que está por debajo de su frecuencia.
+"""
+
+    private const val MANUAL_ES_2 = """
 fcb3ef9b|- **LP**: Paso bajo: quita lo que está por encima de su frecuencia (12 a 48 dB por octava).
 1b200a7a|- **MODO**: Estéreo: cada banda en ambos canales. Izquierda/Derecha: bandas por canal. Mid/Side: bandas en el centro (L+R) o en los lados (L−R).
 06c0cb80|- **NOTCH**: Notch: quita una región estrecha (zumbido, un silbido, una resonancia).
@@ -7223,9 +7225,6 @@ caadb1b2|- **NIVEL**: El nivel de una capa o de un módulo SoundFont, en dB.
 c3271ab3|- **NOTAS**: Las notas grabadas en la pista: suenan con el transporte y entran en Procesar y en las exportaciones; tócalo para borrarlas.
 f0cc32d7|- **OCTAVA**: El do más grave del teclado.
 74a31536|- **PAD**: Ejemplo: pad poli, dos sierras por voz, unísono 2, LFO de filtro lento, envolvente larga.
-"""
-
-    private const val MANUAL_ES_3 = """
 d936304f|- **PAN**: Izquierda o derecha (en un módulo SoundFont, sumado al lugar propio de cada sample).
 734f5aa5|- **PÁNICO**: Silencia todos los instrumentos (una nota colgada).
 ac882857|- **PATRÓN**: El patrón que se muestra y edita en el tracker.
@@ -7235,6 +7234,9 @@ ac882857|- **PATRÓN**: El patrón que se muestra y edita en el tracker.
 a271f1f7|- **IMPRIMIR ARP**: Escribe como notas en el patrón lo que toca el arpegiador del canal, y apaga el arpegiador.
 24c1335b|- **PROBABILIDAD**: Probabilidad de que la nota suene cada vez (decidida por la semilla de la canción: un renderizado suena como se oyó).
 6ebe624c|- **CUANTIZAR**: Lleva las notas seleccionadas a las filas.
+"""
+
+    private const val MANUAL_ES_3 = """
 8eb6c393|- **GRABAR**: Activado: las notas tocadas mientras corre el transporte quedan en la pista (Parar las guarda; Deshacer las quita).
 709c1141|- **LIBERACIÓN**: Cuánto tarda la nota en apagarse al soltar la tecla.
 b0b2c636|- **QUITAR**: Devuelve la pista a pista vacía (deshacer recupera el instrumento).
@@ -7331,6 +7333,9 @@ c9c4dd8f|- **Tomas** (1.16.1): TAKE en la página de la canción da otra interpr
 5a56497b|- **Una imagen como partitura** (1.16.2): toca un lugar vacío de un canal → Picture… → Steps (celdas encendidas como pasos en semicorcheas de una escala mayor, los graves abajo) o Chords (los colores como un acorde por compás): un nuevo bloque de notas, para tocar con cualquier instrumento y editar como cualquier otro.
 126b0deb|- **Organismo** (1.16.3): una fuente de modulación que siente lo que oye como Biology de Lambda — energía, brillo o actividad — frente a lo que ha oído hace poco, para seguir la mezcla; MOOD define cuán despacio, y respira un poco por sí mismo.
 a17956a2|- **Más estable en el teléfono** (1.16.4): los hilos de audio le dicen a Android cuánto puede tardar cada bloque, para que el sistema los mantenga lo bastante rápidos (Android 12 o más nuevo); el diagnóstico muestra si lo hizo y qué tipo de build midió.
+5e8bef3e|- **Los módulos** se eligen con ‹ › arriba. Todo queda a la vista (1.17): las pestañas de las páginas pasan a varias líneas, y una página muestra todos sus grupos, uno debajo de otro, con una línea fina entre ellos. El panel se desplaza cuando es más alto que la pantalla. Ningún consejo tapa la pantalla (0.75): ante la duda, el **?** — arriba de cada módulo y en la fila superior de Sapphire — abre este manual. Un doble toque en un deslizador lo vuelve a su valor por defecto y, mientras lo arrastras, su valor flota encima (con "fino" cuando el dedo se aleja del deslizador para pasos más finos).
+988c56b8|- **Todo a la vista** (1.17.0): se muestran todas las páginas y grupos de un módulo (sin Mostrar más); las envolventes y los LFO se dibujan como suenan, cada uno junto a sus controles, con el tiempo de cada etapa escrito debajo.
+b13a2d3d|- **Un módulo a la vez** (1.2.0): en un canal de Sapphire toca el nombre de un módulo para abrirlo sobre todo el estudio; el ˅ de su cabecera (1.3.0) trae de vuelta el resto. El LFO 1 está bajo ENVELOPE, el LFO 2 bajo FILTER, cada dibujo junto a sus controles (1.17): las etapas de una envolvente tan anchas como piden sus tiempos, en una escala comprimida para que una corta aún se vea, cada tiempo escrito debajo, el sustain discontinuo (dura mientras se mantiene la tecla). Toca una nota para ver sus botones; mantén pulsado un hueco para marcar dónde pegar. La automatización dibuja con ✎ activado. **Horizontal** está en el ⚙.
 """
 
     private const val JA_1 = """
@@ -9290,6 +9295,7 @@ a17956a2|- **Más estable en el teléfono** (1.16.4): los hilos de audio le dice
 1980|活動
 1981|エネルギー
 1982|聴いている音のエネルギー、明るさ、または活動（アタック）
+1983|s
 """
 
     private const val MANUAL_JA_1 = """
@@ -9297,7 +9303,6 @@ a17956a2|- **Más estable en el teléfono** (1.16.4): los hilos de audio le dice
 f8e07987|アプリ自身が持つモジュール・ページ・コントロールの説明から作られています。アプリ内では、モジュールのパネルの ? から開けます。
 305fe230|## 基本操作
 dce3f13d|- **トラック**は上部に並びます。(+) で追加し、種類を選びます — Kadavra(オーディオとそのモジュール)、Lambda(ノイズ、ドローン、画像)、Sapphire(作曲)。選択中のトラックのセッションによって、パネルに出るモジュールが決まります。
-53cd9d57|- **モジュール**は上部の ‹ › で選びます。それぞれにページ(タブ)があり、まず主なコントロールが表示されます。その下の **もっと見る** で全ページ・グループ・コントロールが開きます(**表示を減らす** で閉じます。モジュールごとに記憶)。画面より高いときはパネルがスクロールします。画面を覆うヒントはありません (0.75)。迷ったら、各モジュールの上部と Sapphire の上段にある **?** でこのマニュアルが開きます。スライダーをダブルタップすると初期値に戻り、ドラッグ中は値が上に浮かんで表示されます(指をスライダーから離すと細かい刻みになり「微調整」と表示)。
 10610aa1|- **波形** (0.77) はオーディオを編集する場所です。**タップ**:再生位置がそこへ移動。**ドラッグ**:1本指でスクロール、2本指でズーム。**リージョンを長押し**:選択されます — **端**をドラッグしてトリム、丸い **フェードハンドル**(上の角)でフェードを設定、本体を **長押ししてドラッグ** で移動。端はほかの端、再生位置、マーカーにスナップします。それ以外の場所で **長押ししてドラッグ**:時間範囲の選択になり、その **端** もドラッグできます。端やフェードを、指を行の上か下にずらしてドラッグすると、より細かく動きます(スナップなし)。波形の上のボタンは選択に応じて変わります — リージョン(分割、複製、反転、ゲイン、削除…)、時間範囲(フェードイン、フェードアウト、無音化、切り抜き、トリム、コピー、カット、貼り付け、削除、ループ、ノーマライズ。Twilight 全体は独立したモジュール)— **⋯** ですべてのボタンを表示。元に戻す ↶ とやり直す ↷ は常にあります。スクラブは ⚙ で切り替えます。
 0ea89635|- **Sapphire では** (0.78) **元に戻す** ↶ と **やり直す** ↷ が常に上段にあります:トラッカー、ピアノロール、チャンネル、マスターのどこでも。チャンネル画面の下には **鍵盤** があります(**⌨ 鍵盤** で開閉。状態は記憶)。複数の指で和音、指を滑らせると通過した鍵盤を順に鳴らします。− と + でオクターブ、Vel で強さを変えます。音はチャンネルの楽器・エフェクト・マスターを通るので、変更はすぐに聞こえます。ピアノロールでは、選択した1音に専用の長さドットがあります。複数のときは選択範囲の右下に1つのドットが共通の長さ(または「混在」)を示し、すべてをまとめて変えます。右上のリングは比率を保って伸縮します。
 af654300|- **再生** (0.81):トランスポートの横のボタンが再生の進み方を示します — **→ 先へ** は終わりを過ぎても停止するまで進み、**↺ ループ** は内容(または終了マーカー)が終わると再生開始位置へ戻ります。⟳ はこれまでどおりマーカー間をループします。
@@ -9332,7 +9337,6 @@ a2492671|- **端から端まで** (1.5.1):横向きではウィンドウが画�
 510906e3|- **ウィンドウの整理** (1.5.0):横向きでは、ステータスがロゴの横に、ミキサーが右側に全高で並びます。Kadavra の 読み込み は、トラックにオーディオが入ると 取り出し に変わります。Sapphire ではチャンネルがコンパクトな1行(メニュー、名前、スコープ、閉じる)で開き、音量とパンはミキサーにあります。マスターの行はミキサーの上端。トラッカーが左から右のとき、グリッドのボタンは隅にあります。マスターにはリミッターがあり、大きすぎるミックスは歪む代わりに下げられます。
 b7b672c3|- **横向きウィンドウ** (1.4.0):横向きではアプリが1つのウィンドウに — 右側にミキサー、下にチャンネルの鍵盤。昔の列表示は ⚙ → アイランド。⚙ → 言語:Português、Español。スライド:ドットはグライドの到達点(横方向と上下)。2本指で横に:ビブラートのかかり始め。
 99d5d6ca|- **スライド** (1.3.0):ピアノロールでノートに スライド をかけ、∿ で形を作ります — スライド自体やそのドットをドラッグ、ピンチでビブラート。2つ目のノートを長押ししてつなげます。素早く2回タップでノートを削除(一般 → ノート)。全画面:⚙ → ステータスバー。
-5e3e23f4|- **1度に1モジュール** (1.2.0):Sapphire のチャンネルでモジュール名をタップすると、スタジオ全体の上に開きます。ヘッダーの ˅ (1.3.0) で残りが戻ります。LFO 1 は ENVELOPE の下、LFO 2 は FILTER の下。ノートをタップでそのボタン、空いた場所を長押しで貼り付け位置をマーク。オートメーションは ✎ オンで描きます。**横向き** は ⚙ にあります。
 955e26ec|- **独立したスタジオ** (1.1.0):各スタジオは単独で再生・書き出しします。どのスタジオにも **⚙**:書き出し、スクラブ、アプリの設定、診断。**処理** は結果をその場に置き、**プレビュー** で再生します。**やること** は ? の奥。Sapphire では、開いたチャンネルの鍵盤がミキサーの位置、下側に出ます。
 071af147|- **Kadavra 1.0** (1.0.0):初めての完全版 — ここまでのすべてをひとつに。
 f5336e78|- **エフェクト** (0.99.5):**ダイナミック EQ**(+ 追加 → EQ)、**テープディレイ** と **Convolver**(+ 追加 → 空間)、そして Wagner のルーム Studio、Spring、Vast。Convolver はいちばん重いエフェクトなので、遅めの端末では LENGTH を短めに。
@@ -9409,9 +9413,6 @@ c94e34a8|- **量**:マジックエフェクトのかかり具合、0〜1。
 319d1913|- **確率**:各粒が鳴る確率。低いほどまばらで途切れたテクスチャに。
 fa695b61|- **カット分散**:各粒のフィルター周波数を最大この オクターブ数だけランダムにずらします:きらめく多彩な雲に。
 6598e4b5|- **カットオフ**:粒のフィルター周波数。
-"""
-
-    private const val MANUAL_JA_2 = """
 cede8f83|- **ディケイ**:各粒にかかる指数フェード:0 = なし、1 = 強い(打楽器的な粒)。
 b216b330|- **削除**:保存したプリセットを1つ削除します。
 23f20213|- **密度**:1秒あたりに始まる粒の数、1〜500 Hz。低いと別々のクリックや音、高いと途切れない雲になります。
@@ -9422,6 +9423,9 @@ b70d2c3c|- **エンベ**:各粒の内部エンベロープ:Hann(なめらか)、
 cd538a33|- **エンベロープデプス**:エンベロープが対象をどれだけ(どちら向きに)動かすか(0 = オフ)。
 4e2025ce|- **エンベロープ位相**:粒のエンベロープが周期のどこから始まるか(0〜1)。
 2577f02c|- **エンベロープ形状**:エンベロープの形:上昇、下降、または上昇してから下降。
+"""
+
+    private const val MANUAL_JA_2 = """
 2b438e17|- **エンベロープ送り先**:全長にかかるエンベロープが動かすもの(ライブでは繰り返し)。
 67e0afe5|- **フィルター**:各粒に専用フィルター:ローパス(暗く)、ハイパス(細く)、バンドパス(音程のある帯域)。
 0537e2c5|- **フォーカス**:PROB モード:粒が最も大きい部分にどれだけ集まるか(位置は レベル^(3 x フォーカス) に比例して選ばれます)。
@@ -9774,9 +9778,6 @@ d3a2f91f|### チャンネル(詳細)
 08260f36|左右入れ替え、モノ、片側のみ、極性、バランス、トラックへの分割、モノ/ステレオファイル。
 aed0fcd5|### マーク(詳細)
 186fdd67|マーカー:追加、移動、削除。オーディオから見つけたアタックと拍。
-"""
-
-    private const val MANUAL_JA_3 = """
 46a941d1|### 履歴(詳細)
 324c99dd|取り消せるすべてのステップ(新しい順):どこへでも戻れます。
 9ef08406|- **+ マーカー**:再生位置にマーカー。
@@ -9789,6 +9790,9 @@ c7e0871d|- **戻る**:このステップの前に戻ります(このステップ
 9c6f705d|- **チャンネル**:レンダリング操作と極性を適用するチャンネル:両方、左のみ、右のみ。
 1957a6c0|- **クリア**:選択を解除します。
 be000995|- **エンベロープをクリア**:選択範囲に触れるリージョンの音量エンベロープを消します。
+"""
+
+    private const val MANUAL_JA_3 = """
 af93c694|- **マークをクリア**:マーカーをすべて消します。
 de1666da|- **コピー**:選択範囲をクリップボードに保持(オーディオはコピーされず、リージョンは同じファイルを参照)。
 1983cd56|- **クロップ**:トラック全体のうち選択範囲だけを残します。
@@ -10000,6 +10004,12 @@ c9c4dd8f|- **テイク**（1.16.1）：曲ページの TAKE で同じ曲の別�
 5a56497b|- **画像を楽譜に**（1.16.2）：チャンネルの空いた場所をタップ → Picture… → Steps（明るいマスを長音階の 16 分音符ステップに、低音は下）または Chords（色を 1 小節 1 和音に）：新しいノートのブロックができ、どの楽器でも鳴らせ、他と同じく編集できる。
 126b0deb|- **生命体（Organism）**（1.16.3）：Lambda の Biology のように聴いた音を感じ取るモジュレーション・ソース——エネルギー、明るさ、活動——を最近聴いたものと比べるので、ミックスに従う。MOOD で追従の遅さを決め、それ自身も少し呼吸する。
 a17956a2|- **スマートフォンでより安定**（1.16.4）：オーディオ・スレッドが各ブロックにかけてよい時間を Android に伝え、システムが十分な速さを保つ（Android 12 以降）。診断は、そうなったかどうかと、どの種類のビルドを測ったかを示す。
+5e8bef3e|- **モジュール**は上部の ‹ › で選びます。すべてが見えます (1.17)。ページのタブは複数行に折り返し、ページはすべてのグループを上下に並べて細い線で区切って表示します。画面より高いときはパネルがスクロールします。画面を覆うヒントはありません (0.75)。迷ったら、各モジュールの上部と Sapphire の上段にある **?** でこのマニュアルが開きます。スライダーをダブルタップすると初期値に戻り、ドラッグ中は値が上に浮かんで表示されます(指をスライダーから離すと細かい刻みになり「微調整」と表示)。
+988c56b8|- **すべてが見える** (1.17.0):モジュールのページとグループがすべて表示されます(「もっと見る」はなくなりました)。エンベロープと LFO は鳴るとおりに描かれ、それぞれのコントロールの横に置かれ、各ステージの時間が下に書かれます。
+"""
+
+    private const val MANUAL_JA_4 = """
+b13a2d3d|- **1度に1モジュール** (1.2.0):Sapphire のチャンネルでモジュール名をタップすると、スタジオ全体の上に開きます。ヘッダーの ˅ (1.3.0) で残りが戻ります。LFO 1 は ENVELOPE の下、LFO 2 は FILTER の下にあり、それぞれの図はコントロールの横にあります (1.17)。エンベロープの各ステージは時間に応じた幅で、短いステージも見えるよう圧縮した目盛りで描かれ、時間が下に書かれ、サステインは破線です(キーを押している間続きます)。ノートをタップでそのボタン、空いた場所を長押しで貼り付け位置をマーク。オートメーションは ✎ オンで描きます。**横向き** は ⚙ にあります。
 """
 
     private const val ZH_1 = """
@@ -11953,6 +11963,7 @@ a17956a2|- **スマートフォンでより安定**（1.16.4）：オーディ�
 1980|活跃度
 1981|能量
 1982|它所听到声音的能量、亮度或活跃度（起音）
+1983|s
 """
 
     private const val MANUAL_ZH_1 = """
@@ -11960,7 +11971,6 @@ a17956a2|- **スマートフォンでより安定**（1.16.4）：オーディ�
 f8e07987|根据应用自身对模块、页面和控件的描述生成。在应用中：点模块面板上的 ?。
 305fe230|## 基本操作
 dce3f13d|- **轨道**在顶部：点 (+) 添加一条并选择类型 — Kadavra（音频及其模块）、Lambda（噪声、持续音、图片）、Sapphire（作曲）。所选轨道的会话决定面板中提供哪些模块。
-53cd9d57|- **模块**用顶部的 ‹ › 选择。每个模块有若干页面（标签页），先显示主要控件；下方的 **显示更多** 会展开所有页面、分组和控件（**显示更少** 收起；按模块分别记住）。面板高于屏幕时可以滚动。屏幕上不会弹出提示 (0.75)：有疑问时，点 **?** — 在每个模块顶部，以及 Sapphire 的顶行 — 即可打开本手册。双击滑块可恢复默认值；拖动时数值会浮在滑块上方（手指移离滑块以更细步进调节时显示“精细”）。
 10610aa1|- **波形** (0.77) 是编辑音频的地方。**点按**：播放头移到该处。**拖动**：单指平移，双指缩放。**长按一个区域**：将其选中 — 拖动它的 **边缘** 进行修剪，拖动圆形的 **淡变手柄**（上方两角）设置淡入淡出，或 **长按并拖动** 区域本身来移动；边缘会吸附到其他边缘、播放头和标记。在其他位置 **长按并拖动**：创建时间选区，它的 **边缘** 也可以拖动。拖动边缘或淡变时把手指移到该行上方或下方，调节更精细（且不吸附）。波形上方的按键随选中内容变化 — 区域（分割、复制一份、反转、增益、删除…）、时间选区（淡入、淡出、静音、裁剪、修剪、复制、剪切、粘贴、删除、循环、标准化；完整的 Twilight 是单独的模块）— **⋯** 显示全部按键。撤销 ↶ 和重做 ↷ 始终可用；拖动试听在 ⚙ 中开关。
 0ea89635|- **在 Sapphire 中** (0.78)，**撤销** ↶ 和 **重做** ↷ 始终在顶行：音轨编辑器、钢琴卷帘、通道、主输出中都是如此。通道界面底部有 **键盘**（**⌨ 键盘** 打开或收起，状态会记住）：多指弹和弦，手指滑过会依次弹响经过的每个键；− 和 + 切换八度，Vel 调节力度。声音经过该通道的乐器、效果和主输出，所以任何改动都能立刻听到。在钢琴卷帘中，选中单个音符时它有自己的时长圆点；选中多个时，选区右下角的一个圆点显示共同时长（或“混合”）并统一修改；右上角的圆环按比例拉伸它们。
 af654300|- **播放** (0.81)：走带控制旁的按键表示播放方式 — **→ 向前** 越过结尾继续播放，直到你停止；**↺ 循环** 在内容（或结束标记）结束时回到开始播放的位置。⟳ 仍在标记之间循环。
@@ -11995,7 +12005,6 @@ a2492671|- **全屏铺满** (1.5.1)：横屏时窗口占满整个屏幕，按键
 510906e3|- **整理后的窗口** (1.5.0)：横屏时状态显示在标志旁边，混音台占据右侧整个高度。当轨道已有音频时，Kadavra 的 导入 会变为 弹出。在 Sapphire 中，通道以一行紧凑的栏打开（菜单、名称、示波器、关闭）— 音量和声像在混音台中；主输出的那一行在混音台顶部。音轨编辑器从左到右排列时，网格按键在其角落。主输出带有限制器：过响的混音会被压低而不是削波。
 b7b672c3|- **横屏窗口** (1.4.0)：横屏时应用是一个整体窗口 — 混音台侧放在右边，通道的键盘在底部；⚙ → 分区 可切回旧的分栏。⚙ → 语言：Português、Español。滑音：圆点表示滑音到达的位置（横向和上下）；双指横向：颤音的起始。
 99d5d6ca|- **滑音** (1.3.0)：在钢琴卷帘中，对音符使用 滑音，然后用 ∿ 塑形 — 拖动它或它的圆点，捏合调节颤音；长按第二个音符将两者连接。快速点两下删除音符（通用 → 音符）。全屏：⚙ → 状态栏。
-5e3e23f4|- **一次一个模块** (1.2.0)：在 Sapphire 通道中，点模块名称即可在整个工作室上方打开它；其表头的 ˅ (1.3.0) 会让其他内容回来。LFO 1 在 ENVELOPE 下，LFO 2 在 FILTER 下。点音符显示它的按键；长按空白处标记粘贴位置。开启 ✎ 时绘制自动化。**横屏** 在 ⚙ 中。
 955e26ec|- **各自独立的工作室** (1.1.0)：每个工作室独立播放和导出。每个工作室都有 **⚙**：导出、拖动试听、应用设置和诊断。**处理** 把结果放到原位；**预览** 播放它。**怎么做** 在 ? 后面。在 Sapphire 中，打开的通道的键盘位于底部，即混音台的位置。
 071af147|- **Kadavra 1.0** (1.0.0)：第一个完整版本 — 以上所有内容的集合。
 f5336e78|- **效果** (0.99.5)：**动态 EQ**（+ 添加 → EQ）、**磁带延迟** 和 **Convolver**（+ 添加 → 空间），以及 Wagner 的房间 Studio、Spring 和 Vast。Convolver 是最耗资源的效果：在较慢的手机上请把它的 LENGTH 设短一些。
@@ -12160,9 +12169,6 @@ ff1a3101|### 颜色
 eb8d9db3|早期反射、低频和高频衰减、阻尼、闪避、冻结和反转。
 988f014b|### 脉冲响应
 96a7827a|卷积：导入脉冲响应 WAV，修剪、标准化或反转它。
-"""
-
-    private const val MANUAL_ZH_2 = """
 d43aa4c2|- **阻尼**：高频吸收，0 到 0.95：越高墙面越暗、越柔软。
 297cc61b|- **扩散**：早期声音的扩散，0 到 1：低 = 清晰分开的回声，高 = 平滑的混响铺底。
 b98bba25|- **闪避**：干声响亮时降低混响，在间隙中让它展开：词句和起音更清晰。
@@ -12170,6 +12176,9 @@ b374f9ff|- **早期反射**：早期反射与后期混响的比例：0 = 只有�
 d71ea7fd|- **冻结**：把混响原样无限保持；之后进入的声音不再进入。从任意时刻生成一个铺底。
 28afa8a6|- **高频衰减**：高频相对于衰减时间的持续长度：低于 ×1 时尾音在消失过程中变暗（3 kHz 以上），就像真实房间。
 a29d4aa0|- **导入**：选择一个 WAV 作为脉冲响应（复制到项目中）；模式切换为卷积。
+"""
+
+    private const val MANUAL_ZH_2 = """
 d8a1bc3c|- **脉冲响应长度**：只使用脉冲响应的这么长（off = 全部，最长 20 秒）：尾音更短。
 16321f9f|- **脉冲响应反转**：倒放脉冲响应：空间逐渐涌起，而不是消逝。
 ce385702|- **脉冲响应起点**：跳过脉冲响应的开头（之前的静音，或直达声）。
@@ -12599,12 +12608,12 @@ b87d76ff|- **应用 ID** (1.5.9)：com.kadavra——在装有旧版 Kadavra 的�
 e9fb4547|- **版权与 Tracker**（1.6.0）：⚙ → **关于** 显示 © 2026 Numinal（保留所有权利），以及他人制作的字体和声音及其许可证。Sapphire 的 Tracker 默认**从左到右**（⚙ → Tracker → 方向：⇆ 左/右 在前，⇅ 上/下）。
 b565d351|- **视图与播放头**（1.6.1）：音轨编辑器和钢琴卷帘会停留在你放置的位置，播放时也是如此。若要在播放时让播放头保持在视野内，请打开 ⚙ → 音轨编辑器 → *音轨编辑器: 跟随播放头* 或 *钢琴卷帘: 跟随播放头*（或钢琴卷帘的 **跟随** 键）；每项选择都会被记住。
 7c30db6d|- **调制**（1.7.0）：效果的 **调制** 选项卡（Heisenberg、合唱、降采样器、磁带延迟、泵感）。*+ 调制* 会询问由什么驱动——LFO、随机、漂移，或输入声音的电平、瞬态或亮度——以及驱动哪个控件；深度 决定幅度（负值：反方向）。LFO、随机或漂移按其 速率 运行，或开启 同步 后跟随歌曲的节拍。同一控件上的多个调制会叠加；移除 让控件回到其设定值。
-"""
-
-    private const val MANUAL_ZH_3 = """
 87278bae|- **跨通道调制**（1.8.0）：调制 选项卡中的电平、瞬态或亮度源有 *听* —— 自身的声音，或另一个通道的声音：一个通道的电平、起音或亮度驱动另一个通道的效果。Charon（每个频段的 频率、增益 和 Q，以及 输出）和 Wagner（RT60、阻尼、扩散、调制、宽度、混合、早期）也可以被调制；被调制的控件会显示 ∿。
 b4b0e78e|- **通道的调制器**（1.8.1）：+ 添加 → *调制器* 会给通道一个 **调制器** 框。每个调制器（LFO、随机、漂移，或某个声音的电平、瞬态或亮度）可以降低通道的 **音量**（颤音、闪避）并移动它的 **声像**；通道的效果在 调制 选项卡的 *+ 调制* 中会最先看到它（“LFO 1 · 通道”），因此一个调制器可以同时移动多个控件。
 b14ab1d4|- **主控的调制器；圆环**（1.8.2）：主控同样有 + 添加 → *调制器* —— 由其效果共享（“LFO 1 · master”），降低它的 音量，监听整个混音或某个通道。歌曲播放时，每个被调制的控件（∿）的滑块上都会显示一个圆环：调制此刻把它带到的位置。
+"""
+
+    private const val MANUAL_ZH_3 = """
 401ec76d|- **合成器能听到通道的调制器**（1.9.0）：在振荡器的 MOD 部分，路由的来源可以是 *调制器 1* 到 *调制器 4* —— 通道的调制器框。一个通道 LFO 让所有声部拥有同样的颤音或滤波扫频；另一个通道的电平或起音可以在每一击时关闭滤波器。
 f898c72b|- **双音与伪复音**（1.9.1）：振荡器的 声部 → 模式 提供 *双音*（两个声部；被第三个音占用的音在那个键松开后回来）和 *伪复音*（在其他音按住时弹下的音加入它们当前所在的包络，没有自己的起音）。
 138191ca|- **MPE、弯音与触后**（1.9.2）：MIDI 键盘的弯音轮（±2 个半音）和触后会传到琴键演奏的合成器；来自 MPE 控制器时，每个音都有自己的弯音（48 个半音）和压力（按得越重声音越强）。
@@ -12663,6 +12672,9 @@ c9c4dd8f|- **版本（Take）**（1.16.1）：歌曲页面的 TAKE 给出同一�
 5a56497b|- **把图片当作乐谱**（1.16.2）：点击通道的空白处 → Picture… → Steps（亮的格子作为大调音阶上的十六分音符步进，低音在下）或 Chords（颜色作为每小节一个和弦）：一个新的音符块，可用任何乐器演奏，并像其他块一样编辑。
 126b0deb|- **有机体（Organism）**（1.16.3）：一种调制源，像 Lambda 的 Biology 那样感知所听到的声音——能量、亮度或活跃度——并与最近听到的相比较，从而跟随混音；MOOD 设定跟随的快慢，它还会自己轻轻呼吸。
 a17956a2|- **在手机上更稳定**（1.16.4）：音频线程告诉 Android 每个块可以用多长时间，让系统保持它们足够快（Android 12 及更新版本）；诊断会显示系统是否这样做，以及测量的是哪种构建。
+5e8bef3e|- **模块**用顶部的 ‹ › 选择。一切都在眼前 (1.17)：页面标签会自动换行，一个页面显示它的所有分组，上下排列，中间以细线分隔。面板高于屏幕时可以滚动。屏幕上不会弹出提示 (0.75)：有疑问时，点 **?** — 在每个模块顶部，以及 Sapphire 的顶行 — 即可打开本手册。双击滑块可恢复默认值；拖动时数值会浮在滑块上方（手指移离滑块以更细步进调节时显示“精细”）。
+988c56b8|- **一切都在眼前** (1.17.0)：模块的所有页面和分组都会显示（不再有“显示更多”）；包络和 LFO 按实际发声的样子绘制，各自位于其控件旁边，每个阶段的时间写在下方。
+b13a2d3d|- **一次一个模块** (1.2.0)：在 Sapphire 通道中，点模块名称即可在整个工作室上方打开它；其表头的 ˅ (1.3.0) 会让其他内容回来。LFO 1 在 ENVELOPE 下，LFO 2 在 FILTER 下，每幅图都在其控件旁边 (1.17)：包络的各阶段按其时间所需的宽度绘制，采用压缩刻度，短的阶段也能看到，每个时间写在下方，延音 (sustain) 为虚线（按住琴键时一直持续）。点音符显示它的按键；长按空白处标记粘贴位置。开启 ✎ 时绘制自动化。**横屏** 在 ⚙ 中。
 """
 
     private const val HI_1 = """
@@ -14619,6 +14631,7 @@ a17956a2|- **在手机上更稳定**（1.16.4）：音频线程告诉 Android �
 1980|सक्रियता
 1981|ऊर्जा
 1982|जो वह सुनता है उसकी ऊर्जा, चमक या सक्रियता (आघात)
+1983|s
 """
 
     private const val MANUAL_HI_1 = """
@@ -14626,7 +14639,6 @@ a17956a2|- **在手机上更稳定**（1.16.4）：音频线程告诉 Android �
 f8e07987|यह ऐप के अपने मॉड्यूल, पेज और कंट्रोल के विवरण से बना है। ऐप में: किसी मॉड्यूल के पैनल में ? दबाएं।
 305fe230|## शुरुआत
 dce3f13d|- **ट्रैक** सबसे ऊपर होते हैं: (+) से एक जोड़ें और उसका प्रकार चुनें — Kadavra (ऑडियो और उसके मॉड्यूल), Lambda (नॉइज़, ड्रोन, तस्वीरें), Sapphire (कंपोज़िशन)। चुने गए ट्रैक का सेशन तय करता है कि पैनल में कौन-से मॉड्यूल मिलेंगे।
-53cd9d57|- **मॉड्यूल** ऊपर ‹ › से चुने जाते हैं। हर मॉड्यूल में पेज (टैब) होते हैं और पहले उसके मुख्य कंट्रोल दिखते हैं; उनके नीचे **और दिखाएं** हर पेज, ग्रुप और कंट्रोल खोल देता है (**कम दिखाएं** उन्हें बंद करता है; हर मॉड्यूल के लिए याद रहता है)। पैनल स्क्रीन से लंबा हो तो स्क्रॉल होता है। स्क्रीन पर कोई टिप नहीं आती (0.75): जब शक हो, तो **?** — हर मॉड्यूल के ऊपर और Sapphire की ऊपरी पंक्ति में — यह मैनुअल खोलता है। स्लाइडर पर डबल टैप करने से वह अपनी डिफ़ॉल्ट वैल्यू पर लौट आता है, और खींचते समय उसकी वैल्यू ऊपर तैरती दिखती है (उंगली स्लाइडर से दूर ले जाने पर बारीक कदमों के लिए "बारीक" लिखा आता है)।
 10610aa1|- **वेवफ़ॉर्म** (0.77) वह जगह है जहां ऑडियो एडिट होता है। **टैप**: प्लेहेड वहां चला जाता है। एक उंगली से **खींचें**: आगे-पीछे जाएं; दो उंगलियों से: ज़ूम। **किसी रीजन को देर तक दबाएं**: वह चुन लिया जाता है — उसके **किनारे** खींचकर ट्रिम करें, उसके गोल **फ़ेड हैंडल** (ऊपरी कोने) से फ़ेड सेट करें, या उसे **देर तक दबाकर खींचें** ताकि वह खिसके; किनारे दूसरे किनारों, प्लेहेड और मार्करों से चिपक जाते हैं। कहीं और **देर तक दबाकर खींचें**: समय का एक चुनाव बनता है, जिसके **किनारे** भी खींचे जा सकते हैं। उंगली को पंक्ति से ऊपर या नीचे रखकर किनारा या फ़ेड खींचने से ज़्यादा बारीकी मिलती है (और चिपकता नहीं)। वेवफ़ॉर्म के ऊपर के बटन चुनी हुई चीज़ के हिसाब से बदलते हैं — रीजन (बांटें, डुप्लिकेट, उल्टा, गेन, डिलीट…), समय का चुनाव (फ़ेड इन, फ़ेड आउट, साइलेंस, क्रॉप, ट्रिम, कॉपी, कट, पेस्ट, डिलीट, लूप, नॉर्मलाइज़; पूरा Twilight अपना अलग मॉड्यूल है) — और **⋯** हर बटन दिखाता है। पूर्ववत ↶ और फिर से करें ↷ हमेशा वहीं रहते हैं; स्क्रबिंग ⚙ में चालू होती है।
 0ea89635|- **Sapphire में** (0.78) **पूर्ववत** ↶ और **फिर से करें** ↷ हमेशा ऊपरी पंक्ति में रहते हैं: ट्रैकर, पियानो रोल, चैनल और मास्टर में। चैनल की स्क्रीन पर नीचे एक **कीबोर्ड** है (**⌨ कीज़** उसे खोलता या समेटता है; याद रहता है): कई उंगलियों से कॉर्ड बजते हैं, उंगली फिसलाने पर रास्ते की हर की बजती है; − और + ऑक्टेव बदलते हैं, Vel बताता है कितनी ज़ोर से बजे। आवाज़ चैनल के इंस्ट्रूमेंट, इफ़ेक्ट और मास्टर से होकर आती है, इसलिए हर बदलाव तुरंत सुनाई देता है। पियानो रोल में एक चुने गए नोट का अपना लंबाई वाला बिंदु होता है; कई नोट हों तो चुनाव के निचले दाएं कोने का एक बिंदु उनकी साझा लंबाई (या "मिली-जुली") दिखाता है और सबको बदलता है; ऊपरी दाएं कोने का छल्ला उन्हें अनुपात में खींचता है।
 af654300|- **प्लेबैक** (0.81): ट्रांसपोर्ट के पास वाला बटन बताता है कि प्लेबैक कैसे चलेगा — **→ आगे** अंत के बाद भी चलता रहता है जब तक आप रोकें नहीं, **↺ लूप** कंटेंट (या एंड मार्कर) खत्म होने पर वहीं लौटता है जहां से प्ले शुरू हुआ था। ⟳ पहले की तरह मार्करों के बीच लूप करता है।
@@ -14661,14 +14673,13 @@ a2492671|- **किनारे से किनारे तक** (1.5.1): आ�
 510906e3|- **सजी हुई विंडो** (1.5.0): आड़े में स्टेटस लोगो के बगल में रहता है और मिक्सर दाईं ओर पूरी ऊंचाई में चलता है। ट्रैक में ऑडियो आने पर Kadavra का इंपोर्ट, निकालें बन जाता है। Sapphire में चैनल एक छोटी-सी पंक्ति के साथ खुलता है (मेन्यू, नाम, स्कोप, बंद करें) — उसका वॉल्यूम और पैन मिक्सर में हैं; मास्टर की पंक्ति मिक्सर के सबसे ऊपर है। ट्रैकर बाएं से दाएं हो तो ग्रिड का बटन उसके कोने में है। मास्टर में लिमिटर है: तेज़ मिक्स क्लिप होने के बजाय धीमे कर दिए जाते हैं।
 b7b672c3|- **आड़ी विंडो** (1.4.0): आड़े में ऐप एक ही विंडो है — मिक्सर दाईं ओर, चैनल का कीबोर्ड नीचे; पुराने कॉलम के लिए ⚙ → आइलैंड। ⚙ → भाषा: Português, Español। स्लाइड: बिंदु वह जगह है जहां ग्लाइड पहुंचता है (बगल में और ऊपर या नीचे); दो उंगलियां बगल में: वाइब्रेटो का अटैक।
 99d5d6ca|- **स्लाइड** (1.3.0): पियानो रोल में किसी नोट पर स्लाइड, फिर ∿ से उसे आकार दें — उसे खींचें, उसका बिंदु खींचें, वाइब्रेटो के लिए पिंच करें; जोड़ने के लिए दूसरा नोट दबाए रखें। दो तेज़ टैप नोट डिलीट करते हैं (सामान्य → नोट्स)। पूरी स्क्रीन: ⚙ → स्टेटस बार।
-5e3e23f4|- **एक बार में एक मॉड्यूल** (1.2.0): Sapphire चैनल में मॉड्यूल के नाम पर टैप करें, वह पूरे स्टूडियो के ऊपर खुलेगा; उसके हेडर का ˅ (1.3.0) बाकी को वापस लाता है। LFO 1, ENVELOPE के नीचे है, LFO 2, FILTER के नीचे। नोट के बटन के लिए उस पर टैप करें; पेस्ट की जगह मार्क करने के लिए खाली जगह दबाए रखें। ऑटोमेशन ✎ चालू होने पर ड्रॉ होता है। **आड़ा लेआउट** ⚙ में है।
-"""
-
-    private const val MANUAL_HI_2 = """
 955e26ec|- **अपने-आप में पूरे स्टूडियो** (1.1.0): हर स्टूडियो खुद बजाता और एक्सपोर्ट करता है। हर स्टूडियो में **⚙**: एक्सपोर्ट, स्क्रबिंग, ऐप की सेटिंग्स और डायग्नोस्टिक्स। **प्रोसेस करें** नतीजा उसी जगह रखता है; **प्रीव्यू** उसे बजाता है। **क्या करें** ? के पीछे है। Sapphire में खुले चैनल का कीबोर्ड नीचे, मिक्सर की जगह होता है।
 071af147|- **Kadavra 1.0** (1.0.0): पहला पूरा वर्ज़न — ऊपर का सब कुछ, एक साथ।
 f5336e78|- **इफ़ेक्ट** (0.99.5): **डायनैमिक EQ** (+ जोड़ें → EQ), **टेप डिले** और **Convolver** (+ जोड़ें → स्पेस), और Wagner के कमरे Studio, Spring और Vast। Convolver सबसे भारी इफ़ेक्ट है: धीमे फ़ोन पर उसकी LENGTH छोटी रखें।
 5210faa2|- **और आवाज़ें** (0.99.4): बारह नए इंस्ट्रूमेंट प्रीसेट (लेयर वाले इंस्ट्रूमेंट पर ‹ ›), ड्रम किट Lo-fi, Trap और Techno, और SoundFont पर VARIATION (हर नोट थोड़ा अलग, ताकि दोहराए गए नोट असली बजाए हुए लगें)।
+"""
+
+    private const val MANUAL_HI_2 = """
 5ea2835e|- **मिक्सिंग टूल** (0.99.3): + जोड़ें → लेवल में **मल्टीबैंड**, **डी-एसर** और **ट्रांज़िएंट**। किसी चैनल का **कंप्रेसर** या **गेट** दूसरे चैनल को सुन सकता है: चुनने के लिए उसके बॉक्स पर **की: खुद** टैप करें (किक से बेस दबाना)। पियानो रोल में ⋯ → **और एडिट…**: क्वांटाइज़ (पूरा या आधा), स्विंग, ह्यूमनाइज़, क्रेसेंडो, वेलोसिटी, उल्टा क्रम, उल्टी पिच, स्ट्रम।
 662170e1|- **कीबोर्ड और TalkBack** (0.99.2): TalkBack के साथ, चैनल के कीबोर्ड की हर की का नाम तब बोला जाता है जब उंगली उसे ढूंढती है; डबल टैप उसे बजाता है।
 76b312c2|- **कम लेटेंसी** (0.99.1): आप जो बजाते हैं वह जल्दी सुनाई देता है — आउटपुट बफ़र उतना छोटा है जितना फ़ोन इजाज़त दे। अगर आपके फ़ोन पर प्लेबैक क्लिक करे, तो **स्थिर आउटपुट** चालू करें (मैनुअल के बटन): बड़ा बफ़र, थोड़ी ज़्यादा देरी।
@@ -14801,9 +14812,6 @@ d08e5e36|- **एनालाइज़र**: कर्व के पीछे क
 7ea7f920|- **बेल**: बेल (पीक): अपनी फ़्रीक्वेंसी के आसपास का हिस्सा बढ़ाता या घटाता है।
 b888567c|- **बूस्ट**: बैंड 1 का बूस्ट (+) या कट (−), ±24 dB: बेल, शेल्फ़ और टिल्ट। पास फ़िल्टर और नॉच में यह नहीं है।
 130ed3fc|- **BP**: बैंड-पास: अपनी फ़्रीक्वेंसी के आसपास का हिस्सा ही रखता है।
-"""
-
-    private const val MANUAL_HI_3 = """
 58b4c046|- **कॉपी करें**: सुनी जा रही सेटिंग को दूसरी में कॉपी करता है (A से B, या B से A)।
 c1ce2ef9|- **फ़्रीक्वेंसी**: बैंड 1 की फ़्रीक्वेंसी, 20 Hz से 20 kHz: बेल, नॉच या बैंड-पास का केंद्र; शेल्फ़ या पास फ़िल्टर का मोड़।
 eb6e7153|- **HI**: हाई शेल्फ़: अपनी फ़्रीक्वेंसी से ऊपर का सब कुछ बढ़ाता या घटाता है।
@@ -14812,6 +14820,9 @@ ac8019b3|- **HP**: हाई-पास: अपनी फ़्रीक्वे
 fcb3ef9b|- **LP**: लो-पास: अपनी फ़्रीक्वेंसी से ऊपर का हटाता है (12 से 48 dB प्रति ऑक्टेव)।
 1b200a7a|- **मोड**: स्टीरियो: हर बैंड दोनों चैनलों पर। बायां/दायां: हर चैनल के अलग बैंड। Mid/Side: बैंड बीच (L+R) पर या किनारों (L−R) पर।
 06c0cb80|- **नॉच**: नॉच: एक पतला हिस्सा हटाता है (हम, सीटी, कोई गूंज)।
+"""
+
+    private const val MANUAL_HI_3 = """
 fda7999e|- **चालू**: बैंड 1 चालू या बंद; बंद होने पर कुछ नहीं करता (उसकी सेटिंग्स रखी रहती हैं)।
 3b674b71|- **आउटपुट**: बैंड के बाद का लेवल, ±24 dB: पहले और बाद की आवाज़ बराबर करने के लिए (A/B कान से, वॉल्यूम से नहीं)।
 6ac9b22a|- **PK**: बेल (पीक): अपनी फ़्रीक्वेंसी के आसपास का हिस्सा बढ़ाता या घटाता है।
@@ -15024,9 +15035,6 @@ c59e93fc|- **लेवल**: इस टुकड़े का लेवल, −4
 bc5de88a|- **माइक्रोफ़ेड**: हर टुकड़े के किनारे पर छोटा फ़ेड, एक्सपोर्ट किए टुकड़ों पर भी: सख्त कट पर क्लिक नहीं (0 = बिल्कुल वही सैंपल)।
 948ed872|- **न्यूनतम चुप्पी**: SILENCE: दो आवाज़ों को अलग करने वाला सबसे छोटा शांत हिस्सा; इससे छोटे ठहराव टुकड़े के अंदर रहते हैं।
 e44e62de|- **मोड**: कट कहां पड़ें: बराबर टुकड़े, अटैक पर, चुप्पी के आसपास, टेम्पो ग्रिड पर, या हाथ से (वेव को देर तक दबाएं)।
-"""
-
-    private const val MANUAL_HI_4 = """
 bf1ed057|- **म्यूट**: यह टुकड़ा अपनी जगह रखता है पर चुप रहता है।
 48f4a0f8|- **क्रम**: ORIG क्रम रखता है, SHUFFLE उसे मिलाता है (सीड के साथ), BACKWARD टुकड़ों को आखिरी से पहले तक बजाता है।
 345cbeef|- **ओवरलैप**: किसी टुकड़े के अगले पर चढ़ने की संभावना: अगला इसके खत्म होने से पहले शुरू होता है और दोनों साथ बजते हैं।
@@ -15034,6 +15042,9 @@ c6297f46|- **ओवरलैप लंबाई**: दोनों टुकड�
 2ce30cf1|- **ओवरलैप सीमा**: छोटे टुकड़े का ज़्यादा से ज़्यादा कितना हिस्सा ओवरलैप ढक सकता है, 5% से 100%, ताकि छोटे टुकड़े दब न जाएं।
 7d66492c|- **पिच**: किसी टुकड़े के ट्रांसपोज़ होने की संभावना (लंबाई वही रहती है)।
 3fdfa7be|- **पिच ऊपर**: सबसे ऊंचा ट्रांसपोज़, सेमीटोन में (-24 से +24)। हर चुने टुकड़े को नीचे और ऊपर की सीमा के बीच पूरे सेमीटोन मिलते हैं।
+"""
+
+    private const val MANUAL_HI_4 = """
 1c6a124c|- **पिच नीचे**: सबसे नीचा ट्रांसपोज़, सेमीटोन में (-24 से +24)।
 f271adf9|- **दोहराएं**: यह टुकड़ा इतनी बार और, एक के बाद एक बजता है (किसी भी क्रम बदलाव से पहले)।
 ab4f60c7|- **उल्टा**: हर टुकड़े के उल्टा बजने की संभावना।
@@ -15248,9 +15259,6 @@ bb290659|- **मूल स्वर**: वह की जिस पर सैं�
 ff9e8536|- **स्केल**: गाने का स्केल (14 पहले से मौजूद)। स्केल लॉक चालू हो तो टाइप किए नोट उसी पर पड़ते हैं।
 ba68328d|- **स्केल लॉक**: चालू: स्केल से बाहर टाइप किया नोट स्केल के सबसे पास वाले नोट पर लिखा जाता है (बराबरी पर नीचे की ओर)।
 924320a6|- **सीक्वेंस**: उदाहरण: 8 स्टेप की धुन और यूक्लिडियन हाई-हैट जो ट्रांसपोर्ट के साथ बजते हैं (चलाएं दबाएं)।
-"""
-
-    private const val MANUAL_HI_5 = """
 090b07f9|- **गाना**: इस ट्रैक के लिए नोट्स का गाना बनाता है (ट्रैकर, पियानो रोल, कर्व, अरेंजमेंट)।
 e5faf274|- **स्पीड**: प्रति पंक्ति टिक: स्लाइड, वाइब्रेटो, डिले और रीट्रिगर कितनी बारीकी से चलें (गाने में Axx इसे बदलता है)।
 12ff7ec0|- **फैलाव**: यूनिसन आवाज़ें बाएं-दाएं कितनी फैलें।
@@ -15259,6 +15267,9 @@ fa4ade62|- **स्टेप**: नोट टाइप करने के ब�
 2d8bd2b7|- **सस्टेन**: की दबी रहने तक बना रहने वाला लेवल।
 553ed9e7|- **ट्रैकर**: चालू: इंस्ट्रूमेंट एक ट्रैकर गाना बन जाता है (उसका पैच इंस्ट्रूमेंट 01 है)। बंद: अकेले पैच पर वापस (पूर्ववत गाना लौटाता है)।
 2794c945|- **ट्रांसपोज़**: चुने गए नोटों को सेमीटोन में खिसकाता है; SoundFont मॉड्यूल पर पूरा प्रीसेट (±24)।
+"""
+
+    private const val MANUAL_HI_5 = """
 9e73d9d6|- **यूनिसन**: हर आवाज़ में ऑसिलेटर, डिट्यून (डिट्यून) किए और स्टीरियो में फैलाए गए।
 9fbb84dd|- **वेलोसिटी**: स्क्रीन की कीज़ कितनी ज़ोर से बजें। लेयर या SoundFont मॉड्यूल पर: वेलोसिटी लेवल को कितना बदले (0 %: हमेशा पूरा)।
 c4f8e026|- **व्यू**: Sapphire में व्यू वाले हिस्से में क्या दिखे: टाइमलाइन या ट्रैकर।
@@ -15335,6 +15346,9 @@ c9c4dd8f|- **टेक** (1.16.1): गाने के पेज का TAKE उ
 5a56497b|- **स्वरलिपि के रूप में चित्र** (1.16.2): किसी चैनल की खाली जगह छुएँ → Picture… → Steps (रोशन कोशिकाएँ मेजर स्केल के सोलहवें-स्वर कदमों की तरह, नीचे मंद्र) या Chords (उसके रंग हर बार एक कॉर्ड की तरह): स्वरों का एक नया ब्लॉक, किसी भी वाद्य से बजाने और किसी और की तरह संपादित करने के लिए।
 126b0deb|- **जीव (Organism)** (1.16.3): एक मॉड्यूलेशन स्रोत जो सुनी ध्वनि को Lambda के Biology की तरह महसूस करता है — ऊर्जा, चमक या सक्रियता — हाल में सुनी चीज़ के मुक़ाबले, ताकि मिक्स के साथ चले; MOOD तय करता है कितना धीरे, और वह अपने आप थोड़ा साँस लेता है।
 a17956a2|- **फ़ोन पर ज़्यादा स्थिर** (1.16.4): ऑडियो थ्रेड Android को बताते हैं कि हर ब्लॉक कितना समय ले सकता है, ताकि सिस्टम उन्हें पर्याप्त तेज़ रखे (Android 12 और नए); डायग्नोस्टिक दिखाता है कि ऐसा हुआ या नहीं, और किस तरह का बिल्ड मापा गया।
+5e8bef3e|- **मॉड्यूल** ऊपर ‹ › से चुने जाते हैं। सब कुछ सामने रहता है (1.17): पेजों के टैब कई पंक्तियों में आ जाते हैं, और एक पेज अपने सारे ग्रुप एक के नीचे एक दिखाता है, बीच में एक पतली रेखा के साथ। पैनल स्क्रीन से लंबा हो तो स्क्रॉल होता है। स्क्रीन पर कोई टिप नहीं आती (0.75): जब शक हो, तो **?** — हर मॉड्यूल के ऊपर और Sapphire की ऊपरी पंक्ति में — यह मैनुअल खोलता है। स्लाइडर पर डबल टैप करने से वह अपनी डिफ़ॉल्ट वैल्यू पर लौट आता है, और खींचते समय उसकी वैल्यू ऊपर तैरती दिखती है (उंगली स्लाइडर से दूर ले जाने पर बारीक कदमों के लिए "बारीक" लिखा आता है)।
+988c56b8|- **सब कुछ सामने** (1.17.0): मॉड्यूल के सारे पेज और ग्रुप दिखते हैं (और दिखाएं अब नहीं); एनवेलप और LFO वैसे ही बनते हैं जैसे बजते हैं, हर एक अपने कंट्रोल के बगल में, हर चरण का समय उसके नीचे लिखा।
+b13a2d3d|- **एक बार में एक मॉड्यूल** (1.2.0): Sapphire चैनल में मॉड्यूल के नाम पर टैप करें, वह पूरे स्टूडियो के ऊपर खुलेगा; उसके हेडर का ˅ (1.3.0) बाकी को वापस लाता है। LFO 1, ENVELOPE के नीचे है, LFO 2, FILTER के नीचे, हर चित्र अपने कंट्रोल के बगल में (1.17): एनवेलप के चरण उतने चौड़े जितना उनका समय मांगता है, एक सिकुड़े पैमाने पर ताकि छोटा चरण भी दिखे, हर समय नीचे लिखा, सस्टेन डैश वाली रेखा में (जब तक की दबी रहे, चलता है)। नोट के बटन के लिए उस पर टैप करें; पेस्ट की जगह मार्क करने के लिए खाली जगह दबाए रखें। ऑटोमेशन ✎ चालू होने पर ड्रॉ होता है। **आड़ा लेआउट** ⚙ में है।
 """
 
     private const val FR_1 = """
@@ -17288,6 +17302,7 @@ a17956a2|- **फ़ोन पर ज़्यादा स्थिर** (1.16.4
 1980|activité
 1981|énergie
 1982|l'énergie, la brillance ou l'activité (les attaques) de ce qu'il entend
+1983|s
 """
 
     private const val MANUAL_FR_1 = """
@@ -17295,7 +17310,6 @@ a17956a2|- **फ़ोन पर ज़्यादा स्थिर** (1.16.4
 f8e07987|Rédigé à partir des propres descriptions de l'app : ses modules, ses pages et ses commandes. Dans l'app : ? dans le panneau d'un module.
 305fe230|## Prise en main
 dce3f13d|- **Les pistes** sont en haut : ajoutez-en une (+) et choisissez son type — Kadavra (audio et ses modules), Lambda (bruit, drones, images), Sapphire (composition). La session de la piste sélectionnée détermine les modules proposés par le panneau.
-53cd9d57|- **Les modules** se choisissent avec ‹ › en haut. Chacun a des pages (onglets) et affiche d'abord ses commandes principales ; **Afficher plus**, juste en dessous, ouvre toutes les pages, groupes et commandes (**Afficher moins** les referme ; mémorisé par module). Le panneau défile quand il dépasse la hauteur de l'écran. Aucune astuce ne recouvre l'écran (0.75) : en cas de doute, le **?** — en haut de chaque module et dans la rangée du haut de Sapphire — ouvre ce manuel. Un double appui sur un curseur le remet à sa valeur par défaut, et pendant qu'on le fait glisser, sa valeur flotte au-dessus (avec « fin » quand le doigt s'écarte du curseur pour des pas plus fins).
 10610aa1|- **La forme d'onde** (0.77) est l'endroit où l'on édite l'audio. **Appui** : la tête de lecture y va. **Glisser** à un doigt : défilement ; à deux doigts : zoom. **Appui long sur une région** : elle est sélectionnée — faites glisser ses **bords** pour la rogner, ses **poignées de fondu** rondes (coins du haut) pour régler ses fondus, ou faites un **appui long puis glissez** son corps pour la déplacer ; les bords s'aimantent aux autres bords, à la tête de lecture et aux marqueurs. **Appui long puis glisser** ailleurs : une sélection temporelle, dont les **bords** se déplacent aussi. Faire glisser un bord ou un fondu avec le doigt au-dessus ou en dessous de la rangée est plus précis (et sans aimantation). Les touches au-dessus de la forme d'onde suivent la sélection — une région (scinder, dupliquer, inverser, gain, supprimer…), une sélection temporelle (fondu d'entrée, fondu de sortie, silence, rogner, ajuster, copier, couper, coller, supprimer, boucle, normaliser ; tout Twilight est un module à part) — et **⋯** affiche toutes les touches. Annuler ↶ et Rétablir ↷ sont toujours là ; le scrub s'active dans le ⚙.
 0ea89635|- **Dans Sapphire** (0.78) **Annuler** ↶ et **Rétablir** ↷ sont toujours dans la rangée du haut : dans le Tracker, le piano roll, un canal, le master. L'écran d'un canal a un **clavier** en bas (**⌨ Clavier** l'ouvre ou le replie ; mémorisé) : plusieurs doigts jouent des accords, un doigt qui glisse joue chaque touche qu'il traverse ; − et + changent l'octave, Vel la force de jeu. Le son passe par l'instrument, les effets et le master du canal : tout changement s'entend aussitôt. Dans le piano roll, une note sélectionnée a son propre point de durée ; avec plusieurs, un point en bas à droite de la sélection indique leur durée commune (ou « mixte ») et les modifie toutes ; l'anneau en haut à droite les étire proportionnellement.
 af654300|- **Lecture** (0.81) : la touche à côté du transport indique comment la lecture se poursuit — **→ Avancer** continue après la fin jusqu'à l'arrêt, **↺ Boucle** revient au point de départ quand le contenu (ou le marqueur de fin) se termine. ⟳ boucle toujours entre les marqueurs.
@@ -17330,7 +17344,6 @@ a2492671|- **D'un bord à l'autre** (1.5.1) : à l'horizontale, la fenêtre occu
 510906e3|- **La fenêtre, rangée** (1.5.0) : à l'horizontale, l'état est à côté du logo et la table de mixage occupe toute la hauteur à droite. L'Importer de Kadavra devient Éjecter quand la piste a son audio. Dans Sapphire, un canal s'ouvre avec une seule rangée compacte (menu, nom, son oscilloscope, fermer) — son volume et son panoramique sont dans la table de mixage ; la rangée du master est en haut de celle-ci. Avec le Tracker de gauche à droite, la touche de la grille est dans son coin. Le master a un limiteur : les mix trop forts sont baissés au lieu de saturer.
 b7b672c3|- **La fenêtre en paysage** (1.4.0) : à l'horizontale, l'app tient en une fenêtre — la table de mixage sur le côté droit, le clavier d'un canal en bas ; ⚙ → Îlots pour les anciennes colonnes. ⚙ → Langue : Português, Español. Glissés : le point marque où le glissement arrive (sur le côté, et vers le haut ou le bas) ; deux doigts sur le côté : l'attaque du vibrato.
 99d5d6ca|- **Glissés** (1.3.0) : dans le piano roll, Glissé sur une note, puis ∿ pour le façonner — faites-le glisser, son point aussi, pincez pour le vibrato ; maintenez une seconde note pour les relier. Deux appuis rapides suppriment une note (Général → NOTES). Plein écran : ⚙ → Barre d'état.
-5e3e23f4|- **Un module à la fois** (1.2.0) : dans un canal de Sapphire, appuyez sur le nom d'un module pour l'ouvrir par-dessus tout le studio ; le ˅ de son en-tête (1.3.0) ramène le reste. Le LFO 1 est sous ENVELOPE, le LFO 2 sous FILTER. Appuyez sur une note pour ses touches ; maintenez un espace vide pour marquer où coller. L'automation se dessine avec ✎ activé. **Paysage** est dans le ⚙.
 955e26ec|- **Des studios autonomes** (1.1.0) : chaque studio joue et exporte de lui-même. **⚙** dans chaque studio : export, scrub, réglages de l'app et diagnostic. **Traiter** met le résultat en place ; **Aperçu** le joue. **Que faire** se trouve derrière le ?. Dans Sapphire, le clavier d'un canal ouvert est en bas, à la place de la table de mixage.
 071af147|- **Kadavra 1.0** (1.0.0) : la première version complète — tout ce qui précède, réuni.
 f5336e78|- **Effets** (0.99.5) : **EQ dynamique** (+ Ajouter → EQ), **Délai à bande** et **Convolver** (+ Ajouter → Espace), et les salles Studio, Spring et Vast de Wagner. Le convolver est l'effet le plus lourd : sur un téléphone plus lent, gardez son LENGTH court.
@@ -17445,9 +17458,6 @@ ffda2483|- **RAMPE** : Incline l'enveloppe du grain : négatif = attaque rapide 
 931428d8|- **RÉSO.** : La résonance du filtre des grains.
 11974120|- **RÉVERB** : Dose de réverbération sur le nuage de grains, de 0 à 1.
 9082b556|- **INVERSER** : Probabilité qu'un grain soit lu à l'envers, de 0 à 1.
-"""
-
-    private const val MANUAL_FR_2 = """
 10124af1|- **LECTURE ALÉAT.** : Décalage aléatoire de l'endroit où chaque grain lit, en fraction de la boucle : 0 = suit la tête de lecture, 1 = n'importe où dans la boucle.
 e5cf9821|- **S&H** : Sample & hold : les valeurs aléatoires (décalage de lecture, panoramique, hauteur) ne sont retirées que tous les N grains (1 = à chaque grain).
 1c11b00f|- **ENREGISTRER** : Enregistre les réglages de Safo comme preset de cette session (nouveau, ou en remplaçant l'un des vôtres).
@@ -17455,6 +17465,9 @@ a5035023|- **SILENCE** : Motif rythmique : grains sautés après chaque groupe d
 5b303b91|- **DOUX** : Filtre passe-bas en sortie (Hz) ; « off » à 20 kHz. Adoucit les nuages de grains durs ou qui cliquent.
 c03556e8|- **SOURCE** : Où lisent les grains : CLOUD parcourt la boucle à la VITESSE ; PROB privilégie les passages forts (FOCUS) ; FIELD dérive, en déplaçant lecture et hauteur (TURB).
 eb87938f|- **VITESSE** : Mode nuage : vitesse à laquelle la position de lecture parcourt la boucle (1 = vitesse d'origine, 0 = figé, négatif = à l'envers).
+"""
+
+    private const val MANUAL_FR_2 = """
 b7affdb3|- **ÉTENDUE** : Décalage de hauteur fixe et aléatoire par grain, jusqu'à ± ce nombre de demi-tons (un nuage qui sonne comme un accord).
 7be466e0|- **DÉBUT** : Début de la région de boucle dans la source (temps).
 a376673f|- **TURB** : Mode FIELD : vitesse et turbulence du point qui guide la position de lecture et la hauteur.
@@ -17849,9 +17862,6 @@ c2b912fe|- **GATE DE L'ARP** : Durée de chaque note arpégée, en part de son p
 648dab0c|- **OCTAVES DE L'ARP** : Combien d'octaves l'arpège monte (1 à 4).
 0ef03fe0|- **VITESSE DE L'ARP** : Durée de chaque pas de l'arpégiateur : 1/4, 1/8, 1/16, 1/32 ou triolets.
 9d73f9fa|- **SWING DE L'ARP** : Retarde un pas sur deux, jusqu'à un demi-pas.
-"""
-
-    private const val MANUAL_FR_3 = """
 366d499a|- **ATTAQUE** : Le temps que met une note à atteindre son niveau maximal.
 43aa86a7|- **BASSE** : Exemple : basse mono, dent de scie et sub à travers un ladder avec son enveloppe, glide legato.
 bd3fdac7|- **TEMPS** : Durée du motif en cours de modification, en temps.
@@ -17863,6 +17873,9 @@ ef23c5b6|- **ACCORD** : Activé : le curseur reste en place après une note, don
 abb961be|- **DÉCLIN** : Le temps qu'il faut ensuite pour descendre jusqu'au MAINTIEN.
 164a7048|- **DÉLAI** : Décale la note plus tard dans sa ligne.
 e59e5ed2|- **DÉSACCORD** : De combien les voix à l'unisson sont désaccordées, en cents (voix extérieures).
+"""
+
+    private const val MANUAL_FR_3 = """
 932fcb78|- **DRONE** : Exemple : dent de scie grave, quinte et bruit rose à travers un ladder résonant qui bouge lentement ; tenez une touche.
 67c73b4c|- **RETIRER** : Retire le motif en cours de modification (et ses clips dans l'arrangement).
 0f3b2df9|- **QUANTITÉ D'ENV.** : De combien d'octaves l'enveloppe du filtre ouvre (ou ferme) la coupure.
@@ -17998,6 +18011,9 @@ c9c4dd8f|- **Prises** (1.16.1) : TAKE sur la page du morceau donne une autre int
 5a56497b|- **Une image comme partition** (1.16.2) : touchez un endroit vide d'une voie → Picture… → Steps (les cases allumées en pas de doubles croches d'une gamme majeure, les graves en bas) ou Chords (ses couleurs en un accord par mesure) : un nouveau bloc de notes, à jouer avec n'importe quel instrument et à éditer comme les autres.
 126b0deb|- **Organisme** (1.16.3) : une source de modulation qui perçoit ce qu'elle entend comme Biology de Lambda — énergie, brillance ou activité — par rapport à ce qu'elle a entendu récemment, pour suivre le mix ; MOOD règle sa lenteur, et elle respire un peu d'elle-même.
 a17956a2|- **Plus stable sur le téléphone** (1.16.4) : les fils audio disent à Android combien de temps chaque bloc peut prendre, pour que le système les garde assez rapides (Android 12 et plus récent) ; le diagnostic montre s'il l'a fait, et quel type de build il a mesuré.
+5e8bef3e|- **Les modules** se choisissent avec ‹ › en haut. Tout est visible (1.17) : les onglets des pages passent à la ligne, et une page montre tous ses groupes, l'un sous l'autre, séparés par un trait fin. Le panneau défile quand il dépasse la hauteur de l'écran. Aucune astuce ne recouvre l'écran (0.75) : en cas de doute, le **?** — en haut de chaque module et dans la rangée du haut de Sapphire — ouvre ce manuel. Un double appui sur un curseur le remet à sa valeur par défaut, et pendant qu'on le fait glisser, sa valeur flotte au-dessus (avec « fin » quand le doigt s'écarte du curseur pour des pas plus fins).
+988c56b8|- **Tout est visible** (1.17.0) : toutes les pages et tous les groupes d'un module s'affichent (plus de Afficher plus) ; les enveloppes et les LFO sont dessinés comme ils sonnent, chacun à côté de ses commandes, la durée de chaque étape écrite dessous.
+b13a2d3d|- **Un module à la fois** (1.2.0) : dans un canal de Sapphire, appuyez sur le nom d'un module pour l'ouvrir par-dessus tout le studio ; le ˅ de son en-tête (1.3.0) ramène le reste. Le LFO 1 est sous ENVELOPE, le LFO 2 sous FILTER, chaque dessin à côté de ses commandes (1.17) : les étapes d'une enveloppe aussi larges que leurs durées le demandent, sur une échelle comprimée pour qu'une étape courte reste visible, chaque durée écrite dessous, le sustain en pointillé (il dure tant que la touche est tenue). Appuyez sur une note pour ses touches ; maintenez un espace vide pour marquer où coller. L'automation se dessine avec ✎ activé. **Paysage** est dans le ⚙.
 """
 
     private const val AR_1 = """
@@ -19951,6 +19967,7 @@ a17956a2|- **Plus stable sur le téléphone** (1.16.4) : les fils audio disent �
 1980|النشاط
 1981|الطاقة
 1982|طاقة ما يسمعه أو سطوعه أو نشاطه (الضربات)
+1983|s
 """
 
     private const val MANUAL_AR_1 = """
@@ -19958,7 +19975,6 @@ a17956a2|- **Plus stable sur le téléphone** (1.16.4) : les fils audio disent �
 f8e07987|أُعدّ من أوصاف التطبيق نفسه لوحداته وصفحاته وعناصر التحكم فيه. داخل التطبيق: اضغط ? في لوحة أي وحدة.
 305fe230|## أساسيات التنقل
 dce3f13d|- **المسارات** في الأعلى: أضف مسارًا (+) واختر نوعه — Kadavra (الصوت ووحداته)، Lambda (الضجيج، الأصوات الممتدة، الصور)، Sapphire (التأليف). جلسة المسار المحدد هي التي تحدد الوحدات التي تعرضها اللوحة.
-53cd9d57|- **الوحدات** تُختار بـ ‹ › في الأعلى. لكل وحدة صفحات (تبويبات)، وتعرض أولًا عناصر التحكم الرئيسية؛ و**عرض المزيد** تحتها يفتح كل الصفحات والمجموعات وعناصر التحكم (**عرض أقل** يغلقها؛ ويُحفظ ذلك لكل وحدة). تُمرَّر اللوحة إذا كانت أطول من الشاشة. لا تظهر نصائح تغطي الشاشة (0.75): عند الشك، اضغط **?** — أعلى كل وحدة وفي الصف العلوي من Sapphire — لفتح هذا الدليل. النقر المزدوج على شريط التمرير يعيده إلى قيمته الافتراضية، وأثناء سحبه تطفو قيمته فوقه (مع كلمة «دقيق» عندما يبتعد الإصبع عن الشريط للحصول على خطوات أدق).
 10610aa1|- **الموجة الصوتية** (0.77) هي مكان تحرير الصوت. **النقر**: ينتقل مؤشر التشغيل إلى هناك. **السحب** بإصبع واحد: تحريك العرض؛ بإصبعين: تكبير وتصغير. **الضغط المطوّل على مقطع**: يُحدَّد — اسحب **حافتيه** لقصّه، و**مقبضي التلاشي** الدائريين (الزاويتين العلويتين) لضبط التلاشي، أو **اضغط مطوّلًا واسحب** جسمه لنقله؛ تلتصق الحواف بالحواف الأخرى وبمؤشر التشغيل وبالعلامات. **الضغط المطوّل والسحب** في أي مكان آخر: تحديد زمني، ويمكن سحب **حافتيه** أيضًا. سحب حافة أو تلاشٍ مع إبعاد الإصبع فوق الصف أو تحته يكون أدق (ودون التصاق). تتبع الأزرار فوق الموجة ما هو محدد — مقطع (تقسيم، تكرار، عكس، كسب، حذف…)، أو تحديد زمني (ظهور تدريجي، تلاشٍ تدريجي، صمت، اقتصاص، تشذيب، نسخ، قص، لصق، حذف، حلقة، تسوية المستوى؛ وTwilight كاملًا وحدة مستقلة) — و**⋯** يعرض كل الأزرار. التراجع ↶ والإعادة ↷ موجودان دائمًا؛ ويُفعَّل الاستماع أثناء السحب من ⚙.
 0ea89635|- **في Sapphire** (0.78) يوجد **التراجع** ↶ و**الإعادة** ↷ دائمًا في الصف العلوي: في المتتبِّع، وبيانو رول، والقناة، والماستر. في شاشة القناة **لوحة مفاتيح** في الأسفل (**⌨ المفاتيح** تفتحها أو تطويها؛ ويُحفظ ذلك): عدة أصابع تعزف أكوردات، والإصبع المنزلق يعزف كل مفتاح يمر عليه؛ − و+ يغيّران الأوكتاف، وVel قوة العزف. يمر الصوت عبر آلة القناة ومؤثراتها والماستر، فيُسمع أي تغيير فورًا. في بيانو رول، للنوتة المحددة الواحدة نقطة طول خاصة بها؛ ومع عدة نوتات، تعرض نقطة واحدة أسفل يمين التحديد طولها المشترك (أو «مختلط») وتغيّرها كلها؛ والحلقة أعلى اليمين تمدّها بالتناسب.
 af654300|- **التشغيل** (0.81): الزر بجوار أدوات النقل يبيّن كيف يستمر التشغيل — **→ للأمام** يستمر بعد النهاية حتى تتوقف، و**↺ حلقة** يعود إلى حيث بدأ التشغيل عندما ينتهي المحتوى (أو علامة النهاية). ويظل ⟳ يكرر بين العلامتين.
@@ -19993,7 +20009,6 @@ a2492671|- **من حافة إلى حافة** (1.5.1): في الوضع الأفق
 510906e3|- **النافذة مرتّبة** (1.5.0): في الوضع الأفقي تقع الحالة بجوار الشعار ويمتد المازج بكامل الارتفاع على اليمين. زر استيراد في Kadavra يصبح إخراج بعد أن يحصل المسار على صوته. في Sapphire تُفتح القناة بصف واحد مضغوط (قائمة، اسم، راسم موجتها، إغلاق) — ومستوى صوتها وتوزيعها في المازج؛ وصف الماستر أعلى المازج. حين يكون المتتبِّع من اليسار إلى اليمين يكون زر الشبكة في زاويته. للماستر محدِّد: المزج المرتفع يُخفَض بدل أن يتشوّه.
 b7b672c3|- **النافذة الأفقية** (1.4.0): في الوضع الأفقي يصبح التطبيق نافذة واحدة — المازج على جانبه الأيمن، ولوحة مفاتيح القناة في الأسفل؛ ⚙ ← الجزر للأعمدة القديمة. ⚙ ← اللغة: Português، Español. الانزلاقات: النقطة هي حيث يصل الانزلاق (جانبيًا وإلى الأعلى أو الأسفل)؛ إصبعان جانبيًا: بداية الاهتزاز.
 99d5d6ca|- **الانزلاقات** (1.3.0): في بيانو رول، انزلاق على نوتة، ثم ∿ لتشكيله — اسحبه واسحب نقطته، وقرّب إصبعيك للاهتزاز؛ واضغط مطولًا على نوتة ثانية للوصل. نقرتان سريعتان تحذفان النوتة (عام ← النوتات). ملء الشاشة: ⚙ ← شريط الحالة.
-5e3e23f4|- **وحدة واحدة في كل مرة** (1.2.0): في قناة Sapphire انقر اسم وحدة لفتحها فوق الاستوديو كله؛ و˅ في رأسها (1.3.0) يعيد الباقي. LFO 1 تحت ENVELOPE، وLFO 2 تحت FILTER. انقر نوتة لأزرارها؛ واضغط مطولًا على مكان فارغ لتحديد موضع اللصق. تُرسم الأتمتة مع تفعيل ✎. **الوضع الأفقي** في ⚙.
 955e26ec|- **استوديوهات مستقلة** (1.1.0): كل استوديو يشغّل ويصدّر بنفسه. **⚙** في كل استوديو: التصدير، والاستماع أثناء السحب، وإعدادات التطبيق، والتشخيص. **معالجة** تضع النتيجة في مكانها؛ و**معاينة** تشغّلها. **ماذا تفعل** خلف ?. في Sapphire تكون لوحة مفاتيح القناة المفتوحة في الأسفل، مكان المازج.
 071af147|- **Kadavra 1.0** (1.0.0): أول إصدار مكتمل — كل ما سبق، مجتمعًا.
 f5336e78|- **المؤثرات** (0.99.5): **EQ ديناميكي** (+ إضافة ← EQ)، و**تأخير شريطي** و**Convolver** (+ إضافة ← الفضاء)، وغرف Wagner: Studio وSpring وVast. الـ Convolver أثقل المؤثرات: على هاتف أبطأ اجعل LENGTH قصيرًا.
@@ -20033,9 +20048,6 @@ b604dee9|يقطّع الدخل إلى شرائح ويعيد ترتيبها قب�
 fbe8b9fe|- **الهجمات**: Vocoder: تبقى الهجمات كما هي بدل أن يلطّخها التمديد.
 106a7694|- **المعامل**: عدد الشرائح التي يُقطَّع إليها الدخل قبل المعالجة (من 2 إلى 512)؛ ويُعاد ترتيبها عشوائيًا (حسب البذرة).
 47358db3|- **FFT**: حجم تحليل Vocoder: الأكبر = طبقة أدق وخلفيات أنعم؛ الأصغر = توقيت أوضح. Auto: حسب معدل العينات.
-"""
-
-    private const val MANUAL_AR_2 = """
 00fe1d85|- **تجميد**: Vocoder: يثبّت الصوت عند «تجميد عند» لهذه المدة (0 = بلا تجميد)؛ والباقي يُشغَّل ممدودًا.
 d01c4911|- **تجميد عند**: موضع التجميد الطيفي: 0 = بداية المادة، 1 = نهايتها.
 7dbf3732|- **الوضع**: Extreme: ‏Paulstretch (سحب ناعمة، بأي طول). Vocoder: مُركِّب صوتي طوري يحافظ على الهجمات، مع التجميد والتلطيخ والطبقة.
@@ -20044,6 +20056,9 @@ d01c4911|- **تجميد عند**: موضع التجميد الطيفي: 0 = بد
 c44bf98c|- **البذرة**: البذرة العشوائية: البذرة نفسها مع الإعدادات نفسها تعطي دائمًا النتيجة نفسها؛ غيّرها لتنويع جديد.
 d45965fc|- **الشكل**: نافذة Vocoder: ‏Hann (الافتراضية) أو Blackman-Harris (فصل أنظف للتوافقيات المتقاربة).
 d80cecf0|- **شرائح**: يشغّل مرحلة التقطيع التمهيدية أو يوقفها. عند الإيقاف: تعالج الوحدة الدخل كما هو.
+"""
+
+    private const val MANUAL_AR_2 = """
 d118e6c9|- **تلطيخ**: Vocoder: يلطّخ الطيف عبر الزمن؛ الأعلى = أكثر ضبابية وطيفية.
 f647d032|- **تمديد زمني**: معامل الطول، من 1x إلى 100x. ‏8x تحوّل 10 ثوانٍ إلى 80. الطبقة لا تتغير؛ والهجمات تذوب في النسيج.
 9fcbded2|- **التنوّع**: مدى اختلاف أطوال الشرائح: 0 = شرائح متساوية، 1 = تختلف الأطوال حتى ±90%.
@@ -20340,9 +20355,6 @@ e1923543|### الوصلات
 3619f281|### الفضاء (متقدم)
 331ef3a3|فترات صمت عشوائية بين الشرائح، وشرائح تتداخل مع التالية وتُسمع معها.
 b1dcea1d|### تنويع (متقدم)
-"""
-
-    private const val MANUAL_AR_3 = """
 75a64999|طبقة عشوائية (بأنصاف الأصوات، مع الحفاظ على الطول) وسرعة عشوائية (مع الحفاظ على الطبقة) لبعض الشرائح.
 cfda0965|- **مسح**: يزيل كل التعديلات الخاصة بكل شريحة (المستوى، الكتم، القلب، الحذف، التكرار).
 b8145ccc|- **مسح القطع**: يزيل كل القطوع اليدوية (يصبح المسار في MANUAL شريحة واحدة).
@@ -20351,6 +20363,9 @@ dd12c599|- **تقسيم**: تُقطَّع كل شريحة مجددًا إلى ه
 56afec1e|- **تصدير**: يحفظ كل شريحة كملف WAV مستقل في مجلد تختاره، بالترتيب، بمستواها وقلبها؛ والشرائح التي لم تُمس تبقى مطابقة للأصل.
 338ee30c|- **قلب**: تُعزف هذه الشريحة معكوسة دائمًا (مهما كانت نتيجة «عكس»).
 942679ca|- **فجوة**: صمت يُدرج بين الشرائح، من 0 إلى 2000 ملّي ثانية (مع الفجوة يصبح المزج المتقاطع ظهورًا/تلاشيًا تدريجيًا).
+"""
+
+    private const val MANUAL_AR_3 = """
 2aee53ed|- **الشبكة**: GRID: شريحة لكل خطوة على إيقاع الجلسة، من بداية الصوت (مازورات أو أجزاء من النبضة).
 c59e93fc|- **المستوى**: مستوى هذه الشريحة، من −48 إلى +12 ديسيبل.
 bc5de88a|- **تلاشٍ دقيق**: تلاشٍ قصير عند كل حافة شريحة، وفي الشرائح المصدّرة أيضًا: لا طقطقة عند القطوع الحادة (0 = العينات كما هي).
@@ -20607,11 +20622,11 @@ b14ab1d4|- **معدِّلات الماستر؛ الحلقات** (1.8.2): للم�
 f898c72b|- **ثنائي الأصوات وشبه متعدد الأصوات** (1.9.1): يقدّم VOICE → MODE في المذبذب *ثنائي الأصوات* (صوتان؛ النغمة التي تأخذ مكانها نغمة ثالثة تعود عند ترك ذلك المفتاح) و*شبه متعدد الأصوات* (نغمة تُعزف بينما غيرها مضغوط تنضم إلى غلافها حيث هو، بلا هجوم خاص بها).
 138191ca|- **MPE وثني النغمة واللمس اللاحق** (1.9.2): تصل عجلة ثني النغمة في لوحة MIDI (±2 نصف تون) واللمس اللاحق إلى السنث الذي تعزفه المفاتيح؛ ومن متحكّم MPE يكون لكل نغمة ثنيها الخاص (48 نصف تون) وضغطها (كلما ضغطت أكثر انتفخت النغمة).
 ee5c2aff|- **المعادلة والفوضى والآلة الخلوية** (1.10.0): ثلاثة مصادر أخرى لأي تعديل. **المعادلة**: صيغة تكتبها، من t (الثواني) وp (طورها 0..1، حرًّا أو مع الإيقاع) وb (نبضات الأغنية) وx (مستوى ما تسمعه، 0..1) وr (قيمة عشوائية في كل دورة)، مع + − × / % ^ والأقواس وsin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp وpi وe؛ تبقى النتيجة ضمن −1..1، والصيغة التي لا يمكن قراءتها تصبح حمراء ولا تُعتمد. **الفوضى**: مسار لا يتكرر أبدًا (نظام لورنز)؛ يحدد CHAOS مدى جموحه، وعند 0 يستقر. **الآلة الخلوية**: صف من 16 خلية ينمو وفق قاعدة (0–255) في كل دورة؛ تعطي الخلايا الوسطى قيمة متدرجة؛ وتسرد «قواعد» القواعد التي تظل تنمو.
+9362b53b|- **مصدر Field** (1.10.1): يحرّك Field من Lambda أي عنصر تحكم — حقل البذرة مقروءًا على طول مساره مرة كل دورة، حرًّا أو مع إيقاع الأغنية. يعطي Seed حقلًا جديدًا، ويحدد FAMILY نوعه (الخاص بالبذرة أو أحد أنواع Lambda الستة)؛ والبذرة نفسها تتحرك دائمًا بالطريقة نفسها.
+11a0f58a|- **آلة Field** (1.10.2): + Add → Field يعزف حقل بذرة كجدول موجي — دورات مقروءة على دائرة في الحقل في لحظات من زمنه — وموضعه يمسح ببطء، فيتدفق الحقل تحت المفاتيح؛ وتنطبق كل عناصر تحكم السنث. ويأخذ Field… على أي طبقة جدول موجي إطاراتها من حقل بذرة جديدة.
 """
 
     private const val MANUAL_AR_4 = """
-9362b53b|- **مصدر Field** (1.10.1): يحرّك Field من Lambda أي عنصر تحكم — حقل البذرة مقروءًا على طول مساره مرة كل دورة، حرًّا أو مع إيقاع الأغنية. يعطي Seed حقلًا جديدًا، ويحدد FAMILY نوعه (الخاص بالبذرة أو أحد أنواع Lambda الستة)؛ والبذرة نفسها تتحرك دائمًا بالطريقة نفسها.
-11a0f58a|- **آلة Field** (1.10.2): + Add → Field يعزف حقل بذرة كجدول موجي — دورات مقروءة على دائرة في الحقل في لحظات من زمنه — وموضعه يمسح ببطء، فيتدفق الحقل تحت المفاتيح؛ وتنطبق كل عناصر تحكم السنث. ويأخذ Field… على أي طبقة جدول موجي إطاراتها من حقل بذرة جديدة.
 64d01d00|- **مصدر Curve** (1.10.3): منحنى يُقرأ من صورة (عمودًا بعمود) أو من فيديو (إطارًا بإطار) يحرّك أي عنصر تحكم. اختر ما يقرؤه — السطوع أو الحركة أو التشبع أو الصبغة أو الأحمر أو الأخضر أو الأزرق أو التفاصيل أو الارتفاع (حيث يقع الضوء) — ومداه: كما قيس، أو ممدودًا ليملأ؛ ثم تحوّله عمق المسار وإزاحته ومنحناه إلى عنصر التحكم. يُعزف مرة كل دورة: بطول الفيديو نفسه في البداية، أو بأي معدل، أو مع إيقاع الأغنية.
 8f4af50c|- **تشويه الطور وطاوي الموجة** (1.11.0): مصدرا تركيب إضافيان، كآلات أو طبقات. **تشويه الطور** يثني طور جيب التمام إلى منشار أو نبضة أو قمة رنانة (WAVE)، بالقدر الذي يحدده SHAPE؛ و**طاوي الموجة** يطوي موجة جيبية على نفسها (FOLD)، بعيدًا عن المركز مع SYMMETRY. تحرّك حركة SHAPE أيًّا منهما (وغلافها يعطي الهجوم الساطع). يُبقي كلاهما توافقياته تحت ما تسمح به طبقة النغمة، فتبقى النغمات العالية نظيفة.
 aca0aa6e|- **جمعي** (1.11.1): آلة أو طبقة من حتى 32 جزئيًا جيبيًا. يحدد TILT سرعة هبوط مستوياتها (0 كلها متساوية، 1 منشار، 2 مثلث؛ وتحرّكه حركة SHAPE)، ويُبقي ODD / EVEN الفردية أو الزوجية، ويباعد STRETCH بينها أكثر كلما ارتفعت (أجراس، بيانو)، ويجعل HIGHS FADE الأعلى تخفت أولًا. يبقى الجهر كما هو حين يتغير الميل، ولا يتجاوز شيء ما تسمح به طبقة النغمة.
@@ -20664,6 +20679,9 @@ c9c4dd8f|- **اللقطات** (1.16.1): يعطي TAKE في صفحة الأغني
 5a56497b|- **صورة كمدوّنة موسيقية** (1.16.2): المس مكانًا فارغًا في قناة → Picture… → Steps (الخلايا المضيئة كخطوات بأنصاف الأرباع في سلّم كبير، القرار في الأسفل) أو Chords (ألوانها كتآلف لكل مازورة): كتلة نغمات جديدة تعزفها أي آلة وتُحرَّر كغيرها.
 126b0deb|- **كائن (Organism)** (1.16.3): مصدر تعديل يحسّ ما يسمعه كما يفعل Biology في Lambda — الطاقة أو السطوع أو النشاط — مقارنةً بما سمعه مؤخرًا، فيتبع المزيج؛ ويحدد MOOD مدى بطئه، ويتنفس قليلًا من تلقاء نفسه.
 a17956a2|- **أكثر ثباتًا على الهاتف** (1.16.4): تخبر خيوط الصوت Android بالمدة التي يمكن أن تستغرقها كل كتلة، ليبقيها النظام سريعة بما يكفي (Android 12 وما بعده)؛ ويُظهر التشخيص هل فعل ذلك، وأي نوع من البناء قاس.
+5e8bef3e|- **الوحدات** تُختار بـ ‹ › في الأعلى. كل شيء ظاهر (1.17): تنتقل تبويبات الصفحات إلى أسطر متعددة، وتعرض الصفحة كل مجموعاتها واحدة تحت الأخرى، بينها خط رفيع. تُمرَّر اللوحة إذا كانت أطول من الشاشة. لا تظهر نصائح تغطي الشاشة (0.75): عند الشك، اضغط **?** — أعلى كل وحدة وفي الصف العلوي من Sapphire — لفتح هذا الدليل. النقر المزدوج على شريط التمرير يعيده إلى قيمته الافتراضية، وأثناء سحبه تطفو قيمته فوقه (مع كلمة «دقيق» عندما يبتعد الإصبع عن الشريط للحصول على خطوات أدق).
+988c56b8|- **كل شيء ظاهر** (1.17.0): تظهر كل صفحات الوحدة ومجموعاتها (لا مزيد من «عرض المزيد»)؛ وتُرسم الأغلفة وLFO كما تُسمع، كل منها بجانب عناصر التحكم الخاصة به، وزمن كل مرحلة مكتوب تحتها.
+b13a2d3d|- **وحدة واحدة في كل مرة** (1.2.0): في قناة Sapphire انقر اسم وحدة لفتحها فوق الاستوديو كله؛ و˅ في رأسها (1.3.0) يعيد الباقي. LFO 1 تحت ENVELOPE، وLFO 2 تحت FILTER، وكل رسم بجانب عناصر التحكم الخاصة به (1.17): مراحل الغلاف بالعرض الذي تطلبه أزمنتها، على مقياس مضغوط حتى تظهر المرحلة القصيرة أيضًا، وكل زمن مكتوب تحتها، والاستدامة بخط متقطع (تدوم ما دام المفتاح مضغوطًا). انقر نوتة لأزرارها؛ واضغط مطولًا على مكان فارغ لتحديد موضع اللصق. تُرسم الأتمتة مع تفعيل ✎. **الوضع الأفقي** في ⚙.
 """
 
     private const val RU_1 = """
@@ -22617,6 +22635,7 @@ a17956a2|- **أكثر ثباتًا على الهاتف** (1.16.4): تخبر خي
 1980|активность
 1981|энергия
 1982|энергию, яркость или активность (атаки) того, что он слышит
+1983|с
 """
 
     private const val MANUAL_RU_1 = """
@@ -22624,7 +22643,6 @@ a17956a2|- **أكثر ثباتًا على الهاتف** (1.16.4): تخبر خي
 f8e07987|Составлено из собственных описаний приложения: его модулей, страниц и регуляторов. В приложении: ? на панели модуля.
 305fe230|## Основы
 dce3f13d|- **Дорожки** расположены сверху: добавьте дорожку (+) и выберите её тип — Kadavra (аудио и его модули), Lambda (шум, дроны, изображения), Sapphire (композиция). От сессии выбранной дорожки зависит, какие модули предлагает панель.
-53cd9d57|- **Модули** выбираются кнопками ‹ › сверху. У каждого есть страницы (вкладки), и сначала показываются основные регуляторы; **Показать больше** под ними открывает все страницы, группы и регуляторы (**Показать меньше** сворачивает их; запоминается для каждого модуля). Панель прокручивается, если она выше экрана. Подсказки не закрывают экран (0.75): если что-то непонятно, **?** — вверху каждого модуля и в верхнем ряду Sapphire — открывает это руководство. Двойное касание ползунка возвращает его к значению по умолчанию, а пока ползунок перетаскивают, его значение показывается над ним (с пометкой «точно», когда палец отведён от ползунка для более мелкого шага).
 10610aa1|- **Волновая форма** (0.77) — место, где редактируется аудио. **Касание**: курсор воспроизведения переходит туда. **Перетаскивание** одним пальцем — прокрутка, двумя — масштаб. **Долгое нажатие на регион** выделяет его: тяните его **края**, чтобы подрезать, круглые **маркеры фейда** (верхние углы) — чтобы настроить фейды, или **нажмите и тяните** сам регион, чтобы переместить; края притягиваются к другим краям, к курсору и к маркерам. **Нажатие и перетаскивание** в любом другом месте создаёт выделение по времени, **края** которого тоже можно тянуть. Если тянуть край или фейд, отведя палец выше или ниже ряда, движение точнее (и без привязки). Кнопки над волновой формой зависят от выделения — регион (разделить, дублировать, развернуть, усиление, удалить…), выделение по времени (нарастание, затухание, тишина, обрезать по выделению, подрезать, копировать, вырезать, вставить, удалить, цикл, нормализовать; весь Twilight — отдельный модуль) — а **⋯** показывает все кнопки. Отменить ↶ и Повторить ↷ всегда на месте; скраб включается в ⚙.
 0ea89635|- **В Sapphire** (0.78) **Отменить** ↶ и **Повторить** ↷ всегда в верхнем ряду: в трекере, в пианоролле, в канале, в мастере. На экране канала внизу есть **клавиатура** (**⌨ Клавиши** открывает или сворачивает её; запоминается): несколько пальцев играют аккорды, скользящий палец играет каждую клавишу, по которой проходит; − и + меняют октаву, Vel — силу нажатия. Звук идёт через инструмент, эффекты и мастер канала, так что любое изменение слышно сразу. В пианоролле у одной выделенной ноты своя точка длительности; при нескольких одна точка в правом нижнем углу выделения показывает их общую длительность (или «разная») и меняет все сразу; кольцо в правом верхнем углу пропорционально растягивает их.
 af654300|- **Воспроизведение** (0.81): кнопка рядом с транспортом показывает, как идёт воспроизведение — **→ Вперёд** продолжает после конца, пока вы не остановите, **↺ Цикл** возвращается туда, откуда начато воспроизведение, когда заканчивается материал (или маркер конца). ⟳ по-прежнему зацикливает между маркерами.
@@ -22659,7 +22677,6 @@ a2492671|- **От края до края** (1.5.1): в горизонтальн�
 510906e3|- **Окно приведено в порядок** (1.5.0): в горизонтальной ориентации статус стоит рядом с логотипом, а микшер занимает всю высоту справа. «Импорт» в Kadavra превращается в «Извлечь», когда у дорожки уже есть аудио. В Sapphire канал открывается одним компактным рядом (меню, имя, осциллограф, закрыть) — громкость и панорама в микшере; ряд мастера — вверху микшера. Когда трекер идёт слева направо, кнопка сетки — в его углу. У мастера есть лимитер: громкие миксы приглушаются, а не клиппуют.
 b7b672c3|- **Горизонтальное окно** (1.4.0): в горизонтальной ориентации приложение — одно окно: микшер боком справа, клавиатура канала внизу; ⚙ → Острова — для старых колонок. ⚙ → Язык: Português, Español. Слайды: точка — там, куда приходит глиссандо (вбок и вверх или вниз); два пальца вбок — атака вибрато.
 99d5d6ca|- **Слайды** (1.3.0): в пианоролле — Слайд на ноте, затем ∿, чтобы придать форму: тяните его, его точку, сводите пальцы для вибрато; удерживайте вторую ноту, чтобы соединить. Два быстрых касания удаляют ноту (Общее → НОТЫ). Полный экран: ⚙ → Строка состояния.
-5e3e23f4|- **Один модуль за раз** (1.2.0): в канале Sapphire коснитесь названия модуля, чтобы открыть его поверх всей студии; ˅ в его заголовке (1.3.0) возвращает остальное. LFO 1 — под ENVELOPE, LFO 2 — под FILTER. Коснитесь ноты для её кнопок; удерживайте пустое место, чтобы отметить, куда вставить. Автоматизация рисуется при включённом ✎. **Горизонтальный режим** — в ⚙.
 955e26ec|- **Независимые студии** (1.1.0): каждая студия играет и экспортирует сама. **⚙** в каждой студии: экспорт, скраб, настройки приложения и диагностика. **Обработать** ставит результат на место; **Прослушать** проигрывает его. **Что сделать** — за кнопкой ?. В Sapphire клавиатура открытого канала — внизу, на месте микшера.
 071af147|- **Kadavra 1.0** (1.0.0): первая полная версия — всё перечисленное выше вместе.
 f5336e78|- **Эффекты** (0.99.5): **Динамический эквалайзер** (+ Добавить → EQ), **Ленточный дилей** и **Convolver** (+ Добавить → Пространство), а также комнаты Wagner Studio, Spring и Vast. Convolver — самый тяжёлый эффект: на медленном телефоне держите его LENGTH коротким.
@@ -22676,12 +22693,12 @@ fc160249|- **Console Bank 3** (0.96): у Kadavra Console ещё шесть со�
 cbe00748|- **Field** и **Biology** (0.93, Lambda): Field превращает зерно случайности в математическое поле, которое видно на его панели и слышно **гармоническим** или **ансамблевым** голосом — **свободно** (скользит всю свою длительность) или **в темпе** (BARS и STEP, который читает и ударяет его по сетке). Biology выращивает звуковой организм поверх выбранной дорожки: зёрна, резонирующие существа и эхо, которые её слушают, от силы AT START до силы AT END по кривой CURVE.
 7df51e75|- **Проекты** (0.92): песни Sapphire хранятся в папках на телефоне (Kadavra/Projects): **Сохранить** (в её папку; песня также сохраняется сама через несколько секунд после каждого изменения), **Сохранить как новую…**, **Открыть**, **Переименовать** (и папку тоже), **Цвет**, **+ Новая песня**. Аудиоклипы могут длиться до двадцати минут: длиннее двух минут они читаются из памяти во время воспроизведения.
 f68650c0|- **Микшер Sapphire** (0.91): до 64 каналов внизу, пока открыт Sapphire, — каждый подсвечен своим уровнем, с **M** и **S**; видно семь сразу, остальные уезжают под мастер. Удерживайте полосу: **Заглушить все** или **Сбросить**. Столбец справа — громкость выбранного канала (или мастера, если выбран M); **Усиление · Панорама · Громкость** открывает его ползунки. Студии переключаются кнопками под заголовком (KADAVRA, SAPPHIRE, LAMBDA).
-"""
-
-    private const val MANUAL_RU_2 = """
 8b0f0a2c|- **Три студии** (0.90): заголовок закреплён — Kadavra, Sapphire, Lambda — и касание открывает студию там, где вы её оставили. У каждой свои семь мест: **1–7** в микшере (касание открывает место; пустые темнее) и **M** — микс студии с собственным мастером. **Экспорт…** в Kadavra и Lambda отправляет это аудио, микс или всё аудио на телефон, в Sapphire (новый аудиоканал) или в банк сэмплов. Sapphire хранит проекты.
 5fd0dd58|- **Общее** (0.89): ⚙ у трекера — темп песни, размер, строк на долю и лад; **Экспорт…** (микс песни, каждый канал или MIDI; такты; в папку телефона, в Kadavra или в банк сэмплов; WAV 16, 24 или 32 бит с плавающей точкой), **Импорт…**, **Банки сэмплов…**. Новые каналы добавляются **+** после последнего канала и **+** на строке после выбранного. Блок, группа или нота, перетащенные к краю, ведут вид за собой.
 6c00903e|- **Банки сэмплов** (0.89): папки со звуками на телефоне, внутри один раз выбранной папки Kadavra. У каждого есть имя (имя его папки: переименование банка переименовывает папку) и цвет. + Аудио у аудиоканала: **Импорт аудио** (напрямую), **Импорт в банк сэмплов**, **Импорт из банка сэмплов** («Новый» добавляет файл и хранит его там).
+"""
+
+    private const val MANUAL_RU_2 = """
 bd2a8b21|- **Движение** (0.88; его раздел убран в 1.1.0 — звуки сохраняют свои движения, MOD двигает параметры): раздел **MOTION** слоя осциллятора, FM или струны имеет вкладку на каждый параметр — VOL, CUT, RES, PITCH, PAN, PW, RESO — у каждой есть **огибающая** (задержка, атака, удержание, спад, сустейн, затухание, глубина в единицах параметра) и **LFO** (форма — синус, треугольник, пила, меандр, случайная, дрейф, рампа — скорость или темп, задержка, атака, глубина, глобальный: все ноты на одном LFO или у каждой свой). График рисует движение; • отмечает вкладки, где что-то движется. SOURCE → **+ Волна** добавляет под слой до трёх волн (форма, интервал, подстройка, уровень), все под его огибающими и фильтром. FILTER → **РЕЗОНАТОР**: гребенчатый фильтр, настроенный на ноту (отношение, полутоны, звон, демпфирование). В заголовке звука есть **+ Слой** — слой со своей схемой.
 28140fa5|- **Аудиоканалы**: + Канал → Аудиоканал (или + Добавить на пустом канале → Аудиоканал). Его клипы — аудио, без нот: **● Запись** пишет микрофон от курсора, пока играет песня (используйте наушники), или возьмите аудио из банка, с дорожки Kadavra или из любого файла (Импорт…); в трекере пустое место канала предлагает + Аудио здесь. Клип двигается и меняет размер как блок. На экране канала: GAIN, PITCH, MODE — **лента** (своя скорость; высота её меняет) или **warp** (растянут по клипу: следует темпу и сетке, высота отдельно; FIT на 1–16 тактов), LENGTH — сколько длится, START — в файле, фейды, REVERSE, LOOP. Эффекты и автоматизация — как на любом канале.
 5e82ebb9|- **Рэтчеты на любой ноте**: RATCHET, ROLL PITCH и ROLL VELOCITY — на странице NOTE (и в шаге сетки ударных).
@@ -22899,9 +22916,6 @@ e329438f|- **ЯРКИЙ**: Ярче: высокие обертоны звуча�
 273f7de3|- **ЦВЕТ**: Цвет этого шума, от 0 — белый (яркий) до 1 — коричневый (тёмный).
 e4950aa4|- **ЦВЕТ**: Цвет шума: белый (ровный), розовый (−3 дБ/окт), коричневый (−6), синий (+3), фиолетовый (+6); Смесь — смешивание ЦВЕТА, как раньше.
 ae795fb4|- **КОЛИЧЕСТВО**: Число микроосцилляторов в стене, от 0 до 128.
-"""
-
-    private const val MANUAL_RU_3 = """
 1a1e99f4|- **ЭКСАЙТЕР**: Чем по ним ударяют: щипок (резко), всплеск шума (с придыханием) или молоточек (мягко).
 fd798f77|- **ФЕЙД**: Нарастание и затухание, в секундах.
 1cb5fbe4|- **ОБРАТНАЯ СВЯЗЬ**: Насыщающая перекрёстная петля обратной связи, от 0 до 1: добавляет вой и шероховатость.
@@ -22916,6 +22930,9 @@ cf43b9fa|- **СКОРОСТЬ**: Скорость хаотичного движ�
 3ba53cab|- **ЗВУЧАНИЕ**: Сколько звенит каждый удар, в секундах (до −60 дБ).
 6c764736|- **ТОНИКА**: Основной тон дрона, от 20 до 2000 Гц.
 bbc4c41d|- **ШИРИНА**: Расстройка осцилляторов стены, до этого числа центов (биения, плотность).
+"""
+
+    private const val MANUAL_RU_3 = """
 61a0c4b5|- **РАСТЯЖЕНИЕ**: Негармоничность, от 0 до 1: 0 — чистые гармоники, выше — растянутые обертоны, как у колокола.
 e5f6edb1|- **УДАР**: Ударные резонаторы поверх дрона: щипковая струна, колокол или металлический брусок, на ТОНИКЕ и её гармониках.
 a9464042|- **УРОВЕНЬ УДАРА**: Уровень ударов.
@@ -23191,9 +23208,6 @@ ef23c5b6|- **АККОРД**: Вкл.: курсор остаётся на мес�
 6d21c644|- **СРЕЗ**: С какой частоты фильтр начинает действовать.
 abb961be|- **СПАД**: Сколько затем занимает спуск до СУСТЕЙНА.
 164a7048|- **ЗАДЕРЖКА**: Сдвигает ноту позже внутри её строки.
-"""
-
-    private const val MANUAL_RU_4 = """
 e59e5ed2|- **РАССТРОЙКА**: Насколько расстроены голоса унисона, в центах (крайние голоса).
 932fcb78|- **ДРОН**: Пример: низкая пила, квинта и розовый шум через медленно движущийся резонансный ladder; удерживайте клавишу.
 67c73b4c|- **УБРАТЬ**: Удаляет редактируемый паттерн (и его клипы в аранжировке).
@@ -23206,6 +23220,9 @@ cb6f7547|- **ФИЛЬТР**: Фильтр модуля SoundFont: выкл., Ф�
 c0c24c1a|- **FX 1**: Первый эффект канала (EQ Charon, Heisenberg, Wagner, компрессор, гейт, лимитер) с настройками по умолчанию; коснитесь, чтобы сменить.
 d12007e9|- **FX 1 MIX**: От сухого канала (0 %) до одного эффекта (100 %).
 6c09df61|- **FX 2**: Второй эффект канала, после первого.
+"""
+
+    private const val MANUAL_RU_4 = """
 20f5b88d|- **FX 2 MIX**: От сухого канала (0 %) до одного эффекта (100 %).
 9e60daed|- **ПРАВКА FX**: Какой из двух эффектов канала меняют ползунки ниже.
 3a179e08|- **МИКС FX**: От сухого канала (0 %) до одного эффекта (100 %).
@@ -23330,6 +23347,9 @@ c9c4dd8f|- **Дубли** (1.16.1): TAKE на странице песни даё
 5a56497b|- **Изображение как партитура** (1.16.2): коснитесь пустого места канала → Picture… → Steps (светлые клетки как шаги шестнадцатыми в мажорной гамме, низкие внизу) или Chords (цвета как аккорд на такт): новый блок нот, чтобы играть любым инструментом и править как любой другой.
 126b0deb|- **Организм** (1.16.3): источник модуляции, который чувствует то, что слышит, как Biology из Lambda — энергию, яркость или активность — относительно недавно услышанного, чтобы следовать за миксом; MOOD задаёт, насколько медленно, и он немного дышит сам по себе.
 a17956a2|- **Стабильнее на телефоне** (1.16.4): аудиопотоки сообщают Android, сколько времени может занять каждый блок, чтобы система держала их достаточно быстрыми (Android 12 и новее); диагностика показывает, сделала ли она это и какую сборку измеряла.
+5e8bef3e|- **Модули** выбираются кнопками ‹ › сверху. Всё на виду (1.17): вкладки страниц переносятся на новые строки, а страница показывает все свои группы одну под другой, разделённые тонкой линией. Панель прокручивается, если она выше экрана. Подсказки не закрывают экран (0.75): если что-то непонятно, **?** — вверху каждого модуля и в верхнем ряду Sapphire — открывает это руководство. Двойное касание ползунка возвращает его к значению по умолчанию, а пока ползунок перетаскивают, его значение показывается над ним (с пометкой «точно», когда палец отведён от ползунка для более мелкого шага).
+988c56b8|- **Всё на виду** (1.17.0): все страницы и группы модуля показаны сразу (без «Показать больше»); огибающие и LFO нарисованы так, как звучат, каждая рядом со своими регуляторами, с временем каждой стадии под ней.
+b13a2d3d|- **Один модуль за раз** (1.2.0): в канале Sapphire коснитесь названия модуля, чтобы открыть его поверх всей студии; ˅ в его заголовке (1.3.0) возвращает остальное. LFO 1 — под ENVELOPE, LFO 2 — под FILTER, каждый рисунок рядом со своими регуляторами (1.17): стадии огибающей такой ширины, какой требует их время, в сжатой шкале, чтобы короткая стадия тоже была видна, время каждой подписано под ней, сустейн пунктиром (он длится, пока нажата клавиша). Коснитесь ноты для её кнопок; удерживайте пустое место, чтобы отметить, куда вставить. Автоматизация рисуется при включённом ✎. **Горизонтальный режим** — в ⚙.
 """
 
     private const val BN_1 = """
@@ -25286,6 +25306,7 @@ a17956a2|- **Стабильнее на телефоне** (1.16.4): аудиоп
 1980|সক্রিয়তা
 1981|শক্তি
 1982|যা সে শোনে তার শক্তি, উজ্জ্বলতা বা সক্রিয়তা (আঘাত)
+1983|s
 """
 
     private const val MANUAL_BN_1 = """
@@ -25293,7 +25314,6 @@ a17956a2|- **Стабильнее на телефоне** (1.16.4): аудиоп
 f8e07987|অ্যাপের নিজের মডিউল, পেজ আর কন্ট্রোলের বিবরণ থেকে তৈরি। অ্যাপে: কোনো মডিউলের প্যানেলে ? চাপুন।
 305fe230|## শুরু করা
 dce3f13d|- **ট্র্যাক** থাকে একেবারে ওপরে: (+) দিয়ে একটি যোগ করুন আর তার ধরন বেছে নিন — Kadavra (অডিও ও তার মডিউল), Lambda (নয়েজ, ড্রোন, ছবি), Sapphire (কম্পোজিশন)। বেছে নেওয়া ট্র্যাকের সেশন ঠিক করে প্যানেলে কোন মডিউলগুলো থাকবে।
-53cd9d57|- **মডিউল** বাছা হয় ওপরের ‹ › দিয়ে। প্রতিটির পেজ (ট্যাব) আছে, আর আগে দেখায় তার মূল কন্ট্রোলগুলো; তার নিচে **আরও দেখান** সব পেজ, গ্রুপ আর কন্ট্রোল খুলে দেয় (**কম দেখান** বন্ধ করে; প্রতিটি মডিউলের জন্য মনে রাখা হয়)। প্যানেল স্ক্রিনের চেয়ে লম্বা হলে স্ক্রল হয়। স্ক্রিন ঢেকে কোনো টিপস আসে না (0.75): সন্দেহ হলে **?** — প্রতিটি মডিউলের ওপরে আর Sapphire-এর ওপরের সারিতে — এই ম্যানুয়াল খোলে। স্লাইডারে ডাবল ট্যাপ করলে সেটি ডিফল্ট মানে ফেরে, আর টানার সময় তার মান ওপরে ভেসে থাকে (আরও সূক্ষ্ম ধাপের জন্য আঙুল স্লাইডার থেকে সরালে "সূক্ষ্ম" লেখা থাকে)।
 10610aa1|- **ওয়েভফর্ম** (0.77) হলো যেখানে অডিও এডিট হয়। **ট্যাপ**: প্লেহেড সেখানে চলে যায়। এক আঙুলে **টানুন**: সরানো; দুই আঙুলে: জুম। **কোনো রিজিয়নে লম্বা চাপ**: সেটি বাছাই হয় — তার **কিনারা** টেনে ট্রিম করুন, গোল **ফেড হ্যান্ডেল** (ওপরের কোণ) দিয়ে ফেড ঠিক করুন, বা তার শরীর **লম্বা চেপে টেনে** সরান; কিনারা অন্য কিনারা, প্লেহেড আর মার্কারে আটকে যায়। অন্য কোথাও **লম্বা চেপে টানুন**: সময়ের একটি সিলেকশন হয়, যার **কিনারাও** টানা যায়। আঙুল সারির ওপরে বা নিচে সরিয়ে কিনারা বা ফেড টানলে আরও সূক্ষ্ম হয় (আর আটকায় না)। ওয়েভফর্মের ওপরের বোতামগুলো বাছাই অনুযায়ী বদলায় — রিজিয়ন (ভাগ, ডুপ্লিকেট, উল্টো, গেইন, ডিলিট…), সময়ের সিলেকশন (ফেড ইন, ফেড আউট, নীরবতা, ক্রপ, ট্রিম, কপি, কাট, পেস্ট, ডিলিট, লুপ, নরমালাইজ; পুরো Twilight একটি আলাদা মডিউল) — আর **⋯** সব বোতাম দেখায়। আগের অবস্থা ↶ আর আবার করুন ↷ সবসময় থাকে; স্ক্রাবিং চালু হয় ⚙-এ।
 0ea89635|- **Sapphire-এ** (0.78) **আগের অবস্থা** ↶ আর **আবার করুন** ↷ সবসময় ওপরের সারিতে থাকে: ট্র্যাকার, পিয়ানো রোল, চ্যানেল, মাস্টার — সবখানে। চ্যানেলের স্ক্রিনের নিচে একটি **কিবোর্ড** আছে (**⌨ কি** খোলে বা গুটিয়ে রাখে; মনে রাখা হয়): কয়েকটি আঙুলে কর্ড বাজে, আঙুল পিছলে গেলে পথের প্রতিটি কি বাজে; − আর + অক্টেভ বদলায়, Vel কতটা জোরে বাজবে। শব্দ যায় চ্যানেলের ইনস্ট্রুমেন্ট, ইফেক্ট আর মাস্টার হয়ে, তাই যেকোনো বদল সঙ্গে সঙ্গে শোনা যায়। পিয়ানো রোলে একটি বাছাই করা নোটের নিজের দৈর্ঘ্য-বিন্দু থাকে; কয়েকটি হলে সিলেকশনের নিচে ডান কোণের একটি বিন্দু তাদের সাধারণ দৈর্ঘ্য (বা "মিশ্র") দেখায় আর সবগুলো একসাথে বদলায়; ওপরে ডান কোণের আংটি অনুপাত রেখে সেগুলো লম্বা বা ছোট করে।
 af654300|- **প্লেব্যাক** (0.81): ট্রান্সপোর্টের পাশের বোতাম বলে প্লেব্যাক কীভাবে চলবে — **→ সামনে** শেষের পরেও চলতে থাকে যতক্ষণ না থামান, **↺ লুপ** কনটেন্ট (বা শেষ মার্কার) শেষ হলে যেখান থেকে প্লে শুরু হয়েছিল সেখানে ফেরে। ⟳ আগের মতোই মার্কারের মাঝে লুপ করে।
@@ -25328,17 +25348,16 @@ a2492671|- **এক কিনারা থেকে আরেক কিনার
 510906e3|- **গোছানো উইন্ডো** (1.5.0): আড়াআড়িতে স্ট্যাটাস থাকে লোগোর পাশে আর মিক্সার ডানদিকে পুরো উচ্চতা জুড়ে। ট্র্যাকে অডিও এলে Kadavra-র ইমপোর্ট হয়ে যায় বের করুন। Sapphire-এ চ্যানেল খোলে একটি ছোট সারি নিয়ে (মেনু, নাম, স্কোপ, বন্ধ) — ভলিউম আর প্যান মিক্সারে; মাস্টারের সারি মিক্সারের একেবারে ওপরে। ট্র্যাকার বাঁ থেকে ডানে হলে গ্রিডের বোতাম তার কোণে। মাস্টারে লিমিটার আছে: জোরালো মিক্স ক্লিপ না করে কমিয়ে দেওয়া হয়।
 b7b672c3|- **আড়াআড়ি উইন্ডো** (1.4.0): আড়াআড়িতে অ্যাপ একটিই উইন্ডো — মিক্সার ডানপাশে, চ্যানেলের কিবোর্ড নিচে; পুরোনো কলামের জন্য ⚙ → দ্বীপ। ⚙ → ভাষা: Português, Español। স্লাইড: বিন্দু হলো যেখানে গ্লাইড পৌঁছায় (পাশে আর ওপরে বা নিচে); দুই আঙুল পাশে: ভাইব্রেটোর অ্যাটাক।
 99d5d6ca|- **স্লাইড** (1.3.0): পিয়ানো রোলে কোনো নোটে স্লাইড, তারপর ∿ দিয়ে আকার দিন — সেটি টানুন, তার বিন্দু টানুন, ভাইব্রেটোর জন্য পিঞ্চ করুন; জুড়তে দ্বিতীয় নোট চেপে ধরুন। দুটি দ্রুত ট্যাপে নোট ডিলিট হয় (সাধারণ → নোট)। পুরো স্ক্রিন: ⚙ → স্ট্যাটাস বার।
-5e3e23f4|- **একবারে একটি মডিউল** (1.2.0): Sapphire চ্যানেলে মডিউলের নামে ট্যাপ করলে সেটি পুরো স্টুডিওর ওপর খোলে; তার হেডারের ˅ (1.3.0) বাকিগুলো ফিরিয়ে আনে। LFO 1 আছে ENVELOPE-এর নিচে, LFO 2 FILTER-এর নিচে। নোটের বোতামের জন্য নোটে ট্যাপ করুন; কোথায় পেস্ট হবে চিহ্নিত করতে খালি জায়গা চেপে ধরুন। ✎ চালু থাকলে অটোমেশন আঁকা হয়। **আড়াআড়ি** আছে ⚙-এ।
 955e26ec|- **নিজের মতো স্টুডিও** (1.1.0): প্রতিটি স্টুডিও নিজেই বাজায় আর এক্সপোর্ট করে। প্রতিটি স্টুডিওতে **⚙**: এক্সপোর্ট, স্ক্রাবিং, অ্যাপের সেটিং আর ডায়াগনস্টিক্স। **প্রসেস করুন** ফলাফল জায়গামতো বসায়; **প্রিভিউ** তা বাজায়। **কী করবেন** আছে ?-এর পেছনে। Sapphire-এ খোলা চ্যানেলের কিবোর্ড থাকে নিচে, মিক্সারের জায়গায়।
 071af147|- **Kadavra 1.0** (1.0.0): প্রথম সম্পূর্ণ সংস্করণ — ওপরের সবকিছু, একসাথে।
 f5336e78|- **ইফেক্ট** (0.99.5): **ডাইনামিক EQ** (+ যোগ করুন → EQ), **টেপ ডিলে** আর **Convolver** (+ যোগ করুন → স্পেস), আর Wagner-এর ঘর Studio, Spring আর Vast। Convolver সবচেয়ে ভারী ইফেক্ট: ধীর ফোনে তার LENGTH ছোট রাখুন।
-"""
-
-    private const val MANUAL_BN_2 = """
 5210faa2|- **আরও শব্দ** (0.99.4): বারোটি নতুন ইনস্ট্রুমেন্ট প্রিসেট (লেয়ার করা ইনস্ট্রুমেন্টে ‹ ›), ড্রাম কিট Lo-fi, Trap আর Techno, আর SoundFont-এ VARIATION (প্রতিটি নোট একটু আলাদা, যাতে বারবার বাজানো নোট সত্যিকারের বাজানো মনে হয়)।
 5ea2835e|- **মিক্সিং টুল** (0.99.3): + যোগ করুন → লেভেল-এ **মাল্টিব্যান্ড**, **ডি-এসার** আর **ট্রানজিয়েন্ট**। কোনো চ্যানেলের **কম্প্রেসার** বা **গেট** অন্য চ্যানেল শুনতে পারে: বাছতে তার বাক্সে **কি: নিজে** ট্যাপ করুন (কিক দিয়ে বেস দাবানো)। পিয়ানো রোলে ⋯ → **আরও এডিট…**: কোয়ান্টাইজ (পুরো বা অর্ধেক), সুইং, হিউম্যানাইজ, ক্রেসেন্ডো, ভেলোসিটি, উল্টো ক্রম, উল্টো পিচ, স্ট্রাম।
 662170e1|- **কিবোর্ড আর TalkBack** (0.99.2): TalkBack চালু থাকলে, আঙুল চ্যানেলের কিবোর্ডের প্রতিটি কি খুঁজে পেলে তার নাম বলা হয়; ডাবল ট্যাপে সেটি বাজে।
 76b312c2|- **কম লেটেন্সি** (0.99.1): আপনি যা বাজান তা আগে শোনা যায় — আউটপুট বাফার ফোন যতটা দেয় ততটাই ছোট। আপনার ফোনে প্লেব্যাক ক্লিক করলে **স্থির আউটপুট** চালু করুন (ম্যানুয়ালের বোতাম): বড় বাফার, একটু বেশি দেরি।
+"""
+
+    private const val MANUAL_BN_2 = """
 24a56641|- **.kdv ফাইলে গান** (0.99): Sapphire → **প্রজেক্ট** প্রতিটি গান **Documents/Kadavra/Projects**-এ .kdv হিসেবে রাখে (একবার অনুমতি দিন): ফোল্ডার, সেভ, খোলা, নাম বদল, রং, সরানো, ডুপ্লিকেট, ডিলিট; গান বা তাদের ফোল্ডার **ইমপোর্ট**; কিছু বা সব **এক্সপোর্ট**, অডিওসহ বা ছাড়া। খুললে গান তার শব্দ খোঁজে অ্যাপে, আপনার স্যাম্পল ফোল্ডারে বা ফোনে। **স্যাম্পল ফোল্ডার** (সাধারণ → স্যাম্পল ব্যাংক…): ফোনের যেকোনো শব্দভরা ফোল্ডার, যতগুলো চান।
 716f0eec|- **মাইক্রোফোন আর লুপ** (0.98): রেকর্ডের পাশের **মাইক্রোফোন** আইকন বাছাই করা জায়গায় রেকর্ড করে; বারের **সিগন্যাল** আইকন আপনাকে তা শুনতে দেয়। **লুপ** শেষ বার শেষ হলে শুরুতে ফেরে।
 9a34b39e|- **ফিল্ড ভিডিও** (0.97, Lambda): এক্সপোর্ট… → **ফিল্ড ভিডিও** ফিল্ডের একটি MP4 বানায় — নড়তে থাকা ফিল্ড, তার শব্দ যে বিন্দু পড়ে, আর সেই শব্দ।
@@ -25474,9 +25493,6 @@ eb6e7153|- **HI**: হাই শেলফ: তার ফ্রিকোয়ে
 ac8019b3|- **HP**: হাই-পাস: তার ফ্রিকোয়েন্সির নিচের অংশ সরায় (প্রতি অক্টেভে 12 থেকে 48 dB)।
 0024387f|- **LO**: লো শেলফ: তার ফ্রিকোয়েন্সির নিচের সবকিছু বাড়ায় বা কমায়।
 fcb3ef9b|- **LP**: লো-পাস: তার ফ্রিকোয়েন্সির ওপরের অংশ সরায় (প্রতি অক্টেভে 12 থেকে 48 dB)।
-"""
-
-    private const val MANUAL_BN_3 = """
 1b200a7a|- **মোড**: স্টেরিও: প্রতিটি ব্যান্ড দুই চ্যানেলেই। বাঁ/ডান: চ্যানেলভিত্তিক ব্যান্ড। Mid/Side: ব্যান্ড মাঝখানে (L+R) বা পাশে (L−R)।
 06c0cb80|- **নচ**: নচ: একটি সরু অংশ সরায় (গুনগুন, শিসের শব্দ, অনুরণন)।
 fda7999e|- **চালু**: ব্যান্ড 1 চালু বা বন্ধ; বন্ধ থাকলে কিছুই করে না (সেটিং রাখা থাকে)।
@@ -25487,6 +25503,9 @@ fda7999e|- **চালু**: ব্যান্ড 1 চালু বা বন�
 1270783e|- **রিসেট**: সব ব্যান্ড ডিফল্টে (সমতল), স্টেরিও মোড, আউটপুট 0 dB।
 e55dc738|- **সেভ করুন**: শোনা সেটিং এই সেশনের প্রিসেট হিসেবে সেভ করে (নতুন, বা আপনার কোনোটির জায়গায়)।
 d543855b|- **সাইড**: বাঁ/ডান বা Mid/Side মোডে: ব্যান্ড 1 দুই পাশে, শুধু বাঁয়ে (বা mid), বা শুধু ডানে (বা side) কাজ করে।
+"""
+
+    private const val MANUAL_BN_3 = """
 9b0e5165|- **ঢাল**: হাই-পাস বা লো-পাস হিসেবে ব্যান্ড 1-এর খাড়াই: প্রতি অক্টেভে 12, 24, 36 বা 48 dB।
 db0d9234|- **সোলো**: একটি ব্যান্ড একা শুনুন (তার অংশ ব্যান্ড-পাস হিসেবে, বা পাস ফিল্টার নিজে), কী কাটতে হবে খুঁজতে। প্রসেস করুন এটি উপেক্ষা করে।
 e73de0f2|- **ঢাল**: টিল্ট: তার ফ্রিকোয়েন্সি ঘিরে পুরো স্পেকট্রাম ঘুরিয়ে আরও উজ্জ্বল বা গাঢ়।
@@ -25700,9 +25719,6 @@ c6297f46|- **ওভারল্যাপ দৈর্ঘ্য**: দুটি �
 3fdfa7be|- **পিচ উঁচু**: সবচেয়ে বেশি ট্রান্সপোজ, সেমিটোনে (-24 থেকে +24)। প্রতিটি বাছাই করা টুকরো নিচু আর উঁচু সীমার মধ্যে পূর্ণ সংখ্যার সেমিটোন পায়।
 1c6a124c|- **পিচ নিচু**: সবচেয়ে কম ট্রান্সপোজ, সেমিটোনে (-24 থেকে +24)।
 f271adf9|- **পুনরাবৃত্তি**: এই টুকরো আরও এতবার, একটার পর একটা বাজে (যেকোনো পুনর্বিন্যাসের আগে)।
-"""
-
-    private const val MANUAL_BN_4 = """
 ab4f60c7|- **উল্টো**: প্রতিটি টুকরো উল্টো বাজার সম্ভাবনা।
 ea02fffc|- **সংবেদন**: ONSETS: কত ছোট অ্যাটাকও কাট করবে। কম = শুধু জোরালো আঘাত, বেশি = প্রতিটি ছোট বদল।
 7f24648d|- **আকার**: ক্রসফেড কার্ভ: সমান পাওয়ার (ডিফল্ট), লিনিয়ার বা S-কার্ভ (দুটোই চলমান উপাদানের লেভেল রাখে)।
@@ -25714,6 +25730,9 @@ da251869|- **সাইজ বৈচিত্র্য**: টুকরোর দ�
 40506122|- **স্লাইস**: এডিট হওয়া টুকরো, কাটে তার নম্বর দিয়ে (বা ওয়েভে তাতে ট্যাপ করুন)।
 346c0243|- **স্লাইস**: ট্র্যাক কতগুলো টুকরোয় কাটা হয়, 2 থেকে 512।
 c46dfd58|- **গতি**: কোনো টুকরো দ্রুত বা ধীরে বাজার সম্ভাবনা (পিচ একই থাকে)।
+"""
+
+    private const val MANUAL_BN_4 = """
 d98957f3|- **গতির পরিমাণ**: গতি কতদূর যেতে পারে: 50% = 0.5x থেকে 2x, 100% = 0.25x থেকে 4x।
 a35dff0f|- **টেম্পো**: সেশনের টেম্পো আর তাল যা গ্রিড মানে (প্রজেক্ট সেটিংয়ে বদলান)।
 990271e7|- **থ্রেশহোল্ড**: যে লেভেলের নিচে টুকরো নীরব গণ্য হয়, dB RMS-এ।
@@ -25926,14 +25945,14 @@ fa4ade62|- **স্টেপ**: নোট লেখার পরে কার্
 9e73d9d6|- **ইউনিসন**: প্রতি কণ্ঠে অসিলেটর, ডিটিউন করা (ডিটিউন) আর স্টেরিও জুড়ে ছড়ানো।
 9fbb84dd|- **ভেলোসিটি**: স্ক্রিনের কি কতটা জোরে বাজে। লেয়ার বা SoundFont মডিউলে: ভেলোসিটি লেভেল কতটা বদলায় (0 %: সবসময় পূর্ণ)।
 c4f8e026|- **ভিউ**: Sapphire-এ ভিউ অংশে কী দেখায়: টাইমলাইন বা ট্র্যাকার।
-"""
-
-    private const val MANUAL_BN_5 = """
 e4bac32e|- **ভয়েস**: পলি মোডে একসাথে বাজা নোট (ইউনিসনসহ নোট × ইউনিসন সর্বোচ্চ 16)। SoundFont মডিউলে: 1 থেকে 32 (স্টেরিও স্যাম্পল দুটি নেয়)।
 5861bcbb|- **ভলিউম**: ট্র্যাকের ফেডারের আগে ইনস্ট্রুমেন্টের লেভেল।
 b96c2cee|- **ওয়েভ**: অসিলেটরের আকার: করাত, বর্গ (পালস উইডথসহ), ত্রিভুজ, সাইন, নয়েজ।
 64c25603|- **এগারোটি ভাষা** (1.5.4): ⚙ → ভাষা — English, Português, Español, Français, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, اردو। পুরো স্ক্রিন আর এই ম্যানুয়াল একসঙ্গে বদলে যায়। মিক্সারে চ্যানেলগুলো ওপরের সারির নিচে আলতো করে মিলিয়ে যায়।
 d8f77e53|- **ডিসপ্লে** (1.5.5): ⚙ → স্ক্রিন → **ঘোরানো** (স্বয়ংক্রিয়: ফোনের সঙ্গে ঘোরে; খাড়া; আড়াআড়ি) আর **থিম** (কালো, গাঢ় ধূসর, হালকা)। ⚙ → **নিরাপদ এলাকা**: ওপরে, নিচে আর দুই পাশে ফাঁকা রাখা জায়গা, ক্যামেরার ছিদ্র, পুরো অ্যাপের **সাইজ** আর তার **কোণ**, বেশি সোজা বা বেশি গোল।
+"""
+
+    private const val MANUAL_BN_5 = """
 bcc7f11a|- **থিম আর স্পর্শ** (1.5.6): ⚙ → স্ক্রিন → **থিম** — Kadavra, নেগেটিভ, সাদা, আকাশি, ডরফিক (শেষ তিনটি বিন্দু আর মিটারের রং যেমন ছিল তেমনই রাখে); প্রতিটি ট্যাপ ছোঁয়া বোতামটিকে আলোকিত করে; **অ্যানিমেশন** বন্ধ থাকলে সবকিছু সঙ্গে সঙ্গে বদলায়।
 571b8cae|- **Android 16** (1.5.7): Google Play-এর চাহিদা মেনে Kadavra এখন Android 16-কে লক্ষ্য করে; ব্যবহারে কিছুই বদলায় না।
 dd25a170|- **সব অনূদিত** (1.5.8): যোগ করা যায় এমন প্রতিটি মডিউল কী করে, বার্তা আর ইতিহাসের ধাপ, সব ভাষায়; ওয়েভফর্মের পাশের dB সংখ্যাগুলো সারিবদ্ধ।
@@ -26002,6 +26021,9 @@ c9c4dd8f|- **টেক** (1.16.1): গানের পাতার TAKE এক�
 5a56497b|- **স্বরলিপি হিসেবে ছবি** (1.16.2): কোনো চ্যানেলের ফাঁকা জায়গায় ছুঁয়ে → Picture… → Steps (আলোকিত ঘরগুলো মেজর স্কেলের ষোড়শ-নোট ধাপ হিসেবে, নিচে খাদ) বা Chords (তার রং প্রতি বারে একটি কর্ড হিসেবে): নোটের একটি নতুন ব্লক, যেকোনো যন্ত্রে বাজানো ও অন্য যেকোনোটির মতো সম্পাদনা করার জন্য।
 126b0deb|- **জীব (Organism)** (1.16.3): একটি মডুলেশন উৎস যা Lambda-র Biology-র মতো শোনা শব্দ অনুভব করে — শক্তি, উজ্জ্বলতা বা সক্রিয়তা — সম্প্রতি যা শুনেছে তার তুলনায়, যাতে মিক্স অনুসরণ করে; MOOD ঠিক করে কতটা ধীরে, আর সে নিজে থেকে একটু শ্বাস নেয়।
 a17956a2|- **ফোনে আরও স্থির** (1.16.4): অডিও থ্রেডগুলো Android-কে জানায় প্রতিটি ব্লক কতটা সময় নিতে পারে, যাতে সিস্টেম সেগুলোকে যথেষ্ট দ্রুত রাখে (Android 12 ও নতুন); ডায়াগনস্টিক দেখায় তা হয়েছে কি না, আর কোন ধরনের বিল্ড মাপা হয়েছে।
+5e8bef3e|- **মডিউল** বাছা হয় ওপরের ‹ › দিয়ে। সবকিছু চোখের সামনে থাকে (1.17): পেজের ট্যাবগুলো একাধিক সারিতে ভাঙে, আর একটি পেজ তার সব গ্রুপ একটির নিচে আরেকটি দেখায়, মাঝে একটি সরু রেখা। প্যানেল স্ক্রিনের চেয়ে লম্বা হলে স্ক্রল হয়। স্ক্রিন ঢেকে কোনো টিপস আসে না (0.75): সন্দেহ হলে **?** — প্রতিটি মডিউলের ওপরে আর Sapphire-এর ওপরের সারিতে — এই ম্যানুয়াল খোলে। স্লাইডারে ডাবল ট্যাপ করলে সেটি ডিফল্ট মানে ফেরে, আর টানার সময় তার মান ওপরে ভেসে থাকে (আরও সূক্ষ্ম ধাপের জন্য আঙুল স্লাইডার থেকে সরালে "সূক্ষ্ম" লেখা থাকে)।
+988c56b8|- **সবকিছু চোখের সামনে** (1.17.0): একটি মডিউলের সব পেজ আর গ্রুপ দেখানো হয় (আর দেখান আর নেই); এনভেলপ আর LFO আঁকা হয় যেমন শোনায় তেমন, প্রতিটি তার কন্ট্রোলের পাশে, প্রতিটি ধাপের সময় নিচে লেখা।
+b13a2d3d|- **একবারে একটি মডিউল** (1.2.0): Sapphire চ্যানেলে মডিউলের নামে ট্যাপ করলে সেটি পুরো স্টুডিওর ওপর খোলে; তার হেডারের ˅ (1.3.0) বাকিগুলো ফিরিয়ে আনে। LFO 1 আছে ENVELOPE-এর নিচে, LFO 2 FILTER-এর নিচে, প্রতিটি ছবি তার কন্ট্রোলের পাশে (1.17): এনভেলপের ধাপগুলো তাদের সময় যতটা চায় ততটা চওড়া, একটি সংকুচিত মাপে যাতে ছোট ধাপও দেখা যায়, প্রতিটি সময় নিচে লেখা, সাসটেইন ড্যাশ দেওয়া রেখায় (কী চেপে রাখা পর্যন্ত চলে)। নোটের বোতামের জন্য নোটে ট্যাপ করুন; কোথায় পেস্ট হবে চিহ্নিত করতে খালি জায়গা চেপে ধরুন। ✎ চালু থাকলে অটোমেশন আঁকা হয়। **আড়াআড়ি** আছে ⚙-এ।
 """
 
     private const val KO_1 = """
@@ -27955,6 +27977,7 @@ a17956a2|- **ফোনে আরও স্থির** (1.16.4): অডিও থ
 1980|활동
 1981|에너지
 1982|듣는 소리의 에너지, 밝기 또는 활동(어택)
+1983|s
 """
 
     private const val MANUAL_KO_1 = """
@@ -27962,7 +27985,6 @@ a17956a2|- **ফোনে আরও স্থির** (1.16.4): অডিও থ
 f8e07987|앱이 직접 가진 모듈, 페이지, 컨트롤 설명으로 만들어졌습니다. 앱에서는 모듈 패널의 ?를 누르세요.
 305fe230|## 기본 사용법
 dce3f13d|- **트랙**은 위쪽에 있습니다. (+)로 추가하고 종류를 고르세요 — Kadavra(오디오와 그 모듈), Lambda(노이즈, 드론, 이미지), Sapphire(작곡). 선택한 트랙의 세션에 따라 패널에 나오는 모듈이 정해집니다.
-53cd9d57|- **모듈**은 위쪽의 ‹ ›로 고릅니다. 모듈마다 페이지(탭)가 있고 주요 컨트롤이 먼저 보입니다. 그 아래 **더 보기**를 누르면 모든 페이지, 그룹, 컨트롤이 열립니다(**간단히 보기**로 닫힘, 모듈별로 기억). 패널이 화면보다 길면 스크롤됩니다. 화면을 가리는 도움말은 없습니다(0.75). 헷갈릴 때는 각 모듈 위쪽과 Sapphire 맨 위 줄에 있는 **?**를 누르면 이 설명서가 열립니다. 슬라이더를 두 번 탭하면 기본값으로 돌아가고, 드래그하는 동안에는 값이 위에 떠서 보입니다(손가락을 슬라이더에서 떼어 더 세밀하게 움직이면 "미세"라고 표시).
 10610aa1|- **파형**(0.77)은 오디오를 편집하는 곳입니다. **탭**: 재생 위치가 그곳으로 이동. **드래그**: 한 손가락은 이동, 두 손가락은 확대/축소. **영역 길게 누르기**: 영역이 선택됩니다 — **가장자리**를 끌어 다듬고, 둥근 **페이드 핸들**(위쪽 모서리)로 페이드를 정하거나, 본체를 **길게 눌러 끌어** 옮깁니다. 가장자리는 다른 가장자리, 재생 위치, 마커에 붙습니다. 다른 곳에서 **길게 눌러 끌기**: 시간 선택이 되며, 그 **가장자리**도 끌 수 있습니다. 가장자리나 페이드를 끌 때 손가락을 줄 위나 아래로 벗어나게 하면 더 세밀해집니다(스냅 없음). 파형 위의 버튼은 선택한 것에 따라 바뀝니다 — 영역(분할, 복제, 반전, 게인, 삭제…), 시간 선택(페이드 인, 페이드 아웃, 무음, 잘라내기(선택만 남김), 다듬기, 복사, 잘라내기, 붙여넣기, 삭제, 루프, 노멀라이즈. Twilight 전체는 별도 모듈) — 그리고 **⋯**는 모든 버튼을 보여 줍니다. 실행 취소 ↶와 다시 실행 ↷은 항상 있습니다. 스크럽은 ⚙에서 켜고 끕니다.
 0ea89635|- **Sapphire에서는**(0.78) **실행 취소** ↶와 **다시 실행** ↷이 항상 맨 위 줄에 있습니다: 트래커, 피아노 롤, 채널, 마스터 어디서나. 채널 화면 아래에는 **건반**이 있습니다(**⌨ 건반**으로 열고 접음, 상태 기억). 여러 손가락으로 화음을 치고, 손가락을 미끄러뜨리면 지나가는 건반을 하나씩 칩니다. −와 +로 옥타브를, Vel로 세기를 바꿉니다. 소리는 채널의 악기, 이펙트, 마스터를 거치므로 바꾼 것이 바로 들립니다. 피아노 롤에서 선택한 음표 하나에는 자체 길이 점이 있고, 여러 개일 때는 선택 영역 오른쪽 아래의 점 하나가 공통 길이(또는 "혼합")를 보여 주며 모두 함께 바꿉니다. 오른쪽 위의 고리는 비율대로 늘이고 줄입니다.
 af654300|- **재생**(0.81): 트랜스포트 옆 버튼이 재생 방식을 알려 줍니다 — **→ 앞으로**는 끝을 지나도 멈출 때까지 계속하고, **↺ 루프**는 내용(또는 끝 마커)이 끝나면 재생을 시작한 곳으로 돌아갑니다. ⟳는 여전히 마커 사이를 반복합니다.
@@ -27997,7 +28019,6 @@ a2492671|- **가장자리까지**(1.5.1): 가로 화면에서 창이 화면 전�
 510906e3|- **정리된 창**(1.5.0): 가로 화면에서 상태 표시가 로고 옆에, 믹서가 오른쪽에 전체 높이로 있습니다. 트랙에 오디오가 들어오면 Kadavra의 가져오기가 꺼내기로 바뀝니다. Sapphire에서 채널은 한 줄짜리 간결한 행(메뉴, 이름, 스코프, 닫기)으로 열리며, 볼륨과 팬은 믹서에 있고 마스터 행은 믹서 맨 위에 있습니다. 트래커가 왼쪽에서 오른쪽일 때 격자 버튼은 모서리에 있습니다. 마스터에는 리미터가 있어 큰 믹스는 클리핑 대신 낮춰집니다.
 b7b672c3|- **가로 창**(1.4.0): 가로 화면에서 앱은 하나의 창입니다 — 믹서는 오른쪽에 옆으로, 채널 건반은 아래에. 예전 열은 ⚙ → 아일랜드. ⚙ → 언어: Português, Español. 슬라이드: 점은 글라이드가 도착하는 곳(옆과 위아래), 두 손가락 옆으로: 비브라토의 어택.
 99d5d6ca|- **슬라이드**(1.3.0): 피아노 롤에서 음표에 슬라이드를 걸고 ∿로 모양을 만듭니다 — 슬라이드나 그 점을 끌고, 핀치로 비브라토, 두 번째 음표를 길게 눌러 연결. 빠르게 두 번 탭하면 음표 삭제(일반 → 음표). 전체 화면: ⚙ → 상태 표시줄.
-5e3e23f4|- **한 번에 모듈 하나**(1.2.0): Sapphire 채널에서 모듈 이름을 탭하면 스튜디오 전체 위로 열리고, 헤더의 ˅(1.3.0)로 나머지가 돌아옵니다. LFO 1은 ENVELOPE 아래, LFO 2는 FILTER 아래. 음표를 탭하면 그 버튼이, 빈 곳을 길게 누르면 붙여넣을 위치가 표시됩니다. 오토메이션은 ✎를 켜고 그립니다. **가로 화면**은 ⚙에 있습니다.
 955e26ec|- **독립된 스튜디오**(1.1.0): 스튜디오마다 따로 재생하고 내보냅니다. 모든 스튜디오의 **⚙**: 내보내기, 스크럽, 앱 설정, 진단. **처리**는 결과를 제자리에 넣고, **미리 듣기**는 재생합니다. **할 일**은 ? 뒤에 있습니다. Sapphire에서 열린 채널의 건반은 믹서 자리인 아래쪽에 있습니다.
 071af147|- **Kadavra 1.0**(1.0.0): 첫 완성 버전 — 위의 모든 것을 한데 모았습니다.
 f5336e78|- **이펙트**(0.99.5): **다이내믹 EQ**(+ 추가 → EQ), **테이프 딜레이**와 **Convolver**(+ 추가 → 공간), 그리고 Wagner의 룸 Studio, Spring, Vast. Convolver는 가장 무거운 이펙트이니 느린 폰에서는 LENGTH를 짧게 하세요.
@@ -28114,9 +28135,6 @@ ffda2483|- **램프**: 알갱이 엔벨로프를 기울입니다: 음수 = 빠�
 9082b556|- **리버스**: 알갱이를 거꾸로 읽을 확률, 0~1.
 10124af1|- **랜덤 읽기**: 각 알갱이 읽기 위치의 무작위 오프셋(루프 대비 비율): 0 = 재생 위치를 따라감, 1 = 루프 안 아무 곳.
 e5cf9821|- **S&H**: 샘플 앤드 홀드: 무작위 값(읽기 오프셋, 팬, 음높이)을 N개 알갱이마다만 새로 뽑습니다(1 = 매 알갱이).
-"""
-
-    private const val MANUAL_KO_2 = """
 1c11b00f|- **저장**: Safo 설정을 이 세션의 프리셋으로 저장합니다(새로, 또는 내 프리셋을 대체).
 a5035023|- **무음**: 리듬 패턴: 그레인 묶음마다 뒤에 건너뛰는 알갱이 수. 0 = 빈틈 없음.
 5b303b91|- **부드럽게**: 출력의 로우패스 필터(Hz), 20 kHz에서 'off'. 거칠거나 클릭이 많은 알갱이 구름을 부드럽게 합니다.
@@ -28126,6 +28144,9 @@ b7affdb3|- **스프레드**: 알갱이마다 고정된 무작위 음높이 차�
 7be466e0|- **시작**: 소스 안 루프 구간의 시작(시간).
 a376673f|- **TURB**: FIELD 모드: 읽기 위치와 음높이를 이끄는 점의 속도와 난류.
 4a33a9af|- **윈도우**: 마이크: 알갱이가 읽는 오디오 길이, 2~120초. 1분이 넘으면 녹음이 진행 중이어야 합니다.
+"""
+
+    private const val MANUAL_KO_2 = """
 593fa5c0|## Charon
 ea638533|파라메트릭 EQ: 여덟 밴드(벨, 셸프, 패스 필터, 노치, 틸트)를 곡선으로 표시, 분석기, M/S, L/R 포함.
 f3795102|### 밴드
@@ -28542,9 +28563,6 @@ d12007e9|- **FX 1 MIX**: 원음 채널(0 %)부터 이펙트만(100 %)까지.
 9e60daed|- **FX 편집**: 아래 슬라이더가 채널의 두 이펙트 중 어느 쪽을 바꿀지.
 3a179e08|- **FX 믹스**: 원음 채널(0 %)부터 이펙트만(100 %)까지.
 30a642c8|- **게인**: 샘플 자체의 게인(dB). 노멀라이즈는 남긴 부분의 피크가 0 dB가 되도록 맞춥니다.
-"""
-
-    private const val MANUAL_KO_3 = """
 fd914c5f|- **게이트**: 음이 길이 중 얼마나 소리 날지(나머지는 다음 음까지 무음).
 c6077d26|- **글라이드**: 포르타멘토: 음높이가 새 음으로 옮겨 가는 시간.
 7118b304|- **악기**: 선택한 음이 연주하는 악기.
@@ -28556,6 +28574,9 @@ caadb1b2|- **레벨**: 레이어나 SoundFont 모듈의 레벨(dB).
 9e258c13|- **MIDI**: 연결된 MIDI 장치(USB 또는 블루투스): 그 음이 선택한 악기 트랙을 연주합니다.
 80e77958|- **모드**: mono: 한 음, 매번 재트리거. legato: 한 음, 누르고 있는 음은 재트리거 없이 미끄러짐. poly: 음마다 보이스 하나.
 75db9429|- **새로 만들기**: 패치: 빈 트랙을 악기로 만들거나 기본 보이스를 다시 불러옵니다. 패턴: 곡에 빈 패턴을 추가합니다.
+"""
+
+    private const val MANUAL_KO_3 = """
 160477b4|- **새 길이**: 입력한 음의 길이(행).
 c3271ab3|- **노트**: 트랙에 녹음한 음: 트랜스포트와 함께 연주되고 처리와 내보내기에 들어갑니다. 탭하면 지웁니다.
 f0cc32d7|- **옥타브**: 건반의 가장 낮은 도.
@@ -28665,6 +28686,9 @@ c9c4dd8f|- **테이크** (1.16.1): 곡 페이지의 TAKE는 같은 곡의 다른
 5a56497b|- **악보가 된 그림** (1.16.2): 채널의 빈 곳을 탭 → Picture… → Steps(밝은 칸을 장음계의 16분음표 스텝으로, 낮은 음은 아래) 또는 Chords(색을 한 마디에 한 화음으로): 새로운 음 블록이 생겨 어떤 악기로도 연주하고 다른 블록처럼 편집할 수 있다.
 126b0deb|- **유기체(Organism)** (1.16.3): Lambda의 Biology처럼 듣는 소리를 느끼는 모듈레이션 소스 — 에너지, 밝기 또는 활동 — 를 최근에 들은 것과 비교해 믹스를 따른다; MOOD는 얼마나 천천히 따를지 정하고, 스스로 조금씩 숨 쉰다.
 a17956a2|- **휴대폰에서 더 안정적** (1.16.4): 오디오 스레드가 각 블록에 쓸 수 있는 시간을 Android에 알려, 시스템이 충분히 빠르게 유지한다 (Android 12 이상); 진단은 그렇게 됐는지, 어떤 종류의 빌드를 측정했는지 보여 준다.
+5e8bef3e|- **모듈**은 위쪽의 ‹ ›로 고릅니다. 모든 것이 보입니다(1.17). 페이지 탭은 여러 줄로 넘어가고, 페이지는 모든 그룹을 위아래로 차례로, 가는 선으로 나누어 보여 줍니다. 패널이 화면보다 길면 스크롤됩니다. 화면을 가리는 도움말은 없습니다(0.75). 헷갈릴 때는 각 모듈 위쪽과 Sapphire 맨 위 줄에 있는 **?**를 누르면 이 설명서가 열립니다. 슬라이더를 두 번 탭하면 기본값으로 돌아가고, 드래그하는 동안에는 값이 위에 떠서 보입니다(손가락을 슬라이더에서 떼어 더 세밀하게 움직이면 "미세"라고 표시).
+988c56b8|- **모든 것이 보입니다**(1.17.0): 모듈의 모든 페이지와 그룹이 표시됩니다(더 보기 없음). 엔벨로프와 LFO는 실제로 소리 나는 대로 그려지며, 각각 자기 컨트롤 옆에 있고 각 단계의 시간이 아래에 적힙니다.
+b13a2d3d|- **한 번에 모듈 하나**(1.2.0): Sapphire 채널에서 모듈 이름을 탭하면 스튜디오 전체 위로 열리고, 헤더의 ˅(1.3.0)로 나머지가 돌아옵니다. LFO 1은 ENVELOPE 아래, LFO 2는 FILTER 아래에 있고, 각 그림은 자기 컨트롤 옆에 있습니다(1.17). 엔벨로프의 단계는 시간이 요구하는 만큼의 너비로, 짧은 단계도 보이도록 압축된 눈금으로 그려지며, 각 시간이 아래에 적히고, 서스테인은 점선입니다(건반을 누르고 있는 동안 지속). 음표를 탭하면 그 버튼이, 빈 곳을 길게 누르면 붙여넣을 위치가 표시됩니다. 오토메이션은 ✎를 켜고 그립니다. **가로 화면**은 ⚙에 있습니다.
 """
 
     private const val UR_1 = """
@@ -30618,6 +30642,7 @@ a17956a2|- **휴대폰에서 더 안정적** (1.16.4): 오디오 스레드가 �
 1980|سرگرمی
 1981|توانائی
 1982|جو وہ سنتا ہے اس کی توانائی، چمک یا سرگرمی (ضربیں)
+1983|s
 """
 
     private const val MANUAL_UR_1 = """
@@ -30625,7 +30650,6 @@ a17956a2|- **휴대폰에서 더 안정적** (1.16.4): 오디오 스레드가 �
 f8e07987|یہ ایپ کے اپنے ماڈیولز، صفحات اور کنٹرولز کی تفصیل سے بنی ہے۔ ایپ میں: کسی ماڈیول کے پینل میں ? دبائیں۔
 305fe230|## بنیادی استعمال
 dce3f13d|- **ٹریکس** سب سے اوپر ہوتے ہیں: (+) سے ایک شامل کریں اور اس کی قسم چنیں — Kadavra (آڈیو اور اس کے ماڈیولز)، Lambda (شور، ڈرون، تصاویر)، Sapphire (کمپوزیشن)۔ منتخب ٹریک کا سیشن طے کرتا ہے کہ پینل میں کون سے ماڈیول ملیں گے۔
-53cd9d57|- **ماڈیولز** اوپر ‹ › سے چنے جاتے ہیں۔ ہر ایک کے صفحات (ٹیبز) ہوتے ہیں اور پہلے اس کے اہم کنٹرول دکھتے ہیں؛ ان کے نیچے **مزید دکھائیں** ہر صفحہ، گروپ اور کنٹرول کھول دیتا ہے (**کم دکھائیں** انہیں بند کرتا ہے؛ ہر ماڈیول کے لیے یاد رہتا ہے)۔ پینل اسکرین سے لمبا ہو تو اسکرول ہوتا ہے۔ اسکرین پر کوئی ٹپ نہیں آتی (0.75): شک ہو تو **?** — ہر ماڈیول کے اوپر اور Sapphire کی اوپری قطار میں — یہ رہنما کتاب کھولتا ہے۔ سلائیڈر پر دو بار ٹیپ کرنے سے وہ اپنی ڈیفالٹ قدر پر آ جاتا ہے، اور کھینچتے وقت اس کی قدر اوپر تیرتی دکھتی ہے (انگلی سلائیڈر سے دور لے جانے پر باریک قدموں کے لیے "باریک" لکھا آتا ہے)۔
 10610aa1|- **ویوفارم** (0.77) وہ جگہ ہے جہاں آڈیو میں ترمیم ہوتی ہے۔ **ٹیپ**: پلے ہیڈ وہاں چلا جاتا ہے۔ ایک انگلی سے **کھینچیں**: آگے پیچھے؛ دو انگلیوں سے: زوم۔ **کسی ریجن کو دیر تک دبائیں**: وہ منتخب ہو جاتا ہے — اس کے **کنارے** کھینچ کر ٹرم کریں، اس کے گول **فیڈ ہینڈل** (اوپری کونے) سے فیڈ سیٹ کریں، یا اسے **دیر تک دبا کر کھینچیں** تاکہ وہ منتقل ہو؛ کنارے دوسرے کناروں، پلے ہیڈ اور مارکرز سے جڑ جاتے ہیں۔ کہیں اور **دیر تک دبا کر کھینچیں**: وقت کا ایک انتخاب بنتا ہے، جس کے **کنارے** بھی کھینچے جا سکتے ہیں۔ انگلی قطار سے اوپر یا نیچے رکھ کر کنارہ یا فیڈ کھینچنے سے زیادہ باریکی ملتی ہے (اور جڑتا نہیں)۔ ویوفارم کے اوپر کے بٹن منتخب چیز کے مطابق بدلتے ہیں — ریجن (تقسیم، ڈپلیکیٹ، الٹا، گین، حذف…)، وقت کا انتخاب (فیڈ اِن، فیڈ آؤٹ، خاموشی، کراپ، ٹرم، کاپی، کٹ، پیسٹ، حذف، لوپ، نارملائز؛ پورا Twilight الگ ماڈیول ہے) — اور **⋯** سارے بٹن دکھاتا ہے۔ واپس کریں ↶ اور دوبارہ کریں ↷ ہمیشہ موجود رہتے ہیں؛ اسکرب ⚙ میں آن ہوتا ہے۔
 0ea89635|- **Sapphire میں** (0.78) **واپس کریں** ↶ اور **دوبارہ کریں** ↷ ہمیشہ اوپری قطار میں ہوتے ہیں: ٹریکر، پیانو رول، چینل اور ماسٹر میں۔ چینل کی اسکرین پر نیچے ایک **کی بورڈ** ہے (**⌨ کیز** اسے کھولتا یا سمیٹتا ہے؛ یاد رہتا ہے): کئی انگلیوں سے کورڈ بجتے ہیں، پھسلتی انگلی راستے کی ہر کی بجاتی ہے؛ − اور + آکٹیو بدلتے ہیں، Vel بتاتا ہے کتنا زور سے بجے۔ آواز چینل کے انسٹرومنٹ، اثرات اور ماسٹر سے گزرتی ہے، اس لیے ہر تبدیلی فوراً سنائی دیتی ہے۔ پیانو رول میں ایک منتخب نوٹ کا اپنا لمبائی والا نقطہ ہوتا ہے؛ کئی ہوں تو انتخاب کے نچلے دائیں کونے کا ایک نقطہ ان کی مشترکہ لمبائی (یا "ملی جلی") دکھاتا ہے اور سب کو بدلتا ہے؛ اوپری دائیں کونے کا حلقہ انہیں تناسب سے کھینچتا ہے۔
 af654300|- **چلانا** (0.81): ٹرانسپورٹ کے ساتھ والا بٹن بتاتا ہے کہ پلے بیک کیسے چلے گا — **→ آگے** آخر کے بعد بھی چلتا رہتا ہے جب تک آپ روکیں نہیں، **↺ لوپ** مواد (یا اختتامی مارکر) ختم ہونے پر وہیں لوٹتا ہے جہاں سے چلانا شروع ہوا تھا۔ ⟳ پہلے کی طرح مارکرز کے درمیان لوپ کرتا ہے۔
@@ -30660,7 +30684,6 @@ a2492671|- **کنارے سے کنارے تک** (1.5.1): افقی حالت میں
 510906e3|- **سنواری ہوئی ونڈو** (1.5.0): افقی حالت میں اسٹیٹس لوگو کے ساتھ رہتا ہے اور مکسر دائیں طرف پوری اونچائی میں چلتا ہے۔ ٹریک میں آڈیو آنے پر Kadavra کا امپورٹ، نکالیں بن جاتا ہے۔ Sapphire میں چینل ایک مختصر قطار کے ساتھ کھلتا ہے (مینو، نام، اسکوپ، بند کریں) — اس کا والیوم اور پین مکسر میں ہیں؛ ماسٹر کی قطار مکسر کے سب سے اوپر ہے۔ ٹریکر بائیں سے دائیں ہو تو گرڈ کا بٹن اس کے کونے میں ہے۔ ماسٹر میں لمٹر ہے: تیز مکس کلپ ہونے کے بجائے دھیمے کر دیے جاتے ہیں۔
 b7b672c3|- **افقی ونڈو** (1.4.0): افقی حالت میں ایپ ایک ہی ونڈو ہے — مکسر دائیں طرف، چینل کا کی بورڈ نیچے؛ پرانے کالموں کے لیے ⚙ ← جزیرے۔ ⚙ ← زبان: Português، Español۔ سلائیڈز: نقطہ وہ جگہ ہے جہاں گلائیڈ پہنچتا ہے (پہلو میں اور اوپر یا نیچے)؛ دو انگلیاں پہلو میں: وائبریٹو کا اٹیک۔
 99d5d6ca|- **سلائیڈز** (1.3.0): پیانو رول میں کسی نوٹ پر سلائیڈ، پھر ∿ سے اسے شکل دیں — اسے کھینچیں، اس کا نقطہ کھینچیں، وائبریٹو کے لیے چٹکی کریں؛ جوڑنے کے لیے دوسرا نوٹ دبائے رکھیں۔ دو تیز ٹیپ نوٹ حذف کرتے ہیں (عام ← نوٹس)۔ پوری اسکرین: ⚙ ← اسٹیٹس بار۔
-5e3e23f4|- **ایک وقت میں ایک ماڈیول** (1.2.0): Sapphire چینل میں ماڈیول کے نام پر ٹیپ کریں، وہ پورے اسٹوڈیو کے اوپر کھلے گا؛ اس کے ہیڈر کا ˅ ‏(1.3.0) باقی کو واپس لاتا ہے۔ LFO 1، ENVELOPE کے نیچے ہے، LFO 2، FILTER کے نیچے۔ نوٹ کے بٹنوں کے لیے اس پر ٹیپ کریں؛ پیسٹ کی جگہ نشان زد کرنے کے لیے خالی جگہ دبائے رکھیں۔ آٹومیشن ✎ آن ہونے پر بنتا ہے۔ **افقی ترتیب** ⚙ میں ہے۔
 955e26ec|- **خود مختار اسٹوڈیو** (1.1.0): ہر اسٹوڈیو خود چلاتا اور ایکسپورٹ کرتا ہے۔ ہر اسٹوڈیو میں **⚙**: ایکسپورٹ، اسکرب، ایپ کی ترتیبات اور جانچ۔ **پروسیس کریں** نتیجہ اسی جگہ رکھتا ہے؛ **پیش منظر** اسے چلاتا ہے۔ **کیا کریں** ? کے پیچھے ہے۔ Sapphire میں کھلے چینل کا کی بورڈ نیچے، مکسر کی جگہ ہوتا ہے۔
 071af147|- **Kadavra 1.0** (1.0.0): پہلا مکمل ورژن — اوپر کا سب کچھ، ایک ساتھ۔
 f5336e78|- **اثرات** (0.99.5): **ڈائنامک EQ** (+ شامل کریں ← EQ)، **ٹیپ ڈیلے** اور **Convolver** (+ شامل کریں ← جگہ)، اور Wagner کے کمرے Studio، Spring اور Vast۔ Convolver سب سے بھاری اثر ہے: سست فون پر اس کی LENGTH چھوٹی رکھیں۔
@@ -30681,15 +30704,15 @@ f68650c0|- **Sapphire کا مکسر** (0.91): Sapphire کھلا ہو تو نیچ
 5fd0dd58|- **عام** (0.89): ٹریکر کے ساتھ والا ⚙ — گانے کا ٹیمپو، تال، فی بیٹ قطاریں اور اسکیل؛ **ایکسپورٹ…** (گانے کا مکس، ہر چینل، یا MIDI؛ بارز؛ فون کے فولڈر، Kadavra یا سیمپل بینک میں؛ WAV ‏16، 24 یا 32 بٹ فلوٹ)، **امپورٹ…**، **سیمپل بینک…**۔ نئے چینل آخری چینل کے بعد والے **+** سے اور منتخب چینل کے بعد کی لکیر والے **+** سے آتے ہیں۔ کنارے تک کھینچا گیا بلاک، گروپ یا نوٹ منظر کو ساتھ لے چلتا ہے۔
 6c00903e|- **سیمپل بینک** (0.89): فون پر آوازوں کے فولڈرز، ایک بار چنے گئے Kadavra فولڈر کے اندر۔ ہر ایک کا نام (اس کے فولڈر کا: نام بدلنے سے فولڈر کا نام بھی بدلتا ہے) اور رنگ ہوتا ہے۔ آڈیو چینل کا + آڈیو: **آڈیو امپورٹ کریں** (سیدھا)، **سیمپل بینک میں امپورٹ کریں**، **سیمپل بینک سے امپورٹ کریں** (نیا ایک فائل لا کر وہیں رکھتا ہے)۔
 bd2a8b21|- **حرکت** (0.88؛ اس کا حصہ 1.1.0 میں ہٹا — آوازیں اپنی حرکتیں رکھتی ہیں، MOD پیرامیٹر چلاتا ہے): آسیلیٹر، FM یا تار والی لیئر کے **MOTION** حصے میں ہر پیرامیٹر کا ایک ٹیب ہے — VOL، CUT، RES، PITCH، PAN، PW، RESO — ہر ایک میں **اینویلپ** (ڈیلے، اٹیک، ہولڈ، ڈیکے، سسٹین، ریلیز، پیرامیٹر کی اکائی میں مقدار) اور **LFO** (شکل — سائن، مثلث، آرا، مربع، رینڈم، بہاؤ، ریمپ — رفتار یا ٹیمپو، ڈیلے، اٹیک، مقدار، عمومی: سارے نوٹس ایک LFO پر، یا ہر نوٹ کا اپنا)۔ گراف اسے حرکت کرتا دکھاتا ہے؛ • ان ٹیبز کو نشان زد کرتا ہے جو حرکت کرتے ہیں۔ SOURCE ← **+ ویو** لیئر کے نیچے تین تک مزید ویوز رکھتا ہے (شکل، وقفہ، باریک، لیول)، سب اس کے اینویلپس اور فلٹر کے تحت۔ FILTER ← **ریزونیٹر**: نوٹ پر ٹیون کیا گیا کومب فلٹر (تناسب، سیمی ٹونز، گونج، ڈیمپ)۔ آواز کے ہیڈر میں **+ لیئر** اپنی الگ ساخت والی لیئر کے لیے ہے۔
-"""
-
-    private const val MANUAL_UR_2 = """
 28140fa5|- **آڈیو چینل**: + چینل ← آڈیو چینل (یا خالی چینل پر + شامل کریں ← آڈیو چینل)۔ اس کے کلپس آڈیو ہیں، نوٹس نہیں: **● ریکارڈ** گانا چلتے وقت پلے ہیڈ سے مائیکروفون ریکارڈ کرتا ہے (ہیڈ فون استعمال کریں)، یا بینک، کسی Kadavra ٹریک یا کسی بھی فائل (امپورٹ…) سے آڈیو لائیں؛ ٹریکر میں چینل کی خالی جگہ پر + یہاں آڈیو ملتا ہے۔ کلپ بلاک کی طرح منتقل ہوتا اور چھوٹا بڑا ہوتا ہے۔ چینل کی اسکرین پر: GAIN، PITCH، MODE — **ٹیپ** (اپنی رفتار؛ پچ اسے بدلتی ہے) یا **وارپ** (کلپ پر کھینچا ہوا: ٹیمپو اور گرڈ کے ساتھ چلتا ہے، پچ الگ؛ FIT ‏1–16 بار تک)، LENGTH جتنا چلتا ہے، START فائل میں، فیڈز، REVERSE، LOOP۔ اثرات اور آٹومیشن کسی بھی چینل جیسے۔
 5e82ebb9|- **کسی بھی نوٹ پر ریچٹ**: RATCHET، ROLL PITCH اور ROLL VELOCITY صفحہ NOTE پر ہیں (اور ڈرم گرڈ کے اسٹیپ میں)۔
 5ddf729e|- **کیا کریں** (? کے پیچھے) کرنے کے کاموں کی فہرست دیتا ہے ("آواز لمبی کریں"، "شور صاف کریں"، "ڈرون بنائیں"، "گانا لکھیں") اور وہ اسٹوڈیو اور ماڈیول کھولتا ہے جو انہیں کرتے ہیں۔
 22e721ff|- **پروسیس کریں** ماڈیول کو ٹریک (یا کسی حصے) پر رینڈر کر کے نتیجہ اسی جگہ رکھتا ہے (واپس کریں اسے ہٹا دیتا ہے)؛ **پیش منظر** ایک چھوٹا حصہ چلاتا ہے۔
 7ff308cb|- **امپورٹ/ایکسپورٹ**: WAV، FLAC یا Opus؛ سیمپل ریٹ، ڈیتھر، مونو، ٹیگز اور ماسٹرنگ **اختیارات** میں؛ ہر رینڈر شدہ ایکسپورٹ ناپا اور دوبارہ پڑھا جاتا ہے۔
 c892db9c|- **ہر جگہ الگ**: Kadavra اور Lambda میں ہر جگہ اپنے وقت پر سنی اور دیکھی جاتی ہے (1.5.1: M نہیں)؛ میٹر **میٹر** میں ہیں۔
+"""
+
+    private const val MANUAL_UR_2 = """
 e9a1d0a5|- **رازداری**: Kadavra انٹرنیٹ استعمال نہیں کرتا اور کچھ بھی جمع نہیں کرتا؛ پروجیکٹس اور ریکارڈنگز فون پر ہی رہتی ہیں۔
 0ae3a4da|## Mouton
 c3184fc5|اسپیکٹرل ٹائم اسٹریچ: Extreme (ہموار بادل، 100 گنا تک) یا Vocoder (اٹیکس محفوظ، منجمد، سمیئر، پچ)۔
@@ -30975,9 +30998,6 @@ f97e7480|کسی سیڈ کا ریاضیاتی فیلڈ، سنا اور دیکھا
 b9f699bf|### FIELD
 2d48039d|سیڈ، فیلڈ کی قسم، اسے پڑھنے والی آواز اور لیول۔
 d4326bac|### وقت
-"""
-
-    private const val MANUAL_UR_3 = """
 e8e12993|آزاد (سیکنڈز میں لمبائی) یا ٹیمپو پر: بارز، اسٹیپس، ٹیمپو اور تال۔
 0c6cb846|- **بارز**: ٹیمپو پر: کتنے بار چلے، 1 سے 256۔
 13efc23f|- **بیٹس**: ٹیمپو پر: فی بار بیٹس، 1 سے 32؛ 0 = پروجیکٹ کی تال۔
@@ -30997,6 +31017,9 @@ abe9d7ee|آڈیو کے آغاز اور اختتام پر اس کی طاقت، ا
 ce7e9b78|- **آخر میں**: آڈیو کے آخر میں اس کی طاقت، 0 سے 1۔
 37284a0c|- **شروع میں**: آڈیو کے شروع میں جاندار کی طاقت، 0 سے 1۔
 fda72352|- **کرو**: ایک طاقت سے دوسری تک کیسے جائے: 1 سے کم پر جلدی، 1 سے زیادہ پر دیر سے۔
+"""
+
+    private const val MANUAL_UR_3 = """
 07e576ee|- **کثافت**: جاندار کتنا بڑھے: دانے، مخلوقات اور بازگشت، 0 سے 1۔
 8af6f116|- **اصل**: جاندار کے نیچے اصل آڈیو کتنا رہے، 0 سے 1۔
 99d754f6|## Slicer
@@ -31267,13 +31290,13 @@ b87d76ff|- **ایپ کی ID** (1.5.9): com.kadavra — پرانے Kadavra وال
 e9fb4547|- **حقوق اور Tracker** (1.6.0): ⚙ → **تعارف** میں © 2026 Numinal (جملہ حقوق محفوظ ہیں) اور دوسروں کے بنائے فونٹ اور آوازیں ان کے لائسنس سمیت دکھائی دیتی ہیں۔ Sapphire کا Tracker اب طے شدہ طور پر **بائیں سے دائیں** چلتا ہے (⚙ → Tracker → سمت: پہلے ⇆ بائیں/دائیں، پھر ⇅ اوپر/نیچے)۔
 b565d351|- **منظر اور پلے ہیڈ** (1.6.1): ٹریکر اور پیانو رول وہیں رہتے ہیں جہاں آپ انہیں چھوڑتے ہیں، چلتے وقت بھی۔ چلتے وقت پلے ہیڈ کو نظر میں رکھنے کے لیے ⚙ → ٹریکر → *ٹریکر: پلے ہیڈ کے ساتھ چلیں* یا *پیانو رول: پلے ہیڈ کے ساتھ چلیں* (یا پیانو رول کی **پیروی کریں** کلید) آن کریں؛ ہر انتخاب یاد رکھا جاتا ہے۔
 7c30db6d|- **ماڈیولیشن** (1.7.0): کسی ایفیکٹ (Heisenberg، کورس، کرشر، ٹیپ ڈیلے، پمپ) کا **موڈ** ٹیب۔ *+ ماڈیولیشن* پوچھتا ہے کہ اسے کیا ہلائے — LFO، رینڈم، ڈرفٹ، یا آتی آواز کا لیول، ٹرانزیئنٹ یا چمک — اور کون سا کنٹرول؛ گہرائی طے کرتی ہے کتنا (منفی: الٹی سمت میں)۔ LFO، رینڈم یا ڈرفٹ اپنے ریٹ پر چلتے ہیں، یا سنک کے ساتھ گانے کی لے میں۔ ایک ہی کنٹرول پر کئی ماڈیولیشن جمع ہو جاتی ہیں؛ ہٹائیں کنٹرول کو اس کی سیٹنگ پر لوٹا دیتا ہے۔
-"""
-
-    private const val MANUAL_UR_4 = """
 87278bae|- **چینلوں کے درمیان ماڈیولیشن** (1.8.0): موڈ ٹیب میں لیول، ٹرانزیئنٹ یا چمک کے سورس میں *سنتا ہے* ہوتا ہے — اپنی ہی آواز، یا کسی اور چینل کی: ایک چینل کا لیول، اٹیک یا چمک دوسرے چینل کے ایفیکٹ کو ہلاتے ہیں۔ Charon (ہر بینڈ کی FREQ، BOOST اور Q، اور OUTPUT) اور Wagner (RT60، DAMP، DIFFUSION، MOD، WIDTH، MIX، EARLY) بھی ہلائے جا سکتے ہیں؛ ہلائے جا رہے کنٹرول پر ∿ دکھتا ہے۔
 b4b0e78e|- **چینل کے ماڈیولیٹرز** (1.8.1): + شامل کریں → *ماڈیولیٹر* چینل کو ایک **ماڈیولیٹرز** باکس دیتا ہے۔ ہر ماڈیولیٹر (ایک LFO، رینڈم، ڈرفٹ، یا کسی آواز کا لیول، ٹرانزیئنٹ یا چمک) چینل کا **والیوم** کم کر سکتا ہے (ٹریمولو، ڈک) اور اس کا **پین** ہلا سکتا ہے؛ چینل کے ایفیکٹس اسے موڈ ٹیب کے *+ ماڈیولیشن* میں سب سے پہلے پاتے ہیں ("LFO 1 · چینل")، اس طرح ایک ماڈیولیٹر کئی کنٹرول ساتھ ہلا سکتا ہے۔
 b14ab1d4|- **ماسٹر کے ماڈیولیٹرز؛ رِنگ** (1.8.2): ماسٹر میں بھی + شامل کریں → *ماڈیولیٹر* ہے — اس کے ایفیکٹس میں مشترک ("LFO 1 · master")، اس کا والیوم کم کرتا ہے، پورا مکس یا کوئی چینل سنتا ہے۔ گانا چلتے وقت ہر ہلائے جا رہے کنٹرول (∿) کے سلائیڈر پر ایک رِنگ دکھتا ہے: ماڈیولیشن نے اسے ابھی کہاں رکھا ہے۔
 401ec76d|- **سنتھ چینل کے ماڈیولیٹرز سنتا ہے** (1.9.0): کسی آسیلیٹر کے MOD حصے میں روٹ کا سورس *ماڈیولیٹر 1* سے *ماڈیولیٹر 4* ہو سکتا ہے — چینل کا ماڈیولیٹرز باکس۔ چینل کا ایک LFO ہر آواز کو ایک جیسا وائبریٹو یا فلٹر سویپ دیتا ہے؛ کسی دوسرے چینل کا لیول یا اٹیک ہر ضرب پر فلٹر بند کر سکتا ہے۔
+"""
+
+    private const val MANUAL_UR_4 = """
 f898c72b|- **ڈوفونک اور پیرافونک** (1.9.1): کسی آسیلیٹر کے VOICE → MODE میں *ڈوفونک* (دو آوازیں؛ تیسرے نوٹ کے ہاتھوں جگہ کھونے والا نوٹ اس کلید کو چھوڑنے پر لوٹ آتا ہے) اور *پیرافونک* (دوسرے نوٹ دبے ہوں تو بجایا گیا نوٹ اپنے اٹیک کے بغیر ان کے اینویلپ میں وہیں شامل ہوتا ہے جہاں وہ ہے) ہیں۔
 138191ca|- **MPE، پچ بینڈ اور آفٹرٹچ** (1.9.2): MIDI کی بورڈ کا پچ وہیل (±2 سیمی ٹون) اور آفٹرٹچ اس سنتھ تک پہنچتے ہیں جسے کلیدیں بجاتی ہیں؛ MPE کنٹرولر سے ہر نوٹ کا اپنا بینڈ (48 سیمی ٹون) اور دباؤ (زیادہ دبانے پر نوٹ ابھرتا ہے) ہوتا ہے۔
 ee5c2aff|- **مساوات، افراتفری اور آٹومیٹن** (1.10.0): کسی بھی ماڈیولیشن کے لیے تین مزید ذرائع۔ **مساوات**: آپ کا ٹائپ کیا فارمولا، t (سیکنڈ)، p (اس کا فیز 0..1، آزاد یا تال میں)، b (گانے کی بیٹس)، x (جو یہ سنتا ہے اس کی سطح، 0..1) اور r (ہر چکر میں ایک بے ترتیب قدر) سے، + − × / % ^، قوسین، sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp، pi اور e کے ساتھ؛ نتیجہ −1..1 میں رہتا ہے، اور جو فارمولا پڑھا نہ جا سکے وہ سرخ ہو جاتا ہے اور لیا نہیں جاتا۔ **افراتفری**: ایک راستہ جو کبھی نہیں دہراتا (لورینز نظام)؛ CHAOS طے کرتا ہے کہ وہ کتنا بے قابو ہے، اور 0 پر وہ ٹھہر جاتا ہے۔ **آٹومیٹن**: 16 خلیوں کی ایک قطار جو ہر چکر میں ایک قاعدے (0–255) سے بڑھتی ہے؛ درمیانی خلیے سیڑھی دار قدر دیتے ہیں؛ قواعد ان قواعد کو دکھاتا ہے جو بڑھتے رہتے ہیں۔
@@ -31331,5 +31354,8 @@ c9c4dd8f|- **ٹیک** (1.16.1): گانے کے صفحے کا TAKE اسی گانے
 5a56497b|- **سُرلیپی کے طور پر تصویر** (1.16.2): کسی چینل کی خالی جگہ چھوئیں → Picture… → Steps (روشن خانے میجر اسکیل کے سولہویں سُر کے قدموں کی طرح، نیچے بھاری سُر) یا Chords (اس کے رنگ ہر بار میں ایک کارڈ کی طرح): سُروں کا ایک نیا بلاک، کسی بھی ساز سے بجانے اور کسی اور کی طرح ترمیم کرنے کے لیے۔
 126b0deb|- **جاندار (Organism)** (1.16.3): ایک ماڈیولیشن ماخذ جو سنی آواز کو Lambda کے Biology کی طرح محسوس کرتا ہے — توانائی، چمک یا سرگرمی — حال میں سنی چیز کے مقابلے میں، تاکہ مکس کے ساتھ چلے؛ MOOD طے کرتا ہے کتنا دھیرے، اور وہ خود سے تھوڑا سانس لیتا ہے۔
 a17956a2|- **فون پر زیادہ مستحکم** (1.16.4): آڈیو تھریڈز Android کو بتاتے ہیں کہ ہر بلاک کتنا وقت لے سکتا ہے، تاکہ سسٹم انہیں کافی تیز رکھے (Android 12 اور نئے)؛ ڈائیگنوسٹک دکھاتا ہے کہ ایسا ہوا یا نہیں، اور کس قسم کا بلڈ ناپا گیا۔
+5e8bef3e|- **ماڈیولز** اوپر ‹ › سے چنے جاتے ہیں۔ سب کچھ سامنے رہتا ہے (1.17): صفحات کے ٹیبز کئی سطروں میں آ جاتے ہیں، اور ایک صفحہ اپنے سارے گروپ ایک کے نیچے ایک دکھاتا ہے، بیچ میں ایک باریک لکیر کے ساتھ۔ پینل اسکرین سے لمبا ہو تو اسکرول ہوتا ہے۔ اسکرین پر کوئی ٹپ نہیں آتی (0.75): شک ہو تو **?** — ہر ماڈیول کے اوپر اور Sapphire کی اوپری قطار میں — یہ رہنما کتاب کھولتا ہے۔ سلائیڈر پر دو بار ٹیپ کرنے سے وہ اپنی ڈیفالٹ قدر پر آ جاتا ہے، اور کھینچتے وقت اس کی قدر اوپر تیرتی دکھتی ہے (انگلی سلائیڈر سے دور لے جانے پر باریک قدموں کے لیے "باریک" لکھا آتا ہے)۔
+988c56b8|- **سب کچھ سامنے** (1.17.0): ماڈیول کے سارے صفحات اور گروپ دکھتے ہیں (مزید دکھائیں اب نہیں)؛ اینویلپ اور LFO ویسے ہی بنتے ہیں جیسے بجتے ہیں، ہر ایک اپنے کنٹرولز کے ساتھ، ہر مرحلے کا وقت اس کے نیچے لکھا۔
+b13a2d3d|- **ایک وقت میں ایک ماڈیول** (1.2.0): Sapphire چینل میں ماڈیول کے نام پر ٹیپ کریں، وہ پورے اسٹوڈیو کے اوپر کھلے گا؛ اس کے ہیڈر کا ˅ ‏(1.3.0) باقی کو واپس لاتا ہے۔ LFO 1، ENVELOPE کے نیچے ہے، LFO 2، FILTER کے نیچے، ہر تصویر اپنے کنٹرولز کے ساتھ (1.17): اینویلپ کے مراحل اتنے چوڑے جتنا ان کا وقت مانگتا ہے، ایک سکڑے ہوئے پیمانے پر تاکہ چھوٹا مرحلہ بھی دکھے، ہر وقت نیچے لکھا، سسٹین ٹوٹی لکیر میں (جب تک کی دبی رہے چلتا ہے)۔ نوٹ کے بٹنوں کے لیے اس پر ٹیپ کریں؛ پیسٹ کی جگہ نشان زد کرنے کے لیے خالی جگہ دبائے رکھیں۔ آٹومیشن ✎ آن ہونے پر بنتا ہے۔ **افقی ترتیب** ⚙ میں ہے۔
 """
 }

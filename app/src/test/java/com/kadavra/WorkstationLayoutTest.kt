@@ -77,7 +77,7 @@ class WorkstationLayoutTest {
         val view = source("src/main/java/com/kadavra/ui/ModuleView.kt")
         val screen = source("src/main/java/com/kadavra/ui/WorkstationScreen.kt")
         assumeTrue(view != null && screen != null)
-        val mv = view!!.substring(view.indexOf("fun ModuleView("), view.indexOf("private fun ShowMoreKey("))
+        val mv = view!!.substring(view.indexOf("fun ModuleView("), view.indexOf("private fun GroupRule("))
         assertFalse("ModuleView takes its natural height (no scrolling of its own)", mv.contains("verticalScroll"))
         assertFalse("no part of ModuleView stretches to what is left", mv.contains("Box(Modifier.weight(1f)") || mv.contains("Column(Modifier.weight(1f)"))
         val ep = screen!!.substring(screen.indexOf("private fun EnginePanel("), screen.indexOf("private fun EngineName("))
@@ -144,14 +144,19 @@ class WorkstationLayoutTest {
         assertTrue("Sapphire's ?", sapphire.contains("vm.guide::openWholeManual") && sapphire.contains("AeroText(\"?\""))
     }
 
-    // 0.57.0, at your request: no Simple / Full view to choose — Show more, under the controls
-    @Test fun noSimpleOrFullSwitchOnlyShowMore() {
+    // 0.57.0, at your request: no Simple / Full view to choose. 1.17.0, at your request: no Show more either (it hid the
+    // pages and groups, and ‹ 1/2 › squeezed the tabs) — every page tab in sight, in lines, and a page's groups one under
+    // the other
+    @Test fun noSimpleOrFullSwitchAndNothingBehindShowMore() {
         val files = listOf("ModuleView.kt", "GuideSheets.kt", "WorkstationScreen.kt").map { source("src/main/java/com/kadavra/ui/$it") }
         assumeTrue(files.all { it != null })
-        for (f in files) for (w in listOf("toggleSimple", "chooseView", "All simple", "All full", "isSimple")) assertFalse(w, f!!.contains(w))
+        for (f in files) for (w in listOf("toggleSimple", "chooseView", "All simple", "All full", "isSimple", "ShowMoreKey", "showsMore", "SimpleView.pages", "SimpleView.cells")) assertFalse(w, f!!.contains(w))
         val mv = files[0]!!
-        assertTrue(mv.contains("\"Show more\"") && mv.contains("\"Show less\""))
-        assertTrue("Show more comes after the controls", mv.indexOf("ShowMoreKey(more") > mv.indexOf("CellGrid(keep"))
+        val body = mv.substring(mv.indexOf("fun ModuleView("), mv.indexOf("private fun GroupRule("))
+        assertFalse("no Show more", body.contains("\"Show more\"") || body.contains("\"Show less\""))
+        assertFalse("no group pager", body.contains("\"Previous group\"") || body.contains("\"Next group\""))
+        assertTrue("the tabs wrap into lines, every page", body.contains("WrapRow(") && body.contains("pages.forEachIndexed") && !body.contains("horizontalScroll"))
+        assertTrue("every group of the page, one under the other", body.contains("pg.subs.forEachIndexed") && body.contains("CellGrid(cells)"))
     }
 
     @Test fun theMixerDetailsCanBeHiddenButMetersAndMuteSoloStay() {

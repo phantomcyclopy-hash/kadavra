@@ -9,6 +9,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -38,12 +43,13 @@ private val PANE_EDGE = Color(0x1FFFFFFF)
 private val PANE_GRID = Color(0x30E8E8EC)
 private val LINE = Color(0xFFFFFFFF)
 
-/** The pane: black, a fine edge, a grid of 2 rows by 4 columns (solid, 1.4.0) inside equal margins. */
-private fun DrawScope.pane(): Float {
+/** The pane: black, a fine edge; [grid] adds a grid of 2 rows by 4 columns (solid, 1.4.0) inside equal margins. */
+private fun DrawScope.pane(grid: Boolean = true): Float {
     val pad = 6.dp.toPx()
     val r = CornerRadius(8.dp.toPx())
     drawRoundRect(PANE_BG, Offset.Zero, size, r)
     drawRoundRect(PANE_EDGE, Offset.Zero, size, r, style = Stroke(1.dp.toPx()))
+    if (!grid) return pad
     val w = size.width; val h = size.height
     for (k in 1 until 4) { val x = pad + (w - 2 * pad) * k / 4f; drawLine(PANE_GRID, Offset(x, pad), Offset(x, h - pad), 1.dp.toPx()) }
     drawLine(PANE_GRID, Offset(pad, h / 2), Offset(w - pad, h / 2), 1.dp.toPx())
@@ -56,64 +62,113 @@ private fun DrawScope.curve(path: Path, col: Color) {
     drawPath(path, LINE, style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
-/** A breakpoint: a small near-white ring on the pane's blue. */
+/** A breakpoint: a small near-white ring on the pane's black. */
 @Suppress("UNUSED_PARAMETER")
 private fun DrawScope.ring(at: Offset, col: Color) {
     drawCircle(PANE_BG, 3.dp.toPx(), at)
     drawCircle(LINE, 3.dp.toPx(), at, style = Stroke(1.3.dp.toPx()))
 }
 
+/** 1.17.0: the faint marks — a stage's edge, the level of silence — and the small words under the curve. */
+private val MARK = Color(0x26FFFFFF)
+private val AREA = Color(0x12FFFFFF)
+private val WORD = Color(0x99E8E8EC)
+private val LABEL_H = 14.dp
+
 /**
- * An envelope: from silence, the attack up to its top, the decay down to the sustain, held a while, then the release
- * back to silence ([delayMs] and [holdMs] when the layer has them). [amount] below 0 hangs it from the top (a filter
- * envelope that closes).
+ * 1.17.0: an envelope as [EnvShape] lays it out — every stage that takes time seen (wider as it lasts longer, on a
+ * square-root scale), none drawn for a stage of 0 (it happens at once), the sustain a dashed plateau (held by the key, not
+ * a time), each stage's real time written under it (the sustain's level), and nothing before the note. [amount] below 0 hangs it from the top
+ * (a filter envelope that closes). Its size is the caller's ([modifier]): beside the controls or centred above them.
  */
 @Composable
-internal fun EnvelopeMini(env: Envelope, col: Color, delayMs: Double = 0.0, holdMs: Double = 0.0, amount: Double = 1.0) {
-    val pts = envPoints(EnvView(env, delayMs, holdMs, amount))
-    val total = pts.last().first.coerceAtLeast(1.0)
-    Canvas(Modifier.fillMaxWidth().height(GRAPH_H)) {
-        val pad = pane()
+internal fun EnvelopeMini(env: Envelope, col: Color, delayMs: Double = 0.0, holdMs: Double = 0.0, amount: Double = 1.0,
+                          modifier: Modifier = Modifier.fillMaxWidth().height(GRAPH_H)) {
+    val segs = EnvShape.segments(delayMs, env.attackMs, holdMs, env.decayMs, env.releaseMs)
+    val s = env.sustain.coerceIn(0.0, 1.0)
+    val pts = EnvShape.points(segs, s)
+    val tm = rememberTextMeasurer()
+    val style = TextStyle(color = WORD, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+    Canvas(modifier) {
+        val pad = pane(grid = false)
         val w = size.width; val h = size.height
+        val left = pad + 6.dp.toPx(); val right = w - pad - 6.dp.toPx()
+        val top = pad + 6.dp.toPx(); val bottom = h - pad - LABEL_H.toPx()
+        if (right <= left || bottom <= top) return@Canvas
         val neg = amount < 0
         val k = abs(amount).coerceIn(0.15, 1.0)
-        // a short flat lead-in before the note, as on a scope
-        val lead = (w - 2 * pad) * 0.06f
-        fun x(t: Double) = pad + lead + (t / total * (w - 2 * pad - lead)).toFloat()
-        fun y(v: Double): Float { val a = v * k; return if (neg) pad + (a * (h - 2 * pad)).toFloat() else h - pad - (a * (h - 2 * pad)).toFloat() }
-        val path = Path()
-        path.moveTo(pad, y(0.0))
-        pts.forEach { (t, v) -> path.lineTo(x(t), y(v)) }
-        curve(path, col)
-        // the points: the note's start, the attack's top (and the hold's end), the release's start, the end
-        var t = delayMs
-        ring(Offset(x(t), y(0.0)), col)
-        t += maxOf(0.5, env.attackMs); ring(Offset(x(t), y(1.0)), col)
-        if (holdMs > 0) { t += holdMs; ring(Offset(x(t), y(1.0)), col) }
-        val relStart = total - maxOf(1.0, env.releaseMs)
-        ring(Offset(x(relStart), y(env.sustain.coerceIn(0.0, 1.0))), col)
-        ring(Offset(x(total), y(0.0)), col)
+        fun x(f: Double) = left + (f * (right - left)).toFloat()
+        fun y(v: Double): Float { val a = (v * k).toFloat(); return if (neg) top + a * (bottom - top) else bottom - a * (bottom - top) }
+        val hair = 1.dp.toPx()
+        // silence, and the edges between the stages (solid and faint, as the grid since 1.4.0)
+        drawLine(MARK, Offset(left, y(0.0)), Offset(right, y(0.0)), hair)
+        for (g in segs.drop(1)) drawLine(MARK, Offset(x(g.x0), top), Offset(x(g.x0), bottom), hair)
+        // the area under the curve, faint
+        val area = Path().apply { moveTo(x(0.0), y(0.0)); pts.forEach { (f, v) -> lineTo(x(f), y(v)) }; lineTo(x(1.0), y(0.0)); close() }
+        drawPath(area, AREA)
+        // the curve, solid but for the sustain's plateau, dashed
+        val sus = segs.firstOrNull { it.stage == EnvStage.SUSTAIN }
+        val line = Path()
+        var open = false
+        for (i in 1 until pts.size) {
+            val (fa, va) = pts[i - 1]; val (fb, vb) = pts[i]
+            val plateau = sus != null && fa == sus.x0 && fb == sus.x1 && fb > fa   // (the decay ends at 99 %, as the engine's)
+            if (plateau) {
+                drawLine(LINE, Offset(x(fa), y(va)), Offset(x(fb), y(vb)), 1.8.dp.toPx(), cap = StrokeCap.Round,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())))
+                open = false
+            } else {
+                if (!open) { line.moveTo(x(fa), y(va)); open = true }
+                line.lineTo(x(fb), y(vb))
+            }
+        }
+        curve(line, col)
+        // where each stage ends, and its time under it (nothing where it does not fit)
+        for (g in segs.dropLast(1)) ring(Offset(x(g.x1), y(EnvShape.endLevel(g.stage, s))), col)
+        val ty = h - pad - LABEL_H.toPx() + 1.dp.toPx()
+        for (g in segs) {
+            val room = x(g.x1) - x(g.x0) - 2.dp.toPx()
+            val text = EnvShape.label(g, s)
+            val tw = tm.measure(Lang.t(text), style).size.width
+            if (tw <= room) stxt(tm, text, Offset((x(g.x0) + x(g.x1)) / 2 - tw / 2f, ty), style)
+        }
     }
 }
 
-/** An LFO over a few cycles, fading in over its delay (as it plays), around the middle line. */
+/**
+ * An LFO from the note's start, fading in over its delay (as it plays), around the middle line: its delay and three cycles
+ * (1.17.0: no flat stretch before the note; the delay's end marked; the time shown under it).
+ */
 @Composable
-internal fun LfoMini(lfo: LayerLfo, bpm: Double, col: Color) {
+internal fun LfoMini(lfo: LayerLfo, bpm: Double, col: Color, modifier: Modifier = Modifier.fillMaxWidth().height(GRAPH_H)) {
     val rate = if (lfo.sync in 1 until LFO_SYNC.size) (bpm.coerceAtLeast(1.0) / 60.0) / LFO_SYNC[lfo.sync].second else lfo.rateHz.coerceIn(0.01, 60.0)
-    val span = (lfo.delayMs / 1000.0 + 6.0 / rate).coerceIn(0.2, 8.0)
-    Canvas(Modifier.fillMaxWidth().height(GRAPH_H)) {
-        val pad = pane()
-        val w = size.width; val h = size.height; val mid = h / 2
-        val lead = (w - 2 * pad) * 0.06f
+    val span = (lfo.delayMs / 1000.0 + 3.0 / rate).coerceIn(0.05, 8.0)
+    val tm = rememberTextMeasurer()
+    val style = TextStyle(color = WORD, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+    Canvas(modifier) {
+        val pad = pane(grid = false)
+        val w = size.width; val h = size.height
+        val left = pad + 6.dp.toPx(); val right = w - pad - 6.dp.toPx()
+        val top = pad + 6.dp.toPx(); val bottom = h - pad - LABEL_H.toPx()
+        if (right <= left || bottom <= top) return@Canvas
+        val mid = (top + bottom) / 2
+        val hair = 1.dp.toPx()
+        drawLine(MARK, Offset(left, mid), Offset(right, mid), hair)
+        val dx = (lfo.delayMs / 1000.0 / span).toFloat()
+        if (dx > 0f && dx < 1f) drawLine(MARK, Offset(left + dx * (right - left), top), Offset(left + dx * (right - left), bottom), hair)
         val n = 240
         val path = Path()
-        path.moveTo(pad, mid)
         for (k in 0..n) {
             val t = span * k / n
             val v = layerLfoAt(lfo, t, rate)
-            path.lineTo(pad + lead + (t / span * (w - 2 * pad - lead)).toFloat(), mid - (v * (h / 2 - pad)).toFloat())
+            val px = left + (t / span * (right - left)).toFloat(); val py = mid - (v * (bottom - top) / 2).toFloat()
+            if (k == 0) path.moveTo(px, py) else path.lineTo(px, py)
         }
         curve(path, col)
+        val ty = h - pad - LABEL_H.toPx() + 1.dp.toPx()
+        stxt(tm, "0", Offset(left, ty), style)
+        val end = EnvShape.time(span * 1000)
+        stxt(tm, end, Offset(right - tm.measure(Lang.t(end), style).size.width, ty), style)
     }
 }
 

@@ -280,6 +280,15 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Module panels and envelope pictures (1.17.0)
+- `ui/ModuleView`: the tabs in a `WrapRow` (a `Layout` over `wrapLines` in ControlMath), every page; a page's groups
+  stacked, each after the first under `GroupRule` (with `ModulePage.titles`). Show more (`SimpleView`, `AppPrefs.more`)
+  is no longer read by the panel; its data stays for old preferences.
+- `ui/EnvShape` (pure, tested): `segments` lays the DAHDSR stages over 0..1 (√time widths, `MIN_W`, the sustain
+  `SUSTAIN_W`, a stage of 0 left out), `points`/`level` the engine's levels, `label` the time under a stage.
+- `FigureCell(figure, cells)`: a picture with its controls — at their left in two columns when the grid has 3 columns,
+  centred above (≤ 340 dp) otherwise. `EnvelopeMini` and `LfoMini` take the size they are given.
+
 ## Performance hint and fast APK (1.16.4)
 - `audio/CpuHint`: `init(context)` (SessionHost.start), `open(targetNs)` creates a `PerformanceHintManager` session
   for the calling thread (API 31+, else a no-op), `report(workNs)` each block, `close()`. Used by `MixPlayer`,
