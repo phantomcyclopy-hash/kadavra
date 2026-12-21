@@ -1,0 +1,1 @@
+401ec76d|- **Le synthé entend les modulateurs du canal** (1.9.0) : dans la section MOD d'un oscillateur, la source d'une route peut être *modulateur 1* à *modulateur 4* — la boîte Modulateurs du canal. Un LFO du canal donne à toutes les voix le même vibrato ou le même balayage de filtre ; le niveau ou les attaques d'un autre canal peuvent fermer un filtre à chaque coup.

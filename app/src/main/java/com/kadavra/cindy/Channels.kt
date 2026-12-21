@@ -25,6 +25,12 @@ interface ChannelInstrument {
     fun noteGain(note: Int, gain: Float) {}
     /** The index of an automatable parameter named [id], or −1 (asked off the audio thread). */
     fun paramIndex(id: String): Int = -1
+
+    /**
+     * 1.9.0: the channel's modulators' values now (audio thread, before [render]; kept until changed): an instrument whose
+     * routes read MOD1..MOD4 takes them from here. Others ignore it.
+     */
+    fun share(values: DoubleArray?) {}
     /** Sets parameter [index] (from [paramIndex]) to [value] (on the audio thread, between blocks). */
     fun setParam(index: Int, value: Float) {}
 }

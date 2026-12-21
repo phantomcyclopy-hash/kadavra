@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## The synth and the channel's modulators (1.9.0)
+- `ModSource.MOD1..MOD4` (appended: older names and places kept) and `ModSource.label`; `ChannelInstrument.share(values)`
+  (no-op by default); `LayerSynth` keeps the reference and its matrix reads `sharedAt(j)`.
+- `NotePlayer` hands each voice's instrument the channel's `ChannelModRun.outs` before it renders (current and previous
+  instrument of the voice).
+
 ## The master's modulators; rings (1.8.2)
 - `SMaster.mods`; `NotePlan.masterMods` (a `ChannelModRun` with own −1, stepped before the master's effects, hearing
   `masterStore` — the mix's last sub-block — or a channel); its outs shared with the master's effects; its volume

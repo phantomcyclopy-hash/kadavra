@@ -408,9 +408,10 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
             x.copy(mods = list.take(8))
         }
         listOf(
-            ButtonCell("ROUTE ${k + 1}", r?.let { "${it.source.name.lowercase()} → ${it.dest.name.lowercase()}" } ?: "empty") {
+            ButtonCell("ROUTE ${k + 1}", r?.let { "${it.source.label} → ${it.dest.name.lowercase()}" } ?: "empty") {
                 // from the list: empty, or a source
-                vm.pick("Route ${k + 1}: source", listOf("empty") + ModSource.values().map { it.name.lowercase() }, (r?.source?.ordinal ?: -1) + 1) { i ->
+                // 1.9.0: the channel's modulators too ("modulator 1"…)
+                vm.pick("Route ${k + 1}: source", listOf("empty") + ModSource.values().map { it.label }, (r?.source?.ordinal ?: -1) + 1) { i ->
                     put { m -> if (i == 0) null else (m ?: ModRoute(ModSource.LFO1, ModDest.PITCH, 0.1)).copy(source = ModSource.values()[i - 1]) }
                 }
             },

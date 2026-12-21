@@ -1,4 +1,13 @@
 # Changelog
+## 1.9.0 — the synth hears the channel's modulators
+- **The synth hears the channel's modulators.** In an oscillator's MOD section, a route's source can now be
+  *modulator 1* to *modulator 4* — the channel's Modulators box: one channel LFO giving every voice the same vibrato
+  or filter sweep in time with the song, the kick's level (another channel) closing the pads' filter on each hit, the
+  vocal's brightness opening a synth.
+- A route that does not read them sounds as before; songs before 1.9.0 are unchanged (the sources keep their names and
+  places).
+- docs/EVOLUTION.md: stage 3 changed — the synth's matrix stays where it is (per voice, cheap) and reads the shared
+  modulators, instead of being moved onto the shared routes (which risked every old patch's sound).
 ## 1.8.2 — the master's modulators; live rings
 - **A recording closed at once keeps its last samples**: the writer thread read the ring once more after the stop
   (it could see the ring empty just before the last samples arrived and stop without them — found by CI's

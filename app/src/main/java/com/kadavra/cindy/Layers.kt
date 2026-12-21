@@ -50,8 +50,15 @@ enum class FilterMode { OFF, LOWPASS, HIGHPASS, BANDPASS, NOTCH, FORMANT }
 /** 0.88.0: DRIFT — a random value glided to from the last (an unsteady, organic wander); RAMP — a saw falling. */
 enum class LfoShape { SINE, TRIANGLE, SAW, SQUARE, RANDOM, DRIFT, RAMP }
 
-/** Where a modulation comes from: per voice (envelopes, LFOs, velocity, key, random), per note (expression), or the wheel. */
-enum class ModSource { AMP_ENV, FILTER_ENV, LFO1, LFO2, VELOCITY, KEY, EXPRESSION, MOD_WHEEL, RANDOM }
+/**
+ * Where a modulation comes from: per voice (envelopes, LFOs, velocity, key, random), per note (expression), or the wheel.
+ * 1.9.0: MOD1..MOD4 — the channel's modulators 1..4 (signal/ChannelMods: an LFO, a drift, another channel's level,
+ * attacks or brightness…), the same for every voice; 0 where the channel has no such modulator.
+ */
+enum class ModSource { AMP_ENV, FILTER_ENV, LFO1, LFO2, VELOCITY, KEY, EXPRESSION, MOD_WHEEL, RANDOM, MOD1, MOD2, MOD3, MOD4;
+    /** As the route's list shows it ("modulator 2" for the channel's). */
+    val label: String get() = if (ordinal >= MOD1.ordinal) "modulator ${ordinal - MOD1.ordinal + 1}" else name.lowercase()
+}
 
 /**
  * Where it goes, and what an amount of 1 means there: PITCH 24 semitones, CUTOFF 6 octaves, RESONANCE the whole range,

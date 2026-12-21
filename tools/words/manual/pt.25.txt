@@ -1,0 +1,1 @@
+401ec76d|- **O sintetizador ouve os moduladores do canal** (1.9.0): na seção MOD de um oscilador, a fonte de uma rota pode ser *modulador 1* a *modulador 4* — a caixa Moduladores do canal. Um LFO do canal dá a todas as vozes o mesmo vibrato ou a mesma varredura de filtro; o nível ou os ataques de outro canal podem fechar um filtro a cada batida.

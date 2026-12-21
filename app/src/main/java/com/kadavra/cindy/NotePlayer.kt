@@ -744,6 +744,7 @@ class NotePlayer(
                 }
                 val c = cur[v]
                 if (c != null) {
+                    c.share(cm?.outs)
                     val i = curIdx[v]
                     val g = gainOf[v * maxIns + i] * chGain * laneVol * (insVolume(p, i) / 64f)
                     c.bend = bendOf[v * maxIns + i]
@@ -753,6 +754,7 @@ class NotePlayer(
                 }
                 val pr = prevInst[v]
                 if (pr != null && pr !== c) {
+                    pr.share(cm?.outs)
                     val i = prevIdx[v]
                     val g = gainOf[v * maxIns + i] * chGain * laneVol * (insVolume(p, i) / 64f)
                     pr.bend = bendOf[v * maxIns + i]

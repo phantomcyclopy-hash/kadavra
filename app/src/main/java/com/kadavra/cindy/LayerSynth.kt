@@ -127,6 +127,10 @@ class LayerSynth(
     private val auto = FloatArray(nl * 5)
     private var autoLevel = 0f
     private var wheel = 0f
+    // 1.9.0: the channel's modulators (MOD1..MOD4)
+    private var shared: DoubleArray? = null
+    override fun share(values: DoubleArray?) { shared = values }
+    private fun sharedAt(j: Int): Double { val s = shared; return if (s != null && j < s.size) s[j] else 0.0 }
 
     private val tmp = FloatArray(SUB * 2)
     private val vbL = FloatArray(SUB); private val vbR = FloatArray(SUB)
@@ -334,6 +338,7 @@ class LayerSynth(
                         ModSource.LFO1 -> lv1; ModSource.LFO2 -> lv2
                         ModSource.VELOCITY -> vVel[v].toDouble(); ModSource.KEY -> (vNote[v] - 60) / 60.0
                         ModSource.EXPRESSION -> vGain[v].toDouble(); ModSource.MOD_WHEEL -> wheel.toDouble(); ModSource.RANDOM -> vRnd[v].toDouble()
+                        ModSource.MOD1 -> sharedAt(0); ModSource.MOD2 -> sharedAt(1); ModSource.MOD3 -> sharedAt(2); ModSource.MOD4 -> sharedAt(3)
                     } * ma[q]
                     when (md[q]) {
                         ModDest.PITCH -> mPitch += s * 24; ModDest.CUTOFF -> mCut += s * 6; ModDest.RESONANCE -> mRes += s

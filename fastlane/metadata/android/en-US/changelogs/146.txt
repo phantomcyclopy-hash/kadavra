@@ -1,0 +1,1 @@
+A synth's own modulation routes (an oscillator's MOD section) can now read the channel's modulators — modulator 1 to 4: an LFO, a drift, or another channel's level, attacks or brightness moving every voice's pitch, cutoff, resonance, level or pan.
