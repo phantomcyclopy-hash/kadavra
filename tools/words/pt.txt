@@ -1935,3 +1935,11 @@
 1964|take da música
 1965|Outra execução da mesma música
 1966|as chances das notas, os arpejos e o acaso de cada modulador sorteados de novo. 0 é a música como foi feita
+1967|Notas lidas de uma imagem aqui
+1968|as células acesas como passos de uma escala, ou as cores como acordes
+1969|Notas de uma imagem
+1970|as células acesas tocam (semicolcheias, escala maior)
+1971|Acordes
+1972|as cores, um acorde por compasso
+1973|a imagem não dá notas (escura demais?)
+1974|notas de uma imagem

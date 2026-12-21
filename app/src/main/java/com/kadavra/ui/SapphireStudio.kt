@@ -1331,6 +1331,13 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
         } else if (q != null && mode == TMode.NONE) {
             val items = listOfNotNull(
                 Pill("+ Block", "A new block of four beats here (on the grid)") { quick = null; sp.addBlockAt(q.ch, q.tick, g.grid) },
+                // 1.16.2: Velazquez's readings as notes
+                Pill("Picture…", "Notes read from a picture here: its lit cells as steps of a scale, or its colours as chords") {
+                    quick = null
+                    vm.pick("Notes from a picture", listOf("Steps: lit cells play (sixteenths, a major scale)", "Chords: its colours, a chord a bar")) { k ->
+                        vm.banks.pickFile(arrayOf("image/*")) { uri -> sp.pictureBlock(q.ch, q.tick, g.grid, uri, harmony = k == 1) }
+                    }
+                },
                 if (u.blockBoard != null && u.blockBoard.pattern.notes.isNotEmpty()) Pill("Paste", "Paste the copied block here") { quick = null; sp.pasteBlock(q.ch, q.tick, g.grid) } else null,
                 // 0.86.0: blocks copied together, pasted together (the first here, the lowest channel this one)
                 if (u.groupBoard != null) Pill("Paste", "Paste the copied blocks here, as they were placed") { quick = null; sp.pasteBlocks(q.ch, q.tick, g.grid) } else null,

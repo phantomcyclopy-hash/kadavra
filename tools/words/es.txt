@@ -1935,3 +1935,11 @@
 1964|toma de la canción
 1965|Otra interpretación de la misma canción
 1966|las probabilidades de las notas, los arpegios y el azar de cada modulador sorteados de nuevo. 0 es la canción como se hizo
+1967|Notas leídas de una imagen aquí
+1968|las celdas encendidas como pasos de una escala, o los colores como acordes
+1969|Notas de una imagen
+1970|las celdas encendidas suenan (semicorcheas, escala mayor)
+1971|Acordes
+1972|los colores, un acorde por compás
+1973|la imagen no da notas (¿demasiado oscura?)
+1974|notas de una imagen

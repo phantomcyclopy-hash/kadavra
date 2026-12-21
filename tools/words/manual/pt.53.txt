@@ -1,0 +1,1 @@
+5a56497b|- **Uma imagem como partitura** (1.16.2): toque num lugar vazio de um canal → Picture… → Steps (células acesas como passos em semicolcheias de uma escala maior, os graves embaixo) ou Chords (as cores como um acorde por compasso): um novo bloco de notas, para tocar com qualquer instrumento e editar como qualquer outro.

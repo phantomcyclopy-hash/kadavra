@@ -280,6 +280,13 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Image as a score (1.16.2)
+- `velazquez/ImageScore`: `step(image, steps, scale, octaves, root, gate, invert, gamma)` reads `Field` as STEP does
+  (merging a row's lit run into one held note), `harmony(image, chords, voices, root, octaves)` weighs hues by
+  saturation × lightness per stretch as HARMONY does; `ImageScore.Note`. `SongEdits.addScoreBlock` makes the block
+  (a held note an eighth of a step short). `SapphireController.pictureBlock` decodes off the audio thread; the Tracker's
+  quick menu offers it.
+
 ## Takes (1.16.1)
 - `SSong.take` (0 by default); `SongEdits.take(s, n)` moves the song's seed and every `ModSource.seed` of the channels',
   the master's and every effect's `ModSet` by (n − take) × `TAKE_STEP` (7919) — reversible exactly. The SONG page's

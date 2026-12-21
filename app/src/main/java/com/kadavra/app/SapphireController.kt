@@ -1601,6 +1601,32 @@ class SapphireController(internal val h: SessionHost) {
         if (made >= 0) selectBlock(made)
     }
 
+    /**
+     * 1.16.2: a picture as a score — read off the audio thread as Velazquez's STEP ([harmony] false: sixteenth-note steps,
+     * a major scale over two octaves) or HARMONY (a chord a bar), written as a new block on channel [ch] at [tick].
+     */
+    fun pictureBlock(ch: Int, tick: Long, g: Long, uri: Uri, harmony: Boolean) {
+        val name = (uri.lastPathSegment ?: "picture").substringAfterLast('/').substringAfterLast(':').substringBeforeLast('.').take(24).ifBlank { "picture" }
+        say("reading the picture…")
+        h.launchSafe {
+            try {
+                val notes = withContext(Dispatchers.IO) {
+                    val grid = h.modules.decodeImage(uri).grid
+                    if (harmony) com.kadavra.velazquez.ImageScore.harmony(grid) else com.kadavra.velazquez.ImageScore.step(grid)
+                }
+                if (notes.isEmpty()) { say("the picture gives no notes (too dark?)"); return@launchSafe }
+                var made = -1
+                edit("notes from a picture") { x ->
+                    val step = if (harmony) x.ppq * 4 else x.ppq / 4
+                    val (y, i) = SongEdits.addScoreBlock(x, ch, maxOf(0L, tick) / g * g, notes, step, name); made = i; y
+                }
+                if (made >= 0) selectBlock(made)
+            } catch (e: Exception) {
+                say("could not read it: ${e.message ?: e.javaClass.simpleName}")
+            }
+        }
+    }
+
     /** A new block of four beats on channel [ch] at [tick] (on the grid [g]); it becomes the one selected. */
     fun addBlockAt(ch: Int, tick: Long, g: Long = 1L) {
         val s = song() ?: return

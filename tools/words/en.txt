@@ -1935,3 +1935,11 @@
 1964|song take
 1965|Another performance of the same song
 1966|the notes' chances, the arpeggios and every modulator's randomness drawn anew. 0 is the song as made
+1967|Notes read from a picture here
+1968|its lit cells as steps of a scale, or its colours as chords
+1969|Notes from a picture
+1970|lit cells play (sixteenths, a major scale)
+1971|Chords
+1972|its colours, a chord a bar
+1973|the picture gives no notes (too dark?)
+1974|notes from a picture

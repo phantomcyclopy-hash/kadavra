@@ -1977,6 +1977,14 @@ internal object WordTables {
 1964|song take
 1965|Another performance of the same song
 1966|the notes' chances, the arpeggios and every modulator's randomness drawn anew. 0 is the song as made
+1967|Notes read from a picture here
+1968|its lit cells as steps of a scale, or its colours as chords
+1969|Notes from a picture
+1970|lit cells play (sixteenths, a major scale)
+1971|Chords
+1972|its colours, a chord a bar
+1973|the picture gives no notes (too dark?)
+1974|notes from a picture
 """
 
     private const val PT_1 = """
@@ -3920,6 +3928,14 @@ internal object WordTables {
 1964|take da música
 1965|Outra execução da mesma música
 1966|as chances das notas, os arpejos e o acaso de cada modulador sorteados de novo. 0 é a música como foi feita
+1967|Notas lidas de uma imagem aqui
+1968|as células acesas como passos de uma escala, ou as cores como acordes
+1969|Notas de uma imagem
+1970|as células acesas tocam (semicolcheias, escala maior)
+1971|Acordes
+1972|as cores, um acorde por compasso
+1973|a imagem não dá notas (escura demais?)
+1974|notas de uma imagem
 """
 
     private const val MANUAL_PT_1 = """
@@ -4627,6 +4643,7 @@ c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lê uma 
 91b72ced|- **Gravar (Bake)** (1.16.0): na aba MOD de um efeito, Bake escreve o que move um controle numa linha de automação ao longo da música toda — os mesmos valores que a modulação dá tocando — e tira a modulação, para que se possa desenhar à mão; só se grava o que não precisa de som. Todo controle que uma modulação move agora também pode ser automatizado.
 c9c4dd8f|- **Takes** (1.16.1): o TAKE da página da música dá outra execução da mesma música — as chances das notas, os arpejos e o acaso de cada modulador sorteados de novo; voltar a 0 é a música como foi feita.
 4aa769d5|- **TAKE**: Outra execução da mesma música: as chances das notas, os arpejos e o acaso de cada modulador sorteados de novo. 0 é a música como foi feita.
+5a56497b|- **Uma imagem como partitura** (1.16.2): toque num lugar vazio de um canal → Picture… → Steps (células acesas como passos em semicolcheias de uma escala maior, os graves embaixo) ou Chords (as cores como um acorde por compasso): um novo bloco de notas, para tocar com qualquer instrumento e editar como qualquer outro.
 """
 
     private const val ES_1 = """
@@ -6570,6 +6587,14 @@ c9c4dd8f|- **Takes** (1.16.1): o TAKE da página da música dá outra execução
 1964|toma de la canción
 1965|Otra interpretación de la misma canción
 1966|las probabilidades de las notas, los arpegios y el azar de cada modulador sorteados de nuevo. 0 es la canción como se hizo
+1967|Notas leídas de una imagen aquí
+1968|las celdas encendidas como pasos de una escala, o los colores como acordes
+1969|Notas de una imagen
+1970|las celdas encendidas suenan (semicorcheas, escala mayor)
+1971|Acordes
+1972|los colores, un acorde por compás
+1973|la imagen no da notas (¿demasiado oscura?)
+1974|notas de una imagen
 """
 
     private const val MANUAL_ES_1 = """
@@ -7277,6 +7302,7 @@ c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lee una 
 91b72ced|- **Grabar (Bake)** (1.16.0): en la pestaña MOD de un efecto, Bake escribe lo que mueve un control en una fila de automatización a lo largo de toda la canción — los mismos valores que la modulación da al tocar — y quita la modulación, para poder dibujar a mano; solo se graba lo que no necesita sonido. Todo control que una modulación mueve ahora también se puede automatizar.
 c9c4dd8f|- **Tomas** (1.16.1): TAKE en la página de la canción da otra interpretación de la misma canción — las probabilidades de las notas, los arpegios y el azar de cada modulador sorteados de nuevo; volver a 0 es la canción como se hizo.
 4aa769d5|- **TAKE**: Otra interpretación de la misma canción: las probabilidades de las notas, los arpegios y el azar de cada modulador sorteados de nuevo. 0 es la canción como se hizo.
+5a56497b|- **Una imagen como partitura** (1.16.2): toca un lugar vacío de un canal → Picture… → Steps (celdas encendidas como pasos en semicorcheas de una escala mayor, los graves abajo) o Chords (los colores como un acorde por compás): un nuevo bloque de notas, para tocar con cualquier instrumento y editar como cualquier otro.
 """
 
     private const val JA_1 = """
@@ -9220,6 +9246,14 @@ c9c4dd8f|- **Tomas** (1.16.1): TAKE en la página de la canción da otra interpr
 1964|曲のテイク
 1965|同じ曲の別の演奏
 1966|ノートの確率、アルペジオ、各モジュレーターのランダムを引き直す。0 は作ったときの曲
+1967|ここに画像から読んだノート
+1968|明るいマスを音階のステップとして、または色を和音として
+1969|画像からのノート
+1970|明るいマスが鳴る（16 分音符、長音階）
+1971|和音
+1972|その色、1 小節に 1 和音
+1973|画像からノートが出ない（暗すぎる？）
+1974|画像からのノート
 """
 
     private const val MANUAL_JA_1 = """
@@ -9927,6 +9961,7 @@ c586cfb5|- **楽器としての Velazquez**（1.13.5）：+ Add → Velazquez �
 91b72ced|- **焼き込み（Bake）**（1.16.0）：エフェクトの MOD タブで Bake を押すと、コントロールを動かすものを曲全体のオートメーション行に書き込み——演奏中にモジュレーションが与える値と同じ——モジュレーションを外すので、手で描き直せる。音を必要としないものだけ焼き込める。モジュレーションが動かせるコントロールはすべてオートメーションもできるようになった。
 c9c4dd8f|- **テイク**（1.16.1）：曲ページの TAKE で同じ曲の別の演奏になる——ノートの確率、アルペジオ、各モジュレーターのランダムを引き直す。0 に戻せば作ったときの曲。
 4aa769d5|- **TAKE**：同じ曲の別の演奏：ノートの確率、アルペジオ、各モジュレーターのランダムを引き直す。0 は作ったときの曲。
+5a56497b|- **画像を楽譜に**（1.16.2）：チャンネルの空いた場所をタップ → Picture… → Steps（明るいマスを長音階の 16 分音符ステップに、低音は下）または Chords（色を 1 小節 1 和音に）：新しいノートのブロックができ、どの楽器でも鳴らせ、他と同じく編集できる。
 """
 
     private const val ZH_1 = """
@@ -11864,6 +11899,14 @@ c9c4dd8f|- **テイク**（1.16.1）：曲ページの TAKE で同じ曲の別�
 1964|歌曲版本
 1965|同一首歌的另一次演奏
 1966|音符的概率、琶音和每个调制器的随机性重新抽取。0 即歌曲原样
+1967|从图片读出的音符放在这里
+1968|亮的格子作为音阶的步进，或颜色作为和弦
+1969|来自图片的音符
+1970|亮的格子发声（十六分音符，大调音阶）
+1971|和弦
+1972|它的颜色，每小节一个和弦
+1973|图片没有生成音符（太暗？）
+1974|来自图片的音符
 """
 
     private const val MANUAL_ZH_1 = """
@@ -12571,6 +12614,7 @@ c586cfb5|- **Velazquez 作为乐器**（1.13.5）：+ Add → Velazquez 把一�
 91b72ced|- **烘焙（Bake）**（1.16.0）：在效果器的 MOD 标签中，Bake 把驱动某个控件的内容写成贯穿整首歌的自动化行——与播放时调制给出的值相同——并移除调制，以便手绘修改；只有不需要声音的才能烘焙。现在凡是调制能驱动的控件也都能自动化。
 c9c4dd8f|- **版本（Take）**（1.16.1）：歌曲页面的 TAKE 给出同一首歌的另一次演奏——音符的概率、琶音和每个调制器的随机性重新抽取；回到 0 即为歌曲原样。
 4aa769d5|- **TAKE**：同一首歌的另一次演奏：音符的概率、琶音和每个调制器的随机性重新抽取。0 即歌曲原样。
+5a56497b|- **把图片当作乐谱**（1.16.2）：点击通道的空白处 → Picture… → Steps（亮的格子作为大调音阶上的十六分音符步进，低音在下）或 Chords（颜色作为每小节一个和弦）：一个新的音符块，可用任何乐器演奏，并像其他块一样编辑。
 """
 
     private const val HI_1 = """
@@ -14511,6 +14555,14 @@ c9c4dd8f|- **版本（Take）**（1.16.1）：歌曲页面的 TAKE 给出同一�
 1964|गाने का टेक
 1965|उसी गाने का एक और प्रदर्शन
 1966|स्वरों की संभावनाएँ, आर्पेजियो और हर मॉड्यूलेटर की बेतरतीबी फिर से निकाली जाती है। 0 वही गाना है जैसा बनाया गया
+1967|यहाँ एक चित्र से पढ़े गए स्वर
+1968|उसकी रोशन कोशिकाएँ एक स्केल के कदमों की तरह, या उसके रंग कॉर्ड की तरह
+1969|एक चित्र से स्वर
+1970|रोशन कोशिकाएँ बजती हैं (सोलहवें स्वर, मेजर स्केल)
+1971|कॉर्ड
+1972|उसके रंग, हर बार एक कॉर्ड
+1973|चित्र से कोई स्वर नहीं निकला (बहुत गहरा?)
+1974|एक चित्र से स्वर
 """
 
     private const val MANUAL_HI_1 = """
@@ -15224,6 +15276,7 @@ c586cfb5|- **वाद्य के रूप में Velazquez** (1.13.5): + 
 91b72ced|- **बेक (Bake)** (1.16.0): किसी इफ़ेक्ट के MOD टैब में Bake किसी नियंत्रण को हिलाने वाली चीज़ को पूरे गाने पर एक ऑटोमेशन पंक्ति में लिखता है — वही मान जो बजते समय मॉड्यूलेशन देता है — और मॉड्यूलेशन हटा देता है, ताकि हाथ से बनाया जा सके; सिर्फ़ वही बेक होता है जिसे ध्वनि नहीं चाहिए। जिस नियंत्रण को मॉड्यूलेशन हिलाता है, उसे अब ऑटोमेट भी किया जा सकता है।
 c9c4dd8f|- **टेक** (1.16.1): गाने के पेज का TAKE उसी गाने का एक और प्रदर्शन देता है — स्वरों की संभावनाएँ, आर्पेजियो और हर मॉड्यूलेटर की बेतरतीबी फिर से निकाली जाती है; 0 पर लौटना वही गाना है जैसा बनाया गया।
 4aa769d5|- **TAKE**: उसी गाने का एक और प्रदर्शन: स्वरों की संभावनाएँ, आर्पेजियो और हर मॉड्यूलेटर की बेतरतीबी फिर से निकाली जाती है। 0 वही गाना है जैसा बनाया गया।
+5a56497b|- **स्वरलिपि के रूप में चित्र** (1.16.2): किसी चैनल की खाली जगह छुएँ → Picture… → Steps (रोशन कोशिकाएँ मेजर स्केल के सोलहवें-स्वर कदमों की तरह, नीचे मंद्र) या Chords (उसके रंग हर बार एक कॉर्ड की तरह): स्वरों का एक नया ब्लॉक, किसी भी वाद्य से बजाने और किसी और की तरह संपादित करने के लिए।
 """
 
     private const val FR_1 = """
@@ -17161,6 +17214,14 @@ c9c4dd8f|- **टेक** (1.16.1): गाने के पेज का TAKE उ
 1964|prise du morceau
 1965|Une autre interprétation du même morceau
 1966|les chances des notes, les arpèges et le hasard de chaque modulateur tirés à nouveau. 0 est le morceau tel qu'il a été fait
+1967|Des notes lues dans une image ici
+1968|ses cases allumées en pas d'une gamme, ou ses couleurs en accords
+1969|Notes d'une image
+1970|les cases allumées jouent (doubles croches, gamme majeure)
+1971|Accords
+1972|ses couleurs, un accord par mesure
+1973|l'image ne donne pas de notes (trop sombre ?)
+1974|notes d'une image
 """
 
     private const val MANUAL_FR_1 = """
@@ -17868,6 +17929,7 @@ c586cfb5|- **Velazquez en instrument** (1.13.5) : + Add → Velazquez lit une im
 91b72ced|- **Figer (Bake)** (1.16.0) : dans l'onglet MOD d'un effet, Bake écrit ce qui bouge un réglage dans une ligne d'automation sur tout le morceau — les mêmes valeurs que la modulation donne en jouant — et retire la modulation, pour la redessiner à la main ; seul ce qui n'a pas besoin du son se fige. Tout réglage qu'une modulation bouge peut désormais aussi être automatisé.
 c9c4dd8f|- **Prises** (1.16.1) : TAKE sur la page du morceau donne une autre interprétation du même morceau — les chances des notes, les arpèges et le hasard de chaque modulateur tirés à nouveau ; revenir à 0 rend le morceau tel qu'il a été fait.
 4aa769d5|- **TAKE** : Une autre interprétation du même morceau : les chances des notes, les arpèges et le hasard de chaque modulateur tirés à nouveau. 0 est le morceau tel qu'il a été fait.
+5a56497b|- **Une image comme partition** (1.16.2) : touchez un endroit vide d'une voie → Picture… → Steps (les cases allumées en pas de doubles croches d'une gamme majeure, les graves en bas) ou Chords (ses couleurs en un accord par mesure) : un nouveau bloc de notes, à jouer avec n'importe quel instrument et à éditer comme les autres.
 """
 
     private const val AR_1 = """
@@ -19805,6 +19867,14 @@ c9c4dd8f|- **Prises** (1.16.1) : TAKE sur la page du morceau donne une autre int
 1964|لقطة الأغنية
 1965|أداء آخر للأغنية نفسها
 1966|احتمالات النغمات والأربيجيو وعشوائية كل مُعدِّل تُسحب من جديد. 0 هي الأغنية كما صُنعت
+1967|نغمات مقروءة من صورة هنا
+1968|خلاياها المضيئة كخطوات سلّم، أو ألوانها كتآلفات
+1969|نغمات من صورة
+1970|الخلايا المضيئة تعزف (أنصاف الأرباع، سلّم كبير)
+1971|تآلفات
+1972|ألوانها، تآلف لكل مازورة
+1973|الصورة لا تعطي نغمات (مظلمة جدًا؟)
+1974|نغمات من صورة
 """
 
     private const val MANUAL_AR_1 = """
@@ -20515,6 +20585,7 @@ c586cfb5|- **Velazquez كآلة** (1.13.5): + Add → Velazquez يقرأ صور�
 91b72ced|- **التثبيت (Bake)** (1.16.0): في تبويب MOD لمؤثر، يكتب Bake ما يحرّك متحكمًا في صف أتمتة على امتداد الأغنية كلها — القيم نفسها التي يعطيها التعديل أثناء العزف — ويزيل التعديل، ليُرسم باليد؛ ولا يُثبَّت إلا ما لا يحتاج إلى صوت. وكل متحكم يحرّكه تعديل يمكن الآن أتمتته أيضًا.
 c9c4dd8f|- **اللقطات** (1.16.1): يعطي TAKE في صفحة الأغنية أداءً آخر للأغنية نفسها — احتمالات النغمات والأربيجيو وعشوائية كل مُعدِّل تُسحب من جديد؛ والعودة إلى 0 هي الأغنية كما صُنعت.
 4aa769d5|- **TAKE**: أداء آخر للأغنية نفسها: احتمالات النغمات والأربيجيو وعشوائية كل مُعدِّل تُسحب من جديد. 0 هي الأغنية كما صُنعت.
+5a56497b|- **صورة كمدوّنة موسيقية** (1.16.2): المس مكانًا فارغًا في قناة → Picture… → Steps (الخلايا المضيئة كخطوات بأنصاف الأرباع في سلّم كبير، القرار في الأسفل) أو Chords (ألوانها كتآلف لكل مازورة): كتلة نغمات جديدة تعزفها أي آلة وتُحرَّر كغيرها.
 """
 
     private const val RU_1 = """
@@ -22452,6 +22523,14 @@ c9c4dd8f|- **اللقطات** (1.16.1): يعطي TAKE في صفحة الأغني
 1964|дубль песни
 1965|Другое исполнение той же песни
 1966|вероятности нот, арпеджио и случайность каждого модулятора выбираются заново. 0 — песня как была сделана
+1967|Ноты, прочитанные из изображения, здесь
+1968|светлые клетки как шаги гаммы или цвета как аккорды
+1969|Ноты из изображения
+1970|светлые клетки звучат (шестнадцатые, мажорная гамма)
+1971|Аккорды
+1972|цвета, аккорд на такт
+1973|изображение не даёт нот (слишком тёмное?)
+1974|ноты из изображения
 """
 
     private const val MANUAL_RU_1 = """
@@ -23162,6 +23241,7 @@ c586cfb5|- **Velazquez как инструмент** (1.13.5): + Add → Velazqu
 91b72ced|- **Запекание (Bake)** (1.16.0): во вкладке MOD эффекта Bake записывает то, что двигает регулятор, в строку автоматизации на всю песню — те же значения, что модуляция даёт при игре, — и убирает модуляцию, чтобы её можно было рисовать вручную; запекается только то, чему не нужен звук. Любой регулятор, который двигает модуляция, теперь можно и автоматизировать.
 c9c4dd8f|- **Дубли** (1.16.1): TAKE на странице песни даёт другое исполнение той же песни — вероятности нот, арпеджио и случайность каждого модулятора выбираются заново; возврат к 0 — песня как была сделана.
 4aa769d5|- **TAKE**: Другое исполнение той же песни: вероятности нот, арпеджио и случайность каждого модулятора выбираются заново. 0 — песня как была сделана.
+5a56497b|- **Изображение как партитура** (1.16.2): коснитесь пустого места канала → Picture… → Steps (светлые клетки как шаги шестнадцатыми в мажорной гамме, низкие внизу) или Chords (цвета как аккорд на такт): новый блок нот, чтобы играть любым инструментом и править как любой другой.
 """
 
     private const val BN_1 = """
@@ -25102,6 +25182,14 @@ c9c4dd8f|- **Дубли** (1.16.1): TAKE на странице песни даё
 1964|গানের টেক
 1965|একই গানের আরেকটি পরিবেশন
 1966|নোটের সম্ভাবনা, আর্পেজিও আর প্রতিটি মডুলেটরের এলোমেলোতা নতুন করে টানা হয়। 0 হলো যেমন বানানো তেমন গান
+1967|এখানে একটি ছবি থেকে পড়া নোট
+1968|তার আলোকিত ঘরগুলো একটি স্কেলের ধাপ হিসেবে, বা তার রং কর্ড হিসেবে
+1969|একটি ছবি থেকে নোট
+1970|আলোকিত ঘরগুলো বাজে (ষোড়শ নোট, মেজর স্কেল)
+1971|কর্ড
+1972|তার রং, প্রতি বারে একটি কর্ড
+1973|ছবি থেকে কোনো নোট আসেনি (খুব অন্ধকার?)
+1974|একটি ছবি থেকে নোট
 """
 
     private const val MANUAL_BN_1 = """
@@ -25815,6 +25903,7 @@ c586cfb5|- **যন্ত্র হিসেবে Velazquez** (1.13.5): + Add �
 91b72ced|- **বেক (Bake)** (1.16.0): কোনো ইফেক্টের MOD ট্যাবে Bake একটি নিয়ন্ত্রণকে যা নাড়ায় তা পুরো গানের ওপর একটি অটোমেশন সারিতে লেখে — বাজানোর সময় মডুলেশন যে মান দেয় তাই — আর মডুলেশন সরিয়ে দেয়, যাতে হাতে আঁকা যায়; শুধু যার শব্দ লাগে না তাই বেক হয়। মডুলেশন যে নিয়ন্ত্রণ নাড়ায় তা এখন অটোমেটও করা যায়।
 c9c4dd8f|- **টেক** (1.16.1): গানের পাতার TAKE একই গানের আরেকটি পরিবেশন দেয় — নোটের সম্ভাবনা, আর্পেজিও আর প্রতিটি মডুলেটরের এলোমেলোতা নতুন করে টানা হয়; 0-তে ফিরলে যেমন বানানো তেমন গান।
 4aa769d5|- **TAKE**: একই গানের আরেকটি পরিবেশন: নোটের সম্ভাবনা, আর্পেজিও আর প্রতিটি মডুলেটরের এলোমেলোতা নতুন করে টানা হয়। 0 হলো যেমন বানানো তেমন গান।
+5a56497b|- **স্বরলিপি হিসেবে ছবি** (1.16.2): কোনো চ্যানেলের ফাঁকা জায়গায় ছুঁয়ে → Picture… → Steps (আলোকিত ঘরগুলো মেজর স্কেলের ষোড়শ-নোট ধাপ হিসেবে, নিচে খাদ) বা Chords (তার রং প্রতি বারে একটি কর্ড হিসেবে): নোটের একটি নতুন ব্লক, যেকোনো যন্ত্রে বাজানো ও অন্য যেকোনোটির মতো সম্পাদনা করার জন্য।
 """
 
     private const val KO_1 = """
@@ -27752,6 +27841,14 @@ c9c4dd8f|- **টেক** (1.16.1): গানের পাতার TAKE এক�
 1964|곡 테이크
 1965|같은 곡의 다른 연주
 1966|음의 확률, 아르페지오, 모든 모듈레이터의 무작위가 새로 뽑힌다. 0은 만든 그대로의 곡
+1967|여기에 그림에서 읽은 음
+1968|밝은 칸을 음계의 스텝으로, 또는 색을 화음으로
+1969|그림에서 나온 음
+1970|밝은 칸이 소리 난다 (16분음표, 장음계)
+1971|화음
+1972|그 색들, 한 마디에 한 화음
+1973|그림에서 음이 나오지 않는다 (너무 어둡나?)
+1974|그림에서 나온 음
 """
 
     private const val MANUAL_KO_1 = """
@@ -28459,6 +28556,7 @@ c586cfb5|- **악기로서의 Velazquez** (1.13.5): + Add → Velazquez는 그림
 91b72ced|- **굽기(Bake)** (1.16.0): 이펙트의 MOD 탭에서 Bake는 컨트롤을 움직이는 것을 곡 전체의 오토메이션 줄로 적고 — 연주 중 모듈레이션이 주는 것과 같은 값 — 모듈레이션을 빼서 손으로 다시 그릴 수 있게 한다; 소리가 필요 없는 것만 구울 수 있다. 모듈레이션이 움직이는 모든 컨트롤은 이제 오토메이션도 된다.
 c9c4dd8f|- **테이크** (1.16.1): 곡 페이지의 TAKE는 같은 곡의 다른 연주를 준다 — 음의 확률, 아르페지오, 모든 모듈레이터의 무작위가 새로 뽑힌다; 0으로 돌아가면 만든 그대로의 곡.
 4aa769d5|- **TAKE**: 같은 곡의 다른 연주: 음의 확률, 아르페지오, 모든 모듈레이터의 무작위가 새로 뽑힌다. 0은 만든 그대로의 곡.
+5a56497b|- **악보가 된 그림** (1.16.2): 채널의 빈 곳을 탭 → Picture… → Steps(밝은 칸을 장음계의 16분음표 스텝으로, 낮은 음은 아래) 또는 Chords(색을 한 마디에 한 화음으로): 새로운 음 블록이 생겨 어떤 악기로도 연주하고 다른 블록처럼 편집할 수 있다.
 """
 
     private const val UR_1 = """
@@ -30396,6 +30494,14 @@ c9c4dd8f|- **테이크** (1.16.1): 곡 페이지의 TAKE는 같은 곡의 다른
 1964|گانے کا ٹیک
 1965|اسی گانے کی ایک اور پیشکش
 1966|سُروں کے امکانات، آرپیجیو اور ہر ماڈیولیٹر کی بے ترتیبی دوبارہ نکالی جاتی ہے۔ 0 وہی گانا ہے جیسا بنایا گیا
+1967|یہاں ایک تصویر سے پڑھے گئے سُر
+1968|اس کے روشن خانے ایک اسکیل کے قدموں کی طرح، یا اس کے رنگ کارڈز کی طرح
+1969|ایک تصویر سے سُر
+1970|روشن خانے بجتے ہیں (سولہویں سُر، میجر اسکیل)
+1971|کارڈز
+1972|اس کے رنگ، ہر بار میں ایک کارڈ
+1973|تصویر سے کوئی سُر نہیں نکلا (بہت تاریک؟)
+1974|ایک تصویر سے سُر
 """
 
     private const val MANUAL_UR_1 = """
@@ -31106,5 +31212,6 @@ c586cfb5|- **ساز کے طور پر Velazquez** (1.13.5): + Add → Velazquez �
 91b72ced|- **بیک (Bake)** (1.16.0): کسی ایفیکٹ کے MOD ٹیب میں Bake کسی کنٹرول کو ہلانے والی چیز کو پورے گانے پر ایک آٹومیشن قطار میں لکھتا ہے — وہی قدریں جو بجتے وقت ماڈیولیشن دیتی ہے — اور ماڈیولیشن ہٹا دیتا ہے، تاکہ ہاتھ سے بنایا جا سکے؛ صرف وہی بیک ہوتا ہے جسے آواز نہیں چاہیے۔ جس کنٹرول کو ماڈیولیشن ہلاتی ہے، اب اسے آٹومیٹ بھی کیا جا سکتا ہے۔
 c9c4dd8f|- **ٹیک** (1.16.1): گانے کے صفحے کا TAKE اسی گانے کی ایک اور پیشکش دیتا ہے — سُروں کے امکانات، آرپیجیو اور ہر ماڈیولیٹر کی بے ترتیبی دوبارہ نکالی جاتی ہے؛ 0 پر واپسی وہی گانا ہے جیسا بنایا گیا۔
 4aa769d5|- **TAKE**: اسی گانے کی ایک اور پیشکش: سُروں کے امکانات، آرپیجیو اور ہر ماڈیولیٹر کی بے ترتیبی دوبارہ نکالی جاتی ہے۔ 0 وہی گانا ہے جیسا بنایا گیا۔
+5a56497b|- **سُرلیپی کے طور پر تصویر** (1.16.2): کسی چینل کی خالی جگہ چھوئیں → Picture… → Steps (روشن خانے میجر اسکیل کے سولہویں سُر کے قدموں کی طرح، نیچے بھاری سُر) یا Chords (اس کے رنگ ہر بار میں ایک کارڈ کی طرح): سُروں کا ایک نیا بلاک، کسی بھی ساز سے بجانے اور کسی اور کی طرح ترمیم کرنے کے لیے۔
 """
 }

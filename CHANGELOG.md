@@ -1,4 +1,11 @@
 # Changelog
+## 1.16.2 — A picture as a score
+- **Picture…** (tap an empty place of a channel in the Tracker): notes read from a picture, written as a new block —
+  **Steps**: Velazquez's STEP reading, the picture's columns as sixteenth-note steps and its rows as a major scale over
+  two octaves (the bottom lowest), a lit cell plays, louder the lighter, a row lit across several steps one note held;
+  **Chords**: its HARMONY reading, a chord a bar, left to right — the colours are the notes (red the root, green a major
+  third…), how much of each the voices (up to four), how light the octave. Then it is notes like any others: any
+  instrument plays them, they can be edited, moved, copied.
 ## 1.16.1 — Takes
 - **TAKE** (the song's page): another performance of the same song — every seed it has moves together: the notes'
   probability, the arpeggiator's random choices, and every modulator's random, drift, chaos, automaton, field and

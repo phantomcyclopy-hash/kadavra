@@ -750,6 +750,19 @@ object SongEdits {
         return s.copy(patterns = pats, clips = s.clips + SClip(pats.size - 1, maxOf(0L, start), 0L, 0, ch)) to s.clips.size
     }
 
+    /**
+     * 1.16.2: a new block on channel [ch] at [start] holding [notes] (steps of [stepTicks] ticks; a held note a little
+     * shorter than its steps, so the next starts clean) — a picture's score ([com.kadavra.velazquez.ImageScore]).
+     */
+    fun addScoreBlock(s: SSong, ch: Int, start: Long, notes: List<com.kadavra.velazquez.ImageScore.Note>, stepTicks: Long, name: String): Pair<SSong, Int> {
+        if (ch !in s.channels.indices || notes.isEmpty()) return s to -1
+        val st = maxOf(1L, stepTicks)
+        val len = (notes.maxOf { it.step + it.steps }).toLong() * st
+        val sn = notes.map { n -> SNote(ch, n.step * st, maxOf(1L, n.steps * st - st / 8), n.pitch, n.velocity) }
+        val pats = s.patterns + SPattern(name.ifBlank { "Picture" }, maxOf(1L, len), notes = sn)
+        return s.copy(patterns = pats, clips = s.clips + SClip(pats.size - 1, maxOf(0L, start), 0L, 0, ch)) to s.clips.size
+    }
+
     /** Whether another clip plays block [ci]'s pattern too. */
     fun isShared(s: SSong, ci: Int): Boolean { val c = s.clips.getOrNull(ci) ?: return false; return s.clips.withIndex().any { (k, x) -> k != ci && x.pattern == c.pattern } }
 

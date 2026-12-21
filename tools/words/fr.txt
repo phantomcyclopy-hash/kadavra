@@ -1929,3 +1929,11 @@
 1964|prise du morceau
 1965|Une autre interprétation du même morceau
 1966|les chances des notes, les arpèges et le hasard de chaque modulateur tirés à nouveau. 0 est le morceau tel qu'il a été fait
+1967|Des notes lues dans une image ici
+1968|ses cases allumées en pas d'une gamme, ou ses couleurs en accords
+1969|Notes d'une image
+1970|les cases allumées jouent (doubles croches, gamme majeure)
+1971|Accords
+1972|ses couleurs, un accord par mesure
+1973|l'image ne donne pas de notes (trop sombre ?)
+1974|notes d'une image

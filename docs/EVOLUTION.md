@@ -112,5 +112,5 @@ So the integration gap is three concrete missing pieces, not an abstract one:
 - **Seeds everywhere**: every random and chaotic source seeded, so a render is repeatable and a "variations" key can
   offer several takes of the same patch. **1.16.1 written** (the song's TAKE: every seed of the song moved together, reversible).
 - **Image as a score**: Velazquez's STEP and HARMONY readings writing notes into a Sapphire block (the event domain),
-  not only audio.
+  not only audio. **1.16.2 written** (the Tracker's Picture… → Steps or Chords, a new block).
 - **Biology as a modulator**: the organism's senses (energy, brightness, activity) as sources that drift with the mix.
