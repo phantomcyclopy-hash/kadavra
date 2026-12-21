@@ -14,7 +14,7 @@ enum class ModKind(val label: String, val fromSound: Boolean) {
     LFO("LFO", false), RANDOM("Random", false), DRIFT("Drift", false),
     LEVEL("Level", true), TRANSIENTS("Transients", true), BRIGHTNESS("Brightness", true),
     EQUATION("Equation", false), CHAOS("Chaos", false), AUTOMATON("Automaton", false),
-    FIELD("Field", false);
+    FIELD("Field", false), CURVE("Curve", false);
 
     /** Whether it reads sound (an equation's x is the level of what it hears, though it is not itself a reading). */
     val hears: Boolean get() = fromSound || this == EQUATION
@@ -31,6 +31,7 @@ enum class ModKind(val label: String, val fromSound: Boolean) {
         CHAOS -> "Chaos: a path that never repeats"
         AUTOMATON -> "Automaton: a row of cells growing by a rule"
         FIELD -> "Field: Lambda's field, read along its path"
+        CURVE -> "Curve: read from an image or a video"
     }
 }
 
@@ -81,6 +82,12 @@ data class ModSource(
     val amount: Double = 0.7,
     /** 1.10.1: a Field's family: −1 the seed's own, 0..5 Lambda's families in order. */
     val family: Int = -1,
+    /**
+     * 1.10.3: a Curve's values (0..1, at most [FeatureCurves.MAX_POINTS]) — read from an image or a video — and what they
+     * were read from (shown).
+     */
+    val curve: List<Double> = emptyList(),
+    val curveName: String = "",
 ) {
     fun validate() {
         require(rateHz.isFinite() && rateHz in 0.0..100.0) { "rate" }
@@ -91,6 +98,7 @@ data class ModSource(
         require(rule in 0..255) { "rule" }
         require(amount.isFinite()) { "amount" }
         require(family in -1..5) { "family" }
+        require(curve.size <= FeatureCurves.MAX_POINTS && curve.all { it.isFinite() && it in 0.0..1.0 }) { "curve" }
         require(expr.length <= Expr.MAX_LENGTH) { "formula" }
     }
 
@@ -107,6 +115,7 @@ data class ModSource(
             ModKind.CHAOS -> ModSource(kind, rateHz = 0.5, seed = seed, amount = 0.7)
             ModKind.AUTOMATON -> ModSource(kind, rateHz = 4.0, seed = seed, rule = 30)
             ModKind.FIELD -> ModSource(kind, rateHz = 0.1, seed = seed)
+            ModKind.CURVE -> ModSource(kind, rateHz = 0.25, seed = seed)
         }
     }
 }

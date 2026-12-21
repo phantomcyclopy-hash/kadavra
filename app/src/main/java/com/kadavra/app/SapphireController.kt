@@ -1139,6 +1139,35 @@ class SapphireController(internal val h: SessionHost) {
         if (ch < 0) s.copy(master = s.master.copy(mods = s.master.mods.withoutSource(j), fx = s.master.fx.map { x -> x.copy(mods = x.mods.withoutShared(j)) })) else s.copy(channels = s.channels.mapIndexed { i, c -> if (i != ch) c else c.copy(mods = c.mods.withoutSource(j), fx = c.fx.map { x -> x.copy(mods = x.mods.withoutShared(j)) }) })
     }
 
+    /**
+     * 1.10.3: a feature curve read from the image or video at [uri] (off the main thread): [feature], as measured or
+     * [stretch]ed to fill 0..1; [then] gets the curve, its name and (a video) its length in seconds (0 for an image).
+     */
+    fun readCurve(uri: Uri, video: Boolean, feature: com.kadavra.signal.Feature, stretch: Boolean, then: (List<Double>, String, Double) -> Unit) {
+        val name = (uri.lastPathSegment ?: "file").substringAfterLast('/').substringAfterLast(':').take(28)
+        say(if (video) "reading the video…" else "reading the image…")
+        h.launchSafe {
+            try {
+                val (c, secs) = withContext(Dispatchers.IO) {
+                    if (!video) com.kadavra.signal.FeatureCurves.image(h.modules.decodeImage(uri).grid, feature) to 0.0
+                    else {
+                        val tmp = File(h.app.cacheDir, "curve-video").also { it.deleteRecursively(); it.mkdirs() }
+                        val f = File(tmp, "video")
+                        try {
+                            h.app.contentResolver.openInputStream(uri)!!.use { inp -> f.outputStream().use { inp.copyTo(it) } }
+                            val r = VideoCurves.read(f)
+                            r.curves.curve(feature) to r.seconds
+                        } finally { tmp.deleteRecursively() }
+                    }
+                }
+                then(com.kadavra.signal.FeatureCurves.fit(com.kadavra.signal.FeatureCurves.mapped(c, stretch)), "$name · ${feature.label}", secs)
+                say("${feature.label}: ${c.size} values")
+            } catch (e: Exception) {
+                say("could not read it: ${e.message ?: e.javaClass.simpleName}")
+            }
+        }
+    }
+
     /** 1.7.0: the modulation of effect [k] of [owner] (−1: the master's), changed by [f] (an undoable edit called [label]). */
     fun fxMods(owner: Int, k: Int, label: String, f: (com.kadavra.signal.ModSet) -> com.kadavra.signal.ModSet) =
         fx(label, owner) { l -> SongEdits.fxUpdate(l, k) { x -> x.copy(mods = f(x.mods)) } }

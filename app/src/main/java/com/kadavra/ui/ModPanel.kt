@@ -23,6 +23,7 @@ import com.kadavra.session.InsertSlot
 import com.kadavra.session.InsertSpecs
 import com.kadavra.signal.Automaton
 import com.kadavra.signal.Expr
+import com.kadavra.signal.Feature
 import com.kadavra.signal.LfoWave
 import com.kadavra.signal.ModSet
 import com.kadavra.signal.ModSource
@@ -106,6 +107,21 @@ internal fun ModSourceChips(vm: KadavraViewModel, song: com.kadavra.cindy.SSong,
         }
         PChip("Another field: a new seed", "Seed ${src.seed}") { set { it.copy(seed = (1L..99999L).random()) } }
     }
+    if (src.kind == ModKind.CURVE) {
+        if (src.curveName.isNotEmpty()) PChip("What the curve was read from", src.curveName, active = true) {}
+        for (video in listOf(false, true)) PChip(if (video) "Read a curve from a video, frame by frame" else "Read a curve from an image, column by column", if (video) "From video…" else "From image…") {
+            val feats = Feature.values().toList()
+            vm.pick("What it reads", feats.map { "${it.label}: ${it.what}" }) { fi ->
+                vm.pick("RANGE", listOf("As measured", "Stretched to fill")) { ri ->
+                    vm.banks.pickFile(arrayOf(if (video) "video/*" else "image/*")) { uri ->
+                        vm.sapphire.readCurve(uri, video, feats[fi], ri == 1) { c, name, secs ->
+                            set { it.copy(curve = c, curveName = name, rateHz = if (secs > 0) (1.0 / secs).coerceIn(0.001, 100.0) else it.rateHz) }
+                        }
+                    }
+                }
+            }
+        }
+    }
     if (!src.kind.fromSound) PChip("In time with the song (a cycle of this many beats), or free at its own rate", ModSync.label(src.syncBeats), active = src.syncBeats > 0) {
         vm.pick("SYNC", ModSync.LABELS, ModSync.BEATS.indexOfFirst { it == src.syncBeats }) { i -> set { it.copy(syncBeats = ModSync.BEATS[i]) } }
     }
@@ -117,7 +133,7 @@ internal fun modSourceCells(s: ModSource, set: ((ModSource) -> ModSource) -> Uni
         SliderCell(label, String.format(Locale.US, fmt, v), (ln(v.coerceIn(lo, hi) / lo) / ln(hi / lo)).toFloat(),
             { fr -> set { f(it, lo * exp(fr * ln(hi / lo))) } }, { t -> set { f(it, t.coerceIn(lo, hi)) } })
     return when (s.kind) {
-        ModKind.LFO, ModKind.RANDOM, ModKind.DRIFT, ModKind.EQUATION, ModKind.FIELD ->
+        ModKind.LFO, ModKind.RANDOM, ModKind.DRIFT, ModKind.EQUATION, ModKind.FIELD, ModKind.CURVE ->
             if (s.syncBeats > 0) emptyList() else listOf(logCell("RATE", s.rateHz, 0.02, 40.0, "%.2f Hz") { m, v -> m.copy(rateHz = v) })
         ModKind.CHAOS -> (if (s.syncBeats > 0) emptyList() else listOf(logCell("RATE", s.rateHz, 0.02, 40.0, "%.2f Hz") { m, v -> m.copy(rateHz = v) })) +
             SliderCell("CHAOS", String.format(Locale.US, "%.0f %%", s.amount * 100), s.amount.toFloat(),

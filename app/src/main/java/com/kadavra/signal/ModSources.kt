@@ -51,6 +51,9 @@ class SourceRun(def: ModSource, private val rate: Int) {
     // 1.10.1: Field: the seed's composition (made off the audio thread) and what it was made from
     private var field: com.kadavra.lambda.MathematicalComposition? = null
     private var fieldOf = Long.MIN_VALUE to -2
+    // 1.10.3: Curve: its values, copied (read on the audio thread without boxing)
+    private var curve = DoubleArray(0)
+    private var curveOf: List<Double>? = null
 
     init { retune(def); start() }
 
@@ -69,6 +72,7 @@ class SourceRun(def: ModSource, private val rate: Int) {
             field = if (def.family in 0..5) c.copy(family = com.kadavra.lambda.MathematicalFamily.values()[def.family]) else c
             fieldOf = def.seed to def.family
         }
+        if (def.kind == ModKind.CURVE && curveOf !== def.curve) { curve = DoubleArray(def.curve.size) { def.curve[it] }; curveOf = def.curve }
         d = def
         // an equation's x: the level of what it hears, as Level's starting attack and release
         cAtk = if (def.kind == ModKind.EQUATION) coef(10.0) else coef(def.attackMs); cRel = if (def.kind == ModKind.EQUATION) coef(200.0) else coef(def.releaseMs); cHold = coef(def.releaseMs)
@@ -116,7 +120,7 @@ class SourceRun(def: ModSource, private val rate: Int) {
      */
     fun control(frames: Int, framesPerBeat: Double, beat: Double) {
         when (d.kind) {
-            ModKind.LFO, ModKind.RANDOM, ModKind.DRIFT, ModKind.EQUATION, ModKind.CHAOS, ModKind.AUTOMATON, ModKind.FIELD -> {
+            ModKind.LFO, ModKind.RANDOM, ModKind.DRIFT, ModKind.EQUATION, ModKind.CHAOS, ModKind.AUTOMATON, ModKind.FIELD, ModKind.CURVE -> {
                 val synced = d.syncBeats > 0.0 && framesPerBeat > 0.0
                 val wrapped: Boolean
                 if (synced && beat >= 0.0) {
@@ -140,6 +144,14 @@ class SourceRun(def: ModSource, private val rate: Int) {
                         expr.eval(vars, stack)
                     }
                     ModKind.CHAOS -> chaos(if (synced) frames / (d.syncBeats * framesPerBeat) else d.rateHz * frames / rate)
+                    ModKind.CURVE -> {
+                        // the curve once a cycle, first value to last, between them in a line; 0..1 read −1..1
+                        val c = curve
+                        if (c.isEmpty()) 0.0 else {
+                            val x = phase * (c.size - 1); val i = x.toInt().coerceIn(0, c.size - 1); val j = minOf(i + 1, c.size - 1)
+                            (c[i] + (c[j] - c[i]) * (x - i)) * 2.0 - 1.0
+                        }
+                    }
                     ModKind.FIELD -> {
                         // once a cycle, the whole field as Lambda's Field plays it: along x, swaying in y, through its time
                         val c = field

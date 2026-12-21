@@ -1771,3 +1771,28 @@
 1787|Todos os quadros de um campo do Lambda: uma nova semente
 1788|O campo do Lambda como wavetable: a matemática de uma semente fluindo sob as teclas
 1789|wavetable do Field
+1790|lida de uma imagem ou de um vídeo
+1791|o quão clara ela é
+1792|Movimento
+1793|o quanto muda de um momento para o outro
+1794|o quão colorida ela é
+1795|para qual cor ela tende, ao redor do círculo a partir do vermelho
+1796|quanto vermelho
+1797|quanto verde
+1798|quanto azul
+1799|Detalhe
+1800|quanta borda e textura
+1801|Altura
+1802|a que altura a luz fica na imagem
+1803|O que ela lê
+1804|Como medido
+1805|Esticada para preencher
+1806|De onde a curva foi lida
+1807|Ler uma curva de um vídeo, quadro a quadro
+1808|Ler uma curva de uma imagem, coluna a coluna
+1809|Do vídeo
+1810|Da imagem
+1811|lendo o vídeo
+1812|lendo a imagem
+1813|não foi possível ler
+1814|valores

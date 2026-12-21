@@ -1765,3 +1765,28 @@
 1787|Toutes les trames d'un champ de Lambda : une nouvelle graine
 1788|Le champ de Lambda en wavetable : les mathématiques d'une graine qui coulent sous les touches
 1789|wavetable depuis Field
+1790|lue dans une image ou une vidéo
+1791|à quel point elle est claire
+1792|Mouvement
+1793|combien cela change d'un instant à l'autre
+1794|à quel point elle est colorée
+1795|vers quelle couleur elle penche, autour du cercle depuis le rouge
+1796|combien de rouge
+1797|combien de vert
+1798|combien de bleu
+1799|Détail
+1800|combien de contours et de texture
+1801|Hauteur
+1802|à quelle hauteur se trouve la lumière dans l'image
+1803|Ce qu'elle lit
+1804|Tel que mesuré
+1805|Étirée pour remplir
+1806|D'où la courbe a été lue
+1807|Lire une courbe dans une vidéo, image par image
+1808|Lire une courbe dans une image, colonne par colonne
+1809|Depuis une vidéo
+1810|Depuis une image
+1811|lecture de la vidéo
+1812|lecture de l'image
+1813|impossible de le lire
+1814|valeurs

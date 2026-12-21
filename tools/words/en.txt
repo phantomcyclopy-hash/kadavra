@@ -1771,3 +1771,28 @@
 1787|Every frame from a field of Lambda's: a new seed
 1788|Lambda's field as a wavetable: a seed's mathematics streaming under the keys
 1789|wavetable from Field
+1790|read from an image or a video
+1791|how light it is
+1792|Motion
+1793|how much changes from one moment to the next
+1794|how colourful it is
+1795|which colour it leans to, round the wheel from red
+1796|how much red
+1797|how much green
+1798|how much blue
+1799|Detail
+1800|how much edge and texture
+1801|Height
+1802|how high the light sits in the picture
+1803|What it reads
+1804|As measured
+1805|Stretched to fill
+1806|What the curve was read from
+1807|Read a curve from a video, frame by frame
+1808|Read a curve from an image, column by column
+1809|From video
+1810|From image
+1811|reading the video
+1812|reading the image
+1813|could not read it
+1814|values

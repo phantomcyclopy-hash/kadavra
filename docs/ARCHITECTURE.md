@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Feature curves (1.10.3)
+- `signal/FeatureCurves.kt` (Android-free): `Feature`; `Measure` (one strip's nine values); `image(grid, feature, scan)`;
+  `Video` (frames added as ARGB); `mapped` (as measured / stretched), `fit` (≤ 512), `upright` (rotation).
+- `app/VideoCurves.kt`: `VideoFrames` at 48 px, frames evenly; `SapphireController.readCurve` (IO thread, temporary copy).
+- `ModKind.CURVE`, `ModSource.curve` / `curveName`; `SourceRun` copies the curve in `retune` and reads it by phase.
+
 ## Field instrument (1.10.2)
 - `lambda/FieldTable.kt`: `frames(seed, family)` (8 drawn frames: `valueAt` round a circle of radius 0.65 — 0.9, 0.4, 0.2
   when flat —, mean removed, peak 1) and `layer(seed)` (a TABLE layer, POSITION's motion a global 0.05 Hz triangle).

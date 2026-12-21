@@ -17,7 +17,7 @@ internal object WordTables {
         "manual-es" -> MANUAL_ES_1 + "\n" + MANUAL_ES_2 + "\n" + MANUAL_ES_3
         "ja" -> JA_1 + "\n" + JA_2
         "manual-ja" -> MANUAL_JA_1 + "\n" + MANUAL_JA_2 + "\n" + MANUAL_JA_3
-        "zh" -> ZH_1
+        "zh" -> ZH_1 + "\n" + ZH_2
         "manual-zh" -> MANUAL_ZH_1 + "\n" + MANUAL_ZH_2 + "\n" + MANUAL_ZH_3
         "hi" -> HI_1 + "\n" + HI_2 + "\n" + HI_3
         "manual-hi" -> MANUAL_HI_1 + "\n" + MANUAL_HI_2 + "\n" + MANUAL_HI_3 + "\n" + MANUAL_HI_4 + "\n" + MANUAL_HI_5
@@ -1810,6 +1810,31 @@ internal object WordTables {
 1787|Every frame from a field of Lambda's: a new seed
 1788|Lambda's field as a wavetable: a seed's mathematics streaming under the keys
 1789|wavetable from Field
+1790|read from an image or a video
+1791|how light it is
+1792|Motion
+1793|how much changes from one moment to the next
+1794|how colourful it is
+1795|which colour it leans to, round the wheel from red
+1796|how much red
+1797|how much green
+1798|how much blue
+1799|Detail
+1800|how much edge and texture
+1801|Height
+1802|how high the light sits in the picture
+1803|What it reads
+1804|As measured
+1805|Stretched to fill
+1806|What the curve was read from
+1807|Read a curve from a video, frame by frame
+1808|Read a curve from an image, column by column
+1809|From video
+1810|From image
+1811|reading the video
+1812|reading the image
+1813|could not read it
+1814|values
 """
 
     private const val PT_1 = """
@@ -3589,6 +3614,31 @@ internal object WordTables {
 1787|Todos os quadros de um campo do Lambda: uma nova semente
 1788|O campo do Lambda como wavetable: a matemática de uma semente fluindo sob as teclas
 1789|wavetable do Field
+1790|lida de uma imagem ou de um vídeo
+1791|o quão clara ela é
+1792|Movimento
+1793|o quanto muda de um momento para o outro
+1794|o quão colorida ela é
+1795|para qual cor ela tende, ao redor do círculo a partir do vermelho
+1796|quanto vermelho
+1797|quanto verde
+1798|quanto azul
+1799|Detalhe
+1800|quanta borda e textura
+1801|Altura
+1802|a que altura a luz fica na imagem
+1803|O que ela lê
+1804|Como medido
+1805|Esticada para preencher
+1806|De onde a curva foi lida
+1807|Ler uma curva de um vídeo, quadro a quadro
+1808|Ler uma curva de uma imagem, coluna a coluna
+1809|Do vídeo
+1810|Da imagem
+1811|lendo o vídeo
+1812|lendo a imagem
+1813|não foi possível ler
+1814|valores
 """
 
     private const val MANUAL_PT_1 = """
@@ -4247,6 +4297,7 @@ f898c72b|- **Duofônico e parafônico** (1.9.1): VOZ → MODO de um oscilador of
 ee5c2aff|- **Equação, Caos e Autômato** (1.10.0): mais três fontes para qualquer modulação. **Equação**: uma fórmula que você digita, de t (segundos), p (a sua fase 0..1, livre ou no tempo), b (os tempos da música), x (o nível do que ela ouve, 0..1) e r (um valor aleatório a cada ciclo), com + − × / % ^, parênteses, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi e e; o resultado fica entre −1..1, e uma fórmula que não pode ser lida fica vermelha e não é usada. **Caos**: um caminho que nunca se repete (o sistema de Lorenz); CHAOS define o quão selvagem ele é, e em 0 ele se acalma. **Autômato**: uma fileira de 16 células que cresce por uma regra (0–255) a cada ciclo; as células do meio dão um valor em degraus; Regras lista as regras que continuam crescendo.
 9362b53b|- **Fonte Field** (1.10.1): o Field do Lambda move qualquer controle — o campo da semente lido ao longo do seu caminho uma vez por ciclo, livre ou no tempo da música. Seed dá um campo novo, FAMILY o seu tipo (o da própria semente ou um dos seis do Lambda); a mesma semente sempre se move do mesmo jeito.
 11a0f58a|- **Instrumento Field** (1.10.2): + Add → Field toca o campo de uma semente como wavetable — ciclos lidos em círculo no campo em momentos do seu tempo — com a posição varrendo devagar, de modo que o campo flui sob as teclas; todos os controles do sintetizador valem. Field… em qualquer camada wavetable tira os quadros do campo de uma nova semente.
+64d01d00|- **Fonte Curve** (1.10.3): uma curva lida de uma imagem (coluna a coluna) ou de um vídeo (quadro a quadro) move qualquer controle. Escolha o que ela lê — brilho, movimento, saturação, matiz, vermelho, verde, azul, detalhe ou altura (onde a luz fica) — e a sua faixa: como medido, ou esticada para preencher; a profundidade, o deslocamento e a curva da rota a mapeiam no controle. Ela toca uma vez por ciclo: de início no próprio comprimento do vídeo, em qualquer taxa, ou no tempo da música.
 """
 
     private const val ES_1 = """
@@ -6026,6 +6077,31 @@ ee5c2aff|- **Equação, Caos e Autômato** (1.10.0): mais três fontes para qual
 1787|Todos los cuadros de un campo de Lambda: una semilla nueva
 1788|El campo de Lambda como wavetable: las matemáticas de una semilla fluyendo bajo las teclas
 1789|wavetable del Field
+1790|leída de una imagen o un vídeo
+1791|lo clara que es
+1792|Movimiento
+1793|cuánto cambia de un momento al siguiente
+1794|lo colorida que es
+1795|hacia qué color tiende, alrededor del círculo desde el rojo
+1796|cuánto rojo
+1797|cuánto verde
+1798|cuánto azul
+1799|Detalle
+1800|cuánto borde y textura
+1801|Altura
+1802|a qué altura está la luz en la imagen
+1803|Qué lee
+1804|Tal como se mide
+1805|Estirada para llenar
+1806|De dónde se leyó la curva
+1807|Leer una curva de un vídeo, cuadro a cuadro
+1808|Leer una curva de una imagen, columna a columna
+1809|Del vídeo
+1810|De la imagen
+1811|leyendo el vídeo
+1812|leyendo la imagen
+1813|no se pudo leer
+1814|valores
 """
 
     private const val MANUAL_ES_1 = """
@@ -6684,6 +6760,7 @@ f898c72b|- **Duofónico y parafónico** (1.9.1): VOZ → MODO de un oscilador of
 ee5c2aff|- **Ecuación, Caos y Autómata** (1.10.0): tres fuentes más para cualquier modulación. **Ecuación**: una fórmula que escribes, de t (segundos), p (su fase 0..1, libre o a tempo), b (los tiempos de la canción), x (el nivel de lo que oye, 0..1) y r (un valor aleatorio en cada ciclo), con + − × / % ^, paréntesis, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi y e; el resultado se mantiene entre −1..1, y una fórmula que no se puede leer se pone roja y no se toma. **Caos**: un camino que nunca se repite (el sistema de Lorenz); CHAOS fija lo salvaje que es, y en 0 se calma. **Autómata**: una fila de 16 células que crece según una regla (0–255) en cada ciclo; sus células del medio dan un valor escalonado; Reglas lista las reglas que siguen creciendo.
 9362b53b|- **Fuente Field** (1.10.1): el Field de Lambda mueve cualquier control — el campo de la semilla leído a lo largo de su camino una vez por ciclo, libre o a tempo con la canción. Seed da un campo nuevo, FAMILY su tipo (el de la propia semilla o uno de los seis de Lambda); la misma semilla siempre se mueve igual.
 11a0f58a|- **Instrumento Field** (1.10.2): + Add → Field toca el campo de una semilla como wavetable — ciclos leídos en círculo en el campo en momentos de su tiempo — con la posición barriendo despacio, de modo que el campo fluye bajo las teclas; todos los controles del sintetizador valen. Field… en cualquier capa wavetable toma sus cuadros del campo de una semilla nueva.
+64d01d00|- **Fuente Curve** (1.10.3): una curva leída de una imagen (columna a columna) o de un vídeo (cuadro a cuadro) mueve cualquier control. Elige lo que lee — brillo, movimiento, saturación, tono, rojo, verde, azul, detalle o altura (dónde está la luz) — y su rango: tal como se mide, o estirada para llenar; la profundidad, el desplazamiento y la curva de la ruta la mapean sobre el control. Suena una vez por ciclo: al principio, la duración propia del vídeo; cualquier velocidad; o a tempo con la canción.
 """
 
     private const val JA_1 = """
@@ -8463,6 +8540,31 @@ ee5c2aff|- **Ecuación, Caos y Autómata** (1.10.0): tres fuentes más para cual
 1787|すべてのフレームを Lambda のフィールドから：新しいシード
 1788|Lambda のフィールドをウェーブテーブルに：シードの数学が鍵盤の下で流れる
 1789|Field からのウェーブテーブル
+1790|画像や動画から読み取る
+1791|どれだけ明るいか
+1792|動き
+1793|ある瞬間から次の瞬間までの変化量
+1794|どれだけ色鮮やかか
+1795|赤から色相環を回ってどの色に寄っているか
+1796|赤の量
+1797|緑の量
+1798|青の量
+1799|ディテール
+1800|輪郭とテクスチャの量
+1801|高さ
+1802|光が画面のどの高さにあるか
+1803|何を読むか
+1804|測ったまま
+1805|全体に引き伸ばす
+1806|カーブの読み取り元
+1807|動画からフレームごとにカーブを読む
+1808|画像から列ごとにカーブを読む
+1809|動画から
+1810|画像から
+1811|動画を読み込み中
+1812|画像を読み込み中
+1813|読み取れませんでした
+1814|個の値
 """
 
     private const val MANUAL_JA_1 = """
@@ -9121,6 +9223,7 @@ f898c72b|- **デュオフォニックとパラフォニック**（1.9.1）：オ
 ee5c2aff|- **数式、カオス、オートマトン**（1.10.0）：どのモジュレーションにも使えるソースが 3 つ増えました。**数式**：入力する式で、t（秒）、p（自身の位相 0..1、フリーまたはテンポ同期）、b（曲の拍）、x（聞いている音のレベル、0..1）、r（各サイクルのランダム値）を使い、+ − × / % ^、括弧、sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp、pi、e が書けます。結果は −1..1 に収まり、読み取れない式は赤くなり採用されません。**カオス**：決して繰り返さない軌道（ローレンツ系）。CHAOS で荒々しさを決め、0 では落ち着きます。**オートマトン**：16 個のセルの列が各サイクルにルール（0–255）で育ち、中央のセルが階段状の値を出します。「ルール」には育ち続けるルールが並びます。
 9362b53b|- **Field ソース**（1.10.1）：Lambda の Field がどのコントロールでも動かします。シードのフィールドをその経路に沿ってサイクルごとに一度読み、フリーまたは曲のテンポに合わせて動きます。Seed で新しいフィールド、FAMILY で種類（シード自身のもの、または Lambda の 6 種類のいずれか）を選びます。同じシードは常に同じ動きをします。
 11a0f58a|- **Field インストゥルメント**（1.10.2）：+ Add → Field は、シードのフィールドをウェーブテーブルとして鳴らします。フィールド内の円周に沿い、その時間のさまざまな瞬間で読んだサイクルで、ポジションがゆっくり動くため、フィールドが鍵盤の下で流れます。シンセのすべてのコントロールが使えます。どのウェーブテーブル・レイヤーでも Field… で新しいシードのフィールドからフレームを作れます。
+64d01d00|- **Curve ソース**（1.10.3）：画像（列ごと）や動画（フレームごと）から読んだカーブが、どのコントロールでも動かします。読むもの（明るさ、動き、彩度、色相、赤、緑、青、ディテール、高さ＝光の位置）と範囲（測ったまま、または全体に引き伸ばす）を選び、ルートの深さ・オフセット・カーブでコントロールに割り当てます。サイクルごとに一度再生され、最初は動画自身の長さ、任意のレート、または曲のテンポに合わせられます。
 """
 
     private const val ZH_1 = """
@@ -10891,6 +10994,34 @@ ee5c2aff|- **数式、カオス、オートマトン**（1.10.0）：どのモ�
 1787|所有帧都来自 Lambda 的场：新的种子
 1788|Lambda 的场作为波表：一个种子的数学在琴键下流动
 1789|来自 Field 的波表
+1790|从图像或视频读取
+1791|有多亮
+1792|运动
+1793|从一刻到下一刻变化多少
+1794|色彩有多丰富
+1795|偏向哪种颜色，从红色开始沿色环
+1796|红色有多少
+1797|绿色有多少
+1798|蓝色有多少
+"""
+
+    private const val ZH_2 = """
+1799|细节
+1800|边缘和纹理有多少
+1801|高度
+1802|光在画面中位于多高
+1803|读取什么
+1804|按测量值
+1805|拉伸以填满
+1806|曲线的读取来源
+1807|从视频逐帧读取曲线
+1808|从图像逐列读取曲线
+1809|从视频
+1810|从图像
+1811|正在读取视频
+1812|正在读取图像
+1813|无法读取
+1814|个值
 """
 
     private const val MANUAL_ZH_1 = """
@@ -11549,6 +11680,7 @@ f898c72b|- **双音与伪复音**（1.9.1）：振荡器的 声部 → 模式 �
 ee5c2aff|- **方程、混沌与自动机**（1.10.0）：又多了三个可用于任何调制的来源。**方程**：你输入的公式，可用 t（秒）、p（它的相位 0..1，自由或跟随节拍）、b（歌曲的拍）、x（它所听到声音的电平，0..1）和 r（每个周期一个随机值），支持 + − × / % ^、括号、sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp、pi 和 e；结果限制在 −1..1，无法读取的公式会变红且不被采用。**混沌**：永不重复的路径（洛伦兹系统）；CHAOS 设定它有多狂野，为 0 时会稳定下来。**自动机**：一排 16 个细胞，每个周期按一条规则（0–255）生长；中间的细胞给出阶梯状的值；“规则”列出能持续生长的规则。
 9362b53b|- **Field 来源**（1.10.1）：Lambda 的 Field 可以驱动任何控件——种子的场沿其路径每个周期读取一次，可自由或跟随歌曲节拍。Seed 产生新的场，FAMILY 决定其类型（种子自己的或 Lambda 六种之一）；同一个种子总是以同样方式变化。
 11a0f58a|- **Field 乐器**（1.10.2）：+ Add → Field 把一个种子的场作为波表演奏——在场中沿圆周、于其时间的不同时刻读取的周期——位置缓慢扫动，使场在琴键下流动；所有合成器控件都适用。在任何波表层上点 Field… 会从新种子的场中取得各帧。
+64d01d00|- **Curve 来源**（1.10.3）：从图像（逐列）或视频（逐帧）读取的曲线可以驱动任何控件。选择它读取什么——亮度、运动、饱和度、色相、红、绿、蓝、细节或高度（光所在的位置）——以及范围：按测量值，或拉伸以填满；路由的深度、偏移和曲线把它映射到控件上。它每个周期播放一次：起初为视频自身的长度，也可任意速率，或跟随歌曲节拍。
 """
 
     private const val HI_1 = """
@@ -13325,6 +13457,31 @@ ee5c2aff|- **方程、混沌与自动机**（1.10.0）：又多了三个可用�
 1787|हर फ़्रेम Lambda के एक क्षेत्र से: एक नया बीज
 1788|Lambda का क्षेत्र वेवटेबल के रूप में: एक बीज का गणित कुंजियों के नीचे बहता हुआ
 1789|Field से वेवटेबल
+1790|एक छवि या वीडियो से पढ़ा गया
+1791|यह कितना उजला है
+1792|गति
+1793|एक पल से अगले पल तक कितना बदलता है
+1794|यह कितना रंगीन है
+1795|लाल से रंग-चक्र पर यह किस रंग की ओर झुकता है
+1796|कितना लाल
+1797|कितना हरा
+1798|कितना नीला
+1799|विवरण
+1800|कितनी किनारें और बनावट
+1801|ऊँचाई
+1802|प्रकाश चित्र में कितनी ऊँचाई पर है
+1803|यह क्या पढ़ता है
+1804|जैसा मापा गया
+1805|भरने तक फैलाया गया
+1806|वक्र कहाँ से पढ़ा गया
+1807|वीडियो से फ़्रेम-दर-फ़्रेम वक्र पढ़ें
+1808|छवि से कॉलम-दर-कॉलम वक्र पढ़ें
+1809|वीडियो से
+1810|छवि से
+1811|वीडियो पढ़ा जा रहा है
+1812|छवि पढ़ी जा रही है
+1813|पढ़ा नहीं जा सका
+1814|मान
 """
 
     private const val MANUAL_HI_1 = """
@@ -13989,6 +14146,7 @@ f898c72b|- **डुओफ़ोनिक और पैराफ़ोनिक**
 ee5c2aff|- **समीकरण, अराजकता और ऑटोमेटन** (1.10.0): किसी भी मॉड्यूलेशन के लिए तीन और स्रोत। **समीकरण**: आपका टाइप किया सूत्र, t (सेकंड), p (इसका फ़ेज़ 0..1, स्वतंत्र या ताल में), b (गीत की बीट), x (जो यह सुनता है उसका स्तर, 0..1) और r (हर चक्र में एक यादृच्छिक मान) से, + − × / % ^, कोष्ठक, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi और e के साथ; परिणाम −1..1 में रहता है, और जो सूत्र पढ़ा न जा सके वह लाल हो जाता है और लिया नहीं जाता। **अराजकता**: एक पथ जो कभी नहीं दोहराता (लॉरेंज़ प्रणाली); CHAOS तय करता है कि वह कितना उग्र है, और 0 पर वह शांत हो जाता है। **ऑटोमेटन**: 16 कोशिकाओं की एक पंक्ति जो हर चक्र में एक नियम (0–255) से बढ़ती है; बीच की कोशिकाएँ सीढ़ीदार मान देती हैं; नियम उन नियमों को दिखाता है जो बढ़ते रहते हैं।
 9362b53b|- **Field स्रोत** (1.10.1): Lambda का Field किसी भी नियंत्रण को चलाता है — बीज का क्षेत्र उसके पथ के साथ हर चक्र में एक बार पढ़ा जाता है, स्वतंत्र या गीत की ताल में। Seed नया क्षेत्र देता है, FAMILY उसका प्रकार (बीज का अपना या Lambda के छह में से एक); एक ही बीज हमेशा एक ही तरह चलता है।
 11a0f58a|- **Field वाद्य** (1.10.2): + Add → Field एक बीज के क्षेत्र को वेवटेबल की तरह बजाता है — क्षेत्र में एक वृत्त पर, उसके समय के क्षणों में पढ़े गए चक्र — उसकी स्थिति धीरे-धीरे घूमती है, जिससे क्षेत्र कुंजियों के नीचे बहता है; सिंथ के सभी नियंत्रण लागू होते हैं। किसी भी वेवटेबल परत पर Field… नए बीज के क्षेत्र से उसके फ़्रेम लेता है।
+64d01d00|- **Curve स्रोत** (1.10.3): किसी छवि (कॉलम-दर-कॉलम) या वीडियो (फ़्रेम-दर-फ़्रेम) से पढ़ा गया वक्र किसी भी नियंत्रण को चलाता है। चुनें कि वह क्या पढ़े — चमक, गति, संतृप्ति, रंगत, लाल, हरा, नीला, विवरण या ऊँचाई (प्रकाश कहाँ है) — और उसकी सीमा: जैसा मापा गया, या भरने तक फैलाया गया; रूट की गहराई, ऑफ़सेट और वक्र उसे नियंत्रण पर मैप करते हैं। यह हर चक्र में एक बार बजता है: शुरू में वीडियो की अपनी लंबाई पर, किसी भी दर पर, या गीत की ताल में।
 """
 
     private const val FR_1 = """
@@ -15762,6 +15920,31 @@ ee5c2aff|- **समीकरण, अराजकता और ऑटोमेट
 1787|Toutes les trames d'un champ de Lambda : une nouvelle graine
 1788|Le champ de Lambda en wavetable : les mathématiques d'une graine qui coulent sous les touches
 1789|wavetable depuis Field
+1790|lue dans une image ou une vidéo
+1791|à quel point elle est claire
+1792|Mouvement
+1793|combien cela change d'un instant à l'autre
+1794|à quel point elle est colorée
+1795|vers quelle couleur elle penche, autour du cercle depuis le rouge
+1796|combien de rouge
+1797|combien de vert
+1798|combien de bleu
+1799|Détail
+1800|combien de contours et de texture
+1801|Hauteur
+1802|à quelle hauteur se trouve la lumière dans l'image
+1803|Ce qu'elle lit
+1804|Tel que mesuré
+1805|Étirée pour remplir
+1806|D'où la courbe a été lue
+1807|Lire une courbe dans une vidéo, image par image
+1808|Lire une courbe dans une image, colonne par colonne
+1809|Depuis une vidéo
+1810|Depuis une image
+1811|lecture de la vidéo
+1812|lecture de l'image
+1813|impossible de le lire
+1814|valeurs
 """
 
     private const val MANUAL_FR_1 = """
@@ -16420,6 +16603,7 @@ f898c72b|- **Duophonique et paraphonique** (1.9.1) : VOIX → MODE d'un oscillat
 ee5c2aff|- **Équation, Chaos et Automate** (1.10.0) : trois sources de plus pour toute modulation. **Équation** : une formule que vous tapez, de t (secondes), p (sa phase 0..1, libre ou en rythme), b (les temps du morceau), x (le niveau de ce qu'elle entend, 0..1) et r (une valeur aléatoire à chaque cycle), avec + − × / % ^, parenthèses, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi et e ; le résultat reste dans −1..1, et une formule illisible devient rouge et n'est pas prise. **Chaos** : un chemin qui ne se répète jamais (le système de Lorenz) ; CHAOS règle sa sauvagerie, et à 0 il se calme. **Automate** : une rangée de 16 cellules qui pousse selon une règle (0–255) à chaque cycle ; ses cellules du milieu donnent une valeur en marches ; Règles liste les règles qui continuent de pousser.
 9362b53b|- **Source Field** (1.10.1) : le Field de Lambda déplace n'importe quelle commande — le champ de la graine lu le long de son chemin une fois par cycle, libre ou en rythme avec le morceau. Seed donne un nouveau champ, FAMILY son type (celui de la graine ou l'un des six de Lambda) ; la même graine bouge toujours de la même façon.
 11a0f58a|- **Instrument Field** (1.10.2) : + Add → Field joue le champ d'une graine en wavetable — des cycles lus en cercle dans le champ à des moments de son temps — sa position balayant lentement, si bien que le champ coule sous les touches ; toutes les commandes du synthé s'appliquent. Field… sur n'importe quelle couche wavetable prend ses trames dans le champ d'une nouvelle graine.
+64d01d00|- **Source Curve** (1.10.3) : une courbe lue dans une image (colonne par colonne) ou une vidéo (image par image) déplace n'importe quelle commande. Choisissez ce qu'elle lit — luminosité, mouvement, saturation, teinte, rouge, vert, bleu, détail ou hauteur (où se trouve la lumière) — et sa plage : telle que mesurée, ou étirée pour remplir ; la profondeur, le décalage et la courbe de la route la projettent sur la commande. Elle joue une fois par cycle : d'abord à la durée propre de la vidéo, à n'importe quelle vitesse, ou en rythme avec le morceau.
 """
 
     private const val AR_1 = """
@@ -18193,6 +18377,31 @@ ee5c2aff|- **Équation, Chaos et Automate** (1.10.0) : trois sources de plus pou
 1787|كل الإطارات من حقل لـ Lambda: بذرة جديدة
 1788|حقل Lambda كجدول موجي: رياضيات بذرة تتدفق تحت المفاتيح
 1789|جدول موجي من Field
+1790|مقروء من صورة أو فيديو
+1791|مدى سطوعها
+1792|الحركة
+1793|مقدار التغيّر من لحظة إلى أخرى
+1794|مدى تلوّنها
+1795|إلى أي لون تميل، حول الدائرة بدءًا من الأحمر
+1796|مقدار الأحمر
+1797|مقدار الأخضر
+1798|مقدار الأزرق
+1799|التفاصيل
+1800|مقدار الحواف والملمس
+1801|الارتفاع
+1802|مدى ارتفاع الضوء في الصورة
+1803|ما الذي تقرؤه
+1804|كما قيس
+1805|ممدودًا ليملأ
+1806|مصدر قراءة المنحنى
+1807|قراءة منحنى من فيديو، إطارًا بإطار
+1808|قراءة منحنى من صورة، عمودًا بعمود
+1809|من فيديو
+1810|من صورة
+1811|جارٍ قراءة الفيديو
+1812|جارٍ قراءة الصورة
+1813|تعذّرت قراءته
+1814|قيم
 """
 
     private const val MANUAL_AR_1 = """
@@ -18854,6 +19063,7 @@ ee5c2aff|- **المعادلة والفوضى والآلة الخلوية** (1.10
     private const val MANUAL_AR_4 = """
 9362b53b|- **مصدر Field** (1.10.1): يحرّك Field من Lambda أي عنصر تحكم — حقل البذرة مقروءًا على طول مساره مرة كل دورة، حرًّا أو مع إيقاع الأغنية. يعطي Seed حقلًا جديدًا، ويحدد FAMILY نوعه (الخاص بالبذرة أو أحد أنواع Lambda الستة)؛ والبذرة نفسها تتحرك دائمًا بالطريقة نفسها.
 11a0f58a|- **آلة Field** (1.10.2): + Add → Field يعزف حقل بذرة كجدول موجي — دورات مقروءة على دائرة في الحقل في لحظات من زمنه — وموضعه يمسح ببطء، فيتدفق الحقل تحت المفاتيح؛ وتنطبق كل عناصر تحكم السنث. ويأخذ Field… على أي طبقة جدول موجي إطاراتها من حقل بذرة جديدة.
+64d01d00|- **مصدر Curve** (1.10.3): منحنى يُقرأ من صورة (عمودًا بعمود) أو من فيديو (إطارًا بإطار) يحرّك أي عنصر تحكم. اختر ما يقرؤه — السطوع أو الحركة أو التشبع أو الصبغة أو الأحمر أو الأخضر أو الأزرق أو التفاصيل أو الارتفاع (حيث يقع الضوء) — ومداه: كما قيس، أو ممدودًا ليملأ؛ ثم تحوّله عمق المسار وإزاحته ومنحناه إلى عنصر التحكم. يُعزف مرة كل دورة: بطول الفيديو نفسه في البداية، أو بأي معدل، أو مع إيقاع الأغنية.
 """
 
     private const val RU_1 = """
@@ -20627,6 +20837,31 @@ ee5c2aff|- **المعادلة والفوضى والآلة الخلوية** (1.10
 1787|Все кадры из поля Lambda: новое зерно
 1788|Поле Lambda как волновая таблица: математика зерна, текущая под клавишами
 1789|волновая таблица из Field
+1790|прочитана из изображения или видео
+1791|насколько оно светлое
+1792|Движение
+1793|насколько меняется от момента к моменту
+1794|насколько оно красочное
+1795|к какому цвету оно склоняется, по кругу от красного
+1796|сколько красного
+1797|сколько зелёного
+1798|сколько синего
+1799|Детали
+1800|сколько контуров и текстуры
+1801|Высота
+1802|насколько высоко свет на картинке
+1803|Что она читает
+1804|Как измерено
+1805|Растянута на весь диапазон
+1806|Откуда прочитана кривая
+1807|Прочитать кривую из видео, кадр за кадром
+1808|Прочитать кривую из изображения, столбец за столбцом
+1809|Из видео
+1810|Из изображения
+1811|чтение видео
+1812|чтение изображения
+1813|не удалось прочитать
+1814|значений
 """
 
     private const val MANUAL_RU_1 = """
@@ -21288,6 +21523,7 @@ f898c72b|- **Дуофонический и парафонический** (1.9.1
 ee5c2aff|- **Уравнение, Хаос и Автомат** (1.10.0): ещё три источника для любой модуляции. **Уравнение**: формула, которую вы вводите, от t (секунды), p (его фаза 0..1, свободно или в темп), b (доли песни), x (уровень того, что он слышит, 0..1) и r (случайное значение на каждом цикле), с + − × / % ^, скобками, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi и e; результат держится в −1..1, а формула, которую нельзя прочитать, краснеет и не принимается. **Хаос**: путь, который никогда не повторяется (система Лоренца); CHAOS задаёт, насколько он дик, а при 0 он успокаивается. **Автомат**: ряд из 16 клеток, растущий по правилу (0–255) на каждом цикле; средние клетки дают ступенчатое значение; «Правила» перечисляет те, что продолжают расти.
 9362b53b|- **Источник Field** (1.10.1): Field из Lambda двигает любой регулятор — поле зерна, прочитанное вдоль его пути один раз за цикл, свободно или в темп песни. Seed даёт новое поле, FAMILY — его тип (собственный у зерна или один из шести типов Lambda); одно и то же зерно всегда движется одинаково.
 11a0f58a|- **Инструмент Field** (1.10.2): + Add → Field играет поле зерна как волновую таблицу — циклы, прочитанные по кругу в поле в моменты его времени, — а позиция медленно движется, так что поле течёт под клавишами; действуют все регуляторы синтезатора. Field… на любом слое волновой таблицы берёт кадры из поля нового зерна.
+64d01d00|- **Источник Curve** (1.10.3): кривая, прочитанная из изображения (по столбцам) или видео (по кадрам), двигает любой регулятор. Выберите, что она читает — яркость, движение, насыщенность, оттенок, красный, зелёный, синий, детали или высоту (где находится свет), — и её диапазон: как измерено или растянуто на весь диапазон; глубина, смещение и кривая маршрута отображают её на регулятор. Она звучит один раз за цикл: сначала с собственной длиной видео, с любой скоростью или в темп песни.
 """
 
     private const val BN_1 = """
@@ -23064,6 +23300,31 @@ ee5c2aff|- **Уравнение, Хаос и Автомат** (1.10.0): ещё �
 1787|প্রতিটি ফ্রেম Lambda-র একটি ক্ষেত্র থেকে: নতুন বীজ
 1788|Lambda-র ক্ষেত্র ওয়েভটেবিল হিসেবে: একটি বীজের গণিত কীগুলোর নিচে বয়ে চলে
 1789|Field থেকে ওয়েভটেবিল
+1790|একটি ছবি বা ভিডিও থেকে পড়া
+1791|এটি কতটা উজ্জ্বল
+1792|গতি
+1793|এক মুহূর্ত থেকে পরের মুহূর্তে কতটা বদলায়
+1794|এটি কতটা রঙিন
+1795|লাল থেকে রঙের চাকা ঘুরে এটি কোন রঙের দিকে ঝোঁকে
+1796|কতটা লাল
+1797|কতটা সবুজ
+1798|কতটা নীল
+1799|খুঁটিনাটি
+1800|কতটা প্রান্ত ও বুনট
+1801|উচ্চতা
+1802|ছবিতে আলো কতটা উঁচুতে থাকে
+1803|এটি কী পড়ে
+1804|যেমন মাপা হয়েছে
+1805|পূর্ণ করতে প্রসারিত
+1806|বক্ররেখা কোথা থেকে পড়া হয়েছে
+1807|ভিডিও থেকে ফ্রেম ধরে বক্ররেখা পড়ুন
+1808|ছবি থেকে কলাম ধরে বক্ররেখা পড়ুন
+1809|ভিডিও থেকে
+1810|ছবি থেকে
+1811|ভিডিও পড়া হচ্ছে
+1812|ছবি পড়া হচ্ছে
+1813|পড়া গেল না
+1814|মান
 """
 
     private const val MANUAL_BN_1 = """
@@ -23728,6 +23989,7 @@ f898c72b|- **ডুওফোনিক ও প্যারাফোনিক** (1
 ee5c2aff|- **সমীকরণ, বিশৃঙ্খলা ও অটোমেটন** (1.10.0): যেকোনো মডুলেশনের জন্য আরও তিনটি উৎস। **সমীকরণ**: আপনার টাইপ করা সূত্র, t (সেকেন্ড), p (এর ফেজ 0..1, মুক্ত বা তালে), b (গানের বিট), x (যা শোনে তার মাত্রা, 0..1) ও r (প্রতি চক্রে একটি এলোমেলো মান) দিয়ে, + − × / % ^, বন্ধনী, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi ও e সহ; ফল −1..1-এর মধ্যে থাকে, আর যে সূত্র পড়া যায় না তা লাল হয় ও নেওয়া হয় না। **বিশৃঙ্খলা**: এমন পথ যা কখনো পুনরাবৃত্তি হয় না (লরেঞ্জ ব্যবস্থা); CHAOS ঠিক করে সেটি কতটা বন্য, আর 0-তে সেটি থিতু হয়। **অটোমেটন**: 16টি কোষের এক সারি যা প্রতি চক্রে একটি নিয়মে (0–255) বাড়ে; মাঝের কোষগুলো ধাপে ধাপে মান দেয়; নিয়মগুলো সেই নিয়মগুলো দেখায় যা বাড়তে থাকে।
 9362b53b|- **Field উৎস** (1.10.1): Lambda-র Field যেকোনো নিয়ন্ত্রণ নাড়ায় — বীজের ক্ষেত্র তার পথ ধরে প্রতি চক্রে একবার পড়া হয়, মুক্তভাবে বা গানের তালে। Seed নতুন ক্ষেত্র দেয়, FAMILY তার ধরন (বীজের নিজস্ব বা Lambda-র ছয়টির একটি); একই বীজ সবসময় একইভাবে নড়ে।
 11a0f58a|- **Field যন্ত্র** (1.10.2): + Add → Field একটি বীজের ক্ষেত্রকে ওয়েভটেবিল হিসেবে বাজায় — ক্ষেত্রের ভেতরে একটি বৃত্ত ধরে, তার সময়ের বিভিন্ন মুহূর্তে পড়া চক্র — অবস্থান ধীরে সরে, ফলে ক্ষেত্রটি কীগুলোর নিচে বয়ে চলে; সিন্থের সব নিয়ন্ত্রণ খাটে। যেকোনো ওয়েভটেবিল স্তরে Field… নতুন বীজের ক্ষেত্র থেকে ফ্রেম নেয়।
+64d01d00|- **Curve উৎস** (1.10.3): একটি ছবি (কলাম ধরে) বা ভিডিও (ফ্রেম ধরে) থেকে পড়া বক্ররেখা যেকোনো নিয়ন্ত্রণ নাড়ায়। বেছে নিন এটি কী পড়বে — উজ্জ্বলতা, গতি, স্যাচুরেশন, রঙের আভা, লাল, সবুজ, নীল, খুঁটিনাটি বা উচ্চতা (আলো কোথায়) — আর তার পরিসর: যেমন মাপা হয়েছে, বা পূর্ণ করতে প্রসারিত; রুটের গভীরতা, অফসেট ও বক্ররেখা একে নিয়ন্ত্রণে বসায়। এটি প্রতি চক্রে একবার বাজে: শুরুতে ভিডিওর নিজস্ব দৈর্ঘ্যে, যেকোনো হারে, বা গানের তালে।
 """
 
     private const val KO_1 = """
@@ -25501,6 +25763,31 @@ ee5c2aff|- **সমীকরণ, বিশৃঙ্খলা ও অটোমে
 1787|모든 프레임을 Lambda의 필드에서: 새 시드
 1788|Lambda의 필드를 웨이브테이블로: 시드의 수학이 건반 아래로 흐름
 1789|Field에서 만든 웨이브테이블
+1790|이미지나 동영상에서 읽음
+1791|얼마나 밝은지
+1792|움직임
+1793|한 순간에서 다음 순간까지 얼마나 변하는지
+1794|얼마나 화려한지
+1795|빨강에서 색상환을 따라 어느 색으로 기우는지
+1796|빨강의 양
+1797|초록의 양
+1798|파랑의 양
+1799|디테일
+1800|윤곽과 질감의 양
+1801|높이
+1802|빛이 화면에서 얼마나 높이 있는지
+1803|무엇을 읽는지
+1804|측정한 그대로
+1805|가득 차게 늘림
+1806|곡선을 읽어 온 곳
+1807|동영상에서 프레임마다 곡선 읽기
+1808|이미지에서 열마다 곡선 읽기
+1809|동영상에서
+1810|이미지에서
+1811|동영상 읽는 중
+1812|이미지 읽는 중
+1813|읽을 수 없습니다
+1814|개 값
 """
 
     private const val MANUAL_KO_1 = """
@@ -26159,6 +26446,7 @@ f898c72b|- **듀오포닉과 파라포닉** (1.9.1): 오실레이터의 보이�
 ee5c2aff|- **수식, 카오스, 오토마톤** (1.10.0): 어떤 모듈레이션에도 쓸 수 있는 소스 세 가지가 더해졌습니다. **수식**: 직접 입력하는 식으로 t(초), p(자신의 위상 0..1, 자유 또는 템포 동기), b(곡의 박), x(듣는 소리의 레벨, 0..1), r(주기마다 무작위 값)을 쓰며 + − × / % ^, 괄호, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi, e를 지원합니다. 결과는 −1..1 안에 머물고, 읽을 수 없는 식은 빨갛게 표시되며 적용되지 않습니다. **카오스**: 결코 반복되지 않는 경로(로렌츠 시스템). CHAOS로 얼마나 거친지 정하며 0에서는 잦아듭니다. **오토마톤**: 16개 셀의 줄이 주기마다 규칙(0–255)에 따라 자라고, 가운데 셀이 계단 모양의 값을 냅니다. '규칙'에는 계속 자라는 규칙이 나옵니다.
 9362b53b|- **Field 소스** (1.10.1): Lambda의 Field가 어떤 컨트롤이든 움직입니다. 시드의 필드를 그 경로를 따라 주기마다 한 번 읽으며, 자유롭게 또는 곡의 템포에 맞춰 움직입니다. Seed는 새 필드를, FAMILY는 그 종류(시드 자체의 것 또는 Lambda의 여섯 가지 중 하나)를 정합니다. 같은 시드는 언제나 같은 방식으로 움직입니다.
 11a0f58a|- **Field 악기** (1.10.2): + Add → Field는 시드의 필드를 웨이브테이블로 연주합니다. 필드 안의 원을 따라 그 시간의 여러 순간에 읽은 사이클이며, 위치가 천천히 움직여 필드가 건반 아래로 흐릅니다. 신스의 모든 컨트롤이 적용됩니다. 어떤 웨이브테이블 레이어에서든 Field…는 새 시드의 필드에서 프레임을 가져옵니다.
+64d01d00|- **Curve 소스** (1.10.3): 이미지(열마다)나 동영상(프레임마다)에서 읽은 곡선이 어떤 컨트롤이든 움직입니다. 무엇을 읽을지(밝기, 움직임, 채도, 색상, 빨강, 초록, 파랑, 디테일, 높이 = 빛이 있는 곳)와 범위(측정한 그대로, 또는 가득 차게 늘림)를 고르면, 라우트의 깊이·오프셋·곡선이 컨트롤에 맞춰 줍니다. 주기마다 한 번 재생되며, 처음에는 동영상 자체의 길이로, 또는 어떤 속도로든, 곡의 템포에 맞춰서도 재생됩니다.
 """
 
     private const val UR_1 = """
@@ -27932,6 +28220,31 @@ ee5c2aff|- **수식, 카오스, 오토마톤** (1.10.0): 어떤 모듈레이션�
 1787|ہر فریم Lambda کے ایک میدان سے: ایک نیا بیج
 1788|Lambda کا میدان ویو ٹیبل کے طور پر: ایک بیج کی ریاضی کلیدوں کے نیچے بہتی ہوئی
 1789|Field سے ویو ٹیبل
+1790|کسی تصویر یا ویڈیو سے پڑھا گیا
+1791|یہ کتنا روشن ہے
+1792|حرکت
+1793|ایک لمحے سے اگلے تک کتنا بدلتا ہے
+1794|یہ کتنا رنگین ہے
+1795|سرخ سے رنگوں کے دائرے پر یہ کس رنگ کی طرف جھکتا ہے
+1796|کتنا سرخ
+1797|کتنا سبز
+1798|کتنا نیلا
+1799|تفصیل
+1800|کتنے کنارے اور ساخت
+1801|اونچائی
+1802|روشنی تصویر میں کتنی اونچی ہے
+1803|یہ کیا پڑھتا ہے
+1804|جیسا ناپا گیا
+1805|بھرنے تک پھیلایا گیا
+1806|خم کہاں سے پڑھا گیا
+1807|ویڈیو سے فریم بہ فریم خم پڑھیں
+1808|تصویر سے کالم بہ کالم خم پڑھیں
+1809|ویڈیو سے
+1810|تصویر سے
+1811|ویڈیو پڑھی جا رہی ہے
+1812|تصویر پڑھی جا رہی ہے
+1813|پڑھا نہیں جا سکا
+1814|قدریں
 """
 
     private const val MANUAL_UR_1 = """
@@ -28593,5 +28906,6 @@ f898c72b|- **ڈوفونک اور پیرافونک** (1.9.1): کسی آسیلیٹ
 ee5c2aff|- **مساوات، افراتفری اور آٹومیٹن** (1.10.0): کسی بھی ماڈیولیشن کے لیے تین مزید ذرائع۔ **مساوات**: آپ کا ٹائپ کیا فارمولا، t (سیکنڈ)، p (اس کا فیز 0..1، آزاد یا تال میں)، b (گانے کی بیٹس)، x (جو یہ سنتا ہے اس کی سطح، 0..1) اور r (ہر چکر میں ایک بے ترتیب قدر) سے، + − × / % ^، قوسین، sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp، pi اور e کے ساتھ؛ نتیجہ −1..1 میں رہتا ہے، اور جو فارمولا پڑھا نہ جا سکے وہ سرخ ہو جاتا ہے اور لیا نہیں جاتا۔ **افراتفری**: ایک راستہ جو کبھی نہیں دہراتا (لورینز نظام)؛ CHAOS طے کرتا ہے کہ وہ کتنا بے قابو ہے، اور 0 پر وہ ٹھہر جاتا ہے۔ **آٹومیٹن**: 16 خلیوں کی ایک قطار جو ہر چکر میں ایک قاعدے (0–255) سے بڑھتی ہے؛ درمیانی خلیے سیڑھی دار قدر دیتے ہیں؛ قواعد ان قواعد کو دکھاتا ہے جو بڑھتے رہتے ہیں۔
 9362b53b|- **Field ذریعہ** (1.10.1): Lambda کا Field کسی بھی کنٹرول کو حرکت دیتا ہے — بیج کا میدان اس کے راستے پر ہر چکر میں ایک بار پڑھا جاتا ہے، آزاد یا گانے کی تال میں۔ Seed نیا میدان دیتا ہے، FAMILY اس کی قسم (بیج کی اپنی یا Lambda کی چھ میں سے ایک)؛ ایک ہی بیج ہمیشہ ایک ہی طرح حرکت کرتا ہے۔
 11a0f58a|- **Field ساز** (1.10.2): + Add → Field ایک بیج کے میدان کو ویو ٹیبل کی طرح بجاتا ہے — میدان میں ایک دائرے پر، اس کے وقت کے لمحوں میں پڑھے گئے چکر — اس کی جگہ آہستہ آہستہ گھومتی ہے، تاکہ میدان کلیدوں کے نیچے بہے؛ سنتھ کے سب کنٹرول لاگو ہوتے ہیں۔ کسی بھی ویو ٹیبل تہہ پر Field… نئے بیج کے میدان سے اس کے فریم لیتا ہے۔
+64d01d00|- **Curve ذریعہ** (1.10.3): کسی تصویر (کالم بہ کالم) یا ویڈیو (فریم بہ فریم) سے پڑھا گیا خم کسی بھی کنٹرول کو حرکت دیتا ہے۔ چنیں کہ یہ کیا پڑھے — چمک، حرکت، سیچوریشن، رنگت، سرخ، سبز، نیلا، تفصیل یا اونچائی (روشنی کہاں ہے) — اور اس کی حد: جیسا ناپا گیا، یا بھرنے تک پھیلایا گیا؛ روٹ کی گہرائی، آفسیٹ اور خم اسے کنٹرول پر بٹھاتے ہیں۔ یہ ہر چکر میں ایک بار بجتا ہے: شروع میں ویڈیو کی اپنی لمبائی پر، کسی بھی رفتار پر، یا گانے کی تال میں۔
 """
 }

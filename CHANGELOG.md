@@ -1,4 +1,11 @@
 # Changelog
+## 1.10.3 — Image and video feature curves
+- **Curve** source: read from an **image** (column by column, left to right) or a **video** (frame by frame, ten a
+  second, up to 512 values): brightness, motion, saturation, hue, red, green, blue, detail or height (where the light
+  sits). The map is explicit: the feature, as measured or stretched to fill its range, then the route's depth, offset and
+  curve. It plays once a cycle — a video's own length to start with, or any rate, or in time with the song.
+- The video is read off the screen's thread at 48 pixels a side, upright as shown; the file is copied to the app's cache
+  for reading and removed after; only the curve is kept with the song.
 ## 1.10.2 — Field as an instrument
 - **Field instrument** (+ Add → Field): a seed's field as a wavetable — eight cycles read round a circle in the field at
   moments of its own time — its position swept slowly (every note together), so the field streams under the keys. It is a
