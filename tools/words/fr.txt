@@ -1878,3 +1878,17 @@
 1900|les graves d'un côté, les aigus de l'autre, toutes ensemble au milieu
 1901|Déplace un peu au hasard le temps de chaque bande
 1902|les répétitions scintillent et s'étalent
+1903|scintillement
+1904|gate à
+1905|coupe grave
+1906|coupe aiguë
+1907|Réinjecte la queue transposée vers le haut
+1908|chaque passage remonte en s'éteignant
+1909|De combien monte chaque passage du scintillement
+1910|une octave, une quinte, ou vers le bas
+1911|Coupe la queue ce temps après que le son passe sous le seuil du gate
+1912|À quel point le son doit baisser pour que le gate commence à compter
+1913|Retire les graves de la queue
+1914|une réverbe plus propre sous la basse
+1915|Retire les aigus de la queue
+1916|une réverbe plus sombre, plus lointaine

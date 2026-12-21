@@ -230,6 +230,7 @@ object Manual {
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Wagner's colour** (1.13.0): SHIMMER feeds the tail back pitched by INTERVAL, so it climbs as it fades; GATE cuts the tail a set time after the sound falls under GATE AT; LOW CUT and HIGH CUT shape the tail alone.
 - **Heisenberg spectral** (1.12.3): SPECTRAL delays every band of frequencies on its own. TILT sends the lows or the highs back last (in the middle, all together), SCATTER moves each band's time a little at random; FEEDBACK feeds every band, FREEZE holds them. Up to 2 s.
 - **Heisenberg grains** (1.12.2): GRAINS turns the repeats into grains of the delayed sound — GRAIN SIZE, DENSITY, SPRAY (how far around the delay time), GRAIN PITCH (with feedback, every repeat climbs again) and REVERSE (the chance a grain plays backwards). With FREEZE, the grains read what the delay holds.
 - **Heisenberg multiband** (1.12.1): MULTIBAND splits the distortion into lows, middle and highs at SPLIT LOW and SPLIT HIGH, each band with its own drive (DRIVE LOW, DRIVE MID, DRIVE HIGH): a dirty middle over a clean bass, or a crunchy low end under clear highs.

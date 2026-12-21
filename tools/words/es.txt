@@ -1884,3 +1884,17 @@
 1900|los graves a un lado, los agudos al otro, todas juntas en el medio
 1901|Mueve un poco al azar el tiempo de cada banda
 1902|las repeticiones centellean y se difuminan
+1903|brillo
+1904|gate en
+1905|corte grave
+1906|corte agudo
+1907|Realimenta la cola afinada hacia arriba
+1908|cada pasada sube de nuevo mientras se apaga
+1909|Cuánto sube cada pasada del brillo
+1910|una octava, una quinta, o hacia abajo
+1911|Corta la cola ese tiempo después de que el sonido cae bajo el umbral del gate
+1912|Qué tan bajo debe caer el sonido para que el gate empiece a contar
+1913|Quita los graves de la cola
+1914|una reverb más limpia bajo el bajo
+1915|Quita los agudos de la cola
+1916|una reverb más oscura, más lejana

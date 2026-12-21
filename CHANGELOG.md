@@ -1,4 +1,10 @@
 # Changelog
+## 1.13.0 — Wagner: shimmer, gate, tail cuts
+- **SHIMMER** on Wagner's COLOUR page: the tail pitched by **INTERVAL** (an octave by default; a fifth, down…) and
+  fed back into itself — every pass climbs again as it fades; bounded even frozen and at full.
+- **GATE**: the tail cut this long after the sound falls under **GATE AT** — the gated drums of the eighties.
+- **LOW CUT** / **HIGH CUT** on the tail alone: a cleaner reverb under the bass, a darker, further one.
+- Shimmer and the cuts can be moved by modulation. Algorithmic mode; off, Wagner is unchanged (checked sample for sample).
 ## 1.12.3 — Heisenberg: spectral delay
 - **SPECTRAL** on Heisenberg's LOOP page: the sound cut into 513 frequency bands, each delayed and fed back on its
   own — **TILT** sends the lows or the highs back last (at its middle, all together: a plain delay), **SCATTER** moves

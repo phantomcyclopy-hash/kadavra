@@ -1,0 +1,7 @@
+27e6aa00|- **El color de Wagner** (1.13.0): SHIMMER realimenta la cola afinada por INTERVAL, así que sube mientras se apaga; GATE corta la cola un tiempo después de que el sonido cae bajo GATE AT; LOW CUT y HIGH CUT moldean solo la cola.
+13fdc083|- **GATE**: Corta la cola ese tiempo después de que el sonido cae bajo el umbral del gate.
+cb561534|- **GATE AT**: Qué tan bajo debe caer el sonido para que el gate empiece a contar.
+fcb7dcfc|- **HIGH CUT**: Quita los agudos de la cola: una reverb más oscura, más lejana.
+2e3e9f99|- **INTERVAL**: Cuánto sube cada pasada del brillo: una octava, una quinta, o hacia abajo.
+3be76124|- **LOW CUT**: Quita los graves de la cola: una reverb más limpia bajo el bajo.
+bcf9d40a|- **SHIMMER**: Realimenta la cola afinada hacia arriba: cada pasada sube de nuevo mientras se apaga.

@@ -1,4 +1,4 @@
-# Kadavra — manuel (v1.12.3)
+# Kadavra — manuel (v1.13.0)
 
 Rédigé à partir des propres descriptions de l'app : ses modules, ses pages et ses commandes. Dans l'app : ? dans le panneau d'un module.
 
@@ -34,6 +34,7 @@ Rédigé à partir des propres descriptions de l'app : ses modules, ses pages et
 - **Stutter** (+ Ajouter → Breaks et saleté) : un beat repeat — à chaque temps, 2 temps, mesure…, depuis OÙ et pendant COMBIEN DE TEMPS, une tranche de la GRILLE (1/4 à 1/64, triolets) est capturée et répétée, chaque répétition avec plus de FADE et de PITCH, à l'envers si demandé, avec une PROBABILITÉ décidée chaque fois de la même façon. **Crusher** : saturation vers une forme (douce, dure, repli, redressement), fréquence d'échantillonnage, bits, timbre, sortie. Les deux fonctionnent aussi sur les pistes, les bus et le master, au tempo du morceau.
 - **Synthwave** (0.62) : + Ajouter → **Synthé FM** (deux opérateurs : RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — pianos électriques, cloches, basses), oscillateurs jusqu'à 7 voix à l'unisson (un supersaw) ; effets **Chorus** (modes I, II, I+II ou libre) et **Pump** (le niveau baisse à chaque temps, 1/8, 1/2 ou mesure et revient selon une courbe : le pompage de sidechain au tempo du morceau).
 - **Des modules plus poussés, sans presets** (0.65) : les sons se construisent, ils ne se choisissent pas — + Ajouter ne propose que des modules. **Corde pincée** (Karplus–Strong) : BRIGHTNESS (du feutre au médiator), RING (secondes avant extinction au do central ; les notes graves résonnent plus longtemps), POSITION (près du chevalet, mince ; au milieu, rond) ; avec l'enveloppe, le filtre, les LFO et la modulation de n'importe quel module — guitares, harpes, kotos, basses, cloches pincées. Chaque module d'oscillateur, FM et corde a un mode de filtre **FORMANT** (trois résonances de voyelle : le curseur de coupure devient VOWEL, u o a e i, et suit l'enveloppe du filtre, les LFO et la modulation — basses qui parlent, chœurs, balayages de voyelles) et **DRIVE** (saturation après le filtre).
+- **La couleur de Wagner** (1.13.0) : SHIMMER réinjecte la queue transposée par INTERVAL, si bien qu'elle monte en s'éteignant ; GATE coupe la queue un temps après que le son passe sous GATE AT ; LOW CUT et HIGH CUT façonnent la queue seule.
 - **Heisenberg spectral** (1.12.3) : SPECTRAL retarde chaque bande de fréquences à part. TILT fait revenir les graves ou les aigus en dernier (au milieu, toutes ensemble), SCATTER déplace un peu au hasard le temps de chaque bande ; FEEDBACK nourrit chaque bande, FREEZE les retient. Jusqu'à 2 s.
 - **Grains de Heisenberg** (1.12.2) : GRAINS change les répétitions en grains du son retardé — GRAIN SIZE, DENSITY, SPRAY (à quelle distance du temps de délai), GRAIN PITCH (avec du feedback, chaque répétition remonte) et REVERSE (la probabilité qu'un grain joue à l'envers). Avec FREEZE, les grains lisent ce que le délai garde.
 - **Heisenberg multibande** (1.12.1) : MULTIBAND sépare la distorsion en graves, médiums et aigus à SPLIT LOW et SPLIT HIGH, chaque bande avec son drive (DRIVE LOW, DRIVE MID, DRIVE HIGH) : un médium sale sur une basse propre, ou des graves croustillants sous des aigus clairs.
@@ -305,11 +306,16 @@ Découpe l'entrée en tranches et les réordonne avant que ce module ne la trait
 - **RÉFL. PRÉCOCES** : Réflexions précoces par rapport à la réverbération tardive : 0 = seulement la queue, 1 = seulement les premières réflexions (proximité, les murs de la salle).
 - **FACTEUR** : En combien de tranches l'entrée est découpée avant le traitement (2 à 512) ; elles sont réordonnées au hasard (avec graine).
 - **FIGER** : Maintient la réverbération telle quelle, sans fin ; ce qui arrive n'y entre plus. Une nappe à partir de n'importe quel instant.
+- **GATE**: Coupe la queue ce temps après que le son passe sous le seuil du gate.
+- **GATE AT**: À quel point le son doit baisser pour que le gate commence à compter.
+- **HIGH CUT**: Retire les aigus de la queue: une réverbe plus sombre, plus lointaine.
 - **DÉCLIN AIGUS** : Durée de résonance des aigus par rapport au temps de déclin : sous ×1, la queue s'assombrit en s'éteignant (au-dessus de 3 kHz), comme dans les vraies salles.
 - **IMPORTER** : Choisit un WAV comme réponse impulsionnelle (copié dans le projet) ; le mode passe en Convolution.
+- **INTERVAL**: De combien monte chaque passage du scintillement: une octave, une quinte, ou vers le bas.
 - **DURÉE DE LA RI** : N'utilise que cette part de la réponse impulsionnelle (off = toute, jusqu'à 20 s) : une queue plus courte.
 - **RI INVERSÉE** : Joue la réponse impulsionnelle à l'envers : l'espace enfle au lieu de s'éteindre.
 - **DÉBUT DE LA RI** : Saute le début de la réponse impulsionnelle (le silence qui précède, ou le son direct).
+- **LOW CUT**: Retire les graves de la queue: une réverbe plus propre sous la basse.
 - **DÉCLIN GRAVES** : Durée de résonance des graves par rapport au temps de déclin : ×2 = deux fois plus long sous 200 Hz (chaleureux), ×0,5 = moitié (serré).
 - **MIX** : Équilibre entre son direct et traité, de 0 à 1.
 - **MOD.** : Modulation lente des lignes de retard, de 0 à 1 : supprime la résonance métallique et ajoute un miroitement façon chorus.
@@ -319,6 +325,7 @@ Découpe l'entrée en tranches et les réordonne avant que ce module ne la trait
 - **INVERSER** : Réverbération inversée (Traiter seulement) : la queue enfle jusqu'à chaque son au lieu de le suivre.
 - **PIÈCE** : La salle : ses retards et ses réflexions précoces. En choisir une règle aussi le déclin, la taille, le pré-délai et le reste qu'elle suggère.
 - **RT60** : Temps de déclin : secondes pour que la réverbération baisse de 60 dB, de 0,1 à 30 s.
+- **SHIMMER**: Réinjecte la queue transposée vers le haut: chaque passage remonte en s'éteignant.
 - **TAILLE** : Taille de la salle, de 0,3 à 3 : met à l'échelle la longueur des retards (plus grand = plus spacieux, densité d'échos plus lente).
 - **TRANCHES** : Active ou désactive le pré-traitement en tranches. Désactivé : le module traite l'entrée telle quelle.
 - **QUEUE** : Temps ajouté après l'entrée pour laisser la réverbération s'éteindre, de 0 à 30 s.

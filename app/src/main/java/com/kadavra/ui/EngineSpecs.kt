@@ -513,6 +513,12 @@ fun wagnerSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec
         if (!conv) boundButton(vm, w.freeze, wp, !b, "freeze", up) else null,
         boundButton(vm, w.reverse, wp, !b, "reverse", up),
     )
+    // 1.13.0: the shimmer, the gate, the tail's cuts
+    val colour2 = if (conv) emptyList() else listOfNotNull<Cell>(
+        boundSlider(w.shimmer, wp, up), if (wp.shimmer > 0) boundSlider(w.shimmerSemis, wp, up) else null,
+        boundSlider(w.gateMs, wp, up), if (wp.gateMs > 0) boundSlider(w.gateThreshDb, wp, up) else null,
+        boundSlider(w.lowCutHz, wp, up), boundSlider(w.highCutHz, wp, up),
+    )
     val ir = listOf<Cell>(
         ButtonCell("IMPORT", ui.wagIr.removePrefix("ir_").removeSuffix(".wav").ifBlank { "a WAV…" }.take(18), !b, "ir") { irPicker.launch(arrayOf("audio/wav", "audio/x-wav", "audio/*")) },
         boundSlider(w.irStartMs, wp, up),
@@ -523,7 +529,7 @@ fun wagnerSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec
     val problem = estimate?.exceptionOrNull()?.message
         ?: if (wp.isNoOp) "mix 0: nothing to do" else if (conv && ui.wagIr.isBlank()) "convolution: import an impulse response (IR page)" else null
     return EngineSpec(
-        pages = listOf(ModulePage("SPACE", listOf(space1, space2)), ModulePage("COLOUR", listOf(colour)), ModulePage("IR", listOf(ir)), slicesPage(ui, vm)),
+        pages = listOf(ModulePage("SPACE", listOf(space1, space2)), ModulePage("COLOUR", listOfNotNull(colour, colour2.ifEmpty { null })), ModulePage("IR", listOf(ir)), slicesPage(ui, vm)),
         canProcess = estimate?.isSuccess == true && !wp.isNoOp && !(conv && ui.wagIr.isBlank()),
         problem = problem,
         onProcess = { vm.jobs.startWagner() },

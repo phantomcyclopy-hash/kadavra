@@ -126,7 +126,7 @@ class V180Test {
     @Test fun theModTabNamesAndMarks() {
         assertEquals("FREQ 3", InsertSpecs.modLabel(InsertKind.CHARON, "charon.band3Freq"))
         assertEquals("MIX", InsertSpecs.modLabel(InsertKind.WAGNER, "wagner.mix"))
-        assertTrue(InsertSpecs.modTargets(InsertKind.CHARON).size == 25 && InsertSpecs.modTargets(InsertKind.WAGNER).size == 7)
+        assertTrue(InsertSpecs.modTargets(InsertKind.CHARON).size == 25 && InsertSpecs.modTargets(InsertKind.WAGNER).size == 10)
         val top = listOf(java.io.File("."), java.io.File("..")).first { java.io.File(it, "settings.gradle.kts").exists() }
         val ch = java.io.File(top, "app/src/main/java/com/kadavra/ui/SapphireChannel.kt").readText()
         assertTrue(ch.contains("s.label.uppercase() + if (moved) \" ∿\" else \"\""))

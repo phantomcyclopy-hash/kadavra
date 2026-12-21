@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.12.3)
+# Kadavra — manual (v1.13.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Wagner's colour** (1.13.0): SHIMMER feeds the tail back pitched by INTERVAL, so it climbs as it fades; GATE cuts the tail a set time after the sound falls under GATE AT; LOW CUT and HIGH CUT shape the tail alone.
 - **Heisenberg spectral** (1.12.3): SPECTRAL delays every band of frequencies on its own. TILT sends the lows or the highs back last (in the middle, all together), SCATTER moves each band's time a little at random; FEEDBACK feeds every band, FREEZE holds them. Up to 2 s.
 - **Heisenberg grains** (1.12.2): GRAINS turns the repeats into grains of the delayed sound — GRAIN SIZE, DENSITY, SPRAY (how far around the delay time), GRAIN PITCH (with feedback, every repeat climbs again) and REVERSE (the chance a grain plays backwards). With FREEZE, the grains read what the delay holds.
 - **Heisenberg multiband** (1.12.1): MULTIBAND splits the distortion into lows, middle and highs at SPLIT LOW and SPLIT HIGH, each band with its own drive (DRIVE LOW, DRIVE MID, DRIVE HIGH): a dirty middle over a clean bass, or a crunchy low end under clear highs.
@@ -479,11 +480,16 @@ Cuts the input into slices and reorders them before this module processes it (a 
 - **EARLY**: Early reflections against the late reverb: 0 = only the tail, 1 = only the first reflections (closeness, the room's walls).
 - **FACTOR**: How many slices the input is cut into before processing (2 to 512); they are reordered at random (seeded).
 - **FREEZE**: Holds the reverb as it is, without end; what comes in no longer enters. A pad from any moment.
+- **GATE**: Cuts the tail this long after the sound falls under the gate's threshold.
+- **GATE AT**: How quiet the sound must fall for the gate to start counting.
+- **HIGH CUT**: Takes the highs out of the tail: a darker, further reverb.
 - **HIGH DECAY**: How long the highs ring compared with the decay time: below ×1 the tail darkens as it fades (above 3 kHz), like real rooms.
 - **IMPORT**: Chooses a WAV as the impulse response (copied into the project); the mode turns to Convolution.
+- **INTERVAL**: How far each pass of the shimmer climbs: an octave, a fifth, or down.
 - **IR LENGTH**: Uses only this much of the impulse response (off = all of it, up to 20 s): a shorter tail.
 - **IR REVERSE**: Plays the impulse response backwards: the space swells up instead of dying away.
 - **IR START**: Skips the start of the impulse response (silence before it, or the direct sound).
+- **LOW CUT**: Takes the lows out of the tail: a cleaner reverb under the bass.
 - **LOW DECAY**: How long the lows ring compared with the decay time: ×2 = twice as long below 200 Hz (warm), ×0.5 = half (tight).
 - **MIX**: Dry/wet balance, 0 to 1.
 - **MOD**: Slow modulation of the delay lines, 0 to 1: removes metallic ringing, adds a chorus-like shimmer.
@@ -493,6 +499,7 @@ Cuts the input into slices and reorders them before this module processes it (a 
 - **REVERSE**: Reverse reverb (Process only): the tail swells up into each sound instead of following it.
 - **ROOM**: The room: its delays and early reflections. Choosing one also sets the decay, size, pre-delay and the rest it suggests.
 - **RT60**: Decay time: seconds for the reverb to fall by 60 dB, 0.1 to 30 s.
+- **SHIMMER**: Feeds the tail back pitched up: every pass climbs again as it fades.
 - **SIZE**: Room size, 0.3 to 3: scales the delay lengths (bigger = more spacious and slower echo density).
 - **SLICES**: Turns the slice pre-stage on or off. Off: the module processes the input as it is.
 - **TAIL**: Extra time added after the input so the reverb can ring out, 0 to 30 s.

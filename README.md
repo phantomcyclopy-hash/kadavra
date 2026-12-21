@@ -1,4 +1,4 @@
-# Kadavra (v1.12.3)
+# Kadavra (v1.13.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadavra` · minSdk 26 · target Galaxy A55.
@@ -9,6 +9,7 @@ Application ID `com.kadavra` · minSdk 26 · target Galaxy A55.
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v1.13.0**: Wagner: shimmer, gated reverb, tail cuts.
 - **v1.12.3**: Heisenberg: spectral delay.
 - **v1.12.2**: Heisenberg: granular delay.
 - **v1.12.1**: Heisenberg: multiband distortion.

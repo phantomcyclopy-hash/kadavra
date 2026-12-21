@@ -1,0 +1,7 @@
+27e6aa00|- **A cor do Wagner** (1.13.0): SHIMMER realimenta a cauda afinada por INTERVAL, então ela sobe enquanto some; GATE corta a cauda um tempo depois que o som cai abaixo de GATE AT; LOW CUT e HIGH CUT moldam só a cauda.
+13fdc083|- **GATE**: Corta a cauda esse tanto depois que o som cai abaixo do limiar do gate.
+cb561534|- **GATE AT**: O quão baixo o som precisa ficar para o gate começar a contar.
+fcb7dcfc|- **HIGH CUT**: Tira os agudos da cauda: um reverb mais escuro, mais distante.
+2e3e9f99|- **INTERVAL**: Quanto cada passagem do brilho sobe: uma oitava, uma quinta, ou para baixo.
+3be76124|- **LOW CUT**: Tira os graves da cauda: um reverb mais limpo sob o baixo.
+bcf9d40a|- **SHIMMER**: Realimenta a cauda afinada para cima: cada passagem sobe de novo enquanto some.

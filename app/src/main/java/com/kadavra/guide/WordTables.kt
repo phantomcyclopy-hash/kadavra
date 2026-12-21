@@ -1926,6 +1926,20 @@ internal object WordTables {
 1900|the lows to one side, the highs to the other, all together in the middle
 1901|Moves every band's time a little at random
 1902|the repeats shimmer and smear
+1903|shimmer
+1904|gate at
+1905|low cut
+1906|high cut
+1907|Feeds the tail back pitched up
+1908|every pass climbs again as it fades
+1909|How far each pass of the shimmer climbs
+1910|an octave, a fifth, or down
+1911|Cuts the tail this long after the sound falls under the gate's threshold
+1912|How quiet the sound must fall for the gate to start counting
+1913|Takes the lows out of the tail
+1914|a cleaner reverb under the bass
+1915|Takes the highs out of the tail
+1916|a darker, further reverb
 """
 
     private const val PT_1 = """
@@ -3818,6 +3832,20 @@ internal object WordTables {
 1900|os graves para um lado, os agudos para o outro, todas juntas no meio
 1901|Move um pouco ao acaso o tempo de cada faixa
 1902|as repetições cintilam e se espalham
+1903|brilho
+1904|gate em
+1905|corte grave
+1906|corte agudo
+1907|Realimenta a cauda afinada para cima
+1908|cada passagem sobe de novo enquanto some
+1909|Quanto cada passagem do brilho sobe
+1910|uma oitava, uma quinta, ou para baixo
+1911|Corta a cauda esse tanto depois que o som cai abaixo do limiar do gate
+1912|O quão baixo o som precisa ficar para o gate começar a contar
+1913|Tira os graves da cauda
+1914|um reverb mais limpo sob o baixo
+1915|Tira os agudos da cauda
+1916|um reverb mais escuro, mais distante
 """
 
     private const val MANUAL_PT_1 = """
@@ -4504,6 +4532,13 @@ a27087d5|- **SPRAY**: Quão longe do tempo do delay os grãos são tirados.
 e1f11c30|- **SCATTER**: Move um pouco ao acaso o tempo de cada faixa: as repetições cintilam e se espalham.
 6dd90d84|- **SPECTRAL**: Atrasa cada faixa de frequências por conta própria: as repetições se separam em suas cores.
 fbc95e22|- **TILT**: Quais faixas voltam por último: os graves para um lado, os agudos para o outro, todas juntas no meio.
+27e6aa00|- **A cor do Wagner** (1.13.0): SHIMMER realimenta a cauda afinada por INTERVAL, então ela sobe enquanto some; GATE corta a cauda um tempo depois que o som cai abaixo de GATE AT; LOW CUT e HIGH CUT moldam só a cauda.
+13fdc083|- **GATE**: Corta a cauda esse tanto depois que o som cai abaixo do limiar do gate.
+cb561534|- **GATE AT**: O quão baixo o som precisa ficar para o gate começar a contar.
+fcb7dcfc|- **HIGH CUT**: Tira os agudos da cauda: um reverb mais escuro, mais distante.
+2e3e9f99|- **INTERVAL**: Quanto cada passagem do brilho sobe: uma oitava, uma quinta, ou para baixo.
+3be76124|- **LOW CUT**: Tira os graves da cauda: um reverb mais limpo sob o baixo.
+bcf9d40a|- **SHIMMER**: Realimenta a cauda afinada para cima: cada passagem sobe de novo enquanto some.
 """
 
     private const val ES_1 = """
@@ -6396,6 +6431,20 @@ fbc95e22|- **TILT**: Quais faixas voltam por último: os graves para um lado, os
 1900|los graves a un lado, los agudos al otro, todas juntas en el medio
 1901|Mueve un poco al azar el tiempo de cada banda
 1902|las repeticiones centellean y se difuminan
+1903|brillo
+1904|gate en
+1905|corte grave
+1906|corte agudo
+1907|Realimenta la cola afinada hacia arriba
+1908|cada pasada sube de nuevo mientras se apaga
+1909|Cuánto sube cada pasada del brillo
+1910|una octava, una quinta, o hacia abajo
+1911|Corta la cola ese tiempo después de que el sonido cae bajo el umbral del gate
+1912|Qué tan bajo debe caer el sonido para que el gate empiece a contar
+1913|Quita los graves de la cola
+1914|una reverb más limpia bajo el bajo
+1915|Quita los agudos de la cola
+1916|una reverb más oscura, más lejana
 """
 
     private const val MANUAL_ES_1 = """
@@ -7082,6 +7131,13 @@ a27087d5|- **SPRAY**: Qué tan lejos del tiempo del delay se toman los granos.
 e1f11c30|- **SCATTER**: Mueve un poco al azar el tiempo de cada banda: las repeticiones centellean y se difuminan.
 6dd90d84|- **SPECTRAL**: Retrasa cada banda de frecuencias por su cuenta: las repeticiones se separan en sus colores.
 fbc95e22|- **TILT**: Qué bandas vuelven al final: los graves a un lado, los agudos al otro, todas juntas en el medio.
+27e6aa00|- **El color de Wagner** (1.13.0): SHIMMER realimenta la cola afinada por INTERVAL, así que sube mientras se apaga; GATE corta la cola un tiempo después de que el sonido cae bajo GATE AT; LOW CUT y HIGH CUT moldean solo la cola.
+13fdc083|- **GATE**: Corta la cola ese tiempo después de que el sonido cae bajo el umbral del gate.
+cb561534|- **GATE AT**: Qué tan bajo debe caer el sonido para que el gate empiece a contar.
+fcb7dcfc|- **HIGH CUT**: Quita los agudos de la cola: una reverb más oscura, más lejana.
+2e3e9f99|- **INTERVAL**: Cuánto sube cada pasada del brillo: una octava, una quinta, o hacia abajo.
+3be76124|- **LOW CUT**: Quita los graves de la cola: una reverb más limpia bajo el bajo.
+bcf9d40a|- **SHIMMER**: Realimenta la cola afinada hacia arriba: cada pasada sube de nuevo mientras se apaga.
 """
 
     private const val JA_1 = """
@@ -8974,6 +9030,20 @@ fbc95e22|- **TILT**: Qué bandas vuelven al final: los graves a un lado, los agu
 1900|低域を一方に、高域をもう一方に、中央ではすべて一緒
 1901|各帯域の時間を少しランダムに動かす
 1902|繰り返しがきらめき、にじむ
+1903|シマー
+1904|ゲートの閾値
+1905|ローカット
+1906|ハイカット
+1907|テールのピッチを上げて戻す
+1908|消えながら毎回また上がる
+1909|シマーが毎回どれだけ上がるか
+1910|1 オクターブ、5 度、または下へ
+1911|音がゲートの閾値を下回ってからこの時間でテールを切る
+1912|ゲートが数え始めるには音がどれだけ小さくなればよいか
+1913|テールから低域を取る
+1914|ベースの下でよりすっきりしたリバーブ
+1915|テールから高域を取る
+1916|より暗く、より遠いリバーブ
 """
 
     private const val MANUAL_JA_1 = """
@@ -9660,6 +9730,13 @@ a27087d5|- **SPRAY**：ディレイタイムの周りからどれだけ離れて
 e1f11c30|- **SCATTER**：各帯域の時間を少しランダムに動かす：繰り返しがきらめき、にじむ。
 6dd90d84|- **SPECTRAL**：周波数帯ごとに別々に遅らせる：繰り返しがそれぞれの色に分かれる。
 fbc95e22|- **TILT**：どの帯域が最後に戻るか：低域を一方に、高域をもう一方に、中央ではすべて一緒。
+27e6aa00|- **Wagner の色**（1.13.0）：SHIMMER はテールを INTERVAL だけピッチを変えて戻し、消えながら上がっていきます。GATE は音が GATE AT を下回ってから一定時間後にテールを切り、LOW CUT と HIGH CUT はテールだけを整えます。
+13fdc083|- **GATE**：音がゲートの閾値を下回ってからこの時間でテールを切る.
+cb561534|- **GATE AT**：ゲートが数え始めるには音がどれだけ小さくなればよいか.
+fcb7dcfc|- **HIGH CUT**：テールから高域を取る: より暗く、より遠いリバーブ.
+2e3e9f99|- **INTERVAL**：シマーが毎回どれだけ上がるか: 1 オクターブ、5 度、または下へ.
+3be76124|- **LOW CUT**：テールから低域を取る: ベースの下でよりすっきりしたリバーブ.
+bcf9d40a|- **SHIMMER**：テールのピッチを上げて戻す: 消えながら毎回また上がる.
 """
 
     private const val ZH_1 = """
@@ -11546,6 +11623,20 @@ fbc95e22|- **TILT**：どの帯域が最後に戻るか：低域を一方に、�
 1900|低频偏一边、高频偏另一边，中间则一起
 1901|随机稍微移动每个频段的时间
 1902|重复声闪烁并晕开
+1903|微光
+1904|门限
+1905|低切
+1906|高切
+1907|把尾音升调后反馈回去
+1908|每一轮在消散时再次升高
+1909|微光每一轮升高多少
+1910|一个八度、一个五度，或向下
+1911|声音低于门限后，过这么久切断尾音
+1912|声音要多安静门才开始计时
+1913|去掉尾音里的低频
+1914|低音下更干净的混响
+1915|去掉尾音里的高频
+1916|更暗、更远的混响
 """
 
     private const val MANUAL_ZH_1 = """
@@ -12232,6 +12323,13 @@ a27087d5|- **SPRAY**：颗粒在延迟时间附近取多远。
 e1f11c30|- **SCATTER**：随机稍微移动每个频段的时间：重复声闪烁并晕开。
 6dd90d84|- **SPECTRAL**：让每个频段各自延迟：重复声分解成各自的色彩。
 fbc95e22|- **TILT**：哪些频段最后回来：低频偏一边、高频偏另一边，中间则一起。
+27e6aa00|- **Wagner 的色彩**（1.13.0）：SHIMMER 把尾音按 INTERVAL 升调后反馈，使其在消散时上升；GATE 在声音低于 GATE AT 一段时间后切断尾音；LOW CUT 和 HIGH CUT 只修饰尾音。
+13fdc083|- **GATE**：声音低于门限后，过这么久切断尾音.
+cb561534|- **GATE AT**：声音要多安静门才开始计时.
+fcb7dcfc|- **HIGH CUT**：去掉尾音里的高频: 更暗、更远的混响.
+2e3e9f99|- **INTERVAL**：微光每一轮升高多少: 一个八度、一个五度，或向下.
+3be76124|- **LOW CUT**：去掉尾音里的低频: 低音下更干净的混响.
+bcf9d40a|- **SHIMMER**：把尾音升调后反馈回去: 每一轮在消散时再次升高.
 """
 
     private const val HI_1 = """
@@ -14121,6 +14219,20 @@ fbc95e22|- **TILT**：哪些频段最后回来：低频偏一边、高频偏另�
 1900|निचले एक ओर, ऊँचे दूसरी ओर, बीच में सब साथ
 1901|हर बैंड का समय थोड़ा यादृच्छिक खिसकाता है
 1902|दोहराव झिलमिलाते और फैलते हैं
+1903|झिलमिल
+1904|गेट सीमा
+1905|निचला कट
+1906|ऊँचा कट
+1907|पूँछ को सुर ऊपर करके लौटाता है
+1908|हर फेरा मिटते हुए फिर चढ़ता है
+1909|झिलमिल का हर फेरा कितना चढ़ता है
+1910|एक सप्तक, एक पंचम, या नीचे
+1911|ध्वनि के गेट की सीमा से नीचे गिरने के इतनी देर बाद पूँछ काटता है
+1912|गेट गिनती शुरू करे, इसके लिए ध्वनि कितनी धीमी हो
+1913|पूँछ से निचले स्वर हटाता है
+1914|बेस के नीचे साफ़ रिवर्ब
+1915|पूँछ से ऊँचे स्वर हटाता है
+1916|गहरा, ज़्यादा दूर का रिवर्ब
 """
 
     private const val MANUAL_HI_1 = """
@@ -14813,6 +14925,13 @@ a27087d5|- **SPRAY**: देरी के समय के आसपास क�
 e1f11c30|- **SCATTER**: हर बैंड का समय थोड़ा यादृच्छिक खिसकाता है: दोहराव झिलमिलाते और फैलते हैं।
 6dd90d84|- **SPECTRAL**: आवृत्तियों के हर बैंड को अलग से देरी देता है: दोहराव अपने रंगों में बँट जाते हैं।
 fbc95e22|- **TILT**: कौन-से बैंड सबसे बाद लौटते हैं: निचले एक ओर, ऊँचे दूसरी ओर, बीच में सब साथ।
+27e6aa00|- **Wagner का रंग** (1.13.0): SHIMMER पूँछ को INTERVAL जितना सुर बदलकर लौटाता है, जिससे वह मिटते हुए चढ़ती है; GATE ध्वनि के GATE AT से नीचे गिरने के कुछ समय बाद पूँछ काटता है; LOW CUT और HIGH CUT केवल पूँछ को आकार देते हैं।
+13fdc083|- **GATE**: ध्वनि के गेट की सीमा से नीचे गिरने के इतनी देर बाद पूँछ काटता है.
+cb561534|- **GATE AT**: गेट गिनती शुरू करे, इसके लिए ध्वनि कितनी धीमी हो.
+fcb7dcfc|- **HIGH CUT**: पूँछ से ऊँचे स्वर हटाता है: गहरा, ज़्यादा दूर का रिवर्ब.
+2e3e9f99|- **INTERVAL**: झिलमिल का हर फेरा कितना चढ़ता है: एक सप्तक, एक पंचम, या नीचे.
+3be76124|- **LOW CUT**: पूँछ से निचले स्वर हटाता है: बेस के नीचे साफ़ रिवर्ब.
+bcf9d40a|- **SHIMMER**: पूँछ को सुर ऊपर करके लौटाता है: हर फेरा मिटते हुए फिर चढ़ता है.
 """
 
     private const val FR_1 = """
@@ -16699,6 +16818,20 @@ fbc95e22|- **TILT**: कौन-से बैंड सबसे बाद लौ
 1900|les graves d'un côté, les aigus de l'autre, toutes ensemble au milieu
 1901|Déplace un peu au hasard le temps de chaque bande
 1902|les répétitions scintillent et s'étalent
+1903|scintillement
+1904|gate à
+1905|coupe grave
+1906|coupe aiguë
+1907|Réinjecte la queue transposée vers le haut
+1908|chaque passage remonte en s'éteignant
+1909|De combien monte chaque passage du scintillement
+1910|une octave, une quinte, ou vers le bas
+1911|Coupe la queue ce temps après que le son passe sous le seuil du gate
+1912|À quel point le son doit baisser pour que le gate commence à compter
+1913|Retire les graves de la queue
+1914|une réverbe plus propre sous la basse
+1915|Retire les aigus de la queue
+1916|une réverbe plus sombre, plus lointaine
 """
 
     private const val MANUAL_FR_1 = """
@@ -17385,6 +17518,13 @@ a27087d5|- **SPRAY** : À quelle distance du temps de délai les grains sont pri
 e1f11c30|- **SCATTER** : Déplace un peu au hasard le temps de chaque bande : les répétitions scintillent et s'étalent.
 6dd90d84|- **SPECTRAL** : Retarde chaque bande de fréquences à part : les répétitions se séparent en leurs couleurs.
 fbc95e22|- **TILT** : Quelles bandes reviennent en dernier : les graves d'un côté, les aigus de l'autre, toutes ensemble au milieu.
+27e6aa00|- **La couleur de Wagner** (1.13.0) : SHIMMER réinjecte la queue transposée par INTERVAL, si bien qu'elle monte en s'éteignant ; GATE coupe la queue un temps après que le son passe sous GATE AT ; LOW CUT et HIGH CUT façonnent la queue seule.
+13fdc083|- **GATE**: Coupe la queue ce temps après que le son passe sous le seuil du gate.
+cb561534|- **GATE AT**: À quel point le son doit baisser pour que le gate commence à compter.
+fcb7dcfc|- **HIGH CUT**: Retire les aigus de la queue: une réverbe plus sombre, plus lointaine.
+2e3e9f99|- **INTERVAL**: De combien monte chaque passage du scintillement: une octave, une quinte, ou vers le bas.
+3be76124|- **LOW CUT**: Retire les graves de la queue: une réverbe plus propre sous la basse.
+bcf9d40a|- **SHIMMER**: Réinjecte la queue transposée vers le haut: chaque passage remonte en s'éteignant.
 """
 
     private const val AR_1 = """
@@ -19271,6 +19411,20 @@ fbc95e22|- **TILT** : Quelles bandes reviennent en dernier : les graves d'un cô
 1900|المنخفضات إلى جهة والعاليات إلى الأخرى، وكلها معًا في الوسط
 1901|يحرّك زمن كل نطاق قليلًا عشوائيًا
 1902|تتلألأ التكرارات وتتموّه
+1903|لمعان
+1904|عتبة البوابة
+1905|قطع المنخفض
+1906|قطع العالي
+1907|يعيد الذيل بطبقة مرفوعة
+1908|كل مرور يرتفع من جديد وهو يخفت
+1909|كم يرتفع كل مرور من اللمعان
+1910|أوكتاف، خامسة، أو نزولًا
+1911|يقطع الذيل بعد هذه المدة من هبوط الصوت تحت عتبة البوابة
+1912|كم يجب أن يهدأ الصوت لتبدأ البوابة العدّ
+1913|يزيل المنخفضات من الذيل
+1914|صدى أنظف تحت الباص
+1915|يزيل العاليات من الذيل
+1916|صدى أعتم وأبعد
 """
 
     private const val MANUAL_AR_1 = """
@@ -19960,6 +20114,13 @@ a27087d5|- **SPRAY**: كم بعيدًا حول زمن التأخير تؤخذ ا
 e1f11c30|- **SCATTER**: يحرّك زمن كل نطاق قليلًا عشوائيًا: تتلألأ التكرارات وتتموّه.
 6dd90d84|- **SPECTRAL**: يؤخّر كل نطاق من الترددات وحده: تنفصل التكرارات إلى ألوانها.
 fbc95e22|- **TILT**: أي النطاقات تعود أخيرًا: المنخفضات إلى جهة والعاليات إلى الأخرى، وكلها معًا في الوسط.
+27e6aa00|- **لون Wagner** (1.13.0): يعيد SHIMMER الذيل بطبقة مغيّرة بقدر INTERVAL فيرتفع وهو يخفت؛ ويقطع GATE الذيل بعد مدة من هبوط الصوت تحت GATE AT؛ ويشكّل LOW CUT وHIGH CUT الذيل وحده.
+13fdc083|- **GATE**: يقطع الذيل بعد هذه المدة من هبوط الصوت تحت عتبة البوابة.
+cb561534|- **GATE AT**: كم يجب أن يهدأ الصوت لتبدأ البوابة العدّ.
+fcb7dcfc|- **HIGH CUT**: يزيل العاليات من الذيل: صدى أعتم وأبعد.
+2e3e9f99|- **INTERVAL**: كم يرتفع كل مرور من اللمعان: أوكتاف، خامسة، أو نزولًا.
+3be76124|- **LOW CUT**: يزيل المنخفضات من الذيل: صدى أنظف تحت الباص.
+bcf9d40a|- **SHIMMER**: يعيد الذيل بطبقة مرفوعة: كل مرور يرتفع من جديد وهو يخفت.
 """
 
     private const val RU_1 = """
@@ -21846,6 +22007,20 @@ fbc95e22|- **TILT**: أي النطاقات تعود أخيرًا: المنخفض
 1900|низы в одну сторону, верхи в другую, посередине все вместе
 1901|Немного случайно сдвигает время каждой полосы
 1902|повторы мерцают и размываются
+1903|мерцание
+1904|гейт с
+1905|срез низов
+1906|срез верхов
+1907|Возвращает хвост, поднятый по высоте
+1908|каждый проход снова поднимается, затухая
+1909|Насколько поднимается каждый проход мерцания
+1910|октава, квинта или вниз
+1911|Обрезает хвост через это время после того, как звук упал ниже порога гейта
+1912|Насколько тихим должен стать звук, чтобы гейт начал отсчёт
+1913|Убирает низы из хвоста
+1914|более чистая реверберация под басом
+1915|Убирает верхи из хвоста
+1916|более тёмная, более далёкая реверберация
 """
 
     private const val MANUAL_RU_1 = """
@@ -22535,6 +22710,13 @@ a27087d5|- **SPRAY**: Насколько далеко от времени зад
 e1f11c30|- **SCATTER**: Немного случайно сдвигает время каждой полосы: повторы мерцают и размываются.
 6dd90d84|- **SPECTRAL**: Задерживает каждую полосу частот отдельно: повторы распадаются на свои цвета.
 fbc95e22|- **TILT**: Какие полосы возвращаются последними: низы в одну сторону, верхи в другую, посередине все вместе.
+27e6aa00|- **Окраска Wagner** (1.13.0): SHIMMER возвращает хвост, сдвинутый на INTERVAL, и он поднимается, затухая; GATE обрезает хвост через заданное время после того, как звук упал ниже GATE AT; LOW CUT и HIGH CUT формируют только хвост.
+13fdc083|- **GATE**: Обрезает хвост через это время после того, как звук упал ниже порога гейта.
+cb561534|- **GATE AT**: Насколько тихим должен стать звук, чтобы гейт начал отсчёт.
+fcb7dcfc|- **HIGH CUT**: Убирает верхи из хвоста: более тёмная, более далёкая реверберация.
+2e3e9f99|- **INTERVAL**: Насколько поднимается каждый проход мерцания: октава, квинта или вниз.
+3be76124|- **LOW CUT**: Убирает низы из хвоста: более чистая реверберация под басом.
+bcf9d40a|- **SHIMMER**: Возвращает хвост, поднятый по высоте: каждый проход снова поднимается, затухая.
 """
 
     private const val BN_1 = """
@@ -24424,6 +24606,20 @@ fbc95e22|- **TILT**: Какие полосы возвращаются после
 1900|নিচগুলো এক দিকে, উঁচুগুলো অন্য দিকে, মাঝে সব একসঙ্গে
 1901|প্রতিটি ব্যান্ডের সময় একটু এলোমেলো সরায়
 1902|পুনরাবৃত্তিগুলো ঝিকমিক করে আর ছড়িয়ে পড়ে
+1903|ঝিলিক
+1904|গেট সীমা
+1905|নিচের কাট
+1906|উঁচুর কাট
+1907|লেজকে সুর তুলে ফেরত দেয়
+1908|প্রতিটি পাক মিলিয়ে যেতে যেতে আবার ওঠে
+1909|ঝিলিকের প্রতিটি পাক কতটা ওঠে
+1910|এক অষ্টক, এক পঞ্চম, বা নিচে
+1911|শব্দ গেটের সীমার নিচে নামার এতক্ষণ পরে লেজ কাটে
+1912|গেট গোনা শুরু করতে শব্দ কতটা নিচু হতে হবে
+1913|লেজ থেকে নিচের সুর সরায়
+1914|বেসের নিচে পরিষ্কার রিভার্ব
+1915|লেজ থেকে উঁচু সুর সরায়
+1916|আরও গাঢ়, আরও দূরের রিভার্ব
 """
 
     private const val MANUAL_BN_1 = """
@@ -25116,6 +25312,13 @@ a27087d5|- **SPRAY**: বিলম্ব সময়ের আশেপাশ�
 e1f11c30|- **SCATTER**: প্রতিটি ব্যান্ডের সময় একটু এলোমেলো সরায়: পুনরাবৃত্তিগুলো ঝিকমিক করে আর ছড়িয়ে পড়ে।
 6dd90d84|- **SPECTRAL**: কম্পাঙ্কের প্রতিটি ব্যান্ডকে আলাদাভাবে বিলম্বিত করে: পুনরাবৃত্তিগুলো নিজেদের রঙে ভাগ হয়ে যায়।
 fbc95e22|- **TILT**: কোন ব্যান্ডগুলো সবার শেষে ফেরে: নিচগুলো এক দিকে, উঁচুগুলো অন্য দিকে, মাঝে সব একসঙ্গে।
+27e6aa00|- **Wagner-এর রং** (1.13.0): SHIMMER লেজকে INTERVAL পরিমাণ সুর বদলে ফেরত দেয়, ফলে মিলিয়ে যেতে যেতে ওঠে; GATE শব্দ GATE AT-এর নিচে নামার কিছুক্ষণ পরে লেজ কাটে; LOW CUT ও HIGH CUT কেবল লেজকে গড়ে।
+13fdc083|- **GATE**: শব্দ গেটের সীমার নিচে নামার এতক্ষণ পরে লেজ কাটে.
+cb561534|- **GATE AT**: গেট গোনা শুরু করতে শব্দ কতটা নিচু হতে হবে.
+fcb7dcfc|- **HIGH CUT**: লেজ থেকে উঁচু সুর সরায়: আরও গাঢ়, আরও দূরের রিভার্ব.
+2e3e9f99|- **INTERVAL**: ঝিলিকের প্রতিটি পাক কতটা ওঠে: এক অষ্টক, এক পঞ্চম, বা নিচে.
+3be76124|- **LOW CUT**: লেজ থেকে নিচের সুর সরায়: বেসের নিচে পরিষ্কার রিভার্ব.
+bcf9d40a|- **SHIMMER**: লেজকে সুর তুলে ফেরত দেয়: প্রতিটি পাক মিলিয়ে যেতে যেতে আবার ওঠে.
 """
 
     private const val KO_1 = """
@@ -27002,6 +27205,20 @@ fbc95e22|- **TILT**: কোন ব্যান্ডগুলো সবার �
 1900|저역은 한쪽, 고역은 다른 쪽, 가운데는 모두 함께
 1901|각 대역의 시간을 조금씩 무작위로 옮김
 1902|반복이 반짝이며 번짐
+1903|시머
+1904|게이트 기준
+1905|저역 컷
+1906|고역 컷
+1907|꼬리를 음정을 올려 되먹임
+1908|사라지며 매번 다시 올라감
+1909|시머가 매번 얼마나 올라가는지
+1910|옥타브, 5도, 또는 아래로
+1911|소리가 게이트 기준 아래로 떨어진 뒤 이만큼 지나 꼬리를 자름
+1912|게이트가 세기 시작하려면 소리가 얼마나 작아져야 하는지
+1913|꼬리에서 저역을 뺌
+1914|베이스 아래 더 깨끗한 리버브
+1915|꼬리에서 고역을 뺌
+1916|더 어둡고 더 먼 리버브
 """
 
     private const val MANUAL_KO_1 = """
@@ -27688,6 +27905,13 @@ a27087d5|- **SPRAY**: 딜레이 시간 주변에서 얼마나 멀리 그레인�
 e1f11c30|- **SCATTER**: 각 대역의 시간을 조금씩 무작위로 옮김: 반복이 반짝이며 번짐.
 6dd90d84|- **SPECTRAL**: 주파수 대역마다 따로 지연: 반복이 저마다의 색으로 갈라짐.
 fbc95e22|- **TILT**: 어떤 대역이 마지막에 돌아오는지: 저역은 한쪽, 고역은 다른 쪽, 가운데는 모두 함께.
+27e6aa00|- **Wagner의 색** (1.13.0): SHIMMER는 꼬리를 INTERVAL만큼 음정을 바꿔 되먹여 사라지며 올라가게 하고, GATE는 소리가 GATE AT 아래로 떨어진 뒤 일정 시간 후 꼬리를 자르며, LOW CUT과 HIGH CUT은 꼬리만 다듬습니다.
+13fdc083|- **GATE**: 소리가 게이트 기준 아래로 떨어진 뒤 이만큼 지나 꼬리를 자름.
+cb561534|- **GATE AT**: 게이트가 세기 시작하려면 소리가 얼마나 작아져야 하는지.
+fcb7dcfc|- **HIGH CUT**: 꼬리에서 고역을 뺌: 더 어둡고 더 먼 리버브.
+2e3e9f99|- **INTERVAL**: 시머가 매번 얼마나 올라가는지: 옥타브, 5도, 또는 아래로.
+3be76124|- **LOW CUT**: 꼬리에서 저역을 뺌: 베이스 아래 더 깨끗한 리버브.
+bcf9d40a|- **SHIMMER**: 꼬리를 음정을 올려 되먹임: 사라지며 매번 다시 올라감.
 """
 
     private const val UR_1 = """
@@ -29574,6 +29798,20 @@ fbc95e22|- **TILT**: 어떤 대역이 마지막에 돌아오는지: 저역은 �
 1900|نیچے ایک طرف، اونچے دوسری طرف، درمیان میں سب ساتھ
 1901|ہر بینڈ کا وقت تھوڑا بے ترتیب کھسکاتا ہے
 1902|تکرار جھلملاتے اور پھیلتے ہیں
+1903|جھلملاہٹ
+1904|گیٹ کی حد
+1905|نیچا کٹ
+1906|اونچا کٹ
+1907|دم کو سُر اوپر کر کے لوٹاتا ہے
+1908|ہر چکر مدھم ہوتے ہوئے پھر چڑھتا ہے
+1909|جھلملاہٹ کا ہر چکر کتنا چڑھتا ہے
+1910|ایک سپتک، ایک پنچم، یا نیچے
+1911|آواز کے گیٹ کی حد سے نیچے گرنے کے اتنی دیر بعد دم کاٹتا ہے
+1912|گیٹ گنتی شروع کرے، اس کے لیے آواز کتنی دھیمی ہو
+1913|دم سے نیچے سُر ہٹاتا ہے
+1914|بیس کے نیچے صاف ریورب
+1915|دم سے اونچے سُر ہٹاتا ہے
+1916|زیادہ گہرا، زیادہ دور کا ریورب
 """
 
     private const val MANUAL_UR_1 = """
@@ -30263,5 +30501,12 @@ a27087d5|- **SPRAY**: تاخیر کے وقت کے آس پاس کتنی دور س
 e1f11c30|- **SCATTER**: ہر بینڈ کا وقت تھوڑا بے ترتیب کھسکاتا ہے: تکرار جھلملاتے اور پھیلتے ہیں۔
 6dd90d84|- **SPECTRAL**: فریکوئنسیوں کے ہر بینڈ کو الگ تاخیر دیتا ہے: تکرار اپنے رنگوں میں بکھر جاتے ہیں۔
 fbc95e22|- **TILT**: کون سے بینڈ سب سے آخر میں لوٹتے ہیں: نیچے ایک طرف، اونچے دوسری طرف، درمیان میں سب ساتھ۔
+27e6aa00|- **Wagner کا رنگ** (1.13.0): SHIMMER دم کو INTERVAL جتنا سُر بدل کر لوٹاتا ہے، تو وہ مدھم ہوتے ہوئے چڑھتی ہے؛ GATE آواز کے GATE AT سے نیچے گرنے کے کچھ دیر بعد دم کاٹتا ہے؛ LOW CUT اور HIGH CUT صرف دم کو سنوارتے ہیں۔
+13fdc083|- **GATE**: آواز کے گیٹ کی حد سے نیچے گرنے کے اتنی دیر بعد دم کاٹتا ہے.
+cb561534|- **GATE AT**: گیٹ گنتی شروع کرے، اس کے لیے آواز کتنی دھیمی ہو.
+fcb7dcfc|- **HIGH CUT**: دم سے اونچے سُر ہٹاتا ہے: زیادہ گہرا، زیادہ دور کا ریورب.
+2e3e9f99|- **INTERVAL**: جھلملاہٹ کا ہر چکر کتنا چڑھتا ہے: ایک سپتک، ایک پنچم، یا نیچے.
+3be76124|- **LOW CUT**: دم سے نیچے سُر ہٹاتا ہے: بیس کے نیچے صاف ریورب.
+bcf9d40a|- **SHIMMER**: دم کو سُر اوپر کر کے لوٹاتا ہے: ہر چکر مدھم ہوتے ہوئے پھر چڑھتا ہے.
 """
 }

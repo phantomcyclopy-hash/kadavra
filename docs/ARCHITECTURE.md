@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Wagner colour (1.13.0)
+- `WagnerFx`: the shimmer (`PitchShifter` on the last tail sample, × 0.55 × shimmer, added to the diffused input), the
+  gate (a peak follower against the threshold, a hold, 1 ms open / 12 ms close), `Sos` high-pass and low-pass on each
+  side of the tail (skipped at 20 Hz / 20 kHz). `WagnerParams.shimmer` / `shimmerSemis` / `gateMs` / `gateThreshDb` /
+  `lowCutHz` / `highCutHz`; `MOD_IDS` gains shimmer and the cuts.
+
 ## Heisenberg spectral (1.12.3)
 - `SpectralDelay`: 1024-point STFT, hop 256, √Hann in and out; per band a ring of complex frames (written: in + fb ×
   ring[d back]; heard: ring[d back]); each band's frames = (time × (0.25 + 0.75 × tilt along log frequency) × scatter −

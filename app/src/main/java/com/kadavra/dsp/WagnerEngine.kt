@@ -83,6 +83,18 @@ data class WagnerParams(
     val irLengthMs: Double = 0.0,
     val irNormalise: Boolean = true,
     val irReverse: Boolean = false,
+    /**
+     * 1.13.0 (algorithmic): **shimmer** — the tail pitched by [shimmerSemis] and fed back into itself, [shimmer] 0..1: every
+     * pass climbs again (octaves, fifths) as it fades; **gate** — after the sound goes under [gateThreshDb], the tail held
+     * [gateMs] then cut (0 off: the eighties' gated drums); the tail's own **low cut** and **high cut** ([lowCutHz] 20 and
+     * [highCutHz] 20000 leave it as it was).
+     */
+    val shimmer: Double = 0.0,
+    val shimmerSemis: Double = 12.0,
+    val gateMs: Double = 0.0,
+    val gateThreshDb: Double = -30.0,
+    val lowCutHz: Double = 20.0,
+    val highCutHz: Double = 20000.0,
 ) {
     fun validate() {
         fun r(name: String, v: Double, lo: Double, hi: Double) {
@@ -104,6 +116,9 @@ data class WagnerParams(
         if (mode !in 0..1) throw InvalidParamException("mode must be algorithmic or convolution (got $mode).")
         r("IR start (ms)", irStartMs, 0.0, 60000.0)
         r("IR length (ms)", irLengthMs, 0.0, 60000.0)
+        r("shimmer", shimmer, 0.0, 1.0); r("shimmer interval (st)", shimmerSemis, -12.0, 24.0)
+        r("gate (ms)", gateMs, 0.0, 2000.0); r("gate threshold (dB)", gateThreshDb, -70.0, 0.0)
+        r("low cut (Hz)", lowCutHz, 20.0, 2000.0); r("high cut (Hz)", highCutHz, 1000.0, 20000.0)
     }
 
     val isNoOp: Boolean get() = mix == 0.0
@@ -137,7 +152,9 @@ private class Allpass(size: Int) {
 class WagnerFx(private val sr: Int, initial: WagnerParams) {
     companion object {
         /** 1.8.0: what the modulation layer can move (the room's size and pre-delay move lines: not these). */
-        val MOD_IDS = arrayOf("wagner.rt60", "wagner.damp", "wagner.diffusion", "wagner.mod", "wagner.width", "wagner.mix", "wagner.balance")
+        val MOD_IDS = arrayOf("wagner.rt60", "wagner.damp", "wagner.diffusion", "wagner.mod", "wagner.width", "wagner.mix", "wagner.balance",
+            // 1.13.0
+            "wagner.shimmer", "wagner.lowCutHz", "wagner.highCutHz")
     }
 
     var outL = 0f
@@ -182,6 +199,16 @@ class WagnerFx(private val sr: Int, initial: WagnerParams) {
     private val atk = (1.0 - Math.exp(-1.0 / (0.005 * sr))).toFloat()
     private val rel = (1.0 - Math.exp(-1.0 / (0.3 * sr))).toFloat()
 
+    // 1.13.0: the shimmer's pitch shifter, the gate, the tail's cuts (12 dB an octave each, per side)
+    private val shimmerPs = PitchShifter(sr)
+    private var shimmerG = 0f; private var shimmerRatio = 2.0
+    private var gateHold = 0; private var gateLeft = 0; private var gateLvl = 0f; private var gateThr = 0f; private var gateOpen = 0f
+    private val gateFall = (1.0 - Math.exp(-1.0 / (0.012 * sr))).toFloat(); private val gateRise = (1.0 - Math.exp(-1.0 / (0.001 * sr))).toFloat()
+    private val cutLo = Array(2) { Sos() }; private val cutHi = Array(2) { Sos() }
+    private var cutLoOn = false; private var cutHiOn = false
+    private var cutLoHz = Double.NaN; private var cutHiHz = Double.NaN
+    private var lastTail = 0f
+
     // 1.8.0: values the modulation layer holds over the settings ([MOD_IDS]; NaN: the setting) — made before the first settings
     private val live = LiveValues(MOD_IDS.size)
 
@@ -221,6 +248,16 @@ class WagnerFx(private val sr: Int, initial: WagnerParams) {
         early = live.or(6, np.balance).toFloat()
         late = (1.0 - live.or(6, np.balance)).toFloat()
         duck = np.duck.toFloat()
+        // 1.13.0
+        shimmerG = (0.55 * live.or(7, np.shimmer).coerceIn(0.0, 1.0)).toFloat()
+        shimmerRatio = 2.0.pow(np.shimmerSemis.coerceIn(-12.0, 24.0) / 12.0)
+        gateHold = (np.gateMs.coerceIn(0.0, 2000.0) * sr / 1000.0).toInt()
+        gateThr = 10.0.pow(np.gateThreshDb / 20.0).toFloat()
+        val lc = live.or(8, np.lowCutHz).coerceIn(20.0, 2000.0); val hc = live.or(9, np.highCutHz).coerceIn(1000.0, 20000.0)
+        val loWas = cutLoOn; val hiWas = cutHiOn
+        cutLoOn = lc > 20.5; cutHiOn = hc < 19999.0 && hc < sr * 0.45
+        if (cutLoOn && (lc != cutLoHz || !loWas)) { if (!loWas) for (c in cutLo) c.reset(); cutLoHz = lc; for (c in cutLo) c.set(Sos.HP, lc, sr) }
+        if (cutHiOn && (hc != cutHiHz || !hiWas)) { if (!hiWas) for (c in cutHi) c.reset(); cutHiHz = hc; for (c in cutHi) c.set(Sos.LP, hc, sr) }
         val er = np.room.early
         erN = minOf(16, er.size)
         for (k in 0 until erN) {
@@ -258,6 +295,8 @@ class WagnerFx(private val sr: Int, initial: WagnerParams) {
         var eL = 0f; var eR = 0f
         if (early > 0f) for (k in 0 until erN) { val x = erLine.read(erT[k]); eL += erGL[k] * x; eR += erGR[k] * x }
         for (a in allpass) v = a.process(v, coef)
+        // 1.13.0: the shimmer — last sample's tail, pitched, back in with the input (frozen, it keeps climbing in the hold)
+        if (shimmerG > 0f) v += shimmerG * shimmerPs.process((lastTail).coerceIn(-2f, 2f), shimmerRatio)
 
         var s = 0f
         for (i in 0 until n) {
@@ -279,6 +318,7 @@ class WagnerFx(private val sr: Int, initial: WagnerParams) {
 
         val wetL0 = (dd[0] + dd[2] + dd[4] + dd[6]) * 0.5f
         val wetR0 = (dd[1] + dd[3] + dd[5] + dd[7]) * 0.5f
+        lastTail = (wetL0 + wetR0) * 0.5f
         var wetL = late * wetL0 + early * eL
         var wetR = late * wetR0 + early * eR
         // ducking: the reverb steps back while the dry signal is loud
@@ -288,6 +328,18 @@ class WagnerFx(private val sr: Int, initial: WagnerParams) {
             val g = 10.0.pow(-duck * 24.0 * minOf(1f, env * 4f) / 20.0).toFloat()
             wetL *= g; wetR *= g
         }
+        // 1.13.0: the gate — open while the sound is over the threshold and for the hold after; then the tail is cut
+        if (gateHold > 0) {
+            val a = abs(dryIn)
+            gateLvl = maxOf(a, gateLvl * 0.9995f)
+            if (gateLvl > gateThr) gateLeft = gateHold else if (gateLeft > 0) gateLeft--
+            val target = if (gateLeft > 0) 1f else 0f
+            gateOpen += (target - gateOpen) * (if (target > gateOpen) gateRise else gateFall)
+            wetL *= gateOpen; wetR *= gateOpen
+        }
+        // the tail's cuts
+        if (cutLoOn) { wetL = cutLo[0].run(wetL.toDouble()).toFloat(); wetR = cutLo[1].run(wetR.toDouble()).toFloat() }
+        if (cutHiOn) { wetL = cutHi[0].run(wetL.toDouble()).toFloat(); wetR = cutHi[1].run(wetR.toDouble()).toFloat() }
         val mid = (wetL + wetR) * 0.5f
         val wl = mid + (wetL - mid) * width
         val wr = mid + (wetR - mid) * width

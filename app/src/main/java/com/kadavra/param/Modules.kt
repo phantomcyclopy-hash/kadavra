@@ -267,8 +267,22 @@ object WagnerParamSpecs {
     val irReverse = ParamBinding<WagnerParams>(ParamSpec.toggle("wagner.irReverse", "IR REVERSE", false),
         { if (it.irReverse) 1.0 else 0.0 }, { p, v -> p.copy(irReverse = v >= 0.5) })
 
+    // 1.13.0
+    val shimmer = unit("shimmer", "SHIMMER", 0.0, get = { it.shimmer }) { p, v -> p.copy(shimmer = v) }
+    val shimmerSemis = ParamBinding<WagnerParams>(ParamSpec("wagner.shimmerSemis", "INTERVAL", -12.0, 24.0, 12.0, resolution = 1.0, format = "%+.0f st"),
+        { it.shimmerSemis }, { p, v -> p.copy(shimmerSemis = v) })
+    val gateMs = ParamBinding<WagnerParams>(ParamSpec("wagner.gateMs", "GATE", 0.0, 2000.0, 0.0, resolution = 1.0, format = "%.0f ms", offValue = 0.0, offTolerance = 0.5),
+        { it.gateMs }, { p, v -> p.copy(gateMs = v) })
+    val gateThreshDb = ParamBinding<WagnerParams>(ParamSpec("wagner.gateThreshDb", "GATE AT", -70.0, 0.0, -30.0, resolution = 1.0, format = "%.0f dB"),
+        { it.gateThreshDb }, { p, v -> p.copy(gateThreshDb = v) })
+    val lowCutHz = ParamBinding<WagnerParams>(ParamSpec("wagner.lowCutHz", "LOW CUT", 20.0, 2000.0, 20.0, Scale.LOG, 1.0, "%.0f Hz", offValue = 20.0, offTolerance = 0.5),
+        { it.lowCutHz }, { p, v -> p.copy(lowCutHz = v) })
+    val highCutHz = ParamBinding<WagnerParams>(ParamSpec("wagner.highCutHz", "HIGH CUT", 1000.0, 20000.0, 20000.0, Scale.LOG, 1.0, "%.0f Hz", offValue = 20000.0, offTolerance = 1.0),
+        { it.highCutHz }, { p, v -> p.copy(highCutHz = v) })
+
     val module = ModuleParams("wagner", listOf(rt60, size, damp, preDelayMs, diffusion, mod, width, mix, tailSeconds,
-        room, balance, lowRatio, highRatio, freeze, duck, reverse, mode, irStartMs, irLengthMs, irNormalise, irReverse))
+        room, balance, lowRatio, highRatio, freeze, duck, reverse, mode, irStartMs, irLengthMs, irNormalise, irReverse,
+        shimmer, shimmerSemis, gateMs, gateThreshDb, lowCutHz, highCutHz))
 }
 
 /** Largest seed a spec carries exactly (doubles hold whole numbers up to 2^53). */

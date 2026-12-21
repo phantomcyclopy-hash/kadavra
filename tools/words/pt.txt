@@ -1884,3 +1884,17 @@
 1900|os graves para um lado, os agudos para o outro, todas juntas no meio
 1901|Move um pouco ao acaso o tempo de cada faixa
 1902|as repetições cintilam e se espalham
+1903|brilho
+1904|gate em
+1905|corte grave
+1906|corte agudo
+1907|Realimenta a cauda afinada para cima
+1908|cada passagem sobe de novo enquanto some
+1909|Quanto cada passagem do brilho sobe
+1910|uma oitava, uma quinta, ou para baixo
+1911|Corta a cauda esse tanto depois que o som cai abaixo do limiar do gate
+1912|O quão baixo o som precisa ficar para o gate começar a contar
+1913|Tira os graves da cauda
+1914|um reverb mais limpo sob o baixo
+1915|Tira os agudos da cauda
+1916|um reverb mais escuro, mais distante

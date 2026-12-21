@@ -1,0 +1,7 @@
+27e6aa00|- **La couleur de Wagner** (1.13.0) : SHIMMER réinjecte la queue transposée par INTERVAL, si bien qu'elle monte en s'éteignant ; GATE coupe la queue un temps après que le son passe sous GATE AT ; LOW CUT et HIGH CUT façonnent la queue seule.
+13fdc083|- **GATE**: Coupe la queue ce temps après que le son passe sous le seuil du gate.
+cb561534|- **GATE AT**: À quel point le son doit baisser pour que le gate commence à compter.
+fcb7dcfc|- **HIGH CUT**: Retire les aigus de la queue: une réverbe plus sombre, plus lointaine.
+2e3e9f99|- **INTERVAL**: De combien monte chaque passage du scintillement: une octave, une quinte, ou vers le bas.
+3be76124|- **LOW CUT**: Retire les graves de la queue: une réverbe plus propre sous la basse.
+bcf9d40a|- **SHIMMER**: Réinjecte la queue transposée vers le haut: chaque passage remonte en s'éteignant.

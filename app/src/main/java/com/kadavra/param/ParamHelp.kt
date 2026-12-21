@@ -66,6 +66,12 @@ object ParamHelp {
         "heisenberg.distAfter" to "Whether the distortion comes before (pre) or after (post) the delay.",
 
         // wagner
+        "wagner.shimmer" to "Feeds the tail back pitched up: every pass climbs again as it fades.",
+        "wagner.shimmerSemis" to "How far each pass of the shimmer climbs: an octave, a fifth, or down.",
+        "wagner.gateMs" to "Cuts the tail this long after the sound falls under the gate's threshold.",
+        "wagner.gateThreshDb" to "How quiet the sound must fall for the gate to start counting.",
+        "wagner.lowCutHz" to "Takes the lows out of the tail: a cleaner reverb under the bass.",
+        "wagner.highCutHz" to "Takes the highs out of the tail: a darker, further reverb.",
         "wagner.rt60" to "Decay time: seconds for the reverb to fall by 60 dB, 0.1 to 30 s.",
         "wagner.size" to "Room size, 0.3 to 3: scales the delay lengths (bigger = more spacious and slower echo density).",
         "wagner.damp" to "High-frequency absorption, 0 to 0.95: higher = darker, softer walls.",

@@ -31,6 +31,7 @@ debb07de|- **Other instrument formats** (0.61): Import… in the SoundFont list 
 83a59278|- **Stutter** (+ Add → Breaks & dirt): a beat repeat — every beat, 2 beats, bar…, from WHERE for HOW LONG, a slice of GRID (1/4 to 1/64, triplets) is caught and repeated, each repeat FADEd and PITCHed further, backwards if asked, with a CHANCE decided the same way every time. **Crusher**: drive into a shape (soft, hard, fold, rectify), sample rate, bits, tone, output. Both work on tracks, buses and the master too, on the song's beat.
 56ed95eb|- **Synthwave** (0.62): + Add → **FM synth** (two operators: RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — electric pianos, bells, basses), oscillators with up to 7 unison voices (a supersaw); effects **Chorus** (modes I, II, I+II or free) and **Pump** (the level ducks on every beat, 1/8, 1/2 or bar and comes back along a curve: sidechain pumping in time with the song).
 76ff0a08|- **Deeper modules, no presets** (0.65): sounds are built, not picked — + Add offers modules only. **Plucked string** (Karplus–Strong): BRIGHTNESS (felt to pick), RING (seconds to fade at middle C; low notes ring longer), POSITION (near the bridge thin, the middle round); with the envelope, filter, LFOs and modulation of any module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+27e6aa00|- **Wagner's colour** (1.13.0): SHIMMER feeds the tail back pitched by INTERVAL, so it climbs as it fades; GATE cuts the tail a set time after the sound falls under GATE AT; LOW CUT and HIGH CUT shape the tail alone.
 577e5c74|- **Heisenberg spectral** (1.12.3): SPECTRAL delays every band of frequencies on its own. TILT sends the lows or the highs back last (in the middle, all together), SCATTER moves each band's time a little at random; FEEDBACK feeds every band, FREEZE holds them. Up to 2 s.
 45ac8b60|- **Heisenberg grains** (1.12.2): GRAINS turns the repeats into grains of the delayed sound — GRAIN SIZE, DENSITY, SPRAY (how far around the delay time), GRAIN PITCH (with feedback, every repeat climbs again) and REVERSE (the chance a grain plays backwards). With FREEZE, the grains read what the delay holds.
 0c2119db|- **Heisenberg multiband** (1.12.1): MULTIBAND splits the distortion into lows, middle and highs at SPLIT LOW and SPLIT HIGH, each band with its own drive (DRIVE LOW, DRIVE MID, DRIVE HIGH): a dirty middle over a clean bass, or a crunchy low end under clear highs.
@@ -235,11 +236,16 @@ d43aa4c2|- **DAMP**: High-frequency absorption, 0 to 0.95: higher = darker, soft
 b98bba25|- **DUCK**: Lowers the reverb while the dry sound is loud and lets it bloom in the gaps: clearer words and attacks.
 b374f9ff|- **EARLY**: Early reflections against the late reverb: 0 = only the tail, 1 = only the first reflections (closeness, the room's walls).
 d71ea7fd|- **FREEZE**: Holds the reverb as it is, without end; what comes in no longer enters. A pad from any moment.
+13fdc083|- **GATE**: Cuts the tail this long after the sound falls under the gate's threshold.
+cb561534|- **GATE AT**: How quiet the sound must fall for the gate to start counting.
+fcb7dcfc|- **HIGH CUT**: Takes the highs out of the tail: a darker, further reverb.
 28afa8a6|- **HIGH DECAY**: How long the highs ring compared with the decay time: below ×1 the tail darkens as it fades (above 3 kHz), like real rooms.
 a29d4aa0|- **IMPORT**: Chooses a WAV as the impulse response (copied into the project); the mode turns to Convolution.
+2e3e9f99|- **INTERVAL**: How far each pass of the shimmer climbs: an octave, a fifth, or down.
 d8a1bc3c|- **IR LENGTH**: Uses only this much of the impulse response (off = all of it, up to 20 s): a shorter tail.
 16321f9f|- **IR REVERSE**: Plays the impulse response backwards: the space swells up instead of dying away.
 ce385702|- **IR START**: Skips the start of the impulse response (silence before it, or the direct sound).
+3be76124|- **LOW CUT**: Takes the lows out of the tail: a cleaner reverb under the bass.
 876cbbac|- **LOW DECAY**: How long the lows ring compared with the decay time: ×2 = twice as long below 200 Hz (warm), ×0.5 = half (tight).
 4477999c|- **MIX**: Dry/wet balance, 0 to 1.
 d722ada8|- **MOD**: Slow modulation of the delay lines, 0 to 1: removes metallic ringing, adds a chorus-like shimmer.
@@ -249,6 +255,7 @@ bc43655e|- **PRE-DLY**: Gap before the reverb starts, 0 to 250 ms (separates the
 d344e049|- **REVERSE**: Reverse reverb (Process only): the tail swells up into each sound instead of following it.
 c06ba83c|- **ROOM**: The room: its delays and early reflections. Choosing one also sets the decay, size, pre-delay and the rest it suggests.
 b28737a7|- **RT60**: Decay time: seconds for the reverb to fall by 60 dB, 0.1 to 30 s.
+bcf9d40a|- **SHIMMER**: Feeds the tail back pitched up: every pass climbs again as it fades.
 2ad85713|- **SIZE**: Room size, 0.3 to 3: scales the delay lengths (bigger = more spacious and slower echo density).
 a1f2aac5|- **TAIL**: Extra time added after the input so the reverb can ring out, 0 to 30 s.
 2c530e2a|- **WIDTH**: Stereo width of the reverb, 0 (mono) to 1.

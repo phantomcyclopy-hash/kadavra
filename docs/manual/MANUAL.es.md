@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.12.3)
+# Kadavra — manual (v1.13.0)
 
 Hecho a partir de las propias descripciones de la app sobre sus módulos, páginas y controles. En la app: ? en el panel de un módulo.
 
@@ -34,6 +34,7 @@ Hecho a partir de las propias descripciones de la app sobre sus módulos, págin
 - **Stutter** (+ Añadir → Breaks y suciedad): un beat repeat — cada pulso, 2 pulsos, compás…, desde DÓNDE y DURANTE CUÁNTO, se captura y repite un trozo de la CUADRÍCULA (1/4 a 1/64, tresillos), cada repetición con más FADE y PITCH, al revés si se pide, con una PROBABILIDAD decidida siempre igual. **Crusher**: drive hacia una forma (suave, dura, pliegue, rectificación), frecuencia de muestreo, bits, tono, salida. Ambos funcionan también en pistas, buses y el master, al pulso de la canción.
 - **Synthwave** (0.62): + Añadir → **Sintetizador FM** (dos operadores: RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — pianos eléctricos, campanas, bajos), osciladores con hasta 7 voces al unísono (un supersaw); efectos **Chorus** (modos I, II, I+II o libre) y **Pump** (el nivel baja en cada pulso, 1/8, 1/2 o compás y vuelve siguiendo una curva: el bombeo de sidechain al ritmo de la canción).
 - **Módulos más profundos, sin presets** (0.65): los sonidos se construyen, no se eligen — + Añadir ofrece solo módulos. **Cuerda pulsada** (Karplus–Strong): BRIGHTNESS (de fieltro a púa), RING (segundos hasta apagarse en el do central; las notas graves duran más), POSITION (cerca del puente fino, en el centro redondo); con la envolvente, el filtro, los LFO y la modulación de cualquier módulo — guitarras, arpas, kotos, bajos, campanas pulsadas. Todo módulo de oscilador, FM y cuerda tiene un modo de filtro **FORMANT** (tres resonancias vocálicas: el deslizador de corte pasa a ser VOWEL, u o a e i, y se mueve con la envolvente del filtro, los LFO y la modulación — bajos que hablan, coros, barridos de vocales) y **DRIVE** (saturación tras el filtro).
+- **El color de Wagner** (1.13.0): SHIMMER realimenta la cola afinada por INTERVAL, así que sube mientras se apaga; GATE corta la cola un tiempo después de que el sonido cae bajo GATE AT; LOW CUT y HIGH CUT moldean solo la cola.
 - **Heisenberg espectral** (1.12.3): SPECTRAL retrasa cada banda de frecuencias por su cuenta. TILT hace que los graves o los agudos vuelvan al final (en el medio, todos juntos), SCATTER mueve un poco al azar el tiempo de cada banda; FEEDBACK realimenta cada banda, FREEZE las sostiene. Hasta 2 s.
 - **Granos de Heisenberg** (1.12.2): GRAINS convierte las repeticiones en granos del sonido retrasado — GRAIN SIZE, DENSITY, SPRAY (qué tan lejos del tiempo del delay), GRAIN PITCH (con feedback, cada repetición sube otra vez) y REVERSE (la probabilidad de que un grano suene al revés). Con FREEZE, los granos leen lo que guarda el delay.
 - **Heisenberg multibanda** (1.12.1): MULTIBAND divide la distorsión en graves, medios y agudos en SPLIT LOW y SPLIT HIGH, cada banda con su drive (DRIVE LOW, DRIVE MID, DRIVE HIGH): un medio sucio sobre un grave limpio, o un grave crujiente bajo agudos claros.
@@ -305,11 +306,16 @@ Corta la entrada en trozos y los reordena antes de que este módulo la procese (
 - **TEMPRANAS**: Reflexiones tempranas frente a la reverb tardía: 0 = solo la cola, 1 = solo las primeras reflexiones (cercanía, las paredes de la sala).
 - **FACTOR**: En cuántos trozos se corta la entrada antes de procesarla (2 a 512); se reordenan al azar (con semilla).
 - **CONGELAR**: Mantiene la reverb tal cual, sin fin; lo que llega ya no entra. Un pad a partir de cualquier momento.
+- **GATE**: Corta la cola ese tiempo después de que el sonido cae bajo el umbral del gate.
+- **GATE AT**: Qué tan bajo debe caer el sonido para que el gate empiece a contar.
+- **HIGH CUT**: Quita los agudos de la cola: una reverb más oscura, más lejana.
 - **CAÍDA AGUDOS**: Cuánto suenan los agudos respecto al tiempo de caída: por debajo de ×1 la cola se oscurece al apagarse (por encima de 3 kHz), como en salas reales.
 - **IMPORTAR**: Elige un WAV como respuesta al impulso (copiado al proyecto); el modo pasa a Convolución.
+- **INTERVAL**: Cuánto sube cada pasada del brillo: una octava, una quinta, o hacia abajo.
 - **DURACIÓN DEL IR**: Usa solo esta parte de la respuesta al impulso (off = toda, hasta 20 s): una cola más corta.
 - **IR INVERTIDO**: Reproduce la respuesta al impulso al revés: el espacio crece en vez de apagarse.
 - **INICIO DEL IR**: Salta el principio de la respuesta al impulso (el silencio previo o el sonido directo).
+- **LOW CUT**: Quita los graves de la cola: una reverb más limpia bajo el bajo.
 - **CAÍDA GRAVES**: Cuánto suenan los graves respecto al tiempo de caída: ×2 = el doble por debajo de 200 Hz (cálido), ×0,5 = la mitad (apretado).
 - **MEZCLA**: Equilibrio entre seco y procesado, de 0 a 1.
 - **MOD.**: Modulación lenta de las líneas de retardo, de 0 a 1: quita el zumbido metálico y añade un brillo parecido a un chorus.
@@ -319,6 +325,7 @@ Corta la entrada en trozos y los reordena antes de que este módulo la procese (
 - **INVERTIR**: Reverb invertida (solo Procesar): la cola crece hacia cada sonido en lugar de seguirlo.
 - **SALA**: La sala: sus retardos y reflexiones tempranas. Elegir una también ajusta la caída, el tamaño, el pre-delay y lo demás que sugiere.
 - **RT60**: Tiempo de caída: segundos que tarda la reverb en bajar 60 dB, de 0,1 a 30 s.
+- **SHIMMER**: Realimenta la cola afinada hacia arriba: cada pasada sube de nuevo mientras se apaga.
 - **TAMAÑO**: Tamaño de la sala, de 0,3 a 3: escala la longitud de los retardos (mayor = más espacioso y con densidad de ecos más lenta).
 - **CORTES**: Activa o desactiva la etapa previa de cortes. Desactivada: el módulo procesa la entrada tal cual.
 - **COLA**: Tiempo extra añadido tras la entrada para que la reverb termine de sonar, de 0 a 30 s.

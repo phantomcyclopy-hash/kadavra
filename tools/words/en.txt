@@ -1884,3 +1884,17 @@
 1900|the lows to one side, the highs to the other, all together in the middle
 1901|Moves every band's time a little at random
 1902|the repeats shimmer and smear
+1903|shimmer
+1904|gate at
+1905|low cut
+1906|high cut
+1907|Feeds the tail back pitched up
+1908|every pass climbs again as it fades
+1909|How far each pass of the shimmer climbs
+1910|an octave, a fifth, or down
+1911|Cuts the tail this long after the sound falls under the gate's threshold
+1912|How quiet the sound must fall for the gate to start counting
+1913|Takes the lows out of the tail
+1914|a cleaner reverb under the bass
+1915|Takes the highs out of the tail
+1916|a darker, further reverb
