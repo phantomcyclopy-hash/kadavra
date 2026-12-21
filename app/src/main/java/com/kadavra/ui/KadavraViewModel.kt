@@ -70,7 +70,15 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         host.asker = { t, o, f -> pick(t, o, -1, f) }
         // 0.63.0: the Console Bank into the sound library, in the background (once; a few hundred milliseconds)
         host.launchSafe { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { try { host.consoleBank() } catch (_: Exception) {} } }
+        // 1.15.1: the audio code compiled before it is first played (a few seconds after the start, on a thread of its own
+        // at the lowest priority: it never competes with the sound or the screen)
+        Thread({
+            try { Thread.sleep(3000) } catch (_: InterruptedException) { return@Thread }
+            android.os.Process.setThreadPriority(19)   // THREAD_PRIORITY_LOWEST
+            com.kadavra.bench.Warmup.run(48000, 0.6) { warmStop }
+        }, "kadavra-warmup").apply { isDaemon = true; start() }
     }
+    @Volatile private var warmStop = false
 
     // what the screen observes
     val ui get() = host.ui
@@ -94,7 +102,7 @@ class KadavraViewModel(app: Application) : AndroidViewModel(app) {
         midi.start(app)
     }
 
-    override fun onCleared() { midi.stop(); host.shutdown() }
+    override fun onCleared() { warmStop = true; midi.stop(); host.shutdown() }
 }
 
 /** A list shown over the screen: [options] (the [current] one marked; −1 = a menu of actions); [onPick] gets the index chosen. */

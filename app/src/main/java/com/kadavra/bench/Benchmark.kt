@@ -28,13 +28,16 @@ import kotlin.math.sin
  * still clicks if single blocks run over.
  */
 class BenchResult(val name: String, val audioSeconds: Double, val wallSeconds: Double, val error: String? = null,
-    val blockP99Ms: Double = Double.NaN, val blockMaxMs: Double = Double.NaN, val budgetMs: Double = Double.NaN) {
+    val blockP99Ms: Double = Double.NaN, val blockMaxMs: Double = Double.NaN, val budgetMs: Double = Double.NaN,
+    /** 1.15.1: the slowest block after the first second (a first block may wait for the code to be compiled). */
+    val warmMaxMs: Double = Double.NaN) {
     /** How many times faster than real time (above 1 = it keeps up). */
     val realtime: Double get() = if (wallSeconds > 0) audioSeconds / wallSeconds else Double.POSITIVE_INFINITY
 
     fun line(): String = if (error != null) "%-28s failed: %s".format(name, error)
     else "%-28s %7.1f s in %6.2f s  = %6.1fx real time".format(name, audioSeconds, wallSeconds, realtime) +
-        if (blockP99Ms.isNaN()) "" else String.format(java.util.Locale.US, "   block p99 %.2f / max %.2f of %.1f ms", blockP99Ms, blockMaxMs, budgetMs)
+        if (blockP99Ms.isNaN()) "" else String.format(java.util.Locale.US, "   block p99 %.2f / max %.2f of %.1f ms", blockP99Ms, blockMaxMs, budgetMs) +
+            if (warmMaxMs.isNaN()) "" else String.format(java.util.Locale.US, " (after 1 s: %.2f)", warmMaxMs)
 }
 
 /**
@@ -73,7 +76,7 @@ object Benchmark {
             val frames = body()
             val t1 = clock()
             if (blockTimes.count > 0) BenchResult(name, frames.toDouble() / RATE, (t1 - t0) / 1e9, null,
-                blockTimes.percentile(0.99) / 1e6, blockTimes.max() / 1e6, BLOCK * 1000.0 / RATE)
+                blockTimes.percentile(0.99) / 1e6, blockTimes.max() / 1e6, BLOCK * 1000.0 / RATE, blockTimes.maxAfter(RATE / BLOCK + 1) / 1e6)
             else BenchResult(name, frames.toDouble() / RATE, (t1 - t0) / 1e9)
         } catch (e: Throwable) {
             BenchResult(name, 0.0, 0.0, e.message ?: e.javaClass.simpleName)

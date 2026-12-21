@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Warm-up (1.15.1)
+- `bench/Warmup`: `cases(rate)` — every `InsertKind` (and Heisenberg granular, spectral, multiband 4×), every
+  `LayerSource` but SF2/PATCH (with a resonator, a small sample), CINDY's examples — each on its own instance;
+  `run(rate, seconds, cancelled)` swallows errors. `KadavraViewModel` starts it 3 s after launch on a daemon thread at
+  priority 19, 0.6 s each (about 1 s on the JVM here). `BlockStats.maxAfter`, `BenchResult.warmMaxMs`.
+
 ## Per-note sources (1.15.0)
 - `ModSource.PRESSURE` / `TIMBRE` (appended; `label` names only MOD1..MOD4 as modulators). `MidiParser.Sink.control`
   (CC; 120/123 still all-off), `MpeRouter`: CC 74 per channel (kept and given to a note at its start), pressure and

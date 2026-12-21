@@ -31,6 +31,12 @@ class BlockStats(private val capacity: Int) {
 
     fun max(): Long { var m = 0L; for (i in 0 until n) if (ns[i] > m) m = ns[i]; return m }
 
+    /** 1.15.1: the slowest of the blocks after the first [skip] (since [reset], while fewer than [capacity] were added). */
+    fun maxAfter(skip: Int): Long {
+        if (n >= capacity) return max()
+        var m = 0L; for (i in skip until n) if (ns[i] > m) m = ns[i]; return m
+    }
+
     /** Blocks that took longer than [limit] ns. */
     fun over(limit: Long): Int { var c = 0; for (i in 0 until n) if (ns[i] > limit) c++; return c }
 }

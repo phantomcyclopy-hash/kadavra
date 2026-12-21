@@ -1,0 +1,1 @@
+8dea9dda|- **Prêt avant d'être joué** (1.15.1) : quelques secondes après l'ouverture de l'app, chaque effet et instrument est joué une fois en silence, sur des copies, pour que le téléphone ait compilé leur code avant que vous ne les utilisiez — pas d'à-coup la première fois ; le benchmark montre le bloc le plus lent de chaque cas après sa première seconde.

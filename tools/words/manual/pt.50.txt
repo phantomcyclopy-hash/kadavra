@@ -1,0 +1,1 @@
+8dea9dda|- **Pronto antes de tocar** (1.15.1): alguns segundos depois de o app abrir, cada efeito e instrumento é tocado uma vez em silêncio, em cópias, para que o celular já tenha compilado o código deles quando você os usar — sem engasgo na primeira vez; o benchmark mostra o bloco mais lento de cada caso depois do primeiro segundo.

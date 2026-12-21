@@ -1,4 +1,12 @@
 # Changelog
+## 1.15.1 — Stage 7: the audio code warmed up
+- A few seconds after the app opens, a thread of the lowest priority plays every live effect, every kind of layer and
+  CINDY's examples for a moment on throwaway copies (nothing in the song is touched): Android compiles code only once
+  it has run often, and until then runs it many times slower — the first blocks of a new effect could overrun (the
+  CI emulator's slowest blocks, 24 to 53 ms against a 23 ms budget, while 99 % stayed under 8). It stops when the
+  app closes; an error in it never reaches the app.
+- The benchmark shows each live case's slowest block after the first second beside its slowest overall, so a first
+  block's wait for the compiler can be told from a real overrun.
 ## 1.15.0 — Per-note pressure and timbre
 - Two new sources in the layer synth's routes, each note's own: **pressure** (its channel's pressure in MPE, the key's
   polyphonic aftertouch, or the keyboard's channel pressure) and **timbre** (MPE's third dimension, CC 74 — sliding a

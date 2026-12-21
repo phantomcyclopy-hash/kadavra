@@ -4591,6 +4591,7 @@ c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lê uma 
 529f48cc|- **Instrumentos mais rápidos** (1.14.0): cada fonte do sintetizador de camadas roda como a sua própria rotina compilada — o mesmo som, uma fração do processador; o benchmark em Settings → Diagnostics agora mede também os efeitos e instrumentos adicionados desde a 1.7.
 2ebaae93|- **Distorção e sintetizador modular mais rápidos** (1.14.1): a distorção com sobreamostragem, as alturas dos instrumentos e o filtro modulado do CINDY usam muito menos processador — o mesmo som, amostra por amostra.
 2f273fdb|- **Pressão e timbre por nota** (1.15.0): duas fontes de rota do sintetizador de camadas, de cada nota — pressão (MPE, aftertouch) e timbre (CC 74 do MPE, deslizando pela tecla) — para que apertar ou deslizar mova só o filtro, o nível ou a forma daquela nota.
+8dea9dda|- **Pronto antes de tocar** (1.15.1): alguns segundos depois de o app abrir, cada efeito e instrumento é tocado uma vez em silêncio, em cópias, para que o celular já tenha compilado o código deles quando você os usar — sem engasgo na primeira vez; o benchmark mostra o bloco mais lento de cada caso depois do primeiro segundo.
 """
 
     private const val ES_1 = """
@@ -7221,6 +7222,7 @@ c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lee una 
 529f48cc|- **Instrumentos más rápidos** (1.14.0): cada fuente del sintetizador de capas corre como su propia rutina compilada — el mismo sonido, una fracción del procesador; el benchmark en Settings → Diagnostics ahora mide también los efectos e instrumentos añadidos desde la 1.7.
 2ebaae93|- **Distorsión y sintetizador modular más rápidos** (1.14.1): la distorsión con sobremuestreo, las alturas de los instrumentos y el filtro modulado de CINDY usan mucho menos procesador — el mismo sonido, muestra por muestra.
 2f273fdb|- **Presión y timbre por nota** (1.15.0): dos fuentes de ruta del sintetizador de capas, de cada nota — presión (MPE, aftertouch) y timbre (CC 74 de MPE, deslizando por la tecla) — para que presionar o deslizar mueva solo el filtro, el nivel o la forma de esa nota.
+8dea9dda|- **Listo antes de tocar** (1.15.1): unos segundos después de abrirse la app, cada efecto e instrumento se toca una vez en silencio, en copias, para que el teléfono ya haya compilado su código cuando los uses — sin tirones la primera vez; el benchmark muestra el bloque más lento de cada caso después del primer segundo.
 """
 
     private const val JA_1 = """
@@ -9851,6 +9853,7 @@ c586cfb5|- **楽器としての Velazquez**（1.13.5）：+ Add → Velazquez �
 529f48cc|- **より速い楽器**（1.14.0）：レイヤー・シンセの各ソースがそれぞれ独立したコンパイル済みルーチンとして動く——同じ音で、プロセッサーの負荷はわずか。Settings → Diagnostics のベンチマークは 1.7 以降に追加されたエフェクトと楽器も測定する。
 2ebaae93|- **より速いディストーションとモジュラー・シンセ**（1.14.1）：オーバーサンプリングしたディストーション、楽器のピッチ、CINDY の変調されたフィルターがはるかに少ないプロセッサーで動く——音はサンプル単位で同じ。
 2f273fdb|- **ノートごとのプレッシャーと音色**（1.15.0）：レイヤー・シンセのルートに 2 つのソース、各ノート固有の——プレッシャー（MPE、アフタータッチ）と音色（MPE の CC 74、鍵盤の上を指で滑らせる）——押したり滑らせたりすると、そのノートのフィルター、レベル、形だけが動く。
+8dea9dda|- **弾く前に準備完了**（1.15.1）：アプリを開いて数秒後、すべてのエフェクトと楽器がコピー上で無音のまま一度鳴らされ、使う前にスマートフォンがそのコードをコンパイルしておく——初回でも途切れない。ベンチマークは各ケースの最初の 1 秒以降で最も遅いブロックを示す。
 """
 
     private const val ZH_1 = """
@@ -12475,6 +12478,7 @@ c586cfb5|- **Velazquez 作为乐器**（1.13.5）：+ Add → Velazquez 把一�
 529f48cc|- **更快的乐器**（1.14.0）：分层合成器的每个音源都作为独立的编译例程运行——声音不变，只占一小部分处理器；Settings → Diagnostics 中的基准测试现在也测量自 1.7 起新增的效果器和乐器。
 2ebaae93|- **更快的失真和模块合成器**（1.14.1）：带过采样的失真、乐器的音高以及 CINDY 的受调制滤波器占用的处理器大幅减少——声音逐样本完全相同。
 2f273fdb|- **每个音符的压力与音色**（1.15.0）：分层合成器路由的两个新源，属于每个音符自身——压力（MPE、触后）和音色（MPE 的 CC 74，沿琴键滑动）——按压或滑动只改变该音符的滤波器、电平或波形。
+8dea9dda|- **演奏前即已就绪**（1.15.1）：应用打开几秒后，每个效果器和乐器都会在副本上静音播放一次，让手机在你使用之前就编译好它们的代码——第一次使用也不卡顿；基准测试显示每个用例在第一秒之后最慢的块。
 """
 
     private const val HI_1 = """
@@ -15108,6 +15112,7 @@ c586cfb5|- **वाद्य के रूप में Velazquez** (1.13.5): + 
 529f48cc|- **तेज़ वाद्य** (1.14.0): लेयर सिंथ का हर स्रोत अपनी संकलित रूटीन के रूप में चलता है — वही ध्वनि, प्रोसेसर का एक अंश; Settings → Diagnostics का बेंचमार्क अब 1.7 के बाद जोड़े गए इफ़ेक्ट और वाद्य भी मापता है।
 2ebaae93|- **तेज़ डिस्टॉर्शन और मॉड्यूलर सिंथ** (1.14.1): ओवरसैंपल किया डिस्टॉर्शन, वाद्यों के सुर और CINDY का मॉड्यूलेटेड फ़िल्टर बहुत कम प्रोसेसर लेते हैं — वही ध्वनि, सैंपल दर सैंपल।
 2f273fdb|- **हर स्वर का दबाव और टिम्बर** (1.15.0): लेयर सिंथ के रूटों के दो स्रोत, हर स्वर के अपने — दबाव (MPE, आफ़्टरटच) और टिम्बर (MPE का CC 74, कुंजी पर उँगली सरकाना) — ताकि दबाने या सरकाने से सिर्फ़ उस स्वर का फ़िल्टर, स्तर या आकार बदले।
+8dea9dda|- **बजाने से पहले तैयार** (1.15.1): ऐप खुलने के कुछ सेकंड बाद हर इफ़ेक्ट और वाद्य प्रतियों पर एक बार चुपचाप बजाया जाता है, ताकि आपके इस्तेमाल से पहले फ़ोन उनका कोड संकलित कर ले — पहली बार भी कोई अटकन नहीं; बेंचमार्क हर केस का पहले सेकंड के बाद का सबसे धीमा ब्लॉक दिखाता है।
 """
 
     private const val FR_1 = """
@@ -17732,6 +17737,7 @@ c586cfb5|- **Velazquez en instrument** (1.13.5) : + Add → Velazquez lit une im
 529f48cc|- **Des instruments plus rapides** (1.14.0) : chaque source du synthé à couches tourne comme sa propre routine compilée — le même son, une fraction du processeur ; le benchmark dans Settings → Diagnostics mesure aussi les effets et instruments ajoutés depuis la 1.7.
 2ebaae93|- **Distorsion et synthé modulaire plus rapides** (1.14.1) : la distorsion suréchantillonnée, les hauteurs des instruments et le filtre modulé de CINDY prennent bien moins de processeur — le même son, échantillon par échantillon.
 2f273fdb|- **Pression et timbre par note** (1.15.0) : deux sources de routage du synthé à couches, propres à chaque note — la pression (MPE, aftertouch) et le timbre (CC 74 du MPE, en glissant le long de la touche) — pour qu'appuyer ou glisser ne bouge que le filtre, le niveau ou la forme de cette note.
+8dea9dda|- **Prêt avant d'être joué** (1.15.1) : quelques secondes après l'ouverture de l'app, chaque effet et instrument est joué une fois en silence, sur des copies, pour que le téléphone ait compilé leur code avant que vous ne les utilisiez — pas d'à-coup la première fois ; le benchmark montre le bloc le plus lent de chaque cas après sa première seconde.
 """
 
     private const val AR_1 = """
@@ -20359,6 +20365,7 @@ c586cfb5|- **Velazquez كآلة** (1.13.5): + Add → Velazquez يقرأ صور�
 529f48cc|- **آلات أسرع** (1.14.0): كل مصدر في مُركِّب الطبقات يعمل كروتين مُجمَّع خاص به — الصوت نفسه، بجزء من المعالج؛ ويقيس اختبار الأداء في Settings → Diagnostics الآن أيضًا المؤثرات والآلات المضافة منذ 1.7.
 2ebaae93|- **تشويه ومُركِّب معياري أسرع** (1.14.1): التشويه مع فرط المعاينة وطبقات الآلات ومرشح CINDY المُعدَّل تستهلك معالجًا أقل بكثير — الصوت نفسه، عينةً بعينة.
 2f273fdb|- **الضغط والطابع لكل نغمة** (1.15.0): مصدران لمسارات مُركِّب الطبقات، خاصّان بكل نغمة — الضغط (MPE، اللمس اللاحق) والطابع (CC 74 في MPE، بتمرير الإصبع على المفتاح) — فيحرّك الضغط أو التمرير مرشح تلك النغمة أو مستواها أو شكلها وحدها.
+8dea9dda|- **جاهز قبل العزف** (1.15.1): بعد ثوانٍ من فتح التطبيق، يُعزف كل مؤثر وكل آلة مرة واحدة بصمت على نسخ، ليكون الهاتف قد جمّع شيفرتها قبل أن تستخدمها — بلا تقطّع في المرة الأولى؛ ويُظهر اختبار الأداء أبطأ كتلة لكل حالة بعد ثانيتها الأولى.
 """
 
     private const val RU_1 = """
@@ -22986,6 +22993,7 @@ c586cfb5|- **Velazquez как инструмент** (1.13.5): + Add → Velazqu
 529f48cc|- **Более быстрые инструменты** (1.14.0): каждый источник послойного синтезатора работает как отдельная скомпилированная процедура — тот же звук, доля нагрузки на процессор; бенчмарк в Settings → Diagnostics теперь измеряет и эффекты и инструменты, добавленные с 1.7.
 2ebaae93|- **Более быстрые дисторшн и модульный синтезатор** (1.14.1): дисторшн с передискретизацией, высоты инструментов и модулируемый фильтр CINDY требуют гораздо меньше процессора — тот же звук, сэмпл в сэмпл.
 2f273fdb|- **Давление и тембр каждой ноты** (1.15.0): два источника маршрутов послойного синтезатора, свои у каждой ноты — давление (MPE, aftertouch) и тембр (CC 74 в MPE, скольжение вдоль клавиши), — так что нажим или скольжение двигают фильтр, уровень или форму только этой ноты.
+8dea9dda|- **Готово до игры** (1.15.1): через несколько секунд после запуска приложения каждый эффект и инструмент один раз проигрывается в тишине на копиях, чтобы телефон скомпилировал их код до того, как вы ими воспользуетесь, — без заиканий в первый раз; бенчмарк показывает самый медленный блок каждого случая после первой секунды.
 """
 
     private const val BN_1 = """
@@ -25619,6 +25627,7 @@ c586cfb5|- **যন্ত্র হিসেবে Velazquez** (1.13.5): + Add �
 529f48cc|- **দ্রুততর যন্ত্র** (1.14.0): লেয়ার সিন্থের প্রতিটি উৎস নিজস্ব কম্পাইল করা রুটিন হিসেবে চলে — একই শব্দ, প্রসেসরের সামান্য অংশ; Settings → Diagnostics-এর বেঞ্চমার্ক এখন 1.7 থেকে যোগ হওয়া ইফেক্ট ও যন্ত্রও মাপে।
 2ebaae93|- **দ্রুততর ডিস্টরশন ও মডিউলার সিন্থ** (1.14.1): ওভারস্যাম্পল করা ডিস্টরশন, যন্ত্রের সুর আর CINDY-র মডুলেটেড ফিল্টার অনেক কম প্রসেসর নেয় — একই শব্দ, স্যাম্পল ধরে ধরে।
 2f273fdb|- **প্রতিটি নোটের চাপ ও টিম্বার** (1.15.0): লেয়ার সিন্থের রুটের দুটি উৎস, প্রতিটি নোটের নিজস্ব — চাপ (MPE, আফটারটাচ) ও টিম্বার (MPE-র CC 74, চাবির ওপর আঙুল সরানো) — যাতে চাপ দিলে বা সরালে শুধু সেই নোটের ফিল্টার, মাত্রা বা আকার বদলায়।
+8dea9dda|- **বাজানোর আগেই প্রস্তুত** (1.15.1): অ্যাপ খোলার কয়েক সেকেন্ড পরে প্রতিটি ইফেক্ট ও যন্ত্র কপির ওপর একবার নিঃশব্দে বাজানো হয়, যাতে আপনি ব্যবহারের আগেই ফোন তাদের কোড কম্পাইল করে রাখে — প্রথমবারেও আটকায় না; বেঞ্চমার্ক প্রতিটি কেসের প্রথম সেকেন্ডের পরের সবচেয়ে ধীর ব্লক দেখায়।
 """
 
     private const val KO_1 = """
@@ -28243,6 +28252,7 @@ c586cfb5|- **악기로서의 Velazquez** (1.13.5): + Add → Velazquez는 그림
 529f48cc|- **더 빠른 악기** (1.14.0): 레이어 신스의 각 소스가 저마다 컴파일된 루틴으로 돈다 — 같은 소리, 프로세서는 일부만; Settings → Diagnostics의 벤치마크는 이제 1.7 이후 추가된 이펙트와 악기도 측정한다.
 2ebaae93|- **더 빠른 디스토션과 모듈러 신스** (1.14.1): 오버샘플링된 디스토션, 악기의 음높이, CINDY의 변조된 필터가 훨씬 적은 프로세서를 쓴다 — 샘플 하나하나까지 같은 소리.
 2f273fdb|- **음마다의 압력과 음색** (1.15.0): 레이어 신스 경로의 두 소스, 각 음의 것 — 압력(MPE, 애프터터치)과 음색(MPE의 CC 74, 건반 위로 미끄러지기) — 누르거나 미끄러지면 그 음의 필터, 레벨, 모양만 움직인다.
+8dea9dda|- **연주하기 전에 준비 완료** (1.15.1): 앱이 열린 몇 초 뒤, 모든 이펙트와 악기가 복사본에서 소리 없이 한 번 연주되어, 사용하기 전에 휴대폰이 그 코드를 컴파일해 둔다 — 처음에도 끊김이 없다. 벤치마크는 각 경우의 첫 1초 이후 가장 느린 블록을 보여 준다.
 """
 
     private const val UR_1 = """
@@ -30870,5 +30880,6 @@ c586cfb5|- **ساز کے طور پر Velazquez** (1.13.5): + Add → Velazquez �
 529f48cc|- **تیز تر ساز** (1.14.0): لیئر سنتھ کا ہر ماخذ اپنی مرتب شدہ روٹین کے طور پر چلتا ہے — وہی آواز، پروسیسر کا ایک حصہ؛ Settings → Diagnostics کا بینچ مارک اب 1.7 کے بعد شامل کیے گئے ایفیکٹس اور ساز بھی ناپتا ہے۔
 2ebaae93|- **تیز تر ڈسٹارشن اور ماڈیولر سنتھ** (1.14.1): اوور سیمپل شدہ ڈسٹارشن، سازوں کے سُر اور CINDY کا ماڈیولیٹڈ فلٹر بہت کم پروسیسر لیتے ہیں — وہی آواز، سیمپل در سیمپل۔
 2f273fdb|- **ہر سُر کا دباؤ اور ٹمبر** (1.15.0): لیئر سنتھ کے راستوں کے دو ماخذ، ہر سُر کے اپنے — دباؤ (MPE، آفٹر ٹچ) اور ٹمبر (MPE کا CC 74، کلید پر انگلی سرکانا) — تاکہ دبانے یا سرکانے سے صرف اسی سُر کا فلٹر، سطح یا شکل بدلے۔
+8dea9dda|- **بجانے سے پہلے تیار** (1.15.1): ایپ کھلنے کے چند سیکنڈ بعد ہر ایفیکٹ اور ساز نقول پر ایک بار خاموشی سے بجایا جاتا ہے، تاکہ آپ کے استعمال سے پہلے فون ان کا کوڈ مرتب کر لے — پہلی بار بھی کوئی اٹکاؤ نہیں؛ بینچ مارک ہر کیس کا پہلے سیکنڈ کے بعد کا سب سے سست بلاک دکھاتا ہے۔
 """
 }
