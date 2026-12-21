@@ -72,8 +72,10 @@ internal class Svf : CModule() {
     private fun coef(fc0: Double, r: Double, rate: Int) {
         val fc = fc0.coerceIn(10.0, rate * 0.49)
         if (fc == lastFc && r == lastR) return
+        // 1.14.1: the resonance's damping only when the resonance moves (a pow per sample was most of a modulated filter)
+        if (r != lastR) k = 1.0 / svfQ(r)
         lastFc = fc; lastR = r
-        g = tan(PI * fc / rate); k = 1.0 / svfQ(r)
+        g = tan(PI * fc / rate)
         a1 = 1.0 / (1.0 + g * (g + k)); a2 = g * a1; a3 = g * a2
     }
 

@@ -1,0 +1,1 @@
+2ebaae93|- **Distorsion et synthé modulaire plus rapides** (1.14.1) : la distorsion suréchantillonnée, les hauteurs des instruments et le filtre modulé de CINDY prennent bien moins de processeur — le même son, échantillon par échantillon.

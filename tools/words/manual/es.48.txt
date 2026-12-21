@@ -1,0 +1,1 @@
+2ebaae93|- **Distorsión y sintetizador modular más rápidos** (1.14.1): la distorsión con sobremuestreo, las alturas de los instrumentos y el filtro modulado de CINDY usan mucho menos procesador — el mismo sonido, muestra por muestra.

@@ -108,7 +108,10 @@ fun exp2(x: Double): Double {
     val i = Math.floor(x)
     val f = x - i
     val p = 1.0 + f * (0.6931471805599453 + f * (0.2402265069591007 + f * (0.0555041086648216 + f * (0.0096181291076285 + f * (0.0013333558146428 + f * (0.0001540353039338 + f * 0.0000152527338040))))))
-    return Math.scalb(p, i.toInt())
+    // 1.14.1: the power of two built from its bits (Math.scalb is not an intrinsic: it was most of a modular voice's
+    // time); exactly scalb's value — p is in [1, 2), so any result down to 2^−1022 is a normal number, the product exact
+    val k = i.toInt()
+    return if (k in -1022..1023) p * java.lang.Double.longBitsToDouble((k + 1023).toLong() shl 52) else Math.scalb(p, k)
 }
 
 /** Frequency (Hz) of [semitones] from A4, fast. */

@@ -1,4 +1,16 @@
 # Changelog
+## 1.14.1 — Stage 7: oversampling, exp2 and the modular filter
+- **Oversampling** (Heisenberg's distortion, every engine that oversamples): the half-band filters read a doubled
+  history instead of wrapping every tap, compute only the taps that meet a sample (up-sampling stuffs zeros) and skip
+  the outputs down-sampling throws away. Heisenberg's 4× multiband distortion: 5.6× → 15× real time on the JVM here
+  (it was the heaviest insert, 1.8× on the CI's emulator).
+- **2^x** (every pitch and envelope of the instruments): the power of two built from its bits instead of `Math.scalb`,
+  which no runtime compiles inline — it was most of a modular voice's time.
+- **CINDY's filter** under modulation: its resonance's damping worked out only when the resonance moves, not at
+  every sample. The modular pad at 16 voices: 10.6× → 13.5×.
+- **Every sound exactly as before**: the oversampler at 1×, 2× and 4×, Heisenberg's distortion one band and three,
+  CINDY's four examples and 19 layer kinds checked sample for sample; 2^x compared bit for bit with `Math.scalb`
+  over 200 000 values.
 ## 1.14.0 — Stage 7: the layer synth runs compiled
 - The layer synth (every Sapphire instrument built from layers) had grown into one very long routine — past what a
   just-in-time compiler takes: on a desktop JVM it ran interpreted, and big routines compile badly on phones too. Each

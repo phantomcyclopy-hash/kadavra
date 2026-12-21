@@ -1,0 +1,1 @@
+Distortion with oversampling and the modular synth use much less processor, with exactly the same sound.

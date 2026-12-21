@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Oversampler and exp2 (1.14.1)
+- `Oversampler.Stage`: a 2·TAPS history written twice (the window contiguous), `real`/`zero` for the up stages (the
+  centre tap after a sample, the odd taps after a zero), `push` for the discarded down outputs — the same products in
+  the same order. `exp2`: `p × longBitsToDouble((k + 1023) shl 52)` for k in −1022..1023 (scalb otherwise).
+  `Svf.coef`: `k = 1/svfQ(r)` only when r changes. V1141Test hashes them against 1.14.0.
+
 ## LayerSynth split (1.14.0)
 - `LayerSynth.block` keeps the per-voice matrix, motions, envelopes and filter; each source is a method
   (`wavBlock`, `pluckBlock`, `tableBlock`, `grainBlock`, `waveguideBlock`, `modalBlock`, `fm4Block`, `addBlock`,
