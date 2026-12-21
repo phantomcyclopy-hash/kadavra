@@ -1,4 +1,9 @@
 # Changelog
+## 1.10.2 — Field as an instrument
+- **Field instrument** (+ Add → Field): a seed's field as a wavetable — eight cycles read round a circle in the field at
+  moments of its own time — its position swept slowly (every note together), so the field streams under the keys. It is a
+  wavetable layer: envelopes, filter, motions, the matrix, the channel's modulators and MPE all apply.
+- **Field…** on any wavetable layer: every frame from a new seed's field (the seed's own family or one of Lambda's six).
 ## 1.10.1 — Field as a modulation source
 - **Field** source: the seed's field (one of Lambda's six families, or the seed's own) read along the path the Field
   module plays it, once a cycle — free at its rate or in time with the song; a new seed is a new movement, the same

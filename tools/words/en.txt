@@ -1768,3 +1768,6 @@
 1784|The kind of field: the seed's own, or one of Lambda's
 1785|Another field: a new seed
 1786|Field
+1787|Every frame from a field of Lambda's: a new seed
+1788|Lambda's field as a wavetable: a seed's mathematics streaming under the keys
+1789|wavetable from Field

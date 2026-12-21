@@ -1807,6 +1807,9 @@ internal object WordTables {
 1784|The kind of field: the seed's own, or one of Lambda's
 1785|Another field: a new seed
 1786|Field
+1787|Every frame from a field of Lambda's: a new seed
+1788|Lambda's field as a wavetable: a seed's mathematics streaming under the keys
+1789|wavetable from Field
 """
 
     private const val PT_1 = """
@@ -3583,6 +3586,9 @@ internal object WordTables {
 1784|O tipo de campo: o da própria semente, ou um dos do Lambda
 1785|Outro campo: uma nova semente
 1786|Field
+1787|Todos os quadros de um campo do Lambda: uma nova semente
+1788|O campo do Lambda como wavetable: a matemática de uma semente fluindo sob as teclas
+1789|wavetable do Field
 """
 
     private const val MANUAL_PT_1 = """
@@ -4240,6 +4246,7 @@ f898c72b|- **Duofônico e parafônico** (1.9.1): VOZ → MODO de um oscilador of
 138191ca|- **MPE, pitch bend e aftertouch** (1.9.2): a roda de pitch de um teclado MIDI (±2 semitons) e o aftertouch chegam ao sintetizador que as teclas tocam; de um controlador MPE, cada nota tem o seu próprio bend (48 semitons) e a sua pressão (apertar mais a faz crescer).
 ee5c2aff|- **Equação, Caos e Autômato** (1.10.0): mais três fontes para qualquer modulação. **Equação**: uma fórmula que você digita, de t (segundos), p (a sua fase 0..1, livre ou no tempo), b (os tempos da música), x (o nível do que ela ouve, 0..1) e r (um valor aleatório a cada ciclo), com + − × / % ^, parênteses, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi e e; o resultado fica entre −1..1, e uma fórmula que não pode ser lida fica vermelha e não é usada. **Caos**: um caminho que nunca se repete (o sistema de Lorenz); CHAOS define o quão selvagem ele é, e em 0 ele se acalma. **Autômato**: uma fileira de 16 células que cresce por uma regra (0–255) a cada ciclo; as células do meio dão um valor em degraus; Regras lista as regras que continuam crescendo.
 9362b53b|- **Fonte Field** (1.10.1): o Field do Lambda move qualquer controle — o campo da semente lido ao longo do seu caminho uma vez por ciclo, livre ou no tempo da música. Seed dá um campo novo, FAMILY o seu tipo (o da própria semente ou um dos seis do Lambda); a mesma semente sempre se move do mesmo jeito.
+11a0f58a|- **Instrumento Field** (1.10.2): + Add → Field toca o campo de uma semente como wavetable — ciclos lidos em círculo no campo em momentos do seu tempo — com a posição varrendo devagar, de modo que o campo flui sob as teclas; todos os controles do sintetizador valem. Field… em qualquer camada wavetable tira os quadros do campo de uma nova semente.
 """
 
     private const val ES_1 = """
@@ -6016,6 +6023,9 @@ ee5c2aff|- **Equação, Caos e Autômato** (1.10.0): mais três fontes para qual
 1784|El tipo de campo: el de la propia semilla, o uno de los de Lambda
 1785|Otro campo: una semilla nueva
 1786|Field
+1787|Todos los cuadros de un campo de Lambda: una semilla nueva
+1788|El campo de Lambda como wavetable: las matemáticas de una semilla fluyendo bajo las teclas
+1789|wavetable del Field
 """
 
     private const val MANUAL_ES_1 = """
@@ -6673,6 +6683,7 @@ f898c72b|- **Duofónico y parafónico** (1.9.1): VOZ → MODO de un oscilador of
 138191ca|- **MPE, pitch bend y aftertouch** (1.9.2): la rueda de pitch de un teclado MIDI (±2 semitonos) y el aftertouch llegan al sintetizador que tocan las teclas; desde un controlador MPE, cada nota tiene su propio bend (48 semitonos) y su presión (apretar más la hace crecer).
 ee5c2aff|- **Ecuación, Caos y Autómata** (1.10.0): tres fuentes más para cualquier modulación. **Ecuación**: una fórmula que escribes, de t (segundos), p (su fase 0..1, libre o a tempo), b (los tiempos de la canción), x (el nivel de lo que oye, 0..1) y r (un valor aleatorio en cada ciclo), con + − × / % ^, paréntesis, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi y e; el resultado se mantiene entre −1..1, y una fórmula que no se puede leer se pone roja y no se toma. **Caos**: un camino que nunca se repite (el sistema de Lorenz); CHAOS fija lo salvaje que es, y en 0 se calma. **Autómata**: una fila de 16 células que crece según una regla (0–255) en cada ciclo; sus células del medio dan un valor escalonado; Reglas lista las reglas que siguen creciendo.
 9362b53b|- **Fuente Field** (1.10.1): el Field de Lambda mueve cualquier control — el campo de la semilla leído a lo largo de su camino una vez por ciclo, libre o a tempo con la canción. Seed da un campo nuevo, FAMILY su tipo (el de la propia semilla o uno de los seis de Lambda); la misma semilla siempre se mueve igual.
+11a0f58a|- **Instrumento Field** (1.10.2): + Add → Field toca el campo de una semilla como wavetable — ciclos leídos en círculo en el campo en momentos de su tiempo — con la posición barriendo despacio, de modo que el campo fluye bajo las teclas; todos los controles del sintetizador valen. Field… en cualquier capa wavetable toma sus cuadros del campo de una semilla nueva.
 """
 
     private const val JA_1 = """
@@ -8449,6 +8460,9 @@ ee5c2aff|- **Ecuación, Caos y Autómata** (1.10.0): tres fuentes más para cual
 1784|フィールドの種類：シード自身のもの、または Lambda のいずれか
 1785|別のフィールド：新しいシード
 1786|Field
+1787|すべてのフレームを Lambda のフィールドから：新しいシード
+1788|Lambda のフィールドをウェーブテーブルに：シードの数学が鍵盤の下で流れる
+1789|Field からのウェーブテーブル
 """
 
     private const val MANUAL_JA_1 = """
@@ -9106,6 +9120,7 @@ f898c72b|- **デュオフォニックとパラフォニック**（1.9.1）：オ
 138191ca|- **MPE、ピッチベンド、アフタータッチ**（1.9.2）：MIDI キーボードのピッチホイール（±2 半音）とアフタータッチが、鍵盤で弾くシンセに届きます。MPE コントローラーからは各音が自分のベンド（48 半音）と圧力（強く押すと膨らむ）を持ちます。
 ee5c2aff|- **数式、カオス、オートマトン**（1.10.0）：どのモジュレーションにも使えるソースが 3 つ増えました。**数式**：入力する式で、t（秒）、p（自身の位相 0..1、フリーまたはテンポ同期）、b（曲の拍）、x（聞いている音のレベル、0..1）、r（各サイクルのランダム値）を使い、+ − × / % ^、括弧、sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp、pi、e が書けます。結果は −1..1 に収まり、読み取れない式は赤くなり採用されません。**カオス**：決して繰り返さない軌道（ローレンツ系）。CHAOS で荒々しさを決め、0 では落ち着きます。**オートマトン**：16 個のセルの列が各サイクルにルール（0–255）で育ち、中央のセルが階段状の値を出します。「ルール」には育ち続けるルールが並びます。
 9362b53b|- **Field ソース**（1.10.1）：Lambda の Field がどのコントロールでも動かします。シードのフィールドをその経路に沿ってサイクルごとに一度読み、フリーまたは曲のテンポに合わせて動きます。Seed で新しいフィールド、FAMILY で種類（シード自身のもの、または Lambda の 6 種類のいずれか）を選びます。同じシードは常に同じ動きをします。
+11a0f58a|- **Field インストゥルメント**（1.10.2）：+ Add → Field は、シードのフィールドをウェーブテーブルとして鳴らします。フィールド内の円周に沿い、その時間のさまざまな瞬間で読んだサイクルで、ポジションがゆっくり動くため、フィールドが鍵盤の下で流れます。シンセのすべてのコントロールが使えます。どのウェーブテーブル・レイヤーでも Field… で新しいシードのフィールドからフレームを作れます。
 """
 
     private const val ZH_1 = """
@@ -10873,6 +10888,9 @@ ee5c2aff|- **数式、カオス、オートマトン**（1.10.0）：どのモ�
 1784|场的类型：种子自己的，或 Lambda 的某一种
 1785|另一个场：新的种子
 1786|Field
+1787|所有帧都来自 Lambda 的场：新的种子
+1788|Lambda 的场作为波表：一个种子的数学在琴键下流动
+1789|来自 Field 的波表
 """
 
     private const val MANUAL_ZH_1 = """
@@ -11530,6 +11548,7 @@ f898c72b|- **双音与伪复音**（1.9.1）：振荡器的 声部 → 模式 �
 138191ca|- **MPE、弯音与触后**（1.9.2）：MIDI 键盘的弯音轮（±2 个半音）和触后会传到琴键演奏的合成器；来自 MPE 控制器时，每个音都有自己的弯音（48 个半音）和压力（按得越重声音越强）。
 ee5c2aff|- **方程、混沌与自动机**（1.10.0）：又多了三个可用于任何调制的来源。**方程**：你输入的公式，可用 t（秒）、p（它的相位 0..1，自由或跟随节拍）、b（歌曲的拍）、x（它所听到声音的电平，0..1）和 r（每个周期一个随机值），支持 + − × / % ^、括号、sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp、pi 和 e；结果限制在 −1..1，无法读取的公式会变红且不被采用。**混沌**：永不重复的路径（洛伦兹系统）；CHAOS 设定它有多狂野，为 0 时会稳定下来。**自动机**：一排 16 个细胞，每个周期按一条规则（0–255）生长；中间的细胞给出阶梯状的值；“规则”列出能持续生长的规则。
 9362b53b|- **Field 来源**（1.10.1）：Lambda 的 Field 可以驱动任何控件——种子的场沿其路径每个周期读取一次，可自由或跟随歌曲节拍。Seed 产生新的场，FAMILY 决定其类型（种子自己的或 Lambda 六种之一）；同一个种子总是以同样方式变化。
+11a0f58a|- **Field 乐器**（1.10.2）：+ Add → Field 把一个种子的场作为波表演奏——在场中沿圆周、于其时间的不同时刻读取的周期——位置缓慢扫动，使场在琴键下流动；所有合成器控件都适用。在任何波表层上点 Field… 会从新种子的场中取得各帧。
 """
 
     private const val HI_1 = """
@@ -13303,6 +13322,9 @@ ee5c2aff|- **方程、混沌与自动机**（1.10.0）：又多了三个可用�
 1784|क्षेत्र का प्रकार: बीज का अपना, या Lambda का कोई एक
 1785|दूसरा क्षेत्र: एक नया बीज
 1786|Field
+1787|हर फ़्रेम Lambda के एक क्षेत्र से: एक नया बीज
+1788|Lambda का क्षेत्र वेवटेबल के रूप में: एक बीज का गणित कुंजियों के नीचे बहता हुआ
+1789|Field से वेवटेबल
 """
 
     private const val MANUAL_HI_1 = """
@@ -13966,6 +13988,7 @@ f898c72b|- **डुओफ़ोनिक और पैराफ़ोनिक**
 138191ca|- **MPE, पिच बेंड और आफ़्टरटच** (1.9.2): MIDI कीबोर्ड का पिच व्हील (±2 सेमीटोन) और आफ़्टरटच उस सिंथ तक पहुँचते हैं जिसे कुंजियाँ बजाती हैं; MPE कंट्रोलर से हर नोट का अपना बेंड (48 सेमीटोन) और दबाव (ज़्यादा दबाने पर नोट उभरता है) होता है।
 ee5c2aff|- **समीकरण, अराजकता और ऑटोमेटन** (1.10.0): किसी भी मॉड्यूलेशन के लिए तीन और स्रोत। **समीकरण**: आपका टाइप किया सूत्र, t (सेकंड), p (इसका फ़ेज़ 0..1, स्वतंत्र या ताल में), b (गीत की बीट), x (जो यह सुनता है उसका स्तर, 0..1) और r (हर चक्र में एक यादृच्छिक मान) से, + − × / % ^, कोष्ठक, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi और e के साथ; परिणाम −1..1 में रहता है, और जो सूत्र पढ़ा न जा सके वह लाल हो जाता है और लिया नहीं जाता। **अराजकता**: एक पथ जो कभी नहीं दोहराता (लॉरेंज़ प्रणाली); CHAOS तय करता है कि वह कितना उग्र है, और 0 पर वह शांत हो जाता है। **ऑटोमेटन**: 16 कोशिकाओं की एक पंक्ति जो हर चक्र में एक नियम (0–255) से बढ़ती है; बीच की कोशिकाएँ सीढ़ीदार मान देती हैं; नियम उन नियमों को दिखाता है जो बढ़ते रहते हैं।
 9362b53b|- **Field स्रोत** (1.10.1): Lambda का Field किसी भी नियंत्रण को चलाता है — बीज का क्षेत्र उसके पथ के साथ हर चक्र में एक बार पढ़ा जाता है, स्वतंत्र या गीत की ताल में। Seed नया क्षेत्र देता है, FAMILY उसका प्रकार (बीज का अपना या Lambda के छह में से एक); एक ही बीज हमेशा एक ही तरह चलता है।
+11a0f58a|- **Field वाद्य** (1.10.2): + Add → Field एक बीज के क्षेत्र को वेवटेबल की तरह बजाता है — क्षेत्र में एक वृत्त पर, उसके समय के क्षणों में पढ़े गए चक्र — उसकी स्थिति धीरे-धीरे घूमती है, जिससे क्षेत्र कुंजियों के नीचे बहता है; सिंथ के सभी नियंत्रण लागू होते हैं। किसी भी वेवटेबल परत पर Field… नए बीज के क्षेत्र से उसके फ़्रेम लेता है।
 """
 
     private const val FR_1 = """
@@ -15736,6 +15759,9 @@ ee5c2aff|- **समीकरण, अराजकता और ऑटोमेट
 1784|Le type de champ : celui de la graine, ou l'un de ceux de Lambda
 1785|Un autre champ : une nouvelle graine
 1786|Field
+1787|Toutes les trames d'un champ de Lambda : une nouvelle graine
+1788|Le champ de Lambda en wavetable : les mathématiques d'une graine qui coulent sous les touches
+1789|wavetable depuis Field
 """
 
     private const val MANUAL_FR_1 = """
@@ -16393,6 +16419,7 @@ f898c72b|- **Duophonique et paraphonique** (1.9.1) : VOIX → MODE d'un oscillat
 138191ca|- **MPE, pitch bend et aftertouch** (1.9.2) : la molette de pitch d'un clavier MIDI (±2 demi-tons) et l'aftertouch atteignent le synthé que jouent les touches ; depuis un contrôleur MPE, chaque note a son propre bend (48 demi-tons) et sa pression (appuyer plus fort la fait enfler).
 ee5c2aff|- **Équation, Chaos et Automate** (1.10.0) : trois sources de plus pour toute modulation. **Équation** : une formule que vous tapez, de t (secondes), p (sa phase 0..1, libre ou en rythme), b (les temps du morceau), x (le niveau de ce qu'elle entend, 0..1) et r (une valeur aléatoire à chaque cycle), avec + − × / % ^, parenthèses, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi et e ; le résultat reste dans −1..1, et une formule illisible devient rouge et n'est pas prise. **Chaos** : un chemin qui ne se répète jamais (le système de Lorenz) ; CHAOS règle sa sauvagerie, et à 0 il se calme. **Automate** : une rangée de 16 cellules qui pousse selon une règle (0–255) à chaque cycle ; ses cellules du milieu donnent une valeur en marches ; Règles liste les règles qui continuent de pousser.
 9362b53b|- **Source Field** (1.10.1) : le Field de Lambda déplace n'importe quelle commande — le champ de la graine lu le long de son chemin une fois par cycle, libre ou en rythme avec le morceau. Seed donne un nouveau champ, FAMILY son type (celui de la graine ou l'un des six de Lambda) ; la même graine bouge toujours de la même façon.
+11a0f58a|- **Instrument Field** (1.10.2) : + Add → Field joue le champ d'une graine en wavetable — des cycles lus en cercle dans le champ à des moments de son temps — sa position balayant lentement, si bien que le champ coule sous les touches ; toutes les commandes du synthé s'appliquent. Field… sur n'importe quelle couche wavetable prend ses trames dans le champ d'une nouvelle graine.
 """
 
     private const val AR_1 = """
@@ -18163,6 +18190,9 @@ ee5c2aff|- **Équation, Chaos et Automate** (1.10.0) : trois sources de plus pou
 1784|نوع الحقل: الخاص بالبذرة، أو أحد أنواع Lambda
 1785|حقل آخر: بذرة جديدة
 1786|Field
+1787|كل الإطارات من حقل لـ Lambda: بذرة جديدة
+1788|حقل Lambda كجدول موجي: رياضيات بذرة تتدفق تحت المفاتيح
+1789|جدول موجي من Field
 """
 
     private const val MANUAL_AR_1 = """
@@ -18823,6 +18853,7 @@ ee5c2aff|- **المعادلة والفوضى والآلة الخلوية** (1.10
 
     private const val MANUAL_AR_4 = """
 9362b53b|- **مصدر Field** (1.10.1): يحرّك Field من Lambda أي عنصر تحكم — حقل البذرة مقروءًا على طول مساره مرة كل دورة، حرًّا أو مع إيقاع الأغنية. يعطي Seed حقلًا جديدًا، ويحدد FAMILY نوعه (الخاص بالبذرة أو أحد أنواع Lambda الستة)؛ والبذرة نفسها تتحرك دائمًا بالطريقة نفسها.
+11a0f58a|- **آلة Field** (1.10.2): + Add → Field يعزف حقل بذرة كجدول موجي — دورات مقروءة على دائرة في الحقل في لحظات من زمنه — وموضعه يمسح ببطء، فيتدفق الحقل تحت المفاتيح؛ وتنطبق كل عناصر تحكم السنث. ويأخذ Field… على أي طبقة جدول موجي إطاراتها من حقل بذرة جديدة.
 """
 
     private const val RU_1 = """
@@ -20593,6 +20624,9 @@ ee5c2aff|- **المعادلة والفوضى والآلة الخلوية** (1.10
 1784|Тип поля: собственный у зерна или один из типов Lambda
 1785|Другое поле: новое зерно
 1786|Field
+1787|Все кадры из поля Lambda: новое зерно
+1788|Поле Lambda как волновая таблица: математика зерна, текущая под клавишами
+1789|волновая таблица из Field
 """
 
     private const val MANUAL_RU_1 = """
@@ -21253,6 +21287,7 @@ f898c72b|- **Дуофонический и парафонический** (1.9.1
 138191ca|- **MPE, питч-бенд и послекасание** (1.9.2): колесо питча MIDI-клавиатуры (±2 полутона) и послекасание доходят до синтезатора, на котором играют клавиши; с MPE-контроллера у каждой ноты свой бенд (48 полутонов) и своё давление (нажмите сильнее — нота нарастает).
 ee5c2aff|- **Уравнение, Хаос и Автомат** (1.10.0): ещё три источника для любой модуляции. **Уравнение**: формула, которую вы вводите, от t (секунды), p (его фаза 0..1, свободно или в темп), b (доли песни), x (уровень того, что он слышит, 0..1) и r (случайное значение на каждом цикле), с + − × / % ^, скобками, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi и e; результат держится в −1..1, а формула, которую нельзя прочитать, краснеет и не принимается. **Хаос**: путь, который никогда не повторяется (система Лоренца); CHAOS задаёт, насколько он дик, а при 0 он успокаивается. **Автомат**: ряд из 16 клеток, растущий по правилу (0–255) на каждом цикле; средние клетки дают ступенчатое значение; «Правила» перечисляет те, что продолжают расти.
 9362b53b|- **Источник Field** (1.10.1): Field из Lambda двигает любой регулятор — поле зерна, прочитанное вдоль его пути один раз за цикл, свободно или в темп песни. Seed даёт новое поле, FAMILY — его тип (собственный у зерна или один из шести типов Lambda); одно и то же зерно всегда движется одинаково.
+11a0f58a|- **Инструмент Field** (1.10.2): + Add → Field играет поле зерна как волновую таблицу — циклы, прочитанные по кругу в поле в моменты его времени, — а позиция медленно движется, так что поле течёт под клавишами; действуют все регуляторы синтезатора. Field… на любом слое волновой таблицы берёт кадры из поля нового зерна.
 """
 
     private const val BN_1 = """
@@ -23026,6 +23061,9 @@ ee5c2aff|- **Уравнение, Хаос и Автомат** (1.10.0): ещё �
 1784|ক্ষেত্রের ধরন: বীজের নিজস্ব, বা Lambda-র কোনো একটি
 1785|আরেকটি ক্ষেত্র: নতুন বীজ
 1786|Field
+1787|প্রতিটি ফ্রেম Lambda-র একটি ক্ষেত্র থেকে: নতুন বীজ
+1788|Lambda-র ক্ষেত্র ওয়েভটেবিল হিসেবে: একটি বীজের গণিত কীগুলোর নিচে বয়ে চলে
+1789|Field থেকে ওয়েভটেবিল
 """
 
     private const val MANUAL_BN_1 = """
@@ -23689,6 +23727,7 @@ f898c72b|- **ডুওফোনিক ও প্যারাফোনিক** (1
 138191ca|- **MPE, পিচ বেন্ড ও আফটারটাচ** (1.9.2): MIDI কিবোর্ডের পিচ হুইল (±2 সেমিটোন) ও আফটারটাচ সেই সিন্থে পৌঁছায় যেটি কীগুলো বাজায়; MPE কন্ট্রোলার থেকে প্রতিটি নোটের নিজস্ব বেন্ড (48 সেমিটোন) ও চাপ (জোরে চাপলে নোট ফুলে ওঠে) থাকে।
 ee5c2aff|- **সমীকরণ, বিশৃঙ্খলা ও অটোমেটন** (1.10.0): যেকোনো মডুলেশনের জন্য আরও তিনটি উৎস। **সমীকরণ**: আপনার টাইপ করা সূত্র, t (সেকেন্ড), p (এর ফেজ 0..1, মুক্ত বা তালে), b (গানের বিট), x (যা শোনে তার মাত্রা, 0..1) ও r (প্রতি চক্রে একটি এলোমেলো মান) দিয়ে, + − × / % ^, বন্ধনী, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi ও e সহ; ফল −1..1-এর মধ্যে থাকে, আর যে সূত্র পড়া যায় না তা লাল হয় ও নেওয়া হয় না। **বিশৃঙ্খলা**: এমন পথ যা কখনো পুনরাবৃত্তি হয় না (লরেঞ্জ ব্যবস্থা); CHAOS ঠিক করে সেটি কতটা বন্য, আর 0-তে সেটি থিতু হয়। **অটোমেটন**: 16টি কোষের এক সারি যা প্রতি চক্রে একটি নিয়মে (0–255) বাড়ে; মাঝের কোষগুলো ধাপে ধাপে মান দেয়; নিয়মগুলো সেই নিয়মগুলো দেখায় যা বাড়তে থাকে।
 9362b53b|- **Field উৎস** (1.10.1): Lambda-র Field যেকোনো নিয়ন্ত্রণ নাড়ায় — বীজের ক্ষেত্র তার পথ ধরে প্রতি চক্রে একবার পড়া হয়, মুক্তভাবে বা গানের তালে। Seed নতুন ক্ষেত্র দেয়, FAMILY তার ধরন (বীজের নিজস্ব বা Lambda-র ছয়টির একটি); একই বীজ সবসময় একইভাবে নড়ে।
+11a0f58a|- **Field যন্ত্র** (1.10.2): + Add → Field একটি বীজের ক্ষেত্রকে ওয়েভটেবিল হিসেবে বাজায় — ক্ষেত্রের ভেতরে একটি বৃত্ত ধরে, তার সময়ের বিভিন্ন মুহূর্তে পড়া চক্র — অবস্থান ধীরে সরে, ফলে ক্ষেত্রটি কীগুলোর নিচে বয়ে চলে; সিন্থের সব নিয়ন্ত্রণ খাটে। যেকোনো ওয়েভটেবিল স্তরে Field… নতুন বীজের ক্ষেত্র থেকে ফ্রেম নেয়।
 """
 
     private const val KO_1 = """
@@ -25459,6 +25498,9 @@ ee5c2aff|- **সমীকরণ, বিশৃঙ্খলা ও অটোমে
 1784|필드 종류: 시드 자체의 것, 또는 Lambda의 종류 중 하나
 1785|다른 필드: 새 시드
 1786|Field
+1787|모든 프레임을 Lambda의 필드에서: 새 시드
+1788|Lambda의 필드를 웨이브테이블로: 시드의 수학이 건반 아래로 흐름
+1789|Field에서 만든 웨이브테이블
 """
 
     private const val MANUAL_KO_1 = """
@@ -26116,6 +26158,7 @@ f898c72b|- **듀오포닉과 파라포닉** (1.9.1): 오실레이터의 보이�
 138191ca|- **MPE, 피치 벤드, 애프터터치** (1.9.2): MIDI 키보드의 피치 휠(±2 반음)과 애프터터치가 건반이 연주하는 신스에 전달됩니다. MPE 컨트롤러에서는 각 음이 자기만의 벤드(48 반음)와 압력(세게 누를수록 커짐)을 가집니다.
 ee5c2aff|- **수식, 카오스, 오토마톤** (1.10.0): 어떤 모듈레이션에도 쓸 수 있는 소스 세 가지가 더해졌습니다. **수식**: 직접 입력하는 식으로 t(초), p(자신의 위상 0..1, 자유 또는 템포 동기), b(곡의 박), x(듣는 소리의 레벨, 0..1), r(주기마다 무작위 값)을 쓰며 + − × / % ^, 괄호, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi, e를 지원합니다. 결과는 −1..1 안에 머물고, 읽을 수 없는 식은 빨갛게 표시되며 적용되지 않습니다. **카오스**: 결코 반복되지 않는 경로(로렌츠 시스템). CHAOS로 얼마나 거친지 정하며 0에서는 잦아듭니다. **오토마톤**: 16개 셀의 줄이 주기마다 규칙(0–255)에 따라 자라고, 가운데 셀이 계단 모양의 값을 냅니다. '규칙'에는 계속 자라는 규칙이 나옵니다.
 9362b53b|- **Field 소스** (1.10.1): Lambda의 Field가 어떤 컨트롤이든 움직입니다. 시드의 필드를 그 경로를 따라 주기마다 한 번 읽으며, 자유롭게 또는 곡의 템포에 맞춰 움직입니다. Seed는 새 필드를, FAMILY는 그 종류(시드 자체의 것 또는 Lambda의 여섯 가지 중 하나)를 정합니다. 같은 시드는 언제나 같은 방식으로 움직입니다.
+11a0f58a|- **Field 악기** (1.10.2): + Add → Field는 시드의 필드를 웨이브테이블로 연주합니다. 필드 안의 원을 따라 그 시간의 여러 순간에 읽은 사이클이며, 위치가 천천히 움직여 필드가 건반 아래로 흐릅니다. 신스의 모든 컨트롤이 적용됩니다. 어떤 웨이브테이블 레이어에서든 Field…는 새 시드의 필드에서 프레임을 가져옵니다.
 """
 
     private const val UR_1 = """
@@ -27886,6 +27929,9 @@ ee5c2aff|- **수식, 카오스, 오토마톤** (1.10.0): 어떤 모듈레이션�
 1784|میدان کی قسم: بیج کی اپنی، یا Lambda کی کوئی ایک
 1785|دوسرا میدان: ایک نیا بیج
 1786|Field
+1787|ہر فریم Lambda کے ایک میدان سے: ایک نیا بیج
+1788|Lambda کا میدان ویو ٹیبل کے طور پر: ایک بیج کی ریاضی کلیدوں کے نیچے بہتی ہوئی
+1789|Field سے ویو ٹیبل
 """
 
     private const val MANUAL_UR_1 = """
@@ -28546,5 +28592,6 @@ f898c72b|- **ڈوفونک اور پیرافونک** (1.9.1): کسی آسیلیٹ
 138191ca|- **MPE، پچ بینڈ اور آفٹرٹچ** (1.9.2): MIDI کی بورڈ کا پچ وہیل (±2 سیمی ٹون) اور آفٹرٹچ اس سنتھ تک پہنچتے ہیں جسے کلیدیں بجاتی ہیں؛ MPE کنٹرولر سے ہر نوٹ کا اپنا بینڈ (48 سیمی ٹون) اور دباؤ (زیادہ دبانے پر نوٹ ابھرتا ہے) ہوتا ہے۔
 ee5c2aff|- **مساوات، افراتفری اور آٹومیٹن** (1.10.0): کسی بھی ماڈیولیشن کے لیے تین مزید ذرائع۔ **مساوات**: آپ کا ٹائپ کیا فارمولا، t (سیکنڈ)، p (اس کا فیز 0..1، آزاد یا تال میں)، b (گانے کی بیٹس)، x (جو یہ سنتا ہے اس کی سطح، 0..1) اور r (ہر چکر میں ایک بے ترتیب قدر) سے، + − × / % ^، قوسین، sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp، pi اور e کے ساتھ؛ نتیجہ −1..1 میں رہتا ہے، اور جو فارمولا پڑھا نہ جا سکے وہ سرخ ہو جاتا ہے اور لیا نہیں جاتا۔ **افراتفری**: ایک راستہ جو کبھی نہیں دہراتا (لورینز نظام)؛ CHAOS طے کرتا ہے کہ وہ کتنا بے قابو ہے، اور 0 پر وہ ٹھہر جاتا ہے۔ **آٹومیٹن**: 16 خلیوں کی ایک قطار جو ہر چکر میں ایک قاعدے (0–255) سے بڑھتی ہے؛ درمیانی خلیے سیڑھی دار قدر دیتے ہیں؛ قواعد ان قواعد کو دکھاتا ہے جو بڑھتے رہتے ہیں۔
 9362b53b|- **Field ذریعہ** (1.10.1): Lambda کا Field کسی بھی کنٹرول کو حرکت دیتا ہے — بیج کا میدان اس کے راستے پر ہر چکر میں ایک بار پڑھا جاتا ہے، آزاد یا گانے کی تال میں۔ Seed نیا میدان دیتا ہے، FAMILY اس کی قسم (بیج کی اپنی یا Lambda کی چھ میں سے ایک)؛ ایک ہی بیج ہمیشہ ایک ہی طرح حرکت کرتا ہے۔
+11a0f58a|- **Field ساز** (1.10.2): + Add → Field ایک بیج کے میدان کو ویو ٹیبل کی طرح بجاتا ہے — میدان میں ایک دائرے پر، اس کے وقت کے لمحوں میں پڑھے گئے چکر — اس کی جگہ آہستہ آہستہ گھومتی ہے، تاکہ میدان کلیدوں کے نیچے بہے؛ سنتھ کے سب کنٹرول لاگو ہوتے ہیں۔ کسی بھی ویو ٹیبل تہہ پر Field… نئے بیج کے میدان سے اس کے فریم لیتا ہے۔
 """
 }

@@ -124,6 +124,10 @@ internal fun WaveTableEditor(vm: KadavraViewModel, l: Layer, col: Color) {
             PChip("Start this frame from a shape", "Shape…") {
                 vm.pick("Frame ${fi + 1} from", TableFrame.STARTS.map { it.first }) { i -> put(fi, TableFrame.STARTS[i].second) }
             }
+            PChip("Every frame from a field of Lambda's: a new seed", "Field…") {
+                val fams = listOf("seed's") + com.kadavra.lambda.MathematicalFamily.values().map { it.name.lowercase() }
+                vm.pick("FAMILY", fams) { i -> sp.layer("wavetable from Field") { x -> x.copy(table = com.kadavra.lambda.FieldTable.frames((1L..99999L).random(), i - 1)) } }
+            }
             PChip("Softens the frame: its highest harmonics fade", "Smooth") { put(fi, WaveTables.smooth(f)) }
             if (frames.size < TableFrame.MAX) PChip("Adds a frame after this one (a copy of it, to change)", "+ Frame") {
                 sp.layer("wavetable") { x -> val list = x.frames.toMutableList(); list.add(fi + 1, f); x.copy(table = list.take(TableFrame.MAX)) }; sel = fi + 1

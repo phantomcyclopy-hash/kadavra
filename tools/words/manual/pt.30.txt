@@ -1,0 +1,1 @@
+11a0f58a|- **Instrumento Field** (1.10.2): + Add → Field toca o campo de uma semente como wavetable — ciclos lidos em círculo no campo em momentos do seu tempo — com a posição varrendo devagar, de modo que o campo flui sob as teclas; todos os controles do sintetizador valem. Field… em qualquer camada wavetable tira os quadros do campo de uma nova semente.

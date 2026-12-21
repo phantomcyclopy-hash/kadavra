@@ -1768,3 +1768,6 @@
 1784|O tipo de campo: o da própria semente, ou um dos do Lambda
 1785|Outro campo: uma nova semente
 1786|Field
+1787|Todos os quadros de um campo do Lambda: uma nova semente
+1788|O campo do Lambda como wavetable: a matemática de uma semente fluindo sob as teclas
+1789|wavetable do Field

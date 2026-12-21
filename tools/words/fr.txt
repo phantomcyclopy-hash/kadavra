@@ -1762,3 +1762,6 @@
 1784|Le type de champ : celui de la graine, ou l'un de ceux de Lambda
 1785|Un autre champ : une nouvelle graine
 1786|Field
+1787|Toutes les trames d'un champ de Lambda : une nouvelle graine
+1788|Le champ de Lambda en wavetable : les mathématiques d'une graine qui coulent sous les touches
+1789|wavetable depuis Field

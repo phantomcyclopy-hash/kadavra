@@ -1158,6 +1158,8 @@ class SapphireController(internal val h: SessionHost) {
     /** 0.94.0: a wavetable (a sine morphing into a saw as POSITION rises; drawn or additive frames to change). */
     private fun tableLayer() = Layer("Table", source = LayerSource.TABLE, table = com.kadavra.cindy.TableFrame.DEFAULT, tablePos = 0.3,
         cutoff = 9000.0, amp = com.kadavra.cindy.Envelope(5.0, 400.0, 0.8, 400.0), level = -8.0)
+    fun newField(ch: Int, seed: Long = (1L..99999L).random()) = newChannelInstrument(ch, TrackerInstrument("Field", kind = "layers", voicing = Voicing(), layers = listOf(com.kadavra.lambda.FieldTable.layer(seed))))
+
     fun newTable(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Wavetable", kind = "layers", voicing = Voicing(), layers = listOf(tableLayer())))
 
     /** 0.94.0: a granulator of [sample] (none yet: its SOURCE asks for one). */
