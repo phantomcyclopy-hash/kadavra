@@ -1835,6 +1835,16 @@ internal object WordTables {
 1812|reading the image
 1813|could not read it
 1814|values
+1815|Phase distortion
+1816|Wavefolder
+1817|a cosine bent into saws, pulses and resonant peaks
+1818|clean, bright, digital
+1819|a sine folded back on itself
+1820|from round to metallic as it folds
+1821|PD wave
+1822|fold symmetry
+1823|PD
+1824|resonant
 """
 
     private const val PT_1 = """
@@ -3639,6 +3649,16 @@ internal object WordTables {
 1812|lendo a imagem
 1813|não foi possível ler
 1814|valores
+1815|Distorção de fase
+1816|Dobrador de onda
+1817|um cosseno dobrado em serras, pulsos e picos ressonantes
+1818|limpo, brilhante, digital
+1819|um seno dobrado sobre si mesmo
+1820|de redondo a metálico conforme dobra
+1821|onda PD
+1822|simetria da dobra
+1823|PD
+1824|ressonante
 """
 
     private const val MANUAL_PT_1 = """
@@ -4298,6 +4318,7 @@ ee5c2aff|- **Equação, Caos e Autômato** (1.10.0): mais três fontes para qual
 9362b53b|- **Fonte Field** (1.10.1): o Field do Lambda move qualquer controle — o campo da semente lido ao longo do seu caminho uma vez por ciclo, livre ou no tempo da música. Seed dá um campo novo, FAMILY o seu tipo (o da própria semente ou um dos seis do Lambda); a mesma semente sempre se move do mesmo jeito.
 11a0f58a|- **Instrumento Field** (1.10.2): + Add → Field toca o campo de uma semente como wavetable — ciclos lidos em círculo no campo em momentos do seu tempo — com a posição varrendo devagar, de modo que o campo flui sob as teclas; todos os controles do sintetizador valem. Field… em qualquer camada wavetable tira os quadros do campo de uma nova semente.
 64d01d00|- **Fonte Curve** (1.10.3): uma curva lida de uma imagem (coluna a coluna) ou de um vídeo (quadro a quadro) move qualquer controle. Escolha o que ela lê — brilho, movimento, saturação, matiz, vermelho, verde, azul, detalhe ou altura (onde a luz fica) — e a sua faixa: como medido, ou esticada para preencher; a profundidade, o deslocamento e a curva da rota a mapeiam no controle. Ela toca uma vez por ciclo: de início no próprio comprimento do vídeo, em qualquer taxa, ou no tempo da música.
+8f4af50c|- **Distorção de fase e dobrador de onda** (1.11.0): mais duas fontes de síntese, como instrumentos ou camadas. **A distorção de fase** dobra a fase de um cosseno em uma serra, um pulso ou um pico ressonante (WAVE), até onde SHAPE mandar; **o dobrador de onda** dobra um seno sobre si mesmo (FOLD), fora do centro com SYMMETRY. O movimento SHAPE move qualquer um dos dois (o envelope dele dá o ataque brilhante). Ambos mantêm os harmônicos abaixo do que a altura permite, então as notas agudas ficam limpas.
 """
 
     private const val ES_1 = """
@@ -6102,6 +6123,16 @@ ee5c2aff|- **Equação, Caos e Autômato** (1.10.0): mais três fontes para qual
 1812|leyendo la imagen
 1813|no se pudo leer
 1814|valores
+1815|Distorsión de fase
+1816|Plegador de onda
+1817|un coseno doblado en sierras, pulsos y picos resonantes
+1818|limpio, brillante, digital
+1819|un seno plegado sobre sí mismo
+1820|de redondo a metálico a medida que se pliega
+1821|onda PD
+1822|simetría del pliegue
+1823|PD
+1824|resonante
 """
 
     private const val MANUAL_ES_1 = """
@@ -6761,6 +6792,7 @@ ee5c2aff|- **Ecuación, Caos y Autómata** (1.10.0): tres fuentes más para cual
 9362b53b|- **Fuente Field** (1.10.1): el Field de Lambda mueve cualquier control — el campo de la semilla leído a lo largo de su camino una vez por ciclo, libre o a tempo con la canción. Seed da un campo nuevo, FAMILY su tipo (el de la propia semilla o uno de los seis de Lambda); la misma semilla siempre se mueve igual.
 11a0f58a|- **Instrumento Field** (1.10.2): + Add → Field toca el campo de una semilla como wavetable — ciclos leídos en círculo en el campo en momentos de su tiempo — con la posición barriendo despacio, de modo que el campo fluye bajo las teclas; todos los controles del sintetizador valen. Field… en cualquier capa wavetable toma sus cuadros del campo de una semilla nueva.
 64d01d00|- **Fuente Curve** (1.10.3): una curva leída de una imagen (columna a columna) o de un vídeo (cuadro a cuadro) mueve cualquier control. Elige lo que lee — brillo, movimiento, saturación, tono, rojo, verde, azul, detalle o altura (dónde está la luz) — y su rango: tal como se mide, o estirada para llenar; la profundidad, el desplazamiento y la curva de la ruta la mapean sobre el control. Suena una vez por ciclo: al principio, la duración propia del vídeo; cualquier velocidad; o a tempo con la canción.
+8f4af50c|- **Distorsión de fase y plegador de onda** (1.11.0): dos fuentes de síntesis más, como instrumentos o capas. **La distorsión de fase** dobla la fase de un coseno en una sierra, un pulso o un pico resonante (WAVE), hasta donde diga SHAPE; **el plegador de onda** pliega un seno sobre sí mismo (FOLD), fuera del centro con SYMMETRY. El movimiento SHAPE mueve cualquiera de los dos (su envolvente da el ataque brillante). Ambos mantienen sus armónicos por debajo de lo que permite la altura, así que las notas agudas quedan limpias.
 """
 
     private const val JA_1 = """
@@ -8565,6 +8597,16 @@ ee5c2aff|- **Ecuación, Caos y Autómata** (1.10.0): tres fuentes más para cual
 1812|画像を読み込み中
 1813|読み取れませんでした
 1814|個の値
+1815|位相歪み
+1816|ウェーブフォルダー
+1817|コサインを曲げてノコギリ波、パルス、共鳴ピークに
+1818|クリーン、明るい、デジタル
+1819|自分自身に折り返されたサイン波
+1820|折れるほど丸い音から金属的な音へ
+1821|PD 波形
+1822|フォールドの対称性
+1823|PD
+1824|レゾナント
 """
 
     private const val MANUAL_JA_1 = """
@@ -9224,6 +9266,7 @@ ee5c2aff|- **数式、カオス、オートマトン**（1.10.0）：どのモ�
 9362b53b|- **Field ソース**（1.10.1）：Lambda の Field がどのコントロールでも動かします。シードのフィールドをその経路に沿ってサイクルごとに一度読み、フリーまたは曲のテンポに合わせて動きます。Seed で新しいフィールド、FAMILY で種類（シード自身のもの、または Lambda の 6 種類のいずれか）を選びます。同じシードは常に同じ動きをします。
 11a0f58a|- **Field インストゥルメント**（1.10.2）：+ Add → Field は、シードのフィールドをウェーブテーブルとして鳴らします。フィールド内の円周に沿い、その時間のさまざまな瞬間で読んだサイクルで、ポジションがゆっくり動くため、フィールドが鍵盤の下で流れます。シンセのすべてのコントロールが使えます。どのウェーブテーブル・レイヤーでも Field… で新しいシードのフィールドからフレームを作れます。
 64d01d00|- **Curve ソース**（1.10.3）：画像（列ごと）や動画（フレームごと）から読んだカーブが、どのコントロールでも動かします。読むもの（明るさ、動き、彩度、色相、赤、緑、青、ディテール、高さ＝光の位置）と範囲（測ったまま、または全体に引き伸ばす）を選び、ルートの深さ・オフセット・カーブでコントロールに割り当てます。サイクルごとに一度再生され、最初は動画自身の長さ、任意のレート、または曲のテンポに合わせられます。
+8f4af50c|- **位相歪みとウェーブフォルダー**（1.11.0）：インストゥルメントにもレイヤーにも使える 2 つの新しい音源。**位相歪み**はコサインの位相を曲げてノコギリ波・パルス・共鳴ピーク（WAVE）にし、その度合いは SHAPE で決まります。**ウェーブフォルダー**はサイン波を自分自身に折り返し（FOLD）、SYMMETRY で中心からずらします。SHAPE モーションでどちらも動かせ、そのエンベロープで明るいアタックが得られます。どちらも倍音を音高が許す範囲に収めるので、高音でもきれいです。
 """
 
     private const val ZH_1 = """
@@ -11022,6 +11065,16 @@ ee5c2aff|- **数式、カオス、オートマトン**（1.10.0）：どのモ�
 1812|正在读取图像
 1813|无法读取
 1814|个值
+1815|相位失真
+1816|波形折叠器
+1817|把余弦弯成锯齿波、脉冲波和共振峰
+1818|干净、明亮、数字感
+1819|一个折回自身的正弦波
+1820|随着折叠从圆润变为金属感
+1821|PD 波形
+1822|折叠对称
+1823|PD
+1824|共振
 """
 
     private const val MANUAL_ZH_1 = """
@@ -11681,6 +11734,7 @@ ee5c2aff|- **方程、混沌与自动机**（1.10.0）：又多了三个可用�
 9362b53b|- **Field 来源**（1.10.1）：Lambda 的 Field 可以驱动任何控件——种子的场沿其路径每个周期读取一次，可自由或跟随歌曲节拍。Seed 产生新的场，FAMILY 决定其类型（种子自己的或 Lambda 六种之一）；同一个种子总是以同样方式变化。
 11a0f58a|- **Field 乐器**（1.10.2）：+ Add → Field 把一个种子的场作为波表演奏——在场中沿圆周、于其时间的不同时刻读取的周期——位置缓慢扫动，使场在琴键下流动；所有合成器控件都适用。在任何波表层上点 Field… 会从新种子的场中取得各帧。
 64d01d00|- **Curve 来源**（1.10.3）：从图像（逐列）或视频（逐帧）读取的曲线可以驱动任何控件。选择它读取什么——亮度、运动、饱和度、色相、红、绿、蓝、细节或高度（光所在的位置）——以及范围：按测量值，或拉伸以填满；路由的深度、偏移和曲线把它映射到控件上。它每个周期播放一次：起初为视频自身的长度，也可任意速率，或跟随歌曲节拍。
+8f4af50c|- **相位失真与波形折叠器**（1.11.0）：又多了两种合成来源，可作为乐器或层。**相位失真**把余弦的相位弯成锯齿波、脉冲波或共振峰（WAVE），程度由 SHAPE 决定；**波形折叠器**把正弦波折回自身（FOLD），用 SYMMETRY 偏离中心。SHAPE 运动可以驱动两者（其包络带来明亮的起音）。两者都把谐波保持在音高允许的范围内，因此高音依然干净。
 """
 
     private const val HI_1 = """
@@ -13482,6 +13536,16 @@ ee5c2aff|- **方程、混沌与自动机**（1.10.0）：又多了三个可用�
 1812|छवि पढ़ी जा रही है
 1813|पढ़ा नहीं जा सका
 1814|मान
+1815|फ़ेज़ विरूपण
+1816|वेवफ़ोल्डर
+1817|कोसाइन को आरी, पल्स और अनुनादी शिखरों में मोड़ा गया
+1818|साफ़, चमकीला, डिजिटल
+1819|अपने ऊपर मोड़ी गई एक साइन तरंग
+1820|मुड़ने के साथ गोल से धात्विक
+1821|PD तरंग
+1822|फ़ोल्ड समरूपता
+1823|PD
+1824|अनुनादी
 """
 
     private const val MANUAL_HI_1 = """
@@ -14147,6 +14211,7 @@ ee5c2aff|- **समीकरण, अराजकता और ऑटोमेट
 9362b53b|- **Field स्रोत** (1.10.1): Lambda का Field किसी भी नियंत्रण को चलाता है — बीज का क्षेत्र उसके पथ के साथ हर चक्र में एक बार पढ़ा जाता है, स्वतंत्र या गीत की ताल में। Seed नया क्षेत्र देता है, FAMILY उसका प्रकार (बीज का अपना या Lambda के छह में से एक); एक ही बीज हमेशा एक ही तरह चलता है।
 11a0f58a|- **Field वाद्य** (1.10.2): + Add → Field एक बीज के क्षेत्र को वेवटेबल की तरह बजाता है — क्षेत्र में एक वृत्त पर, उसके समय के क्षणों में पढ़े गए चक्र — उसकी स्थिति धीरे-धीरे घूमती है, जिससे क्षेत्र कुंजियों के नीचे बहता है; सिंथ के सभी नियंत्रण लागू होते हैं। किसी भी वेवटेबल परत पर Field… नए बीज के क्षेत्र से उसके फ़्रेम लेता है।
 64d01d00|- **Curve स्रोत** (1.10.3): किसी छवि (कॉलम-दर-कॉलम) या वीडियो (फ़्रेम-दर-फ़्रेम) से पढ़ा गया वक्र किसी भी नियंत्रण को चलाता है। चुनें कि वह क्या पढ़े — चमक, गति, संतृप्ति, रंगत, लाल, हरा, नीला, विवरण या ऊँचाई (प्रकाश कहाँ है) — और उसकी सीमा: जैसा मापा गया, या भरने तक फैलाया गया; रूट की गहराई, ऑफ़सेट और वक्र उसे नियंत्रण पर मैप करते हैं। यह हर चक्र में एक बार बजता है: शुरू में वीडियो की अपनी लंबाई पर, किसी भी दर पर, या गीत की ताल में।
+8f4af50c|- **फ़ेज़ विरूपण और वेवफ़ोल्डर** (1.11.0): वाद्य या परत के रूप में दो और संश्लेषण स्रोत। **फ़ेज़ विरूपण** कोसाइन के फ़ेज़ को आरी, पल्स या अनुनादी शिखर (WAVE) में मोड़ता है, जितना SHAPE कहे; **वेवफ़ोल्डर** साइन को अपने ऊपर मोड़ता है (FOLD), SYMMETRY से केंद्र से हटाकर। SHAPE गति दोनों को चलाती है (उसका एनवेलप चमकीला आक्रमण देता है)। दोनों अपने हार्मोनिक्स को पिच की अनुमति के भीतर रखते हैं, इसलिए ऊँचे स्वर साफ़ रहते हैं।
 """
 
     private const val FR_1 = """
@@ -15945,6 +16010,16 @@ ee5c2aff|- **समीकरण, अराजकता और ऑटोमेट
 1812|lecture de l'image
 1813|impossible de le lire
 1814|valeurs
+1815|Distorsion de phase
+1816|Replieur d'onde
+1817|un cosinus plié en dents de scie, impulsions et pics résonants
+1818|net, brillant, numérique
+1819|un sinus replié sur lui-même
+1820|du rond au métallique à mesure qu'il se replie
+1821|onde PD
+1822|symétrie du repli
+1823|PD
+1824|résonant
 """
 
     private const val MANUAL_FR_1 = """
@@ -16604,6 +16679,7 @@ ee5c2aff|- **Équation, Chaos et Automate** (1.10.0) : trois sources de plus pou
 9362b53b|- **Source Field** (1.10.1) : le Field de Lambda déplace n'importe quelle commande — le champ de la graine lu le long de son chemin une fois par cycle, libre ou en rythme avec le morceau. Seed donne un nouveau champ, FAMILY son type (celui de la graine ou l'un des six de Lambda) ; la même graine bouge toujours de la même façon.
 11a0f58a|- **Instrument Field** (1.10.2) : + Add → Field joue le champ d'une graine en wavetable — des cycles lus en cercle dans le champ à des moments de son temps — sa position balayant lentement, si bien que le champ coule sous les touches ; toutes les commandes du synthé s'appliquent. Field… sur n'importe quelle couche wavetable prend ses trames dans le champ d'une nouvelle graine.
 64d01d00|- **Source Curve** (1.10.3) : une courbe lue dans une image (colonne par colonne) ou une vidéo (image par image) déplace n'importe quelle commande. Choisissez ce qu'elle lit — luminosité, mouvement, saturation, teinte, rouge, vert, bleu, détail ou hauteur (où se trouve la lumière) — et sa plage : telle que mesurée, ou étirée pour remplir ; la profondeur, le décalage et la courbe de la route la projettent sur la commande. Elle joue une fois par cycle : d'abord à la durée propre de la vidéo, à n'importe quelle vitesse, ou en rythme avec le morceau.
+8f4af50c|- **Distorsion de phase et replieur d'onde** (1.11.0) : deux sources de synthèse de plus, en instruments ou en couches. **La distorsion de phase** plie la phase d'un cosinus en dent de scie, en impulsion ou en pic résonant (WAVE), aussi loin que le dit SHAPE ; **le replieur d'onde** replie un sinus sur lui-même (FOLD), décentré avec SYMMETRY. Le mouvement SHAPE déplace l'un ou l'autre (son enveloppe donne l'attaque brillante). Tous deux gardent leurs harmoniques sous ce que la hauteur permet, de sorte que les notes aiguës restent propres.
 """
 
     private const val AR_1 = """
@@ -18402,6 +18478,16 @@ ee5c2aff|- **Équation, Chaos et Automate** (1.10.0) : trois sources de plus pou
 1812|جارٍ قراءة الصورة
 1813|تعذّرت قراءته
 1814|قيم
+1815|تشويه الطور
+1816|طاوي الموجة
+1817|جيب تمام مثني إلى مناشير ونبضات وقمم رنانة
+1818|نظيف، ساطع، رقمي
+1819|موجة جيبية مطوية على نفسها
+1820|من مستدير إلى معدني كلما انطوت
+1821|موجة PD
+1822|تناظر الطي
+1823|PD
+1824|رنّان
 """
 
     private const val MANUAL_AR_1 = """
@@ -19064,6 +19150,7 @@ ee5c2aff|- **المعادلة والفوضى والآلة الخلوية** (1.10
 9362b53b|- **مصدر Field** (1.10.1): يحرّك Field من Lambda أي عنصر تحكم — حقل البذرة مقروءًا على طول مساره مرة كل دورة، حرًّا أو مع إيقاع الأغنية. يعطي Seed حقلًا جديدًا، ويحدد FAMILY نوعه (الخاص بالبذرة أو أحد أنواع Lambda الستة)؛ والبذرة نفسها تتحرك دائمًا بالطريقة نفسها.
 11a0f58a|- **آلة Field** (1.10.2): + Add → Field يعزف حقل بذرة كجدول موجي — دورات مقروءة على دائرة في الحقل في لحظات من زمنه — وموضعه يمسح ببطء، فيتدفق الحقل تحت المفاتيح؛ وتنطبق كل عناصر تحكم السنث. ويأخذ Field… على أي طبقة جدول موجي إطاراتها من حقل بذرة جديدة.
 64d01d00|- **مصدر Curve** (1.10.3): منحنى يُقرأ من صورة (عمودًا بعمود) أو من فيديو (إطارًا بإطار) يحرّك أي عنصر تحكم. اختر ما يقرؤه — السطوع أو الحركة أو التشبع أو الصبغة أو الأحمر أو الأخضر أو الأزرق أو التفاصيل أو الارتفاع (حيث يقع الضوء) — ومداه: كما قيس، أو ممدودًا ليملأ؛ ثم تحوّله عمق المسار وإزاحته ومنحناه إلى عنصر التحكم. يُعزف مرة كل دورة: بطول الفيديو نفسه في البداية، أو بأي معدل، أو مع إيقاع الأغنية.
+8f4af50c|- **تشويه الطور وطاوي الموجة** (1.11.0): مصدرا تركيب إضافيان، كآلات أو طبقات. **تشويه الطور** يثني طور جيب التمام إلى منشار أو نبضة أو قمة رنانة (WAVE)، بالقدر الذي يحدده SHAPE؛ و**طاوي الموجة** يطوي موجة جيبية على نفسها (FOLD)، بعيدًا عن المركز مع SYMMETRY. تحرّك حركة SHAPE أيًّا منهما (وغلافها يعطي الهجوم الساطع). يُبقي كلاهما توافقياته تحت ما تسمح به طبقة النغمة، فتبقى النغمات العالية نظيفة.
 """
 
     private const val RU_1 = """
@@ -20862,6 +20949,16 @@ ee5c2aff|- **المعادلة والفوضى والآلة الخلوية** (1.10
 1812|чтение изображения
 1813|не удалось прочитать
 1814|значений
+1815|Фазовое искажение
+1816|Волновой складыватель
+1817|косинус, согнутый в пилы, импульсы и резонансные пики
+1818|чистый, яркий, цифровой
+1819|синус, сложенный сам на себя
+1820|от округлого к металлическому по мере складывания
+1821|волна PD
+1822|симметрия складывания
+1823|PD
+1824|резонансная
 """
 
     private const val MANUAL_RU_1 = """
@@ -21524,6 +21621,7 @@ ee5c2aff|- **Уравнение, Хаос и Автомат** (1.10.0): ещё �
 9362b53b|- **Источник Field** (1.10.1): Field из Lambda двигает любой регулятор — поле зерна, прочитанное вдоль его пути один раз за цикл, свободно или в темп песни. Seed даёт новое поле, FAMILY — его тип (собственный у зерна или один из шести типов Lambda); одно и то же зерно всегда движется одинаково.
 11a0f58a|- **Инструмент Field** (1.10.2): + Add → Field играет поле зерна как волновую таблицу — циклы, прочитанные по кругу в поле в моменты его времени, — а позиция медленно движется, так что поле течёт под клавишами; действуют все регуляторы синтезатора. Field… на любом слое волновой таблицы берёт кадры из поля нового зерна.
 64d01d00|- **Источник Curve** (1.10.3): кривая, прочитанная из изображения (по столбцам) или видео (по кадрам), двигает любой регулятор. Выберите, что она читает — яркость, движение, насыщенность, оттенок, красный, зелёный, синий, детали или высоту (где находится свет), — и её диапазон: как измерено или растянуто на весь диапазон; глубина, смещение и кривая маршрута отображают её на регулятор. Она звучит один раз за цикл: сначала с собственной длиной видео, с любой скоростью или в темп песни.
+8f4af50c|- **Фазовое искажение и волновой складыватель** (1.11.0): ещё два источника синтеза — как инструменты или слои. **Фазовое искажение** изгибает фазу косинуса в пилу, импульс или резонансный пик (WAVE) настолько, насколько велит SHAPE; **складыватель** складывает синус сам на себя (FOLD), со смещением от центра через SYMMETRY. Движение SHAPE двигает любой из них (его огибающая даёт яркую атаку). Оба держат гармоники ниже того, что позволяет высота, поэтому высокие ноты остаются чистыми.
 """
 
     private const val BN_1 = """
@@ -23325,6 +23423,16 @@ ee5c2aff|- **Уравнение, Хаос и Автомат** (1.10.0): ещё �
 1812|ছবি পড়া হচ্ছে
 1813|পড়া গেল না
 1814|মান
+1815|ফেজ বিকৃতি
+1816|ওয়েভফোল্ডার
+1817|একটি কোসাইন বাঁকিয়ে করাত, পালস ও অনুরণিত শিখর
+1818|পরিষ্কার, উজ্জ্বল, ডিজিটাল
+1819|নিজের ওপর ভাঁজ করা একটি সাইন
+1820|ভাঁজের সঙ্গে গোল থেকে ধাতব
+1821|PD তরঙ্গ
+1822|ভাঁজের প্রতিসাম্য
+1823|PD
+1824|অনুরণিত
 """
 
     private const val MANUAL_BN_1 = """
@@ -23990,6 +24098,7 @@ ee5c2aff|- **সমীকরণ, বিশৃঙ্খলা ও অটোমে
 9362b53b|- **Field উৎস** (1.10.1): Lambda-র Field যেকোনো নিয়ন্ত্রণ নাড়ায় — বীজের ক্ষেত্র তার পথ ধরে প্রতি চক্রে একবার পড়া হয়, মুক্তভাবে বা গানের তালে। Seed নতুন ক্ষেত্র দেয়, FAMILY তার ধরন (বীজের নিজস্ব বা Lambda-র ছয়টির একটি); একই বীজ সবসময় একইভাবে নড়ে।
 11a0f58a|- **Field যন্ত্র** (1.10.2): + Add → Field একটি বীজের ক্ষেত্রকে ওয়েভটেবিল হিসেবে বাজায় — ক্ষেত্রের ভেতরে একটি বৃত্ত ধরে, তার সময়ের বিভিন্ন মুহূর্তে পড়া চক্র — অবস্থান ধীরে সরে, ফলে ক্ষেত্রটি কীগুলোর নিচে বয়ে চলে; সিন্থের সব নিয়ন্ত্রণ খাটে। যেকোনো ওয়েভটেবিল স্তরে Field… নতুন বীজের ক্ষেত্র থেকে ফ্রেম নেয়।
 64d01d00|- **Curve উৎস** (1.10.3): একটি ছবি (কলাম ধরে) বা ভিডিও (ফ্রেম ধরে) থেকে পড়া বক্ররেখা যেকোনো নিয়ন্ত্রণ নাড়ায়। বেছে নিন এটি কী পড়বে — উজ্জ্বলতা, গতি, স্যাচুরেশন, রঙের আভা, লাল, সবুজ, নীল, খুঁটিনাটি বা উচ্চতা (আলো কোথায়) — আর তার পরিসর: যেমন মাপা হয়েছে, বা পূর্ণ করতে প্রসারিত; রুটের গভীরতা, অফসেট ও বক্ররেখা একে নিয়ন্ত্রণে বসায়। এটি প্রতি চক্রে একবার বাজে: শুরুতে ভিডিওর নিজস্ব দৈর্ঘ্যে, যেকোনো হারে, বা গানের তালে।
+8f4af50c|- **ফেজ বিকৃতি ও ওয়েভফোল্ডার** (1.11.0): যন্ত্র বা স্তর হিসেবে আরও দুটি সংশ্লেষণ উৎস। **ফেজ বিকৃতি** একটি কোসাইনের ফেজ বাঁকিয়ে করাত, পালস বা অনুরণিত শিখর (WAVE) বানায়, SHAPE যতটা বলে; **ওয়েভফোল্ডার** একটি সাইনকে নিজের ওপর ভাঁজ করে (FOLD), SYMMETRY দিয়ে কেন্দ্র থেকে সরিয়ে। SHAPE গতি দুটোকেই নাড়ায় (এর এনভেলপ উজ্জ্বল আক্রমণ দেয়)। দুটোই হারমোনিকগুলো পিচের অনুমোদিত সীমার নিচে রাখে, তাই উঁচু নোটও পরিষ্কার থাকে।
 """
 
     private const val KO_1 = """
@@ -25788,6 +25897,16 @@ ee5c2aff|- **সমীকরণ, বিশৃঙ্খলা ও অটোমে
 1812|이미지 읽는 중
 1813|읽을 수 없습니다
 1814|개 값
+1815|위상 왜곡
+1816|웨이브폴더
+1817|코사인을 구부려 톱니파, 펄스, 공명 피크로
+1818|깨끗하고 밝은 디지털 음색
+1819|자기 자신 위로 접힌 사인파
+1820|접힐수록 둥근 소리에서 금속성으로
+1821|PD 파형
+1822|폴드 대칭
+1823|PD
+1824|공명
 """
 
     private const val MANUAL_KO_1 = """
@@ -26447,6 +26566,7 @@ ee5c2aff|- **수식, 카오스, 오토마톤** (1.10.0): 어떤 모듈레이션�
 9362b53b|- **Field 소스** (1.10.1): Lambda의 Field가 어떤 컨트롤이든 움직입니다. 시드의 필드를 그 경로를 따라 주기마다 한 번 읽으며, 자유롭게 또는 곡의 템포에 맞춰 움직입니다. Seed는 새 필드를, FAMILY는 그 종류(시드 자체의 것 또는 Lambda의 여섯 가지 중 하나)를 정합니다. 같은 시드는 언제나 같은 방식으로 움직입니다.
 11a0f58a|- **Field 악기** (1.10.2): + Add → Field는 시드의 필드를 웨이브테이블로 연주합니다. 필드 안의 원을 따라 그 시간의 여러 순간에 읽은 사이클이며, 위치가 천천히 움직여 필드가 건반 아래로 흐릅니다. 신스의 모든 컨트롤이 적용됩니다. 어떤 웨이브테이블 레이어에서든 Field…는 새 시드의 필드에서 프레임을 가져옵니다.
 64d01d00|- **Curve 소스** (1.10.3): 이미지(열마다)나 동영상(프레임마다)에서 읽은 곡선이 어떤 컨트롤이든 움직입니다. 무엇을 읽을지(밝기, 움직임, 채도, 색상, 빨강, 초록, 파랑, 디테일, 높이 = 빛이 있는 곳)와 범위(측정한 그대로, 또는 가득 차게 늘림)를 고르면, 라우트의 깊이·오프셋·곡선이 컨트롤에 맞춰 줍니다. 주기마다 한 번 재생되며, 처음에는 동영상 자체의 길이로, 또는 어떤 속도로든, 곡의 템포에 맞춰서도 재생됩니다.
+8f4af50c|- **위상 왜곡과 웨이브폴더** (1.11.0): 악기나 레이어로 쓸 수 있는 합성 소스 두 가지가 더해졌습니다. **위상 왜곡**은 코사인의 위상을 구부려 톱니파, 펄스, 공명 피크(WAVE)로 만들며 정도는 SHAPE가 정합니다. **웨이브폴더**는 사인파를 자기 자신 위로 접고(FOLD), SYMMETRY로 중심에서 벗어나게 합니다. SHAPE 모션이 둘 다 움직이며 그 엔벨로프가 밝은 어택을 줍니다. 둘 다 배음을 음높이가 허용하는 범위 안에 두므로 높은 음도 깨끗합니다.
 """
 
     private const val UR_1 = """
@@ -28245,6 +28365,16 @@ ee5c2aff|- **수식, 카오스, 오토마톤** (1.10.0): 어떤 모듈레이션�
 1812|تصویر پڑھی جا رہی ہے
 1813|پڑھا نہیں جا سکا
 1814|قدریں
+1815|فیز بگاڑ
+1816|ویو فولڈر
+1817|کوسائن کو آری، پلس اور گونجتی چوٹیوں میں موڑا گیا
+1818|صاف، روشن، ڈیجیٹل
+1819|اپنے اوپر تہہ کی گئی ایک سائن
+1820|تہہ ہونے کے ساتھ گول سے دھاتی
+1821|PD لہر
+1822|فولڈ کی ہم آہنگی
+1823|PD
+1824|گونجتی
 """
 
     private const val MANUAL_UR_1 = """
@@ -28907,5 +29037,6 @@ ee5c2aff|- **مساوات، افراتفری اور آٹومیٹن** (1.10.0): �
 9362b53b|- **Field ذریعہ** (1.10.1): Lambda کا Field کسی بھی کنٹرول کو حرکت دیتا ہے — بیج کا میدان اس کے راستے پر ہر چکر میں ایک بار پڑھا جاتا ہے، آزاد یا گانے کی تال میں۔ Seed نیا میدان دیتا ہے، FAMILY اس کی قسم (بیج کی اپنی یا Lambda کی چھ میں سے ایک)؛ ایک ہی بیج ہمیشہ ایک ہی طرح حرکت کرتا ہے۔
 11a0f58a|- **Field ساز** (1.10.2): + Add → Field ایک بیج کے میدان کو ویو ٹیبل کی طرح بجاتا ہے — میدان میں ایک دائرے پر، اس کے وقت کے لمحوں میں پڑھے گئے چکر — اس کی جگہ آہستہ آہستہ گھومتی ہے، تاکہ میدان کلیدوں کے نیچے بہے؛ سنتھ کے سب کنٹرول لاگو ہوتے ہیں۔ کسی بھی ویو ٹیبل تہہ پر Field… نئے بیج کے میدان سے اس کے فریم لیتا ہے۔
 64d01d00|- **Curve ذریعہ** (1.10.3): کسی تصویر (کالم بہ کالم) یا ویڈیو (فریم بہ فریم) سے پڑھا گیا خم کسی بھی کنٹرول کو حرکت دیتا ہے۔ چنیں کہ یہ کیا پڑھے — چمک، حرکت، سیچوریشن، رنگت، سرخ، سبز، نیلا، تفصیل یا اونچائی (روشنی کہاں ہے) — اور اس کی حد: جیسا ناپا گیا، یا بھرنے تک پھیلایا گیا؛ روٹ کی گہرائی، آفسیٹ اور خم اسے کنٹرول پر بٹھاتے ہیں۔ یہ ہر چکر میں ایک بار بجتا ہے: شروع میں ویڈیو کی اپنی لمبائی پر، کسی بھی رفتار پر، یا گانے کی تال میں۔
+8f4af50c|- **فیز بگاڑ اور ویو فولڈر** (1.11.0): ساز یا تہہ کے طور پر دو مزید سنتھیسس ذرائع۔ **فیز بگاڑ** کوسائن کے فیز کو آری، پلس یا گونجتی چوٹی (WAVE) میں موڑتا ہے، جتنا SHAPE کہے؛ **ویو فولڈر** سائن کو اپنے اوپر تہہ کرتا ہے (FOLD)، SYMMETRY سے مرکز سے ہٹا کر۔ SHAPE حرکت دونوں کو چلاتی ہے (اس کا اینویلپ روشن حملہ دیتا ہے)۔ دونوں اپنے ہارمونکس کو پچ کی اجازت کے اندر رکھتے ہیں، اس لیے اونچے سُر صاف رہتے ہیں۔
 """
 }

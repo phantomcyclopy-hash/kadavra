@@ -1796,3 +1796,13 @@
 1812|lendo a imagem
 1813|não foi possível ler
 1814|valores
+1815|Distorção de fase
+1816|Dobrador de onda
+1817|um cosseno dobrado em serras, pulsos e picos ressonantes
+1818|limpo, brilhante, digital
+1819|um seno dobrado sobre si mesmo
+1820|de redondo a metálico conforme dobra
+1821|onda PD
+1822|simetria da dobra
+1823|PD
+1824|ressonante

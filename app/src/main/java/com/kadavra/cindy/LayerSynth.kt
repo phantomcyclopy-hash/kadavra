@@ -55,7 +55,7 @@ class LayerSynth(
             // 0.94.0: the granulator reads the same part kept as the sampler; the wavetable is built (or found) once
             LayerSource.GRAIN -> samples(l.sample)?.let { SampleEdit.prepare(it, l.copy(slices = emptyList())) }?.let { sample[i] = it.data }
             LayerSource.TABLE -> tables[i] = WaveTables.build(l.frames)
-            LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK -> {}
+            LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.PD, LayerSource.FOLD -> {}
         }
         hasVoiceLayer = layers.indices.any { val l = layers[it]; l.perVoice && (!l.usesSample || sample[it] != null) }
     }
@@ -110,6 +110,8 @@ class LayerSynth(
     private val spos = DoubleArray(n2)
     // 0.62.0, FM: the modulator's phase, its last output (feedback) and its depth envelope, per voice × layer
     private val mph = DoubleArray(n2); private val mfb = DoubleArray(n2); private val mEnv = FloatArray(n2)
+    // 1.11.0, FOLD: a DC blocker per voice × layer (an off-centre fold has an offset)
+    private val dcX = FloatArray(n2); private val dcY = FloatArray(n2)
     // 0.65.0, PLUCK: a delay line per voice × layer (only when a layer plucks), its write place and loss filter's memory
     private val plLen = if (layers.any { it.source == LayerSource.PLUCK }) rate / 24 + 4 else 0
     private val plBuf = FloatArray(if (plLen > 0) n2 * plLen else 0)
@@ -592,6 +594,62 @@ class LayerSynth(
                         }
                         gNext[x] = next
                     }
+                } else if (l.source == LayerSource.PD || l.source == LayerSource.FOLD) {
+                    // 1.11.0: phase distortion and wavefolding — the shape's reach capped by the pitch, so what it adds stays
+                    // under the Nyquist frequency (aliasing checked by spectrum)
+                    val dt = (hzFast(pitch) * inv).coerceIn(1e-7, 0.45)
+                    val amt = (l.shapeAmount + mPw * 2).coerceIn(0.0, 1.0)
+                    val ang = (pan + 1) * PI / 4
+                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+                    val base = x * Layer.MAX_UNISON
+                    var p = ph[base]
+                    if (l.source == LayerSource.PD) when (l.pdWave) {
+                        PdWave.SAW -> {
+                            // the cosine's first half squeezed into [0, d): its steepest part a 1/(2d) harmonic, kept low
+                            val d = maxOf(0.5 * Math.pow(0.02, amt), dt * PD_REACH).coerceAtMost(0.5)
+                            val k1 = 0.5 / d; val k2 = 0.5 / (1 - d)
+                            for (j in 0 until n) {
+                                p += dt; if (p >= 1.0) p -= 1.0
+                                val f = if (p < d) p * k1 else 0.5 + (p - d) * k2
+                                val o = -cos(2 * PI * f).toFloat()
+                                vbL[j] = o * pl; vbR[j] = o * pr
+                            }
+                        }
+                        PdWave.PULSE -> {
+                            // a whole cosine in [0, w), then rest: a pulse w wide (its mean taken away)
+                            val w = maxOf(Math.pow(0.03, amt), dt * PD_REACH * 2).coerceAtMost(1.0)
+                            val mean = (1.0 - w).toFloat()
+                            for (j in 0 until n) {
+                                p += dt; if (p >= 1.0) p -= 1.0
+                                val o = (if (p < w) -cos(2 * PI * p / w).toFloat() else -1f) + mean
+                                vbL[j] = o * pl; vbR[j] = o * pr
+                            }
+                        }
+                        PdWave.RESONANT -> {
+                            // a cosine r times faster under a raised-cosine window: a peak near the r-th harmonic, r capped
+                            val r = minOf(1.0 + 15.0 * amt, 0.3 / dt - 2.0).coerceAtLeast(1.0)
+                            for (j in 0 until n) {
+                                p += dt; if (p >= 1.0) p -= 1.0
+                                val wv = sin(PI * p); val o = (2.0 * wv * wv * cos(2 * PI * p * r)).toFloat()
+                                vbL[j] = o * pl; vbR[j] = o * pr
+                            }
+                        }
+                    } else {
+                        // sin(g·(sin θ + s)): its harmonics fade past g + 1 (Bessel), so g stays well under the room left
+                        val g = minOf(0.2 + 18.6 * amt, 0.3 / dt - 3.0).coerceAtLeast(0.2)
+                        // the same peak whatever g (below π/2 the sine is not yet folded)
+                        val norm = (1.0 / sin(minOf(g, PI / 2))).toFloat()
+                        val sym = l.foldSymmetry.coerceIn(-1.0, 1.0) * 0.5
+                        var xp = dcX[x]; var yp = dcY[x]
+                        for (j in 0 until n) {
+                            p += dt; if (p >= 1.0) p -= 1.0
+                            val v = sin(g * (sin(2 * PI * p) + sym)).toFloat() * norm
+                            val y = v - xp + 0.9985f * yp; xp = v; yp = y
+                            vbL[j] = y * pl; vbR[j] = y * pr
+                        }
+                        dcX[x] = xp; dcY[x] = if (yp.isFinite()) yp else 0f
+                    }
+                    ph[base] = p
                 } else if (l.source == LayerSource.FM) {
                     // 0.62.0: carrier sin(2π·p + I·e·m), modulator m = sin(2π·q + fb·m) at ratio × the note
                     val dt = (hzFast(pitch) * inv).coerceIn(0.0, 0.45)
@@ -776,6 +834,9 @@ class LayerSynth(
      * chosen again at every sample). [k] ≥ 0: a unison oscillator's triangle state in [tri]; < 0: a sub wave's, in
      * [subTri] at −1 − k. Returns the phase.
      */
+    /** 1.11.0: PD's steepest stretch is kept this many samples wide at least (its corner's harmonics under Nyquist). */
+    private val PD_REACH = 6.0
+
     private fun osc(wave: Wave, p0: Double, dt: Double, pw: Double, k: Int, n: Int, pl: Float, pr: Float, g: Float): Double {
         var p = p0
         val gl = pl * g; val gr = pr * g

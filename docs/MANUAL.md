@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.10.3)
+# Kadavra — manual (v1.11.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Phase distortion and wavefolder** (1.11.0): two more synth sources, as instruments or layers. **Phase distortion** bends a cosine's phase into a saw, a pulse or a resonant peak (WAVE), as far as SHAPE says; **the wavefolder** folds a sine back on itself (FOLD), off centre with SYMMETRY. The SHAPE motion moves either (its envelope gives the bright attack). Both keep their harmonics under what the pitch allows, so high notes stay clean.
 - **Curve source** (1.10.3): a curve read from an image (column by column) or a video (frame by frame) moves any control. Pick what it reads — brightness, motion, saturation, hue, red, green, blue, detail or height (where the light sits) — and its range: as measured, or stretched to fill; the route's depth, offset and curve map it onto the control. It plays once a cycle: a video's own length to start with, any rate, or in time with the song.
 - **Field instrument** (1.10.2): + Add → Field plays a seed's field as a wavetable — cycles read round a circle in the field at moments of its time — its position sweeping slowly, so the field streams under the keys; every synth control applies. Field… on any wavetable layer takes its frames from a new seed's field.
 - **Field source** (1.10.1): Lambda's Field moves any control — the seed's field read along its path once a cycle, free or in time with the song. Seed gives a new field, FAMILY its kind (the seed's own or one of Lambda's six); the same seed always moves the same way.

@@ -1790,3 +1790,13 @@
 1812|lecture de l'image
 1813|impossible de le lire
 1814|valeurs
+1815|Distorsion de phase
+1816|Replieur d'onde
+1817|un cosinus plié en dents de scie, impulsions et pics résonants
+1818|net, brillant, numérique
+1819|un sinus replié sur lui-même
+1820|du rond au métallique à mesure qu'il se replie
+1821|onde PD
+1822|symétrie du repli
+1823|PD
+1824|résonant

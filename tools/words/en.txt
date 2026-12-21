@@ -1796,3 +1796,13 @@
 1812|reading the image
 1813|could not read it
 1814|values
+1815|Phase distortion
+1816|Wavefolder
+1817|a cosine bent into saws, pulses and resonant peaks
+1818|clean, bright, digital
+1819|a sine folded back on itself
+1820|from round to metallic as it folds
+1821|PD wave
+1822|fold symmetry
+1823|PD
+1824|resonant

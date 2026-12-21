@@ -1,0 +1,1 @@
+Two new synthesis engines: phase distortion (saws, pulses and resonant peaks bent from a cosine) and a wavefolder (a sine folded from round to metallic), both kept clean of aliasing.

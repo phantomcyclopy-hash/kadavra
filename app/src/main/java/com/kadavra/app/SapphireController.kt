@@ -869,6 +869,8 @@ class SapphireController(internal val h: SessionHost) {
             LayerSource.PLUCK -> Layer("Pluck", source = LayerSource.PLUCK, filter = com.kadavra.cindy.FilterMode.OFF, amp = com.kadavra.cindy.Envelope(1.0, 10.0, 1.0, 250.0))
             LayerSource.TABLE -> tableLayer()
             LayerSource.GRAIN -> grainLayer("")
+            LayerSource.PD -> pdLayer()
+            LayerSource.FOLD -> foldLayer()
         }
         edit("add layer") { x ->
             SongEdits.updateInstrument(x, i) { y ->
@@ -1178,6 +1180,20 @@ class SapphireController(internal val h: SessionHost) {
     fun newFm(ch: Int) = newChannelInstrument(ch, TrackerInstrument("FM", kind = "layers", voicing = Voicing(voices = 10), layers = listOf(
         Layer("FM", source = LayerSource.FM, fmRatio = 1.0, fmIndex = 3.0, fmDecayMs = 600.0, fmSustain = 0.2, filter = com.kadavra.cindy.FilterMode.OFF,
             amp = com.kadavra.cindy.Envelope(1.0, 1800.0, 0.25, 450.0), level = -8.0))))
+
+    /**
+     * 1.11.0: phase distortion — a saw bent from a cosine, its shape opening at the note's start and settling (the PW
+     * motion's envelope): a bright, clean digital voice.
+     */
+    private fun pdLayer() = Layer("PD", source = LayerSource.PD, shapeAmount = 0.35, filter = com.kadavra.cindy.FilterMode.OFF,
+        amp = com.kadavra.cindy.Envelope(2.0, 900.0, 0.6, 350.0), level = -8.0,
+        motions = listOf(com.kadavra.cindy.Motion(com.kadavra.cindy.ModDest.PULSE_WIDTH, env = com.kadavra.cindy.Envelope(1.0, 700.0, 0.0, 300.0), envAmount = 0.3)))
+    /** 1.11.0: a wavefolder — a sine folded over, its folds swelling with the note (the PW motion's envelope). */
+    private fun foldLayer() = Layer("Fold", source = LayerSource.FOLD, shapeAmount = 0.25, filter = com.kadavra.cindy.FilterMode.LOWPASS, cutoff = 9000.0,
+        amp = com.kadavra.cindy.Envelope(5.0, 600.0, 0.75, 400.0), level = -8.0,
+        motions = listOf(com.kadavra.cindy.Motion(com.kadavra.cindy.ModDest.PULSE_WIDTH, env = com.kadavra.cindy.Envelope(20.0, 900.0, 0.2, 400.0), envAmount = 0.25)))
+    fun newPd(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Phase distortion", kind = "layers", voicing = Voicing(), layers = listOf(pdLayer())))
+    fun newFold(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Wavefolder", kind = "layers", voicing = Voicing(), layers = listOf(foldLayer())))
 
     /** 0.65.0: a plucked string (a nylon guitar to start from: round, ringing). */
     fun newPluck(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Plucked string", kind = "layers", voicing = Voicing(voices = 10), layers = listOf(

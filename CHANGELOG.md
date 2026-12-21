@@ -1,4 +1,12 @@
 # Changelog
+## 1.11.0 — Phase distortion and wavefolding
+- **Phase distortion** (+ Add → Phase distortion, or a new layer): a cosine whose phase is bent — **saw**, **pulse** or
+  **resonant** (a peak that moves up the harmonics) — by SHAPE; its PW motion (now SHAPE) opens it at each note.
+- **Wavefolder**: a sine folded back on itself by FOLD, from round to metallic; SYMMETRY moves it off centre for even
+  harmonics (the offset this makes is removed).
+- Both are **band-limited by the pitch**: how far they reach is capped so their harmonics stay under the Nyquist
+  frequency — checked by spectrum: what folds back stays more than 50 dB under the sound up to G7.
+- Every layer feature applies: envelopes, filter, motions, matrix, sub waves, resonator, MPE.
 ## 1.10.3 — Image and video feature curves
 - **Curve** source: read from an **image** (column by column, left to right) or a **video** (frame by frame, ten a
   second, up to 512 values): brightness, motion, saturation, hue, red, green, blue, detail or height (where the light

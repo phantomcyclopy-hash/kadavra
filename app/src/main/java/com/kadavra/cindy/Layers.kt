@@ -13,7 +13,14 @@ package com.kadavra.cindy
  * 0.94.0: TABLE — a wavetable: up to [TableFrame.MAX] cycles, each drawn or built from harmonics, morphed through by
  * [Layer.tablePos] (and the PW motion); GRAIN — a sample granulated: grains of it, where, how long, how many, how spread.
  */
-enum class LayerSource { OSC, WAV, SF2, PATCH, FM, PLUCK, TABLE, GRAIN }
+/**
+ * 1.11.0: PD — phase distortion, a cosine whose phase is bent ([Layer.pdWave], by [Layer.shapeAmount]); FOLD — a sine
+ * folded back on itself ([Layer.shapeAmount] how often, [Layer.foldSymmetry] which way). Both band-limited by the pitch.
+ */
+enum class LayerSource { OSC, WAV, SF2, PATCH, FM, PLUCK, TABLE, GRAIN, PD, FOLD }
+
+/** 1.11.0: what phase distortion makes of the cosine: a saw, a pulse, a resonant peak. */
+enum class PdWave(val label: String) { SAW("saw"), PULSE("pulse"), RESONANT("resonant") }
 
 /**
  * 0.94.0: one cycle of a wavetable. [harmonics] false: [values] is the cycle drawn, [POINTS] points from −1 to 1;
@@ -179,6 +186,14 @@ data class Layer(
     val pluckBright: Double = 0.5,
     val pluckDecay: Double = 3.0,
     val pluckPosition: Double = 0.18,
+    /**
+     * 1.11.0, PD and FOLD: how far the shape goes, 0 (a sine) .. 1 (the brightest the pitch allows; the PW motion and
+     * routes move it — the classic bright attack is its envelope); PD's wave; FOLD's symmetry −1..1 (off centre: even
+     * harmonics).
+     */
+    val shapeAmount: Double = 0.5,
+    val pdWave: PdWave = PdWave.SAW,
+    val foldSymmetry: Double = 0.0,
     /** 0.94.0, TABLE: its frames (empty: [TableFrame.DEFAULT]) and where it reads among them, 0 (the first) .. 1 (the last). */
     val table: List<TableFrame> = emptyList(),
     val tablePos: Double = 0.0,
@@ -246,7 +261,7 @@ data class Layer(
     val velHigh: Int = 127,
 ) {
     val perVoice: Boolean get() = source == LayerSource.OSC || source == LayerSource.WAV || source == LayerSource.FM || source == LayerSource.PLUCK ||
-        source == LayerSource.TABLE || source == LayerSource.GRAIN
+        source == LayerSource.TABLE || source == LayerSource.GRAIN || source == LayerSource.PD || source == LayerSource.FOLD
 
     /** 0.94.0: the wavetable played ([table], or the default's when empty). */
     val frames: List<TableFrame> get() = table.take(TableFrame.MAX).ifEmpty { TableFrame.DEFAULT }

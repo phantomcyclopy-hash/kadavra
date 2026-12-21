@@ -213,7 +213,7 @@ private fun SoundHead(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrument,
             // 0.88.0: a layer of its own scheme (its own envelopes, filter, motion) beside this one; a sub wave keeps this
             // layer's (SOURCE → + Wave)
             if (ins.layers.size < TrackerInstrument.MAX_LAYERS) PChip("Add a layer with its own envelopes, filter and motion", "+ Layer") {
-                vm.pick("New layer", listOf("Oscillator", "FM", "Plucked string", "Wavetable", "Granular")) { i -> sp.addLayer(listOf(LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.TABLE, LayerSource.GRAIN)[i]); sp.selectLayer(ins.layers.size) }
+                vm.pick("New layer", listOf("Oscillator", "FM", "Plucked string", "Wavetable", "Granular", "Phase distortion", "Wavefolder")) { i -> sp.addLayer(listOf(LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.TABLE, LayerSource.GRAIN, LayerSource.PD, LayerSource.FOLD)[i]); sp.selectLayer(ins.layers.size) }
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -314,6 +314,16 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
             NumberCell("PRESET", "%03d:%03d".format(l.bank, l.preset), { x -> upd("preset") { it.copy(preset = x.toInt().coerceIn(0, 127)) } }, { upd("preset") { it.copy(preset = (it.preset - 1).coerceAtLeast(0)) } }, { upd("preset") { it.copy(preset = (it.preset + 1).coerceAtMost(127)) } }),
         )
         LayerSource.PATCH -> source += CustomCell { AeroText("A modular patch", size = 10.sp, color = Aero.TextDim, maxLines = 1) }
+        // 1.11.0: phase distortion — its wave and how far it bends; the wavefolder — how much it folds, which way
+        LayerSource.PD -> source += listOf(
+            ButtonCell("WAVE", l.pdWave.label) { vm.pick("WAVE", com.kadavra.cindy.PdWave.values().map { it.label }, l.pdWave.ordinal) { i -> upd("PD wave") { it.copy(pdWave = com.kadavra.cindy.PdWave.values()[i]) } } },
+            SliderCell("SHAPE", pct(l.shapeAmount), l.shapeAmount.toFloat(), { f -> upd("shape") { it.copy(shapeAmount = f.toDouble()) } }, { x -> upd("shape") { it.copy(shapeAmount = (x / 100).coerceIn(0.0, 1.0)) } }),
+        )
+        LayerSource.FOLD -> source += listOf(
+            SliderCell("FOLD", pct(l.shapeAmount), l.shapeAmount.toFloat(), { f -> upd("fold") { it.copy(shapeAmount = f.toDouble()) } }, { x -> upd("fold") { it.copy(shapeAmount = (x / 100).coerceIn(0.0, 1.0)) } }),
+            SliderCell("SYMMETRY", String.format(Locale.US, "%+.0f %%", l.foldSymmetry * 100), ((l.foldSymmetry + 1) / 2).toFloat(),
+                { f -> upd("fold symmetry") { it.copy(foldSymmetry = f * 2.0 - 1) } }, { x -> upd("fold symmetry") { it.copy(foldSymmetry = (x / 100).coerceIn(-1.0, 1.0)) } }, default = 0.5f, centered = true),
+        )
         // 0.65.0: a plucked string — how bright, how long it rings, where it is plucked
         LayerSource.PLUCK -> source += listOf(
             SliderCell("BRIGHTNESS", pct(l.pluckBright), l.pluckBright.toFloat(), { f -> upd("pluck brightness") { it.copy(pluckBright = f.toDouble()) } }, { x -> upd("pluck brightness") { it.copy(pluckBright = (x / 100).coerceIn(0.0, 1.0)) } }),

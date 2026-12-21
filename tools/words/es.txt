@@ -1796,3 +1796,13 @@
 1812|leyendo la imagen
 1813|no se pudo leer
 1814|valores
+1815|Distorsión de fase
+1816|Plegador de onda
+1817|un coseno doblado en sierras, pulsos y picos resonantes
+1818|limpio, brillante, digital
+1819|un seno plegado sobre sí mismo
+1820|de redondo a metálico a medida que se pliega
+1821|onda PD
+1822|simetría del pliegue
+1823|PD
+1824|resonante

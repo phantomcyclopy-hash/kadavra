@@ -132,6 +132,8 @@ internal fun AddSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () ->
             ChannelRack.Action.TABLE -> sp.newTable(ch)
             ChannelRack.Action.GRAIN -> sp.newGrain(ch)
             ChannelRack.Action.FIELD -> sp.newField(ch)
+            ChannelRack.Action.PD -> sp.newPd(ch)
+            ChannelRack.Action.FOLD -> sp.newFold(ch)
             ChannelRack.Action.AUDIO -> vm.audioCh.makeAudio(ch)
             ChannelRack.Action.ARP -> sp.setArp(ch, true)
             ChannelRack.Action.MODS -> {

@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## PD and FOLD (1.11.0)
+- `LayerSource.PD` / `FOLD`, `PdWave`; `Layer.shapeAmount`, `pdWave`, `foldSymmetry` (defaults: older layers unchanged).
+- `LayerSynth`: PD saw (knee d = 0.5 × 0.02^amount ≥ 6 samples), pulse (width 0.03^amount, mean removed), resonant
+  (sin² window × cos at r ≤ 0.3/dt − 2); FOLD sin(g(sin θ + s)) with g ≤ 0.3/dt − 3, normalised, DC-blocked. PW moves
+  the amount (×2), as a wavetable's position.
+
 ## Feature curves (1.10.3)
 - `signal/FeatureCurves.kt` (Android-free): `Feature`; `Measure` (one strip's nine values); `image(grid, feature, scan)`;
   `Video` (frames added as ARGB); `mapped` (as measured / stretched), `fit` (≤ 512), `upright` (rotation).
