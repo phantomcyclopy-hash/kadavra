@@ -1818,3 +1818,13 @@
 1840|niveau FM
 1841|désaccord FM
 1842|attaque FM
+1843|Modal
+1844|un corps frappé qui résonne dans ses propres modes
+1845|barres, marimbas, cloches, plaques, tambours, verre
+1846|corps
+1847|amortissement
+1848|dureté
+1849|point de frappe
+1850|marimba
+1851|tambour
+1852|verre

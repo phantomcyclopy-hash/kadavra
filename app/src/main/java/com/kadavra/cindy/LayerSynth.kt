@@ -55,7 +55,7 @@ class LayerSynth(
             // 0.94.0: the granulator reads the same part kept as the sampler; the wavetable is built (or found) once
             LayerSource.GRAIN -> samples(l.sample)?.let { SampleEdit.prepare(it, l.copy(slices = emptyList())) }?.let { sample[i] = it.data }
             LayerSource.TABLE -> tables[i] = WaveTables.build(l.frames)
-            LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD, LayerSource.FM4 -> {}
+            LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD, LayerSource.FM4, LayerSource.MODAL -> {}
         }
         hasVoiceLayer = layers.indices.any { val l = layers[it]; l.perVoice && (!l.usesSample || sample[it] != null) }
     }
@@ -110,6 +110,11 @@ class LayerSynth(
     private val spos = DoubleArray(n2)
     // 0.62.0, FM: the modulator's phase, its last output (feedback) and its depth envelope, per voice × layer
     private val mph = DoubleArray(n2); private val mfb = DoubleArray(n2); private val mEnv = FloatArray(n2)
+    // 1.11.3, MODAL: per voice × layer × mode — the resonator's two last outputs; a strike waiting (its velocity)
+    private val nmd = if (layers.any { it.source == LayerSource.MODAL }) n2 * Layer.MAX_MODES else 0
+    private val mdY1 = DoubleArray(nmd); private val mdY2 = DoubleArray(nmd)
+    private val mdHit = FloatArray(if (nmd > 0) n2 else 0)
+    private val mdB1 = DoubleArray(Layer.MAX_MODES); private val mdB2 = DoubleArray(Layer.MAX_MODES); private val mdIn = DoubleArray(Layer.MAX_MODES)
     // 1.11.2, FM4: per voice × layer × operator — its phase, envelope level and stage; operator 4's last two outputs
     private val n4 = if (layers.any { it.source == LayerSource.FM4 }) n2 * 4 else 0
     private val f4Ph = DoubleArray(n4); private val f4El = FloatArray(n4); private val f4St = IntArray(n4)
@@ -246,6 +251,8 @@ class LayerSynth(
                 if (rsLen > 0) { java.util.Arrays.fill(rsBuf, x * rsLen, x * rsLen + rsLen, 0f); rsW[x] = 0; rsLp[x] = 0f }
                 for (u in 0 until Layer.MAX_UNISON) { ph[x * Layer.MAX_UNISON + u] = if (u == 0) 0.0 else ((u * 0.618) % 1.0); tri[x * Layer.MAX_UNISON + u] = -1f }
                 mph[x] = 0.0; mfb[x] = 0.0; mEnv[x] = 1f
+                // a modal body is struck (its modes keep ringing from before: a second strike adds to them)
+                if (nmd > 0 && l.source == LayerSource.MODAL && inZone) mdHit[x] = maxOf(0.05f, vel)
                 if (n4 > 0) { for (k in 0 until 4) { f4Ph[x * 4 + k] = 0.0; f4El[x * 4 + k] = 0f; f4St[x * 4 + k] = 1 }; f4Fb[x * 2] = 0.0; f4Fb[x * 2 + 1] = 0.0 }
                 if (nad > 0) { val o = x * Layer.MAX_PARTIALS; java.util.Arrays.fill(adC, o, o + Layer.MAX_PARTIALS, 1.0); java.util.Arrays.fill(adS, o, o + Layer.MAX_PARTIALS, 0.0); java.util.Arrays.fill(adA, o, o + Layer.MAX_PARTIALS, 0f) }
                 if (l.source == LayerSource.PLUCK && plLen > 0 && inZone) pluck(x, l, p + l.octave * 12 + l.semitone + l.fine / 100.0, vel)
@@ -611,6 +618,52 @@ class LayerSynth(
                         }
                         gNext[x] = next
                     }
+                } else if (l.source == LayerSource.MODAL && nmd > 0) {
+                    // 1.11.3: the modes, each a two-pole resonator (r, ω set once a block); a strike puts a·sin ω into each, so
+                    // mode k rings a·r^n·sin((n+1)ω). Modes at or past 0.45 × the rate are left out.
+                    val f = hzFast(pitch) * inv
+                    val ratios = l.modalBody.ratios
+                    val nm = minOf(ratios.size, Layer.MAX_MODES)
+                    val damp = (l.modalDamp + mPw * 2).coerceIn(0.0, 1.0)
+                    val dec = l.modalDecay.coerceIn(0.02, 30.0)
+                    val hit = mdHit[x]
+                    val hard = (l.modalHardness + 0.4 * (hit - 0.6)).coerceIn(0.0, 1.0)
+                    val pos = l.modalPosition.coerceIn(0.02, 0.5)
+                    var sum2 = 0.0
+                    for (k in 0 until nm) {
+                        val inc = f * ratios[k]
+                        if (inc >= 0.45 || inc <= 0.0) { mdB1[k] = 0.0; mdB2[k] = 0.0; mdIn[k] = 0.0; continue }
+                        val w = 2 * PI * inc
+                        // higher modes die sooner: the fundamental's time over (1 + damp × 4 × (ratio − 1))
+                        val tau = dec / (1.0 + damp * 4.0 * maxOf(0.0, ratios[k] - 1.0))
+                        val r = Math.exp(-6.9 / (tau * rate))
+                        mdB1[k] = 2 * r * cos(w); mdB2[k] = -r * r
+                        // the strike: softer mallets leave out the high modes; where it is struck, the modes with a node there
+                        var a = Math.exp(-maxOf(0.0, ratios[k] - 1.0) * (1.0 - hard) * 0.9) * Math.abs(sin(PI * (k + 1) * pos))
+                        if (inc > 0.40) a *= (0.45 - inc) / 0.05
+                        mdIn[k] = a * sin(w); sum2 += a * a
+                    }
+                    val norm = if (sum2 > 1e-12) hit / Math.sqrt(sum2) else 0.0
+                    val ang = (pan + 1) * PI / 4
+                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+                    val o0 = x * Layer.MAX_MODES
+                    java.util.Arrays.fill(vbL, 0, n, 0f)
+                    for (k in 0 until nm) {
+                        val b1 = mdB1[k]; val b2 = mdB2[k]
+                        var y1 = mdY1[o0 + k]; var y2 = mdY2[o0 + k]
+                        if (b1 == 0.0 && b2 == 0.0) { mdY1[o0 + k] = 0.0; mdY2[o0 + k] = 0.0; continue }
+                        var inp = if (hit > 0f) mdIn[k] * norm else 0.0
+                        for (j in 0 until n) {
+                            val y = b1 * y1 + b2 * y2 + inp
+                            inp = 0.0
+                            y2 = y1; y1 = y
+                            vbL[j] += y.toFloat()
+                        }
+                        if (!y1.isFinite() || !y2.isFinite()) { y1 = 0.0; y2 = 0.0 }
+                        mdY1[o0 + k] = y1; mdY2[o0 + k] = y2
+                    }
+                    mdHit[x] = 0f
+                    for (j in 0 until n) { val o = vbL[j]; vbL[j] = o * pl; vbR[j] = o * pr }
                 } else if (l.source == LayerSource.FM4 && n4 > 0) {
                     // 1.11.2: four operators. Each modulator's depth is capped so what it makes stays under Nyquist:
                     // an operator reaches (its ratio + Σ over its modulators of (depth + 1) × their reach) × the note (Carson),

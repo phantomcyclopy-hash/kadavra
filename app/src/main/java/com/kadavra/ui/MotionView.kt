@@ -62,7 +62,7 @@ internal val MOTION_TABS: List<Pair<String, ModDest>> = listOf(
  */
 internal fun motionTabsOf(l: Layer): List<Pair<String, ModDest>> = when (l.source) {
     com.kadavra.cindy.LayerSource.TABLE -> MOTION_TABS.map { if (it.second == ModDest.PULSE_WIDTH) "POS" to it.second else it }
-    com.kadavra.cindy.LayerSource.PD, com.kadavra.cindy.LayerSource.FOLD, com.kadavra.cindy.LayerSource.ADD, com.kadavra.cindy.LayerSource.FM4 -> MOTION_TABS.map { if (it.second == ModDest.PULSE_WIDTH) "SHAPE" to it.second else it }
+    com.kadavra.cindy.LayerSource.PD, com.kadavra.cindy.LayerSource.FOLD, com.kadavra.cindy.LayerSource.ADD, com.kadavra.cindy.LayerSource.FM4, com.kadavra.cindy.LayerSource.MODAL -> MOTION_TABS.map { if (it.second == ModDest.PULSE_WIDTH) "SHAPE" to it.second else it }
     com.kadavra.cindy.LayerSource.GRAIN -> MOTION_TABS.map { if (it.second == ModDest.PULSE_WIDTH) "POS" to ModDest.SAMPLE_START else it }
     else -> MOTION_TABS
 }

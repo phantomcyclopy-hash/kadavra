@@ -1863,6 +1863,16 @@ internal object WordTables {
 1840|FM level
 1841|FM detune
 1842|FM attack
+1843|Modal
+1844|a struck body ringing in its own modes
+1845|bars, marimbas, bells, plates, drums, glass
+1846|body
+1847|damping
+1848|hardness
+1849|strike position
+1850|marimba
+1851|drum
+1852|glass
 """
 
     private const val PT_1 = """
@@ -3695,6 +3705,16 @@ internal object WordTables {
 1840|nível FM
 1841|desafinação FM
 1842|ataque FM
+1843|Modal
+1844|um corpo percutido ressoando em seus próprios modos
+1845|barras, marimbas, sinos, placas, tambores, vidro
+1846|corpo
+1847|amortecimento
+1848|dureza
+1849|ponto do golpe
+1850|marimba
+1851|tambor
+1852|vidro
 """
 
     private const val MANUAL_PT_1 = """
@@ -4357,6 +4377,7 @@ ee5c2aff|- **Equação, Caos e Autômato** (1.10.0): mais três fontes para qual
 8f4af50c|- **Distorção de fase e dobrador de onda** (1.11.0): mais duas fontes de síntese, como instrumentos ou camadas. **A distorção de fase** dobra a fase de um cosseno em uma serra, um pulso ou um pico ressonante (WAVE), até onde SHAPE mandar; **o dobrador de onda** dobra um seno sobre si mesmo (FOLD), fora do centro com SYMMETRY. O movimento SHAPE move qualquer um dos dois (o envelope dele dá o ataque brilhante). Ambos mantêm os harmônicos abaixo do que a altura permite, então as notas agudas ficam limpas.
 aca0aa6e|- **Aditiva** (1.11.1): um instrumento ou camada de até 32 parciais senoidais. TILT define a rapidez com que seus níveis caem (0 todos iguais, 1 uma serra, 2 um triângulo; o movimento SHAPE o move), ODD / EVEN mantém os ímpares ou os pares, STRETCH os espaça mais conforme sobem (sinos, pianos), HIGHS FADE faz os mais altos morrerem primeiro. O volume fica o mesmo quando a inclinação muda, e nada passa do que a altura permite.
 362d3876|- **FM 4 operadores** (1.11.2): quatro operadores senoidais ligados por um de oito algoritmos (ALGORITHM mostra como), o operador 4 realimentando a si mesmo (FEEDBACK). OPERATOR passa por eles; cada um tem RATIO, LEVEL (o volume de uma portadora, a profundidade de um modulador), DETUNE e envelope (ATTACK, DECAY, SUSTAIN). O movimento SHAPE move todas as profundidades juntas. As notas agudas ficam limpas: o que passaria do topo do espectro fica de fora.
+851d0652|- **Modal** (1.11.3): um corpo percutido ressoando em seus próprios modos. BODY: barra, marimba, sino, placa, tambor, vidro ou corda. RING define quanto tempo ele ressoa, DAMPING quanto antes os modos mais altos morrem (o movimento SHAPE o move), HARDNESS a baqueta (de feltro a metal; golpes mais fortes são mais brilhantes), POSITION onde ele é golpeado (o meio deixa de fora os modos que têm um nó ali). Um segundo golpe se soma ao que ainda ressoa.
 """
 
     private const val ES_1 = """
@@ -6189,6 +6210,16 @@ aca0aa6e|- **Aditiva** (1.11.1): um instrumento ou camada de até 32 parciais se
 1840|nivel FM
 1841|desafinación FM
 1842|ataque FM
+1843|Modal
+1844|un cuerpo golpeado que resuena en sus propios modos
+1845|barras, marimbas, campanas, placas, tambores, vidrio
+1846|cuerpo
+1847|amortiguación
+1848|dureza
+1849|punto del golpe
+1850|marimba
+1851|tambor
+1852|vidrio
 """
 
     private const val MANUAL_ES_1 = """
@@ -6851,6 +6882,7 @@ ee5c2aff|- **Ecuación, Caos y Autómata** (1.10.0): tres fuentes más para cual
 8f4af50c|- **Distorsión de fase y plegador de onda** (1.11.0): dos fuentes de síntesis más, como instrumentos o capas. **La distorsión de fase** dobla la fase de un coseno en una sierra, un pulso o un pico resonante (WAVE), hasta donde diga SHAPE; **el plegador de onda** pliega un seno sobre sí mismo (FOLD), fuera del centro con SYMMETRY. El movimiento SHAPE mueve cualquiera de los dos (su envolvente da el ataque brillante). Ambos mantienen sus armónicos por debajo de lo que permite la altura, así que las notas agudas quedan limpias.
 aca0aa6e|- **Aditiva** (1.11.1): un instrumento o capa de hasta 32 parciales senoidales. TILT fija lo rápido que caen sus niveles (0 todos iguales, 1 una sierra, 2 un triángulo; el movimiento SHAPE lo mueve), ODD / EVEN conserva los impares o los pares, STRETCH los separa más a medida que suben (campanas, pianos), HIGHS FADE hace que los más altos mueran primero. El volumen se mantiene al cambiar la inclinación, y nada pasa de lo que permite la altura.
 362d3876|- **FM 4 operadores** (1.11.2): cuatro operadores senoidales conectados por uno de ocho algoritmos (ALGORITHM muestra cómo), el operador 4 realimentándose (FEEDBACK). OPERATOR pasa por ellos; cada uno tiene RATIO, LEVEL (el volumen de una portadora, la profundidad de un modulador), DETUNE y envolvente (ATTACK, DECAY, SUSTAIN). El movimiento SHAPE mueve todas las profundidades juntas. Las notas agudas quedan limpias: lo que pasaría del tope del espectro queda fuera.
+851d0652|- **Modal** (1.11.3): un cuerpo golpeado que resuena en sus propios modos. BODY: barra, marimba, campana, placa, tambor, vidrio o cuerda. RING fija cuánto resuena, DAMPING cuánto antes mueren los modos altos (el movimiento SHAPE lo mueve), HARDNESS la baqueta (de fieltro a metal; los golpes fuertes son más brillantes), POSITION dónde se golpea (el centro deja fuera los modos con un nodo allí). Un segundo golpe se suma a lo que aún resuena.
 """
 
     private const val JA_1 = """
@@ -8683,6 +8715,16 @@ aca0aa6e|- **Aditiva** (1.11.1): un instrumento o capa de hasta 32 parciales sen
 1840|FM レベル
 1841|FM デチューン
 1842|FM アタック
+1843|モーダル
+1844|叩かれた物体が自らのモードで鳴る
+1845|バー、マリンバ、ベル、プレート、ドラム、ガラス
+1846|ボディ
+1847|ダンピング
+1848|硬さ
+1849|打つ位置
+1850|マリンバ
+1851|ドラム
+1852|ガラス
 """
 
     private const val MANUAL_JA_1 = """
@@ -9345,6 +9387,7 @@ ee5c2aff|- **数式、カオス、オートマトン**（1.10.0）：どのモ�
 8f4af50c|- **位相歪みとウェーブフォルダー**（1.11.0）：インストゥルメントにもレイヤーにも使える 2 つの新しい音源。**位相歪み**はコサインの位相を曲げてノコギリ波・パルス・共鳴ピーク（WAVE）にし、その度合いは SHAPE で決まります。**ウェーブフォルダー**はサイン波を自分自身に折り返し（FOLD）、SYMMETRY で中心からずらします。SHAPE モーションでどちらも動かせ、そのエンベロープで明るいアタックが得られます。どちらも倍音を音高が許す範囲に収めるので、高音でもきれいです。
 aca0aa6e|- **加算合成**（1.11.1）：最大 32 個のサイン部分音によるインストゥルメントまたはレイヤー。TILT はレベルの下がり方（0 はすべて同じ、1 はノコギリ波、2 は三角波。SHAPE モーションで動かせます）、ODD / EVEN は奇数か偶数の部分音を残し、STRETCH は上に行くほど間隔を広げ（鐘、ピアノ）、HIGHS FADE は高い部分音から先に消えます。傾きを変えても音量は変わらず、音高が許す範囲を超えるものはありません。
 362d3876|- **FM 4 オペレーター**（1.11.2）：4 つのサイン・オペレーターを 8 つのアルゴリズムのいずれかで接続し（ALGORITHM が接続を表示）、オペレーター 4 は自分自身にフィードバックします（FEEDBACK）。OPERATOR で切り替え、それぞれに RATIO、LEVEL（キャリアの音量、モジュレーターの深さ）、DETUNE、エンベロープ（ATTACK、DECAY、SUSTAIN）があります。SHAPE モーションですべての深さを一緒に動かせます。高音もきれいなままで、スペクトルの上限を超えるものは省かれます。
+851d0652|- **モーダル**（1.11.3）：叩かれた物体が自らのモードで鳴ります。BODY：バー、マリンバ、ベル、プレート、ドラム、ガラス、弦。RING は鳴る長さ、DAMPING は高いモードがどれだけ早く消えるか（SHAPE モーションで動かせます）、HARDNESS はマレット（フェルトから金属まで。強く叩くほど明るい）、POSITION は打つ位置（中央では、そこに節があるモードが消えます）。2 打目はまだ鳴っている音に重なります。
 """
 
     private const val ZH_1 = """
@@ -11171,6 +11214,16 @@ aca0aa6e|- **加算合成**（1.11.1）：最大 32 個のサイン部分音に�
 1840|FM 电平
 1841|FM 失谐
 1842|FM 起音
+1843|模态
+1844|受击物体在自身的模态中鸣响
+1845|音条、马林巴、钟、板、鼓、玻璃
+1846|物体
+1847|阻尼
+1848|硬度
+1849|敲击位置
+1850|马林巴
+1851|鼓
+1852|玻璃
 """
 
     private const val MANUAL_ZH_1 = """
@@ -11833,6 +11886,7 @@ ee5c2aff|- **方程、混沌与自动机**（1.10.0）：又多了三个可用�
 8f4af50c|- **相位失真与波形折叠器**（1.11.0）：又多了两种合成来源，可作为乐器或层。**相位失真**把余弦的相位弯成锯齿波、脉冲波或共振峰（WAVE），程度由 SHAPE 决定；**波形折叠器**把正弦波折回自身（FOLD），用 SYMMETRY 偏离中心。SHAPE 运动可以驱动两者（其包络带来明亮的起音）。两者都把谐波保持在音高允许的范围内，因此高音依然干净。
 aca0aa6e|- **加法合成**（1.11.1）：最多 32 个正弦分音组成的乐器或层。TILT 决定其电平下降的快慢（0 全部相等，1 锯齿波，2 三角波；SHAPE 运动可驱动它），ODD / EVEN 保留奇次或偶次分音，STRETCH 让它们越高间距越大（钟、钢琴），HIGHS FADE 让高分音先消失。改变倾斜时响度保持不变，且不会超出音高允许的范围。
 362d3876|- **FM 四算子**（1.11.2）：四个正弦算子按八种算法之一连接（ALGORITHM 显示方式），算子 4 可自反馈（FEEDBACK）。OPERATOR 在它们之间切换；每个都有 RATIO、LEVEL（载波的音量、调制器的深度）、DETUNE 和包络（ATTACK、DECAY、SUSTAIN）。SHAPE 运动同时改变所有深度。高音保持干净：会超出频谱顶端的部分被省去。
+851d0652|- **模态**（1.11.3）：受击物体在自身的模态中鸣响。BODY：音条、马林巴、钟、板、鼓、玻璃或弦。RING 决定鸣响多久，DAMPING 决定高模态提前消失多少（SHAPE 运动可驱动），HARDNESS 是槌（从毛毡到金属；越用力越明亮），POSITION 是敲击位置（中间会去掉在此处有节点的模态）。第二次敲击会叠加到仍在鸣响的声音上。
 """
 
     private const val HI_1 = """
@@ -13662,6 +13716,16 @@ aca0aa6e|- **加法合成**（1.11.1）：最多 32 个正弦分音组成的乐�
 1840|FM स्तर
 1841|FM डीट्यून
 1842|FM आक्रमण
+1843|मोडल
+1844|एक प्रहार किया गया पिंड जो अपने ही मोड में गूँजता है
+1845|छड़ें, मारिम्बा, घंटियाँ, प्लेटें, ढोल, काँच
+1846|पिंड
+1847|अवमंदन
+1848|कठोरता
+1849|प्रहार की जगह
+1850|मारिम्बा
+1851|ढोल
+1852|काँच
 """
 
     private const val MANUAL_HI_1 = """
@@ -14330,6 +14394,7 @@ ee5c2aff|- **समीकरण, अराजकता और ऑटोमेट
 8f4af50c|- **फ़ेज़ विरूपण और वेवफ़ोल्डर** (1.11.0): वाद्य या परत के रूप में दो और संश्लेषण स्रोत। **फ़ेज़ विरूपण** कोसाइन के फ़ेज़ को आरी, पल्स या अनुनादी शिखर (WAVE) में मोड़ता है, जितना SHAPE कहे; **वेवफ़ोल्डर** साइन को अपने ऊपर मोड़ता है (FOLD), SYMMETRY से केंद्र से हटाकर। SHAPE गति दोनों को चलाती है (उसका एनवेलप चमकीला आक्रमण देता है)। दोनों अपने हार्मोनिक्स को पिच की अनुमति के भीतर रखते हैं, इसलिए ऊँचे स्वर साफ़ रहते हैं।
 aca0aa6e|- **योगात्मक** (1.11.1): अधिकतम 32 साइन आंशिकों का वाद्य या परत। TILT तय करता है कि उनके स्तर कितनी तेज़ी से गिरें (0 सब बराबर, 1 आरी, 2 त्रिकोण; SHAPE गति इसे चलाती है), ODD / EVEN विषम या सम रखता है, STRETCH ऊपर जाते हुए उन्हें और दूर करता है (घंटियाँ, पियानो), HIGHS FADE ऊँचे आंशिकों को पहले मिटाता है। झुकाव बदलने पर प्रबलता वही रहती है, और कुछ भी पिच की अनुमति से आगे नहीं जाता।
 362d3876|- **FM 4-ऑपरेटर** (1.11.2): चार साइन ऑपरेटर आठ एल्गोरिद्म में से एक से जुड़े (ALGORITHM दिखाता है कैसे), ऑपरेटर 4 अपने आप में फ़ीडबैक देता है (FEEDBACK)। OPERATOR उनके बीच चलता है; हर एक में RATIO, LEVEL (वाहक की प्रबलता, मॉड्युलेटर की गहराई), DETUNE और एनवेलप (ATTACK, DECAY, SUSTAIN) है। SHAPE गति सभी गहराइयों को साथ चलाती है। ऊँचे स्वर साफ़ रहते हैं: जो स्पेक्ट्रम के शीर्ष से आगे जाता, वह छोड़ दिया जाता है।
+851d0652|- **मोडल** (1.11.3): एक प्रहार किया गया पिंड अपने ही मोड में गूँजता है। BODY: छड़, मारिम्बा, घंटी, प्लेट, ढोल, काँच या तार। RING तय करता है कि वह कितनी देर गूँजे, DAMPING कि ऊँचे मोड कितना पहले मिटें (SHAPE गति इसे चलाती है), HARDNESS हथौड़ी (फ़ेल्ट से धातु तक; ज़ोर के प्रहार ज़्यादा चमकीले), POSITION कहाँ प्रहार हो (बीच उन मोड को हटाता है जिनका वहाँ नोड है)। दूसरा प्रहार जो अभी गूँज रहा है उसमें जुड़ता है।
 """
 
     private const val FR_1 = """
@@ -16156,6 +16221,16 @@ aca0aa6e|- **योगात्मक** (1.11.1): अधिकतम 32 सा�
 1840|niveau FM
 1841|désaccord FM
 1842|attaque FM
+1843|Modal
+1844|un corps frappé qui résonne dans ses propres modes
+1845|barres, marimbas, cloches, plaques, tambours, verre
+1846|corps
+1847|amortissement
+1848|dureté
+1849|point de frappe
+1850|marimba
+1851|tambour
+1852|verre
 """
 
     private const val MANUAL_FR_1 = """
@@ -16818,6 +16893,7 @@ ee5c2aff|- **Équation, Chaos et Automate** (1.10.0) : trois sources de plus pou
 8f4af50c|- **Distorsion de phase et replieur d'onde** (1.11.0) : deux sources de synthèse de plus, en instruments ou en couches. **La distorsion de phase** plie la phase d'un cosinus en dent de scie, en impulsion ou en pic résonant (WAVE), aussi loin que le dit SHAPE ; **le replieur d'onde** replie un sinus sur lui-même (FOLD), décentré avec SYMMETRY. Le mouvement SHAPE déplace l'un ou l'autre (son enveloppe donne l'attaque brillante). Tous deux gardent leurs harmoniques sous ce que la hauteur permet, de sorte que les notes aiguës restent propres.
 aca0aa6e|- **Additive** (1.11.1) : un instrument ou une couche d'au plus 32 partiels sinusoïdaux. TILT règle la vitesse à laquelle leurs niveaux baissent (0 tous égaux, 1 une dent de scie, 2 un triangle ; le mouvement SHAPE le déplace), ODD / EVEN garde les impairs ou les pairs, STRETCH les écarte davantage en montant (cloches, pianos), HIGHS FADE fait mourir les plus hauts d'abord. Le volume reste le même quand la pente change, et rien ne dépasse ce que la hauteur permet.
 362d3876|- **FM 4 opérateurs** (1.11.2) : quatre opérateurs sinusoïdaux reliés par l'un de huit algorithmes (ALGORITHM montre comment), l'opérateur 4 se réinjectant (FEEDBACK). OPERATOR les parcourt ; chacun a RATIO, LEVEL (le volume d'une porteuse, la profondeur d'un modulateur), DETUNE et son enveloppe (ATTACK, DECAY, SUSTAIN). Le mouvement SHAPE déplace toutes les profondeurs ensemble. Les notes aiguës restent propres : ce qui dépasserait le haut du spectre est laissé de côté.
+851d0652|- **Modal** (1.11.3) : un corps frappé qui résonne dans ses propres modes. BODY : barre, marimba, cloche, plaque, tambour, verre ou corde. RING règle combien de temps il résonne, DAMPING combien plus tôt meurent les modes aigus (le mouvement SHAPE le déplace), HARDNESS la mailloche (du feutre au métal ; les coups forts sont plus brillants), POSITION où il est frappé (le milieu écarte les modes qui y ont un nœud). Un second coup s'ajoute à ce qui résonne encore.
 """
 
     private const val AR_1 = """
@@ -18644,6 +18720,16 @@ aca0aa6e|- **Additive** (1.11.1) : un instrument ou une couche d'au plus 32 part
 1840|مستوى FM
 1841|إزاحة ضبط FM
 1842|هجوم FM
+1843|نمطي
+1844|جسم مضروب يرنّ بأنماطه الخاصة
+1845|قضبان، ماريمبا، أجراس، صفائح، طبول، زجاج
+1846|الجسم
+1847|التخميد
+1848|الصلابة
+1849|موضع الضربة
+1850|ماريمبا
+1851|طبل
+1852|زجاج
 """
 
     private const val MANUAL_AR_1 = """
@@ -19309,6 +19395,7 @@ ee5c2aff|- **المعادلة والفوضى والآلة الخلوية** (1.10
 8f4af50c|- **تشويه الطور وطاوي الموجة** (1.11.0): مصدرا تركيب إضافيان، كآلات أو طبقات. **تشويه الطور** يثني طور جيب التمام إلى منشار أو نبضة أو قمة رنانة (WAVE)، بالقدر الذي يحدده SHAPE؛ و**طاوي الموجة** يطوي موجة جيبية على نفسها (FOLD)، بعيدًا عن المركز مع SYMMETRY. تحرّك حركة SHAPE أيًّا منهما (وغلافها يعطي الهجوم الساطع). يُبقي كلاهما توافقياته تحت ما تسمح به طبقة النغمة، فتبقى النغمات العالية نظيفة.
 aca0aa6e|- **جمعي** (1.11.1): آلة أو طبقة من حتى 32 جزئيًا جيبيًا. يحدد TILT سرعة هبوط مستوياتها (0 كلها متساوية، 1 منشار، 2 مثلث؛ وتحرّكه حركة SHAPE)، ويُبقي ODD / EVEN الفردية أو الزوجية، ويباعد STRETCH بينها أكثر كلما ارتفعت (أجراس، بيانو)، ويجعل HIGHS FADE الأعلى تخفت أولًا. يبقى الجهر كما هو حين يتغير الميل، ولا يتجاوز شيء ما تسمح به طبقة النغمة.
 362d3876|- **FM رباعي المشغلات** (1.11.2): أربعة مشغلات جيبية موصولة بإحدى ثماني خوارزميات (يُظهر ALGORITHM الطريقة)، والمشغل 4 يغذّي نفسه راجعًا (FEEDBACK). ينتقل OPERATOR بينها؛ لكل منها RATIO وLEVEL (جهر الحامل، عمق المعدِّل) وDETUNE وغلاف (ATTACK وDECAY وSUSTAIN). تحرّك حركة SHAPE كل الأعماق معًا. تبقى النغمات العالية نظيفة: ما كان سيتجاوز أعلى الطيف يُترك.
+851d0652|- **نمطي** (1.11.3): جسم مضروب يرنّ بأنماطه الخاصة. BODY: قضيب، ماريمبا، جرس، صفيحة، طبل، زجاج أو وتر. يحدد RING مدة الرنين، وDAMPING كم تخفت الأنماط العالية أبكر (تحرّكه حركة SHAPE)، وHARDNESS المطرقة (من اللباد إلى المعدن؛ الضربات الأقوى أسطع)، وPOSITION موضع الضربة (المنتصف يُسقط الأنماط التي لها عقدة هناك). الضربة الثانية تُضاف إلى ما زال يرنّ.
 """
 
     private const val RU_1 = """
@@ -21135,6 +21222,16 @@ aca0aa6e|- **جمعي** (1.11.1): آلة أو طبقة من حتى 32 جزئيً
 1840|уровень FM
 1841|расстройка FM
 1842|атака FM
+1843|Модальный
+1844|ударяемое тело, звучащее своими модами
+1845|бруски, маримбы, колокола, пластины, барабаны, стекло
+1846|тело
+1847|демпфирование
+1848|жёсткость
+1849|место удара
+1850|маримба
+1851|барабан
+1852|стекло
 """
 
     private const val MANUAL_RU_1 = """
@@ -21800,6 +21897,7 @@ ee5c2aff|- **Уравнение, Хаос и Автомат** (1.10.0): ещё �
 8f4af50c|- **Фазовое искажение и волновой складыватель** (1.11.0): ещё два источника синтеза — как инструменты или слои. **Фазовое искажение** изгибает фазу косинуса в пилу, импульс или резонансный пик (WAVE) настолько, насколько велит SHAPE; **складыватель** складывает синус сам на себя (FOLD), со смещением от центра через SYMMETRY. Движение SHAPE двигает любой из них (его огибающая даёт яркую атаку). Оба держат гармоники ниже того, что позволяет высота, поэтому высокие ноты остаются чистыми.
 aca0aa6e|- **Аддитивный** (1.11.1): инструмент или слой до 32 синусоидальных партиалов. TILT задаёт, как быстро падают их уровни (0 — все равны, 1 — пила, 2 — треугольник; движение SHAPE двигает его), ODD / EVEN оставляет нечётные или чётные, STRETCH раздвигает их шире по мере подъёма (колокола, фортепиано), HIGHS FADE заставляет верхние затухать первыми. Громкость не меняется при смене наклона, и ничто не выходит за то, что позволяет высота.
 362d3876|- **FM 4 оператора** (1.11.2): четыре синусоидальных оператора, соединённых одним из восьми алгоритмов (ALGORITHM показывает как), оператор 4 с обратной связью на себя (FEEDBACK). OPERATOR перебирает их; у каждого RATIO, LEVEL (громкость несущей, глубина модулятора), DETUNE и огибающая (ATTACK, DECAY, SUSTAIN). Движение SHAPE двигает все глубины вместе. Высокие ноты остаются чистыми: то, что вышло бы за верх спектра, отбрасывается.
+851d0652|- **Модальный** (1.11.3): ударяемое тело, звучащее своими модами. BODY: брусок, маримба, колокол, пластина, барабан, стекло или струна. RING задаёт, как долго оно звучит, DAMPING — насколько раньше затухают высокие моды (движение SHAPE двигает его), HARDNESS — молоточек (от войлока до металла; сильные удары ярче), POSITION — куда ударить (середина убирает моды с узлом в ней). Второй удар добавляется к тому, что ещё звучит.
 """
 
     private const val BN_1 = """
@@ -23629,6 +23727,16 @@ aca0aa6e|- **Аддитивный** (1.11.1): инструмент или сло
 1840|FM মাত্রা
 1841|FM ডিটিউন
 1842|FM আক্রমণ
+1843|মোডাল
+1844|আঘাত পাওয়া একটি বস্তু নিজের মোডে বাজে
+1845|দণ্ড, মারিম্বা, ঘণ্টা, পাত, ঢোল, কাচ
+1846|বস্তু
+1847|অবমন্দন
+1848|কাঠিন্য
+1849|আঘাতের জায়গা
+1850|মারিম্বা
+1851|ঢোল
+1852|কাচ
 """
 
     private const val MANUAL_BN_1 = """
@@ -24297,6 +24405,7 @@ ee5c2aff|- **সমীকরণ, বিশৃঙ্খলা ও অটোমে
 8f4af50c|- **ফেজ বিকৃতি ও ওয়েভফোল্ডার** (1.11.0): যন্ত্র বা স্তর হিসেবে আরও দুটি সংশ্লেষণ উৎস। **ফেজ বিকৃতি** একটি কোসাইনের ফেজ বাঁকিয়ে করাত, পালস বা অনুরণিত শিখর (WAVE) বানায়, SHAPE যতটা বলে; **ওয়েভফোল্ডার** একটি সাইনকে নিজের ওপর ভাঁজ করে (FOLD), SYMMETRY দিয়ে কেন্দ্র থেকে সরিয়ে। SHAPE গতি দুটোকেই নাড়ায় (এর এনভেলপ উজ্জ্বল আক্রমণ দেয়)। দুটোই হারমোনিকগুলো পিচের অনুমোদিত সীমার নিচে রাখে, তাই উঁচু নোটও পরিষ্কার থাকে।
 aca0aa6e|- **যোগাত্মক** (1.11.1): সর্বোচ্চ ৩২টি সাইন আংশিকের একটি যন্ত্র বা স্তর। TILT ঠিক করে তাদের মাত্রা কত দ্রুত কমে (0 সব সমান, 1 করাত, 2 ত্রিভুজ; SHAPE গতি এটি নাড়ায়), ODD / EVEN বিজোড় বা জোড়গুলো রাখে, STRETCH ওপরে যেতে যেতে তাদের আরও দূরে সরায় (ঘণ্টা, পিয়ানো), HIGHS FADE উঁচুগুলোকে আগে মিলিয়ে দেয়। ঢাল বদলালেও জোর একই থাকে, আর পিচ যা অনুমতি দেয় তার বাইরে কিছু যায় না।
 362d3876|- **FM ৪-অপারেটর** (1.11.2): চারটি সাইন অপারেটর আটটি অ্যালগরিদমের একটিতে যুক্ত (ALGORITHM দেখায় কীভাবে), অপারেটর ৪ নিজেকে ফিডব্যাক দেয় (FEEDBACK)। OPERATOR তাদের মধ্যে ঘোরে; প্রতিটির RATIO, LEVEL (বাহকের জোর, মডুলেটরের গভীরতা), DETUNE ও এনভেলপ (ATTACK, DECAY, SUSTAIN) আছে। SHAPE গতি সব গভীরতা একসঙ্গে নাড়ায়। উঁচু নোট পরিষ্কার থাকে: যা বর্ণালির শীর্ষ পেরোত তা বাদ পড়ে।
+851d0652|- **মোডাল** (1.11.3): আঘাত পাওয়া একটি বস্তু নিজের মোডে বাজে। BODY: দণ্ড, মারিম্বা, ঘণ্টা, পাত, ঢোল, কাচ বা তার। RING ঠিক করে কতক্ষণ বাজবে, DAMPING উঁচু মোডগুলো কত আগে মিলাবে (SHAPE গতি এটি নাড়ায়), HARDNESS হাতুড়ি (ফেল্ট থেকে ধাতু; জোরে আঘাত বেশি উজ্জ্বল), POSITION কোথায় আঘাত হবে (মাঝখান সেই মোডগুলো বাদ দেয় যাদের সেখানে নোড আছে)। দ্বিতীয় আঘাত যা এখনও বাজছে তার সঙ্গে যোগ হয়।
 """
 
     private const val KO_1 = """
@@ -26123,6 +26232,16 @@ aca0aa6e|- **যোগাত্মক** (1.11.1): সর্বোচ্চ ৩�
 1840|FM 레벨
 1841|FM 디튠
 1842|FM 어택
+1843|모달
+1844|맞은 물체가 자기 모드로 울림
+1845|막대, 마림바, 종, 판, 북, 유리
+1846|몸체
+1847|감쇠
+1848|경도
+1849|타격 위치
+1850|마림바
+1851|북
+1852|유리
 """
 
     private const val MANUAL_KO_1 = """
@@ -26785,6 +26904,7 @@ ee5c2aff|- **수식, 카오스, 오토마톤** (1.10.0): 어떤 모듈레이션�
 8f4af50c|- **위상 왜곡과 웨이브폴더** (1.11.0): 악기나 레이어로 쓸 수 있는 합성 소스 두 가지가 더해졌습니다. **위상 왜곡**은 코사인의 위상을 구부려 톱니파, 펄스, 공명 피크(WAVE)로 만들며 정도는 SHAPE가 정합니다. **웨이브폴더**는 사인파를 자기 자신 위로 접고(FOLD), SYMMETRY로 중심에서 벗어나게 합니다. SHAPE 모션이 둘 다 움직이며 그 엔벨로프가 밝은 어택을 줍니다. 둘 다 배음을 음높이가 허용하는 범위 안에 두므로 높은 음도 깨끗합니다.
 aca0aa6e|- **가산 합성** (1.11.1): 최대 32개의 사인 부분음으로 된 악기나 레이어. TILT는 레벨이 얼마나 빨리 떨어지는지(0 모두 같음, 1 톱니파, 2 삼각파; SHAPE 모션이 움직임), ODD / EVEN은 홀수나 짝수만 남기고, STRETCH는 올라갈수록 간격을 넓히며(종, 피아노), HIGHS FADE는 높은 부분음부터 먼저 사라지게 합니다. 기울기를 바꿔도 음량은 같고, 음높이가 허용하는 범위를 넘는 것은 없습니다.
 362d3876|- **FM 4 오퍼레이터** (1.11.2): 네 개의 사인 오퍼레이터를 여덟 알고리즘 중 하나로 연결하며(ALGORITHM이 방식을 보여줌), 오퍼레이터 4는 자기 자신에게 피드백합니다(FEEDBACK). OPERATOR로 넘겨 보며, 각각 RATIO, LEVEL(캐리어의 음량, 모듈레이터의 깊이), DETUNE, 엔벨로프(ATTACK, DECAY, SUSTAIN)를 가집니다. SHAPE 모션은 모든 깊이를 함께 움직입니다. 높은 음도 깨끗합니다: 스펙트럼 위를 넘을 부분은 빠집니다.
+851d0652|- **모달** (1.11.3): 맞은 물체가 자기 모드로 울립니다. BODY: 막대, 마림바, 종, 판, 북, 유리, 현. RING은 얼마나 오래 울리는지, DAMPING은 높은 모드가 얼마나 먼저 사라지는지(SHAPE 모션이 움직임), HARDNESS는 말렛(펠트에서 금속까지; 세게 칠수록 밝음), POSITION은 치는 위치(가운데는 그곳에 마디가 있는 모드를 뺍니다)를 정합니다. 두 번째 타격은 아직 울리는 소리에 더해집니다.
 """
 
     private const val UR_1 = """
@@ -28611,6 +28731,16 @@ aca0aa6e|- **가산 합성** (1.11.1): 최대 32개의 사인 부분음으로 �
 1840|FM سطح
 1841|FM ڈی ٹیون
 1842|FM حملہ
+1843|موڈل
+1844|ضرب کھایا ہوا جسم جو اپنے ہی موڈز میں گونجتا ہے
+1845|سلاخیں، مارمبا، گھنٹیاں، پلیٹیں، ڈھول، شیشہ
+1846|جسم
+1847|ڈیمپنگ
+1848|سختی
+1849|ضرب کی جگہ
+1850|مارمبا
+1851|ڈھول
+1852|شیشہ
 """
 
     private const val MANUAL_UR_1 = """
@@ -29276,5 +29406,6 @@ ee5c2aff|- **مساوات، افراتفری اور آٹومیٹن** (1.10.0): �
 8f4af50c|- **فیز بگاڑ اور ویو فولڈر** (1.11.0): ساز یا تہہ کے طور پر دو مزید سنتھیسس ذرائع۔ **فیز بگاڑ** کوسائن کے فیز کو آری، پلس یا گونجتی چوٹی (WAVE) میں موڑتا ہے، جتنا SHAPE کہے؛ **ویو فولڈر** سائن کو اپنے اوپر تہہ کرتا ہے (FOLD)، SYMMETRY سے مرکز سے ہٹا کر۔ SHAPE حرکت دونوں کو چلاتی ہے (اس کا اینویلپ روشن حملہ دیتا ہے)۔ دونوں اپنے ہارمونکس کو پچ کی اجازت کے اندر رکھتے ہیں، اس لیے اونچے سُر صاف رہتے ہیں۔
 aca0aa6e|- **جمعی** (1.11.1): زیادہ سے زیادہ 32 سائن جزوی کا ساز یا تہہ۔ TILT طے کرتا ہے کہ ان کی سطحیں کتنی تیزی سے گریں (0 سب برابر، 1 آری، 2 تکون؛ SHAPE حرکت اسے چلاتی ہے)، ODD / EVEN طاق یا جفت رکھتا ہے، STRETCH اوپر جاتے ہوئے انہیں زیادہ دور کرتا ہے (گھنٹیاں، پیانو)، HIGHS FADE اونچے جزوی پہلے ختم کرتا ہے۔ جھکاؤ بدلنے پر بلندی وہی رہتی ہے، اور کچھ بھی پچ کی اجازت سے آگے نہیں جاتا۔
 362d3876|- **FM 4-آپریٹر** (1.11.2): چار سائن آپریٹر آٹھ الگورتھم میں سے ایک سے جڑے (ALGORITHM دکھاتا ہے کیسے)، آپریٹر 4 خود کو فیڈبیک دیتا ہے (FEEDBACK)۔ OPERATOR ان کے درمیان چلتا ہے؛ ہر ایک کا RATIO، LEVEL (کیریئر کی بلندی، ماڈیولیٹر کی گہرائی)، DETUNE اور اینویلپ (ATTACK، DECAY، SUSTAIN) ہے۔ SHAPE حرکت سب گہرائیاں ساتھ چلاتی ہے۔ اونچے سُر صاف رہتے ہیں: جو طیف کی چوٹی سے آگے جاتا وہ چھوڑ دیا جاتا ہے۔
+851d0652|- **موڈل** (1.11.3): ضرب کھایا ہوا جسم اپنے ہی موڈز میں گونجتا ہے۔ BODY: سلاخ، مارمبا، گھنٹی، پلیٹ، ڈھول، شیشہ یا تار۔ RING طے کرتا ہے کہ کتنی دیر گونجے، DAMPING کہ اونچے موڈ کتنا پہلے ختم ہوں (SHAPE حرکت اسے چلاتی ہے)، HARDNESS ہتھوڑی (فیلٹ سے دھات تک؛ زور کی ضرب زیادہ روشن)، POSITION کہاں ضرب لگے (درمیان ان موڈز کو ہٹاتا ہے جن کا وہاں نوڈ ہے)۔ دوسری ضرب جو ابھی گونج رہا ہے اس میں جڑتی ہے۔
 """
 }

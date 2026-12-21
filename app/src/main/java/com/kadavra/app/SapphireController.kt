@@ -874,6 +874,7 @@ class SapphireController(internal val h: SessionHost) {
             LayerSource.FOLD -> foldLayer()
             LayerSource.ADD -> addLayer()
             LayerSource.FM4 -> fm4Layer()
+            LayerSource.MODAL -> modalLayer()
         }
         edit("add layer") { x ->
             SongEdits.updateInstrument(x, i) { y ->
@@ -1206,6 +1207,10 @@ class SapphireController(internal val h: SessionHost) {
         val ops = (0 until 4).map { l.fm4Ops.getOrNull(it) ?: com.kadavra.cindy.FmOp() }
         l.copy(fm4Ops = ops.mapIndexed { i, o -> if (i == k) f(o) else o })
     }
+    /** 1.11.3: a struck body — a marimba-like bar to start from (the amp envelope only lets it ring and closes it). */
+    private fun modalLayer() = Layer("Modal", source = LayerSource.MODAL, modalBody = com.kadavra.cindy.ModalBody.MARIMBA, modalDecay = 1.6, modalDamp = 0.5,
+        modalHardness = 0.5, modalPosition = 0.22, filter = com.kadavra.cindy.FilterMode.OFF, amp = com.kadavra.cindy.Envelope(0.0, 100.0, 1.0, 1500.0), level = -4.0)
+    fun newModal(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Modal", kind = "layers", voicing = Voicing(voices = 12), layers = listOf(modalLayer())))
     fun newAdditive(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Additive", kind = "layers", voicing = Voicing(), layers = listOf(addLayer())))
     fun newPd(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Phase distortion", kind = "layers", voicing = Voicing(), layers = listOf(pdLayer())))
     fun newFold(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Wavefolder", kind = "layers", voicing = Voicing(), layers = listOf(foldLayer())))

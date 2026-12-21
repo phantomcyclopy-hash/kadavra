@@ -1,4 +1,10 @@
 # Changelog
+## 1.11.3 — Modal synthesis
+- **Modal** (+ Add → Modal, or a new layer): a struck body ringing in its own modes — **BODY** bar, marimba, bell,
+  plate, drum, glass or string (their measured mode ratios). **RING** how long the fundamental rings, **DAMPING** how
+  much sooner the higher modes die (the SHAPE motion moves it), **HARDNESS** the mallet (felt to metal; harder strikes
+  brighter), **POSITION** where it is struck (the middle leaves out the modes with a node there).
+- A second strike adds to what still rings; modes past the Nyquist frequency are left out; stable for any ring time.
 ## 1.11.2 — Four-operator FM
 - **FM 4-op** (+ Add → FM 4-op, or a new layer): four sine operators connected by one of **eight algorithms** (from a
   single stack to four carriers), operator 4 feeding back into itself (FEEDBACK). Each operator: RATIO, LEVEL (a

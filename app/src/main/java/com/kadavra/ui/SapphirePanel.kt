@@ -214,7 +214,7 @@ private fun SoundHead(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrument,
             // 0.88.0: a layer of its own scheme (its own envelopes, filter, motion) beside this one; a sub wave keeps this
             // layer's (SOURCE → + Wave)
             if (ins.layers.size < TrackerInstrument.MAX_LAYERS) PChip("Add a layer with its own envelopes, filter and motion", "+ Layer") {
-                vm.pick("New layer", listOf("Oscillator", "FM", "Plucked string", "Wavetable", "Granular", "Phase distortion", "Wavefolder", "Additive", "FM 4-op")) { i -> sp.addLayer(listOf(LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.TABLE, LayerSource.GRAIN, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD, LayerSource.FM4)[i]); sp.selectLayer(ins.layers.size) }
+                vm.pick("New layer", listOf("Oscillator", "FM", "Plucked string", "Wavetable", "Granular", "Phase distortion", "Wavefolder", "Additive", "FM 4-op", "Modal")) { i -> sp.addLayer(listOf(LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.TABLE, LayerSource.GRAIN, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD, LayerSource.FM4, LayerSource.MODAL)[i]); sp.selectLayer(ins.layers.size) }
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -346,6 +346,15 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
                 SliderCell("SUSTAIN", pct(op.sustain), op.sustain.toFloat(), { f -> sp.fmOp("FM sustain", k) { it.copy(sustain = f.toDouble()) } }, { x -> sp.fmOp("FM sustain", k) { it.copy(sustain = (x / 100).coerceIn(0.0, 1.0)) } }),
             )
         }
+        // 1.11.3: a struck body — what it is, how long it rings, how its highs die, the mallet, where it is struck
+        LayerSource.MODAL -> source += listOf(
+            ButtonCell("BODY", l.modalBody.label) { vm.pick("BODY", com.kadavra.cindy.ModalBody.values().map { it.label }, l.modalBody.ordinal) { i -> upd("body") { it.copy(modalBody = com.kadavra.cindy.ModalBody.values()[i]) } } },
+            SliderCell("RING", String.format(Locale.US, "%.2f s", l.modalDecay), (kotlin.math.ln(l.modalDecay.coerceIn(0.02, 30.0) / 0.02) / kotlin.math.ln(1500.0)).toFloat(),
+                { f -> upd("ring") { it.copy(modalDecay = 0.02 * Math.pow(1500.0, f.toDouble())) } }, { x -> upd("ring") { it.copy(modalDecay = x.coerceIn(0.02, 30.0)) } }),
+            SliderCell("DAMPING", pct(l.modalDamp), l.modalDamp.toFloat(), { f -> upd("damping") { it.copy(modalDamp = f.toDouble()) } }, { x -> upd("damping") { it.copy(modalDamp = (x / 100).coerceIn(0.0, 1.0)) } }),
+            SliderCell("HARDNESS", pct(l.modalHardness), l.modalHardness.toFloat(), { f -> upd("hardness") { it.copy(modalHardness = f.toDouble()) } }, { x -> upd("hardness") { it.copy(modalHardness = (x / 100).coerceIn(0.0, 1.0)) } }),
+            SliderCell("POSITION", pct(l.modalPosition), (l.modalPosition / 0.5).toFloat(), { f -> upd("strike position") { it.copy(modalPosition = f * 0.5) } }, { x -> upd("strike position") { it.copy(modalPosition = (x / 100).coerceIn(0.0, 0.5)) } }),
+        )
         // 1.11.1: additive — how many partials, their tilt, odd against even, stretch, how the highs fade
         LayerSource.ADD -> source += listOf(
             CustomCell { PartialsView(l, Aero.Accent) },

@@ -21,7 +21,21 @@ package com.kadavra.cindy
  * 1.11.1: ADD — additive: up to [Layer.MAX_PARTIALS] sine partials, their levels by a tilt (and odd against even), their
  * spacing stretched like a stiff string's, the higher ones dying sooner.
  */
-enum class LayerSource { OSC, WAV, SF2, PATCH, FM, PLUCK, TABLE, GRAIN, PD, FOLD, ADD, FM4 }
+enum class LayerSource { OSC, WAV, SF2, PATCH, FM, PLUCK, TABLE, GRAIN, PD, FOLD, ADD, FM4, MODAL }
+
+/**
+ * 1.11.3: what a MODAL layer's body is — its modes' frequencies as ratios to the note (measured shapes: a free bar's, a
+ * tuned marimba bar's, a bell's partials from the hum, a plate's, a membrane's (Bessel zeros), a glass's, a string's).
+ */
+enum class ModalBody(val label: String, val ratios: DoubleArray) {
+    BAR("bar", doubleArrayOf(1.0, 2.756, 5.404, 8.933, 13.345, 18.638)),
+    MARIMBA("marimba", doubleArrayOf(1.0, 3.984, 10.668, 18.21, 27.0)),
+    BELL("bell", doubleArrayOf(0.5, 1.0, 1.183, 1.506, 2.0, 2.514, 2.662, 3.011, 4.166, 5.433, 6.796, 8.215)),
+    PLATE("plate", doubleArrayOf(1.0, 1.58, 2.24, 2.92, 3.16, 3.85, 4.12, 4.58, 5.0, 5.67, 6.32, 7.07)),
+    DRUM("drum", doubleArrayOf(1.0, 1.593, 2.136, 2.296, 2.653, 2.918, 3.156, 3.501, 3.6, 3.652, 4.06, 4.154)),
+    GLASS("glass", doubleArrayOf(1.0, 2.32, 4.25, 6.63, 9.38, 12.5)),
+    STRING("string", DoubleArray(16) { it + 1.0 }),
+}
 
 /**
  * 1.11.2: one operator of a 4-operator FM layer: a sine at [ratio] × the note (and [detune] cents), its [level] (a
@@ -245,6 +259,17 @@ data class Layer(
     val fm4Algorithm: Int = 4,
     val fm4Ops: List<FmOp> = Fm4.DEFAULT,
     val fm4Feedback: Double = 0.0,
+    /**
+     * 1.11.3, MODAL: a struck body — [modalBody]'s modes ringing from each note, the fundamental for [modalDecay] seconds
+     * (to −60 dB), the higher modes sooner by [modalDamp] (0..1; the SHAPE motion moves it); struck by a mallet [modalHardness]
+     * hard (0 felt: the low modes; 1 metal: all; the velocity adds), at [modalPosition] (0..0.5 of the body: the centre
+     * leaves out the modes with a node there).
+     */
+    val modalBody: ModalBody = ModalBody.BAR,
+    val modalDecay: Double = 2.0,
+    val modalDamp: Double = 0.5,
+    val modalHardness: Double = 0.6,
+    val modalPosition: Double = 0.2,
     /** 0.94.0, TABLE: its frames (empty: [TableFrame.DEFAULT]) and where it reads among them, 0 (the first) .. 1 (the last). */
     val table: List<TableFrame> = emptyList(),
     val tablePos: Double = 0.0,
@@ -312,7 +337,7 @@ data class Layer(
     val velHigh: Int = 127,
 ) {
     val perVoice: Boolean get() = source == LayerSource.OSC || source == LayerSource.WAV || source == LayerSource.FM || source == LayerSource.PLUCK ||
-        source == LayerSource.TABLE || source == LayerSource.GRAIN || source == LayerSource.PD || source == LayerSource.FOLD || source == LayerSource.ADD || source == LayerSource.FM4
+        source == LayerSource.TABLE || source == LayerSource.GRAIN || source == LayerSource.PD || source == LayerSource.FOLD || source == LayerSource.ADD || source == LayerSource.FM4 || source == LayerSource.MODAL
 
     /** 0.94.0: the wavetable played ([table], or the default's when empty). */
     val frames: List<TableFrame> get() = table.take(TableFrame.MAX).ifEmpty { TableFrame.DEFAULT }
@@ -334,6 +359,8 @@ data class Layer(
         const val MAX_UNISON = 7
         /** 1.11.1: an additive layer's partials at most. */
         const val MAX_PARTIALS = 32
+        /** 1.11.3: a modal layer's modes at most. */
+        const val MAX_MODES = 16
     }
 }
 

@@ -1824,3 +1824,13 @@
 1840|nivel FM
 1841|desafinación FM
 1842|ataque FM
+1843|Modal
+1844|un cuerpo golpeado que resuena en sus propios modos
+1845|barras, marimbas, campanas, placas, tambores, vidrio
+1846|cuerpo
+1847|amortiguación
+1848|dureza
+1849|punto del golpe
+1850|marimba
+1851|tambor
+1852|vidrio

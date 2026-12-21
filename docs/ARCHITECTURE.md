@@ -280,6 +280,11 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Modal (1.11.3)
+- `LayerSource.MODAL`, `ModalBody` (mode ratios); `Layer.modalBody` / `modalDecay` / `modalDamp` / `modalHardness` / `modalPosition`.
+- `LayerSynth`: up to 16 two-pole resonators per voice (r, ω per block; τ_k = RING / (1 + 4·damp·(ratio − 1))); a strike
+  puts a_k·sin ω_k into each (a_k: mallet, position, normalised), adding to what rings; modes ≥ 0.45 × rate left out.
+
 ## FM4 (1.11.2)
 - `LayerSource.FM4`, `FmOp`, `Fm4.ALGOS` (links from higher to lower operators, carriers, a picture); `Layer.fm4Algorithm` /
   `fm4Ops` / `fm4Feedback`. `SapphireUiState.fmOp`, `SapphireController.fmOp`.

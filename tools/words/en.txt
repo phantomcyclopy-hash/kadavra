@@ -1824,3 +1824,13 @@
 1840|FM level
 1841|FM detune
 1842|FM attack
+1843|Modal
+1844|a struck body ringing in its own modes
+1845|bars, marimbas, bells, plates, drums, glass
+1846|body
+1847|damping
+1848|hardness
+1849|strike position
+1850|marimba
+1851|drum
+1852|glass
