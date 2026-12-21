@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.13.0)
+# Kadavra — manual (v1.13.1)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Charon's dynamic bands** (1.13.1): DYNAMIC lets a bell, shelf or tilt band move its boost with its own level — down to tame what gets loud (esses, boom), up to lift what plays — once the band goes over THRESH, all of it 12 dB over.
 - **Wagner's colour** (1.13.0): SHIMMER feeds the tail back pitched by INTERVAL, so it climbs as it fades; GATE cuts the tail a set time after the sound falls under GATE AT; LOW CUT and HIGH CUT shape the tail alone.
 - **Heisenberg spectral** (1.12.3): SPECTRAL delays every band of frequencies on its own. TILT sends the lows or the highs back last (in the middle, all together), SCATTER moves each band's time a little at random; FEEDBACK feeds every band, FREEZE holds them. Up to 2 s.
 - **Heisenberg grains** (1.12.2): GRAINS turns the repeats into grains of the delayed sound — GRAIN SIZE, DENSITY, SPRAY (how far around the delay time), GRAIN PITCH (with feedback, every repeat climbs again) and REVERSE (the chance a grain plays backwards). With FREEZE, the grains read what the delay holds.
@@ -429,6 +430,7 @@ Cuts the input into slices and reorders them before this module processes it (a 
 - **BP**: Band-pass: keeps only a region around its frequency.
 - **COPY**: Copies the setting heard to the other one (A to B, or B to A).
 - **DELETE**: Deletes one of your presets.
+- **DYNAMIC**: Band 1's boost follows its own level: how far it moves when the band is loud (− pulls it down, + lifts it).
 - **FACTOR**: How many slices the input is cut into before processing (2 to 512); they are reordered at random (seeded).
 - **FREQ**: Band 1's frequency, 20 Hz to 20 kHz: the centre of a bell, notch or band-pass; the corner of a shelf or pass filter.
 - **HI**: High shelf: raises or lowers everything above its frequency.
@@ -448,6 +450,7 @@ Cuts the input into slices and reorders them before this module processes it (a 
 - **SLICES**: Turns the slice pre-stage on or off. Off: the module processes the input as it is.
 - **SLOPE**: Band 1's steepness as a high- or low-pass: 12, 24, 36 or 48 dB per octave.
 - **SOLO**: Hear one band alone (its region as a band-pass, or the pass filter itself), to find what to cut. Process ignores it.
+- **THRESH**: How loud band 1 must be before its dynamics start; all of them 12 dB over.
 - **TILT**: Tilt: brighter or darker, turning the whole spectrum about its frequency.
 - **TYPE**: Band 1's shape: bell, low or high shelf, high- or low-pass, band-pass, notch, or tilt (tilts the whole spectrum about its frequency).
 - **VARIATION**: How much the slice lengths differ: 0 = equal slices, 1 = lengths vary by up to ±90%.

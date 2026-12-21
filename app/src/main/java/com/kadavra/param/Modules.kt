@@ -82,6 +82,11 @@ object CharonParamSpecs {
                 { if (it.bands[i].on) 1.0 else 0.0 }, { p, v -> p.band(i) { b -> b.copy(on = v >= 0.5) } }),
             ParamBinding(ParamSpec.choice(id(i, "Side"), "SIDE", SIDES, d.target.ordinal),
                 { it.bands[i].target.ordinal.toDouble() }, { p, v -> p.band(i) { b -> b.copy(target = EqTarget.values()[v.toInt().coerceIn(0, 2)]) } }),
+            // 1.13.1: dynamics
+            ParamBinding(ParamSpec(id(i, "Dyn"), "DYNAMIC", -EqBand.MAX_GAIN_DB, EqBand.MAX_GAIN_DB, 0.0, resolution = 10.0, format = "%+.1f dB"),
+                { it.bands[i].dynamic }, { p, v -> p.band(i) { b -> b.copy(dynamic = v) } }),
+            ParamBinding(ParamSpec(id(i, "Thresh"), "THRESH", -70.0, 0.0, -30.0, resolution = 1.0, format = "%.0f dB"),
+                { it.bands[i].threshDb }, { p, v -> p.band(i) { b -> b.copy(threshDb = v) } }),
         )
     }
 
@@ -98,7 +103,7 @@ object CharonParamSpecs {
 
     val module = ModuleParams("charon", bands.flatten() + listOf(stereo, output, solo))
 
-    /** The id of band [i]'s field [f] ("Gain", "Freq", "Q", "Type", "Slope", "On", "Side"). */
+    /** The id of band [i]'s field [f] ("Gain", "Freq", "Q", "Type", "Slope", "On", "Side", "Dyn", "Thresh"). */
     fun bandId(i: Int, f: String): String = id(i, f)
 }
 

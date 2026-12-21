@@ -210,6 +210,9 @@ fun charonSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): EngineSpec
         if (band.type.hasSlope) ButtonCell(f[4].spec.label, "${band.slope} dB/oct", key = "charon.slope", helpId = f[4].spec.id) { choose(f[4], "Slope") } else null,
         if (p.stereo != EqStereo.STEREO) ButtonCell(f[6].spec.label, when (band.target) { EqTarget.BOTH -> "both"; EqTarget.A -> p.stereo.a; EqTarget.B -> p.stereo.b },
             key = "charon.side", helpId = f[6].spec.id) { vm.pick("Band ${sel + 1} works on", listOf("Both", p.stereo.a, p.stereo.b), band.target.ordinal) { i -> set(f[6].spec.id, i.toDouble()) } } else null,
+        // 1.13.1: the band's dynamics (its boost following its own level)
+        if (band.type.hasGain) specSlider(f[7].spec, band.dynamic) { set(f[7].spec.id, it) } else null,
+        if (band.type.hasGain && band.dynamic != 0.0) specSlider(f[8].spec, band.threshDb) { set(f[8].spec.id, it) } else null,
         ButtonCell(CharonParamSpecs.solo.spec.label, if (p.solo == sel) "on" else "off", key = "charon.solo", helpId = CharonParamSpecs.solo.spec.id) {
             set(CharonParamSpecs.solo.spec.id, if (p.solo == sel) 0.0 else sel + 1.0)
         },

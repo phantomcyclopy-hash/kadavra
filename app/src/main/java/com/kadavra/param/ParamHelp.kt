@@ -308,6 +308,8 @@ object ParamHelp {
             put("charon.band${i}Slope", "Band $i's steepness as a high- or low-pass: 12, 24, 36 or 48 dB per octave.")
             put("charon.band${i}On", "Band $i on or off; off, it does nothing (its settings are kept).")
             put("charon.band${i}Side", "In Left/Right or Mid/Side mode: band $i works on both sides, only on left (or mid), or only on right (or side).")
+            put("charon.band${i}Dyn", "Band $i's boost follows its own level: how far it moves when the band is loud (− pulls it down, + lifts it).")
+            put("charon.band${i}Thresh", "How loud band $i must be before its dynamics start; all of them 12 dB over.")
         }
         put("charon.stereo", "Stereo: every band on both channels. Left/Right: bands per channel. Mid/Side: bands on the centre (L+R) or the sides (L−R).")
         put("charon.output", "Level after the bands, ±24 dB: to match the loudness before and after (A/B by ear, not by volume).")

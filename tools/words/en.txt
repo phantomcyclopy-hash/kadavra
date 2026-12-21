@@ -1898,3 +1898,4 @@
 1914|a cleaner reverb under the bass
 1915|Takes the highs out of the tail
 1916|a darker, further reverb
+1917|dynamic

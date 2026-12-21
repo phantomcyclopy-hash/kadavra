@@ -1892,3 +1892,4 @@
 1914|une réverbe plus propre sous la basse
 1915|Retire les aigus de la queue
 1916|une réverbe plus sombre, plus lointaine
+1917|dynamique

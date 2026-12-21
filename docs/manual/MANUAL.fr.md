@@ -1,4 +1,4 @@
-# Kadavra — manuel (v1.13.0)
+# Kadavra — manuel (v1.13.1)
 
 Rédigé à partir des propres descriptions de l'app : ses modules, ses pages et ses commandes. Dans l'app : ? dans le panneau d'un module.
 
@@ -34,6 +34,7 @@ Rédigé à partir des propres descriptions de l'app : ses modules, ses pages et
 - **Stutter** (+ Ajouter → Breaks et saleté) : un beat repeat — à chaque temps, 2 temps, mesure…, depuis OÙ et pendant COMBIEN DE TEMPS, une tranche de la GRILLE (1/4 à 1/64, triolets) est capturée et répétée, chaque répétition avec plus de FADE et de PITCH, à l'envers si demandé, avec une PROBABILITÉ décidée chaque fois de la même façon. **Crusher** : saturation vers une forme (douce, dure, repli, redressement), fréquence d'échantillonnage, bits, timbre, sortie. Les deux fonctionnent aussi sur les pistes, les bus et le master, au tempo du morceau.
 - **Synthwave** (0.62) : + Ajouter → **Synthé FM** (deux opérateurs : RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — pianos électriques, cloches, basses), oscillateurs jusqu'à 7 voix à l'unisson (un supersaw) ; effets **Chorus** (modes I, II, I+II ou libre) et **Pump** (le niveau baisse à chaque temps, 1/8, 1/2 ou mesure et revient selon une courbe : le pompage de sidechain au tempo du morceau).
 - **Des modules plus poussés, sans presets** (0.65) : les sons se construisent, ils ne se choisissent pas — + Ajouter ne propose que des modules. **Corde pincée** (Karplus–Strong) : BRIGHTNESS (du feutre au médiator), RING (secondes avant extinction au do central ; les notes graves résonnent plus longtemps), POSITION (près du chevalet, mince ; au milieu, rond) ; avec l'enveloppe, le filtre, les LFO et la modulation de n'importe quel module — guitares, harpes, kotos, basses, cloches pincées. Chaque module d'oscillateur, FM et corde a un mode de filtre **FORMANT** (trois résonances de voyelle : le curseur de coupure devient VOWEL, u o a e i, et suit l'enveloppe du filtre, les LFO et la modulation — basses qui parlent, chœurs, balayages de voyelles) et **DRIVE** (saturation après le filtre).
+- **Bandes dynamiques de Charon** (1.13.1) : DYNAMIC fait bouger le gain d'une bande bell, shelf ou tilt avec son propre niveau — vers le bas pour dompter ce qui devient fort (sifflantes, grondement), vers le haut pour relever ce qui joue — dès que la bande dépasse THRESH, en entier 12 dB au-dessus.
 - **La couleur de Wagner** (1.13.0) : SHIMMER réinjecte la queue transposée par INTERVAL, si bien qu'elle monte en s'éteignant ; GATE coupe la queue un temps après que le son passe sous GATE AT ; LOW CUT et HIGH CUT façonnent la queue seule.
 - **Heisenberg spectral** (1.12.3) : SPECTRAL retarde chaque bande de fréquences à part. TILT fait revenir les graves ou les aigus en dernier (au milieu, toutes ensemble), SCATTER déplace un peu au hasard le temps de chaque bande ; FEEDBACK nourrit chaque bande, FREEZE les retient. Jusqu'à 2 s.
 - **Grains de Heisenberg** (1.12.2) : GRAINS change les répétitions en grains du son retardé — GRAIN SIZE, DENSITY, SPRAY (à quelle distance du temps de délai), GRAIN PITCH (avec du feedback, chaque répétition remonte) et REVERSE (la probabilité qu'un grain joue à l'envers). Avec FREEZE, les grains lisent ce que le délai garde.
@@ -255,6 +256,7 @@ Découpe l'entrée en tranches et les réordonne avant que ce module ne la trait
 - **BP** : Passe-bande : ne garde qu'une zone autour de sa fréquence.
 - **COPIER** : Copie le réglage entendu dans l'autre (A vers B, ou B vers A).
 - **SUPPRIMER** : Supprime l'un de vos presets.
+- **DYNAMIC** : Le gain de la bande 1 suit son propre niveau : de combien il bouge quand la bande est forte (− la baisse, + la relève).
 - **FACTEUR** : En combien de tranches l'entrée est découpée avant le traitement (2 à 512) ; elles sont réordonnées au hasard (avec graine).
 - **FRÉQ.** : Fréquence de la bande 1, de 20 Hz à 20 kHz : le centre d'une cloche, d'un coupe-bande ou d'un passe-bande ; le coude d'un plateau ou d'un filtre passe.
 - **HI** : Plateau aigu : renforce ou atténue tout ce qui est au-dessus de sa fréquence.
@@ -274,6 +276,7 @@ Découpe l'entrée en tranches et les réordonne avant que ce module ne la trait
 - **TRANCHES** : Active ou désactive le pré-traitement en tranches. Désactivé : le module traite l'entrée telle quelle.
 - **PENTE** : La raideur de la bande 1 en passe-haut ou passe-bas : 12, 24, 36 ou 48 dB par octave.
 - **SOLO** : Écoutez une bande seule (sa zone en passe-bande, ou le filtre passe lui-même) pour trouver quoi couper. Traiter l'ignore.
+- **THRESH** : À quel niveau la bande 1 doit arriver pour que sa dynamique commence ; en entier 12 dB au-dessus.
 - **INCLINAISON** : Inclinaison : plus brillant ou plus sombre, en faisant pivoter tout le spectre autour de sa fréquence.
 - **TYPE** : La forme de la bande 1 : cloche, plateau grave ou aigu, passe-haut ou passe-bas, passe-bande, coupe-bande ou inclinaison (fait pivoter tout le spectre autour de sa fréquence).
 - **VARIATION** : À quel point les longueurs des tranches diffèrent : 0 = tranches égales, 1 = longueurs variant jusqu'à ±90 %.

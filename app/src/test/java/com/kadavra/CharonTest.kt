@@ -157,7 +157,7 @@ class CharonTest {
         val p = CharonParams(CharonParams.DEFAULT_BANDS.mapIndexed { i, b -> b.copy(gainDb = i - 3.0, q = 0.5 + i, on = i % 2 == 0, target = EqTarget.values()[i % 3]) }, EqStereo.LR, -3.5, 2)
         val back = CharonParamSpecs.module.apply(CharonParams(), CharonParamSpecs.module.values(p))
         assertEquals(p, back)
-        assertEquals(CharonParams.BANDS * 7 + 3, CharonParamSpecs.module.specs.size)
+        assertEquals(CharonParams.BANDS * 9 + 3, CharonParamSpecs.module.specs.size)
         for (pr in CharonPresets.all) { pr.params.validate(); assertEquals(-1, pr.params.solo) }
         assertEquals(CharonPresets.all.size, CharonPresets.all.map { it.name }.toSet().size)
     }

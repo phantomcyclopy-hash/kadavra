@@ -1940,6 +1940,7 @@ internal object WordTables {
 1914|a cleaner reverb under the bass
 1915|Takes the highs out of the tail
 1916|a darker, further reverb
+1917|dynamic
 """
 
     private const val PT_1 = """
@@ -3846,6 +3847,7 @@ internal object WordTables {
 1914|um reverb mais limpo sob o baixo
 1915|Tira os agudos da cauda
 1916|um reverb mais escuro, mais distante
+1917|dinâmico
 """
 
     private const val MANUAL_PT_1 = """
@@ -4539,6 +4541,9 @@ fcb7dcfc|- **HIGH CUT**: Tira os agudos da cauda: um reverb mais escuro, mais di
 2e3e9f99|- **INTERVAL**: Quanto cada passagem do brilho sobe: uma oitava, uma quinta, ou para baixo.
 3be76124|- **LOW CUT**: Tira os graves da cauda: um reverb mais limpo sob o baixo.
 bcf9d40a|- **SHIMMER**: Realimenta a cauda afinada para cima: cada passagem sobe de novo enquanto some.
+60864771|- **Bandas dinâmicas do Charon** (1.13.1): DYNAMIC faz uma banda bell, shelf ou tilt mover o seu ganho com o próprio nível — para baixo para domar o que fica alto (sibilância, ronco), para cima para realçar o que toca — quando a banda passa de THRESH, tudo 12 dB acima.
+b9ea23ec|- **DYNAMIC**: O ganho da banda 1 segue o próprio nível: o quanto ele se move quando a banda está alta (− abaixa, + realça).
+e943a778|- **THRESH**: O quão alta a banda 1 precisa estar para a dinâmica começar; toda ela 12 dB acima.
 """
 
     private const val ES_1 = """
@@ -6445,6 +6450,7 @@ bcf9d40a|- **SHIMMER**: Realimenta a cauda afinada para cima: cada passagem sobe
 1914|una reverb más limpia bajo el bajo
 1915|Quita los agudos de la cola
 1916|una reverb más oscura, más lejana
+1917|dinámico
 """
 
     private const val MANUAL_ES_1 = """
@@ -7138,6 +7144,9 @@ fcb7dcfc|- **HIGH CUT**: Quita los agudos de la cola: una reverb más oscura, m�
 2e3e9f99|- **INTERVAL**: Cuánto sube cada pasada del brillo: una octava, una quinta, o hacia abajo.
 3be76124|- **LOW CUT**: Quita los graves de la cola: una reverb más limpia bajo el bajo.
 bcf9d40a|- **SHIMMER**: Realimenta la cola afinada hacia arriba: cada pasada sube de nuevo mientras se apaga.
+60864771|- **Bandas dinámicas de Charon** (1.13.1): DYNAMIC hace que una banda bell, shelf o tilt mueva su ganancia con su propio nivel — hacia abajo para domar lo que sube (eses, retumbe), hacia arriba para realzar lo que suena — cuando la banda pasa de THRESH, toda 12 dB por encima.
+b9ea23ec|- **DYNAMIC**: La ganancia de la banda 1 sigue su propio nivel: cuánto se mueve cuando la banda está fuerte (− la baja, + la realza).
+e943a778|- **THRESH**: Qué tan fuerte debe estar la banda 1 para que empiece su dinámica; toda 12 dB por encima.
 """
 
     private const val JA_1 = """
@@ -9044,6 +9053,7 @@ bcf9d40a|- **SHIMMER**: Realimenta la cola afinada hacia arriba: cada pasada sub
 1914|ベースの下でよりすっきりしたリバーブ
 1915|テールから高域を取る
 1916|より暗く、より遠いリバーブ
+1917|ダイナミック
 """
 
     private const val MANUAL_JA_1 = """
@@ -9737,6 +9747,9 @@ fcb7dcfc|- **HIGH CUT**：テールから高域を取る: より暗く、より�
 2e3e9f99|- **INTERVAL**：シマーが毎回どれだけ上がるか: 1 オクターブ、5 度、または下へ.
 3be76124|- **LOW CUT**：テールから低域を取る: ベースの下でよりすっきりしたリバーブ.
 bcf9d40a|- **SHIMMER**：テールのピッチを上げて戻す: 消えながら毎回また上がる.
+60864771|- **Charon のダイナミック・バンド**（1.13.1）：DYNAMIC で bell・shelf・tilt バンドのゲインが自身のレベルに合わせて動きます。大きくなったもの（歯擦音、こもり）を抑えたり、鳴っているものを持ち上げたりし、バンドが THRESH を超えると効き始め、12 dB 超えで全量です。
+b9ea23ec|- **DYNAMIC**：バンド 1 のゲインが自身のレベルに従う：バンドが大きいときにどれだけ動くか（− で下げ、+ で上げる）。
+e943a778|- **THRESH**：ダイナミクスが始まるのにバンド 1 がどれだけ大きくなればよいか。12 dB 超えで全量。
 """
 
     private const val ZH_1 = """
@@ -11637,6 +11650,7 @@ bcf9d40a|- **SHIMMER**：テールのピッチを上げて戻す: 消えなが�
 1914|低音下更干净的混响
 1915|去掉尾音里的高频
 1916|更暗、更远的混响
+1917|动态
 """
 
     private const val MANUAL_ZH_1 = """
@@ -12330,6 +12344,9 @@ fcb7dcfc|- **HIGH CUT**：去掉尾音里的高频: 更暗、更远的混响.
 2e3e9f99|- **INTERVAL**：微光每一轮升高多少: 一个八度、一个五度，或向下.
 3be76124|- **LOW CUT**：去掉尾音里的低频: 低音下更干净的混响.
 bcf9d40a|- **SHIMMER**：把尾音升调后反馈回去: 每一轮在消散时再次升高.
+60864771|- **Charon 动态频段**（1.13.1）：DYNAMIC 让 bell、shelf 或 tilt 频段的增益随自身电平变化——向下压住变响的部分（齿音、轰鸣），向上提升正在演奏的部分——当频段超过 THRESH 时开始，高出 12 dB 时完全作用。
+b9ea23ec|- **DYNAMIC**：第 1 段的增益随自身电平变化：频段响时它移动多少（− 压低，+ 提升）。
+e943a778|- **THRESH**：第 1 段要多响，动态才开始；高出 12 dB 时完全作用。
 """
 
     private const val HI_1 = """
@@ -14233,6 +14250,7 @@ bcf9d40a|- **SHIMMER**：把尾音升调后反馈回去: 每一轮在消散时�
 1914|बेस के नीचे साफ़ रिवर्ब
 1915|पूँछ से ऊँचे स्वर हटाता है
 1916|गहरा, ज़्यादा दूर का रिवर्ब
+1917|गतिशील
 """
 
     private const val MANUAL_HI_1 = """
@@ -14932,6 +14950,9 @@ fcb7dcfc|- **HIGH CUT**: पूँछ से ऊँचे स्वर हटा
 2e3e9f99|- **INTERVAL**: झिलमिल का हर फेरा कितना चढ़ता है: एक सप्तक, एक पंचम, या नीचे.
 3be76124|- **LOW CUT**: पूँछ से निचले स्वर हटाता है: बेस के नीचे साफ़ रिवर्ब.
 bcf9d40a|- **SHIMMER**: पूँछ को सुर ऊपर करके लौटाता है: हर फेरा मिटते हुए फिर चढ़ता है.
+60864771|- **Charon के गतिशील बैंड** (1.13.1): DYNAMIC किसी bell, shelf या tilt बैंड के बूस्ट को उसके अपने स्तर के साथ चलाता है — जो तेज़ हो (सिसकार, गूँज) उसे नीचे, जो बजे उसे ऊपर — जब बैंड THRESH से ऊपर जाए, पूरा 12 dB ऊपर।
+b9ea23ec|- **DYNAMIC**: बैंड 1 का बूस्ट उसके अपने स्तर के पीछे चलता है: बैंड तेज़ होने पर वह कितना हिलता है (− नीचे, + ऊपर)।
+e943a778|- **THRESH**: गतिशीलता शुरू होने के लिए बैंड 1 कितना तेज़ हो; पूरी 12 dB ऊपर।
 """
 
     private const val FR_1 = """
@@ -16832,6 +16853,7 @@ bcf9d40a|- **SHIMMER**: पूँछ को सुर ऊपर करके ल
 1914|une réverbe plus propre sous la basse
 1915|Retire les aigus de la queue
 1916|une réverbe plus sombre, plus lointaine
+1917|dynamique
 """
 
     private const val MANUAL_FR_1 = """
@@ -17525,6 +17547,9 @@ fcb7dcfc|- **HIGH CUT**: Retire les aigus de la queue: une réverbe plus sombre,
 2e3e9f99|- **INTERVAL**: De combien monte chaque passage du scintillement: une octave, une quinte, ou vers le bas.
 3be76124|- **LOW CUT**: Retire les graves de la queue: une réverbe plus propre sous la basse.
 bcf9d40a|- **SHIMMER**: Réinjecte la queue transposée vers le haut: chaque passage remonte en s'éteignant.
+60864771|- **Bandes dynamiques de Charon** (1.13.1) : DYNAMIC fait bouger le gain d'une bande bell, shelf ou tilt avec son propre niveau — vers le bas pour dompter ce qui devient fort (sifflantes, grondement), vers le haut pour relever ce qui joue — dès que la bande dépasse THRESH, en entier 12 dB au-dessus.
+b9ea23ec|- **DYNAMIC** : Le gain de la bande 1 suit son propre niveau : de combien il bouge quand la bande est forte (− la baisse, + la relève).
+e943a778|- **THRESH** : À quel niveau la bande 1 doit arriver pour que sa dynamique commence ; en entier 12 dB au-dessus.
 """
 
     private const val AR_1 = """
@@ -19425,6 +19450,7 @@ bcf9d40a|- **SHIMMER**: Réinjecte la queue transposée vers le haut: chaque pas
 1914|صدى أنظف تحت الباص
 1915|يزيل العاليات من الذيل
 1916|صدى أعتم وأبعد
+1917|ديناميكي
 """
 
     private const val MANUAL_AR_1 = """
@@ -20121,6 +20147,9 @@ fcb7dcfc|- **HIGH CUT**: يزيل العاليات من الذيل: صدى أع�
 2e3e9f99|- **INTERVAL**: كم يرتفع كل مرور من اللمعان: أوكتاف، خامسة، أو نزولًا.
 3be76124|- **LOW CUT**: يزيل المنخفضات من الذيل: صدى أنظف تحت الباص.
 bcf9d40a|- **SHIMMER**: يعيد الذيل بطبقة مرفوعة: كل مرور يرتفع من جديد وهو يخفت.
+60864771|- **نطاقات Charon الديناميكية** (1.13.1): يجعل DYNAMIC تعزيز نطاق bell أو shelf أو tilt يتحرك مع مستواه — نزولًا لترويض ما يعلو (الصفير، الهدير)، وصعودًا لإبراز ما يعزف — حين يتجاوز النطاق THRESH، وكله عند 12 dB فوقه.
+b9ea23ec|- **DYNAMIC**: تعزيز النطاق 1 يتبع مستواه: كم يتحرك حين يعلو النطاق (− يخفضه، + يرفعه).
+e943a778|- **THRESH**: كم يجب أن يعلو النطاق 1 لتبدأ ديناميكيته؛ كلها عند 12 dB فوقه.
 """
 
     private const val RU_1 = """
@@ -22021,6 +22050,7 @@ bcf9d40a|- **SHIMMER**: يعيد الذيل بطبقة مرفوعة: كل مرو
 1914|более чистая реверберация под басом
 1915|Убирает верхи из хвоста
 1916|более тёмная, более далёкая реверберация
+1917|динамика
 """
 
     private const val MANUAL_RU_1 = """
@@ -22717,6 +22747,9 @@ fcb7dcfc|- **HIGH CUT**: Убирает верхи из хвоста: более
 2e3e9f99|- **INTERVAL**: Насколько поднимается каждый проход мерцания: октава, квинта или вниз.
 3be76124|- **LOW CUT**: Убирает низы из хвоста: более чистая реверберация под басом.
 bcf9d40a|- **SHIMMER**: Возвращает хвост, поднятый по высоте: каждый проход снова поднимается, затухая.
+60864771|- **Динамические полосы Charon** (1.13.1): DYNAMIC заставляет полосу bell, shelf или tilt менять усиление вслед за своим уровнем — вниз, чтобы укротить громкое (свистящие, гул), вверх, чтобы поднять то, что звучит, — когда полоса превышает THRESH, полностью на 12 дБ выше.
+b9ea23ec|- **DYNAMIC**: Усиление полосы 1 следует за её уровнем: насколько оно меняется, когда полоса громкая (− опускает, + поднимает).
+e943a778|- **THRESH**: Насколько громкой должна быть полоса 1, чтобы её динамика началась; полностью на 12 дБ выше.
 """
 
     private const val BN_1 = """
@@ -24620,6 +24653,7 @@ bcf9d40a|- **SHIMMER**: Возвращает хвост, поднятый по �
 1914|বেসের নিচে পরিষ্কার রিভার্ব
 1915|লেজ থেকে উঁচু সুর সরায়
 1916|আরও গাঢ়, আরও দূরের রিভার্ব
+1917|গতিশীল
 """
 
     private const val MANUAL_BN_1 = """
@@ -25319,6 +25353,9 @@ fcb7dcfc|- **HIGH CUT**: লেজ থেকে উঁচু সুর সরা
 2e3e9f99|- **INTERVAL**: ঝিলিকের প্রতিটি পাক কতটা ওঠে: এক অষ্টক, এক পঞ্চম, বা নিচে.
 3be76124|- **LOW CUT**: লেজ থেকে নিচের সুর সরায়: বেসের নিচে পরিষ্কার রিভার্ব.
 bcf9d40a|- **SHIMMER**: লেজকে সুর তুলে ফেরত দেয়: প্রতিটি পাক মিলিয়ে যেতে যেতে আবার ওঠে.
+60864771|- **Charon-এর গতিশীল ব্যান্ড** (1.13.1): DYNAMIC একটি bell, shelf বা tilt ব্যান্ডের বুস্টকে তার নিজের মাত্রার সঙ্গে নাড়ায় — যা জোরে হয় (সিসকার, গুমগুম) তা নামায়, যা বাজে তা তোলে — ব্যান্ড THRESH পেরোলে, পুরোটা 12 dB ওপরে।
+b9ea23ec|- **DYNAMIC**: ব্যান্ড 1-এর বুস্ট তার নিজের মাত্রা অনুসরণ করে: ব্যান্ড জোরে হলে তা কতটা সরে (− নামায়, + তোলে)।
+e943a778|- **THRESH**: গতিশীলতা শুরু হতে ব্যান্ড 1 কতটা জোরে হতে হবে; পুরোটা 12 dB ওপরে।
 """
 
     private const val KO_1 = """
@@ -27219,6 +27256,7 @@ bcf9d40a|- **SHIMMER**: লেজকে সুর তুলে ফেরত দ�
 1914|베이스 아래 더 깨끗한 리버브
 1915|꼬리에서 고역을 뺌
 1916|더 어둡고 더 먼 리버브
+1917|다이내믹
 """
 
     private const val MANUAL_KO_1 = """
@@ -27912,6 +27950,9 @@ fcb7dcfc|- **HIGH CUT**: 꼬리에서 고역을 뺌: 더 어둡고 더 먼 리�
 2e3e9f99|- **INTERVAL**: 시머가 매번 얼마나 올라가는지: 옥타브, 5도, 또는 아래로.
 3be76124|- **LOW CUT**: 꼬리에서 저역을 뺌: 베이스 아래 더 깨끗한 리버브.
 bcf9d40a|- **SHIMMER**: 꼬리를 음정을 올려 되먹임: 사라지며 매번 다시 올라감.
+60864771|- **Charon 다이내믹 밴드** (1.13.1): DYNAMIC은 bell, shelf, tilt 밴드의 게인이 자기 레벨을 따라 움직이게 합니다 — 커지는 것(치찰음, 웅웅거림)은 누르고, 연주되는 것은 올리며 — 밴드가 THRESH를 넘으면 시작해 12 dB 위에서 전부 작동합니다.
+b9ea23ec|- **DYNAMIC**: 밴드 1의 게인이 자기 레벨을 따름: 밴드가 클 때 얼마나 움직이는지(−는 낮추고, +는 올림).
+e943a778|- **THRESH**: 다이내믹이 시작되려면 밴드 1이 얼마나 커야 하는지; 12 dB 위에서 전부.
 """
 
     private const val UR_1 = """
@@ -29812,6 +29853,7 @@ bcf9d40a|- **SHIMMER**: 꼬리를 음정을 올려 되먹임: 사라지며 매�
 1914|بیس کے نیچے صاف ریورب
 1915|دم سے اونچے سُر ہٹاتا ہے
 1916|زیادہ گہرا، زیادہ دور کا ریورب
+1917|متحرک
 """
 
     private const val MANUAL_UR_1 = """
@@ -30508,5 +30550,8 @@ fcb7dcfc|- **HIGH CUT**: دم سے اونچے سُر ہٹاتا ہے: زیادہ
 2e3e9f99|- **INTERVAL**: جھلملاہٹ کا ہر چکر کتنا چڑھتا ہے: ایک سپتک، ایک پنچم، یا نیچے.
 3be76124|- **LOW CUT**: دم سے نیچے سُر ہٹاتا ہے: بیس کے نیچے صاف ریورب.
 bcf9d40a|- **SHIMMER**: دم کو سُر اوپر کر کے لوٹاتا ہے: ہر چکر مدھم ہوتے ہوئے پھر چڑھتا ہے.
+60864771|- **Charon کے متحرک بینڈ** (1.13.1): DYNAMIC کسی bell، shelf یا tilt بینڈ کے بوسٹ کو اس کی اپنی سطح کے ساتھ چلاتا ہے — جو تیز ہو (سسکار، گونج) اسے نیچے، جو بجے اسے اوپر — جب بینڈ THRESH سے اوپر جائے، پورا 12 dB اوپر۔
+b9ea23ec|- **DYNAMIC**: بینڈ 1 کا بوسٹ اس کی اپنی سطح کے پیچھے چلتا ہے: بینڈ تیز ہونے پر وہ کتنا ہلتا ہے (− نیچے، + اوپر)۔
+e943a778|- **THRESH**: حرکت شروع ہونے کے لیے بینڈ 1 کتنا تیز ہو؛ پوری 12 dB اوپر۔
 """
 }

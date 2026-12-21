@@ -1,0 +1,3 @@
+60864771|- **Bandas dinâmicas do Charon** (1.13.1): DYNAMIC faz uma banda bell, shelf ou tilt mover o seu ganho com o próprio nível — para baixo para domar o que fica alto (sibilância, ronco), para cima para realçar o que toca — quando a banda passa de THRESH, tudo 12 dB acima.
+b9ea23ec|- **DYNAMIC**: O ganho da banda 1 segue o próprio nível: o quanto ele se move quando a banda está alta (− abaixa, + realça).
+e943a778|- **THRESH**: O quão alta a banda 1 precisa estar para a dinâmica começar; toda ela 12 dB acima.

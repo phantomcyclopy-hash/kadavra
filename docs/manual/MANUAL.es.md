@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.13.0)
+# Kadavra — manual (v1.13.1)
 
 Hecho a partir de las propias descripciones de la app sobre sus módulos, páginas y controles. En la app: ? en el panel de un módulo.
 
@@ -34,6 +34,7 @@ Hecho a partir de las propias descripciones de la app sobre sus módulos, págin
 - **Stutter** (+ Añadir → Breaks y suciedad): un beat repeat — cada pulso, 2 pulsos, compás…, desde DÓNDE y DURANTE CUÁNTO, se captura y repite un trozo de la CUADRÍCULA (1/4 a 1/64, tresillos), cada repetición con más FADE y PITCH, al revés si se pide, con una PROBABILIDAD decidida siempre igual. **Crusher**: drive hacia una forma (suave, dura, pliegue, rectificación), frecuencia de muestreo, bits, tono, salida. Ambos funcionan también en pistas, buses y el master, al pulso de la canción.
 - **Synthwave** (0.62): + Añadir → **Sintetizador FM** (dos operadores: RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — pianos eléctricos, campanas, bajos), osciladores con hasta 7 voces al unísono (un supersaw); efectos **Chorus** (modos I, II, I+II o libre) y **Pump** (el nivel baja en cada pulso, 1/8, 1/2 o compás y vuelve siguiendo una curva: el bombeo de sidechain al ritmo de la canción).
 - **Módulos más profundos, sin presets** (0.65): los sonidos se construyen, no se eligen — + Añadir ofrece solo módulos. **Cuerda pulsada** (Karplus–Strong): BRIGHTNESS (de fieltro a púa), RING (segundos hasta apagarse en el do central; las notas graves duran más), POSITION (cerca del puente fino, en el centro redondo); con la envolvente, el filtro, los LFO y la modulación de cualquier módulo — guitarras, arpas, kotos, bajos, campanas pulsadas. Todo módulo de oscilador, FM y cuerda tiene un modo de filtro **FORMANT** (tres resonancias vocálicas: el deslizador de corte pasa a ser VOWEL, u o a e i, y se mueve con la envolvente del filtro, los LFO y la modulación — bajos que hablan, coros, barridos de vocales) y **DRIVE** (saturación tras el filtro).
+- **Bandas dinámicas de Charon** (1.13.1): DYNAMIC hace que una banda bell, shelf o tilt mueva su ganancia con su propio nivel — hacia abajo para domar lo que sube (eses, retumbe), hacia arriba para realzar lo que suena — cuando la banda pasa de THRESH, toda 12 dB por encima.
 - **El color de Wagner** (1.13.0): SHIMMER realimenta la cola afinada por INTERVAL, así que sube mientras se apaga; GATE corta la cola un tiempo después de que el sonido cae bajo GATE AT; LOW CUT y HIGH CUT moldean solo la cola.
 - **Heisenberg espectral** (1.12.3): SPECTRAL retrasa cada banda de frecuencias por su cuenta. TILT hace que los graves o los agudos vuelvan al final (en el medio, todos juntos), SCATTER mueve un poco al azar el tiempo de cada banda; FEEDBACK realimenta cada banda, FREEZE las sostiene. Hasta 2 s.
 - **Granos de Heisenberg** (1.12.2): GRAINS convierte las repeticiones en granos del sonido retrasado — GRAIN SIZE, DENSITY, SPRAY (qué tan lejos del tiempo del delay), GRAIN PITCH (con feedback, cada repetición sube otra vez) y REVERSE (la probabilidad de que un grano suene al revés). Con FREEZE, los granos leen lo que guarda el delay.
@@ -255,6 +256,7 @@ Corta la entrada en trozos y los reordena antes de que este módulo la procese (
 - **BP**: Paso banda: conserva solo una región alrededor de su frecuencia.
 - **COPIAR**: Copia el ajuste que suena al otro (A a B, o B a A).
 - **ELIMINAR**: Elimina uno de tus presets.
+- **DYNAMIC**: La ganancia de la banda 1 sigue su propio nivel: cuánto se mueve cuando la banda está fuerte (− la baja, + la realza).
 - **FACTOR**: En cuántos trozos se corta la entrada antes de procesarla (2 a 512); se reordenan al azar (con semilla).
 - **FREC.**: Frecuencia de la banda 1, de 20 Hz a 20 kHz: el centro de una campana, notch o paso banda; el codo de un shelf o filtro de paso.
 - **HI**: Shelf de agudos: realza o atenúa todo lo que está por encima de su frecuencia.
@@ -274,6 +276,7 @@ Corta la entrada en trozos y los reordena antes de que este módulo la procese (
 - **CORTES**: Activa o desactiva la etapa previa de cortes. Desactivada: el módulo procesa la entrada tal cual.
 - **PENDIENTE**: La pendiente de la banda 1 como paso alto o paso bajo: 12, 24, 36 o 48 dB por octava.
 - **SOLO**: Escucha una banda sola (su región como paso banda, o el propio filtro de paso) para encontrar qué cortar. Procesar lo ignora.
+- **THRESH**: Qué tan fuerte debe estar la banda 1 para que empiece su dinámica; toda 12 dB por encima.
 - **INCLINACIÓN**: Tilt: más brillante o más oscuro, girando todo el espectro alrededor de su frecuencia.
 - **TIPO**: La forma de la banda 1: campana, shelf de graves o agudos, paso alto o paso bajo, paso banda, notch o tilt (inclina todo el espectro alrededor de su frecuencia).
 - **VARIACIÓN**: Cuánto difieren las duraciones de los cortes: 0 = cortes iguales, 1 = las duraciones varían hasta ±90%.

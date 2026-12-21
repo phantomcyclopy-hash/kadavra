@@ -1,6 +1,7 @@
 package com.kadavra.dsp
 
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
@@ -49,16 +50,27 @@ data class EqBand(
     val slope: Int = 12,
     val on: Boolean = true,
     val target: EqTarget = EqTarget.BOTH,
+    /**
+     * 1.13.1: a dynamic band (bell, shelves, tilt) — its boost moves by up to [dynamic] dB (− pulls the band down when it is
+     * loud: a de-esser, a tamed boom; + lifts it) as the band's own level goes over [threshDb]: all of it 12 dB over.
+     */
+    val dynamic: Double = 0.0,
+    val threshDb: Double = -30.0,
 ) {
     fun validate() {
         if (!freqHz.isFinite() || freqHz < MIN_HZ || freqHz > MAX_HZ) throw InvalidParamException("band frequency must be between $MIN_HZ and $MAX_HZ Hz (got $freqHz).")
         if (!gainDb.isFinite() || gainDb < -MAX_GAIN_DB || gainDb > MAX_GAIN_DB) throw InvalidParamException("band gain must be between -$MAX_GAIN_DB and +$MAX_GAIN_DB dB (got $gainDb).")
         if (!q.isFinite() || q < MIN_Q || q > MAX_Q) throw InvalidParamException("band Q must be between $MIN_Q and $MAX_Q (got $q).")
         if (slope !in SLOPES) throw InvalidParamException("band slope must be one of $SLOPES dB/oct (got $slope).")
+        if (!dynamic.isFinite() || abs(dynamic) > MAX_GAIN_DB) throw InvalidParamException("band dynamics must be between -$MAX_GAIN_DB and +$MAX_GAIN_DB dB (got $dynamic).")
+        if (!threshDb.isFinite() || threshDb < -70.0 || threshDb > 0.0) throw InvalidParamException("band threshold must be between -70 and 0 dB (got $threshDb).")
     }
 
+    /** 1.13.1: its boost follows its level. */
+    val isDynamic: Boolean get() = on && type.hasGain && dynamic != 0.0
+
     /** It changes the sound (a bell, shelf or tilt at 0 dB does not). */
-    val active: Boolean get() = on && (!type.hasGain || gainDb != 0.0)
+    val active: Boolean get() = on && (!type.hasGain || gainDb != 0.0 || dynamic != 0.0)
 
     companion object {
         const val MIN_HZ = 20.0
@@ -341,7 +353,9 @@ class CharonProcessor(private val sampleRate: Int, params: CharonParams, private
      * moves) has its sections even at 0 dB, so moving it never needs new ones.
      */
     private class Plan(val a: Array<Biquad>, val b: Array<Biquad>, val ms: Boolean, val out: Double, val muteA: Boolean, val muteB: Boolean,
-                       val atA: IntArray, val nA: IntArray, val atB: IntArray, val nB: IntArray, val solo: Boolean)
+                       val atA: IntArray, val nA: IntArray, val atB: IntArray, val nB: IntArray, val solo: Boolean,
+                       // 1.13.1: the dynamic bands — which, their detectors (a band-pass at the band), which side they listen to
+                       val dyn: IntArray, val det: Array<Biquad>, val detSide: IntArray, val env: DoubleArray, val now: DoubleArray)
 
     override val modIds: Array<String> get() = MOD_IDS
     private val live = LiveValues(MOD_IDS.size)
@@ -371,7 +385,7 @@ class CharonProcessor(private val sampleRate: Int, params: CharonParams, private
             else for (i in p.bands.indices) {
                 val b = eff(p, i)
                 if (!CharonDesign.hits(p.stereo, b.target, side)) continue
-                val sec = CharonDesign.sections(b, sampleRate, force = i in keep)
+                val sec = CharonDesign.sections(b, sampleRate, force = i in keep || b.isDynamic)
                 if (sec.isNotEmpty()) { at[side][i] = l.size; cnt[side][i] = sec.size }
                 l.addAll(sec)
             }
@@ -385,8 +399,19 @@ class CharonProcessor(private val sampleRate: Int, params: CharonParams, private
             if (old.a.size == sides[0].size) for (k in sides[0].indices) sides[0][k].takeState(old.a[k])
             if (old.b.size == sides[1].size) for (k in sides[1].indices) sides[1][k].takeState(old.b[k])
         }
-        return Plan(sides[0], sides[1], ms, 10.0.pow(p.outputDb / 20.0), muteA, muteB, at[0], cnt[0], at[1], cnt[1], soloed != null)
+        val dyn = if (soloed != null) IntArray(0) else p.bands.indices.filter { p.bands[it].isDynamic }.toIntArray()
+        val det = Array(dyn.size) { k -> val b = p.bands[dyn[k]]; CharonDesign.soloSections(b.copy(type = EqType.BELL), sampleRate)[0] }
+        val detSide = IntArray(dyn.size) { k -> when { p.stereo == EqStereo.STEREO || p.bands[dyn[k]].target == EqTarget.BOTH -> 2; p.bands[dyn[k]].target == EqTarget.A -> 0; else -> 1 } }
+        // the detectors' levels carried over when the same bands stay dynamic
+        val env = DoubleArray(dyn.size) { k -> old?.let { o -> val j = o.dyn.indexOf(dyn[k]); if (j >= 0) o.env[j] else 0.0 } ?: 0.0 }
+        return Plan(sides[0], sides[1], ms, 10.0.pow(p.outputDb / 20.0), muteA, muteB, at[0], cnt[0], at[1], cnt[1], soloed != null,
+            dyn, det, detSide, env, DoubleArray(dyn.size))
     }
+
+    /** 1.13.1: how far band [i]'s boost has moved now with its level (dB; 0 when it is not dynamic), for the curve. */
+    fun dynamicNow(i: Int): Double { val pl = plan; val k = pl.dyn.indexOf(i); return if (k < 0) 0.0 else pl.now[k] }
+
+    private val detAtk = Math.exp(-1.0 / (0.005 * sampleRate)); private val detRel = Math.exp(-1.0 / (0.12 * sampleRate))
 
     /** New parameters (allocates: off the audio thread). */
     fun setParams(p: CharonParams) { params = p; plan = design(p, plan) }
@@ -416,10 +441,48 @@ class CharonProcessor(private val sampleRate: Int, params: CharonParams, private
 
     override fun process(buf: FloatArray, frames: Int) {
         val pl = plan
+        if (pl.dyn.isEmpty()) { run(pl, buf, 0, frames); return }
+        // 1.13.1: in steps of 32 frames — the dynamic bands' levels measured over the step, their boosts set, then the step
+        var at = 0
+        while (at < frames) {
+            val n = minOf(DYN_STEP, frames - at)
+            dynamics(pl, buf, at, n)
+            run(pl, buf, at, n)
+            at += n
+        }
+    }
+
+    private fun dynamics(pl: Plan, buf: FloatArray, from: Int, n: Int) {
+        val p = params
+        for (k in pl.dyn.indices) {
+            val d = pl.det[k]; var e = pl.env[k]
+            for (i in from until from + n) {
+                val l = buf[2 * i].toDouble(); val r = buf[2 * i + 1].toDouble()
+                val x = when (pl.detSide[k]) { 0 -> if (pl.ms) (l + r) * 0.5 else l; 1 -> if (pl.ms) (l - r) * 0.5 else r; else -> (l + r) * 0.5 }
+                val a = abs(d.process(x))
+                e = if (a > e) a + (e - a) * detAtk else a + (e - a) * detRel
+            }
+            pl.env[k] = if (e.isFinite()) e else 0.0
+            val i = pl.dyn[k]
+            if (i >= p.bands.size) continue
+            val b = p.bands[i]
+            val lvl = if (e <= 1e-9) -180.0 else 20 * kotlin.math.log10(e)
+            val amount = ((lvl - b.threshDb) / DYN_RANGE_DB).coerceIn(0.0, 1.0)
+            pl.now[k] = b.dynamic * amount
+            val f = (if (i < CharonParams.BANDS) live.or(3 * i, b.freqHz) else b.freqHz).coerceIn(EqBand.MIN_HZ, EqBand.MAX_HZ)
+            val g0 = if (i < CharonParams.BANDS) live.or(3 * i + 1, b.gainDb) else b.gainDb
+            val g = (g0 + pl.now[k]).coerceIn(-EqBand.MAX_GAIN_DB, EqBand.MAX_GAIN_DB)
+            val q = (if (i < CharonParams.BANDS) live.or(3 * i + 2, b.q) else b.q).coerceIn(EqBand.MIN_Q, EqBand.MAX_Q)
+            if (i < pl.atA.size && pl.atA[i] >= 0) CharonDesign.setSections(b.type, f, g, q, b.slope, sampleRate, pl.a, pl.atA[i], pl.nA[i], scratch)
+            if (i < pl.atB.size && pl.atB[i] >= 0) CharonDesign.setSections(b.type, f, g, q, b.slope, sampleRate, pl.b, pl.atB[i], pl.nB[i], scratch)
+        }
+    }
+
+    private fun run(pl: Plan, buf: FloatArray, from: Int, frames: Int) {
         val ca = pl.a; val cb = pl.b
         val g = if (outLive.isNaN()) pl.out else 10.0.pow(outLive.coerceIn(-CharonParams.MAX_OUT_DB, CharonParams.MAX_OUT_DB) / 20.0)
         val unity = g == 1.0
-        for (i in 0 until frames) {
+        for (i in from until from + frames) {
             val l = buf[2 * i].toDouble(); val r = buf[2 * i + 1].toDouble()
             var a = if (pl.ms) (l + r) * 0.5 else l
             var b = if (pl.ms) (l - r) * 0.5 else r
@@ -439,6 +502,10 @@ class CharonProcessor(private val sampleRate: Int, params: CharonParams, private
     override fun reset() { val pl = plan; for (bq in pl.a) bq.reset(); for (bq in pl.b) bq.reset() }
 
     companion object {
+        /** 1.13.1: a dynamic band's boost is set every this many frames; all of its range is reached this far over its threshold. */
+        const val DYN_STEP = 32
+        const val DYN_RANGE_DB = 12.0
+
         /** 1.7.x: what the modulation layer can move: each band's frequency, boost and Q, then the output. */
         val MOD_IDS: Array<String> = (List(CharonParams.BANDS) { i -> listOf("Freq", "Gain", "Q").map { "charon.band${i + 1}$it" } }.flatten() + "charon.output").toTypedArray()
 

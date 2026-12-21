@@ -1898,3 +1898,4 @@
 1914|um reverb mais limpo sob o baixo
 1915|Tira os agudos da cauda
 1916|um reverb mais escuro, mais distante
+1917|dinâmico

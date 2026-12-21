@@ -280,6 +280,11 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Charon dynamics (1.13.1)
+- `EqBand.dynamic` / `threshDb` / `isDynamic`; `CharonProcessor`: dynamic bands keep their sections at 0 dB, each a
+  band-pass detector on its side (5 ms attack, 120 ms release), the boost set every `DYN_STEP` = 32 frames through
+  `CharonDesign.setSections` (gain + dynamic × clamp((level − thresh) / 12 dB)). Without dynamic bands the old loop.
+
 ## Wagner colour (1.13.0)
 - `WagnerFx`: the shimmer (`PitchShifter` on the last tail sample, × 0.55 × shimmer, added to the diffused input), the
   gate (a peak follower against the threshold, a hold, 1 ms open / 12 ms close), `Sos` high-pass and low-pass on each

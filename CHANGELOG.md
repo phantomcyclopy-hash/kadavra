@@ -1,4 +1,10 @@
 # Changelog
+## 1.13.1 — Charon: dynamic bands
+- **DYNAMIC** on every bell, shelf and tilt band of Charon: the band's boost moves by up to that many dB (− pulls the
+  band down when it is loud: a de-esser, a tamed boom; + lifts it) as the band's own level goes over **THRESH** — all of it
+  12 dB over. It adds to the band's own boost; it works per side in Left/Right and Mid/Side.
+- Measured with a band-pass at the band, set every 32 frames in place (nothing allocated). Off, Charon is unchanged
+  (checked sample for sample); in the module, the inserts and the mastering chain alike.
 ## 1.13.0 — Wagner: shimmer, gate, tail cuts
 - **SHIMMER** on Wagner's COLOUR page: the tail pitched by **INTERVAL** (an octave by default; a fifth, down…) and
   fed back into itself — every pass climbs again as it fades; bounded even frozen and at full.
