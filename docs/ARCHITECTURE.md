@@ -280,6 +280,14 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Lambda sources (1.10.0)
+- `signal/Expr.kt`: a recursive-descent parser compiling to a postfix program (`IntArray` code, `DoubleArray` constants,
+  stack depth known); `eval` is allocation-free; results kept within −1..1, NaN or infinity 0.
+- `ModKind.EQUATION` / `CHAOS` / `AUTOMATON` (`hears`: an equation is fed the sound for its `x`); `ModSource.expr`, `rule`,
+  `amount` (defaults: older songs unchanged). `SourceRun` compiles in `retune` (off the audio thread), integrates Lorenz in
+  steps ≤ 0.004, steps `Automaton` on each wrap of its phase.
+- `ModExprField` in `ModPanel` (the MOD tab and the modulators card): commits on Done or leaving the field.
+
 ## MPE (1.9.2)
 - `MidiParser.Sink`: `noteOnAt` / `noteOffAt` with the channel, `bend`, `pressure`, `keyPressure` (defaults keep the old
   sinks). `cindy/Mpe.kt`: `MpeRouter` keeps each key's channel, members' bends and pressures (kept for a note sent after

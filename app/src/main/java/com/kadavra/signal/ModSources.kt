@@ -41,13 +41,29 @@ class SourceRun(def: ModSource, private val rate: Int) {
     private var cAtk = 0.0; private var cRel = 0.0; private var cHold = 0.0
     private var fA = 0.0; private var fR = 0.0; private var sA = 0.0; private var sR = 0.0
     private var cool = 0
+    // 1.10.0: Equation (its program, variables, stack; frames counted since it started), Chaos (Lorenz), Automaton
+    private var expr: Expr = Expr.orZero("0")
+    private val vars = DoubleArray(Expr.VARS.size)
+    private val stack = DoubleArray(Expr.MAX_DEPTH + 1)
+    private var frames = 0L
+    private var lx = 0.0; private var ly = 0.0; private var lz = 0.0
+    private var cells = 0
 
-    init { retune(def) }
+    init { retune(def); start() }
+
+    private fun start() {
+        lx = 1.0 + (d.seed % 97) * 0.01; ly = 1.0; lz = 20.0
+        // an automaton starts from one live cell, moved by the seed
+        cells = 1 shl (8 + (d.seed % 8).toInt().let { if (it < 0) it + 8 else it }) and 0xFFFF
+    }
 
     /** New settings of the same kind, keeping where it is (phase, levels). */
     fun retune(def: ModSource) {
+        // an equation is compiled here, off the audio thread (one that cannot be read gives 0)
+        if (def.kind == ModKind.EQUATION) { val src = def.expr.ifBlank { "0" }; if (src != expr.text) expr = Expr.orZero(src) }
         d = def
-        cAtk = coef(def.attackMs); cRel = coef(def.releaseMs); cHold = coef(def.releaseMs)
+        // an equation's x: the level of what it hears, as Level's starting attack and release
+        cAtk = if (def.kind == ModKind.EQUATION) coef(10.0) else coef(def.attackMs); cRel = if (def.kind == ModKind.EQUATION) coef(200.0) else coef(def.releaseMs); cHold = coef(def.releaseMs)
         fA = coef(0.3); fR = coef(15.0); sA = coef(25.0); sR = coef(250.0)
     }
 
@@ -61,7 +77,7 @@ class SourceRun(def: ModSource, private val rate: Int) {
     /** One stereo frame of the sound coming in (sources that do not listen ignore it). */
     fun feed(l: Float, r: Float) {
         when (d.kind) {
-            ModKind.LEVEL -> {
+            ModKind.LEVEL, ModKind.EQUATION -> {
                 val x = max(abs(l), abs(r)).toDouble()
                 env += (x - env) * (if (x > env) cAtk else cRel)
             }
@@ -92,7 +108,7 @@ class SourceRun(def: ModSource, private val rate: Int) {
      */
     fun control(frames: Int, framesPerBeat: Double, beat: Double) {
         when (d.kind) {
-            ModKind.LFO, ModKind.RANDOM, ModKind.DRIFT -> {
+            ModKind.LFO, ModKind.RANDOM, ModKind.DRIFT, ModKind.EQUATION, ModKind.CHAOS, ModKind.AUTOMATON -> {
                 val synced = d.syncBeats > 0.0 && framesPerBeat > 0.0
                 val wrapped: Boolean
                 if (synced && beat >= 0.0) {
@@ -107,7 +123,20 @@ class SourceRun(def: ModSource, private val rate: Int) {
                 }
                 if (!primed) { a = rng.nextDouble() * 2 - 1; b = rng.nextDouble() * 2 - 1; primed = true }
                 if (wrapped) { a = b; b = rng.nextDouble() * 2 - 1 }
+                this.frames += frames
                 out = when (d.kind) {
+                    ModKind.EQUATION -> {
+                        val t = this.frames.toDouble() / rate
+                        vars[0] = t; vars[1] = phase; vars[2] = if (beat >= 0.0) beat else t * 2.0
+                        vars[3] = level(); vars[4] = a
+                        expr.eval(vars, stack)
+                    }
+                    ModKind.CHAOS -> chaos(if (synced) frames / (d.syncBeats * framesPerBeat) else d.rateHz * frames / rate)
+                    ModKind.AUTOMATON -> {
+                        if (wrapped) cells = Automaton.step(cells, d.rule)
+                        // the four middle cells read as a number, 0..15 → −1..1
+                        ((cells shr 6) and 0xF) / 7.5 - 1.0
+                    }
                     ModKind.LFO -> when (d.wave) {
                         LfoWave.SINE -> sin(2 * PI * phase)
                         LfoWave.TRIANGLE -> if (phase < 0.25) 4 * phase else if (phase < 0.75) 2 - 4 * phase else 4 * phase - 4
@@ -118,7 +147,7 @@ class SourceRun(def: ModSource, private val rate: Int) {
                     else -> a + (b - a) * (0.5 - 0.5 * kotlin.math.cos(PI * phase))
                 }
             }
-            ModKind.LEVEL -> out = if (env <= 1e-6) 0.0 else ((20 * log10(env) + 60.0) / 60.0).coerceIn(0.0, 1.0)
+            ModKind.LEVEL -> out = level()
             ModKind.TRANSIENTS -> out = jolt.coerceIn(0.0, 1.0)
             ModKind.BRIGHTNESS -> {
                 // the sound's mean frequency (its second spectral moment): a sine's own frequency; held through silence
@@ -131,11 +160,50 @@ class SourceRun(def: ModSource, private val rate: Int) {
         }
     }
 
+    private fun level(): Double = if (env <= 1e-6) 0.0 else ((20 * log10(env) + 60.0) / 60.0).coerceIn(0.0, 1.0)
+
+    /**
+     * Lorenz's system, [cycles] of its loops on (about 0.75 of its time each), in steps short enough to stay true; its x,
+     * about −20..20, read −1..1. [ModSource.amount] sets ρ from 14 (it spirals into a point) to 34 (wide, never repeating).
+     */
+    private fun chaos(cycles: Double): Double {
+        val rho = 14.0 + 20.0 * d.amount.coerceIn(0.0, 1.0)
+        val total = (cycles * 0.75).coerceIn(0.0, 2.0)
+        val n = kotlin.math.ceil(total / 0.004).toInt().coerceIn(1, 500)
+        val dt = total / n
+        for (k in 0 until n) {
+            val dx = 10.0 * (ly - lx); val dy = lx * (rho - lz) - ly; val dz = lx * ly - 8.0 / 3.0 * lz
+            lx += dx * dt; ly += dy * dt; lz += dz * dt
+        }
+        if (!(lx.isFinite() && ly.isFinite() && lz.isFinite())) start()
+        return (lx / 20.0).coerceIn(-1.0, 1.0)
+    }
+
     companion object {
         const val LOW_HZ = 60.0
         const val HIGH_HZ = 12000.0
 
         /** The frequency a Brightness of [v] stands for (Hz). */
         fun brightnessHz(v: Double): Double = LOW_HZ * exp(v.coerceIn(0.0, 1.0) * ln(HIGH_HZ / LOW_HZ))
+    }
+}
+
+/** 1.10.0: a row of 16 cells (bits, wrapping round) and Wolfram's elementary rules. */
+object Automaton {
+    const val CELLS = 16
+
+    /** Rules that keep growing in a row this short (rather than dying out or freezing). */
+    val GOOD = listOf(30, 45, 54, 60, 90, 105, 110, 150, 182)
+
+    /** The next row of [row] under [rule]: each cell's state from its left neighbour, itself and its right one. */
+    fun step(row: Int, rule: Int): Int {
+        var next = 0
+        for (i in 0 until CELLS) {
+            val l = (row shr ((i + 1) % CELLS)) and 1
+            val c = (row shr i) and 1
+            val r = (row shr ((i + CELLS - 1) % CELLS)) and 1
+            if ((rule shr ((l shl 2) or (c shl 1) or r)) and 1 == 1) next = next or (1 shl i)
+        }
+        return next
     }
 }

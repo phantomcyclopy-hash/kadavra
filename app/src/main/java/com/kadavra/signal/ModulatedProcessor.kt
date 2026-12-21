@@ -33,7 +33,7 @@ class ModulatedProcessor(
         private set
     private val sources = Array(set.sources.size) { SourceRun(set.sources[it], rate) }
     // 1.8.0: what each source hears: 0 the effect's own input, n channel n (from [heard], laid out [heardFrames] a channel)
-    private val listen = IntArray(set.sources.size) { if (set.sources[it].kind.fromSound) set.sources[it].listen else 0 }
+    private val listen = IntArray(set.sources.size) { if (set.sources[it].kind.hears) set.sources[it].listen else 0 }
     private var heard: FloatArray? = null
     private var heardFrames = 0
     // 1.8.1: the channel's modulators' values (routes below 0 read them)

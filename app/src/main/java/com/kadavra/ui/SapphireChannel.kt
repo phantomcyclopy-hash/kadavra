@@ -534,6 +534,7 @@ private fun ModulatorsCard(vm: KadavraViewModel, song: SSong, ch: Int, folded: B
                     }
                 }
             }
+            if (src.kind == com.kadavra.signal.ModKind.EQUATION) ModExprField(src, setSrc)
         }
         PChip("Add a modulator to the channel", "+ Modulator") {
             val kinds = com.kadavra.signal.ModKind.values()

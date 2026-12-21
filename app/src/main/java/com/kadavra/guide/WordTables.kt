@@ -1794,6 +1794,15 @@ internal object WordTables {
 1771|MAIN
 1772|duophonic
 1773|paraphonic
+1774|Equation
+1775|Automaton
+1776|Rule
+1777|Rules
+1778|Equation: a formula you write
+1779|Chaos: a path that never repeats
+1780|Automaton: a row of cells growing by a rule
+1781|Rules that grow well
+1782|This formula cannot be read
 """
 
     private const val PT_1 = """
@@ -3557,6 +3566,15 @@ internal object WordTables {
 1771|PRINCIPAL
 1772|duofônico
 1773|parafônico
+1774|Equação
+1775|Autômato
+1776|Regra
+1777|Regras
+1778|Equação: uma fórmula que você escreve
+1779|Caos: um caminho que nunca se repete
+1780|Autômato: uma fileira de células que cresce por uma regra
+1781|Regras que crescem bem
+1782|Esta fórmula não pode ser lida
 """
 
     private const val MANUAL_PT_1 = """
@@ -4212,6 +4230,7 @@ b14ab1d4|- **Os moduladores do master; anéis** (1.8.2): o master também tem + 
 401ec76d|- **O sintetizador ouve os moduladores do canal** (1.9.0): na seção MOD de um oscilador, a fonte de uma rota pode ser *modulador 1* a *modulador 4* — a caixa Moduladores do canal. Um LFO do canal dá a todas as vozes o mesmo vibrato ou a mesma varredura de filtro; o nível ou os ataques de outro canal podem fechar um filtro a cada batida.
 f898c72b|- **Duofônico e parafônico** (1.9.1): VOZ → MODO de um oscilador oferece *duofônico* (duas vozes; uma nota tomada por uma terceira volta quando essa tecla é solta) e *parafônico* (uma nota tocada enquanto outras estão seguras entra no envelope delas onde ele está, sem ataque próprio).
 138191ca|- **MPE, pitch bend e aftertouch** (1.9.2): a roda de pitch de um teclado MIDI (±2 semitons) e o aftertouch chegam ao sintetizador que as teclas tocam; de um controlador MPE, cada nota tem o seu próprio bend (48 semitons) e a sua pressão (apertar mais a faz crescer).
+ee5c2aff|- **Equação, Caos e Autômato** (1.10.0): mais três fontes para qualquer modulação. **Equação**: uma fórmula que você digita, de t (segundos), p (a sua fase 0..1, livre ou no tempo), b (os tempos da música), x (o nível do que ela ouve, 0..1) e r (um valor aleatório a cada ciclo), com + − × / % ^, parênteses, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi e e; o resultado fica entre −1..1, e uma fórmula que não pode ser lida fica vermelha e não é usada. **Caos**: um caminho que nunca se repete (o sistema de Lorenz); CHAOS define o quão selvagem ele é, e em 0 ele se acalma. **Autômato**: uma fileira de 16 células que cresce por uma regra (0–255) a cada ciclo; as células do meio dão um valor em degraus; Regras lista as regras que continuam crescendo.
 """
 
     private const val ES_1 = """
@@ -5975,6 +5994,15 @@ f898c72b|- **Duofônico e parafônico** (1.9.1): VOZ → MODO de um oscilador of
 1771|PRINCIPAL
 1772|duofónico
 1773|parafónico
+1774|Ecuación
+1775|Autómata
+1776|Regla
+1777|Reglas
+1778|Ecuación: una fórmula que tú escribes
+1779|Caos: un camino que nunca se repite
+1780|Autómata: una fila de células que crece según una regla
+1781|Reglas que crecen bien
+1782|Esta fórmula no se puede leer
 """
 
     private const val MANUAL_ES_1 = """
@@ -6630,6 +6658,7 @@ b14ab1d4|- **Los moduladores del máster; anillos** (1.8.2): el máster también
 401ec76d|- **El sintetizador oye los moduladores del canal** (1.9.0): en la sección MOD de un oscilador, la fuente de una ruta puede ser *modulador 1* a *modulador 4* — la caja Moduladores del canal. Un LFO del canal da a todas las voces el mismo vibrato o barrido de filtro; el nivel o los ataques de otro canal pueden cerrar un filtro en cada golpe.
 f898c72b|- **Duofónico y parafónico** (1.9.1): VOZ → MODO de un oscilador ofrece *duofónico* (dos voces; una nota tomada por una tercera vuelve cuando se suelta esa tecla) y *parafónico* (una nota tocada mientras otras se mantienen entra en su envolvente donde está, sin ataque propio).
 138191ca|- **MPE, pitch bend y aftertouch** (1.9.2): la rueda de pitch de un teclado MIDI (±2 semitonos) y el aftertouch llegan al sintetizador que tocan las teclas; desde un controlador MPE, cada nota tiene su propio bend (48 semitonos) y su presión (apretar más la hace crecer).
+ee5c2aff|- **Ecuación, Caos y Autómata** (1.10.0): tres fuentes más para cualquier modulación. **Ecuación**: una fórmula que escribes, de t (segundos), p (su fase 0..1, libre o a tempo), b (los tiempos de la canción), x (el nivel de lo que oye, 0..1) y r (un valor aleatorio en cada ciclo), con + − × / % ^, paréntesis, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi y e; el resultado se mantiene entre −1..1, y una fórmula que no se puede leer se pone roja y no se toma. **Caos**: un camino que nunca se repite (el sistema de Lorenz); CHAOS fija lo salvaje que es, y en 0 se calma. **Autómata**: una fila de 16 células que crece según una regla (0–255) en cada ciclo; sus células del medio dan un valor escalonado; Reglas lista las reglas que siguen creciendo.
 """
 
     private const val JA_1 = """
@@ -8393,6 +8422,15 @@ f898c72b|- **Duofónico y parafónico** (1.9.1): VOZ → MODO de un oscilador of
 1771|メイン
 1772|デュオフォニック
 1773|パラフォニック
+1774|数式
+1775|オートマトン
+1776|ルール
+1777|ルール
+1778|数式：自分で書く式
+1779|カオス：決して繰り返さない軌道
+1780|オートマトン：ルールに従って育つセルの列
+1781|よく育つルール
+1782|この式は読み取れません
 """
 
     private const val MANUAL_JA_1 = """
@@ -9048,6 +9086,7 @@ b14ab1d4|- **マスターのモジュレーター、リング**（1.8.2）：マ
 401ec76d|- **シンセがチャンネルのモジュレーターを聞く**（1.9.0）：オシレーターの MOD セクションで、ルートのソースに *モジュレーター 1*〜*モジュレーター 4*（チャンネルのモジュレーターボックス）を選べます。チャンネルの LFO ひとつで全ボイスに同じビブラートやフィルタースイープを与え、別のチャンネルのレベルやアタックで一打ごとにフィルターを閉じられます。
 f898c72b|- **デュオフォニックとパラフォニック**（1.9.1）：オシレーターの ボイス → モード に *デュオフォニック*（2ボイス。3つ目の音に奪われた音は、そのキーを離すと戻ります）と *パラフォニック*（他の音を押さえている間に弾いた音は、自分のアタックなしで、その時点のエンベロープに加わります）があります。
 138191ca|- **MPE、ピッチベンド、アフタータッチ**（1.9.2）：MIDI キーボードのピッチホイール（±2 半音）とアフタータッチが、鍵盤で弾くシンセに届きます。MPE コントローラーからは各音が自分のベンド（48 半音）と圧力（強く押すと膨らむ）を持ちます。
+ee5c2aff|- **数式、カオス、オートマトン**（1.10.0）：どのモジュレーションにも使えるソースが 3 つ増えました。**数式**：入力する式で、t（秒）、p（自身の位相 0..1、フリーまたはテンポ同期）、b（曲の拍）、x（聞いている音のレベル、0..1）、r（各サイクルのランダム値）を使い、+ − × / % ^、括弧、sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp、pi、e が書けます。結果は −1..1 に収まり、読み取れない式は赤くなり採用されません。**カオス**：決して繰り返さない軌道（ローレンツ系）。CHAOS で荒々しさを決め、0 では落ち着きます。**オートマトン**：16 個のセルの列が各サイクルにルール（0–255）で育ち、中央のセルが階段状の値を出します。「ルール」には育ち続けるルールが並びます。
 """
 
     private const val ZH_1 = """
@@ -10802,6 +10841,15 @@ f898c72b|- **デュオフォニックとパラフォニック**（1.9.1）：オ
 1771|主要
 1772|双音
 1773|伪复音
+1774|方程
+1775|自动机
+1776|规则
+1777|规则
+1778|方程：你写的公式
+1779|混沌：永不重复的路径
+1780|自动机：按规则生长的一排细胞
+1781|生长良好的规则
+1782|无法读取此公式
 """
 
     private const val MANUAL_ZH_1 = """
@@ -11457,6 +11505,7 @@ b14ab1d4|- **主控的调制器；圆环**（1.8.2）：主控同样有 + 添加
 401ec76d|- **合成器能听到通道的调制器**（1.9.0）：在振荡器的 MOD 部分，路由的来源可以是 *调制器 1* 到 *调制器 4* —— 通道的调制器框。一个通道 LFO 让所有声部拥有同样的颤音或滤波扫频；另一个通道的电平或起音可以在每一击时关闭滤波器。
 f898c72b|- **双音与伪复音**（1.9.1）：振荡器的 声部 → 模式 提供 *双音*（两个声部；被第三个音占用的音在那个键松开后回来）和 *伪复音*（在其他音按住时弹下的音加入它们当前所在的包络，没有自己的起音）。
 138191ca|- **MPE、弯音与触后**（1.9.2）：MIDI 键盘的弯音轮（±2 个半音）和触后会传到琴键演奏的合成器；来自 MPE 控制器时，每个音都有自己的弯音（48 个半音）和压力（按得越重声音越强）。
+ee5c2aff|- **方程、混沌与自动机**（1.10.0）：又多了三个可用于任何调制的来源。**方程**：你输入的公式，可用 t（秒）、p（它的相位 0..1，自由或跟随节拍）、b（歌曲的拍）、x（它所听到声音的电平，0..1）和 r（每个周期一个随机值），支持 + − × / % ^、括号、sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp、pi 和 e；结果限制在 −1..1，无法读取的公式会变红且不被采用。**混沌**：永不重复的路径（洛伦兹系统）；CHAOS 设定它有多狂野，为 0 时会稳定下来。**自动机**：一排 16 个细胞，每个周期按一条规则（0–255）生长；中间的细胞给出阶梯状的值；“规则”列出能持续生长的规则。
 """
 
     private const val HI_1 = """
@@ -13217,6 +13266,15 @@ f898c72b|- **双音与伪复音**（1.9.1）：振荡器的 声部 → 模式 �
 1771|मुख्य
 1772|डुओफ़ोनिक
 1773|पैराफ़ोनिक
+1774|समीकरण
+1775|ऑटोमेटन
+1776|नियम
+1777|नियम
+1778|समीकरण: आपका लिखा सूत्र
+1779|अराजकता: एक पथ जो कभी नहीं दोहराता
+1780|ऑटोमेटन: कोशिकाओं की एक पंक्ति जो नियम से बढ़ती है
+1781|अच्छी तरह बढ़ने वाले नियम
+1782|यह सूत्र पढ़ा नहीं जा सकता
 """
 
     private const val MANUAL_HI_1 = """
@@ -13878,6 +13936,7 @@ b14ab1d4|- **मास्टर के मॉड्यूलेटर; रिं
 401ec76d|- **सिंथ चैनल के मॉड्यूलेटर सुनता है** (1.9.0): किसी ऑसिलेटर के MOD सेक्शन में रूट का स्रोत *मॉड्यूलेटर 1* से *मॉड्यूलेटर 4* हो सकता है — चैनल का मॉड्यूलेटर बॉक्स। चैनल का एक LFO हर आवाज़ को एक जैसा वाइब्रेटो या फ़िल्टर स्वीप देता है; किसी दूसरे चैनल का लेवल या अटैक हर चोट पर फ़िल्टर बंद कर सकता है।
 f898c72b|- **डुओफ़ोनिक और पैराफ़ोनिक** (1.9.1): किसी ऑसिलेटर के VOICE → MODE में *डुओफ़ोनिक* (दो आवाज़ें; तीसरे नोट से छिना नोट उस कुंजी को छोड़ने पर लौट आता है) और *पैराफ़ोनिक* (दूसरे नोट दबे रहते बजाया गया नोट बिना अपने अटैक के, उनके एनवेलप में वहीं जुड़ता है जहाँ वह है) हैं।
 138191ca|- **MPE, पिच बेंड और आफ़्टरटच** (1.9.2): MIDI कीबोर्ड का पिच व्हील (±2 सेमीटोन) और आफ़्टरटच उस सिंथ तक पहुँचते हैं जिसे कुंजियाँ बजाती हैं; MPE कंट्रोलर से हर नोट का अपना बेंड (48 सेमीटोन) और दबाव (ज़्यादा दबाने पर नोट उभरता है) होता है।
+ee5c2aff|- **समीकरण, अराजकता और ऑटोमेटन** (1.10.0): किसी भी मॉड्यूलेशन के लिए तीन और स्रोत। **समीकरण**: आपका टाइप किया सूत्र, t (सेकंड), p (इसका फ़ेज़ 0..1, स्वतंत्र या ताल में), b (गीत की बीट), x (जो यह सुनता है उसका स्तर, 0..1) और r (हर चक्र में एक यादृच्छिक मान) से, + − × / % ^, कोष्ठक, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi और e के साथ; परिणाम −1..1 में रहता है, और जो सूत्र पढ़ा न जा सके वह लाल हो जाता है और लिया नहीं जाता। **अराजकता**: एक पथ जो कभी नहीं दोहराता (लॉरेंज़ प्रणाली); CHAOS तय करता है कि वह कितना उग्र है, और 0 पर वह शांत हो जाता है। **ऑटोमेटन**: 16 कोशिकाओं की एक पंक्ति जो हर चक्र में एक नियम (0–255) से बढ़ती है; बीच की कोशिकाएँ सीढ़ीदार मान देती हैं; नियम उन नियमों को दिखाता है जो बढ़ते रहते हैं।
 """
 
     private const val FR_1 = """
@@ -15635,6 +15694,15 @@ f898c72b|- **डुओफ़ोनिक और पैराफ़ोनिक**
 1771|PRINCIPAL
 1772|duophonique
 1773|paraphonique
+1774|Équation
+1775|Automate
+1776|Règle
+1777|Règles
+1778|Équation : une formule que vous écrivez
+1779|Chaos : un chemin qui ne se répète jamais
+1780|Automate : une rangée de cellules qui pousse selon une règle
+1781|Règles qui poussent bien
+1782|Cette formule ne peut pas être lue
 """
 
     private const val MANUAL_FR_1 = """
@@ -16290,6 +16358,7 @@ b14ab1d4|- **Les modulateurs du master ; anneaux** (1.8.2) : le master a aussi +
 401ec76d|- **Le synthé entend les modulateurs du canal** (1.9.0) : dans la section MOD d'un oscillateur, la source d'une route peut être *modulateur 1* à *modulateur 4* — la boîte Modulateurs du canal. Un LFO du canal donne à toutes les voix le même vibrato ou le même balayage de filtre ; le niveau ou les attaques d'un autre canal peuvent fermer un filtre à chaque coup.
 f898c72b|- **Duophonique et paraphonique** (1.9.1) : VOIX → MODE d'un oscillateur propose *duophonique* (deux voix ; une note prise par une troisième revient quand cette touche est relâchée) et *paraphonique* (une note jouée pendant que d'autres sont tenues rejoint leur enveloppe là où elle en est, sans attaque propre).
 138191ca|- **MPE, pitch bend et aftertouch** (1.9.2) : la molette de pitch d'un clavier MIDI (±2 demi-tons) et l'aftertouch atteignent le synthé que jouent les touches ; depuis un contrôleur MPE, chaque note a son propre bend (48 demi-tons) et sa pression (appuyer plus fort la fait enfler).
+ee5c2aff|- **Équation, Chaos et Automate** (1.10.0) : trois sources de plus pour toute modulation. **Équation** : une formule que vous tapez, de t (secondes), p (sa phase 0..1, libre ou en rythme), b (les temps du morceau), x (le niveau de ce qu'elle entend, 0..1) et r (une valeur aléatoire à chaque cycle), avec + − × / % ^, parenthèses, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi et e ; le résultat reste dans −1..1, et une formule illisible devient rouge et n'est pas prise. **Chaos** : un chemin qui ne se répète jamais (le système de Lorenz) ; CHAOS règle sa sauvagerie, et à 0 il se calme. **Automate** : une rangée de 16 cellules qui pousse selon une règle (0–255) à chaque cycle ; ses cellules du milieu donnent une valeur en marches ; Règles liste les règles qui continuent de pousser.
 """
 
     private const val AR_1 = """
@@ -18047,6 +18116,15 @@ f898c72b|- **Duophonique et paraphonique** (1.9.1) : VOIX → MODE d'un oscillat
 1771|الرئيسي
 1772|ثنائي الأصوات
 1773|شبه متعدد الأصوات
+1774|معادلة
+1775|آلة خلوية
+1776|قاعدة
+1777|قواعد
+1778|معادلة: صيغة تكتبها
+1779|فوضى: مسار لا يتكرر أبدًا
+1780|آلة خلوية: صف من الخلايا ينمو وفق قاعدة
+1781|قواعد تنمو جيدًا
+1782|لا يمكن قراءة هذه الصيغة
 """
 
     private const val MANUAL_AR_1 = """
@@ -18702,6 +18780,7 @@ b14ab1d4|- **معدِّلات الماستر؛ الحلقات** (1.8.2): للم�
 401ec76d|- **السنث يسمع معدِّلات القناة** (1.9.0): في قسم MOD للمذبذب يمكن أن يكون مصدر المسار *معدِّل 1* حتى *معدِّل 4* — صندوق المعدِّلات في القناة. يمنح LFO واحد للقناة كل الأصوات الاهتزاز نفسه أو مسح المرشّح نفسه؛ ويمكن لمستوى قناة أخرى أو هجماتها أن يغلق المرشّح مع كل ضربة.
 f898c72b|- **ثنائي الأصوات وشبه متعدد الأصوات** (1.9.1): يقدّم VOICE → MODE في المذبذب *ثنائي الأصوات* (صوتان؛ النغمة التي تأخذ مكانها نغمة ثالثة تعود عند ترك ذلك المفتاح) و*شبه متعدد الأصوات* (نغمة تُعزف بينما غيرها مضغوط تنضم إلى غلافها حيث هو، بلا هجوم خاص بها).
 138191ca|- **MPE وثني النغمة واللمس اللاحق** (1.9.2): تصل عجلة ثني النغمة في لوحة MIDI (±2 نصف تون) واللمس اللاحق إلى السنث الذي تعزفه المفاتيح؛ ومن متحكّم MPE يكون لكل نغمة ثنيها الخاص (48 نصف تون) وضغطها (كلما ضغطت أكثر انتفخت النغمة).
+ee5c2aff|- **المعادلة والفوضى والآلة الخلوية** (1.10.0): ثلاثة مصادر أخرى لأي تعديل. **المعادلة**: صيغة تكتبها، من t (الثواني) وp (طورها 0..1، حرًّا أو مع الإيقاع) وb (نبضات الأغنية) وx (مستوى ما تسمعه، 0..1) وr (قيمة عشوائية في كل دورة)، مع + − × / % ^ والأقواس وsin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp وpi وe؛ تبقى النتيجة ضمن −1..1، والصيغة التي لا يمكن قراءتها تصبح حمراء ولا تُعتمد. **الفوضى**: مسار لا يتكرر أبدًا (نظام لورنز)؛ يحدد CHAOS مدى جموحه، وعند 0 يستقر. **الآلة الخلوية**: صف من 16 خلية ينمو وفق قاعدة (0–255) في كل دورة؛ تعطي الخلايا الوسطى قيمة متدرجة؛ وتسرد «قواعد» القواعد التي تظل تنمو.
 """
 
     private const val RU_1 = """
@@ -20459,6 +20538,15 @@ f898c72b|- **ثنائي الأصوات وشبه متعدد الأصوات** (1.9
 1771|ОСНОВНОЕ
 1772|дуофонический
 1773|парафонический
+1774|Уравнение
+1775|Автомат
+1776|Правило
+1777|Правила
+1778|Уравнение: формула, которую вы пишете
+1779|Хаос: путь, который никогда не повторяется
+1780|Автомат: ряд клеток, растущий по правилу
+1781|Правила, которые хорошо растут
+1782|Эту формулу не удаётся прочитать
 """
 
     private const val MANUAL_RU_1 = """
@@ -21117,6 +21205,7 @@ b14ab1d4|- **Модуляторы мастера; кольца** (1.8.2): у м�
 401ec76d|- **Синтезатор слышит модуляторы канала** (1.9.0): в разделе MOD осциллятора источником маршрута может быть *модулятор 1*–*модулятор 4* — блок Модуляторы канала. Один LFO канала даёт всем голосам одно вибрато или одну развёртку фильтра; уровень или атаки другого канала могут закрывать фильтр на каждом ударе.
 f898c72b|- **Дуофонический и парафонический** (1.9.1): ГОЛОС → РЕЖИМ осциллятора предлагает *дуофонический* (два голоса; нота, отобранная третьей, возвращается, когда эту клавишу отпускают) и *парафонический* (нота, сыгранная, пока другие удерживаются, входит в их огибающую там, где она есть, без собственной атаки).
 138191ca|- **MPE, питч-бенд и послекасание** (1.9.2): колесо питча MIDI-клавиатуры (±2 полутона) и послекасание доходят до синтезатора, на котором играют клавиши; с MPE-контроллера у каждой ноты свой бенд (48 полутонов) и своё давление (нажмите сильнее — нота нарастает).
+ee5c2aff|- **Уравнение, Хаос и Автомат** (1.10.0): ещё три источника для любой модуляции. **Уравнение**: формула, которую вы вводите, от t (секунды), p (его фаза 0..1, свободно или в темп), b (доли песни), x (уровень того, что он слышит, 0..1) и r (случайное значение на каждом цикле), с + − × / % ^, скобками, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi и e; результат держится в −1..1, а формула, которую нельзя прочитать, краснеет и не принимается. **Хаос**: путь, который никогда не повторяется (система Лоренца); CHAOS задаёт, насколько он дик, а при 0 он успокаивается. **Автомат**: ряд из 16 клеток, растущий по правилу (0–255) на каждом цикле; средние клетки дают ступенчатое значение; «Правила» перечисляет те, что продолжают расти.
 """
 
     private const val BN_1 = """
@@ -22877,6 +22966,15 @@ f898c72b|- **Дуофонический и парафонический** (1.9.1
 1771|প্রধান
 1772|ডুওফোনিক
 1773|প্যারাফোনিক
+1774|সমীকরণ
+1775|অটোমেটন
+1776|নিয়ম
+1777|নিয়মগুলো
+1778|সমীকরণ: আপনার লেখা সূত্র
+1779|বিশৃঙ্খলা: এমন পথ যা কখনো পুনরাবৃত্তি হয় না
+1780|অটোমেটন: নিয়মে বেড়ে ওঠা কোষের এক সারি
+1781|যেসব নিয়ম ভালো বাড়ে
+1782|এই সূত্রটি পড়া যাচ্ছে না
 """
 
     private const val MANUAL_BN_1 = """
@@ -23538,6 +23636,7 @@ b14ab1d4|- **মাস্টারের মডুলেটর; রিং** (1.8
 401ec76d|- **সিন্থ চ্যানেলের মডুলেটর শোনে** (1.9.0): কোনো অসিলেটরের MOD অংশে রুটের উৎস হতে পারে *মডুলেটর 1* থেকে *মডুলেটর 4* — চ্যানেলের মডুলেটর বক্স। চ্যানেলের একটি LFO সব ভয়েসকে একই ভাইব্রাটো বা ফিল্টার সুইপ দেয়; অন্য চ্যানেলের লেভেল বা অ্যাটাক প্রতিটি আঘাতে ফিল্টার বন্ধ করতে পারে।
 f898c72b|- **ডুওফোনিক ও প্যারাফোনিক** (1.9.1): কোনো অসিলেটরের VOICE → MODE-এ আছে *ডুওফোনিক* (দুটি ভয়েস; তৃতীয় নোটে হারানো নোট সেই কী ছাড়লে ফিরে আসে) ও *প্যারাফোনিক* (অন্য নোট ধরে রাখার সময় বাজানো নোট নিজের অ্যাটাক ছাড়াই তাদের এনভেলপে যেখানে আছে সেখানে যোগ দেয়)।
 138191ca|- **MPE, পিচ বেন্ড ও আফটারটাচ** (1.9.2): MIDI কিবোর্ডের পিচ হুইল (±2 সেমিটোন) ও আফটারটাচ সেই সিন্থে পৌঁছায় যেটি কীগুলো বাজায়; MPE কন্ট্রোলার থেকে প্রতিটি নোটের নিজস্ব বেন্ড (48 সেমিটোন) ও চাপ (জোরে চাপলে নোট ফুলে ওঠে) থাকে।
+ee5c2aff|- **সমীকরণ, বিশৃঙ্খলা ও অটোমেটন** (1.10.0): যেকোনো মডুলেশনের জন্য আরও তিনটি উৎস। **সমীকরণ**: আপনার টাইপ করা সূত্র, t (সেকেন্ড), p (এর ফেজ 0..1, মুক্ত বা তালে), b (গানের বিট), x (যা শোনে তার মাত্রা, 0..1) ও r (প্রতি চক্রে একটি এলোমেলো মান) দিয়ে, + − × / % ^, বন্ধনী, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi ও e সহ; ফল −1..1-এর মধ্যে থাকে, আর যে সূত্র পড়া যায় না তা লাল হয় ও নেওয়া হয় না। **বিশৃঙ্খলা**: এমন পথ যা কখনো পুনরাবৃত্তি হয় না (লরেঞ্জ ব্যবস্থা); CHAOS ঠিক করে সেটি কতটা বন্য, আর 0-তে সেটি থিতু হয়। **অটোমেটন**: 16টি কোষের এক সারি যা প্রতি চক্রে একটি নিয়মে (0–255) বাড়ে; মাঝের কোষগুলো ধাপে ধাপে মান দেয়; নিয়মগুলো সেই নিয়মগুলো দেখায় যা বাড়তে থাকে।
 """
 
     private const val KO_1 = """
@@ -25295,6 +25394,15 @@ f898c72b|- **ডুওফোনিক ও প্যারাফোনিক** (1
 1771|메인
 1772|듀오포닉
 1773|파라포닉
+1774|수식
+1775|오토마톤
+1776|규칙
+1777|규칙
+1778|수식: 직접 쓰는 식
+1779|카오스: 결코 반복되지 않는 경로
+1780|오토마톤: 규칙에 따라 자라는 셀의 줄
+1781|잘 자라는 규칙
+1782|이 수식을 읽을 수 없습니다
 """
 
     private const val MANUAL_KO_1 = """
@@ -25950,6 +26058,7 @@ b14ab1d4|- **마스터의 모듈레이터, 링** (1.8.2): 마스터에도 + 추�
 401ec76d|- **신스가 채널의 모듈레이터를 듣습니다** (1.9.0): 오실레이터의 MOD 섹션에서 라우트의 소스로 *모듈레이터 1*~*모듈레이터 4*(채널의 모듈레이터 상자)를 고를 수 있습니다. 채널 LFO 하나로 모든 보이스에 같은 비브라토나 필터 스윕을 주고, 다른 채널의 레벨이나 어택으로 칠 때마다 필터를 닫을 수 있습니다.
 f898c72b|- **듀오포닉과 파라포닉** (1.9.1): 오실레이터의 보이스 → 모드에 *듀오포닉*(두 보이스; 세 번째 음에 자리를 내준 음은 그 키를 떼면 돌아옵니다)과 *파라포닉*(다른 음을 누르고 있는 동안 친 음은 자기 어택 없이 그들의 엔벌로프에 지금 위치에서 합류합니다)이 있습니다.
 138191ca|- **MPE, 피치 벤드, 애프터터치** (1.9.2): MIDI 키보드의 피치 휠(±2 반음)과 애프터터치가 건반이 연주하는 신스에 전달됩니다. MPE 컨트롤러에서는 각 음이 자기만의 벤드(48 반음)와 압력(세게 누를수록 커짐)을 가집니다.
+ee5c2aff|- **수식, 카오스, 오토마톤** (1.10.0): 어떤 모듈레이션에도 쓸 수 있는 소스 세 가지가 더해졌습니다. **수식**: 직접 입력하는 식으로 t(초), p(자신의 위상 0..1, 자유 또는 템포 동기), b(곡의 박), x(듣는 소리의 레벨, 0..1), r(주기마다 무작위 값)을 쓰며 + − × / % ^, 괄호, sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp, pi, e를 지원합니다. 결과는 −1..1 안에 머물고, 읽을 수 없는 식은 빨갛게 표시되며 적용되지 않습니다. **카오스**: 결코 반복되지 않는 경로(로렌츠 시스템). CHAOS로 얼마나 거친지 정하며 0에서는 잦아듭니다. **오토마톤**: 16개 셀의 줄이 주기마다 규칙(0–255)에 따라 자라고, 가운데 셀이 계단 모양의 값을 냅니다. '규칙'에는 계속 자라는 규칙이 나옵니다.
 """
 
     private const val UR_1 = """
@@ -27707,6 +27816,15 @@ f898c72b|- **듀오포닉과 파라포닉** (1.9.1): 오실레이터의 보이�
 1771|مرکزی
 1772|ڈوفونک
 1773|پیرافونک
+1774|مساوات
+1775|آٹومیٹن
+1776|قاعدہ
+1777|قواعد
+1778|مساوات: آپ کا لکھا فارمولا
+1779|افراتفری: ایک راستہ جو کبھی نہیں دہراتا
+1780|آٹومیٹن: خلیوں کی ایک قطار جو قاعدے سے بڑھتی ہے
+1781|اچھی طرح بڑھنے والے قواعد
+1782|یہ فارمولا پڑھا نہیں جا سکتا
 """
 
     private const val MANUAL_UR_1 = """
@@ -28365,5 +28483,6 @@ b14ab1d4|- **ماسٹر کے ماڈیولیٹرز؛ رِنگ** (1.8.2): ماسٹ
 401ec76d|- **سنتھ چینل کے ماڈیولیٹرز سنتا ہے** (1.9.0): کسی آسیلیٹر کے MOD حصے میں روٹ کا سورس *ماڈیولیٹر 1* سے *ماڈیولیٹر 4* ہو سکتا ہے — چینل کا ماڈیولیٹرز باکس۔ چینل کا ایک LFO ہر آواز کو ایک جیسا وائبریٹو یا فلٹر سویپ دیتا ہے؛ کسی دوسرے چینل کا لیول یا اٹیک ہر ضرب پر فلٹر بند کر سکتا ہے۔
 f898c72b|- **ڈوفونک اور پیرافونک** (1.9.1): کسی آسیلیٹر کے VOICE → MODE میں *ڈوفونک* (دو آوازیں؛ تیسرے نوٹ کے ہاتھوں جگہ کھونے والا نوٹ اس کلید کو چھوڑنے پر لوٹ آتا ہے) اور *پیرافونک* (دوسرے نوٹ دبے ہوں تو بجایا گیا نوٹ اپنے اٹیک کے بغیر ان کے اینویلپ میں وہیں شامل ہوتا ہے جہاں وہ ہے) ہیں۔
 138191ca|- **MPE، پچ بینڈ اور آفٹرٹچ** (1.9.2): MIDI کی بورڈ کا پچ وہیل (±2 سیمی ٹون) اور آفٹرٹچ اس سنتھ تک پہنچتے ہیں جسے کلیدیں بجاتی ہیں؛ MPE کنٹرولر سے ہر نوٹ کا اپنا بینڈ (48 سیمی ٹون) اور دباؤ (زیادہ دبانے پر نوٹ ابھرتا ہے) ہوتا ہے۔
+ee5c2aff|- **مساوات، افراتفری اور آٹومیٹن** (1.10.0): کسی بھی ماڈیولیشن کے لیے تین مزید ذرائع۔ **مساوات**: آپ کا ٹائپ کیا فارمولا، t (سیکنڈ)، p (اس کا فیز 0..1، آزاد یا تال میں)، b (گانے کی بیٹس)، x (جو یہ سنتا ہے اس کی سطح، 0..1) اور r (ہر چکر میں ایک بے ترتیب قدر) سے، + − × / % ^، قوسین، sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp، pi اور e کے ساتھ؛ نتیجہ −1..1 میں رہتا ہے، اور جو فارمولا پڑھا نہ جا سکے وہ سرخ ہو جاتا ہے اور لیا نہیں جاتا۔ **افراتفری**: ایک راستہ جو کبھی نہیں دہراتا (لورینز نظام)؛ CHAOS طے کرتا ہے کہ وہ کتنا بے قابو ہے، اور 0 پر وہ ٹھہر جاتا ہے۔ **آٹومیٹن**: 16 خلیوں کی ایک قطار جو ہر چکر میں ایک قاعدے (0–255) سے بڑھتی ہے؛ درمیانی خلیے سیڑھی دار قدر دیتے ہیں؛ قواعد ان قواعد کو دکھاتا ہے جو بڑھتے رہتے ہیں۔
 """
 }

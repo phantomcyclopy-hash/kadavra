@@ -1,4 +1,4 @@
-# Kadavra (v1.9.2)
+# Kadavra (v1.10.0)
 
 Android audio workstation (Kotlin + Jetpack Compose) with a terminal-style, all-text interface.
 Application ID `com.kadavra` · minSdk 26 · target Galaxy A55.
@@ -9,6 +9,7 @@ Application ID `com.kadavra` · minSdk 26 · target Galaxy A55.
 ## Status (honest)
 - **v0.53.0**: a bank of sounds in the app (SoundFonts, samples, kept instruments, for every song); the SoundFont module
   remade (preset browser with search, custom envelope, tuning, filter, level, voices).
+- **v1.10.0**: Equation, Chaos and Automaton modulation sources (a formula you write, Lorenz's chaos, cellular automata).
 - **v1.9.2**: MPE in (each note's bend and pressure); pitch wheel and aftertouch from any MIDI keyboard.
 - **v1.9.1**: duophonic and paraphonic voice modes for the synths.
 - **v1.9.0**: the synth's modulation routes read the channel's modulators (modulator 1..4).

@@ -1,4 +1,14 @@
 # Changelog
+## 1.10.0 — Equation, Chaos and Automaton modulation sources
+- **Equation** source: a formula you type, of `t` (seconds), `p` (its own phase 0..1, free or in time with the song),
+  `b` (the song's beats), `x` (the level of what it hears) and `r` (a random value each cycle); + − × / % ^, parentheses,
+  `sin cos tan abs sqrt exp log floor ceil frac tanh sign tri min max pow atan2 step clamp`, `pi`, `e`. Compiled once,
+  off the audio thread; a formula that cannot be read is shown in red and not taken.
+- **Chaos** source: Lorenz's system, its rate and how wild it is (CHAOS: from a spiral that settles to a path that never
+  repeats); the same seed, the same path.
+- **Automaton** source: a row of 16 cells grown by one of Wolfram's 256 rules once per cycle (free or in time); the four
+  middle cells read as a stepped value. "Rules" lists those that keep growing.
+- On every MOD tab and as channel and master modulators. Older songs play as before.
 ## 1.9.2 — MPE, pitch bend and aftertouch from MIDI
 - **MPE in.** From an MPE controller (USB or Bluetooth MIDI, lower zone): each note's own **bend** (48 semitones on
   its member channel, the MPE default) and **pressure** (pressing harder swells the note, up to twice as loud); the

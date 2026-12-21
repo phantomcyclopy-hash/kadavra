@@ -1755,3 +1755,12 @@
 1771|PRINCIPAL
 1772|duofônico
 1773|parafônico
+1774|Equação
+1775|Autômato
+1776|Regra
+1777|Regras
+1778|Equação: uma fórmula que você escreve
+1779|Caos: um caminho que nunca se repete
+1780|Autômato: uma fileira de células que cresce por uma regra
+1781|Regras que crescem bem
+1782|Esta fórmula não pode ser lida

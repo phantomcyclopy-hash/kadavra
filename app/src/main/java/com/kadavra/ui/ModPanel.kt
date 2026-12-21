@@ -10,6 +10,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -17,6 +21,8 @@ import androidx.compose.ui.unit.sp
 import com.kadavra.session.InsertKind
 import com.kadavra.session.InsertSlot
 import com.kadavra.session.InsertSpecs
+import com.kadavra.signal.Automaton
+import com.kadavra.signal.Expr
 import com.kadavra.signal.LfoWave
 import com.kadavra.signal.ModSet
 import com.kadavra.signal.ModSource
@@ -25,6 +31,7 @@ import com.kadavra.signal.ModKind
 import java.util.Locale
 import kotlin.math.exp
 import kotlin.math.ln
+import kotlin.math.roundToInt
 
 /**
  * 1.7.0: an effect's MOD tab — what moves its controls while it plays. Each modulation is a source (an LFO, random,
@@ -59,6 +66,7 @@ internal fun ModTab(vm: KadavraViewModel, song: com.kadavra.cindy.SSong, owner: 
             val setSrc: ((ModSource) -> ModSource) -> Unit = { f -> edit("modulation source") { s -> s.withSource(r.source, f) } }
             CellGrid(listOf<Cell>(depth) + modSourceCells(src, setSrc))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) { ModSourceChips(vm, song, src, setSrc) }
+            if (src.kind == ModKind.EQUATION) ModExprField(src, setSrc)
         }
         if (targets.isEmpty()) AeroText("Nothing of this effect can be moved yet.", size = 10.sp, color = Aero.TextDim)
         else PChip("Add a modulation: a source that moves one of the effect's controls while it plays", "+ Modulation") {
@@ -78,7 +86,7 @@ internal fun ModTab(vm: KadavraViewModel, song: com.kadavra.cindy.SSong, owner: 
 /** 1.8.1: a source's wave and sync (LFO, Random, Drift) or what it hears (Level, Transients, Brightness). */
 @Composable
 internal fun ModSourceChips(vm: KadavraViewModel, song: com.kadavra.cindy.SSong, src: ModSource, set: ((ModSource) -> ModSource) -> Unit) {
-    if (src.kind.fromSound && song.channels.isNotEmpty()) {
+    if (src.kind.hears && song.channels.isNotEmpty()) {
         val names = listOf("Its own sound") + song.channels.mapIndexed { i, c -> "${i + 1} ${c.name.ifBlank { "Channel ${i + 1}" }}" }
         PChip("What the source listens to: its own sound, or another channel's sound",
             if (src.listen <= 0) "Hears: its own sound" else "Hears: ${src.listen} ${song.channels.getOrNull(src.listen - 1)?.name.orEmpty().take(12)}".trimEnd(), active = src.listen > 0) {
@@ -87,6 +95,9 @@ internal fun ModSourceChips(vm: KadavraViewModel, song: com.kadavra.cindy.SSong,
     }
     if (src.kind == ModKind.LFO) PChip("The LFO's wave", src.wave.label) {
         vm.pick("SHAPE", LfoWave.values().map { it.label }, src.wave.ordinal) { i -> set { it.copy(wave = LfoWave.values()[i]) } }
+    }
+    if (src.kind == ModKind.AUTOMATON) PChip("Rules that grow well", "Rules") {
+        vm.pick("RULE", Automaton.GOOD.map { it.toString() }, Automaton.GOOD.indexOf(src.rule)) { i -> set { it.copy(rule = Automaton.GOOD[i]) } }
     }
     if (!src.kind.fromSound) PChip("In time with the song (a cycle of this many beats), or free at its own rate", ModSync.label(src.syncBeats), active = src.syncBeats > 0) {
         vm.pick("SYNC", ModSync.LABELS, ModSync.BEATS.indexOfFirst { it == src.syncBeats }) { i -> set { it.copy(syncBeats = ModSync.BEATS[i]) } }
@@ -99,8 +110,14 @@ internal fun modSourceCells(s: ModSource, set: ((ModSource) -> ModSource) -> Uni
         SliderCell(label, String.format(Locale.US, fmt, v), (ln(v.coerceIn(lo, hi) / lo) / ln(hi / lo)).toFloat(),
             { fr -> set { f(it, lo * exp(fr * ln(hi / lo))) } }, { t -> set { f(it, t.coerceIn(lo, hi)) } })
     return when (s.kind) {
-        ModKind.LFO, ModKind.RANDOM, ModKind.DRIFT ->
+        ModKind.LFO, ModKind.RANDOM, ModKind.DRIFT, ModKind.EQUATION ->
             if (s.syncBeats > 0) emptyList() else listOf(logCell("RATE", s.rateHz, 0.02, 40.0, "%.2f Hz") { m, v -> m.copy(rateHz = v) })
+        ModKind.CHAOS -> (if (s.syncBeats > 0) emptyList() else listOf(logCell("RATE", s.rateHz, 0.02, 40.0, "%.2f Hz") { m, v -> m.copy(rateHz = v) })) +
+            SliderCell("CHAOS", String.format(Locale.US, "%.0f %%", s.amount * 100), s.amount.toFloat(),
+                { fr -> set { it.copy(amount = fr.toDouble()) } }, { t -> set { it.copy(amount = (t / 100.0).coerceIn(0.0, 1.0)) } }, default = 0.7f)
+        ModKind.AUTOMATON -> (if (s.syncBeats > 0) emptyList() else listOf(logCell("RATE", s.rateHz, 0.02, 40.0, "%.2f Hz") { m, v -> m.copy(rateHz = v) })) +
+            SliderCell("RULE", s.rule.toString(), s.rule / 255f,
+                { fr -> set { it.copy(rule = (fr * 255).roundToInt().coerceIn(0, 255)) } }, { t -> set { it.copy(rule = t.roundToInt().coerceIn(0, 255)) } }, default = 30 / 255f)
         ModKind.LEVEL -> listOf(
             logCell("ATTACK", s.attackMs, 0.5, 500.0, "%.1f ms") { m, v -> m.copy(attackMs = v) },
             logCell("RELEASE", s.releaseMs, 5.0, 3000.0, "%.0f ms") { m, v -> m.copy(releaseMs = v) })
@@ -109,5 +126,32 @@ internal fun modSourceCells(s: ModSource, set: ((ModSource) -> ModSource) -> Uni
                 { fr -> set { it.copy(sensitivity = fr.toDouble()) } }, { t -> set { it.copy(sensitivity = (t / 100.0).coerceIn(0.0, 1.0)) } }),
             logCell("RELEASE", s.releaseMs, 5.0, 3000.0, "%.0f ms") { m, v -> m.copy(releaseMs = v) })
         ModKind.BRIGHTNESS -> listOf(logCell("SMOOTH", s.releaseMs, 5.0, 2000.0, "%.0f ms") { m, v -> m.copy(releaseMs = v) })
+    }
+}
+
+/**
+ * 1.10.0: an Equation's formula, typed; it takes effect on Done (or leaving the field) when it can be read, and says so
+ * when it cannot. The language is in the manual.
+ */
+@Composable
+internal fun ModExprField(src: ModSource, set: ((ModSource) -> ModSource) -> Unit) {
+    val state = androidx.compose.runtime.remember(src.expr) { androidx.compose.runtime.mutableStateOf(src.expr) }
+    val text = state.value
+    val ok = Expr.compile(text.ifBlank { "0" }).isSuccess
+    fun commit() { if (ok && text != src.expr) set { it.copy(expr = text) } }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        androidx.compose.foundation.text.BasicTextField(
+            value = text, onValueChange = { v: String -> state.value = v.take(Expr.MAX_LENGTH) }, singleLine = true,
+            textStyle = auroraStyle(12.sp, if (ok) Aero.Text else Color(0xFFFF8A80), FontWeight.Medium),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(Aero.Accent),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Ascii, imeAction = androidx.compose.ui.text.input.ImeAction.Done, autoCorrect = false),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { commit() }),
+            modifier = Modifier.fillMaxWidth()
+                .onFocusChanged { if (!it.isFocused) commit() }
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Color(0x1AFFFFFF))
+                .border(1.dp, Color(0x2EFFFFFF), androidx.compose.foundation.shape.RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 9.dp),
+        )
+        if (!ok) AeroText("This formula cannot be read", size = 10.sp, color = Color(0xFFFF8A80))
     }
 }

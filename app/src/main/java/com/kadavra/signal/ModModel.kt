@@ -6,10 +6,17 @@ package com.kadavra.signal
  * the parameter's own 0..1 range (the slider's travel) over its setting.
  */
 
-/** What makes a control signal. LFO, Random and Drift go −1..1; Level, Transients and Brightness read the sound coming in, 0..1. */
+/**
+ * What makes a control signal. LFO, Random, Drift and (1.10.0) Equation, Chaos and Automaton go −1..1, at their own rate
+ * or in time with the song; Level, Transients and Brightness read the sound coming in, 0..1.
+ */
 enum class ModKind(val label: String, val fromSound: Boolean) {
     LFO("LFO", false), RANDOM("Random", false), DRIFT("Drift", false),
-    LEVEL("Level", true), TRANSIENTS("Transients", true), BRIGHTNESS("Brightness", true);
+    LEVEL("Level", true), TRANSIENTS("Transients", true), BRIGHTNESS("Brightness", true),
+    EQUATION("Equation", false), CHAOS("Chaos", false), AUTOMATON("Automaton", false);
+
+    /** Whether it reads sound (an equation's x is the level of what it hears, though it is not itself a reading). */
+    val hears: Boolean get() = fromSound || this == EQUATION
 
     /** What the source does, as the list shows it. */
     val what: String get() = when (this) {
@@ -19,6 +26,9 @@ enum class ModKind(val label: String, val fromSound: Boolean) {
         LEVEL -> "Level: how loud the sound coming in is"
         TRANSIENTS -> "Transients: a jolt at each attack"
         BRIGHTNESS -> "Brightness: how bright the sound coming in is"
+        EQUATION -> "Equation: a formula you write"
+        CHAOS -> "Chaos: a path that never repeats"
+        AUTOMATON -> "Automaton: a row of cells growing by a rule"
     }
 }
 
@@ -43,7 +53,8 @@ object ModSync {
 /**
  * A source. [rateHz] for LFO, Random and Drift (or [syncBeats] a cycle, when > 0, in time with the song); [wave] for
  * the LFO; [attackMs] and [releaseMs] for Level (and the release for Transients and Brightness: how long they hold);
- * [sensitivity] for Transients (0..1, higher catches softer attacks); [seed] for Random and Drift.
+ * [sensitivity] for Transients (0..1, higher catches softer attacks); [seed] for Random, Drift, Chaos and Automaton and
+ * an equation's r.
  */
 data class ModSource(
     val kind: ModKind = ModKind.LFO,
@@ -60,6 +71,12 @@ data class ModSource(
      * effect). Where there are no channels to hear (Kadavra's mixer), it hears nothing.
      */
     val listen: Int = 0,
+    /** 1.10.0: an Equation's formula (see [Expr]). */
+    val expr: String = "",
+    /** 1.10.0: an Automaton's rule, 0..255 (each cell's next state from itself and its two neighbours). */
+    val rule: Int = 30,
+    /** 1.10.0: how wild Chaos is (0 settles into a spiral, 1 wanders widely). */
+    val amount: Double = 0.7,
 ) {
     fun validate() {
         require(rateHz.isFinite() && rateHz in 0.0..100.0) { "rate" }
@@ -67,6 +84,9 @@ data class ModSource(
         require(attackMs.isFinite() && attackMs >= 0.0 && releaseMs.isFinite() && releaseMs >= 0.0) { "times" }
         require(sensitivity.isFinite()) { "sensitivity" }
         require(listen >= 0) { "listen" }
+        require(rule in 0..255) { "rule" }
+        require(amount.isFinite()) { "amount" }
+        require(expr.length <= Expr.MAX_LENGTH) { "formula" }
     }
 
     companion object {
@@ -78,6 +98,9 @@ data class ModSource(
             ModKind.LEVEL -> ModSource(kind, attackMs = 10.0, releaseMs = 200.0)
             ModKind.TRANSIENTS -> ModSource(kind, releaseMs = 150.0, sensitivity = 0.5)
             ModKind.BRIGHTNESS -> ModSource(kind, releaseMs = 80.0)
+            ModKind.EQUATION -> ModSource(kind, rateHz = 0.5, seed = seed, expr = "sin(2*pi*p) * (0.5 + 0.5*x)")
+            ModKind.CHAOS -> ModSource(kind, rateHz = 0.5, seed = seed, amount = 0.7)
+            ModKind.AUTOMATON -> ModSource(kind, rateHz = 4.0, seed = seed, rule = 30)
         }
     }
 }

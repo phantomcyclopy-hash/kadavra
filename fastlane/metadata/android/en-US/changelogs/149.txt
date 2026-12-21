@@ -1,0 +1,1 @@
+Three new modulation sources for any effect or channel: an Equation you write (a formula of time, phase, beats, level and chance), Chaos that never repeats, and an Automaton of cells growing by a rule.

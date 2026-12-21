@@ -16,7 +16,7 @@ class ChannelModRun(private val rate: Int, val set: ModSet, private val own: Int
     private val sources = Array(set.sources.size) { SourceRun(set.sources[it], rate) }
     // what each source hears: −1 nothing (it does not listen), 0 the owner's own last sub-block given to [step] (the
     // master's mix), n channel n in the store (a channel's own sound is its own number)
-    private val listen = IntArray(set.sources.size) { val s = set.sources[it]; if (!s.kind.fromSound) -1 else if (s.listen <= 0) (if (own >= 0) own + 1 else 0) else s.listen }
+    private val listen = IntArray(set.sources.size) { val s = set.sources[it]; if (!s.kind.hears) -1 else if (s.listen <= 0) (if (own >= 0) own + 1 else 0) else s.listen }
     private val bipolar = BooleanArray(set.sources.size) { !set.sources[it].kind.fromSound }
     private val live = set.live.filter { it.source in set.sources.indices && (it.target == ChannelTargets.VOLUME || it.target == ChannelTargets.PAN) }
     private val rSrc = IntArray(live.size) { live[it].source }

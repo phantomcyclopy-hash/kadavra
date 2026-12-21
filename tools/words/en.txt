@@ -1755,3 +1755,12 @@
 1771|MAIN
 1772|duophonic
 1773|paraphonic
+1774|Equation
+1775|Automaton
+1776|Rule
+1777|Rules
+1778|Equation: a formula you write
+1779|Chaos: a path that never repeats
+1780|Automaton: a row of cells growing by a rule
+1781|Rules that grow well
+1782|This formula cannot be read
