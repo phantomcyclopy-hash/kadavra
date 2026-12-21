@@ -280,6 +280,12 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Safo live (1.13.2)
+- `dsp/SafoLive.kt`: `SafoLiveSpecs.grains` and `SafoLiveProcessor` (a 4 s stereo ring, 48 grain slots with a Hann
+  window, seeded `XorShift64`, level scaled by 1/√(0.375 · density · length); a grain's start kept so its whole life
+  reads behind the write head; feedback through a soft limit). `InsertKind.SAFO` (last, so saved sessions keep their
+  kinds), its specs, creation, in-place update and modulation targets in `InsertSpecs`; Space section in the rack.
+
 ## Charon dynamics (1.13.1)
 - `EqBand.dynamic` / `threshDb` / `isDynamic`; `CharonProcessor`: dynamic bands keep their sections at 0 dB, each a
   band-pass detector on its side (5 ms attack, 120 ms release), the boost set every `DYN_STEP` = 32 frames through

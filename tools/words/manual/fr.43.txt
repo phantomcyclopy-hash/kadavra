@@ -1,0 +1,1 @@
+3c94df56|- **Safo en insert** (1.13.2) : + Add → Safo pose un nuage granulaire sur n'importe quelle voie — des grains des 4 dernières s entrées, reculés par BACK, dispersés par SPRAY, transposés par PITCH ± SPREAD, certains à l'envers (REVERSE), panoramiqués au hasard ; FEEDBACK fait des grains de grains, FREEZE fige les 4 dernières s, BLEND mélange le nuage à la voie.

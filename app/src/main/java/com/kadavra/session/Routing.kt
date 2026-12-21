@@ -33,7 +33,9 @@ enum class InsertKind(val label: String) {
     /** 0.99.3: three-band compressor, de-esser, transient shaper. */
     MULTIBAND("Multiband"), DEESSER("De-esser"), TRANSIENT("Transient"),
     /** 0.99.5: dynamic EQ, tape delay, convolution reverb. */
-    DYNEQ("Dynamic EQ"), TAPE("Tape delay"), CONVOLVER("Convolver");
+    DYNEQ("Dynamic EQ"), TAPE("Tape delay"), CONVOLVER("Convolver"),
+    /** 1.13.2: Safo's grains on what comes in. */
+    SAFO("Safo");
 
     /** Dynamics listen to a key (sidechain) when one is set. */
     val keyed: Boolean get() = this == COMPRESSOR || this == GATE
@@ -141,6 +143,7 @@ object InsertSpecs {
         InsertKind.DYNEQ -> com.kadavra.dsp.ProFxSpecs.dynEq
         InsertKind.TAPE -> com.kadavra.dsp.ProFxSpecs.tape
         InsertKind.CONVOLVER -> com.kadavra.dsp.ProFxSpecs.convolver
+        InsertKind.SAFO -> com.kadavra.dsp.SafoLiveSpecs.grains
     }
 
     fun spec(kind: InsertKind, id: String): ParamSpec? = specs(kind).firstOrNull { it.id == id }
@@ -164,6 +167,7 @@ object InsertSpecs {
             InsertKind.PUMP -> com.kadavra.dsp.PumpProcessor.MOD_IDS
             InsertKind.CRUSHER -> com.kadavra.dsp.CrusherProcessor.MOD_IDS
             InsertKind.TAPE -> com.kadavra.dsp.TapeDelayProcessor.MOD_IDS
+            InsertKind.SAFO -> com.kadavra.dsp.SafoLiveProcessor.MOD_IDS
             else -> emptyArray()
         }
         return ids.mapNotNull { spec(kind, it) }
@@ -196,6 +200,7 @@ object InsertSpecs {
         InsertKind.DYNEQ -> com.kadavra.dsp.DynamicEqProcessor(rate, com.kadavra.dsp.DynamicEqProcessor.params { v(s, it) })
         InsertKind.TAPE -> com.kadavra.dsp.TapeDelayProcessor(rate, com.kadavra.dsp.TapeDelayProcessor.params { v(s, it) }) { bpm }
         InsertKind.CONVOLVER -> com.kadavra.dsp.ConvolverProcessor(rate, com.kadavra.dsp.ConvolverProcessor.params { v(s, it) })
+        InsertKind.SAFO -> com.kadavra.dsp.SafoLiveProcessor(rate, com.kadavra.dsp.SafoLiveProcessor.params { v(s, it) })
     }
 
     /** Updates a running processor to [s]'s parameters when it can do that without losing its state; false = rebuild it. */
@@ -215,6 +220,7 @@ object InsertSpecs {
         s.kind == InsertKind.DEESSER && p is com.kadavra.dsp.DeEsserProcessor -> { p.setParams(com.kadavra.dsp.DeEsserProcessor.params { v(s, it) }); true }
         s.kind == InsertKind.TRANSIENT && p is com.kadavra.dsp.TransientProcessor -> { p.setParams(com.kadavra.dsp.TransientProcessor.params { v(s, it) }); true }
         s.kind == InsertKind.DYNEQ && p is com.kadavra.dsp.DynamicEqProcessor -> { p.setParams(com.kadavra.dsp.DynamicEqProcessor.params { v(s, it) }); true }
+        s.kind == InsertKind.SAFO && p is com.kadavra.dsp.SafoLiveProcessor -> { p.setParams(com.kadavra.dsp.SafoLiveProcessor.params { v(s, it) }); true }
         s.kind == InsertKind.TAPE && p is com.kadavra.dsp.TapeDelayProcessor -> { p.setParams(com.kadavra.dsp.TapeDelayProcessor.params { v(s, it) }); true }
         // the convolver keeps its response: only its wet and width change in place (another space or length makes a new one)
         s.kind == InsertKind.CONVOLVER && p is com.kadavra.dsp.ConvolverProcessor ->

@@ -1,0 +1,1 @@
+3c94df56|- **Safo 作为插入效果**（1.13.2）：+ Add → Safo 可在任意通道上加入颗粒云——颗粒取自最近输入的 4 秒，由 BACK 决定往回多远，SPRAY 散开，PITCH ± SPREAD 变调，部分倒放（REVERSE），随机声像；FEEDBACK 生成颗粒的颗粒，FREEZE 保持最后 4 秒，BLEND 将颗粒云与通道混合。

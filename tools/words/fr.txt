@@ -1893,3 +1893,6 @@
 1915|Retire les aigus de la queue
 1916|une réverbe plus sombre, plus lointaine
 1917|dynamique
+1931|un nuage de grains de ce qui entre
+1932|transposés, dispersés, à l'envers, figés
+1933|Safo

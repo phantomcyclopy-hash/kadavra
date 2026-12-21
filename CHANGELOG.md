@@ -1,4 +1,11 @@
 # Changelog
+## 1.13.2 — Safo as a live insert
+- **Safo** as an insert (+ Add → Space): grains of what comes in, taken **BACK** up to 4 s in the past, scattered by
+  **SPRAY**, **GRAIN** 5 ms to 1 s long, **DENSITY** 1 to 200 a second, **PITCH** ± **SPREAD** in semitones (the length
+  kept), **REVERSE** as a chance per grain, **PANNING** at random, **FEEDBACK** (grains of grains), **FREEZE** (the last
+  4 s held) and **BLEND**.
+- As loud as what comes in at any density and length; the same at any block size; nothing allocated while it plays;
+  GRAIN, DENSITY, BACK, SPRAY, PITCH, SPREAD and BLEND can be moved by the modulation layer.
 ## 1.13.1 — Charon: dynamic bands
 - **DYNAMIC** on every bell, shelf and tilt band of Charon: the band's boost moves by up to that many dB (− pulls the
   band down when it is loud: a de-esser, a tamed boom; + lifts it) as the band's own level goes over **THRESH** — all of it

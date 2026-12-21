@@ -1,0 +1,1 @@
+3c94df56|- **Safo como insert** (1.13.2): + Add → Safo coloca uma nuvem granular em qualquer canal — grãos dos últimos 4 s que entraram, recuados por BACK, espalhados por SPRAY, afinados por PITCH ± SPREAD, alguns ao contrário (REVERSE), com pan ao acaso; FEEDBACK faz grãos de grãos, FREEZE segura os últimos 4 s, BLEND mistura a nuvem com o canal.

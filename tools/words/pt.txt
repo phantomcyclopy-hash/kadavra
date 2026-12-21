@@ -1899,3 +1899,6 @@
 1915|Tira os agudos da cauda
 1916|um reverb mais escuro, mais distante
 1917|dinâmico
+1931|uma nuvem de grãos do que entra
+1932|afinados, espalhados, ao contrário, congelados
+1933|Safo

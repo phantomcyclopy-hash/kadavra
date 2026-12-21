@@ -1899,3 +1899,6 @@
 1915|Quita los agudos de la cola
 1916|una reverb más oscura, más lejana
 1917|dinámico
+1931|una nube de granos de lo que entra
+1932|afinados, dispersos, al revés, congelados
+1933|Safo

@@ -1899,3 +1899,6 @@
 1915|Takes the highs out of the tail
 1916|a darker, further reverb
 1917|dynamic
+1931|a cloud of grains of what comes in
+1932|pitched, scattered, backwards, frozen
+1933|Safo
