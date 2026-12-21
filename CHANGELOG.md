@@ -1,4 +1,10 @@
 # Changelog
+## 1.9.1 — duophonic and paraphonic voices
+- **Duophonic** (VOICE → MODE): two voices; a third note takes the older one, and when a key is let go a note still
+  held that lost its voice comes back — the two-voice leads and basses of the late 70s.
+- **Paraphonic**: many pitches, one envelope — a note played while others are held joins their envelopes and LFOs
+  where they are (no attack of its own): chords that swell as one, pads that breathe together.
+- The modular patch keeps mono, legato and poly (its list and its cycle key no longer offer the two new modes).
 ## 1.9.0 — the synth hears the channel's modulators
 - **The synth hears the channel's modulators.** In an oscillator's MOD section, a route's source can now be
   *modulator 1* to *modulator 4* — the channel's Modulators box: one channel LFO giving every voice the same vibrato

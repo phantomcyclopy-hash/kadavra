@@ -1753,3 +1753,5 @@
 1769|Modulador
 1770|un LFO, pasos aleatorios, una deriva, o el nivel, los ataques o el brillo de un sonido — compartido por los efectos del canal, su volumen y su paneo
 1771|PRINCIPAL
+1772|duofónico
+1773|parafónico

@@ -1,0 +1,1 @@
+Two new voice modes for Sapphire's synths: duophonic (two voices; a note taken by a third comes back when that key is let go) and paraphonic (many pitches, one envelope: a note played while others are held joins their swell instead of starting its own attack).

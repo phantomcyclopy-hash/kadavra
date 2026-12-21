@@ -437,8 +437,8 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
     // VOICES (the instrument's)
     val v = ins.voicing
     val voices = listOf(head(5),
-        ButtonCell("MODE", v.mode.name.lowercase()) { vm.pick("Voice mode", VoiceMode.values().map { it.name.lowercase() }, v.mode.ordinal) { i -> sp.voicing("voice mode") { it.copy(mode = VoiceMode.values()[i]) } } },
-        NumberCell("VOICES", "${v.voices}", { x -> sp.voicing("voices") { it.copy(voices = x.toInt().coerceIn(1, 16)) } }, { sp.voicing("voices") { it.copy(voices = (it.voices - 1).coerceAtLeast(1)) } }, { sp.voicing("voices") { it.copy(voices = (it.voices + 1).coerceAtMost(16)) } }, enabled = v.mode == VoiceMode.POLY),
+        ButtonCell("MODE", v.mode.label) { vm.pick("Voice mode", VoiceMode.values().map { it.label }, v.mode.ordinal) { i -> sp.voicing("voice mode") { it.copy(mode = VoiceMode.values()[i]) } } },
+        NumberCell("VOICES", if (v.mode == VoiceMode.DUO) "2" else "${v.voices}", { x -> sp.voicing("voices") { it.copy(voices = x.toInt().coerceIn(1, 16)) } }, { sp.voicing("voices") { it.copy(voices = (it.voices - 1).coerceAtLeast(1)) } }, { sp.voicing("voices") { it.copy(voices = (it.voices + 1).coerceAtMost(16)) } }, enabled = v.mode == VoiceMode.POLY || v.mode == VoiceMode.PARA),
         SliderCell("GLIDE", if (v.glideMs <= 0) "off" else f1(v.glideMs, "ms"), msFrac(v.glideMs), { f -> sp.voicing("glide") { it.copy(glideMs = if (f < 0.02f) 0.0 else fracMs(f)) } }, { x -> sp.voicing("glide") { it.copy(glideMs = x.coerceIn(0.0, 5000.0)) } }),
         SliderCell("VOLUME", f1(v.volume, "dB"), ((v.volume + 24) / 36).toFloat(), { f -> sp.voicing("instrument volume") { it.copy(volume = f * 36.0 - 24) } }, { x -> sp.voicing("instrument volume") { it.copy(volume = x.coerceIn(-24.0, 12.0)) } }),
     )

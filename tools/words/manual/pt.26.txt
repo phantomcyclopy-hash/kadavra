@@ -1,0 +1,1 @@
+f898c72b|- **Duofônico e parafônico** (1.9.1): VOZ → MODO de um oscilador oferece *duofônico* (duas vozes; uma nota tomada por uma terceira volta quando essa tecla é solta) e *parafônico* (uma nota tocada enquanto outras estão seguras entra no envelope delas onde ele está, sem ataque próprio).

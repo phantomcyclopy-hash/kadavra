@@ -23,7 +23,23 @@ data class Cable(val from: Int = 0, val out: String = "", val to: Int = 0, val i
  * another is held glides without retriggering. POLY: one voice per note (with [unison] voices each). Paraphonic sounds come
  * from the patch: voices summed by a SUM module before a shared filter and amplifier.
  */
-enum class VoiceMode { MONO, LEGATO, POLY }
+enum class VoiceMode {
+    MONO, LEGATO, POLY,
+    /**
+     * 1.9.1 (the layer synth): DUO — two voices; a third note takes the older one, and when a key is let go a note still
+     * held that was taken comes back. PARA — paraphonic: many pitches, one envelope: a note played while others are held
+     * joins their envelopes and LFOs where they are, without an attack of its own.
+     */
+    DUO, PARA;
+
+    /** As the lists show it. */
+    val label: String get() = when (this) { DUO -> "duophonic"; PARA -> "paraphonic"; else -> name.lowercase() }
+
+    companion object {
+        /** The modes a modular patch (CINDY) offers: the layer synth's two more are its own. */
+        val PATCH = listOf(MONO, LEGATO, POLY)
+    }
+}
 
 data class VoiceSettings(
     val mode: VoiceMode = VoiceMode.POLY,

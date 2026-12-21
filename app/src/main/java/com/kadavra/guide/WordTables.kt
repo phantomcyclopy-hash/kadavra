@@ -1792,6 +1792,8 @@ internal object WordTables {
 1769|Modulator
 1770|an LFO, random steps, a drift, or a sound's level, attacks or brightness — shared by the channel's effects, its volume and its pan
 1771|MAIN
+1772|duophonic
+1773|paraphonic
 """
 
     private const val PT_1 = """
@@ -3553,6 +3555,8 @@ internal object WordTables {
 1769|Modulador
 1770|um LFO, passos aleatórios, uma deriva, ou o nível, os ataques ou o brilho de um som — compartilhado pelos efeitos do canal, seu volume e seu pan
 1771|PRINCIPAL
+1772|duofônico
+1773|parafônico
 """
 
     private const val MANUAL_PT_1 = """
@@ -4206,6 +4210,7 @@ b565d351|- **A visualização e a agulha** (1.6.1): o Tracker e o piano roll fic
 b4b0e78e|- **Os moduladores de um canal** (1.8.1): + Adicionar → *Modulador* dá ao canal uma caixa **Moduladores**. Cada modulador (um LFO, Aleatório, Deriva, ou o Nível, os Transientes ou o Brilho de um som) pode baixar o **VOLUME** do canal (um tremolo, um duck) e mover o seu **PAN**; os efeitos do canal o encontram primeiro em *+ Modulação* da aba MOD. ("LFO 1 · canal"), então um modulador pode mover vários controles juntos.
 b14ab1d4|- **Os moduladores do master; anéis** (1.8.2): o master também tem + Adicionar → *Modulador* — compartilhado pelos seus efeitos ("LFO 1 · master") e baixando o seu VOLUME, ouvindo a mixagem inteira ou um canal. Enquanto a música toca, cada controle movido (∿) mostra um anel no seu slider: onde a modulação o tem agora.
 401ec76d|- **O sintetizador ouve os moduladores do canal** (1.9.0): na seção MOD de um oscilador, a fonte de uma rota pode ser *modulador 1* a *modulador 4* — a caixa Moduladores do canal. Um LFO do canal dá a todas as vozes o mesmo vibrato ou a mesma varredura de filtro; o nível ou os ataques de outro canal podem fechar um filtro a cada batida.
+f898c72b|- **Duofônico e parafônico** (1.9.1): VOZ → MODO de um oscilador oferece *duofônico* (duas vozes; uma nota tomada por uma terceira volta quando essa tecla é solta) e *parafônico* (uma nota tocada enquanto outras estão seguras entra no envelope delas onde ele está, sem ataque próprio).
 """
 
     private const val ES_1 = """
@@ -5967,6 +5972,8 @@ b14ab1d4|- **Os moduladores do master; anéis** (1.8.2): o master também tem + 
 1769|Modulador
 1770|un LFO, pasos aleatorios, una deriva, o el nivel, los ataques o el brillo de un sonido — compartido por los efectos del canal, su volumen y su paneo
 1771|PRINCIPAL
+1772|duofónico
+1773|parafónico
 """
 
     private const val MANUAL_ES_1 = """
@@ -6620,6 +6627,7 @@ b565d351|- **La vista y la aguja** (1.6.1): el Tracker y el piano roll se quedan
 b4b0e78e|- **Los moduladores de un canal** (1.8.1): + Añadir → *Modulador* da al canal una caja **Moduladores**. Cada modulador (un LFO, Aleatorio, Deriva, o el Nivel, los Transitorios o el Brillo de un sonido) puede bajar el **VOLUMEN** del canal (un trémolo, un duck) y mover su **PANEO**; los efectos del canal lo encuentran primero en *+ Modulación* de la pestaña MOD. ("LFO 1 · canal"), así un modulador mueve varios controles a la vez.
 b14ab1d4|- **Los moduladores del máster; anillos** (1.8.2): el máster también tiene + Añadir → *Modulador* — compartido por sus efectos ("LFO 1 · master") y bajando su VOLUMEN, oyendo toda la mezcla o un canal. Mientras suena la canción, cada control movido (∿) muestra un anillo en su deslizador: dónde lo tiene ahora la modulación.
 401ec76d|- **El sintetizador oye los moduladores del canal** (1.9.0): en la sección MOD de un oscilador, la fuente de una ruta puede ser *modulador 1* a *modulador 4* — la caja Moduladores del canal. Un LFO del canal da a todas las voces el mismo vibrato o barrido de filtro; el nivel o los ataques de otro canal pueden cerrar un filtro en cada golpe.
+f898c72b|- **Duofónico y parafónico** (1.9.1): VOZ → MODO de un oscilador ofrece *duofónico* (dos voces; una nota tomada por una tercera vuelve cuando se suelta esa tecla) y *parafónico* (una nota tocada mientras otras se mantienen entra en su envolvente donde está, sin ataque propio).
 """
 
     private const val JA_1 = """
@@ -8381,6 +8389,8 @@ b14ab1d4|- **Los moduladores del máster; anillos** (1.8.2): el máster también
 1769|モジュレーター
 1770|LFO、ランダムなステップ、ドリフト、または音のレベル、アタック、明るさ — チャンネルのエフェクト、音量、パンで共有
 1771|メイン
+1772|デュオフォニック
+1773|パラフォニック
 """
 
     private const val MANUAL_JA_1 = """
@@ -9034,6 +9044,7 @@ b565d351|- **表示と再生位置**（1.6.1）：トラッカーとピアノロ
 b4b0e78e|- **チャンネルのモジュレーター**（1.8.1）：+ 追加 → *モジュレーター* でチャンネルに **モジュレーター** ボックスが付きます。各モジュレーター（LFO、ランダム、ドリフト、または音のレベル、トランジェント、明るさ）はチャンネルの **音量** を下げ（トレモロ、ダッキング）、**パン** を動かせます。チャンネルのエフェクトでは モジュ タブの *+ モジュレーション* の最初に表示され（「LFO 1 · チャンネル」）、ひとつのモジュレーターで複数のコントロールを一緒に動かせます。
 b14ab1d4|- **マスターのモジュレーター、リング**（1.8.2）：マスターにも + 追加 → *モジュレーター* があります — マスターのエフェクトで共有され（「LFO 1 · master」）、音量 を下げ、ミックス全体または1つのチャンネルを聞きます。曲の再生中、動かされている各コントロール（∿）のスライダーにリングが表示されます：モジュレーションが今そのコントロールを置いている位置です。
 401ec76d|- **シンセがチャンネルのモジュレーターを聞く**（1.9.0）：オシレーターの MOD セクションで、ルートのソースに *モジュレーター 1*〜*モジュレーター 4*（チャンネルのモジュレーターボックス）を選べます。チャンネルの LFO ひとつで全ボイスに同じビブラートやフィルタースイープを与え、別のチャンネルのレベルやアタックで一打ごとにフィルターを閉じられます。
+f898c72b|- **デュオフォニックとパラフォニック**（1.9.1）：オシレーターの ボイス → モード に *デュオフォニック*（2ボイス。3つ目の音に奪われた音は、そのキーを離すと戻ります）と *パラフォニック*（他の音を押さえている間に弾いた音は、自分のアタックなしで、その時点のエンベロープに加わります）があります。
 """
 
     private const val ZH_1 = """
@@ -10786,6 +10797,8 @@ b14ab1d4|- **マスターのモジュレーター、リング**（1.8.2）：マ
 1769|调制器
 1770|LFO、随机步进、漂移，或某个声音的电平、起音或亮度——由通道的效果、音量和声像共享
 1771|主要
+1772|双音
+1773|伪复音
 """
 
     private const val MANUAL_ZH_1 = """
@@ -11439,6 +11452,7 @@ b565d351|- **视图与播放头**（1.6.1）：音轨编辑器和钢琴卷帘会
 b4b0e78e|- **通道的调制器**（1.8.1）：+ 添加 → *调制器* 会给通道一个 **调制器** 框。每个调制器（LFO、随机、漂移，或某个声音的电平、瞬态或亮度）可以降低通道的 **音量**（颤音、闪避）并移动它的 **声像**；通道的效果在 调制 选项卡的 *+ 调制* 中会最先看到它（“LFO 1 · 通道”），因此一个调制器可以同时移动多个控件。
 b14ab1d4|- **主控的调制器；圆环**（1.8.2）：主控同样有 + 添加 → *调制器* —— 由其效果共享（“LFO 1 · master”），降低它的 音量，监听整个混音或某个通道。歌曲播放时，每个被调制的控件（∿）的滑块上都会显示一个圆环：调制此刻把它带到的位置。
 401ec76d|- **合成器能听到通道的调制器**（1.9.0）：在振荡器的 MOD 部分，路由的来源可以是 *调制器 1* 到 *调制器 4* —— 通道的调制器框。一个通道 LFO 让所有声部拥有同样的颤音或滤波扫频；另一个通道的电平或起音可以在每一击时关闭滤波器。
+f898c72b|- **双音与伪复音**（1.9.1）：振荡器的 声部 → 模式 提供 *双音*（两个声部；被第三个音占用的音在那个键松开后回来）和 *伪复音*（在其他音按住时弹下的音加入它们当前所在的包络，没有自己的起音）。
 """
 
     private const val HI_1 = """
@@ -13197,6 +13211,8 @@ b14ab1d4|- **主控的调制器；圆环**（1.8.2）：主控同样有 + 添加
 1769|मॉड्यूलेटर
 1770|एक LFO, रैंडम कदम, ड्रिफ़्ट, या किसी आवाज़ का लेवल, अटैक या चमक — चैनल के इफ़ेक्ट, वॉल्यूम और पैन के बीच साझा
 1771|मुख्य
+1772|डुओफ़ोनिक
+1773|पैराफ़ोनिक
 """
 
     private const val MANUAL_HI_1 = """
@@ -13856,6 +13872,7 @@ b565d351|- **दृश्य और प्लेहेड** (1.6.1): ट्र�
 b4b0e78e|- **चैनल के मॉड्यूलेटर** (1.8.1): + जोड़ें → *मॉड्यूलेटर* चैनल को एक **मॉड्यूलेटर** बॉक्स देता है। हर मॉड्यूलेटर (एक LFO, रैंडम, ड्रिफ़्ट, या किसी आवाज़ का लेवल, ट्रांज़िएंट या चमक) चैनल का **वॉल्यूम** घटा सकता है (ट्रेमोलो, डक) और उसका **पैन** हिला सकता है; चैनल के इफ़ेक्ट इसे मॉड टैब के *+ मॉड्यूलेशन* में सबसे पहले पाते हैं ("LFO 1 · चैनल"), ताकि एक मॉड्यूलेटर कई कंट्रोल साथ में हिला सके।
 b14ab1d4|- **मास्टर के मॉड्यूलेटर; रिंग** (1.8.2): मास्टर में भी + जोड़ें → *मॉड्यूलेटर* है — उसके इफ़ेक्ट में साझा ("LFO 1 · master"), उसका वॉल्यूम घटाता है, पूरे मिक्स या किसी चैनल को सुनता है। गाना बजते समय हर हिलाए जा रहे कंट्रोल (∿) के स्लाइडर पर एक रिंग दिखती है: मॉड्यूलेशन ने उसे अभी कहाँ रखा है।
 401ec76d|- **सिंथ चैनल के मॉड्यूलेटर सुनता है** (1.9.0): किसी ऑसिलेटर के MOD सेक्शन में रूट का स्रोत *मॉड्यूलेटर 1* से *मॉड्यूलेटर 4* हो सकता है — चैनल का मॉड्यूलेटर बॉक्स। चैनल का एक LFO हर आवाज़ को एक जैसा वाइब्रेटो या फ़िल्टर स्वीप देता है; किसी दूसरे चैनल का लेवल या अटैक हर चोट पर फ़िल्टर बंद कर सकता है।
+f898c72b|- **डुओफ़ोनिक और पैराफ़ोनिक** (1.9.1): किसी ऑसिलेटर के VOICE → MODE में *डुओफ़ोनिक* (दो आवाज़ें; तीसरे नोट से छिना नोट उस कुंजी को छोड़ने पर लौट आता है) और *पैराफ़ोनिक* (दूसरे नोट दबे रहते बजाया गया नोट बिना अपने अटैक के, उनके एनवेलप में वहीं जुड़ता है जहाँ वह है) हैं।
 """
 
     private const val FR_1 = """
@@ -15611,6 +15628,8 @@ b14ab1d4|- **मास्टर के मॉड्यूलेटर; रिं
 1769|Modulateur
 1770|un LFO, des pas aléatoires, une dérive, ou le niveau, les attaques ou la luminosité d'un son — partagé par les effets du canal, son volume et son panoramique
 1771|PRINCIPAL
+1772|duophonique
+1773|paraphonique
 """
 
     private const val MANUAL_FR_1 = """
@@ -16264,6 +16283,7 @@ b565d351|- **La vue et la tête de lecture** (1.6.1) : le Tracker et le piano ro
 b4b0e78e|- **Les modulateurs d'un canal** (1.8.1) : + Ajouter → *Modulateur* donne au canal une boîte **Modulateurs**. Chaque modulateur (un LFO, Aléatoire, Dérive, ou le Niveau, les Transitoires ou la Luminosité d'un son) peut baisser le **VOLUME** du canal (un trémolo, un duck) et déplacer son **PANORAMIQUE** ; les effets du canal le trouvent en premier dans *+ Modulation* de l'onglet MOD. (« LFO 1 · canal »), si bien qu'un modulateur peut faire bouger plusieurs contrôles ensemble.
 b14ab1d4|- **Les modulateurs du master ; anneaux** (1.8.2) : le master a aussi + Ajouter → *Modulateur* — partagé par ses effets (« LFO 1 · master ») et baissant son VOLUME, à l'écoute du mixage entier ou d'un canal. Pendant la lecture, chaque contrôle qui bouge (∿) montre un anneau sur son curseur : là où la modulation le place maintenant.
 401ec76d|- **Le synthé entend les modulateurs du canal** (1.9.0) : dans la section MOD d'un oscillateur, la source d'une route peut être *modulateur 1* à *modulateur 4* — la boîte Modulateurs du canal. Un LFO du canal donne à toutes les voix le même vibrato ou le même balayage de filtre ; le niveau ou les attaques d'un autre canal peuvent fermer un filtre à chaque coup.
+f898c72b|- **Duophonique et paraphonique** (1.9.1) : VOIX → MODE d'un oscillateur propose *duophonique* (deux voix ; une note prise par une troisième revient quand cette touche est relâchée) et *paraphonique* (une note jouée pendant que d'autres sont tenues rejoint leur enveloppe là où elle en est, sans attaque propre).
 """
 
     private const val AR_1 = """
@@ -18019,6 +18039,8 @@ b14ab1d4|- **Les modulateurs du master ; anneaux** (1.8.2) : le master a aussi +
 1769|معدِّل
 1770|LFO أو خطوات عشوائية أو انجراف، أو مستوى صوت أو هجماته أو سطوعه — تتشاركه مؤثرات القناة ومستوى صوتها وتوزيعها
 1771|الرئيسي
+1772|ثنائي الأصوات
+1773|شبه متعدد الأصوات
 """
 
     private const val MANUAL_AR_1 = """
@@ -18672,6 +18694,7 @@ b565d351|- **العرض ورأس التشغيل** (1.6.1): يبقى المتتب
 b4b0e78e|- **معدِّلات القناة** (1.8.1): يمنح + إضافة → *معدِّل* القناة صندوق **المعدِّلات**. يستطيع كل معدِّل (LFO أو عشوائي أو انجراف، أو مستوى صوت أو عابراته أو سطوعه) خفض **مستوى صوت** القناة (ارتعاش، انخفاض) وتحريك **توزيعها**؛ وتجده مؤثرات القناة أولًا في *+ التعديل* من تبويب تعديل ("LFO 1 · القناة")، فيحرّك معدِّل واحد عدة عناصر تحكّم معًا.
 b14ab1d4|- **معدِّلات الماستر؛ الحلقات** (1.8.2): للماستر أيضًا + إضافة → *معدِّل* — تتشاركه مؤثراته ("LFO 1 · master") ويخفض مستوى صوته، ويستمع إلى المزج كله أو إلى قناة. أثناء تشغيل الأغنية يُظهر كل عنصر تحكّم متحرّك (∿) حلقة على شريطه: حيث يضعه التعديل الآن.
 401ec76d|- **السنث يسمع معدِّلات القناة** (1.9.0): في قسم MOD للمذبذب يمكن أن يكون مصدر المسار *معدِّل 1* حتى *معدِّل 4* — صندوق المعدِّلات في القناة. يمنح LFO واحد للقناة كل الأصوات الاهتزاز نفسه أو مسح المرشّح نفسه؛ ويمكن لمستوى قناة أخرى أو هجماتها أن يغلق المرشّح مع كل ضربة.
+f898c72b|- **ثنائي الأصوات وشبه متعدد الأصوات** (1.9.1): يقدّم VOICE → MODE في المذبذب *ثنائي الأصوات* (صوتان؛ النغمة التي تأخذ مكانها نغمة ثالثة تعود عند ترك ذلك المفتاح) و*شبه متعدد الأصوات* (نغمة تُعزف بينما غيرها مضغوط تنضم إلى غلافها حيث هو، بلا هجوم خاص بها).
 """
 
     private const val RU_1 = """
@@ -20427,6 +20450,8 @@ b14ab1d4|- **معدِّلات الماستر؛ الحلقات** (1.8.2): للم�
 1769|Модулятор
 1770|LFO, случайные шаги, дрейф или уровень, атаки или яркость звука — общий для эффектов канала, его громкости и панорамы
 1771|ОСНОВНОЕ
+1772|дуофонический
+1773|парафонический
 """
 
     private const val MANUAL_RU_1 = """
@@ -21083,6 +21108,7 @@ b565d351|- **Вид и указатель** (1.6.1): Tracker и piano roll ос�
 b4b0e78e|- **Модуляторы канала** (1.8.1): + Добавить → *Модулятор* даёт каналу блок **Модуляторы**. Каждый модулятор (LFO, Случайно, Дрейф или Уровень, Транзиенты или Яркость звука) может понижать **ГРОМКОСТЬ** канала (тремоло, дакинг) и двигать его **ПАНОРАМУ**; эффекты канала находят его первым в *+ Модуляция* вкладки МОД. («LFO 1 · канал»), так один модулятор двигает несколько регуляторов вместе.
 b14ab1d4|- **Модуляторы мастера; кольца** (1.8.2): у мастера тоже есть + Добавить → *Модулятор* — общий для его эффектов («LFO 1 · master»), понижающий его ГРОМКОСТЬ и слушающий весь микс или канал. Пока песня играет, у каждого движимого регулятора (∿) на ползунке видно кольцо: где модуляция держит его сейчас.
 401ec76d|- **Синтезатор слышит модуляторы канала** (1.9.0): в разделе MOD осциллятора источником маршрута может быть *модулятор 1*–*модулятор 4* — блок Модуляторы канала. Один LFO канала даёт всем голосам одно вибрато или одну развёртку фильтра; уровень или атаки другого канала могут закрывать фильтр на каждом ударе.
+f898c72b|- **Дуофонический и парафонический** (1.9.1): ГОЛОС → РЕЖИМ осциллятора предлагает *дуофонический* (два голоса; нота, отобранная третьей, возвращается, когда эту клавишу отпускают) и *парафонический* (нота, сыгранная, пока другие удерживаются, входит в их огибающую там, где она есть, без собственной атаки).
 """
 
     private const val BN_1 = """
@@ -22841,6 +22867,8 @@ b14ab1d4|- **Модуляторы мастера; кольца** (1.8.2): у м�
 1769|মডুলেটর
 1770|একটি LFO, এলোমেলো ধাপ, ড্রিফট, বা কোনো শব্দের লেভেল, অ্যাটাক বা উজ্জ্বলতা — চ্যানেলের ইফেক্ট, ভলিউম ও প্যানের মধ্যে ভাগ করা
 1771|প্রধান
+1772|ডুওফোনিক
+1773|প্যারাফোনিক
 """
 
     private const val MANUAL_BN_1 = """
@@ -23500,6 +23528,7 @@ b565d351|- **দৃশ্য ও প্লেহেড** (1.6.1): ট্র্�
 b4b0e78e|- **চ্যানেলের মডুলেটর** (1.8.1): + যোগ করুন → *মডুলেটর* চ্যানেলে একটি **মডুলেটর** বক্স দেয়। প্রতিটি মডুলেটর (একটি LFO, এলোমেলো, ড্রিফট, বা কোনো শব্দের লেভেল, ট্রানজিয়েন্ট বা উজ্জ্বলতা) চ্যানেলের **ভলিউম** কমাতে পারে (ট্রেমোলো, ডাক) এবং এর **প্যান** নাড়াতে পারে; চ্যানেলের ইফেক্টগুলো মড ট্যাবের *+ মডুলেশন*-এ এটিকে প্রথমে পায় ("LFO 1 · চ্যানেল"), তাই একটি মডুলেটর একসাথে কয়েকটি কন্ট্রোল নাড়াতে পারে।
 b14ab1d4|- **মাস্টারের মডুলেটর; রিং** (1.8.2): মাস্টারেও + যোগ করুন → *মডুলেটর* আছে — এর ইফেক্টগুলোর মধ্যে ভাগ করা ("LFO 1 · master"), এর ভলিউম কমায়, পুরো মিক্স বা একটি চ্যানেল শোনে। গান বাজার সময় প্রতিটি নাড়ানো কন্ট্রোলের (∿) স্লাইডারে একটি রিং দেখা যায়: মডুলেশন এখন এটিকে কোথায় রেখেছে।
 401ec76d|- **সিন্থ চ্যানেলের মডুলেটর শোনে** (1.9.0): কোনো অসিলেটরের MOD অংশে রুটের উৎস হতে পারে *মডুলেটর 1* থেকে *মডুলেটর 4* — চ্যানেলের মডুলেটর বক্স। চ্যানেলের একটি LFO সব ভয়েসকে একই ভাইব্রাটো বা ফিল্টার সুইপ দেয়; অন্য চ্যানেলের লেভেল বা অ্যাটাক প্রতিটি আঘাতে ফিল্টার বন্ধ করতে পারে।
+f898c72b|- **ডুওফোনিক ও প্যারাফোনিক** (1.9.1): কোনো অসিলেটরের VOICE → MODE-এ আছে *ডুওফোনিক* (দুটি ভয়েস; তৃতীয় নোটে হারানো নোট সেই কী ছাড়লে ফিরে আসে) ও *প্যারাফোনিক* (অন্য নোট ধরে রাখার সময় বাজানো নোট নিজের অ্যাটাক ছাড়াই তাদের এনভেলপে যেখানে আছে সেখানে যোগ দেয়)।
 """
 
     private const val KO_1 = """
@@ -25255,6 +25284,8 @@ b14ab1d4|- **মাস্টারের মডুলেটর; রিং** (1.8
 1769|모듈레이터
 1770|LFO, 랜덤 단계, 드리프트, 또는 소리의 레벨, 어택, 밝기 — 채널의 이펙트, 볼륨, 팬이 함께 사용
 1771|메인
+1772|듀오포닉
+1773|파라포닉
 """
 
     private const val MANUAL_KO_1 = """
@@ -25908,6 +25939,7 @@ b565d351|- **화면과 재생 헤드** (1.6.1): 트래커와 피아노 롤은 �
 b4b0e78e|- **채널의 모듈레이터** (1.8.1): + 추가 → *모듈레이터*를 누르면 채널에 **모듈레이터** 상자가 생깁니다. 각 모듈레이터(LFO, 랜덤, 드리프트, 또는 소리의 레벨, 트랜지언트, 밝기)는 채널의 **볼륨**을 낮추고(트레몰로, 더킹) **팬**을 움직일 수 있습니다. 채널의 이펙트는 모드 탭의 *+ 모듈레이션*에서 이것을 가장 먼저 봅니다("LFO 1 · 채널"). 그래서 모듈레이터 하나로 여러 컨트롤을 함께 움직일 수 있습니다.
 b14ab1d4|- **마스터의 모듈레이터, 링** (1.8.2): 마스터에도 + 추가 → *모듈레이터*가 있습니다 — 마스터의 이펙트가 함께 쓰며("LFO 1 · master") 볼륨을 낮추고, 전체 믹스나 한 채널을 듣습니다. 곡이 재생되는 동안 움직이는 각 컨트롤(∿)의 슬라이더에 링이 보입니다: 모듈레이션이 지금 그 컨트롤을 둔 위치입니다.
 401ec76d|- **신스가 채널의 모듈레이터를 듣습니다** (1.9.0): 오실레이터의 MOD 섹션에서 라우트의 소스로 *모듈레이터 1*~*모듈레이터 4*(채널의 모듈레이터 상자)를 고를 수 있습니다. 채널 LFO 하나로 모든 보이스에 같은 비브라토나 필터 스윕을 주고, 다른 채널의 레벨이나 어택으로 칠 때마다 필터를 닫을 수 있습니다.
+f898c72b|- **듀오포닉과 파라포닉** (1.9.1): 오실레이터의 보이스 → 모드에 *듀오포닉*(두 보이스; 세 번째 음에 자리를 내준 음은 그 키를 떼면 돌아옵니다)과 *파라포닉*(다른 음을 누르고 있는 동안 친 음은 자기 어택 없이 그들의 엔벌로프에 지금 위치에서 합류합니다)이 있습니다.
 """
 
     private const val UR_1 = """
@@ -27663,6 +27695,8 @@ b14ab1d4|- **마스터의 모듈레이터, 링** (1.8.2): 마스터에도 + 추�
 1769|ماڈیولیٹر
 1770|ایک LFO، رینڈم قدم، ڈرفٹ، یا کسی آواز کا لیول، اٹیک یا چمک — چینل کے ایفیکٹس، والیوم اور پین میں مشترک
 1771|مرکزی
+1772|ڈوفونک
+1773|پیرافونک
 """
 
     private const val MANUAL_UR_1 = """
@@ -28319,5 +28353,6 @@ b565d351|- **منظر اور پلے ہیڈ** (1.6.1): ٹریکر اور پیان
 b4b0e78e|- **چینل کے ماڈیولیٹرز** (1.8.1): + شامل کریں → *ماڈیولیٹر* چینل کو ایک **ماڈیولیٹرز** باکس دیتا ہے۔ ہر ماڈیولیٹر (ایک LFO، رینڈم، ڈرفٹ، یا کسی آواز کا لیول، ٹرانزیئنٹ یا چمک) چینل کا **والیوم** کم کر سکتا ہے (ٹریمولو، ڈک) اور اس کا **پین** ہلا سکتا ہے؛ چینل کے ایفیکٹس اسے موڈ ٹیب کے *+ ماڈیولیشن* میں سب سے پہلے پاتے ہیں ("LFO 1 · چینل")، اس طرح ایک ماڈیولیٹر کئی کنٹرول ساتھ ہلا سکتا ہے۔
 b14ab1d4|- **ماسٹر کے ماڈیولیٹرز؛ رِنگ** (1.8.2): ماسٹر میں بھی + شامل کریں → *ماڈیولیٹر* ہے — اس کے ایفیکٹس میں مشترک ("LFO 1 · master")، اس کا والیوم کم کرتا ہے، پورا مکس یا کوئی چینل سنتا ہے۔ گانا چلتے وقت ہر ہلائے جا رہے کنٹرول (∿) کے سلائیڈر پر ایک رِنگ دکھتا ہے: ماڈیولیشن نے اسے ابھی کہاں رکھا ہے۔
 401ec76d|- **سنتھ چینل کے ماڈیولیٹرز سنتا ہے** (1.9.0): کسی آسیلیٹر کے MOD حصے میں روٹ کا سورس *ماڈیولیٹر 1* سے *ماڈیولیٹر 4* ہو سکتا ہے — چینل کا ماڈیولیٹرز باکس۔ چینل کا ایک LFO ہر آواز کو ایک جیسا وائبریٹو یا فلٹر سویپ دیتا ہے؛ کسی دوسرے چینل کا لیول یا اٹیک ہر ضرب پر فلٹر بند کر سکتا ہے۔
+f898c72b|- **ڈوفونک اور پیرافونک** (1.9.1): کسی آسیلیٹر کے VOICE → MODE میں *ڈوفونک* (دو آوازیں؛ تیسرے نوٹ کے ہاتھوں جگہ کھونے والا نوٹ اس کلید کو چھوڑنے پر لوٹ آتا ہے) اور *پیرافونک* (دوسرے نوٹ دبے ہوں تو بجایا گیا نوٹ اپنے اٹیک کے بغیر ان کے اینویلپ میں وہیں شامل ہوتا ہے جہاں وہ ہے) ہیں۔
 """
 }

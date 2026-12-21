@@ -57,7 +57,7 @@ fun cindySpec(ui: UiState, vm: KadavraViewModel, track: TrackModel?): EngineSpec
         val v = p.voice
         pages.add(ModulePage("VOICE", listOf(listOf(
             ButtonCell("MODE", v.mode.name.lowercase(), helpId = null, onClick = {
-                vm.pick("Voice mode", VoiceMode.values().map { it.name.lowercase() }, v.mode.ordinal) { i -> c.setMode(VoiceMode.values()[i]) }
+                vm.pick("Voice mode", VoiceMode.PATCH.map { it.label }, VoiceMode.PATCH.indexOf(v.mode)) { i -> c.setMode(VoiceMode.PATCH[i]) }
             }),
             NumberCell("VOICES", if (v.mode == VoiceMode.POLY) "${v.voices}" else "1", { c.setVoices(it.toInt()) }, { c.setVoices(v.voices - 1) }, { c.setVoices(v.voices + 1) }, enabled = v.mode == VoiceMode.POLY),
             NumberCell("UNISON", "${v.unison}", { c.setUnison(it.toInt()) }, { c.setUnison(v.unison - 1) }, { c.setUnison(v.unison + 1) }),

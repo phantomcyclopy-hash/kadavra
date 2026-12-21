@@ -280,6 +280,11 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Duophonic and paraphonic (1.9.1)
+- `VoiceMode.DUO`, `PARA` (appended), `label`, `PATCH` (the modular patch's three). `LayerSynth`: both place notes as
+  POLY (DUO with two voices); DUO keeps the held keys (`holdKey`) and gives a freed voice to the latest held note
+  without one; PARA copies a held voice's envelope stages, levels, times and LFO phases into the new voice (`join`).
+
 ## The synth and the channel's modulators (1.9.0)
 - `ModSource.MOD1..MOD4` (appended: older names and places kept) and `ModSource.label`; `ChannelInstrument.share(values)`
   (no-op by default); `LayerSynth` keeps the reference and its matrix reads `sharedAt(j)`.

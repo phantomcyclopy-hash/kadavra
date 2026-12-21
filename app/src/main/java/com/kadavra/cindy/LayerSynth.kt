@@ -23,8 +23,11 @@ class LayerSynth(
     private val layers: Array<Layer> = def.layers.filter { it.on }.take(TrackerInstrument.MAX_LAYERS).toTypedArray()
     private val nl = layers.size
     private val voicing = def.voicing
-    private val poly = voicing.mode == VoiceMode.POLY
-    private val nv = if (poly) voicing.voices.coerceIn(1, VoiceSettings.MAX_VOICES) else 1
+    // 1.9.1: DUO and PARA place their notes as POLY does (two voices for DUO)
+    private val duo = voicing.mode == VoiceMode.DUO
+    private val para = voicing.mode == VoiceMode.PARA
+    private val poly = voicing.mode == VoiceMode.POLY || duo || para
+    private val nv = if (duo) 2 else if (poly) voicing.voices.coerceIn(1, VoiceSettings.MAX_VOICES) else 1
     @Volatile var framesPerBeat: Double = framesPerBeat
 
     /** Whole layers (SF2 or patch): what plays them, or null for a per-voice layer (or a missing file). */
@@ -153,7 +156,33 @@ class LayerSynth(
             start(0, k, vel, retrigger = !(voicing.mode == VoiceMode.LEGATO && legatoHeld && vActive[0]))
             return
         }
-        start(pick(), k, vel, true)
+        if (duo) { holdKey(k, vel) }
+        // PARA: the envelopes of a voice still held, which the new note joins
+        var donor = -1
+        if (para) for (u in 0 until nv) if (vGate[u] && vActive[u]) { donor = u; break }
+        val v = pick()
+        start(v, k, vel, true)
+        if (para && donor >= 0 && donor != v) join(donor, v)
+    }
+
+    /** 1.9.1 (DUO): [k] held, in order (the last at the top). */
+    private fun holdKey(k: Int, vel: Float) {
+        var j = 0
+        for (i in 0 until stackN) if (stack[i] != k) { stack[j] = stack[i]; stackVel[j] = stackVel[i]; j++ }
+        stackN = j
+        if (stackN < stack.size) { stack[stackN] = k; stackVel[stackN] = vel; stackN++ }
+    }
+
+    /** 1.9.1 (PARA): voice [v] takes [from]'s envelopes, their stages and times, and its LFOs' phases. */
+    private fun join(from: Int, v: Int) {
+        for (i in 0 until nl) {
+            val a = from * nl + i; val x = v * nl + i
+            if (aStage[x] == 0) continue
+            aStage[x] = aStage[a]; aLvl[x] = aLvl[a]; aT[x] = aT[a]
+            fStage[x] = fStage[a]; fLvl[x] = fLvl[a]; fT[x] = fT[a]
+            lfo1[x] = lfo1[a]; lfo2[x] = lfo2[a]; lfoR1[x] = lfoR1[a]; lfoR2[x] = lfoR2[a]; lfoQ1[x] = lfoQ1[a]; lfoQ2[x] = lfoQ2[a]
+        }
+        vTime[v] = vTime[from]
     }
 
     private fun pick(): Int {
@@ -245,7 +274,20 @@ class LayerSynth(
             }
             return
         }
-        for (v in 0 until nv) if (vGate[v] && vNote[v] == k) release(v)
+        var freed = -1
+        for (v in 0 until nv) if (vGate[v] && vNote[v] == k) { release(v); freed = v }
+        // 1.9.1 (DUO): a note still held that lost its voice comes back on the one let go
+        if (duo) {
+            var j = 0
+            for (i in 0 until stackN) if (stack[i] != k) { stack[j] = stack[i]; stackVel[j] = stackVel[i]; j++ }
+            stackN = j
+            if (freed >= 0) for (i in stackN - 1 downTo 0) {
+                val n = stack[i]
+                var sounding = false
+                for (v in 0 until nv) if (vGate[v] && vNote[v] == n) sounding = true
+                if (!sounding) { start(freed, n, stackVel[i], true); break }
+            }
+        }
     }
 
     private fun release(v: Int) {
