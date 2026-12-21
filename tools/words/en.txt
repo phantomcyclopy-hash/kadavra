@@ -1859,3 +1859,14 @@
 1875|evenly, rushing closer together, dragging further apart, or swung
 1876|rush
 1877|drag
+1878|split low
+1879|split high
+1880|drive low
+1881|drive mid
+1882|drive high
+1883|Distorts the lows, the middle and the highs apart, each with its own drive
+1884|Where the low band ends and the middle begins
+1885|Where the middle ends and the high band begins
+1886|How hard the low band is driven
+1887|How hard the middle band is driven
+1888|How hard the high band is driven

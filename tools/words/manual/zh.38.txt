@@ -1,0 +1,7 @@
+0c2119db|- **Heisenberg 多频段**（1.12.1）：MULTIBAND 在 SPLIT LOW 和 SPLIT HIGH 处把失真分成低、中、高三段，每段有自己的驱动（DRIVE LOW、DRIVE MID、DRIVE HIGH）：干净低频上的脏中频，或清亮高频下脆的低频。
+27592467|- **DRIVE HIGH**：高频段被驱动得多重。
+bd900e2d|- **DRIVE LOW**：低频段被驱动得多重。
+b94c3fa0|- **DRIVE MID**：中频段被驱动得多重。
+e7923d2f|- **MULTIBAND**：分别失真低频、中频和高频，各有自己的驱动。
+9340a10e|- **SPLIT HIGH**：中频段在哪里结束、高频段从哪里开始。
+9c8a4dfa|- **SPLIT LOW**：低频段在哪里结束、中频段从哪里开始。

@@ -1859,3 +1859,14 @@
 1875|por igual, acelerando cada vez mais juntos, arrastando cada vez mais separados, ou com swing
 1876|acelerar
 1877|arrastar
+1878|divisão grave
+1879|divisão aguda
+1880|drive grave
+1881|drive médio
+1882|drive agudo
+1883|Distorce os graves, os médios e os agudos separados, cada um com seu drive
+1884|Onde a banda grave termina e a média começa
+1885|Onde a banda média termina e a aguda começa
+1886|O quanto a banda grave é saturada
+1887|O quanto a banda média é saturada
+1888|O quanto a banda aguda é saturada

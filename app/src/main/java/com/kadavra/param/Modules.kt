@@ -178,11 +178,23 @@ object HeisenbergParamSpecs {
     val tapPattern = ParamBinding<HeisenbergParams>(ParamSpec.choice("heisenberg.tapPattern", "PATTERN", HeisenbergParams.TAP_PATTERNS, 0),
         { it.tapPattern.toDouble() }, { p, v -> p.copy(tapPattern = v.toInt().coerceIn(0, HeisenbergParams.TAP_PATTERNS.size - 1)) })
 
+    // 1.12.1
+    val multiband = ParamBinding<HeisenbergParams>(ParamSpec.toggle("heisenberg.multiband", "MULTIBAND", false),
+        { if (it.multiband) 1.0 else 0.0 }, { p, v -> p.copy(multiband = v >= 0.5) })
+    val xLowHz = ParamBinding<HeisenbergParams>(ParamSpec("heisenberg.xLowHz", "SPLIT LOW", 40.0, 1000.0, 250.0, Scale.LOG, 1.0, "%.0f Hz"),
+        { it.xLowHz }, { p, v -> p.copy(xLowHz = v, xHighHz = maxOf(p.xHighHz, v * 1.5)) })
+    val xHighHz = ParamBinding<HeisenbergParams>(ParamSpec("heisenberg.xHighHz", "SPLIT HIGH", 500.0, 12000.0, 2500.0, Scale.LOG, 1.0, "%.0f Hz"),
+        { it.xHighHz }, { p, v -> p.copy(xHighHz = v, xLowHz = minOf(p.xLowHz, v / 1.5)) })
+    val driveLow = unit("driveLow", "DRIVE LOW", 0.3, { it.driveLow }) { p, v -> p.copy(driveLow = v) }
+    val driveMid = unit("driveMid", "DRIVE MID", 0.3, { it.driveMid }) { p, v -> p.copy(driveMid = v) }
+    val driveHigh = unit("driveHigh", "DRIVE HIGH", 0.3, { it.driveHigh }) { p, v -> p.copy(driveHigh = v) }
+
     val module = ModuleParams("heisenberg", listOf(
         delayMs, feedback, delayMix, pingPong, tailSeconds, shift, fbLowHz, fbHighHz,
         shape, drive, distMix, levelDb, bits, rate, distAfter,
         oversample, sync, syncFeel, bpm, linkFeedback, feedbackR, taps, modDepthMs, modRateHz, fbDrive, freeze,
         freqShiftHz, diffusion, tapPattern,
+        multiband, xLowHz, xHighHz, driveLow, driveMid, driveHigh,
     ))
 }
 

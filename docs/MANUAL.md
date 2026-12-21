@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.12.0)
+# Kadavra — manual (v1.12.1)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Heisenberg multiband** (1.12.1): MULTIBAND splits the distortion into lows, middle and highs at SPLIT LOW and SPLIT HIGH, each band with its own drive (DRIVE LOW, DRIVE MID, DRIVE HIGH): a dirty middle over a clean bass, or a crunchy low end under clear highs.
 - **Heisenberg's loop** (1.12.0): FREQ SHIFT moves every repeat by a number of Hz (not semitones), so the repeats spiral up or down and turn metallic; DIFFUSION smears them, from clean echoes to a wash; with more than one tap, PATTERN places them evenly, rushing, dragging or swung.
 - **Waveguides: blown reed and bowed string** (1.11.4): physical models that sound while the key is held — a tube blown through a reed (clarinet-like) or a string bowed. BREATH or BOW WEIGHT (the SHAPE motion moves it), NOISE (breath or rosin), TONE (how bright the ends reflect) and, for the string, POSITION (nearer the bridge is brighter). They play in tune over the keyboard.
 - **Modal** (1.11.3): a struck body ringing in its own modes. BODY: bar, marimba, bell, plate, drum, glass or string. RING sets how long it rings, DAMPING how much sooner the higher modes die (the SHAPE motion moves it), HARDNESS the mallet (felt to metal; harder strikes are brighter), POSITION where it is struck (the middle leaves out the modes with a node there). A second strike adds to what still rings.
@@ -522,6 +523,9 @@ Cuts the input into slices and reorders them before this module processes it (a 
 - **BPM**: The tempo synced delays follow (the session's, set when it runs).
 - **DIFFUSION**: Smears each repeat: from clean echoes to a wash near a reverb.
 - **DRIVE**: How hard the signal is pushed into the curve, 0 to 1.
+- **DRIVE HIGH**: How hard the high band is driven.
+- **DRIVE LOW**: How hard the low band is driven.
+- **DRIVE MID**: How hard the middle band is driven.
 - **FACTOR**: How many slices the input is cut into before processing (2 to 512); they are reordered at random (seeded).
 - **FB DRIVE**: Saturation inside the loop: each repeat a little dirtier and rounder.
 - **FB HIGH**: High-pass filter in the echo loop (20 Hz to 2 kHz, 'off' at 20 Hz): each repeat gets thinner.
@@ -536,6 +540,7 @@ Cuts the input into slices and reorders them before this module processes it (a 
 - **MIX**: Dry/wet balance of the echoes, 0 to 1.
 - **MOD DEPTH**: Wobbles the delay time by up to this much: chorus-like, tape-like repeats.
 - **MOD RATE**: How fast MOD DEPTH wobbles the time.
+- **MULTIBAND**: Distorts the lows, the middle and the highs apart, each with its own drive.
 - **ORDER**: Whether the distortion comes before (pre) or after (post) the delay.
 - **PATTERN**: Where the taps fall: evenly, rushing closer together, dragging further apart, or swung.
 - **PING**: Ping-pong: echoes alternate between left and right.
@@ -544,6 +549,8 @@ Cuts the input into slices and reorders them before this module processes it (a 
 - **SHAPE**: Distortion curve: soft clip, hard clip, asymmetric, wave fold or bit crush. No oversampling yet: hard, fold and crush alias.
 - **SHIFT**: Pitch shift applied again on every repeat, -12 to +12 semitones (rising or falling spirals).
 - **SLICES**: Turns the slice pre-stage on or off. Off: the module processes the input as it is.
+- **SPLIT HIGH**: Where the middle ends and the high band begins.
+- **SPLIT LOW**: Where the low band ends and the middle begins.
 - **SYNC**: The delay as a note value at the session's tempo (1/4 = one beat). Free: TIME in ms.
 - **TAIL**: Extra time added after the input so the echoes can ring out, 0 to 10 s.
 - **TAPS**: 1 to 4 echoes spread evenly over the time, alternating sides, the later ones louder: rhythmic patterns.

@@ -1,0 +1,7 @@
+0c2119db|- **Heisenberg 멀티밴드** (1.12.1): MULTIBAND는 SPLIT LOW와 SPLIT HIGH에서 왜곡을 저역, 중역, 고역으로 나누고 각 대역이 자기 드라이브(DRIVE LOW, DRIVE MID, DRIVE HIGH)를 가집니다: 깨끗한 저음 위의 더러운 중역, 또는 맑은 고역 아래의 거친 저역.
+27592467|- **DRIVE HIGH**: 고역 대역을 얼마나 세게 몰지.
+bd900e2d|- **DRIVE LOW**: 저역 대역을 얼마나 세게 몰지.
+b94c3fa0|- **DRIVE MID**: 중역 대역을 얼마나 세게 몰지.
+e7923d2f|- **MULTIBAND**: 저역, 중역, 고역을 따로 왜곡하며 각자 드라이브를 가짐.
+9340a10e|- **SPLIT HIGH**: 중역이 끝나고 고역 대역이 시작되는 곳.
+9c8a4dfa|- **SPLIT LOW**: 저역 대역이 끝나고 중역이 시작되는 곳.

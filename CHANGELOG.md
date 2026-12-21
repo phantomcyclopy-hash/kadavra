@@ -1,4 +1,10 @@
 # Changelog
+## 1.12.1 — Heisenberg: multiband distortion
+- **MULTIBAND** in Heisenberg's distortion: the sound split at **SPLIT LOW** and **SPLIT HIGH** (Linkwitz–Riley,
+  summed flat) and each band shaped with its own drive — **DRIVE LOW**, **DRIVE MID**, **DRIVE HIGH** (moved by
+  modulation too): a dirty middle over a clean bass, a crunchy low end under clear highs.
+- Every shape but CRUSH; each band with its own oversampling and anti-aliasing; the dry part split the same way, so the
+  MIX stays in phase. Off, Heisenberg is unchanged.
 ## 1.12.0 — Heisenberg: frequency shifter, diffusion, tap patterns
 - **FREQ SHIFT** (−1000..1000 Hz) in Heisenberg's loop: each time round, every frequency moves by that many Hz — not
   semitones, so the repeats spiral up or down and turn metallic (a single-sideband shifter, the other side suppressed).

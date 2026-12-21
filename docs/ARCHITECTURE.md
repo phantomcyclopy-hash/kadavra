@@ -280,6 +280,11 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Heisenberg multiband (1.12.1)
+- `HeisenbergParams.multiband`, `xLowHz` / `xHighHz`, `driveLow` / `driveMid` / `driveHigh`; `HeisenbergFx.distBands`: `Lr4`
+  splits (low through the high crossover's all-pass), three oversamplers per channel per factor, the shaper run with each
+  band's gain; dry = the split summed. `MOD_IDS` gains the three drives.
+
 ## Heisenberg loop (1.12.0)
 - `FreqShifter` (two chains of four all-passes, 90° apart, turned by an oscillator), `Diffuser` (four Schroeder
   all-passes, g = 0.72 × diffusion) in `HeisenbergFx.feedbackPath`, skipped when off. `HeisenbergParams.freqShiftHz` /

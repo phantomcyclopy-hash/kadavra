@@ -1,4 +1,4 @@
-# Kadavra — manuel (v1.12.0)
+# Kadavra — manuel (v1.12.1)
 
 Rédigé à partir des propres descriptions de l'app : ses modules, ses pages et ses commandes. Dans l'app : ? dans le panneau d'un module.
 
@@ -34,6 +34,7 @@ Rédigé à partir des propres descriptions de l'app : ses modules, ses pages et
 - **Stutter** (+ Ajouter → Breaks et saleté) : un beat repeat — à chaque temps, 2 temps, mesure…, depuis OÙ et pendant COMBIEN DE TEMPS, une tranche de la GRILLE (1/4 à 1/64, triolets) est capturée et répétée, chaque répétition avec plus de FADE et de PITCH, à l'envers si demandé, avec une PROBABILITÉ décidée chaque fois de la même façon. **Crusher** : saturation vers une forme (douce, dure, repli, redressement), fréquence d'échantillonnage, bits, timbre, sortie. Les deux fonctionnent aussi sur les pistes, les bus et le master, au tempo du morceau.
 - **Synthwave** (0.62) : + Ajouter → **Synthé FM** (deux opérateurs : RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — pianos électriques, cloches, basses), oscillateurs jusqu'à 7 voix à l'unisson (un supersaw) ; effets **Chorus** (modes I, II, I+II ou libre) et **Pump** (le niveau baisse à chaque temps, 1/8, 1/2 ou mesure et revient selon une courbe : le pompage de sidechain au tempo du morceau).
 - **Des modules plus poussés, sans presets** (0.65) : les sons se construisent, ils ne se choisissent pas — + Ajouter ne propose que des modules. **Corde pincée** (Karplus–Strong) : BRIGHTNESS (du feutre au médiator), RING (secondes avant extinction au do central ; les notes graves résonnent plus longtemps), POSITION (près du chevalet, mince ; au milieu, rond) ; avec l'enveloppe, le filtre, les LFO et la modulation de n'importe quel module — guitares, harpes, kotos, basses, cloches pincées. Chaque module d'oscillateur, FM et corde a un mode de filtre **FORMANT** (trois résonances de voyelle : le curseur de coupure devient VOWEL, u o a e i, et suit l'enveloppe du filtre, les LFO et la modulation — basses qui parlent, chœurs, balayages de voyelles) et **DRIVE** (saturation après le filtre).
+- **Heisenberg multibande** (1.12.1) : MULTIBAND sépare la distorsion en graves, médiums et aigus à SPLIT LOW et SPLIT HIGH, chaque bande avec son drive (DRIVE LOW, DRIVE MID, DRIVE HIGH) : un médium sale sur une basse propre, ou des graves croustillants sous des aigus clairs.
 - **La boucle de Heisenberg** (1.12.0) : FREQ SHIFT déplace chaque répétition de quelques Hz (pas de demi-tons), si bien que les répétitions montent ou descendent en spirale et deviennent métalliques ; DIFFUSION les étale, d'échos nets à un voile ; avec plus d'un tap, PATTERN les place également, pressés, traînants ou swingués.
 - **Guides d'onde : anche soufflée et corde frottée** (1.11.4) : des modèles physiques qui sonnent tant que la touche est tenue — un tube soufflé par une anche (comme une clarinette) ou une corde frottée à l'archet. BREATH ou BOW WEIGHT (le mouvement SHAPE le déplace), NOISE (souffle ou colophane), TONE (la brillance des réflexions aux extrémités) et, pour la corde, POSITION (plus près du chevalet, plus brillant). Ils jouent juste sur tout le clavier.
 - **Modal** (1.11.3) : un corps frappé qui résonne dans ses propres modes. BODY : barre, marimba, cloche, plaque, tambour, verre ou corde. RING règle combien de temps il résonne, DAMPING combien plus tôt meurent les modes aigus (le mouvement SHAPE le déplace), HARDNESS la mailloche (du feutre au métal ; les coups forts sont plus brillants), POSITION où il est frappé (le milieu écarte les modes qui y ont un nœud). Un second coup s'ajoute à ce qui résonne encore.
@@ -348,6 +349,9 @@ Découpe l'entrée en tranches et les réordonne avant que ce module ne la trait
 - **BPM** : Le tempo que suivent les délais synchronisés (celui de la session, fixé à l'exécution).
 - **DIFFUSION** : Étale chaque répétition : d'échos nets à un voile proche d'une réverbe.
 - **SATURATION** : Avec quelle force le signal est poussé dans la courbe, de 0 à 1.
+- **DRIVE HIGH** : À quel point la bande aiguë est saturée.
+- **DRIVE LOW** : À quel point la bande grave est saturée.
+- **DRIVE MID** : À quel point la bande médium est saturée.
 - **FACTEUR** : En combien de tranches l'entrée est découpée avant le traitement (2 à 512) ; elles sont réordonnées au hasard (avec graine).
 - **SATURATION FB** : Saturation dans la boucle : chaque répétition un peu plus sale et plus ronde.
 - **FB AIGUS** : Filtre passe-haut dans la boucle d'écho (20 Hz à 2 kHz, « off » à 20 Hz) : chaque répétition s'amincit.
@@ -362,6 +366,7 @@ Découpe l'entrée en tranches et les réordonne avant que ce module ne la trait
 - **MIX** : Équilibre entre son direct et échos, de 0 à 1.
 - **PROF. DE MOD.** : Fait onduler le temps de délai jusqu'à cette valeur : des répétitions façon chorus ou bande.
 - **VITESSE DE MOD.** : La vitesse à laquelle PROF. DE MOD. fait onduler le temps.
+- **MULTIBAND** : Distord les graves, les médiums et les aigus à part, chacun avec son drive.
 - **ORDRE** : Si la distorsion vient avant (pré) ou après (post) le délai.
 - **PATTERN** : Où tombent les taps : également, en se pressant de plus en plus, en traînant de plus en plus, ou swingués.
 - **PING** : Ping-pong : les échos alternent entre gauche et droite.
@@ -370,6 +375,8 @@ Découpe l'entrée en tranches et les réordonne avant que ce module ne la trait
 - **FORME** : Courbe de distorsion : écrêtage doux, écrêtage dur, asymétrique, repli d'onde ou réduction de bits. Pas encore de suréchantillonnage : dur, repli et réduction créent du repliement.
 - **DÉCALER** : Transposition réappliquée à chaque répétition, de -12 à +12 demi-tons (spirales montantes ou descendantes).
 - **TRANCHES** : Active ou désactive le pré-traitement en tranches. Désactivé : le module traite l'entrée telle quelle.
+- **SPLIT HIGH** : Où le médium finit et la bande aiguë commence.
+- **SPLIT LOW** : Où la bande grave finit et le médium commence.
 - **SYNC** : Le délai en valeur de note au tempo de la session (1/4 = un temps). Libre : TEMPS en ms.
 - **QUEUE** : Temps ajouté après l'entrée pour laisser les échos s'éteindre, de 0 à 10 s.
 - **RÉPÉTITIONS** : De 1 à 4 échos répartis également dans le temps, en alternant les côtés, les derniers plus forts : des motifs rythmiques.

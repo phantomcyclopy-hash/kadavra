@@ -1901,6 +1901,17 @@ internal object WordTables {
 1875|evenly, rushing closer together, dragging further apart, or swung
 1876|rush
 1877|drag
+1878|split low
+1879|split high
+1880|drive low
+1881|drive mid
+1882|drive high
+1883|Distorts the lows, the middle and the highs apart, each with its own drive
+1884|Where the low band ends and the middle begins
+1885|Where the middle ends and the high band begins
+1886|How hard the low band is driven
+1887|How hard the middle band is driven
+1888|How hard the high band is driven
 """
 
     private const val PT_1 = """
@@ -3768,6 +3779,17 @@ internal object WordTables {
 1875|por igual, acelerando cada vez mais juntos, arrastando cada vez mais separados, ou com swing
 1876|acelerar
 1877|arrastar
+1878|divisão grave
+1879|divisão aguda
+1880|drive grave
+1881|drive médio
+1882|drive agudo
+1883|Distorce os graves, os médios e os agudos separados, cada um com seu drive
+1884|Onde a banda grave termina e a média começa
+1885|Onde a banda média termina e a aguda começa
+1886|O quanto a banda grave é saturada
+1887|O quanto a banda média é saturada
+1888|O quanto a banda aguda é saturada
 """
 
     private const val MANUAL_PT_1 = """
@@ -4436,6 +4458,13 @@ d3ccc4d0|- **O laço do Heisenberg** (1.12.0): FREQ SHIFT move cada repetição 
 dee50674|- **DIFFUSION**: Espalha cada repetição: de ecos limpos a um véu perto de um reverb.
 ccc9c660|- **FREQ SHIFT**: Move cada repetição tantos Hz, não semitons: as repetições sobem ou descem em espiral e ficam metálicas.
 6fbe8515|- **PATTERN**: Onde os taps caem: por igual, acelerando cada vez mais juntos, arrastando cada vez mais separados, ou com swing.
+0c2119db|- **Heisenberg multibanda** (1.12.1): MULTIBAND divide a distorção em graves, médios e agudos em SPLIT LOW e SPLIT HIGH, cada banda com seu drive (DRIVE LOW, DRIVE MID, DRIVE HIGH): um médio sujo sobre um grave limpo, ou um grave crocante sob agudos claros.
+27592467|- **DRIVE HIGH**: O quanto a banda aguda é saturada.
+bd900e2d|- **DRIVE LOW**: O quanto a banda grave é saturada.
+b94c3fa0|- **DRIVE MID**: O quanto a banda média é saturada.
+e7923d2f|- **MULTIBAND**: Distorce os graves, os médios e os agudos separados, cada um com seu drive.
+9340a10e|- **SPLIT HIGH**: Onde a banda média termina e a aguda começa.
+9c8a4dfa|- **SPLIT LOW**: Onde a banda grave termina e a média começa.
 """
 
     private const val ES_1 = """
@@ -6303,6 +6332,17 @@ ccc9c660|- **FREQ SHIFT**: Move cada repetição tantos Hz, não semitons: as re
 1875|por igual, acelerando cada vez más juntos, arrastrando cada vez más separados, o con swing
 1876|acelerar
 1877|arrastrar
+1878|división grave
+1879|división aguda
+1880|drive grave
+1881|drive medio
+1882|drive agudo
+1883|Distorsiona los graves, los medios y los agudos por separado, cada uno con su drive
+1884|Dónde termina la banda grave y empieza la media
+1885|Dónde termina la banda media y empieza la aguda
+1886|Cuánto se satura la banda grave
+1887|Cuánto se satura la banda media
+1888|Cuánto se satura la banda aguda
 """
 
     private const val MANUAL_ES_1 = """
@@ -6971,6 +7011,13 @@ d3ccc4d0|- **El bucle de Heisenberg** (1.12.0): FREQ SHIFT mueve cada repetició
 dee50674|- **DIFFUSION**: Difumina cada repetición: de ecos limpios a un velo cerca de una reverb.
 ccc9c660|- **FREQ SHIFT**: Mueve cada repetición tantos Hz, no semitonos: las repeticiones suben o bajan en espiral y se vuelven metálicas.
 6fbe8515|- **PATTERN**: Dónde caen los taps: por igual, acelerando cada vez más juntos, arrastrando cada vez más separados, o con swing.
+0c2119db|- **Heisenberg multibanda** (1.12.1): MULTIBAND divide la distorsión en graves, medios y agudos en SPLIT LOW y SPLIT HIGH, cada banda con su drive (DRIVE LOW, DRIVE MID, DRIVE HIGH): un medio sucio sobre un grave limpio, o un grave crujiente bajo agudos claros.
+27592467|- **DRIVE HIGH**: Cuánto se satura la banda aguda.
+bd900e2d|- **DRIVE LOW**: Cuánto se satura la banda grave.
+b94c3fa0|- **DRIVE MID**: Cuánto se satura la banda media.
+e7923d2f|- **MULTIBAND**: Distorsiona los graves, los medios y los agudos por separado, cada uno con su drive.
+9340a10e|- **SPLIT HIGH**: Dónde termina la banda media y empieza la aguda.
+9c8a4dfa|- **SPLIT LOW**: Dónde termina la banda grave y empieza la media.
 """
 
     private const val JA_1 = """
@@ -8838,6 +8885,17 @@ ccc9c660|- **FREQ SHIFT**: Mueve cada repetición tantos Hz, no semitonos: las r
 1875|均等、だんだん詰まる、だんだん離れる、またはスウィング
 1876|詰める
 1877|引きずる
+1878|低域の分割
+1879|高域の分割
+1880|低域ドライブ
+1881|中域ドライブ
+1882|高域ドライブ
+1883|低域・中域・高域を別々に歪ませ、それぞれに独自のドライブ
+1884|低域が終わり中域が始まる所
+1885|中域が終わり高域が始まる所
+1886|低域をどれだけ強く歪ませるか
+1887|中域をどれだけ強く歪ませるか
+1888|高域をどれだけ強く歪ませるか
 """
 
     private const val MANUAL_JA_1 = """
@@ -9506,6 +9564,13 @@ d3ccc4d0|- **Heisenberg のループ**（1.12.0）：FREQ SHIFT は繰り返し�
 dee50674|- **DIFFUSION**：繰り返しをにじませる：クリーンなエコーからリバーブに近い広がりまで。
 ccc9c660|- **FREQ SHIFT**：繰り返しのたびに半音ではなくこの Hz だけ動かす：繰り返しがらせん状に上がり下がりし、金属的になる。
 6fbe8515|- **PATTERN**：タップの位置：均等、だんだん詰まる、だんだん離れる、またはスウィング。
+0c2119db|- **Heisenberg マルチバンド**（1.12.1）：MULTIBAND は SPLIT LOW と SPLIT HIGH で歪みを低域・中域・高域に分け、各バンドに独自のドライブ（DRIVE LOW、DRIVE MID、DRIVE HIGH）があります。クリーンな低音の上に汚れた中域、またはクリアな高域の下にザラついた低域。
+27592467|- **DRIVE HIGH**：高域をどれだけ強く歪ませるか。
+bd900e2d|- **DRIVE LOW**：低域をどれだけ強く歪ませるか。
+b94c3fa0|- **DRIVE MID**：中域をどれだけ強く歪ませるか。
+e7923d2f|- **MULTIBAND**：低域・中域・高域を別々に歪ませ、それぞれに独自のドライブ。
+9340a10e|- **SPLIT HIGH**：中域が終わり高域が始まる所。
+9c8a4dfa|- **SPLIT LOW**：低域が終わり中域が始まる所。
 """
 
     private const val ZH_1 = """
@@ -11367,6 +11432,17 @@ ccc9c660|- **FREQ SHIFT**：繰り返しのたびに半音ではなくこの Hz 
 1875|均匀、越来越密、越来越疏，或摇摆
 1876|渐快
 1877|渐慢
+1878|低频分频
+1879|高频分频
+1880|低频驱动
+1881|中频驱动
+1882|高频驱动
+1883|分别失真低频、中频和高频，各有自己的驱动
+1884|低频段在哪里结束、中频段从哪里开始
+1885|中频段在哪里结束、高频段从哪里开始
+1886|低频段被驱动得多重
+1887|中频段被驱动得多重
+1888|高频段被驱动得多重
 """
 
     private const val MANUAL_ZH_1 = """
@@ -12035,6 +12111,13 @@ d3ccc4d0|- **Heisenberg 的反馈环**（1.12.0）：FREQ SHIFT 让每次重复�
 dee50674|- **DIFFUSION**：把每次重复抹开：从干净的回声到接近混响的一片。
 ccc9c660|- **FREQ SHIFT**：每次重复移动这么多赫兹，而不是半音：重复声呈螺旋上升或下降并变得有金属感。
 6fbe8515|- **PATTERN**：抽头落在哪里：均匀、越来越密、越来越疏，或摇摆。
+0c2119db|- **Heisenberg 多频段**（1.12.1）：MULTIBAND 在 SPLIT LOW 和 SPLIT HIGH 处把失真分成低、中、高三段，每段有自己的驱动（DRIVE LOW、DRIVE MID、DRIVE HIGH）：干净低频上的脏中频，或清亮高频下脆的低频。
+27592467|- **DRIVE HIGH**：高频段被驱动得多重。
+bd900e2d|- **DRIVE LOW**：低频段被驱动得多重。
+b94c3fa0|- **DRIVE MID**：中频段被驱动得多重。
+e7923d2f|- **MULTIBAND**：分别失真低频、中频和高频，各有自己的驱动。
+9340a10e|- **SPLIT HIGH**：中频段在哪里结束、高频段从哪里开始。
+9c8a4dfa|- **SPLIT LOW**：低频段在哪里结束、中频段从哪里开始。
 """
 
     private const val HI_1 = """
@@ -13899,6 +13982,17 @@ ccc9c660|- **FREQ SHIFT**：每次重复移动这么多赫兹，而不是半音�
 1875|बराबर, और पास-पास, और दूर-दूर, या स्विंग में
 1876|जल्दी
 1877|खिंचाव
+1878|निचला विभाजन
+1879|ऊँचा विभाजन
+1880|निचला ड्राइव
+1881|मध्य ड्राइव
+1882|ऊँचा ड्राइव
+1883|निचले, मध्य और ऊँचे स्वरों को अलग-अलग विकृत करता है, हर एक का अपना ड्राइव
+1884|जहाँ निचला बैंड ख़त्म होकर मध्य शुरू होता है
+1885|जहाँ मध्य ख़त्म होकर ऊँचा बैंड शुरू होता है
+1886|निचला बैंड कितनी ज़ोर से चलाया जाए
+1887|मध्य बैंड कितनी ज़ोर से चलाया जाए
+1888|ऊँचा बैंड कितनी ज़ोर से चलाया जाए
 """
 
     private const val MANUAL_HI_1 = """
@@ -14573,6 +14667,13 @@ d3ccc4d0|- **Heisenberg का लूप** (1.12.0): FREQ SHIFT हर दोह
 dee50674|- **DIFFUSION**: हर दोहराव को फैलाता है: साफ़ गूँजों से रिवर्ब के पास की धुंध तक।
 ccc9c660|- **FREQ SHIFT**: हर दोहराव को इतने Hz खिसकाता है, सेमीटोन नहीं: दोहराव सर्पिल में ऊपर या नीचे जाते हैं और धात्विक हो जाते हैं।
 6fbe8515|- **PATTERN**: टैप कहाँ पड़ते हैं: बराबर, और पास-पास, और दूर-दूर, या स्विंग में।
+0c2119db|- **Heisenberg मल्टीबैंड** (1.12.1): MULTIBAND विकृति को SPLIT LOW और SPLIT HIGH पर निचले, मध्य और ऊँचे हिस्सों में बाँटता है, हर बैंड का अपना ड्राइव (DRIVE LOW, DRIVE MID, DRIVE HIGH): साफ़ बेस के ऊपर गंदा मध्य, या साफ़ ऊँचे स्वरों के नीचे कुरकुरा निचला हिस्सा।
+27592467|- **DRIVE HIGH**: ऊँचा बैंड कितनी ज़ोर से चलाया जाए।
+bd900e2d|- **DRIVE LOW**: निचला बैंड कितनी ज़ोर से चलाया जाए।
+b94c3fa0|- **DRIVE MID**: मध्य बैंड कितनी ज़ोर से चलाया जाए।
+e7923d2f|- **MULTIBAND**: निचले, मध्य और ऊँचे स्वरों को अलग-अलग विकृत करता है, हर एक का अपना ड्राइव।
+9340a10e|- **SPLIT HIGH**: जहाँ मध्य ख़त्म होकर ऊँचा बैंड शुरू होता है।
+9c8a4dfa|- **SPLIT LOW**: जहाँ निचला बैंड ख़त्म होकर मध्य शुरू होता है।
 """
 
     private const val FR_1 = """
@@ -16434,6 +16535,17 @@ ccc9c660|- **FREQ SHIFT**: हर दोहराव को इतने Hz ख�
 1875|également, en se pressant de plus en plus, en traînant de plus en plus, ou swingués
 1876|presser
 1877|traîner
+1878|séparation grave
+1879|séparation aiguë
+1880|drive grave
+1881|drive médium
+1882|drive aigu
+1883|Distord les graves, les médiums et les aigus à part, chacun avec son drive
+1884|Où la bande grave finit et le médium commence
+1885|Où le médium finit et la bande aiguë commence
+1886|À quel point la bande grave est saturée
+1887|À quel point la bande médium est saturée
+1888|À quel point la bande aiguë est saturée
 """
 
     private const val MANUAL_FR_1 = """
@@ -17102,6 +17214,13 @@ d3ccc4d0|- **La boucle de Heisenberg** (1.12.0) : FREQ SHIFT déplace chaque ré
 dee50674|- **DIFFUSION** : Étale chaque répétition : d'échos nets à un voile proche d'une réverbe.
 ccc9c660|- **FREQ SHIFT** : Déplace chaque répétition de tant de Hz, pas de demi-tons : les répétitions montent ou descendent en spirale et deviennent métalliques.
 6fbe8515|- **PATTERN** : Où tombent les taps : également, en se pressant de plus en plus, en traînant de plus en plus, ou swingués.
+0c2119db|- **Heisenberg multibande** (1.12.1) : MULTIBAND sépare la distorsion en graves, médiums et aigus à SPLIT LOW et SPLIT HIGH, chaque bande avec son drive (DRIVE LOW, DRIVE MID, DRIVE HIGH) : un médium sale sur une basse propre, ou des graves croustillants sous des aigus clairs.
+27592467|- **DRIVE HIGH** : À quel point la bande aiguë est saturée.
+bd900e2d|- **DRIVE LOW** : À quel point la bande grave est saturée.
+b94c3fa0|- **DRIVE MID** : À quel point la bande médium est saturée.
+e7923d2f|- **MULTIBAND** : Distord les graves, les médiums et les aigus à part, chacun avec son drive.
+9340a10e|- **SPLIT HIGH** : Où le médium finit et la bande aiguë commence.
+9c8a4dfa|- **SPLIT LOW** : Où la bande grave finit et le médium commence.
 """
 
     private const val AR_1 = """
@@ -18963,6 +19082,17 @@ ccc9c660|- **FREQ SHIFT** : Déplace chaque répétition de tant de Hz, pas de d
 1875|بالتساوي، أو تتقارب شيئًا فشيئًا، أو تتباعد شيئًا فشيئًا، أو بالتأرجح
 1876|تسارع
 1877|تباطؤ
+1878|فصل المنخفض
+1879|فصل العالي
+1880|دفع المنخفض
+1881|دفع الوسط
+1882|دفع العالي
+1883|يشوّه المنخفضات والوسط والعاليات كلًّا على حدة، لكلٍّ دفعه
+1884|حيث ينتهي النطاق المنخفض ويبدأ الوسط
+1885|حيث ينتهي الوسط ويبدأ النطاق العالي
+1886|مدى قوة دفع النطاق المنخفض
+1887|مدى قوة دفع النطاق الأوسط
+1888|مدى قوة دفع النطاق العالي
 """
 
     private const val MANUAL_AR_1 = """
@@ -19634,6 +19764,13 @@ d3ccc4d0|- **حلقة Heisenberg** (1.12.0): يزيح FREQ SHIFT كل تكرار
 dee50674|- **DIFFUSION**: يُمَوِّه كل تكرار: من أصداء نظيفة إلى غشاء قريب من الصدى.
 ccc9c660|- **FREQ SHIFT**: يزيح كل تكرار بهذا العدد من الهرتز، لا بأنصاف التون: تصعد التكرارات أو تهبط في لولب وتصبح معدنية.
 6fbe8515|- **PATTERN**: أين تقع النقرات: بالتساوي، أو تتقارب شيئًا فشيئًا، أو تتباعد شيئًا فشيئًا، أو بالتأرجح.
+0c2119db|- **Heisenberg متعدد النطاقات** (1.12.1): يقسم MULTIBAND التشويه إلى منخفضات ووسط وعاليات عند SPLIT LOW وSPLIT HIGH، ولكل نطاق دفعه (DRIVE LOW وDRIVE MID وDRIVE HIGH): وسط متّسخ فوق باص نظيف، أو منخفض خشن تحت عاليات صافية.
+27592467|- **DRIVE HIGH**: مدى قوة دفع النطاق العالي.
+bd900e2d|- **DRIVE LOW**: مدى قوة دفع النطاق المنخفض.
+b94c3fa0|- **DRIVE MID**: مدى قوة دفع النطاق الأوسط.
+e7923d2f|- **MULTIBAND**: يشوّه المنخفضات والوسط والعاليات كلًّا على حدة، لكلٍّ دفعه.
+9340a10e|- **SPLIT HIGH**: حيث ينتهي الوسط ويبدأ النطاق العالي.
+9c8a4dfa|- **SPLIT LOW**: حيث ينتهي النطاق المنخفض ويبدأ الوسط.
 """
 
     private const val RU_1 = """
@@ -21495,6 +21632,17 @@ ccc9c660|- **FREQ SHIFT**: يزيح كل تكرار بهذا العدد من ا�
 1875|равномерно, всё теснее, всё реже или со свингом
 1876|ускорение
 1877|замедление
+1878|раздел низов
+1879|раздел верхов
+1880|драйв низов
+1881|драйв середины
+1882|драйв верхов
+1883|Искажает низы, середину и верхи отдельно, у каждой полосы свой драйв
+1884|Где кончается нижняя полоса и начинается средняя
+1885|Где кончается средняя полоса и начинается верхняя
+1886|Насколько сильно перегружена нижняя полоса
+1887|Насколько сильно перегружена средняя полоса
+1888|Насколько сильно перегружена верхняя полоса
 """
 
     private const val MANUAL_RU_1 = """
@@ -22166,6 +22314,13 @@ d3ccc4d0|- **Петля Heisenberg** (1.12.0): FREQ SHIFT сдвигает ка�
 dee50674|- **DIFFUSION**: Размывает каждый повтор: от чистого эха до пелены, близкой к реверберации.
 ccc9c660|- **FREQ SHIFT**: Сдвигает каждый повтор на столько Гц, а не полутонов: повторы уходят по спирали вверх или вниз и звучат металлически.
 6fbe8515|- **PATTERN**: Где ложатся отводы: равномерно, всё теснее, всё реже или со свингом.
+0c2119db|- **Многополосный Heisenberg** (1.12.1): MULTIBAND делит искажение на низы, середину и верхи по SPLIT LOW и SPLIT HIGH, у каждой полосы свой драйв (DRIVE LOW, DRIVE MID, DRIVE HIGH): грязная середина над чистым басом или хрустящий низ под ясными верхами.
+27592467|- **DRIVE HIGH**: Насколько сильно перегружена верхняя полоса.
+bd900e2d|- **DRIVE LOW**: Насколько сильно перегружена нижняя полоса.
+b94c3fa0|- **DRIVE MID**: Насколько сильно перегружена средняя полоса.
+e7923d2f|- **MULTIBAND**: Искажает низы, середину и верхи отдельно, у каждой полосы свой драйв.
+9340a10e|- **SPLIT HIGH**: Где кончается средняя полоса и начинается верхняя.
+9c8a4dfa|- **SPLIT LOW**: Где кончается нижняя полоса и начинается средняя.
 """
 
     private const val BN_1 = """
@@ -24030,6 +24185,17 @@ ccc9c660|- **FREQ SHIFT**: Сдвигает каждый повтор на ст�
 1875|সমানভাবে, ক্রমশ কাছাকাছি, ক্রমশ দূরে, বা সুইং-এ
 1876|তাড়া
 1877|টান
+1878|নিচের বিভাজন
+1879|উঁচুর বিভাজন
+1880|নিচের ড্রাইভ
+1881|মাঝের ড্রাইভ
+1882|উঁচুর ড্রাইভ
+1883|নিচ, মাঝ ও উঁচু আলাদাভাবে বিকৃত করে, প্রতিটির নিজস্ব ড্রাইভ
+1884|যেখানে নিচের ব্যান্ড শেষ হয়ে মাঝ শুরু
+1885|যেখানে মাঝ শেষ হয়ে উঁচু ব্যান্ড শুরু
+1886|নিচের ব্যান্ড কতটা জোরে চালানো
+1887|মাঝের ব্যান্ড কতটা জোরে চালানো
+1888|উঁচুর ব্যান্ড কতটা জোরে চালানো
 """
 
     private const val MANUAL_BN_1 = """
@@ -24704,6 +24870,13 @@ d3ccc4d0|- **Heisenberg-এর লুপ** (1.12.0): FREQ SHIFT প্রতি�
 dee50674|- **DIFFUSION**: প্রতিটি পুনরাবৃত্তি ছড়িয়ে দেয়: পরিষ্কার প্রতিধ্বনি থেকে রিভার্বের কাছাকাছি আবরণ পর্যন্ত।
 ccc9c660|- **FREQ SHIFT**: প্রতিটি পুনরাবৃত্তি এত Hz সরায়, সেমিটোন নয়: পুনরাবৃত্তিগুলো সর্পিলভাবে ওঠে বা নামে আর ধাতব হয়।
 6fbe8515|- **PATTERN**: ট্যাপগুলো কোথায় পড়ে: সমানভাবে, ক্রমশ কাছাকাছি, ক্রমশ দূরে, বা সুইং-এ।
+0c2119db|- **Heisenberg মাল্টিব্যান্ড** (1.12.1): MULTIBAND বিকৃতিকে SPLIT LOW ও SPLIT HIGH-এ নিচ, মাঝ ও উঁচুতে ভাগ করে, প্রতিটি ব্যান্ডের নিজস্ব ড্রাইভ (DRIVE LOW, DRIVE MID, DRIVE HIGH): পরিষ্কার বেসের ওপর নোংরা মাঝ, বা স্বচ্ছ উঁচুর নিচে খসখসে নিচ।
+27592467|- **DRIVE HIGH**: উঁচুর ব্যান্ড কতটা জোরে চালানো।
+bd900e2d|- **DRIVE LOW**: নিচের ব্যান্ড কতটা জোরে চালানো।
+b94c3fa0|- **DRIVE MID**: মাঝের ব্যান্ড কতটা জোরে চালানো।
+e7923d2f|- **MULTIBAND**: নিচ, মাঝ ও উঁচু আলাদাভাবে বিকৃত করে, প্রতিটির নিজস্ব ড্রাইভ।
+9340a10e|- **SPLIT HIGH**: যেখানে মাঝ শেষ হয়ে উঁচু ব্যান্ড শুরু।
+9c8a4dfa|- **SPLIT LOW**: যেখানে নিচের ব্যান্ড শেষ হয়ে মাঝ শুরু।
 """
 
     private const val KO_1 = """
@@ -26565,6 +26738,17 @@ ccc9c660|- **FREQ SHIFT**: প্রতিটি পুনরাবৃত্ত�
 1875|고르게, 점점 촘촘히, 점점 멀리, 또는 스윙
 1876|당김
 1877|끌림
+1878|저역 분할
+1879|고역 분할
+1880|저역 드라이브
+1881|중역 드라이브
+1882|고역 드라이브
+1883|저역, 중역, 고역을 따로 왜곡하며 각자 드라이브를 가짐
+1884|저역 대역이 끝나고 중역이 시작되는 곳
+1885|중역이 끝나고 고역 대역이 시작되는 곳
+1886|저역 대역을 얼마나 세게 몰지
+1887|중역 대역을 얼마나 세게 몰지
+1888|고역 대역을 얼마나 세게 몰지
 """
 
     private const val MANUAL_KO_1 = """
@@ -27233,6 +27417,13 @@ d3ccc4d0|- **Heisenberg의 루프** (1.12.0): FREQ SHIFT는 매 반복을 몇 Hz
 dee50674|- **DIFFUSION**: 매 반복을 번지게 함: 깨끗한 에코에서 리버브에 가까운 번짐까지.
 ccc9c660|- **FREQ SHIFT**: 반음이 아니라 이만큼의 Hz씩 매 반복을 옮김: 반복이 나선형으로 오르거나 내리며 금속성이 됨.
 6fbe8515|- **PATTERN**: 탭이 떨어지는 곳: 고르게, 점점 촘촘히, 점점 멀리, 또는 스윙.
+0c2119db|- **Heisenberg 멀티밴드** (1.12.1): MULTIBAND는 SPLIT LOW와 SPLIT HIGH에서 왜곡을 저역, 중역, 고역으로 나누고 각 대역이 자기 드라이브(DRIVE LOW, DRIVE MID, DRIVE HIGH)를 가집니다: 깨끗한 저음 위의 더러운 중역, 또는 맑은 고역 아래의 거친 저역.
+27592467|- **DRIVE HIGH**: 고역 대역을 얼마나 세게 몰지.
+bd900e2d|- **DRIVE LOW**: 저역 대역을 얼마나 세게 몰지.
+b94c3fa0|- **DRIVE MID**: 중역 대역을 얼마나 세게 몰지.
+e7923d2f|- **MULTIBAND**: 저역, 중역, 고역을 따로 왜곡하며 각자 드라이브를 가짐.
+9340a10e|- **SPLIT HIGH**: 중역이 끝나고 고역 대역이 시작되는 곳.
+9c8a4dfa|- **SPLIT LOW**: 저역 대역이 끝나고 중역이 시작되는 곳.
 """
 
     private const val UR_1 = """
@@ -29094,6 +29285,17 @@ ccc9c660|- **FREQ SHIFT**: 반음이 아니라 이만큼의 Hz씩 매 반복을 
 1875|برابر، قریب تر ہوتے، دور تر ہوتے، یا سوئنگ میں
 1876|تیزی
 1877|گھسیٹ
+1878|نیچی تقسیم
+1879|اونچی تقسیم
+1880|نیچا ڈرائیو
+1881|درمیانی ڈرائیو
+1882|اونچا ڈرائیو
+1883|نیچے، درمیان اور اونچے کو الگ الگ بگاڑتا ہے، ہر ایک کا اپنا ڈرائیو
+1884|جہاں نیچا بینڈ ختم ہو کر درمیانی شروع ہوتا ہے
+1885|جہاں درمیانی ختم ہو کر اونچا بینڈ شروع ہوتا ہے
+1886|نیچا بینڈ کتنی زور سے چلایا جائے
+1887|درمیانی بینڈ کتنی زور سے چلایا جائے
+1888|اونچا بینڈ کتنی زور سے چلایا جائے
 """
 
     private const val MANUAL_UR_1 = """
@@ -29765,5 +29967,12 @@ d3ccc4d0|- **Heisenberg کا لوپ** (1.12.0): FREQ SHIFT ہر تکرار کو 
 dee50674|- **DIFFUSION**: ہر تکرار کو پھیلاتا ہے: صاف گونج سے ریورب کے قریب دھند تک۔
 ccc9c660|- **FREQ SHIFT**: ہر تکرار کو اتنے Hz کھسکاتا ہے، سیمی ٹون نہیں: تکرار مرغولے میں اوپر یا نیچے جاتے ہیں اور دھاتی ہو جاتے ہیں۔
 6fbe8515|- **PATTERN**: ٹیپ کہاں پڑتے ہیں: برابر، قریب تر ہوتے، دور تر ہوتے، یا سوئنگ میں۔
+0c2119db|- **Heisenberg ملٹی بینڈ** (1.12.1): MULTIBAND بگاڑ کو SPLIT LOW اور SPLIT HIGH پر نیچے، درمیان اور اونچے میں بانٹتا ہے، ہر بینڈ کا اپنا ڈرائیو (DRIVE LOW، DRIVE MID، DRIVE HIGH): صاف بیس کے اوپر گندا درمیان، یا صاف اونچے سُروں کے نیچے کرکرا نیچا حصہ۔
+27592467|- **DRIVE HIGH**: اونچا بینڈ کتنی زور سے چلایا جائے۔
+bd900e2d|- **DRIVE LOW**: نیچا بینڈ کتنی زور سے چلایا جائے۔
+b94c3fa0|- **DRIVE MID**: درمیانی بینڈ کتنی زور سے چلایا جائے۔
+e7923d2f|- **MULTIBAND**: نیچے، درمیان اور اونچے کو الگ الگ بگاڑتا ہے، ہر ایک کا اپنا ڈرائیو۔
+9340a10e|- **SPLIT HIGH**: جہاں درمیانی ختم ہو کر اونچا بینڈ شروع ہوتا ہے۔
+9c8a4dfa|- **SPLIT LOW**: جہاں نیچا بینڈ ختم ہو کر درمیانی شروع ہوتا ہے۔
 """
 }

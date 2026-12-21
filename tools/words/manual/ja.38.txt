@@ -1,0 +1,7 @@
+0c2119db|- **Heisenberg マルチバンド**（1.12.1）：MULTIBAND は SPLIT LOW と SPLIT HIGH で歪みを低域・中域・高域に分け、各バンドに独自のドライブ（DRIVE LOW、DRIVE MID、DRIVE HIGH）があります。クリーンな低音の上に汚れた中域、またはクリアな高域の下にザラついた低域。
+27592467|- **DRIVE HIGH**：高域をどれだけ強く歪ませるか。
+bd900e2d|- **DRIVE LOW**：低域をどれだけ強く歪ませるか。
+b94c3fa0|- **DRIVE MID**：中域をどれだけ強く歪ませるか。
+e7923d2f|- **MULTIBAND**：低域・中域・高域を別々に歪ませ、それぞれに独自のドライブ。
+9340a10e|- **SPLIT HIGH**：中域が終わり高域が始まる所。
+9c8a4dfa|- **SPLIT LOW**：低域が終わり中域が始まる所。

@@ -66,6 +66,17 @@ data class HeisenbergParams(
     val diffusion: Double = 0.0,
     /** 1.12.0: where the taps fall in the time — 0 evenly, 1 rushing (closer and closer), 2 dragging (further apart), 3 swung. */
     val tapPattern: Int = 0,
+    /**
+     * 1.12.1: multiband distortion — the sound split at [xLowHz] and [xHighHz] (Linkwitz–Riley, flat when summed), each
+     * band shaped with its own drive ([driveLow], [driveMid], [driveHigh] in place of [drive]): a dirty middle over a clean
+     * bass, a crunchy low end under clear highs. CRUSH stays one band.
+     */
+    val multiband: Boolean = false,
+    val xLowHz: Double = 250.0,
+    val xHighHz: Double = 2500.0,
+    val driveLow: Double = 0.3,
+    val driveMid: Double = 0.3,
+    val driveHigh: Double = 0.3,
 ) {
     val isNoOp: Boolean get() = delayMix == 0.0 && shape == DistShape.OFF
 
@@ -99,6 +110,10 @@ data class HeisenbergParams(
         r("feedback drive", fbDrive, 0.0, 1.0)
         r("frequency shift (Hz)", freqShiftHz, -1000.0, 1000.0)
         r("diffusion", diffusion, 0.0, 1.0)
+        r("low crossover (Hz)", xLowHz, 40.0, 1000.0)
+        r("high crossover (Hz)", xHighHz, 500.0, 12000.0)
+        if (xHighHz < xLowHz * 1.5) throw InvalidParamException("the high crossover must be at least 1.5 × the low one.")
+        r("low drive", driveLow, 0.0, 1.0); r("mid drive", driveMid, 0.0, 1.0); r("high drive", driveHigh, 0.0, 1.0)
         if (tapPattern !in 0 until TAP_PATTERNS.size) throw InvalidParamException("tap pattern must be one of ${TAP_PATTERNS.size} (got $tapPattern).")
         if (sync != 0 && timeMs() > MAX_TIME_MS) throw InvalidParamException("at $bpm BPM ${syncLabel(sync, syncFeel)} is longer than ${MAX_TIME_MS / 1000} s: pick a shorter value.")
     }
@@ -225,7 +240,9 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
         val MOD_IDS = arrayOf("heisenberg.delayMs", "heisenberg.feedback", "heisenberg.delayMix", "heisenberg.drive", "heisenberg.distMix",
             "heisenberg.fbLowHz", "heisenberg.fbHighHz", "heisenberg.shift", "heisenberg.modDepthMs", "heisenberg.modRateHz",
             // 1.12.0
-            "heisenberg.freqShiftHz", "heisenberg.diffusion")
+            "heisenberg.freqShiftHz", "heisenberg.diffusion",
+            // 1.12.1
+            "heisenberg.driveLow", "heisenberg.driveMid", "heisenberg.driveHigh")
     }
 
     var outL = 0f
@@ -250,6 +267,16 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
     private val dfR = Diffuser(sr)
     private var effFreqShift = 0.0
     private var effDiffuse = 0f
+    // 1.12.1, multiband: per channel the low split, the high split of the rest, the all-pass keeping the low band in phase;
+    // per oversampling factor × band × channel its own oversampler; each band's drive
+    private val mbLp = Array(2) { Lr4(Sos.LP) }; private val mbHp = Array(2) { Lr4(Sos.HP) }
+    private val mbLp2 = Array(2) { Lr4(Sos.LP) }; private val mbHp2 = Array(2) { Lr4(Sos.HP) }
+    private val mbAp = Array(2) { Sos() }
+    private val osBandBy = Array(3) { fi -> Array(3) { Array(2) { Oversampler(intArrayOf(1, 2, 4)[fi]) } } }
+    private var osBand = osBandBy[0]
+    private val bandGain = FloatArray(3) { 1f }
+    private val bandOut = FloatArray(3)
+    private var mbLow = Double.NaN; private var mbHigh = Double.NaN
     private var gain = 1f
     private var outGain = 1f
     private var ratio = 1.0
@@ -296,6 +323,8 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
         if (f != os[0].factor) {
             os = osBy[if (f >= 4) 2 else if (f == 2) 1 else 0]
             os[0].reset(); os[1].reset()
+            osBand = osBandBy[if (f >= 4) 2 else if (f == 2) 1 else 0]
+            for (b in osBand) for (o in b) o.reset()
             lat = os[0].latency
             dryLat.clear(); dryLatR.clear()
         }
@@ -303,6 +332,12 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
         outGain = 10.0.pow(np.levelDb / 20.0).toFloat()
         quantSteps = 2.0.pow(np.bits - 1.0).toFloat()
         fbK = (1.0 + 4.0 * np.fbDrive).toFloat()
+        // the crossovers (retuned in place: the signal in flight kept)
+        val lo = np.xLowHz.coerceIn(40.0, sr * 0.2); val hi = np.xHighHz.coerceIn(lo * 1.5, sr * 0.45)
+        if (lo != mbLow || hi != mbHigh) {
+            mbLow = lo; mbHigh = hi
+            for (c in 0 until 2) { mbLp[c].set(lo, sr); mbHp[c].set(lo, sr); mbLp2[c].set(hi, sr); mbHp2[c].set(hi, sr); mbAp[c].set(Sos.AP, hi, sr) }
+        }
         derive()
     }
 
@@ -336,6 +371,9 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
         modInc = 2 * PI * live.or(9, np.modRateHz) / sr
         effFreqShift = live.or(10, np.freqShiftHz).coerceIn(-1000.0, 1000.0)
         effDiffuse = (0.72 * live.or(11, np.diffusion).coerceIn(0.0, 1.0)).toFloat()
+        bandGain[0] = 10.0.pow(live.or(12, np.driveLow) * 30.0 / 20.0).toFloat()
+        bandGain[1] = 10.0.pow(live.or(13, np.driveMid) * 30.0 / 20.0).toFloat()
+        bandGain[2] = 10.0.pow(live.or(14, np.driveHigh) * 30.0 / 20.0).toFloat()
     }
 
     private fun fold(v: Float): Float {
@@ -345,7 +383,7 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
     }
 
     // antiderivative anti-aliasing (with oversampling): the previous input of each channel at the higher rate
-    private val adaaPrev = DoubleArray(2)
+    private val adaaPrev = DoubleArray(8)
 
     /** The triangle fold's antiderivative (period 4, zero at every fold point of value −1). */
     private fun foldInt(v: Double): Double {
@@ -393,6 +431,7 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
     private fun dist(x: Float, ch: Int): Float {
         val c = p
         if (c.shape == DistShape.OFF) return x
+        if (c.multiband && c.shape != DistShape.CRUSH) return distBands(x, ch)
         shapeCh = ch
         var y = os[ch].process(x, shaper)
         if (c.shape == DistShape.ASYM) {   // asymmetric shaping adds DC: remove it (0.9 leaves headroom for the shift)
@@ -403,6 +442,36 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
         }
         // the dry part waits as long as the oversampled path
         val dry = if (lat == 0) x else { val dl = if (ch == 0) dryLat else dryLatR; dl.write(x); dl.read(lat - 1f) }
+        return dry * (1f - effDistMix) + y * effDistMix
+    }
+
+    /**
+     * 1.12.1: three bands, each shaped with its own drive (each its own oversampler and anti-aliasing memory); the dry part
+     * is the same split summed unshaped (the same phase as the wet), delayed as the oversampled path.
+     */
+    private fun distBands(x: Float, ch: Int): Float {
+        val c = p
+        val xd = x.toDouble()
+        val low = mbAp[ch].run(mbLp[ch].run(xd))
+        val rest = mbHp[ch].run(xd)
+        val mid = mbLp2[ch].run(rest); val high = mbHp2[ch].run(rest)
+        bandOut[0] = low.toFloat(); bandOut[1] = mid.toFloat(); bandOut[2] = high.toFloat()
+        val keep = gain
+        var y = 0f
+        for (b in 0 until 3) {
+            gain = bandGain[b]
+            shapeCh = 2 + 2 * b + ch
+            y += osBand[b][ch].process(bandOut[b], shaper)
+        }
+        gain = keep
+        if (c.shape == DistShape.ASYM) {
+            y *= 0.9f
+            val out = y - dcX[ch] + 0.995f * dcY[ch]
+            dcX[ch] = y; dcY[ch] = out
+            y = out
+        }
+        val split = (low + mid + high).toFloat()
+        val dry = if (lat == 0) split else { val dl = if (ch == 0) dryLat else dryLatR; dl.write(split); dl.read(lat - 1f) }
         return dry * (1f - effDistMix) + y * effDistMix
     }
 

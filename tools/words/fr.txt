@@ -1853,3 +1853,14 @@
 1875|également, en se pressant de plus en plus, en traînant de plus en plus, ou swingués
 1876|presser
 1877|traîner
+1878|séparation grave
+1879|séparation aiguë
+1880|drive grave
+1881|drive médium
+1882|drive aigu
+1883|Distord les graves, les médiums et les aigus à part, chacun avec son drive
+1884|Où la bande grave finit et le médium commence
+1885|Où le médium finit et la bande aiguë commence
+1886|À quel point la bande grave est saturée
+1887|À quel point la bande médium est saturée
+1888|À quel point la bande aiguë est saturée

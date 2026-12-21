@@ -443,9 +443,13 @@ fun heisenbergSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): Engine
         boundSlider(h.freqShiftHz, hp, up), boundSlider(h.diffusion, hp, up),
     )
     val loop2 = listOf<Cell>(boundSlider(h.modDepthMs, hp, up), boundSlider(h.modRateHz, hp, up), boundButton(vm, h.freeze, hp, !b, "freeze", up), boundSlider(h.tailSeconds, hp, up))
-    val dist = listOf<Cell>(
+    val mb = hp.multiband && hp.shape != com.kadavra.dsp.DistShape.CRUSH
+    val dist = listOfNotNull<Cell>(
         boundButton(vm, h.shape, hp, !b, "shape", up),
-        boundSlider(h.drive, hp, up),
+        if (hp.shape != com.kadavra.dsp.DistShape.CRUSH) boundButton(vm, h.multiband, hp, !b, "multiband", up) else null,
+        if (mb) null else boundSlider(h.drive, hp, up),
+        if (mb) boundSlider(h.driveLow, hp, up) else null, if (mb) boundSlider(h.driveMid, hp, up) else null, if (mb) boundSlider(h.driveHigh, hp, up) else null,
+        if (mb) boundSlider(h.xLowHz, hp, up) else null, if (mb) boundSlider(h.xHighHz, hp, up) else null,
         boundSlider(h.distMix, hp, up),
         boundSlider(h.levelDb, hp, up),
         boundSlider(h.bits, hp, up),

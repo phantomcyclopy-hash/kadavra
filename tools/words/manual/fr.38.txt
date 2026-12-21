@@ -1,0 +1,7 @@
+0c2119db|- **Heisenberg multibande** (1.12.1) : MULTIBAND sépare la distorsion en graves, médiums et aigus à SPLIT LOW et SPLIT HIGH, chaque bande avec son drive (DRIVE LOW, DRIVE MID, DRIVE HIGH) : un médium sale sur une basse propre, ou des graves croustillants sous des aigus clairs.
+27592467|- **DRIVE HIGH** : À quel point la bande aiguë est saturée.
+bd900e2d|- **DRIVE LOW** : À quel point la bande grave est saturée.
+b94c3fa0|- **DRIVE MID** : À quel point la bande médium est saturée.
+e7923d2f|- **MULTIBAND** : Distord les graves, les médiums et les aigus à part, chacun avec son drive.
+9340a10e|- **SPLIT HIGH** : Où le médium finit et la bande aiguë commence.
+9c8a4dfa|- **SPLIT LOW** : Où la bande grave finit et le médium commence.
