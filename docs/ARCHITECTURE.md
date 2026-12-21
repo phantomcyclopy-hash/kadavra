@@ -280,6 +280,14 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Bake (1.16.0)
+- `signal/Bake`: `values(routes, own, shared, spec, setting, rate, ppq, endTick, step, framesAt)` runs one
+  `SourceRun` per source in control blocks of 64 frames (beat from the song's clock at each block's end), sums the routes
+  as `ModulatedProcessor` does (depth, curve, offset, smoothing) and reads the value every `step` ticks; `points` drops
+  flat stretches. `SongEdits.bake` writes the lane (a channel's automation row and block over the song, or the master's
+  lane and block) and removes the routes. `InsertSpecs.laneTargets`: Heisenberg's and Wagner's specs, and every
+  modulation target; `NotePlayer` plays those lanes (applied in place by `FxParamWorker`).
+
 ## Warm-up (1.15.1)
 - `bench/Warmup`: `cases(rate)` — every `InsertKind` (and Heisenberg granular, spectral, multiband 4×), every
   `LayerSource` but SF2/PATCH (with a resonator, a small sample), CINDY's examples — each on its own instance;

@@ -1,4 +1,12 @@
 # Changelog
+## 1.16.0 — Bake a modulation into automation
+- **Bake** (an effect's MOD tab, on each modulation): what moves that control — every modulation to it, worked out
+  along the song exactly as the modulation layer works it out while playing, synced sources on the song's beats — is
+  written as an automation row over the whole song (a point every sixteenth of a beat, straight between), and the
+  modulations go. Then it can be drawn on by hand. Undo brings them back. Only what needs no sound can be baked (not
+  Level, Transients, Brightness, nor an equation that reads x).
+- Automation reaches more: besides the delay's and the reverb's, every parameter the modulation layer moves (chorus,
+  pump, crusher, tape delay, Charon's bands, the Safo and Mouton inserts…) can have its row.
 ## 1.15.1 — Stage 7: the audio code warmed up
 - A few seconds after the app opens, a thread of the lowest priority plays every live effect, every kind of layer and
   CINDY's examples for a moment on throwaway copies (nothing in the song is touched): Android compiles code only once

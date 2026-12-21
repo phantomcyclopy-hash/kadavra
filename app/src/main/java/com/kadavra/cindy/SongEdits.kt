@@ -1022,6 +1022,43 @@ object SongEdits {
         return t0.copy(patterns = pats, clips = t0.clips + SClip(pats.size - 1, maxOf(0L, start), 0L, 0, ch, param)) to t0.clips.size
     }
 
+    /**
+     * 1.16.0: **bake** — effect [k] of channel [ch] (−1: the master): the modulation of its parameter [target] (every route
+     * to it) written as automation over the whole song, the routes taken away; the lane then plays what they played (see
+     * [com.kadavra.signal.Bake]). [rate] and [sessionFramesPerBeat] set how the song's ticks fall in time. Null and why when
+     * it cannot: a source that hears the sound, an empty song, a parameter with no lane.
+     */
+    fun bake(s: SSong, ch: Int, k: Int, target: String, rate: Int, sessionFramesPerBeat: Double): Pair<SSong?, String> {
+        val slots = if (ch < 0) s.master.fx else s.channels.getOrNull(ch)?.fx.orEmpty()
+        val slot = slots.getOrNull(k) ?: return null to "no such effect"
+        val spec = com.kadavra.session.InsertSpecs.spec(slot.kind, target) ?: return null to "no such parameter"
+        val routes = slot.mods.routes.filter { it.target == target }
+        if (routes.isEmpty()) return null to "nothing moves it"
+        val end = s.length
+        if (end <= 0) return null to "the song is empty: nothing to bake along"
+        val shared = if (ch < 0) s.master.mods.sources else s.channels[ch].mods.sources
+        val clock = SongClock.of(s, rate, sessionFramesPerBeat)
+        val step = maxOf(1L, s.ppq.toLong() / 16)
+        val v = com.kadavra.signal.Bake.values(routes, slot.mods.sources, shared, spec, slot.value(target), rate, s.ppq.toInt(), end, step) { clock.framesAt(it) }
+            ?: return null to "a source here listens to the sound: only what needs no sound can be baked"
+        val curve = Curve(com.kadavra.signal.Bake.points(v, step).map { (t, x) -> CurvePoint(t, x, CurveShape.LINEAR) })
+        val param = "fx$k.$target"
+        // the routes to it go (a source nothing else uses goes with them)
+        var mods = slot.mods
+        while (true) { val i = mods.routes.indexOfFirst { it.target == target }; if (i < 0) break; mods = mods.remove(i) }
+        val newSlots = slots.mapIndexed { i, x -> if (i == k) x.copy(mods = mods) else x }
+        if (ch < 0) {
+            val m = s.master
+            val lanes = m.lanes.filter { it.param != param } + SLane(-1, param, curve)
+            val blocks = m.blocks.filter { it.param != param } + SMasterBlock(param, 0L, end)
+            return s.copy(master = m.copy(fx = newSlots, lanes = lanes, autos = if (param in m.autos) m.autos else m.autos + param, blocks = blocks)) to "baked"
+        }
+        val t0 = removeAutoRow(s.copy(channels = s.channels.mapIndexed { i, x -> if (i == ch) x.copy(fx = newSlots) else x }), ch, param)
+        val t1 = addAutoRow(t0, ch, param)
+        val pats = t1.patterns + SPattern(autoName(param), end, lanes = listOf(SLane(ch, param, curve)))
+        return t1.copy(patterns = pats, clips = t1.clips + SClip(pats.size - 1, 0L, 0L, 0, ch, param)) to "baked"
+    }
+
     /** The short name of a parameter for a row's head and a block. */
     fun autoName(param: String): String = when (param) {
         SLane.VOLUME -> "Volume"; SLane.PAN -> "Pan"; SLane.VELOCITY -> "Velocity"; SLane.PITCH -> "Pitch"
@@ -1165,11 +1202,12 @@ object LaneRanges {
         return of(param)
     }
 
-    /** The parameters of [slots] that can change while they play (delay and reverb), as lanes. */
+    /**
+     * The parameters of [slots] that can change while they play, as lanes: the delay's and the reverb's (all), and since
+     * 1.16.0 every parameter the modulation layer moves (what can be baked).
+     */
     private fun fxParams(slots: List<com.kadavra.session.InsertSlot>): List<String> = slots.withIndex().flatMap { (k, x) ->
-        if (x.bypass) emptyList() else listOf(SLane.fxMix(k)) +
-            if (x.kind == com.kadavra.session.InsertKind.HEISENBERG || x.kind == com.kadavra.session.InsertKind.WAGNER)
-                com.kadavra.session.InsertSpecs.specs(x.kind).map { "fx$k.${it.id}" } else emptyList()
+        if (x.bypass) emptyList() else listOf(SLane.fxMix(k)) + com.kadavra.session.InsertSpecs.laneTargets(x.kind).map { "fx$k.$it" }
     }
 
     /**

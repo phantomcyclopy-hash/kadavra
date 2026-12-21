@@ -108,7 +108,7 @@ So the integration gap is three concrete missing pieces, not an abstract one:
 
 - **Feature sidechain**: any channel's loudness, centroid or transients driving any other channel — the mix reacting to
   itself without a single extra file.
-- **Bake**: a modulation recorded into an automation lane, to edit it by hand afterwards.
+- **Bake**: a modulation recorded into an automation lane, to edit it by hand afterwards. **1.16.0 written** (an effect's MOD tab → Bake; every modulation target can have a lane).
 - **Seeds everywhere**: every random and chaotic source seeded, so a render is repeatable and a "variations" key can
   offer several takes of the same patch.
 - **Image as a score**: Velazquez's STEP and HARMONY readings writing notes into a Sapphire block (the event domain),

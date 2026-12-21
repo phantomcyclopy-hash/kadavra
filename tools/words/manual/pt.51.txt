@@ -1,0 +1,1 @@
+91b72ced|- **Gravar (Bake)** (1.16.0): na aba MOD de um efeito, Bake escreve o que move um controle numa linha de automação ao longo da música toda — os mesmos valores que a modulação dá tocando — e tira a modulação, para que se possa desenhar à mão; só se grava o que não precisa de som. Todo controle que uma modulação move agora também pode ser automatizado.

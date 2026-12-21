@@ -177,6 +177,13 @@ object InsertSpecs {
         return ids.mapNotNull { spec(kind, it) }
     }
 
+    /**
+     * 1.16.0: the parameters of [kind] an automation lane can move while it plays: all of the delay's and the reverb's (as
+     * since 0.83.0), and every parameter the modulation layer moves (each takes a new value in place).
+     */
+    fun laneTargets(kind: InsertKind): List<String> =
+        if (kind == InsertKind.HEISENBERG || kind == InsertKind.WAGNER) specs(kind).map { it.id } else modTargets(kind).map { it.id }
+
     /** 1.8.0: a moved parameter's name as the MOD tab shows it (Charon's bands with their number: "FREQ 3"). */
     fun modLabel(kind: InsertKind, id: String): String {
         val sp = spec(kind, id) ?: return id

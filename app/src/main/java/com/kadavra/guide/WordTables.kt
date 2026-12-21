@@ -1961,6 +1961,18 @@ internal object WordTables {
 1948|each strip a cycle, its light the harmonics, low at the bottom
 1949|reading the picture
 1950|wavetable from a picture
+1951|Bake
+1952|Write what moves this control into an automation row over the whole song, to draw on by hand; its modulations go
+1953|bake modulation
+1954|baked into automation
+1955|cannot bake
+1956|the song is empty
+1957|nothing to bake along
+1958|a source here listens to the sound
+1959|only what needs no sound can be baked
+1960|nothing moves it
+1961|no such effect
+1962|no such parameter
 """
 
     private const val PT_1 = """
@@ -3888,6 +3900,18 @@ internal object WordTables {
 1948|cada faixa um ciclo, a sua luz os harmônicos, graves embaixo
 1949|lendo a imagem
 1950|wavetable de uma imagem
+1951|Gravar
+1952|Grava o que move este controle numa linha de automação ao longo da música toda, para desenhar à mão; as suas modulações saem
+1953|gravar modulação
+1954|gravado na automação
+1955|não dá para gravar
+1956|a música está vazia
+1957|nada ao longo do que gravar
+1958|uma fonte aqui escuta o som
+1959|só se grava o que não precisa de som
+1960|nada o move
+1961|esse efeito não existe
+1962|esse parâmetro não existe
 """
 
     private const val MANUAL_PT_1 = """
@@ -4592,6 +4616,7 @@ c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lê uma 
 2ebaae93|- **Distorção e sintetizador modular mais rápidos** (1.14.1): a distorção com sobreamostragem, as alturas dos instrumentos e o filtro modulado do CINDY usam muito menos processador — o mesmo som, amostra por amostra.
 2f273fdb|- **Pressão e timbre por nota** (1.15.0): duas fontes de rota do sintetizador de camadas, de cada nota — pressão (MPE, aftertouch) e timbre (CC 74 do MPE, deslizando pela tecla) — para que apertar ou deslizar mova só o filtro, o nível ou a forma daquela nota.
 8dea9dda|- **Pronto antes de tocar** (1.15.1): alguns segundos depois de o app abrir, cada efeito e instrumento é tocado uma vez em silêncio, em cópias, para que o celular já tenha compilado o código deles quando você os usar — sem engasgo na primeira vez; o benchmark mostra o bloco mais lento de cada caso depois do primeiro segundo.
+91b72ced|- **Gravar (Bake)** (1.16.0): na aba MOD de um efeito, Bake escreve o que move um controle numa linha de automação ao longo da música toda — os mesmos valores que a modulação dá tocando — e tira a modulação, para que se possa desenhar à mão; só se grava o que não precisa de som. Todo controle que uma modulação move agora também pode ser automatizado.
 """
 
     private const val ES_1 = """
@@ -6519,6 +6544,18 @@ c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lê uma 
 1948|cada franja un ciclo, su luz los armónicos, graves abajo
 1949|leyendo la imagen
 1950|wavetable de una imagen
+1951|Grabar
+1952|Graba lo que mueve este control en una fila de automatización a lo largo de toda la canción, para dibujar a mano; sus modulaciones se van
+1953|grabar modulación
+1954|grabado en la automatización
+1955|no se puede grabar
+1956|la canción está vacía
+1957|nada a lo largo de lo que grabar
+1958|una fuente aquí escucha el sonido
+1959|solo se graba lo que no necesita sonido
+1960|nada lo mueve
+1961|ese efecto no existe
+1962|ese parámetro no existe
 """
 
     private const val MANUAL_ES_1 = """
@@ -7223,6 +7260,7 @@ c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lee una 
 2ebaae93|- **Distorsión y sintetizador modular más rápidos** (1.14.1): la distorsión con sobremuestreo, las alturas de los instrumentos y el filtro modulado de CINDY usan mucho menos procesador — el mismo sonido, muestra por muestra.
 2f273fdb|- **Presión y timbre por nota** (1.15.0): dos fuentes de ruta del sintetizador de capas, de cada nota — presión (MPE, aftertouch) y timbre (CC 74 de MPE, deslizando por la tecla) — para que presionar o deslizar mueva solo el filtro, el nivel o la forma de esa nota.
 8dea9dda|- **Listo antes de tocar** (1.15.1): unos segundos después de abrirse la app, cada efecto e instrumento se toca una vez en silencio, en copias, para que el teléfono ya haya compilado su código cuando los uses — sin tirones la primera vez; el benchmark muestra el bloque más lento de cada caso después del primer segundo.
+91b72ced|- **Grabar (Bake)** (1.16.0): en la pestaña MOD de un efecto, Bake escribe lo que mueve un control en una fila de automatización a lo largo de toda la canción — los mismos valores que la modulación da al tocar — y quita la modulación, para poder dibujar a mano; solo se graba lo que no necesita sonido. Todo control que una modulación mueve ahora también se puede automatizar.
 """
 
     private const val JA_1 = """
@@ -9150,6 +9188,18 @@ c586cfb5|- **Velazquez como instrumento** (1.13.5): + Add → Velazquez lee una 
 1948|縦の帯がそれぞれ 1 周期、その明るさが倍音、低音は下
 1949|画像を読み込み中
 1950|画像からのウェーブテーブル
+1951|焼き込み
+1952|このコントロールを動かすものを曲全体のオートメーション行に書き込み、手で描き直せるようにする。そのモジュレーションは外れる
+1953|モジュレーションを焼き込む
+1954|オートメーションに焼き込んだ
+1955|焼き込めない
+1956|曲が空
+1957|沿って焼き込むものがない
+1958|ここのソースが音を聴いている
+1959|音を必要としないものだけ焼き込める
+1960|何も動かしていない
+1961|そのエフェクトはない
+1962|そのパラメーターはない
 """
 
     private const val MANUAL_JA_1 = """
@@ -9854,6 +9904,7 @@ c586cfb5|- **楽器としての Velazquez**（1.13.5）：+ Add → Velazquez �
 2ebaae93|- **より速いディストーションとモジュラー・シンセ**（1.14.1）：オーバーサンプリングしたディストーション、楽器のピッチ、CINDY の変調されたフィルターがはるかに少ないプロセッサーで動く——音はサンプル単位で同じ。
 2f273fdb|- **ノートごとのプレッシャーと音色**（1.15.0）：レイヤー・シンセのルートに 2 つのソース、各ノート固有の——プレッシャー（MPE、アフタータッチ）と音色（MPE の CC 74、鍵盤の上を指で滑らせる）——押したり滑らせたりすると、そのノートのフィルター、レベル、形だけが動く。
 8dea9dda|- **弾く前に準備完了**（1.15.1）：アプリを開いて数秒後、すべてのエフェクトと楽器がコピー上で無音のまま一度鳴らされ、使う前にスマートフォンがそのコードをコンパイルしておく——初回でも途切れない。ベンチマークは各ケースの最初の 1 秒以降で最も遅いブロックを示す。
+91b72ced|- **焼き込み（Bake）**（1.16.0）：エフェクトの MOD タブで Bake を押すと、コントロールを動かすものを曲全体のオートメーション行に書き込み——演奏中にモジュレーションが与える値と同じ——モジュレーションを外すので、手で描き直せる。音を必要としないものだけ焼き込める。モジュレーションが動かせるコントロールはすべてオートメーションもできるようになった。
 """
 
     private const val ZH_1 = """
@@ -11775,6 +11826,18 @@ c586cfb5|- **楽器としての Velazquez**（1.13.5）：+ Add → Velazquez �
 1948|每个竖条是一个周期，其亮度是谐波，低音在下
 1949|正在读取图片
 1950|来自图片的波表
+1951|烘焙
+1952|把驱动这个控件的内容写成贯穿整首歌的自动化行，可以再手绘修改；它的调制随之移除
+1953|烘焙调制
+1954|已烘焙为自动化
+1955|无法烘焙
+1956|歌曲是空的
+1957|没有可沿着烘焙的内容
+1958|这里有音源在监听声音
+1959|只有不需要声音的才能烘焙
+1960|没有东西驱动它
+1961|没有这个效果器
+1962|没有这个参数
 """
 
     private const val MANUAL_ZH_1 = """
@@ -12479,6 +12542,7 @@ c586cfb5|- **Velazquez 作为乐器**（1.13.5）：+ Add → Velazquez 把一�
 2ebaae93|- **更快的失真和模块合成器**（1.14.1）：带过采样的失真、乐器的音高以及 CINDY 的受调制滤波器占用的处理器大幅减少——声音逐样本完全相同。
 2f273fdb|- **每个音符的压力与音色**（1.15.0）：分层合成器路由的两个新源，属于每个音符自身——压力（MPE、触后）和音色（MPE 的 CC 74，沿琴键滑动）——按压或滑动只改变该音符的滤波器、电平或波形。
 8dea9dda|- **演奏前即已就绪**（1.15.1）：应用打开几秒后，每个效果器和乐器都会在副本上静音播放一次，让手机在你使用之前就编译好它们的代码——第一次使用也不卡顿；基准测试显示每个用例在第一秒之后最慢的块。
+91b72ced|- **烘焙（Bake）**（1.16.0）：在效果器的 MOD 标签中，Bake 把驱动某个控件的内容写成贯穿整首歌的自动化行——与播放时调制给出的值相同——并移除调制，以便手绘修改；只有不需要声音的才能烘焙。现在凡是调制能驱动的控件也都能自动化。
 """
 
     private const val HI_1 = """
@@ -14403,6 +14467,18 @@ c586cfb5|- **Velazquez 作为乐器**（1.13.5）：+ Add → Velazquez 把一�
 1948|हर पट्टी एक चक्र, उसकी रोशनी हार्मोनिक्स, नीचे मंद्र
 1949|चित्र पढ़ा जा रहा है
 1950|चित्र से वेवटेबल
+1951|बेक
+1952|इस नियंत्रण को हिलाने वाली चीज़ को पूरे गाने पर एक ऑटोमेशन पंक्ति में लिखता है, हाथ से बनाने के लिए; इसके मॉड्यूलेशन हट जाते हैं
+1953|मॉड्यूलेशन बेक करें
+1954|ऑटोमेशन में बेक हुआ
+1955|बेक नहीं हो सकता
+1956|गाना खाली है
+1957|जिसके साथ बेक करें ऐसा कुछ नहीं
+1958|यहाँ एक स्रोत ध्वनि सुनता है
+1959|सिर्फ़ वही बेक होता है जिसे ध्वनि नहीं चाहिए
+1960|इसे कुछ नहीं हिलाता
+1961|ऐसा इफ़ेक्ट नहीं है
+1962|ऐसा पैरामीटर नहीं है
 """
 
     private const val MANUAL_HI_1 = """
@@ -15113,6 +15189,7 @@ c586cfb5|- **वाद्य के रूप में Velazquez** (1.13.5): + 
 2ebaae93|- **तेज़ डिस्टॉर्शन और मॉड्यूलर सिंथ** (1.14.1): ओवरसैंपल किया डिस्टॉर्शन, वाद्यों के सुर और CINDY का मॉड्यूलेटेड फ़िल्टर बहुत कम प्रोसेसर लेते हैं — वही ध्वनि, सैंपल दर सैंपल।
 2f273fdb|- **हर स्वर का दबाव और टिम्बर** (1.15.0): लेयर सिंथ के रूटों के दो स्रोत, हर स्वर के अपने — दबाव (MPE, आफ़्टरटच) और टिम्बर (MPE का CC 74, कुंजी पर उँगली सरकाना) — ताकि दबाने या सरकाने से सिर्फ़ उस स्वर का फ़िल्टर, स्तर या आकार बदले।
 8dea9dda|- **बजाने से पहले तैयार** (1.15.1): ऐप खुलने के कुछ सेकंड बाद हर इफ़ेक्ट और वाद्य प्रतियों पर एक बार चुपचाप बजाया जाता है, ताकि आपके इस्तेमाल से पहले फ़ोन उनका कोड संकलित कर ले — पहली बार भी कोई अटकन नहीं; बेंचमार्क हर केस का पहले सेकंड के बाद का सबसे धीमा ब्लॉक दिखाता है।
+91b72ced|- **बेक (Bake)** (1.16.0): किसी इफ़ेक्ट के MOD टैब में Bake किसी नियंत्रण को हिलाने वाली चीज़ को पूरे गाने पर एक ऑटोमेशन पंक्ति में लिखता है — वही मान जो बजते समय मॉड्यूलेशन देता है — और मॉड्यूलेशन हटा देता है, ताकि हाथ से बनाया जा सके; सिर्फ़ वही बेक होता है जिसे ध्वनि नहीं चाहिए। जिस नियंत्रण को मॉड्यूलेशन हिलाता है, उसे अब ऑटोमेट भी किया जा सकता है।
 """
 
     private const val FR_1 = """
@@ -17034,6 +17111,18 @@ c586cfb5|- **वाद्य के रूप में Velazquez** (1.13.5): + 
 1948|chaque bande un cycle, sa lumière les harmoniques, graves en bas
 1949|lecture de l'image
 1950|table d'ondes d'une image
+1951|Figer
+1952|Écrit ce qui bouge ce réglage dans une ligne d'automation sur tout le morceau, à redessiner à la main ; ses modulations s'en vont
+1953|figer la modulation
+1954|figé en automation
+1955|impossible de figer
+1956|le morceau est vide
+1957|rien le long de quoi figer
+1958|une source ici écoute le son
+1959|seul ce qui n'a pas besoin du son se fige
+1960|rien ne le bouge
+1961|cet effet n'existe pas
+1962|ce paramètre n'existe pas
 """
 
     private const val MANUAL_FR_1 = """
@@ -17738,6 +17827,7 @@ c586cfb5|- **Velazquez en instrument** (1.13.5) : + Add → Velazquez lit une im
 2ebaae93|- **Distorsion et synthé modulaire plus rapides** (1.14.1) : la distorsion suréchantillonnée, les hauteurs des instruments et le filtre modulé de CINDY prennent bien moins de processeur — le même son, échantillon par échantillon.
 2f273fdb|- **Pression et timbre par note** (1.15.0) : deux sources de routage du synthé à couches, propres à chaque note — la pression (MPE, aftertouch) et le timbre (CC 74 du MPE, en glissant le long de la touche) — pour qu'appuyer ou glisser ne bouge que le filtre, le niveau ou la forme de cette note.
 8dea9dda|- **Prêt avant d'être joué** (1.15.1) : quelques secondes après l'ouverture de l'app, chaque effet et instrument est joué une fois en silence, sur des copies, pour que le téléphone ait compilé leur code avant que vous ne les utilisiez — pas d'à-coup la première fois ; le benchmark montre le bloc le plus lent de chaque cas après sa première seconde.
+91b72ced|- **Figer (Bake)** (1.16.0) : dans l'onglet MOD d'un effet, Bake écrit ce qui bouge un réglage dans une ligne d'automation sur tout le morceau — les mêmes valeurs que la modulation donne en jouant — et retire la modulation, pour la redessiner à la main ; seul ce qui n'a pas besoin du son se fige. Tout réglage qu'une modulation bouge peut désormais aussi être automatisé.
 """
 
     private const val AR_1 = """
@@ -19659,6 +19749,18 @@ c586cfb5|- **Velazquez en instrument** (1.13.5) : + Add → Velazquez lit une im
 1948|كل شريط دورة، وضوؤه التوافقيات، القرار في الأسفل
 1949|جارٍ قراءة الصورة
 1950|جدول موجي من صورة
+1951|تثبيت
+1952|يكتب ما يحرّك هذا المتحكم في صف أتمتة على امتداد الأغنية كلها، لترسمه بيدك؛ وتزول تعديلاته
+1953|تثبيت التعديل
+1954|ثُبِّت في الأتمتة
+1955|لا يمكن التثبيت
+1956|الأغنية فارغة
+1957|لا شيء يُثبَّت على امتداده
+1958|مصدر هنا يستمع إلى الصوت
+1959|لا يُثبَّت إلا ما لا يحتاج إلى صوت
+1960|لا شيء يحرّكه
+1961|لا يوجد هذا المؤثر
+1962|لا يوجد هذا المعامل
 """
 
     private const val MANUAL_AR_1 = """
@@ -20366,6 +20468,7 @@ c586cfb5|- **Velazquez كآلة** (1.13.5): + Add → Velazquez يقرأ صور�
 2ebaae93|- **تشويه ومُركِّب معياري أسرع** (1.14.1): التشويه مع فرط المعاينة وطبقات الآلات ومرشح CINDY المُعدَّل تستهلك معالجًا أقل بكثير — الصوت نفسه، عينةً بعينة.
 2f273fdb|- **الضغط والطابع لكل نغمة** (1.15.0): مصدران لمسارات مُركِّب الطبقات، خاصّان بكل نغمة — الضغط (MPE، اللمس اللاحق) والطابع (CC 74 في MPE، بتمرير الإصبع على المفتاح) — فيحرّك الضغط أو التمرير مرشح تلك النغمة أو مستواها أو شكلها وحدها.
 8dea9dda|- **جاهز قبل العزف** (1.15.1): بعد ثوانٍ من فتح التطبيق، يُعزف كل مؤثر وكل آلة مرة واحدة بصمت على نسخ، ليكون الهاتف قد جمّع شيفرتها قبل أن تستخدمها — بلا تقطّع في المرة الأولى؛ ويُظهر اختبار الأداء أبطأ كتلة لكل حالة بعد ثانيتها الأولى.
+91b72ced|- **التثبيت (Bake)** (1.16.0): في تبويب MOD لمؤثر، يكتب Bake ما يحرّك متحكمًا في صف أتمتة على امتداد الأغنية كلها — القيم نفسها التي يعطيها التعديل أثناء العزف — ويزيل التعديل، ليُرسم باليد؛ ولا يُثبَّت إلا ما لا يحتاج إلى صوت. وكل متحكم يحرّكه تعديل يمكن الآن أتمتته أيضًا.
 """
 
     private const val RU_1 = """
@@ -22287,6 +22390,18 @@ c586cfb5|- **Velazquez كآلة** (1.13.5): + Add → Velazquez يقرأ صور�
 1948|каждая полоса — цикл, её свет — гармоники, низкие внизу
 1949|чтение изображения
 1950|волновая таблица из изображения
+1951|Запечь
+1952|Записывает то, что двигает этот регулятор, в строку автоматизации на всю песню, чтобы рисовать вручную; его модуляции уходят
+1953|запечь модуляцию
+1954|запечено в автоматизацию
+1955|нельзя запечь
+1956|песня пуста
+1957|не вдоль чего запекать
+1958|источник здесь слушает звук
+1959|запекается только то, чему не нужен звук
+1960|его ничто не двигает
+1961|такого эффекта нет
+1962|такого параметра нет
 """
 
     private const val MANUAL_RU_1 = """
@@ -22994,6 +23109,7 @@ c586cfb5|- **Velazquez как инструмент** (1.13.5): + Add → Velazqu
 2ebaae93|- **Более быстрые дисторшн и модульный синтезатор** (1.14.1): дисторшн с передискретизацией, высоты инструментов и модулируемый фильтр CINDY требуют гораздо меньше процессора — тот же звук, сэмпл в сэмпл.
 2f273fdb|- **Давление и тембр каждой ноты** (1.15.0): два источника маршрутов послойного синтезатора, свои у каждой ноты — давление (MPE, aftertouch) и тембр (CC 74 в MPE, скольжение вдоль клавиши), — так что нажим или скольжение двигают фильтр, уровень или форму только этой ноты.
 8dea9dda|- **Готово до игры** (1.15.1): через несколько секунд после запуска приложения каждый эффект и инструмент один раз проигрывается в тишине на копиях, чтобы телефон скомпилировал их код до того, как вы ими воспользуетесь, — без заиканий в первый раз; бенчмарк показывает самый медленный блок каждого случая после первой секунды.
+91b72ced|- **Запекание (Bake)** (1.16.0): во вкладке MOD эффекта Bake записывает то, что двигает регулятор, в строку автоматизации на всю песню — те же значения, что модуляция даёт при игре, — и убирает модуляцию, чтобы её можно было рисовать вручную; запекается только то, чему не нужен звук. Любой регулятор, который двигает модуляция, теперь можно и автоматизировать.
 """
 
     private const val BN_1 = """
@@ -24918,6 +25034,18 @@ c586cfb5|- **Velazquez как инструмент** (1.13.5): + Add → Velazqu
 1948|প্রতিটি ফালি একটি চক্র, তার আলো হারমোনিক, নিচে খাদ
 1949|ছবি পড়া হচ্ছে
 1950|ছবি থেকে ওয়েভটেবল
+1951|বেক
+1952|এই নিয়ন্ত্রণকে যা নাড়ায় তা পুরো গানের ওপর একটি অটোমেশন সারিতে লেখে, হাতে আঁকার জন্য; এর মডুলেশনগুলো সরে যায়
+1953|মডুলেশন বেক করুন
+1954|অটোমেশনে বেক হয়েছে
+1955|বেক করা যায় না
+1956|গান খালি
+1957|যার ধারে বেক করা যায় এমন কিছু নেই
+1958|এখানে একটি উৎস শব্দ শোনে
+1959|শুধু যার শব্দ লাগে না তাই বেক করা যায়
+1960|কিছুই এটি নাড়ায় না
+1961|এমন ইফেক্ট নেই
+1962|এমন প্যারামিটার নেই
 """
 
     private const val MANUAL_BN_1 = """
@@ -25628,6 +25756,7 @@ c586cfb5|- **যন্ত্র হিসেবে Velazquez** (1.13.5): + Add �
 2ebaae93|- **দ্রুততর ডিস্টরশন ও মডিউলার সিন্থ** (1.14.1): ওভারস্যাম্পল করা ডিস্টরশন, যন্ত্রের সুর আর CINDY-র মডুলেটেড ফিল্টার অনেক কম প্রসেসর নেয় — একই শব্দ, স্যাম্পল ধরে ধরে।
 2f273fdb|- **প্রতিটি নোটের চাপ ও টিম্বার** (1.15.0): লেয়ার সিন্থের রুটের দুটি উৎস, প্রতিটি নোটের নিজস্ব — চাপ (MPE, আফটারটাচ) ও টিম্বার (MPE-র CC 74, চাবির ওপর আঙুল সরানো) — যাতে চাপ দিলে বা সরালে শুধু সেই নোটের ফিল্টার, মাত্রা বা আকার বদলায়।
 8dea9dda|- **বাজানোর আগেই প্রস্তুত** (1.15.1): অ্যাপ খোলার কয়েক সেকেন্ড পরে প্রতিটি ইফেক্ট ও যন্ত্র কপির ওপর একবার নিঃশব্দে বাজানো হয়, যাতে আপনি ব্যবহারের আগেই ফোন তাদের কোড কম্পাইল করে রাখে — প্রথমবারেও আটকায় না; বেঞ্চমার্ক প্রতিটি কেসের প্রথম সেকেন্ডের পরের সবচেয়ে ধীর ব্লক দেখায়।
+91b72ced|- **বেক (Bake)** (1.16.0): কোনো ইফেক্টের MOD ট্যাবে Bake একটি নিয়ন্ত্রণকে যা নাড়ায় তা পুরো গানের ওপর একটি অটোমেশন সারিতে লেখে — বাজানোর সময় মডুলেশন যে মান দেয় তাই — আর মডুলেশন সরিয়ে দেয়, যাতে হাতে আঁকা যায়; শুধু যার শব্দ লাগে না তাই বেক হয়। মডুলেশন যে নিয়ন্ত্রণ নাড়ায় তা এখন অটোমেটও করা যায়।
 """
 
     private const val KO_1 = """
@@ -27549,6 +27678,18 @@ c586cfb5|- **যন্ত্র হিসেবে Velazquez** (1.13.5): + Add �
 1948|세로 띠마다 한 주기, 그 밝기가 배음, 낮은 음은 아래
 1949|그림을 읽는 중
 1950|그림에서 만든 웨이브테이블
+1951|굽기
+1952|이 컨트롤을 움직이는 것을 곡 전체의 오토메이션 줄로 적어, 손으로 다시 그릴 수 있게 한다; 그 모듈레이션은 빠진다
+1953|모듈레이션 굽기
+1954|오토메이션으로 구웠다
+1955|구울 수 없다
+1956|곡이 비어 있다
+1957|따라 구울 것이 없다
+1958|여기 소스가 소리를 듣고 있다
+1959|소리가 필요 없는 것만 구울 수 있다
+1960|아무것도 움직이지 않는다
+1961|그런 이펙트가 없다
+1962|그런 파라미터가 없다
 """
 
     private const val MANUAL_KO_1 = """
@@ -28253,6 +28394,7 @@ c586cfb5|- **악기로서의 Velazquez** (1.13.5): + Add → Velazquez는 그림
 2ebaae93|- **더 빠른 디스토션과 모듈러 신스** (1.14.1): 오버샘플링된 디스토션, 악기의 음높이, CINDY의 변조된 필터가 훨씬 적은 프로세서를 쓴다 — 샘플 하나하나까지 같은 소리.
 2f273fdb|- **음마다의 압력과 음색** (1.15.0): 레이어 신스 경로의 두 소스, 각 음의 것 — 압력(MPE, 애프터터치)과 음색(MPE의 CC 74, 건반 위로 미끄러지기) — 누르거나 미끄러지면 그 음의 필터, 레벨, 모양만 움직인다.
 8dea9dda|- **연주하기 전에 준비 완료** (1.15.1): 앱이 열린 몇 초 뒤, 모든 이펙트와 악기가 복사본에서 소리 없이 한 번 연주되어, 사용하기 전에 휴대폰이 그 코드를 컴파일해 둔다 — 처음에도 끊김이 없다. 벤치마크는 각 경우의 첫 1초 이후 가장 느린 블록을 보여 준다.
+91b72ced|- **굽기(Bake)** (1.16.0): 이펙트의 MOD 탭에서 Bake는 컨트롤을 움직이는 것을 곡 전체의 오토메이션 줄로 적고 — 연주 중 모듈레이션이 주는 것과 같은 값 — 모듈레이션을 빼서 손으로 다시 그릴 수 있게 한다; 소리가 필요 없는 것만 구울 수 있다. 모듈레이션이 움직이는 모든 컨트롤은 이제 오토메이션도 된다.
 """
 
     private const val UR_1 = """
@@ -30174,6 +30316,18 @@ c586cfb5|- **악기로서의 Velazquez** (1.13.5): + Add → Velazquez는 그림
 1948|ہر پٹی ایک چکر، اس کی روشنی ہارمونکس، نیچے بھاری سُر
 1949|تصویر پڑھی جا رہی ہے
 1950|تصویر سے ویو ٹیبل
+1951|بیک
+1952|اس کنٹرول کو ہلانے والی چیز کو پورے گانے پر ایک آٹومیشن قطار میں لکھتا ہے، ہاتھ سے بنانے کے لیے؛ اس کی ماڈیولیشنز ہٹ جاتی ہیں
+1953|ماڈیولیشن بیک کریں
+1954|آٹومیشن میں بیک ہو گیا
+1955|بیک نہیں ہو سکتا
+1956|گانا خالی ہے
+1957|جس کے ساتھ بیک ہو ایسا کچھ نہیں
+1958|یہاں ایک ماخذ آواز سنتا ہے
+1959|صرف وہی بیک ہوتا ہے جسے آواز نہیں چاہیے
+1960|اسے کچھ نہیں ہلاتا
+1961|ایسا ایفیکٹ نہیں ہے
+1962|ایسا پیرامیٹر نہیں ہے
 """
 
     private const val MANUAL_UR_1 = """
@@ -30881,5 +31035,6 @@ c586cfb5|- **ساز کے طور پر Velazquez** (1.13.5): + Add → Velazquez �
 2ebaae93|- **تیز تر ڈسٹارشن اور ماڈیولر سنتھ** (1.14.1): اوور سیمپل شدہ ڈسٹارشن، سازوں کے سُر اور CINDY کا ماڈیولیٹڈ فلٹر بہت کم پروسیسر لیتے ہیں — وہی آواز، سیمپل در سیمپل۔
 2f273fdb|- **ہر سُر کا دباؤ اور ٹمبر** (1.15.0): لیئر سنتھ کے راستوں کے دو ماخذ، ہر سُر کے اپنے — دباؤ (MPE، آفٹر ٹچ) اور ٹمبر (MPE کا CC 74، کلید پر انگلی سرکانا) — تاکہ دبانے یا سرکانے سے صرف اسی سُر کا فلٹر، سطح یا شکل بدلے۔
 8dea9dda|- **بجانے سے پہلے تیار** (1.15.1): ایپ کھلنے کے چند سیکنڈ بعد ہر ایفیکٹ اور ساز نقول پر ایک بار خاموشی سے بجایا جاتا ہے، تاکہ آپ کے استعمال سے پہلے فون ان کا کوڈ مرتب کر لے — پہلی بار بھی کوئی اٹکاؤ نہیں؛ بینچ مارک ہر کیس کا پہلے سیکنڈ کے بعد کا سب سے سست بلاک دکھاتا ہے۔
+91b72ced|- **بیک (Bake)** (1.16.0): کسی ایفیکٹ کے MOD ٹیب میں Bake کسی کنٹرول کو ہلانے والی چیز کو پورے گانے پر ایک آٹومیشن قطار میں لکھتا ہے — وہی قدریں جو بجتے وقت ماڈیولیشن دیتی ہے — اور ماڈیولیشن ہٹا دیتا ہے، تاکہ ہاتھ سے بنایا جا سکے؛ صرف وہی بیک ہوتا ہے جسے آواز نہیں چاہیے۔ جس کنٹرول کو ماڈیولیشن ہلاتی ہے، اب اسے آٹومیٹ بھی کیا جا سکتا ہے۔
 """
 }

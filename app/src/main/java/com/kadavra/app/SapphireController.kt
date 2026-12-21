@@ -1116,6 +1116,16 @@ class SapphireController(internal val h: SessionHost) {
 
     // ------------------------------------------------------------------ effect chains: a channel's (owner ≥ 0) or the master's (−1)
 
+    /**
+     * 1.16.0: bake — the modulation of effect [k]'s parameter [target] (of channel [owner], −1: the master) written as an
+     * automation row over the whole song, its routes taken away (undoable).
+     */
+    fun bakeMod(owner: Int, k: Int, target: String) {
+        var why = ""
+        edit("bake modulation") { s -> val (t, w) = SongEdits.bake(s, owner, k, target, h.sessionRate, h._ui.value.session.tempo.framesPerBeat); why = w; t ?: s }
+        say(if (why == "baked") "baked into automation: ${SongEdits.autoName("fx$k.$target")}" else "cannot bake: $why")
+    }
+
     private fun fx(label: String, owner: Int, f: (List<InsertSlot>) -> List<InsertSlot>) = edit(label) { s ->
         if (owner < 0) SongEdits.updateMaster(s) { m -> m.copy(fx = f(m.fx)) } else SongEdits.updateChannel(s, owner) { c -> c.copy(fx = f(c.fx)) }
     }

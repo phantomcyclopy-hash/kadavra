@@ -1919,3 +1919,15 @@
 1948|each strip a cycle, its light the harmonics, low at the bottom
 1949|reading the picture
 1950|wavetable from a picture
+1951|Bake
+1952|Write what moves this control into an automation row over the whole song, to draw on by hand; its modulations go
+1953|bake modulation
+1954|baked into automation
+1955|cannot bake
+1956|the song is empty
+1957|nothing to bake along
+1958|a source here listens to the sound
+1959|only what needs no sound can be baked
+1960|nothing moves it
+1961|no such effect
+1962|no such parameter

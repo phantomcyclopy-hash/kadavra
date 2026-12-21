@@ -1,0 +1,1 @@
+91b72ced|- **Figer (Bake)** (1.16.0) : dans l'onglet MOD d'un effet, Bake écrit ce qui bouge un réglage dans une ligne d'automation sur tout le morceau — les mêmes valeurs que la modulation donne en jouant — et retire la modulation, pour la redessiner à la main ; seul ce qui n'a pas besoin du son se fige. Tout réglage qu'une modulation bouge peut désormais aussi être automatisé.

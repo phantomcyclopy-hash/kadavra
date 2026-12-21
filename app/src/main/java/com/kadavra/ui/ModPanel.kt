@@ -59,6 +59,10 @@ internal fun ModTab(vm: KadavraViewModel, song: com.kadavra.cindy.SSong, owner: 
                 AeroText("→", size = 11.sp, color = Aero.TextDim, maxLines = 1)
                 AeroText(if (target != null) InsertSpecs.modLabel(x.kind, r.target) else r.target, size = 11.sp, weight = FontWeight.SemiBold, maxLines = 1)
                 PChip("Remove this modulation (the control goes back to its setting)", "Remove") { edit("remove modulation") { it.remove(ri) } }
+                // 1.16.0: written down as automation over the song (what needs no sound)
+                if (com.kadavra.signal.Bake.bakeable(src)) PChip("Write what moves this control into an automation row over the whole song, to draw on by hand; its modulations go", "Bake") {
+                    sp.bakeMod(owner, k, r.target)
+                }
             }
             val depth = SliderCell("DEPTH", String.format(Locale.US, "%+.0f %%", r.depth * 100), ((r.depth + 1) / 2).toFloat(),
                 { f -> edit("modulation depth") { s -> s.withRoute(ri) { it.copy(depth = (f * 2.0 - 1.0).coerceIn(-1.0, 1.0)) } } },

@@ -1919,3 +1919,15 @@
 1948|cada faixa um ciclo, a sua luz os harmônicos, graves embaixo
 1949|lendo a imagem
 1950|wavetable de uma imagem
+1951|Gravar
+1952|Grava o que move este controle numa linha de automação ao longo da música toda, para desenhar à mão; as suas modulações saem
+1953|gravar modulação
+1954|gravado na automação
+1955|não dá para gravar
+1956|a música está vazia
+1957|nada ao longo do que gravar
+1958|uma fonte aqui escuta o som
+1959|só se grava o que não precisa de som
+1960|nada o move
+1961|esse efeito não existe
+1962|esse parâmetro não existe

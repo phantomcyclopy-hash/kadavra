@@ -1913,3 +1913,15 @@
 1948|chaque bande un cycle, sa lumière les harmoniques, graves en bas
 1949|lecture de l'image
 1950|table d'ondes d'une image
+1951|Figer
+1952|Écrit ce qui bouge ce réglage dans une ligne d'automation sur tout le morceau, à redessiner à la main ; ses modulations s'en vont
+1953|figer la modulation
+1954|figé en automation
+1955|impossible de figer
+1956|le morceau est vide
+1957|rien le long de quoi figer
+1958|une source ici écoute le son
+1959|seul ce qui n'a pas besoin du son se fige
+1960|rien ne le bouge
+1961|cet effet n'existe pas
+1962|ce paramètre n'existe pas

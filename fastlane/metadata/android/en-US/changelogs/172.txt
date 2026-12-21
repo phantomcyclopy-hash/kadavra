@@ -1,0 +1,1 @@
+Bake: an effect's modulation written as automation over the whole song, to draw on by hand.

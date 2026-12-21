@@ -1919,3 +1919,15 @@
 1948|cada franja un ciclo, su luz los armónicos, graves abajo
 1949|leyendo la imagen
 1950|wavetable de una imagen
+1951|Grabar
+1952|Graba lo que mueve este control en una fila de automatización a lo largo de toda la canción, para dibujar a mano; sus modulaciones se van
+1953|grabar modulación
+1954|grabado en la automatización
+1955|no se puede grabar
+1956|la canción está vacía
+1957|nada a lo largo de lo que grabar
+1958|una fuente aquí escucha el sonido
+1959|solo se graba lo que no necesita sonido
+1960|nada lo mueve
+1961|ese efecto no existe
+1962|ese parámetro no existe

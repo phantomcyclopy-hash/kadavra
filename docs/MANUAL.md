@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.15.1)
+# Kadavra — manual (v1.16.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Bake** (1.16.0): in an effect's MOD tab, Bake writes what moves a control into an automation row over the whole song — the same values the modulation gives while playing — and takes the modulation away, so it can be drawn on by hand; only what needs no sound can be baked. Every control a modulation can move can now be automated too.
 - **Ready before it is played** (1.15.1): a few seconds after the app opens, every effect and instrument is played once in silence on copies, so the phone has compiled their code before you use them — no stutter the first time; the benchmark shows each case's slowest block after its first second.
 - **Per-note pressure and timbre** (1.15.0): two route sources of the layer synth, each note's own — pressure (MPE, aftertouch) and timbre (MPE's CC 74, sliding along the key) — so pressing or sliding moves only that note's filter, level or shape.
 - **Faster distortion and modular synth** (1.14.1): oversampled distortion, the instruments' pitches and CINDY's modulated filter take far less processor — the same sound, sample for sample.

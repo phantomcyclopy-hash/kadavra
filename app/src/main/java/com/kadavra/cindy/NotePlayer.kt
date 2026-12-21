@@ -418,7 +418,8 @@ class NotePlayer(
             val (ch, slot, id) = k
             val base = (if (ch < 0) mSlots else s.channels.getOrNull(ch)?.fx.orEmpty()).getOrNull(slot)?.takeIf { !it.bypass } ?: return@mapNotNull null
             if (com.kadavra.session.InsertSpecs.spec(base.kind, id) == null) return@mapNotNull null
-            if (base.kind != com.kadavra.session.InsertKind.HEISENBERG && base.kind != com.kadavra.session.InsertKind.WAGNER) return@mapNotNull null
+            // 1.16.0: the delay and the reverb, and every parameter the modulation layer moves (a baked modulation's lane)
+            if (id !in com.kadavra.session.InsertSpecs.laneTargets(base.kind)) return@mapNotNull null
             Triple(k, c, base)
         }
         val fxMix = Array(chs) { ch -> FloatArray(TrackerChannel.MAX_FX) { k -> (s.channels.getOrNull(ch)?.fx?.getOrNull(k)?.mix ?: 1.0).toFloat().coerceIn(0f, 1f) } }
