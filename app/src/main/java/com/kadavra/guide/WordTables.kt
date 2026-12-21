@@ -1853,6 +1853,16 @@ internal object WordTables {
 1830|even
 1831|highs fade
 1832|odd and even
+1833|FM 4-op
+1834|four operators in eight algorithms, each with its envelope
+1835|pianos, bells, brass, basses, metal
+1836|algorithm
+1837|operator
+1838|carrier
+1839|FM algorithm
+1840|FM level
+1841|FM detune
+1842|FM attack
 """
 
     private const val PT_1 = """
@@ -3675,6 +3685,16 @@ internal object WordTables {
 1830|pares
 1831|agudos somem
 1832|ímpares e pares
+1833|FM 4 operadores
+1834|quatro operadores em oito algoritmos, cada um com seu envelope
+1835|pianos, sinos, metais, baixos, metálicos
+1836|algoritmo
+1837|operador
+1838|portadora
+1839|algoritmo FM
+1840|nível FM
+1841|desafinação FM
+1842|ataque FM
 """
 
     private const val MANUAL_PT_1 = """
@@ -4336,6 +4356,7 @@ ee5c2aff|- **Equação, Caos e Autômato** (1.10.0): mais três fontes para qual
 64d01d00|- **Fonte Curve** (1.10.3): uma curva lida de uma imagem (coluna a coluna) ou de um vídeo (quadro a quadro) move qualquer controle. Escolha o que ela lê — brilho, movimento, saturação, matiz, vermelho, verde, azul, detalhe ou altura (onde a luz fica) — e a sua faixa: como medido, ou esticada para preencher; a profundidade, o deslocamento e a curva da rota a mapeiam no controle. Ela toca uma vez por ciclo: de início no próprio comprimento do vídeo, em qualquer taxa, ou no tempo da música.
 8f4af50c|- **Distorção de fase e dobrador de onda** (1.11.0): mais duas fontes de síntese, como instrumentos ou camadas. **A distorção de fase** dobra a fase de um cosseno em uma serra, um pulso ou um pico ressonante (WAVE), até onde SHAPE mandar; **o dobrador de onda** dobra um seno sobre si mesmo (FOLD), fora do centro com SYMMETRY. O movimento SHAPE move qualquer um dos dois (o envelope dele dá o ataque brilhante). Ambos mantêm os harmônicos abaixo do que a altura permite, então as notas agudas ficam limpas.
 aca0aa6e|- **Aditiva** (1.11.1): um instrumento ou camada de até 32 parciais senoidais. TILT define a rapidez com que seus níveis caem (0 todos iguais, 1 uma serra, 2 um triângulo; o movimento SHAPE o move), ODD / EVEN mantém os ímpares ou os pares, STRETCH os espaça mais conforme sobem (sinos, pianos), HIGHS FADE faz os mais altos morrerem primeiro. O volume fica o mesmo quando a inclinação muda, e nada passa do que a altura permite.
+362d3876|- **FM 4 operadores** (1.11.2): quatro operadores senoidais ligados por um de oito algoritmos (ALGORITHM mostra como), o operador 4 realimentando a si mesmo (FEEDBACK). OPERATOR passa por eles; cada um tem RATIO, LEVEL (o volume de uma portadora, a profundidade de um modulador), DETUNE e envelope (ATTACK, DECAY, SUSTAIN). O movimento SHAPE move todas as profundidades juntas. As notas agudas ficam limpas: o que passaria do topo do espectro fica de fora.
 """
 
     private const val ES_1 = """
@@ -6158,6 +6179,16 @@ aca0aa6e|- **Aditiva** (1.11.1): um instrumento ou camada de até 32 parciais se
 1830|pares
 1831|agudos se apagan
 1832|impares y pares
+1833|FM 4 operadores
+1834|cuatro operadores en ocho algoritmos, cada uno con su envolvente
+1835|pianos, campanas, metales, bajos, metálicos
+1836|algoritmo
+1837|operador
+1838|portadora
+1839|algoritmo FM
+1840|nivel FM
+1841|desafinación FM
+1842|ataque FM
 """
 
     private const val MANUAL_ES_1 = """
@@ -6819,6 +6850,7 @@ ee5c2aff|- **Ecuación, Caos y Autómata** (1.10.0): tres fuentes más para cual
 64d01d00|- **Fuente Curve** (1.10.3): una curva leída de una imagen (columna a columna) o de un vídeo (cuadro a cuadro) mueve cualquier control. Elige lo que lee — brillo, movimiento, saturación, tono, rojo, verde, azul, detalle o altura (dónde está la luz) — y su rango: tal como se mide, o estirada para llenar; la profundidad, el desplazamiento y la curva de la ruta la mapean sobre el control. Suena una vez por ciclo: al principio, la duración propia del vídeo; cualquier velocidad; o a tempo con la canción.
 8f4af50c|- **Distorsión de fase y plegador de onda** (1.11.0): dos fuentes de síntesis más, como instrumentos o capas. **La distorsión de fase** dobla la fase de un coseno en una sierra, un pulso o un pico resonante (WAVE), hasta donde diga SHAPE; **el plegador de onda** pliega un seno sobre sí mismo (FOLD), fuera del centro con SYMMETRY. El movimiento SHAPE mueve cualquiera de los dos (su envolvente da el ataque brillante). Ambos mantienen sus armónicos por debajo de lo que permite la altura, así que las notas agudas quedan limpias.
 aca0aa6e|- **Aditiva** (1.11.1): un instrumento o capa de hasta 32 parciales senoidales. TILT fija lo rápido que caen sus niveles (0 todos iguales, 1 una sierra, 2 un triángulo; el movimiento SHAPE lo mueve), ODD / EVEN conserva los impares o los pares, STRETCH los separa más a medida que suben (campanas, pianos), HIGHS FADE hace que los más altos mueran primero. El volumen se mantiene al cambiar la inclinación, y nada pasa de lo que permite la altura.
+362d3876|- **FM 4 operadores** (1.11.2): cuatro operadores senoidales conectados por uno de ocho algoritmos (ALGORITHM muestra cómo), el operador 4 realimentándose (FEEDBACK). OPERATOR pasa por ellos; cada uno tiene RATIO, LEVEL (el volumen de una portadora, la profundidad de un modulador), DETUNE y envolvente (ATTACK, DECAY, SUSTAIN). El movimiento SHAPE mueve todas las profundidades juntas. Las notas agudas quedan limpias: lo que pasaría del tope del espectro queda fuera.
 """
 
     private const val JA_1 = """
@@ -8641,6 +8673,16 @@ aca0aa6e|- **Aditiva** (1.11.1): un instrumento o capa de hasta 32 parciales sen
 1830|偶数
 1831|高域の減衰
 1832|奇数と偶数
+1833|FM 4 オペレーター
+1834|8 つのアルゴリズムで組む 4 つのオペレーター、それぞれにエンベロープ
+1835|ピアノ、ベル、ブラス、ベース、メタル
+1836|アルゴリズム
+1837|オペレーター
+1838|キャリア
+1839|FM アルゴリズム
+1840|FM レベル
+1841|FM デチューン
+1842|FM アタック
 """
 
     private const val MANUAL_JA_1 = """
@@ -9302,6 +9344,7 @@ ee5c2aff|- **数式、カオス、オートマトン**（1.10.0）：どのモ�
 64d01d00|- **Curve ソース**（1.10.3）：画像（列ごと）や動画（フレームごと）から読んだカーブが、どのコントロールでも動かします。読むもの（明るさ、動き、彩度、色相、赤、緑、青、ディテール、高さ＝光の位置）と範囲（測ったまま、または全体に引き伸ばす）を選び、ルートの深さ・オフセット・カーブでコントロールに割り当てます。サイクルごとに一度再生され、最初は動画自身の長さ、任意のレート、または曲のテンポに合わせられます。
 8f4af50c|- **位相歪みとウェーブフォルダー**（1.11.0）：インストゥルメントにもレイヤーにも使える 2 つの新しい音源。**位相歪み**はコサインの位相を曲げてノコギリ波・パルス・共鳴ピーク（WAVE）にし、その度合いは SHAPE で決まります。**ウェーブフォルダー**はサイン波を自分自身に折り返し（FOLD）、SYMMETRY で中心からずらします。SHAPE モーションでどちらも動かせ、そのエンベロープで明るいアタックが得られます。どちらも倍音を音高が許す範囲に収めるので、高音でもきれいです。
 aca0aa6e|- **加算合成**（1.11.1）：最大 32 個のサイン部分音によるインストゥルメントまたはレイヤー。TILT はレベルの下がり方（0 はすべて同じ、1 はノコギリ波、2 は三角波。SHAPE モーションで動かせます）、ODD / EVEN は奇数か偶数の部分音を残し、STRETCH は上に行くほど間隔を広げ（鐘、ピアノ）、HIGHS FADE は高い部分音から先に消えます。傾きを変えても音量は変わらず、音高が許す範囲を超えるものはありません。
+362d3876|- **FM 4 オペレーター**（1.11.2）：4 つのサイン・オペレーターを 8 つのアルゴリズムのいずれかで接続し（ALGORITHM が接続を表示）、オペレーター 4 は自分自身にフィードバックします（FEEDBACK）。OPERATOR で切り替え、それぞれに RATIO、LEVEL（キャリアの音量、モジュレーターの深さ）、DETUNE、エンベロープ（ATTACK、DECAY、SUSTAIN）があります。SHAPE モーションですべての深さを一緒に動かせます。高音もきれいなままで、スペクトルの上限を超えるものは省かれます。
 """
 
     private const val ZH_1 = """
@@ -11118,6 +11161,16 @@ aca0aa6e|- **加算合成**（1.11.1）：最大 32 個のサイン部分音に�
 1830|偶次
 1831|高频衰减
 1832|奇次与偶次
+1833|FM 四算子
+1834|八种算法中的四个算子，各有自己的包络
+1835|钢琴、钟、铜管、贝斯、金属
+1836|算法
+1837|算子
+1838|载波
+1839|FM 算法
+1840|FM 电平
+1841|FM 失谐
+1842|FM 起音
 """
 
     private const val MANUAL_ZH_1 = """
@@ -11779,6 +11832,7 @@ ee5c2aff|- **方程、混沌与自动机**（1.10.0）：又多了三个可用�
 64d01d00|- **Curve 来源**（1.10.3）：从图像（逐列）或视频（逐帧）读取的曲线可以驱动任何控件。选择它读取什么——亮度、运动、饱和度、色相、红、绿、蓝、细节或高度（光所在的位置）——以及范围：按测量值，或拉伸以填满；路由的深度、偏移和曲线把它映射到控件上。它每个周期播放一次：起初为视频自身的长度，也可任意速率，或跟随歌曲节拍。
 8f4af50c|- **相位失真与波形折叠器**（1.11.0）：又多了两种合成来源，可作为乐器或层。**相位失真**把余弦的相位弯成锯齿波、脉冲波或共振峰（WAVE），程度由 SHAPE 决定；**波形折叠器**把正弦波折回自身（FOLD），用 SYMMETRY 偏离中心。SHAPE 运动可以驱动两者（其包络带来明亮的起音）。两者都把谐波保持在音高允许的范围内，因此高音依然干净。
 aca0aa6e|- **加法合成**（1.11.1）：最多 32 个正弦分音组成的乐器或层。TILT 决定其电平下降的快慢（0 全部相等，1 锯齿波，2 三角波；SHAPE 运动可驱动它），ODD / EVEN 保留奇次或偶次分音，STRETCH 让它们越高间距越大（钟、钢琴），HIGHS FADE 让高分音先消失。改变倾斜时响度保持不变，且不会超出音高允许的范围。
+362d3876|- **FM 四算子**（1.11.2）：四个正弦算子按八种算法之一连接（ALGORITHM 显示方式），算子 4 可自反馈（FEEDBACK）。OPERATOR 在它们之间切换；每个都有 RATIO、LEVEL（载波的音量、调制器的深度）、DETUNE 和包络（ATTACK、DECAY、SUSTAIN）。SHAPE 运动同时改变所有深度。高音保持干净：会超出频谱顶端的部分被省去。
 """
 
     private const val HI_1 = """
@@ -13598,6 +13652,16 @@ aca0aa6e|- **加法合成**（1.11.1）：最多 32 个正弦分音组成的乐�
 1830|सम
 1831|ऊँचे स्वर मिटें
 1832|विषम और सम
+1833|FM 4-ऑपरेटर
+1834|आठ एल्गोरिद्म में चार ऑपरेटर, हर एक का अपना एनवेलप
+1835|पियानो, घंटियाँ, पीतल वाद्य, बेस, धातु
+1836|एल्गोरिद्म
+1837|ऑपरेटर
+1838|वाहक
+1839|FM एल्गोरिद्म
+1840|FM स्तर
+1841|FM डीट्यून
+1842|FM आक्रमण
 """
 
     private const val MANUAL_HI_1 = """
@@ -14265,6 +14329,7 @@ ee5c2aff|- **समीकरण, अराजकता और ऑटोमेट
 64d01d00|- **Curve स्रोत** (1.10.3): किसी छवि (कॉलम-दर-कॉलम) या वीडियो (फ़्रेम-दर-फ़्रेम) से पढ़ा गया वक्र किसी भी नियंत्रण को चलाता है। चुनें कि वह क्या पढ़े — चमक, गति, संतृप्ति, रंगत, लाल, हरा, नीला, विवरण या ऊँचाई (प्रकाश कहाँ है) — और उसकी सीमा: जैसा मापा गया, या भरने तक फैलाया गया; रूट की गहराई, ऑफ़सेट और वक्र उसे नियंत्रण पर मैप करते हैं। यह हर चक्र में एक बार बजता है: शुरू में वीडियो की अपनी लंबाई पर, किसी भी दर पर, या गीत की ताल में।
 8f4af50c|- **फ़ेज़ विरूपण और वेवफ़ोल्डर** (1.11.0): वाद्य या परत के रूप में दो और संश्लेषण स्रोत। **फ़ेज़ विरूपण** कोसाइन के फ़ेज़ को आरी, पल्स या अनुनादी शिखर (WAVE) में मोड़ता है, जितना SHAPE कहे; **वेवफ़ोल्डर** साइन को अपने ऊपर मोड़ता है (FOLD), SYMMETRY से केंद्र से हटाकर। SHAPE गति दोनों को चलाती है (उसका एनवेलप चमकीला आक्रमण देता है)। दोनों अपने हार्मोनिक्स को पिच की अनुमति के भीतर रखते हैं, इसलिए ऊँचे स्वर साफ़ रहते हैं।
 aca0aa6e|- **योगात्मक** (1.11.1): अधिकतम 32 साइन आंशिकों का वाद्य या परत। TILT तय करता है कि उनके स्तर कितनी तेज़ी से गिरें (0 सब बराबर, 1 आरी, 2 त्रिकोण; SHAPE गति इसे चलाती है), ODD / EVEN विषम या सम रखता है, STRETCH ऊपर जाते हुए उन्हें और दूर करता है (घंटियाँ, पियानो), HIGHS FADE ऊँचे आंशिकों को पहले मिटाता है। झुकाव बदलने पर प्रबलता वही रहती है, और कुछ भी पिच की अनुमति से आगे नहीं जाता।
+362d3876|- **FM 4-ऑपरेटर** (1.11.2): चार साइन ऑपरेटर आठ एल्गोरिद्म में से एक से जुड़े (ALGORITHM दिखाता है कैसे), ऑपरेटर 4 अपने आप में फ़ीडबैक देता है (FEEDBACK)। OPERATOR उनके बीच चलता है; हर एक में RATIO, LEVEL (वाहक की प्रबलता, मॉड्युलेटर की गहराई), DETUNE और एनवेलप (ATTACK, DECAY, SUSTAIN) है। SHAPE गति सभी गहराइयों को साथ चलाती है। ऊँचे स्वर साफ़ रहते हैं: जो स्पेक्ट्रम के शीर्ष से आगे जाता, वह छोड़ दिया जाता है।
 """
 
     private const val FR_1 = """
@@ -16081,6 +16146,16 @@ aca0aa6e|- **योगात्मक** (1.11.1): अधिकतम 32 सा�
 1830|pairs
 1831|aigus s'éteignent
 1832|impairs et pairs
+1833|FM 4 opérateurs
+1834|quatre opérateurs en huit algorithmes, chacun avec son enveloppe
+1835|pianos, cloches, cuivres, basses, métal
+1836|algorithme
+1837|opérateur
+1838|porteuse
+1839|algorithme FM
+1840|niveau FM
+1841|désaccord FM
+1842|attaque FM
 """
 
     private const val MANUAL_FR_1 = """
@@ -16742,6 +16817,7 @@ ee5c2aff|- **Équation, Chaos et Automate** (1.10.0) : trois sources de plus pou
 64d01d00|- **Source Curve** (1.10.3) : une courbe lue dans une image (colonne par colonne) ou une vidéo (image par image) déplace n'importe quelle commande. Choisissez ce qu'elle lit — luminosité, mouvement, saturation, teinte, rouge, vert, bleu, détail ou hauteur (où se trouve la lumière) — et sa plage : telle que mesurée, ou étirée pour remplir ; la profondeur, le décalage et la courbe de la route la projettent sur la commande. Elle joue une fois par cycle : d'abord à la durée propre de la vidéo, à n'importe quelle vitesse, ou en rythme avec le morceau.
 8f4af50c|- **Distorsion de phase et replieur d'onde** (1.11.0) : deux sources de synthèse de plus, en instruments ou en couches. **La distorsion de phase** plie la phase d'un cosinus en dent de scie, en impulsion ou en pic résonant (WAVE), aussi loin que le dit SHAPE ; **le replieur d'onde** replie un sinus sur lui-même (FOLD), décentré avec SYMMETRY. Le mouvement SHAPE déplace l'un ou l'autre (son enveloppe donne l'attaque brillante). Tous deux gardent leurs harmoniques sous ce que la hauteur permet, de sorte que les notes aiguës restent propres.
 aca0aa6e|- **Additive** (1.11.1) : un instrument ou une couche d'au plus 32 partiels sinusoïdaux. TILT règle la vitesse à laquelle leurs niveaux baissent (0 tous égaux, 1 une dent de scie, 2 un triangle ; le mouvement SHAPE le déplace), ODD / EVEN garde les impairs ou les pairs, STRETCH les écarte davantage en montant (cloches, pianos), HIGHS FADE fait mourir les plus hauts d'abord. Le volume reste le même quand la pente change, et rien ne dépasse ce que la hauteur permet.
+362d3876|- **FM 4 opérateurs** (1.11.2) : quatre opérateurs sinusoïdaux reliés par l'un de huit algorithmes (ALGORITHM montre comment), l'opérateur 4 se réinjectant (FEEDBACK). OPERATOR les parcourt ; chacun a RATIO, LEVEL (le volume d'une porteuse, la profondeur d'un modulateur), DETUNE et son enveloppe (ATTACK, DECAY, SUSTAIN). Le mouvement SHAPE déplace toutes les profondeurs ensemble. Les notes aiguës restent propres : ce qui dépasserait le haut du spectre est laissé de côté.
 """
 
     private const val AR_1 = """
@@ -18558,6 +18634,16 @@ aca0aa6e|- **Additive** (1.11.1) : un instrument ou une couche d'au plus 32 part
 1830|زوجية
 1831|خفوت الحادة
 1832|الفردية والزوجية
+1833|FM رباعي المشغلات
+1834|أربعة مشغلات في ثماني خوارزميات، لكل منها غلافه
+1835|بيانو، أجراس، نحاسيات، باص، معدن
+1836|الخوارزمية
+1837|المشغل
+1838|حامل
+1839|خوارزمية FM
+1840|مستوى FM
+1841|إزاحة ضبط FM
+1842|هجوم FM
 """
 
     private const val MANUAL_AR_1 = """
@@ -19222,6 +19308,7 @@ ee5c2aff|- **المعادلة والفوضى والآلة الخلوية** (1.10
 64d01d00|- **مصدر Curve** (1.10.3): منحنى يُقرأ من صورة (عمودًا بعمود) أو من فيديو (إطارًا بإطار) يحرّك أي عنصر تحكم. اختر ما يقرؤه — السطوع أو الحركة أو التشبع أو الصبغة أو الأحمر أو الأخضر أو الأزرق أو التفاصيل أو الارتفاع (حيث يقع الضوء) — ومداه: كما قيس، أو ممدودًا ليملأ؛ ثم تحوّله عمق المسار وإزاحته ومنحناه إلى عنصر التحكم. يُعزف مرة كل دورة: بطول الفيديو نفسه في البداية، أو بأي معدل، أو مع إيقاع الأغنية.
 8f4af50c|- **تشويه الطور وطاوي الموجة** (1.11.0): مصدرا تركيب إضافيان، كآلات أو طبقات. **تشويه الطور** يثني طور جيب التمام إلى منشار أو نبضة أو قمة رنانة (WAVE)، بالقدر الذي يحدده SHAPE؛ و**طاوي الموجة** يطوي موجة جيبية على نفسها (FOLD)، بعيدًا عن المركز مع SYMMETRY. تحرّك حركة SHAPE أيًّا منهما (وغلافها يعطي الهجوم الساطع). يُبقي كلاهما توافقياته تحت ما تسمح به طبقة النغمة، فتبقى النغمات العالية نظيفة.
 aca0aa6e|- **جمعي** (1.11.1): آلة أو طبقة من حتى 32 جزئيًا جيبيًا. يحدد TILT سرعة هبوط مستوياتها (0 كلها متساوية، 1 منشار، 2 مثلث؛ وتحرّكه حركة SHAPE)، ويُبقي ODD / EVEN الفردية أو الزوجية، ويباعد STRETCH بينها أكثر كلما ارتفعت (أجراس، بيانو)، ويجعل HIGHS FADE الأعلى تخفت أولًا. يبقى الجهر كما هو حين يتغير الميل، ولا يتجاوز شيء ما تسمح به طبقة النغمة.
+362d3876|- **FM رباعي المشغلات** (1.11.2): أربعة مشغلات جيبية موصولة بإحدى ثماني خوارزميات (يُظهر ALGORITHM الطريقة)، والمشغل 4 يغذّي نفسه راجعًا (FEEDBACK). ينتقل OPERATOR بينها؛ لكل منها RATIO وLEVEL (جهر الحامل، عمق المعدِّل) وDETUNE وغلاف (ATTACK وDECAY وSUSTAIN). تحرّك حركة SHAPE كل الأعماق معًا. تبقى النغمات العالية نظيفة: ما كان سيتجاوز أعلى الطيف يُترك.
 """
 
     private const val RU_1 = """
@@ -21038,6 +21125,16 @@ aca0aa6e|- **جمعي** (1.11.1): آلة أو طبقة من حتى 32 جزئيً
 1830|чётные
 1831|затухание верхов
 1832|нечётные и чётные
+1833|FM 4 оператора
+1834|четыре оператора в восьми алгоритмах, у каждого своя огибающая
+1835|пианино, колокола, медь, басы, металл
+1836|алгоритм
+1837|оператор
+1838|несущая
+1839|алгоритм FM
+1840|уровень FM
+1841|расстройка FM
+1842|атака FM
 """
 
     private const val MANUAL_RU_1 = """
@@ -21702,6 +21799,7 @@ ee5c2aff|- **Уравнение, Хаос и Автомат** (1.10.0): ещё �
 64d01d00|- **Источник Curve** (1.10.3): кривая, прочитанная из изображения (по столбцам) или видео (по кадрам), двигает любой регулятор. Выберите, что она читает — яркость, движение, насыщенность, оттенок, красный, зелёный, синий, детали или высоту (где находится свет), — и её диапазон: как измерено или растянуто на весь диапазон; глубина, смещение и кривая маршрута отображают её на регулятор. Она звучит один раз за цикл: сначала с собственной длиной видео, с любой скоростью или в темп песни.
 8f4af50c|- **Фазовое искажение и волновой складыватель** (1.11.0): ещё два источника синтеза — как инструменты или слои. **Фазовое искажение** изгибает фазу косинуса в пилу, импульс или резонансный пик (WAVE) настолько, насколько велит SHAPE; **складыватель** складывает синус сам на себя (FOLD), со смещением от центра через SYMMETRY. Движение SHAPE двигает любой из них (его огибающая даёт яркую атаку). Оба держат гармоники ниже того, что позволяет высота, поэтому высокие ноты остаются чистыми.
 aca0aa6e|- **Аддитивный** (1.11.1): инструмент или слой до 32 синусоидальных партиалов. TILT задаёт, как быстро падают их уровни (0 — все равны, 1 — пила, 2 — треугольник; движение SHAPE двигает его), ODD / EVEN оставляет нечётные или чётные, STRETCH раздвигает их шире по мере подъёма (колокола, фортепиано), HIGHS FADE заставляет верхние затухать первыми. Громкость не меняется при смене наклона, и ничто не выходит за то, что позволяет высота.
+362d3876|- **FM 4 оператора** (1.11.2): четыре синусоидальных оператора, соединённых одним из восьми алгоритмов (ALGORITHM показывает как), оператор 4 с обратной связью на себя (FEEDBACK). OPERATOR перебирает их; у каждого RATIO, LEVEL (громкость несущей, глубина модулятора), DETUNE и огибающая (ATTACK, DECAY, SUSTAIN). Движение SHAPE двигает все глубины вместе. Высокие ноты остаются чистыми: то, что вышло бы за верх спектра, отбрасывается.
 """
 
     private const val BN_1 = """
@@ -23521,6 +23619,16 @@ aca0aa6e|- **Аддитивный** (1.11.1): инструмент или сло
 1830|জোড়
 1831|উঁচু সুর মিলায়
 1832|বিজোড় ও জোড়
+1833|FM ৪-অপারেটর
+1834|আটটি অ্যালগরিদমে চারটি অপারেটর, প্রতিটির নিজস্ব এনভেলপ
+1835|পিয়ানো, ঘণ্টা, পিতলবাদ্য, বেস, ধাতব
+1836|অ্যালগরিদম
+1837|অপারেটর
+1838|বাহক
+1839|FM অ্যালগরিদম
+1840|FM মাত্রা
+1841|FM ডিটিউন
+1842|FM আক্রমণ
 """
 
     private const val MANUAL_BN_1 = """
@@ -24188,6 +24296,7 @@ ee5c2aff|- **সমীকরণ, বিশৃঙ্খলা ও অটোমে
 64d01d00|- **Curve উৎস** (1.10.3): একটি ছবি (কলাম ধরে) বা ভিডিও (ফ্রেম ধরে) থেকে পড়া বক্ররেখা যেকোনো নিয়ন্ত্রণ নাড়ায়। বেছে নিন এটি কী পড়বে — উজ্জ্বলতা, গতি, স্যাচুরেশন, রঙের আভা, লাল, সবুজ, নীল, খুঁটিনাটি বা উচ্চতা (আলো কোথায়) — আর তার পরিসর: যেমন মাপা হয়েছে, বা পূর্ণ করতে প্রসারিত; রুটের গভীরতা, অফসেট ও বক্ররেখা একে নিয়ন্ত্রণে বসায়। এটি প্রতি চক্রে একবার বাজে: শুরুতে ভিডিওর নিজস্ব দৈর্ঘ্যে, যেকোনো হারে, বা গানের তালে।
 8f4af50c|- **ফেজ বিকৃতি ও ওয়েভফোল্ডার** (1.11.0): যন্ত্র বা স্তর হিসেবে আরও দুটি সংশ্লেষণ উৎস। **ফেজ বিকৃতি** একটি কোসাইনের ফেজ বাঁকিয়ে করাত, পালস বা অনুরণিত শিখর (WAVE) বানায়, SHAPE যতটা বলে; **ওয়েভফোল্ডার** একটি সাইনকে নিজের ওপর ভাঁজ করে (FOLD), SYMMETRY দিয়ে কেন্দ্র থেকে সরিয়ে। SHAPE গতি দুটোকেই নাড়ায় (এর এনভেলপ উজ্জ্বল আক্রমণ দেয়)। দুটোই হারমোনিকগুলো পিচের অনুমোদিত সীমার নিচে রাখে, তাই উঁচু নোটও পরিষ্কার থাকে।
 aca0aa6e|- **যোগাত্মক** (1.11.1): সর্বোচ্চ ৩২টি সাইন আংশিকের একটি যন্ত্র বা স্তর। TILT ঠিক করে তাদের মাত্রা কত দ্রুত কমে (0 সব সমান, 1 করাত, 2 ত্রিভুজ; SHAPE গতি এটি নাড়ায়), ODD / EVEN বিজোড় বা জোড়গুলো রাখে, STRETCH ওপরে যেতে যেতে তাদের আরও দূরে সরায় (ঘণ্টা, পিয়ানো), HIGHS FADE উঁচুগুলোকে আগে মিলিয়ে দেয়। ঢাল বদলালেও জোর একই থাকে, আর পিচ যা অনুমতি দেয় তার বাইরে কিছু যায় না।
+362d3876|- **FM ৪-অপারেটর** (1.11.2): চারটি সাইন অপারেটর আটটি অ্যালগরিদমের একটিতে যুক্ত (ALGORITHM দেখায় কীভাবে), অপারেটর ৪ নিজেকে ফিডব্যাক দেয় (FEEDBACK)। OPERATOR তাদের মধ্যে ঘোরে; প্রতিটির RATIO, LEVEL (বাহকের জোর, মডুলেটরের গভীরতা), DETUNE ও এনভেলপ (ATTACK, DECAY, SUSTAIN) আছে। SHAPE গতি সব গভীরতা একসঙ্গে নাড়ায়। উঁচু নোট পরিষ্কার থাকে: যা বর্ণালির শীর্ষ পেরোত তা বাদ পড়ে।
 """
 
     private const val KO_1 = """
@@ -26004,6 +26113,16 @@ aca0aa6e|- **যোগাত্মক** (1.11.1): সর্বোচ্চ ৩�
 1830|짝수
 1831|고음 감쇠
 1832|홀수와 짝수
+1833|FM 4 오퍼레이터
+1834|여덟 알고리즘의 네 오퍼레이터, 각자 엔벨로프
+1835|피아노, 종, 브라스, 베이스, 금속
+1836|알고리즘
+1837|오퍼레이터
+1838|캐리어
+1839|FM 알고리즘
+1840|FM 레벨
+1841|FM 디튠
+1842|FM 어택
 """
 
     private const val MANUAL_KO_1 = """
@@ -26665,6 +26784,7 @@ ee5c2aff|- **수식, 카오스, 오토마톤** (1.10.0): 어떤 모듈레이션�
 64d01d00|- **Curve 소스** (1.10.3): 이미지(열마다)나 동영상(프레임마다)에서 읽은 곡선이 어떤 컨트롤이든 움직입니다. 무엇을 읽을지(밝기, 움직임, 채도, 색상, 빨강, 초록, 파랑, 디테일, 높이 = 빛이 있는 곳)와 범위(측정한 그대로, 또는 가득 차게 늘림)를 고르면, 라우트의 깊이·오프셋·곡선이 컨트롤에 맞춰 줍니다. 주기마다 한 번 재생되며, 처음에는 동영상 자체의 길이로, 또는 어떤 속도로든, 곡의 템포에 맞춰서도 재생됩니다.
 8f4af50c|- **위상 왜곡과 웨이브폴더** (1.11.0): 악기나 레이어로 쓸 수 있는 합성 소스 두 가지가 더해졌습니다. **위상 왜곡**은 코사인의 위상을 구부려 톱니파, 펄스, 공명 피크(WAVE)로 만들며 정도는 SHAPE가 정합니다. **웨이브폴더**는 사인파를 자기 자신 위로 접고(FOLD), SYMMETRY로 중심에서 벗어나게 합니다. SHAPE 모션이 둘 다 움직이며 그 엔벨로프가 밝은 어택을 줍니다. 둘 다 배음을 음높이가 허용하는 범위 안에 두므로 높은 음도 깨끗합니다.
 aca0aa6e|- **가산 합성** (1.11.1): 최대 32개의 사인 부분음으로 된 악기나 레이어. TILT는 레벨이 얼마나 빨리 떨어지는지(0 모두 같음, 1 톱니파, 2 삼각파; SHAPE 모션이 움직임), ODD / EVEN은 홀수나 짝수만 남기고, STRETCH는 올라갈수록 간격을 넓히며(종, 피아노), HIGHS FADE는 높은 부분음부터 먼저 사라지게 합니다. 기울기를 바꿔도 음량은 같고, 음높이가 허용하는 범위를 넘는 것은 없습니다.
+362d3876|- **FM 4 오퍼레이터** (1.11.2): 네 개의 사인 오퍼레이터를 여덟 알고리즘 중 하나로 연결하며(ALGORITHM이 방식을 보여줌), 오퍼레이터 4는 자기 자신에게 피드백합니다(FEEDBACK). OPERATOR로 넘겨 보며, 각각 RATIO, LEVEL(캐리어의 음량, 모듈레이터의 깊이), DETUNE, 엔벨로프(ATTACK, DECAY, SUSTAIN)를 가집니다. SHAPE 모션은 모든 깊이를 함께 움직입니다. 높은 음도 깨끗합니다: 스펙트럼 위를 넘을 부분은 빠집니다.
 """
 
     private const val UR_1 = """
@@ -28481,6 +28601,16 @@ aca0aa6e|- **가산 합성** (1.11.1): 최대 32개의 사인 부분음으로 �
 1830|جفت
 1831|اونچے سُر مدھم
 1832|طاق اور جفت
+1833|FM 4-آپریٹر
+1834|آٹھ الگورتھم میں چار آپریٹر، ہر ایک کا اپنا اینویلپ
+1835|پیانو، گھنٹیاں، پیتل کے ساز، بیس، دھات
+1836|الگورتھم
+1837|آپریٹر
+1838|کیریئر
+1839|FM الگورتھم
+1840|FM سطح
+1841|FM ڈی ٹیون
+1842|FM حملہ
 """
 
     private const val MANUAL_UR_1 = """
@@ -29145,5 +29275,6 @@ ee5c2aff|- **مساوات، افراتفری اور آٹومیٹن** (1.10.0): �
 64d01d00|- **Curve ذریعہ** (1.10.3): کسی تصویر (کالم بہ کالم) یا ویڈیو (فریم بہ فریم) سے پڑھا گیا خم کسی بھی کنٹرول کو حرکت دیتا ہے۔ چنیں کہ یہ کیا پڑھے — چمک، حرکت، سیچوریشن، رنگت، سرخ، سبز، نیلا، تفصیل یا اونچائی (روشنی کہاں ہے) — اور اس کی حد: جیسا ناپا گیا، یا بھرنے تک پھیلایا گیا؛ روٹ کی گہرائی، آفسیٹ اور خم اسے کنٹرول پر بٹھاتے ہیں۔ یہ ہر چکر میں ایک بار بجتا ہے: شروع میں ویڈیو کی اپنی لمبائی پر، کسی بھی رفتار پر، یا گانے کی تال میں۔
 8f4af50c|- **فیز بگاڑ اور ویو فولڈر** (1.11.0): ساز یا تہہ کے طور پر دو مزید سنتھیسس ذرائع۔ **فیز بگاڑ** کوسائن کے فیز کو آری، پلس یا گونجتی چوٹی (WAVE) میں موڑتا ہے، جتنا SHAPE کہے؛ **ویو فولڈر** سائن کو اپنے اوپر تہہ کرتا ہے (FOLD)، SYMMETRY سے مرکز سے ہٹا کر۔ SHAPE حرکت دونوں کو چلاتی ہے (اس کا اینویلپ روشن حملہ دیتا ہے)۔ دونوں اپنے ہارمونکس کو پچ کی اجازت کے اندر رکھتے ہیں، اس لیے اونچے سُر صاف رہتے ہیں۔
 aca0aa6e|- **جمعی** (1.11.1): زیادہ سے زیادہ 32 سائن جزوی کا ساز یا تہہ۔ TILT طے کرتا ہے کہ ان کی سطحیں کتنی تیزی سے گریں (0 سب برابر، 1 آری، 2 تکون؛ SHAPE حرکت اسے چلاتی ہے)، ODD / EVEN طاق یا جفت رکھتا ہے، STRETCH اوپر جاتے ہوئے انہیں زیادہ دور کرتا ہے (گھنٹیاں، پیانو)، HIGHS FADE اونچے جزوی پہلے ختم کرتا ہے۔ جھکاؤ بدلنے پر بلندی وہی رہتی ہے، اور کچھ بھی پچ کی اجازت سے آگے نہیں جاتا۔
+362d3876|- **FM 4-آپریٹر** (1.11.2): چار سائن آپریٹر آٹھ الگورتھم میں سے ایک سے جڑے (ALGORITHM دکھاتا ہے کیسے)، آپریٹر 4 خود کو فیڈبیک دیتا ہے (FEEDBACK)۔ OPERATOR ان کے درمیان چلتا ہے؛ ہر ایک کا RATIO، LEVEL (کیریئر کی بلندی، ماڈیولیٹر کی گہرائی)، DETUNE اور اینویلپ (ATTACK، DECAY، SUSTAIN) ہے۔ SHAPE حرکت سب گہرائیاں ساتھ چلاتی ہے۔ اونچے سُر صاف رہتے ہیں: جو طیف کی چوٹی سے آگے جاتا وہ چھوڑ دیا جاتا ہے۔
 """
 }

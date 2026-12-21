@@ -372,6 +372,8 @@ data class SapphireUiState(
     /** 0.85.0: the master's selected automation block (its index in `SMaster.blocks`), or −1. */
     val mblock: Int = -1,
     val layer: Int = 0,
+    /** 1.11.2: the 4-operator FM layer's operator shown (0..3). */
+    val fmOp: Int = 0,
     /** 0.88.0: MOTION — which parameter's tab (see MOTION_TABS) and whether its LFO (else its envelope) is shown. */
     val motionTab: Int = 0,
     val motionLfo: Boolean = false,

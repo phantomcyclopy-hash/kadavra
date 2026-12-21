@@ -1,0 +1,1 @@
+A four-operator FM synth: eight algorithms, each operator with its own ratio, level and envelope, and feedback, kept clean at high notes.

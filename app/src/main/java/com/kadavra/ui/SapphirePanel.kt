@@ -214,7 +214,7 @@ private fun SoundHead(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrument,
             // 0.88.0: a layer of its own scheme (its own envelopes, filter, motion) beside this one; a sub wave keeps this
             // layer's (SOURCE → + Wave)
             if (ins.layers.size < TrackerInstrument.MAX_LAYERS) PChip("Add a layer with its own envelopes, filter and motion", "+ Layer") {
-                vm.pick("New layer", listOf("Oscillator", "FM", "Plucked string", "Wavetable", "Granular", "Phase distortion", "Wavefolder", "Additive")) { i -> sp.addLayer(listOf(LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.TABLE, LayerSource.GRAIN, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD)[i]); sp.selectLayer(ins.layers.size) }
+                vm.pick("New layer", listOf("Oscillator", "FM", "Plucked string", "Wavetable", "Granular", "Phase distortion", "Wavefolder", "Additive", "FM 4-op")) { i -> sp.addLayer(listOf(LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.TABLE, LayerSource.GRAIN, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD, LayerSource.FM4)[i]); sp.selectLayer(ins.layers.size) }
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -325,6 +325,27 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
             SliderCell("SYMMETRY", String.format(Locale.US, "%+.0f %%", l.foldSymmetry * 100), ((l.foldSymmetry + 1) / 2).toFloat(),
                 { f -> upd("fold symmetry") { it.copy(foldSymmetry = f * 2.0 - 1) } }, { x -> upd("fold symmetry") { it.copy(foldSymmetry = (x / 100).coerceIn(-1.0, 1.0)) } }, default = 0.5f, centered = true),
         )
+        // 1.11.2: four operators — how they connect, operator 4's feedback, then the operator shown: ratio, level, envelope
+        LayerSource.FM4 -> {
+            val k = ui.sapphire.fmOp.coerceIn(0, 3)
+            val op = l.fm4Ops.getOrNull(k) ?: com.kadavra.cindy.FmOp()
+            val al = com.kadavra.cindy.Fm4.ALGOS[l.fm4Algorithm.coerceIn(0, 7)]
+            val carrier = (k + 1) in al.carriers
+            source += listOf(
+                ButtonCell("ALGORITHM", "${l.fm4Algorithm + 1}: ${al.picture}") {
+                    vm.pick("ALGORITHM", com.kadavra.cindy.Fm4.ALGOS.mapIndexed { i, a -> "${i + 1}: ${a.picture}" }, l.fm4Algorithm) { i -> upd("FM algorithm") { it.copy(fm4Algorithm = i) } }
+                },
+                SliderCell("FEEDBACK", pct(l.fm4Feedback), l.fm4Feedback.toFloat(), { f -> upd("FM feedback") { it.copy(fm4Feedback = f.toDouble()) } }, { x -> upd("FM feedback") { it.copy(fm4Feedback = (x / 100).coerceIn(0.0, 1.0)) } }),
+                ButtonCell("OPERATOR", "${k + 1} · " + (if (carrier) "carrier" else "modulator")) { sp.selectFmOp((k + 1) % 4) },
+                SliderCell("RATIO", String.format(Locale.US, "×%.2f", op.ratio), (kotlin.math.ln(op.ratio.coerceIn(0.125, 32.0) / 0.125) / kotlin.math.ln(256.0)).toFloat(),
+                    { f -> sp.fmOp("FM ratio", k) { it.copy(ratio = Math.round(0.125 * Math.pow(256.0, f.toDouble()) * 4) / 4.0) } }, { x -> sp.fmOp("FM ratio", k) { it.copy(ratio = x.coerceIn(0.125, 32.0)) } }),
+                SliderCell("LEVEL", pct(op.level), op.level.toFloat(), { f -> sp.fmOp("FM level", k) { it.copy(level = f.toDouble()) } }, { x -> sp.fmOp("FM level", k) { it.copy(level = (x / 100).coerceIn(0.0, 1.0)) } }),
+                SliderCell("DETUNE", String.format(Locale.US, "%+.0f ct", op.detune), ((op.detune + 50) / 100).toFloat(), { f -> sp.fmOp("FM detune", k) { it.copy(detune = f * 100.0 - 50) } }, { x -> sp.fmOp("FM detune", k) { it.copy(detune = x.coerceIn(-50.0, 50.0)) } }, default = 0.5f, centered = true),
+                SliderCell("ATTACK", f1(op.attackMs, "ms"), msFrac(op.attackMs), { f -> sp.fmOp("FM attack", k) { it.copy(attackMs = fracMs(f)) } }, { x -> sp.fmOp("FM attack", k) { it.copy(attackMs = x.coerceIn(0.0, 10000.0)) } }),
+                SliderCell("DECAY", f1(op.decayMs, "ms"), msFrac(op.decayMs), { f -> sp.fmOp("FM decay", k) { it.copy(decayMs = fracMs(f)) } }, { x -> sp.fmOp("FM decay", k) { it.copy(decayMs = x.coerceIn(0.0, 10000.0)) } }),
+                SliderCell("SUSTAIN", pct(op.sustain), op.sustain.toFloat(), { f -> sp.fmOp("FM sustain", k) { it.copy(sustain = f.toDouble()) } }, { x -> sp.fmOp("FM sustain", k) { it.copy(sustain = (x / 100).coerceIn(0.0, 1.0)) } }),
+            )
+        }
         // 1.11.1: additive — how many partials, their tilt, odd against even, stretch, how the highs fade
         LayerSource.ADD -> source += listOf(
             CustomCell { PartialsView(l, Aero.Accent) },

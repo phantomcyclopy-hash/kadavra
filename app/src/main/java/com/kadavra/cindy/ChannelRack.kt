@@ -35,7 +35,7 @@ object ChannelRack {
     }
 
     /** 0.65.0: no preset sounds any more — modules to build any sound from (PLUCK: a plucked string). */
-    enum class Action { PASTE, SAW, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO, FM, CONSOLE, PLUCK, TABLE, GRAIN, MODS, FIELD, PD, FOLD, ADD }
+    enum class Action { PASTE, SAW, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO, FM, CONSOLE, PLUCK, TABLE, GRAIN, MODS, FIELD, PD, FOLD, ADD, FM4 }
 
     /**
      * Something "+ Add" offers. [arg]: the [InsertKind]'s ordinal for
@@ -129,6 +129,7 @@ object ChannelRack {
             items += Item(Section.INSTRUMENT, "Kadavra Console", "the built-in sound bank: 128 round, soft instruments (General MIDI) that answer the touch, recorded strings, brass and woodwinds, bossa nova and Frutiger Aero voices, drum kits", Action.CONSOLE, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Oscillator", "one oscillator to shape: wave, unison, filter (formant too), drive, envelopes, LFOs, modulation", Action.SAW, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "FM synth", "two operators with feedback: electric pianos, bells, basses (the 80s)", Action.FM, enabled = !full, note = why)
+            items += Item(Section.INSTRUMENT, "FM 4-op", "four operators in eight algorithms, each with its envelope: pianos, bells, brass, basses, metal", Action.FM4, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Plucked string", "a string plucked and left to ring (Karplus–Strong): guitars, harps, kotos, basses — brightness, ring, position", Action.PLUCK, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Wavetable", "cycles drawn by hand or built from harmonics, morphed one into the next: glassy, vocal, digital, evolving", Action.TABLE, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Field", "Lambda's field as a wavetable: a seed's mathematics streaming under the keys", Action.FIELD, enabled = !full, note = why)

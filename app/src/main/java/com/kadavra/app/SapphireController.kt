@@ -848,6 +848,7 @@ class SapphireController(internal val h: SessionHost) {
     }
 
     fun selectLayer(l: Int) = set { it.copy(layer = l) }
+    fun selectFmOp(k: Int) = set { it.copy(fmOp = k.coerceIn(0, 3)) }
     // 0.88.0, MOTION
     fun setMotionTab(i: Int) = set { it.copy(motionTab = i) }
     fun setMotionLfo(on: Boolean) = set { it.copy(motionLfo = on) }
@@ -872,6 +873,7 @@ class SapphireController(internal val h: SessionHost) {
             LayerSource.PD -> pdLayer()
             LayerSource.FOLD -> foldLayer()
             LayerSource.ADD -> addLayer()
+            LayerSource.FM4 -> fm4Layer()
         }
         edit("add layer") { x ->
             SongEdits.updateInstrument(x, i) { y ->
@@ -1196,6 +1198,14 @@ class SapphireController(internal val h: SessionHost) {
     /** 1.11.1: additive — 24 partials as a saw, its highs fading as the note holds (an organ-like body, a bright start). */
     private fun addLayer() = Layer("Additive", source = LayerSource.ADD, addPartials = 24, addTilt = 1.0, addDamp = 0.3, filter = com.kadavra.cindy.FilterMode.OFF,
         amp = com.kadavra.cindy.Envelope(4.0, 1200.0, 0.7, 500.0), level = -9.0)
+    /** 1.11.2: four-operator FM — an electric piano to start from (two pairs: a body and a bright tine). */
+    private fun fm4Layer() = Layer("FM4", source = LayerSource.FM4, filter = com.kadavra.cindy.FilterMode.OFF, amp = com.kadavra.cindy.Envelope(1.0, 2500.0, 0.4, 500.0), level = -8.0)
+    fun newFm4(ch: Int) = newChannelInstrument(ch, TrackerInstrument("FM 4-op", kind = "layers", voicing = Voicing(voices = 10), layers = listOf(fm4Layer())))
+    /** 1.11.2: operator [k] of the selected FM4 layer, changed by [f]. */
+    fun fmOp(label: String, k: Int, f: (com.kadavra.cindy.FmOp) -> com.kadavra.cindy.FmOp) = layer(label) { l ->
+        val ops = (0 until 4).map { l.fm4Ops.getOrNull(it) ?: com.kadavra.cindy.FmOp() }
+        l.copy(fm4Ops = ops.mapIndexed { i, o -> if (i == k) f(o) else o })
+    }
     fun newAdditive(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Additive", kind = "layers", voicing = Voicing(), layers = listOf(addLayer())))
     fun newPd(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Phase distortion", kind = "layers", voicing = Voicing(), layers = listOf(pdLayer())))
     fun newFold(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Wavefolder", kind = "layers", voicing = Voicing(), layers = listOf(foldLayer())))

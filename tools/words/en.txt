@@ -1814,3 +1814,13 @@
 1830|even
 1831|highs fade
 1832|odd and even
+1833|FM 4-op
+1834|four operators in eight algorithms, each with its envelope
+1835|pianos, bells, brass, basses, metal
+1836|algorithm
+1837|operator
+1838|carrier
+1839|FM algorithm
+1840|FM level
+1841|FM detune
+1842|FM attack

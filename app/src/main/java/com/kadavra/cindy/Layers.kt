@@ -21,7 +21,36 @@ package com.kadavra.cindy
  * 1.11.1: ADD — additive: up to [Layer.MAX_PARTIALS] sine partials, their levels by a tilt (and odd against even), their
  * spacing stretched like a stiff string's, the higher ones dying sooner.
  */
-enum class LayerSource { OSC, WAV, SF2, PATCH, FM, PLUCK, TABLE, GRAIN, PD, FOLD, ADD }
+enum class LayerSource { OSC, WAV, SF2, PATCH, FM, PLUCK, TABLE, GRAIN, PD, FOLD, ADD, FM4 }
+
+/**
+ * 1.11.2: one operator of a 4-operator FM layer: a sine at [ratio] × the note (and [detune] cents), its [level] (a
+ * carrier's loudness, a modulator's depth) shaped by its own envelope — [attackMs], then down over [decayMs] to [sustain].
+ */
+data class FmOp(val ratio: Double = 1.0, val level: Double = 1.0, val attackMs: Double = 1.0, val decayMs: Double = 1000.0, val sustain: Double = 0.7, val detune: Double = 0.0)
+
+/**
+ * 1.11.2: how four operators connect — the eight classic ways. Operator 4 (index 3) can feed back into itself; every
+ * connection runs from a higher operator to a lower one, so they are worked out 4, 3, 2, 1.
+ */
+object Fm4 {
+    /** Each algorithm: its connections (modulator to carrier, operators 1..4), its carriers, a picture. */
+    class Algo(val links: List<Pair<Int, Int>>, val carriers: List<Int>, val picture: String)
+    val ALGOS = listOf(
+        Algo(listOf(4 to 3, 3 to 2, 2 to 1), listOf(1), "4→3→2→1"),
+        Algo(listOf(4 to 2, 3 to 2, 2 to 1), listOf(1), "(3+4)→2→1"),
+        Algo(listOf(3 to 2, 2 to 1, 4 to 1), listOf(1), "(4 + 3→2)→1"),
+        Algo(listOf(4 to 3, 3 to 1, 2 to 1), listOf(1), "(2 + 4→3)→1"),
+        Algo(listOf(4 to 3, 2 to 1), listOf(1, 3), "4→3 · 2→1"),
+        Algo(listOf(4 to 1, 4 to 2, 4 to 3), listOf(1, 2, 3), "4→(1, 2, 3)"),
+        Algo(listOf(4 to 3), listOf(1, 2, 3), "4→3 · 2 · 1"),
+        Algo(emptyList(), listOf(1, 2, 3, 4), "1 · 2 · 3 · 4"),
+    )
+    /** A modulator at level 1 bends its carrier's phase this far (radians). */
+    const val MAX_INDEX = 8.0
+    /** An electric piano to start from: two pairs, a bright tine fading over the body. */
+    val DEFAULT = listOf(FmOp(1.0, 0.8, 1.0, 1800.0, 0.3), FmOp(14.0, 0.25, 0.5, 250.0, 0.0), FmOp(1.0, 0.7, 1.0, 2500.0, 0.4), FmOp(1.0, 0.35, 1.0, 1200.0, 0.2))
+}
 
 /** 1.11.0: what phase distortion makes of the cosine: a saw, a pulse, a resonant peak. */
 enum class PdWave(val label: String) { SAW("saw"), PULSE("pulse"), RESONANT("resonant") }
@@ -209,6 +238,13 @@ data class Layer(
     val addOdd: Double = 0.0,
     val addStretch: Double = 0.0,
     val addDamp: Double = 0.0,
+    /**
+     * 1.11.2, FM4: four operators ([fm4Ops], 1..4) connected by [fm4Algorithm] (0..7, [Fm4.ALGOS]), operator 4 feeding
+     * back into itself by [fm4Feedback] (0..1). The SHAPE motion moves every modulator's depth together.
+     */
+    val fm4Algorithm: Int = 4,
+    val fm4Ops: List<FmOp> = Fm4.DEFAULT,
+    val fm4Feedback: Double = 0.0,
     /** 0.94.0, TABLE: its frames (empty: [TableFrame.DEFAULT]) and where it reads among them, 0 (the first) .. 1 (the last). */
     val table: List<TableFrame> = emptyList(),
     val tablePos: Double = 0.0,
@@ -276,7 +312,7 @@ data class Layer(
     val velHigh: Int = 127,
 ) {
     val perVoice: Boolean get() = source == LayerSource.OSC || source == LayerSource.WAV || source == LayerSource.FM || source == LayerSource.PLUCK ||
-        source == LayerSource.TABLE || source == LayerSource.GRAIN || source == LayerSource.PD || source == LayerSource.FOLD || source == LayerSource.ADD
+        source == LayerSource.TABLE || source == LayerSource.GRAIN || source == LayerSource.PD || source == LayerSource.FOLD || source == LayerSource.ADD || source == LayerSource.FM4
 
     /** 0.94.0: the wavetable played ([table], or the default's when empty). */
     val frames: List<TableFrame> get() = table.take(TableFrame.MAX).ifEmpty { TableFrame.DEFAULT }

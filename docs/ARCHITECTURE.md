@@ -280,6 +280,13 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## FM4 (1.11.2)
+- `LayerSource.FM4`, `FmOp`, `Fm4.ALGOS` (links from higher to lower operators, carriers, a picture); `Layer.fm4Algorithm` /
+  `fm4Ops` / `fm4Feedback`. `SapphireUiState.fmOp`, `SapphireController.fmOp`.
+- `LayerSynth`: operators 4→1 each sample (phase, envelope, Σ gated modulators × depth × scale; operator 4 its averaged
+  feedback); per block the depths' scale found (×0.6 until every carrier's reach ≤ 0.3 × rate), links cut whose first
+  sideband ≥ 0.42 × rate, modulators ≥ 0.45 silent, carriers faded over 0.40–0.45.
+
 ## Additive (1.11.1)
 - `LayerSource.ADD`; `Layer.addPartials` / `addTilt` / `addOdd` / `addStretch` / `addDamp`, `MAX_PARTIALS` = 32.
 - `LayerSynth`: each partial a phasor (cos, sin) turned once a sample, renormalised each block; levels set per block

@@ -1,0 +1,1 @@
+362d3876|- **FM 四算子**（1.11.2）：四个正弦算子按八种算法之一连接（ALGORITHM 显示方式），算子 4 可自反馈（FEEDBACK）。OPERATOR 在它们之间切换；每个都有 RATIO、LEVEL（载波的音量、调制器的深度）、DETUNE 和包络（ATTACK、DECAY、SUSTAIN）。SHAPE 运动同时改变所有深度。高音保持干净：会超出频谱顶端的部分被省去。

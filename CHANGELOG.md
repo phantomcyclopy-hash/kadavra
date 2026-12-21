@@ -1,4 +1,12 @@
 # Changelog
+## 1.11.2 — Four-operator FM
+- **FM 4-op** (+ Add → FM 4-op, or a new layer): four sine operators connected by one of **eight algorithms** (from a
+  single stack to four carriers), operator 4 feeding back into itself (FEEDBACK). Each operator: RATIO, LEVEL (a
+  carrier's loudness, a modulator's depth), DETUNE and its own envelope (ATTACK, DECAY, SUSTAIN); OPERATOR steps
+  through them. It starts as an electric piano (a body and a bright tine). The SHAPE motion moves every depth together.
+- Kept clean at high notes: a connection whose first sideband would pass the Nyquist frequency is cut, and the depths
+  are scaled together until what every carrier makes fits — what folds back stays more than 45 dB under the sound up to C7.
+- The original two-operator FM stays as it was.
 ## 1.11.1 — Additive synthesis
 - **Additive** (+ Add → Additive, or a new layer): up to **32 sine partials**. **TILT** sets their levels (0 all equal,
   1 a saw's, 2 a triangle's; the SHAPE motion moves it), **ODD / EVEN** keeps the odd or the even ones, **STRETCH**

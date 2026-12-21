@@ -1808,3 +1808,13 @@
 1830|pairs
 1831|aigus s'éteignent
 1832|impairs et pairs
+1833|FM 4 opérateurs
+1834|quatre opérateurs en huit algorithmes, chacun avec son enveloppe
+1835|pianos, cloches, cuivres, basses, métal
+1836|algorithme
+1837|opérateur
+1838|porteuse
+1839|algorithme FM
+1840|niveau FM
+1841|désaccord FM
+1842|attaque FM

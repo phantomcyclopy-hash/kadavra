@@ -55,7 +55,7 @@ class LayerSynth(
             // 0.94.0: the granulator reads the same part kept as the sampler; the wavetable is built (or found) once
             LayerSource.GRAIN -> samples(l.sample)?.let { SampleEdit.prepare(it, l.copy(slices = emptyList())) }?.let { sample[i] = it.data }
             LayerSource.TABLE -> tables[i] = WaveTables.build(l.frames)
-            LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD -> {}
+            LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD, LayerSource.FM4 -> {}
         }
         hasVoiceLayer = layers.indices.any { val l = layers[it]; l.perVoice && (!l.usesSample || sample[it] != null) }
     }
@@ -110,6 +110,17 @@ class LayerSynth(
     private val spos = DoubleArray(n2)
     // 0.62.0, FM: the modulator's phase, its last output (feedback) and its depth envelope, per voice × layer
     private val mph = DoubleArray(n2); private val mfb = DoubleArray(n2); private val mEnv = FloatArray(n2)
+    // 1.11.2, FM4: per voice × layer × operator — its phase, envelope level and stage; operator 4's last two outputs
+    private val n4 = if (layers.any { it.source == LayerSource.FM4 }) n2 * 4 else 0
+    private val f4Ph = DoubleArray(n4); private val f4El = FloatArray(n4); private val f4St = IntArray(n4)
+    private val f4Fb = DoubleArray(if (n4 > 0) n2 * 2 else 0)
+    // each FM4 layer's connections as a 4 × 4 table (row: the operator modulated, column: the one modulating) and carriers
+    private val f4Link: Array<BooleanArray> = Array(nl) { i -> BooleanArray(16).also { t -> Fm4.ALGOS[layers[i].fm4Algorithm.coerceIn(0, 7)].links.forEach { (m, c) -> t[(c - 1) * 4 + (m - 1)] = true } } }
+    private val f4Car: Array<BooleanArray> = Array(nl) { i -> BooleanArray(4).also { t -> Fm4.ALGOS[layers[i].fm4Algorithm.coerceIn(0, 7)].carriers.forEach { t[it - 1] = true } } }
+    private val f4Ops: Array<Array<FmOp>> = Array(nl) { i -> Array(4) { k -> layers[i].fm4Ops.getOrNull(k) ?: FmOp() } }
+    private val f4Idx = DoubleArray(4); private val f4Reach = DoubleArray(4); private val f4Out = DoubleArray(4)
+    private val f4Gate = BooleanArray(16)
+    private val f4Inc = DoubleArray(4); private val f4A = FloatArray(4); private val f4D = FloatArray(4)
     // 1.11.1, ADD: each partial's rotating phasor (cos, sin) and level last block, per voice × layer × partial
     private val nad = if (layers.any { it.source == LayerSource.ADD }) n2 * Layer.MAX_PARTIALS else 0
     private val adC = DoubleArray(nad); private val adS = DoubleArray(nad); private val adA = FloatArray(nad)
@@ -235,6 +246,7 @@ class LayerSynth(
                 if (rsLen > 0) { java.util.Arrays.fill(rsBuf, x * rsLen, x * rsLen + rsLen, 0f); rsW[x] = 0; rsLp[x] = 0f }
                 for (u in 0 until Layer.MAX_UNISON) { ph[x * Layer.MAX_UNISON + u] = if (u == 0) 0.0 else ((u * 0.618) % 1.0); tri[x * Layer.MAX_UNISON + u] = -1f }
                 mph[x] = 0.0; mfb[x] = 0.0; mEnv[x] = 1f
+                if (n4 > 0) { for (k in 0 until 4) { f4Ph[x * 4 + k] = 0.0; f4El[x * 4 + k] = 0f; f4St[x * 4 + k] = 1 }; f4Fb[x * 2] = 0.0; f4Fb[x * 2 + 1] = 0.0 }
                 if (nad > 0) { val o = x * Layer.MAX_PARTIALS; java.util.Arrays.fill(adC, o, o + Layer.MAX_PARTIALS, 1.0); java.util.Arrays.fill(adS, o, o + Layer.MAX_PARTIALS, 0.0); java.util.Arrays.fill(adA, o, o + Layer.MAX_PARTIALS, 0f) }
                 if (l.source == LayerSource.PLUCK && plLen > 0 && inZone) pluck(x, l, p + l.octave * 12 + l.semitone + l.fine / 100.0, vel)
                 if (fmt.isNotEmpty()) java.util.Arrays.fill(fmt, x * 12, x * 12 + 12, 0.0)
@@ -599,6 +611,70 @@ class LayerSynth(
                         }
                         gNext[x] = next
                     }
+                } else if (l.source == LayerSource.FM4 && n4 > 0) {
+                    // 1.11.2: four operators. Each modulator's depth is capped so what it makes stays under Nyquist:
+                    // an operator reaches (its ratio + Σ over its modulators of (depth + 1) × their reach) × the note (Carson),
+                    // and every depth is scaled down together until each carrier's reach fits
+                    val dt = (hzFast(pitch) * inv).coerceIn(1e-7, 0.45)
+                    val ops = f4Ops[i]; val link = f4Link[i]; val car = f4Car[i]
+                    val depthK = (1.0 + mPw * 2).coerceAtLeast(0.0)
+                    for (k in 0 until 4) {
+                        val op = ops[k]
+                        f4Inc[k] = dt * op.ratio.coerceIn(0.125, 32.0) * exp2(op.detune / 1200.0)
+                        // a modulator past Nyquist would fold back whatever its depth: silent
+                        f4Idx[k] = if (f4Inc[k] >= 0.45) 0.0 else Fm4.MAX_INDEX * op.level.coerceIn(0.0, 1.0).let { it * it } * depthK
+                        f4A[k] = rateOf(op.attackMs); f4D[k] = coefOf(op.decayMs)
+                    }
+                    var scale = 1.0
+                    for (iter in 0 until 12) {
+                        for (k in 3 downTo 0) {
+                            var r = f4Inc[k]
+                            // sidebands reach (depth + 1) × the modulator's reach; a shallow one only its first, faintly
+                            for (m in k + 1 until 4) {
+                                // a connection whose first sideband (this one + the modulator's reach) would pass Nyquist is cut
+                                val on = link[k * 4 + m] && f4Idx[m] > 0.0 && f4Inc[k] + f4Reach[m] < 0.42
+                                f4Gate[k * 4 + m] = on
+                                if (on) { val d = f4Idx[m] * scale; r += (d + minOf(1.0, d * 4)) * f4Reach[m] }
+                            }
+                            f4Reach[k] = r
+                        }
+                        var worst = 0.0
+                        for (k in 0 until 4) if (car[k]) worst = maxOf(worst, f4Reach[k])
+                        if (worst <= 0.3) break
+                        scale *= 0.6
+                    }
+                    // feedback: as a modulator of itself, capped by the pitch the same way
+                    val fbMax = ((0.3 / f4Inc[3] - 1) / 6).coerceIn(0.0, 1.0)
+                    val fb = (l.fm4Feedback.coerceIn(0.0, 1.0) * fbMax) * 1.5
+                    val ang = (pan + 1) * PI / 4
+                    val pl = cos(ang).toFloat() * 1.4142135f; val pr = sin(ang).toFloat() * 1.4142135f
+                    var nCar = 0; for (k in 0 until 4) if (car[k]) nCar++
+                    // a carrier at or past 0.45 × the rate is silent (faded in from 0.40)
+                    for (k in 0 until 4) f4Out[k] = 0.0
+                    val carK = 1.0 / Math.sqrt(nCar.toDouble())
+                    val o4 = x * 4
+                    var fb1 = f4Fb[x * 2]; var fb2 = f4Fb[x * 2 + 1]
+                    for (j in 0 until n) {
+                        var out = 0.0
+                        for (k in 3 downTo 0) {
+                            // the operator's envelope: attack up, then down to its sustain
+                            var el = f4El[o4 + k]
+                            if (f4St[o4 + k] == 1) { el += f4A[k]; if (el >= 1f) { el = 1f; f4St[o4 + k] = 2 } }
+                            else el += (ops[k].sustain.toFloat() - el) * f4D[k]
+                            f4El[o4 + k] = el
+                            var pm = 0.0
+                            for (m in k + 1 until 4) if (f4Gate[k * 4 + m]) pm += f4Out[m] * f4Idx[m] * scale
+                            if (k == 3) pm += fb * (fb1 + fb2) * 0.5
+                            var p = f4Ph[o4 + k] + f4Inc[k]; if (p >= 1.0) p -= 1.0; f4Ph[o4 + k] = p
+                            val o = sin(2 * PI * p + pm) * el
+                            if (k == 3) { fb2 = fb1; fb1 = o }
+                            f4Out[k] = o
+                            if (car[k]) { val ci = f4Inc[k]; out += o * ops[k].level.coerceIn(0.0, 1.0) * (if (ci >= 0.45) 0.0 else if (ci > 0.40) (0.45 - ci) / 0.05 else 1.0) }
+                        }
+                        val v = (out * carK).toFloat()
+                        vbL[j] = v * pl; vbR[j] = v * pr
+                    }
+                    f4Fb[x * 2] = fb1; f4Fb[x * 2 + 1] = fb2
                 } else if (l.source == LayerSource.ADD && nad > 0) {
                     // 1.11.1: the partials, each a phasor turned once a sample; their levels set once a block (ramped
                     // across it), those at or above 0.45 × the rate silent (faded in from 0.40): nothing above Nyquist

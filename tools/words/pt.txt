@@ -1814,3 +1814,13 @@
 1830|pares
 1831|agudos somem
 1832|ímpares e pares
+1833|FM 4 operadores
+1834|quatro operadores em oito algoritmos, cada um com seu envelope
+1835|pianos, sinos, metais, baixos, metálicos
+1836|algoritmo
+1837|operador
+1838|portadora
+1839|algoritmo FM
+1840|nível FM
+1841|desafinação FM
+1842|ataque FM
