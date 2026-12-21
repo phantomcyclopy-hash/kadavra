@@ -1870,3 +1870,10 @@
 1886|Cuánto se satura la banda grave
 1887|Cuánto se satura la banda media
 1888|Cuánto se satura la banda aguda
+1889|Las repeticiones en granos
+1890|trozos cortos del sonido retrasado, dispersos, afinados, al revés
+1891|Cuánto dura cada grano
+1892|Cuántos granos por segundo
+1893|Qué tan lejos del tiempo del delay se toman los granos
+1894|La altura de los granos, en semitonos; con feedback, sube en cada repetición
+1895|La probabilidad de que un grano suene al revés

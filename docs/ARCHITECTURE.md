@@ -280,6 +280,11 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Heisenberg grains (1.12.2)
+- `GrainCloud` (24 grains: distance behind the write head, its step 1 ∓ speed, a Hann window; the start kept so the
+  whole grain stays behind the head and inside the line; level ∝ 1/√(0.375 × overlap)). `HeisenbergParams.granular`,
+  `grainMs` / `grainDensity` / `grainSpray` / `grainPitch` / `grainReverse`; `MOD_IDS` gains four.
+
 ## Heisenberg multiband (1.12.1)
 - `HeisenbergParams.multiband`, `xLowHz` / `xHighHz`, `driveLow` / `driveMid` / `driveHigh`; `HeisenbergFx.distBands`: `Lr4`
   splits (low through the high crossover's all-pass), three oversamplers per channel per factor, the shaper run with each

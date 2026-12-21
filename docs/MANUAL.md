@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.12.1)
+# Kadavra — manual (v1.12.2)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Heisenberg grains** (1.12.2): GRAINS turns the repeats into grains of the delayed sound — GRAIN SIZE, DENSITY, SPRAY (how far around the delay time), GRAIN PITCH (with feedback, every repeat climbs again) and REVERSE (the chance a grain plays backwards). With FREEZE, the grains read what the delay holds.
 - **Heisenberg multiband** (1.12.1): MULTIBAND splits the distortion into lows, middle and highs at SPLIT LOW and SPLIT HIGH, each band with its own drive (DRIVE LOW, DRIVE MID, DRIVE HIGH): a dirty middle over a clean bass, or a crunchy low end under clear highs.
 - **Heisenberg's loop** (1.12.0): FREQ SHIFT moves every repeat by a number of Hz (not semitones), so the repeats spiral up or down and turn metallic; DIFFUSION smears them, from clean echoes to a wash; with more than one tap, PATTERN places them evenly, rushing, dragging or swung.
 - **Waveguides: blown reed and bowed string** (1.11.4): physical models that sound while the key is held — a tube blown through a reed (clarinet-like) or a string bowed. BREATH or BOW WEIGHT (the SHAPE motion moves it), NOISE (breath or rosin), TONE (how bright the ends reflect) and, for the string, POSITION (nearer the bridge is brighter). They play in tune over the keyboard.
@@ -521,6 +522,7 @@ Cuts the input into slices and reorders them before this module processes it (a 
 
 - **BITS**: Bit crusher resolution, 1 to 16 bits (fewer = harsher).
 - **BPM**: The tempo synced delays follow (the session's, set when it runs).
+- **DENSITY**: How many grains a second.
 - **DIFFUSION**: Smears each repeat: from clean echoes to a wash near a reverb.
 - **DRIVE**: How hard the signal is pushed into the curve, 0 to 1.
 - **DRIVE HIGH**: How hard the high band is driven.
@@ -535,6 +537,9 @@ Cuts the input into slices and reorders them before this module processes it (a 
 - **FEEL**: With SYNC: straight, dotted (×1.5) or triplet (×2/3).
 - **FREEZE**: Holds what is in the delay and repeats it without end; the input stops going in.
 - **FREQ SHIFT**: Moves every repeat by this many Hz, not semitones: the repeats spiral up or down and turn metallic.
+- **GRAIN PITCH**: The grains' pitch, in semitones; with feedback, it climbs on every repeat.
+- **GRAIN SIZE**: How long each grain is.
+- **GRAINS**: The repeats in grains: short pieces of the delayed sound, scattered, pitched, backwards.
 - **LEVEL**: Output level after the distortion, -24 to +12 dB.
 - **LINK**: On: both sides repeat with FEEDBACK. Off: the right side has its own amount (FEEDBACK R).
 - **MIX**: Dry/wet balance of the echoes, 0 to 1.
@@ -546,11 +551,13 @@ Cuts the input into slices and reorders them before this module processes it (a 
 - **PING**: Ping-pong: echoes alternate between left and right.
 - **QUALITY**: Runs the distortion at 2× or 4× the rate: HARD and FOLD stop making harsh aliases. A little more CPU.
 - **RATE**: Bit crusher sample hold, 1 to 64 (higher = lower effective sample rate).
+- **REVERSE**: The chance that a grain plays backwards.
 - **SHAPE**: Distortion curve: soft clip, hard clip, asymmetric, wave fold or bit crush. No oversampling yet: hard, fold and crush alias.
 - **SHIFT**: Pitch shift applied again on every repeat, -12 to +12 semitones (rising or falling spirals).
 - **SLICES**: Turns the slice pre-stage on or off. Off: the module processes the input as it is.
 - **SPLIT HIGH**: Where the middle ends and the high band begins.
 - **SPLIT LOW**: Where the low band ends and the middle begins.
+- **SPRAY**: How far around the delay time the grains are taken.
 - **SYNC**: The delay as a note value at the session's tempo (1/4 = one beat). Free: TIME in ms.
 - **TAIL**: Extra time added after the input so the echoes can ring out, 0 to 10 s.
 - **TAPS**: 1 to 4 echoes spread evenly over the time, alternating sides, the later ones louder: rhythmic patterns.

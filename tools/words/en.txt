@@ -1870,3 +1870,10 @@
 1886|How hard the low band is driven
 1887|How hard the middle band is driven
 1888|How hard the high band is driven
+1889|The repeats in grains
+1890|short pieces of the delayed sound, scattered, pitched, backwards
+1891|How long each grain is
+1892|How many grains a second
+1893|How far around the delay time the grains are taken
+1894|The grains' pitch, in semitones; with feedback, it climbs on every repeat
+1895|The chance that a grain plays backwards

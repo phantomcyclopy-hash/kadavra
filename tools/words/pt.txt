@@ -1870,3 +1870,10 @@
 1886|O quanto a banda grave é saturada
 1887|O quanto a banda média é saturada
 1888|O quanto a banda aguda é saturada
+1889|As repetições em grãos
+1890|pedaços curtos do som atrasado, espalhados, afinados, de trás para frente
+1891|Quanto dura cada grão
+1892|Quantos grãos por segundo
+1893|Quão longe do tempo do delay os grãos são tirados
+1894|A altura dos grãos, em semitons; com feedback, sobe a cada repetição
+1895|A chance de um grão tocar de trás para frente

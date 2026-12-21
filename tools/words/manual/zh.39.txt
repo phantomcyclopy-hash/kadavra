@@ -1,0 +1,7 @@
+45ac8b60|- **Heisenberg 颗粒**（1.12.2）：GRAINS 把重复变成延迟声音的颗粒——GRAIN SIZE、DENSITY、SPRAY（离延迟时间多远）、GRAIN PITCH（有反馈时每次重复再升高）和 REVERSE（颗粒倒放的概率）。开启 FREEZE 时，颗粒读取延迟中保存的内容。
+eb68a18e|- **DENSITY**：每秒多少颗粒。
+79058dbe|- **GRAIN PITCH**：颗粒的音高（半音）；有反馈时每次重复都会升高。
+1f577354|- **GRAIN SIZE**：每个颗粒有多长。
+676e029e|- **GRAINS**：把重复变成颗粒：延迟声音的短片段，散开、变调、倒放。
+f1b42cb2|- **REVERSE**：颗粒倒放的概率。
+a27087d5|- **SPRAY**：颗粒在延迟时间附近取多远。

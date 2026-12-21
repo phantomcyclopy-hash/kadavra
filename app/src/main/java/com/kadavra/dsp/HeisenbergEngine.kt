@@ -77,6 +77,17 @@ data class HeisenbergParams(
     val driveLow: Double = 0.3,
     val driveMid: Double = 0.3,
     val driveHigh: Double = 0.3,
+    /**
+     * 1.12.2: a granular delay — what is heard (and fed back) is not one read of the line but grains of it: [grainMs] long,
+     * [grainDensity] a second, taken around the delay time scattered by [grainSpray] (0..1 of it), pitched [grainPitch]
+     * semitones, played backwards with [grainReverse]'s chance. Feedback makes grains of grains.
+     */
+    val granular: Boolean = false,
+    val grainMs: Double = 80.0,
+    val grainDensity: Double = 20.0,
+    val grainSpray: Double = 0.2,
+    val grainPitch: Double = 0.0,
+    val grainReverse: Double = 0.0,
 ) {
     val isNoOp: Boolean get() = delayMix == 0.0 && shape == DistShape.OFF
 
@@ -114,6 +125,8 @@ data class HeisenbergParams(
         r("high crossover (Hz)", xHighHz, 500.0, 12000.0)
         if (xHighHz < xLowHz * 1.5) throw InvalidParamException("the high crossover must be at least 1.5 × the low one.")
         r("low drive", driveLow, 0.0, 1.0); r("mid drive", driveMid, 0.0, 1.0); r("high drive", driveHigh, 0.0, 1.0)
+        r("grain size (ms)", grainMs, 10.0, 500.0); r("grain density", grainDensity, 1.0, 100.0); r("grain spray", grainSpray, 0.0, 1.0)
+        r("grain pitch (st)", grainPitch, -12.0, 12.0); r("grain reverse", grainReverse, 0.0, 1.0)
         if (tapPattern !in 0 until TAP_PATTERNS.size) throw InvalidParamException("tap pattern must be one of ${TAP_PATTERNS.size} (got $tapPattern).")
         if (sync != 0 && timeMs() > MAX_TIME_MS) throw InvalidParamException("at $bpm BPM ${syncLabel(sync, syncFeel)} is longer than ${MAX_TIME_MS / 1000} s: pick a shorter value.")
     }
@@ -213,6 +226,64 @@ class FreqShifter(private val sr: Int) {
     }
 }
 
+/**
+ * 1.12.2: grains read from a pair of delay lines (the same grain from both: the stereo image kept), at most [MAX] at once,
+ * each a Hann window over its length, moving through the line at its own speed (pitched, or backwards). Deterministic
+ * (seeded), allocation-free.
+ */
+class GrainCloud(private val sr: Int) {
+    companion object { const val MAX = 24 }
+    private val dist = DoubleArray(MAX)     // how far behind the write head the grain reads now (samples)
+    private val step = DoubleArray(MAX)     // how that distance changes each sample (1 − speed; reversed: 1 + speed)
+    private val age = IntArray(MAX) { -1 }
+    private val len = IntArray(MAX)
+    private var next = 0.0
+    private val rng = XorShift64(0x6A41L)
+    var outL = 0f; private set
+    var outR = 0f; private set
+
+    fun reset() { java.util.Arrays.fill(age, -1); next = 0.0 }
+
+    /**
+     * One sample: grains around [time] samples back (the line holds at most [maxDist]), [ms] long, [density] a second,
+     * [spray] 0..1 of the time, [ratio] the speed, [reverse] the chance of going backwards.
+     */
+    fun process(lineL: DelayLine, lineR: DelayLine, time: Double, maxDist: Double, ms: Double, density: Double, spray: Double, ratio: Double, reverse: Double) {
+        next -= 1.0
+        if (next <= 0.0) {
+            next += sr / density.coerceIn(1.0, 100.0) * (0.75 + 0.5 * rng.nextDouble())
+            var slot = -1
+            for (g in 0 until MAX) if (age[g] < 0) { slot = g; break }
+            if (slot >= 0) {
+                val n = (ms.coerceIn(10.0, 500.0) * sr / 1000.0).toInt().coerceAtLeast(16)
+                val back = rng.nextDouble() < reverse
+                val st = if (back) 1.0 + ratio else 1.0 - ratio
+                // where it starts: around the time, scattered; kept so its whole life stays inside the line, behind the head
+                var d = time * (1.0 + spray * (rng.nextDouble() * 2 - 1) * 0.5)
+                val endD = d + st * n
+                if (endD < 2.0) d += 2.0 - endD
+                if (d < 2.0) d = 2.0
+                if (maxOf(d, d + st * n) > maxDist) d = (maxDist - maxOf(0.0, st * n)).coerceAtLeast(2.0)
+                dist[slot] = d; step[slot] = st; age[slot] = 0; len[slot] = n
+            }
+        }
+        var l = 0f; var r = 0f; var on = 0
+        for (g in 0 until MAX) {
+            val a = age[g]; if (a < 0) continue
+            on++
+            val w = sin(PI * a / len[g]).let { (it * it).toFloat() }
+            val d = dist[g].toFloat()
+            l += lineL.read(d - 1f) * w; r += lineR.read(d - 1f) * w
+            dist[g] += step[g]
+            age[g] = if (a + 1 >= len[g]) -1 else a + 1
+        }
+        // as loud as one read of the line, however many overlap (their windows average a half)
+        val overlap = density.coerceIn(1.0, 100.0) * ms / 1000.0
+        val k = (1.0 / kotlin.math.sqrt(maxOf(0.05, overlap * 0.375))).toFloat()
+        outL = l * k; outR = r * k
+    }
+}
+
 /** 1.12.0: four Schroeder all-passes in a row (mutually prime lengths): a repeat smeared into a wash by [process]'s g. */
 class Diffuser(sr: Int) {
     private val lens = doubleArrayOf(4.77, 3.59, 12.73, 9.31).let { ms -> IntArray(4) { k -> maxOf(1, (ms[k] * sr / 1000.0).toInt()) } }
@@ -242,7 +313,9 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
             // 1.12.0
             "heisenberg.freqShiftHz", "heisenberg.diffusion",
             // 1.12.1
-            "heisenberg.driveLow", "heisenberg.driveMid", "heisenberg.driveHigh")
+            "heisenberg.driveLow", "heisenberg.driveMid", "heisenberg.driveHigh",
+            // 1.12.2
+            "heisenberg.grainMs", "heisenberg.grainDensity", "heisenberg.grainSpray", "heisenberg.grainPitch")
     }
 
     var outL = 0f
@@ -277,6 +350,9 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
     private val bandGain = FloatArray(3) { 1f }
     private val bandOut = FloatArray(3)
     private var mbLow = Double.NaN; private var mbHigh = Double.NaN
+    // 1.12.2: the granular delay's grains and their settings now
+    private val grains = GrainCloud(sr)
+    private var gMs = 80.0; private var gDensity = 20.0; private var gSpray = 0.2; private var gRatio = 1.0
     private var gain = 1f
     private var outGain = 1f
     private var ratio = 1.0
@@ -374,6 +450,8 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
         bandGain[0] = 10.0.pow(live.or(12, np.driveLow) * 30.0 / 20.0).toFloat()
         bandGain[1] = 10.0.pow(live.or(13, np.driveMid) * 30.0 / 20.0).toFloat()
         bandGain[2] = 10.0.pow(live.or(14, np.driveHigh) * 30.0 / 20.0).toFloat()
+        gMs = live.or(15, np.grainMs).coerceIn(10.0, 500.0); gDensity = live.or(16, np.grainDensity).coerceIn(1.0, 100.0)
+        gSpray = live.or(17, np.grainSpray).coerceIn(0.0, 1.0); gRatio = 2.0.pow(live.or(18, np.grainPitch).coerceIn(-12.0, 12.0) / 12.0)
     }
 
     private fun fold(v: Float): Float {
@@ -508,14 +586,17 @@ class HeisenbergFx(private val sr: Int, initial: HeisenbergParams) {
             v
         } else 0f
         val dl: Float; val dr: Float
+        val gran = p.granular
+        if (gran) grains.process(lineL, lineR, (d + m).toDouble(), (maxLen - 4).toDouble(), gMs, gDensity, gSpray, gRatio, p.grainReverse)
         if (p.freeze) {
-            // the buffer goes round unchanged (whole samples: no interpolation dulling it)
+            // the buffer goes round unchanged (whole samples: no interpolation dulling it); grains read what it holds
             val di = Math.round(d).toFloat()
-            dl = lineL.read(di - 1f); dr = lineR.read(di - 1f)
-            lineL.write(dl); lineR.write(dr)
+            val ll = lineL.read(di - 1f); val rr = lineR.read(di - 1f)
+            lineL.write(ll); lineR.write(rr)
+            dl = if (gran) grains.outL else ll; dr = if (gran) grains.outR else rr
         } else {
-            dl = lineL.read(d - 1f + m)
-            dr = lineR.read(d - 1f + m)
+            dl = if (gran) grains.outL else lineL.read(d - 1f + m)
+            dr = if (gran) grains.outR else lineR.read(d - 1f + m)
             val fbL = effFb
             val fbR = if (p.linkFeedback) fbL else p.feedbackR.toFloat()
             val fl = feedbackPath(dl, lpL, hpL, psL, fsL, dfL, fbL)

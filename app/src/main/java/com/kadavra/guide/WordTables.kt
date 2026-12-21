@@ -1912,6 +1912,13 @@ internal object WordTables {
 1886|How hard the low band is driven
 1887|How hard the middle band is driven
 1888|How hard the high band is driven
+1889|The repeats in grains
+1890|short pieces of the delayed sound, scattered, pitched, backwards
+1891|How long each grain is
+1892|How many grains a second
+1893|How far around the delay time the grains are taken
+1894|The grains' pitch, in semitones; with feedback, it climbs on every repeat
+1895|The chance that a grain plays backwards
 """
 
     private const val PT_1 = """
@@ -3790,6 +3797,13 @@ internal object WordTables {
 1886|O quanto a banda grave é saturada
 1887|O quanto a banda média é saturada
 1888|O quanto a banda aguda é saturada
+1889|As repetições em grãos
+1890|pedaços curtos do som atrasado, espalhados, afinados, de trás para frente
+1891|Quanto dura cada grão
+1892|Quantos grãos por segundo
+1893|Quão longe do tempo do delay os grãos são tirados
+1894|A altura dos grãos, em semitons; com feedback, sobe a cada repetição
+1895|A chance de um grão tocar de trás para frente
 """
 
     private const val MANUAL_PT_1 = """
@@ -4465,6 +4479,13 @@ b94c3fa0|- **DRIVE MID**: O quanto a banda média é saturada.
 e7923d2f|- **MULTIBAND**: Distorce os graves, os médios e os agudos separados, cada um com seu drive.
 9340a10e|- **SPLIT HIGH**: Onde a banda média termina e a aguda começa.
 9c8a4dfa|- **SPLIT LOW**: Onde a banda grave termina e a média começa.
+45ac8b60|- **Grãos do Heisenberg** (1.12.2): GRAINS transforma as repetições em grãos do som atrasado — GRAIN SIZE, DENSITY, SPRAY (quão longe do tempo do delay), GRAIN PITCH (com feedback, cada repetição sobe de novo) e REVERSE (a chance de um grão tocar de trás para frente). Com FREEZE, os grãos leem o que o delay guarda.
+eb68a18e|- **DENSITY**: Quantos grãos por segundo.
+79058dbe|- **GRAIN PITCH**: A altura dos grãos, em semitons; com feedback, sobe a cada repetição.
+1f577354|- **GRAIN SIZE**: Quanto dura cada grão.
+676e029e|- **GRAINS**: As repetições em grãos: pedaços curtos do som atrasado, espalhados, afinados, de trás para frente.
+f1b42cb2|- **REVERSE**: A chance de um grão tocar de trás para frente.
+a27087d5|- **SPRAY**: Quão longe do tempo do delay os grãos são tirados.
 """
 
     private const val ES_1 = """
@@ -6343,6 +6364,13 @@ e7923d2f|- **MULTIBAND**: Distorce os graves, os médios e os agudos separados, 
 1886|Cuánto se satura la banda grave
 1887|Cuánto se satura la banda media
 1888|Cuánto se satura la banda aguda
+1889|Las repeticiones en granos
+1890|trozos cortos del sonido retrasado, dispersos, afinados, al revés
+1891|Cuánto dura cada grano
+1892|Cuántos granos por segundo
+1893|Qué tan lejos del tiempo del delay se toman los granos
+1894|La altura de los granos, en semitonos; con feedback, sube en cada repetición
+1895|La probabilidad de que un grano suene al revés
 """
 
     private const val MANUAL_ES_1 = """
@@ -7018,6 +7046,13 @@ b94c3fa0|- **DRIVE MID**: Cuánto se satura la banda media.
 e7923d2f|- **MULTIBAND**: Distorsiona los graves, los medios y los agudos por separado, cada uno con su drive.
 9340a10e|- **SPLIT HIGH**: Dónde termina la banda media y empieza la aguda.
 9c8a4dfa|- **SPLIT LOW**: Dónde termina la banda grave y empieza la media.
+45ac8b60|- **Granos de Heisenberg** (1.12.2): GRAINS convierte las repeticiones en granos del sonido retrasado — GRAIN SIZE, DENSITY, SPRAY (qué tan lejos del tiempo del delay), GRAIN PITCH (con feedback, cada repetición sube otra vez) y REVERSE (la probabilidad de que un grano suene al revés). Con FREEZE, los granos leen lo que guarda el delay.
+eb68a18e|- **DENSITY**: Cuántos granos por segundo.
+79058dbe|- **GRAIN PITCH**: La altura de los granos, en semitonos; con feedback, sube en cada repetición.
+1f577354|- **GRAIN SIZE**: Cuánto dura cada grano.
+676e029e|- **GRAINS**: Las repeticiones en granos: trozos cortos del sonido retrasado, dispersos, afinados, al revés.
+f1b42cb2|- **REVERSE**: La probabilidad de que un grano suene al revés.
+a27087d5|- **SPRAY**: Qué tan lejos del tiempo del delay se toman los granos.
 """
 
     private const val JA_1 = """
@@ -8896,6 +8931,13 @@ e7923d2f|- **MULTIBAND**: Distorsiona los graves, los medios y los agudos por se
 1886|低域をどれだけ強く歪ませるか
 1887|中域をどれだけ強く歪ませるか
 1888|高域をどれだけ強く歪ませるか
+1889|繰り返しを粒に
+1890|遅れた音の短い断片を、散らし、ピッチを変え、逆再生
+1891|各グレインの長さ
+1892|1 秒あたりのグレイン数
+1893|ディレイタイムの周りからどれだけ離れてグレインを取るか
+1894|グレインのピッチ（半音）。フィードバックがあると繰り返しごとに上がる
+1895|グレインが逆再生される確率
 """
 
     private const val MANUAL_JA_1 = """
@@ -9571,6 +9613,13 @@ b94c3fa0|- **DRIVE MID**：中域をどれだけ強く歪ませるか。
 e7923d2f|- **MULTIBAND**：低域・中域・高域を別々に歪ませ、それぞれに独自のドライブ。
 9340a10e|- **SPLIT HIGH**：中域が終わり高域が始まる所。
 9c8a4dfa|- **SPLIT LOW**：低域が終わり中域が始まる所。
+45ac8b60|- **Heisenberg のグレイン**（1.12.2）：GRAINS は繰り返しを遅れた音のグレインに変えます。GRAIN SIZE、DENSITY、SPRAY（ディレイタイムからどれだけ離れるか）、GRAIN PITCH（フィードバックがあると繰り返しごとにまた上がる）、REVERSE（グレインが逆再生される確率）。FREEZE と一緒なら、グレインはディレイが保持している音を読みます。
+eb68a18e|- **DENSITY**：1 秒あたりのグレイン数。
+79058dbe|- **GRAIN PITCH**：グレインのピッチ（半音）。フィードバックがあると繰り返しごとに上がる。
+1f577354|- **GRAIN SIZE**：各グレインの長さ。
+676e029e|- **GRAINS**：繰り返しを粒に：遅れた音の短い断片を、散らし、ピッチを変え、逆再生。
+f1b42cb2|- **REVERSE**：グレインが逆再生される確率。
+a27087d5|- **SPRAY**：ディレイタイムの周りからどれだけ離れてグレインを取るか。
 """
 
     private const val ZH_1 = """
@@ -11443,6 +11492,13 @@ e7923d2f|- **MULTIBAND**：低域・中域・高域を別々に歪ませ、そ�
 1886|低频段被驱动得多重
 1887|中频段被驱动得多重
 1888|高频段被驱动得多重
+1889|把重复变成颗粒
+1890|延迟声音的短片段，散开、变调、倒放
+1891|每个颗粒有多长
+1892|每秒多少颗粒
+1893|颗粒在延迟时间附近取多远
+1894|颗粒的音高（半音）；有反馈时每次重复都会升高
+1895|颗粒倒放的概率
 """
 
     private const val MANUAL_ZH_1 = """
@@ -12118,6 +12174,13 @@ b94c3fa0|- **DRIVE MID**：中频段被驱动得多重。
 e7923d2f|- **MULTIBAND**：分别失真低频、中频和高频，各有自己的驱动。
 9340a10e|- **SPLIT HIGH**：中频段在哪里结束、高频段从哪里开始。
 9c8a4dfa|- **SPLIT LOW**：低频段在哪里结束、中频段从哪里开始。
+45ac8b60|- **Heisenberg 颗粒**（1.12.2）：GRAINS 把重复变成延迟声音的颗粒——GRAIN SIZE、DENSITY、SPRAY（离延迟时间多远）、GRAIN PITCH（有反馈时每次重复再升高）和 REVERSE（颗粒倒放的概率）。开启 FREEZE 时，颗粒读取延迟中保存的内容。
+eb68a18e|- **DENSITY**：每秒多少颗粒。
+79058dbe|- **GRAIN PITCH**：颗粒的音高（半音）；有反馈时每次重复都会升高。
+1f577354|- **GRAIN SIZE**：每个颗粒有多长。
+676e029e|- **GRAINS**：把重复变成颗粒：延迟声音的短片段，散开、变调、倒放。
+f1b42cb2|- **REVERSE**：颗粒倒放的概率。
+a27087d5|- **SPRAY**：颗粒在延迟时间附近取多远。
 """
 
     private const val HI_1 = """
@@ -13993,6 +14056,13 @@ e7923d2f|- **MULTIBAND**：分别失真低频、中频和高频，各有自己�
 1886|निचला बैंड कितनी ज़ोर से चलाया जाए
 1887|मध्य बैंड कितनी ज़ोर से चलाया जाए
 1888|ऊँचा बैंड कितनी ज़ोर से चलाया जाए
+1889|दोहराव दानों में
+1890|देर से आई ध्वनि के छोटे टुकड़े, बिखरे, सुर बदले, उल्टे
+1891|हर दाना कितना लंबा है
+1892|हर सेकंड कितने दाने
+1893|देरी के समय के आसपास कितनी दूर से दाने लिए जाते हैं
+1894|दानों का सुर, सेमीटोन में; फ़ीडबैक के साथ हर दोहराव पर चढ़ता है
+1895|किसी दाने के उल्टा बजने की संभावना
 """
 
     private const val MANUAL_HI_1 = """
@@ -14674,6 +14744,13 @@ b94c3fa0|- **DRIVE MID**: मध्य बैंड कितनी ज़ोर
 e7923d2f|- **MULTIBAND**: निचले, मध्य और ऊँचे स्वरों को अलग-अलग विकृत करता है, हर एक का अपना ड्राइव।
 9340a10e|- **SPLIT HIGH**: जहाँ मध्य ख़त्म होकर ऊँचा बैंड शुरू होता है।
 9c8a4dfa|- **SPLIT LOW**: जहाँ निचला बैंड ख़त्म होकर मध्य शुरू होता है।
+45ac8b60|- **Heisenberg के दाने** (1.12.2): GRAINS दोहरावों को देर से आई ध्वनि के दानों में बदलता है — GRAIN SIZE, DENSITY, SPRAY (देरी के समय से कितनी दूर), GRAIN PITCH (फ़ीडबैक के साथ हर दोहराव फिर चढ़ता है) और REVERSE (किसी दाने के उल्टा बजने की संभावना)। FREEZE के साथ दाने वह पढ़ते हैं जो देरी में थमा है।
+eb68a18e|- **DENSITY**: हर सेकंड कितने दाने।
+79058dbe|- **GRAIN PITCH**: दानों का सुर, सेमीटोन में; फ़ीडबैक के साथ हर दोहराव पर चढ़ता है।
+1f577354|- **GRAIN SIZE**: हर दाना कितना लंबा है।
+676e029e|- **GRAINS**: दोहराव दानों में: देर से आई ध्वनि के छोटे टुकड़े, बिखरे, सुर बदले, उल्टे।
+f1b42cb2|- **REVERSE**: किसी दाने के उल्टा बजने की संभावना।
+a27087d5|- **SPRAY**: देरी के समय के आसपास कितनी दूर से दाने लिए जाते हैं।
 """
 
     private const val FR_1 = """
@@ -16546,6 +16623,13 @@ e7923d2f|- **MULTIBAND**: निचले, मध्य और ऊँचे स�
 1886|À quel point la bande grave est saturée
 1887|À quel point la bande médium est saturée
 1888|À quel point la bande aiguë est saturée
+1889|Les répétitions en grains
+1890|de courts morceaux du son retardé, éparpillés, transposés, à l'envers
+1891|La durée de chaque grain
+1892|Combien de grains par seconde
+1893|À quelle distance du temps de délai les grains sont pris
+1894|La hauteur des grains, en demi-tons ; avec du feedback, elle monte à chaque répétition
+1895|La probabilité qu'un grain joue à l'envers
 """
 
     private const val MANUAL_FR_1 = """
@@ -17221,6 +17305,13 @@ b94c3fa0|- **DRIVE MID** : À quel point la bande médium est saturée.
 e7923d2f|- **MULTIBAND** : Distord les graves, les médiums et les aigus à part, chacun avec son drive.
 9340a10e|- **SPLIT HIGH** : Où le médium finit et la bande aiguë commence.
 9c8a4dfa|- **SPLIT LOW** : Où la bande grave finit et le médium commence.
+45ac8b60|- **Grains de Heisenberg** (1.12.2) : GRAINS change les répétitions en grains du son retardé — GRAIN SIZE, DENSITY, SPRAY (à quelle distance du temps de délai), GRAIN PITCH (avec du feedback, chaque répétition remonte) et REVERSE (la probabilité qu'un grain joue à l'envers). Avec FREEZE, les grains lisent ce que le délai garde.
+eb68a18e|- **DENSITY** : Combien de grains par seconde.
+79058dbe|- **GRAIN PITCH** : La hauteur des grains, en demi-tons ; avec du feedback, elle monte à chaque répétition.
+1f577354|- **GRAIN SIZE** : La durée de chaque grain.
+676e029e|- **GRAINS** : Les répétitions en grains : de courts morceaux du son retardé, éparpillés, transposés, à l'envers.
+f1b42cb2|- **REVERSE** : La probabilité qu'un grain joue à l'envers.
+a27087d5|- **SPRAY** : À quelle distance du temps de délai les grains sont pris.
 """
 
     private const val AR_1 = """
@@ -19093,6 +19184,13 @@ e7923d2f|- **MULTIBAND** : Distord les graves, les médiums et les aigus à part
 1886|مدى قوة دفع النطاق المنخفض
 1887|مدى قوة دفع النطاق الأوسط
 1888|مدى قوة دفع النطاق العالي
+1889|التكرارات حبيبات
+1890|قطع قصيرة من الصوت المؤخَّر، مبعثرة، بطبقة مغيّرة، معكوسة
+1891|طول كل حبيبة
+1892|كم حبيبة في الثانية
+1893|كم بعيدًا حول زمن التأخير تؤخذ الحبيبات
+1894|طبقة الحبيبات بأنصاف التون؛ مع التغذية الراجعة ترتفع في كل تكرار
+1895|احتمال أن تُعزف حبيبة معكوسة
 """
 
     private const val MANUAL_AR_1 = """
@@ -19771,6 +19869,13 @@ b94c3fa0|- **DRIVE MID**: مدى قوة دفع النطاق الأوسط.
 e7923d2f|- **MULTIBAND**: يشوّه المنخفضات والوسط والعاليات كلًّا على حدة، لكلٍّ دفعه.
 9340a10e|- **SPLIT HIGH**: حيث ينتهي الوسط ويبدأ النطاق العالي.
 9c8a4dfa|- **SPLIT LOW**: حيث ينتهي النطاق المنخفض ويبدأ الوسط.
+45ac8b60|- **حبيبات Heisenberg** (1.12.2): يحوّل GRAINS التكرارات إلى حبيبات من الصوت المؤخَّر — GRAIN SIZE وDENSITY وSPRAY (كم بعيدًا عن زمن التأخير) وGRAIN PITCH (مع التغذية الراجعة يرتفع كل تكرار من جديد) وREVERSE (احتمال أن تُعزف حبيبة معكوسة). مع FREEZE تقرأ الحبيبات ما يحتفظ به التأخير.
+eb68a18e|- **DENSITY**: كم حبيبة في الثانية.
+79058dbe|- **GRAIN PITCH**: طبقة الحبيبات بأنصاف التون؛ مع التغذية الراجعة ترتفع في كل تكرار.
+1f577354|- **GRAIN SIZE**: طول كل حبيبة.
+676e029e|- **GRAINS**: التكرارات حبيبات: قطع قصيرة من الصوت المؤخَّر، مبعثرة، بطبقة مغيّرة، معكوسة.
+f1b42cb2|- **REVERSE**: احتمال أن تُعزف حبيبة معكوسة.
+a27087d5|- **SPRAY**: كم بعيدًا حول زمن التأخير تؤخذ الحبيبات.
 """
 
     private const val RU_1 = """
@@ -21643,6 +21748,13 @@ e7923d2f|- **MULTIBAND**: يشوّه المنخفضات والوسط والعا�
 1886|Насколько сильно перегружена нижняя полоса
 1887|Насколько сильно перегружена средняя полоса
 1888|Насколько сильно перегружена верхняя полоса
+1889|Повторы зёрнами
+1890|короткие кусочки задержанного звука, разбросанные, транспонированные, задом наперёд
+1891|Длина каждого зерна
+1892|Сколько зёрен в секунду
+1893|Насколько далеко от времени задержки берутся зёрна
+1894|Высота зёрен в полутонах; с обратной связью растёт с каждым повтором
+1895|Вероятность, что зерно сыграет задом наперёд
 """
 
     private const val MANUAL_RU_1 = """
@@ -22321,6 +22433,13 @@ b94c3fa0|- **DRIVE MID**: Насколько сильно перегружена
 e7923d2f|- **MULTIBAND**: Искажает низы, середину и верхи отдельно, у каждой полосы свой драйв.
 9340a10e|- **SPLIT HIGH**: Где кончается средняя полоса и начинается верхняя.
 9c8a4dfa|- **SPLIT LOW**: Где кончается нижняя полоса и начинается средняя.
+45ac8b60|- **Зёрна Heisenberg** (1.12.2): GRAINS превращает повторы в зёрна задержанного звука — GRAIN SIZE, DENSITY, SPRAY (насколько далеко от времени задержки), GRAIN PITCH (с обратной связью каждый повтор снова поднимается) и REVERSE (вероятность, что зерно сыграет задом наперёд). С FREEZE зёрна читают то, что держит задержка.
+eb68a18e|- **DENSITY**: Сколько зёрен в секунду.
+79058dbe|- **GRAIN PITCH**: Высота зёрен в полутонах; с обратной связью растёт с каждым повтором.
+1f577354|- **GRAIN SIZE**: Длина каждого зерна.
+676e029e|- **GRAINS**: Повторы зёрнами: короткие кусочки задержанного звука, разбросанные, транспонированные, задом наперёд.
+f1b42cb2|- **REVERSE**: Вероятность, что зерно сыграет задом наперёд.
+a27087d5|- **SPRAY**: Насколько далеко от времени задержки берутся зёрна.
 """
 
     private const val BN_1 = """
@@ -24196,6 +24315,13 @@ e7923d2f|- **MULTIBAND**: Искажает низы, середину и вер�
 1886|নিচের ব্যান্ড কতটা জোরে চালানো
 1887|মাঝের ব্যান্ড কতটা জোরে চালানো
 1888|উঁচুর ব্যান্ড কতটা জোরে চালানো
+1889|পুনরাবৃত্তি দানায়
+1890|বিলম্বিত শব্দের ছোট টুকরো, ছড়ানো, সুর বদলানো, উল্টো
+1891|প্রতিটি দানা কত লম্বা
+1892|প্রতি সেকেন্ডে কতগুলো দানা
+1893|বিলম্ব সময়ের আশেপাশে কত দূর থেকে দানা নেওয়া হয়
+1894|দানাগুলোর সুর, সেমিটোনে; ফিডব্যাকে প্রতি পুনরাবৃত্তিতে ওঠে
+1895|একটি দানা উল্টো বাজার সম্ভাবনা
 """
 
     private const val MANUAL_BN_1 = """
@@ -24877,6 +25003,13 @@ b94c3fa0|- **DRIVE MID**: মাঝের ব্যান্ড কতটা জ
 e7923d2f|- **MULTIBAND**: নিচ, মাঝ ও উঁচু আলাদাভাবে বিকৃত করে, প্রতিটির নিজস্ব ড্রাইভ।
 9340a10e|- **SPLIT HIGH**: যেখানে মাঝ শেষ হয়ে উঁচু ব্যান্ড শুরু।
 9c8a4dfa|- **SPLIT LOW**: যেখানে নিচের ব্যান্ড শেষ হয়ে মাঝ শুরু।
+45ac8b60|- **Heisenberg-এর দানা** (1.12.2): GRAINS পুনরাবৃত্তিগুলোকে বিলম্বিত শব্দের দানায় বদলায় — GRAIN SIZE, DENSITY, SPRAY (বিলম্ব সময় থেকে কত দূরে), GRAIN PITCH (ফিডব্যাকে প্রতি পুনরাবৃত্তি আবার ওঠে) ও REVERSE (একটি দানা উল্টো বাজার সম্ভাবনা)। FREEZE-এর সঙ্গে দানাগুলো বিলম্ব যা ধরে রাখে তা পড়ে।
+eb68a18e|- **DENSITY**: প্রতি সেকেন্ডে কতগুলো দানা।
+79058dbe|- **GRAIN PITCH**: দানাগুলোর সুর, সেমিটোনে; ফিডব্যাকে প্রতি পুনরাবৃত্তিতে ওঠে।
+1f577354|- **GRAIN SIZE**: প্রতিটি দানা কত লম্বা।
+676e029e|- **GRAINS**: পুনরাবৃত্তি দানায়: বিলম্বিত শব্দের ছোট টুকরো, ছড়ানো, সুর বদলানো, উল্টো।
+f1b42cb2|- **REVERSE**: একটি দানা উল্টো বাজার সম্ভাবনা।
+a27087d5|- **SPRAY**: বিলম্ব সময়ের আশেপাশে কত দূর থেকে দানা নেওয়া হয়।
 """
 
     private const val KO_1 = """
@@ -26749,6 +26882,13 @@ e7923d2f|- **MULTIBAND**: নিচ, মাঝ ও উঁচু আলাদা�
 1886|저역 대역을 얼마나 세게 몰지
 1887|중역 대역을 얼마나 세게 몰지
 1888|고역 대역을 얼마나 세게 몰지
+1889|반복을 알갱이로
+1890|지연된 소리의 짧은 조각을 흩고, 음정을 바꾸고, 거꾸로
+1891|각 그레인의 길이
+1892|초당 그레인 수
+1893|딜레이 시간 주변에서 얼마나 멀리 그레인을 가져올지
+1894|그레인의 음높이(반음); 피드백이 있으면 반복마다 올라감
+1895|그레인이 거꾸로 재생될 확률
 """
 
     private const val MANUAL_KO_1 = """
@@ -27424,6 +27564,13 @@ b94c3fa0|- **DRIVE MID**: 중역 대역을 얼마나 세게 몰지.
 e7923d2f|- **MULTIBAND**: 저역, 중역, 고역을 따로 왜곡하며 각자 드라이브를 가짐.
 9340a10e|- **SPLIT HIGH**: 중역이 끝나고 고역 대역이 시작되는 곳.
 9c8a4dfa|- **SPLIT LOW**: 저역 대역이 끝나고 중역이 시작되는 곳.
+45ac8b60|- **Heisenberg 그레인** (1.12.2): GRAINS는 반복을 지연된 소리의 그레인으로 바꿉니다 — GRAIN SIZE, DENSITY, SPRAY(딜레이 시간에서 얼마나 멀리), GRAIN PITCH(피드백이 있으면 반복마다 다시 올라감), REVERSE(그레인이 거꾸로 재생될 확률). FREEZE와 함께면 그레인은 딜레이가 붙잡은 소리를 읽습니다.
+eb68a18e|- **DENSITY**: 초당 그레인 수.
+79058dbe|- **GRAIN PITCH**: 그레인의 음높이(반음); 피드백이 있으면 반복마다 올라감.
+1f577354|- **GRAIN SIZE**: 각 그레인의 길이.
+676e029e|- **GRAINS**: 반복을 알갱이로: 지연된 소리의 짧은 조각을 흩고, 음정을 바꾸고, 거꾸로.
+f1b42cb2|- **REVERSE**: 그레인이 거꾸로 재생될 확률.
+a27087d5|- **SPRAY**: 딜레이 시간 주변에서 얼마나 멀리 그레인을 가져올지.
 """
 
     private const val UR_1 = """
@@ -29296,6 +29443,13 @@ e7923d2f|- **MULTIBAND**: 저역, 중역, 고역을 따로 왜곡하며 각자 �
 1886|نیچا بینڈ کتنی زور سے چلایا جائے
 1887|درمیانی بینڈ کتنی زور سے چلایا جائے
 1888|اونچا بینڈ کتنی زور سے چلایا جائے
+1889|تکرار ذرّوں میں
+1890|دیر سے آئی آواز کے چھوٹے ٹکڑے، بکھرے، سُر بدلے، الٹے
+1891|ہر ذرّہ کتنا لمبا ہے
+1892|فی سیکنڈ کتنے ذرّے
+1893|تاخیر کے وقت کے آس پاس کتنی دور سے ذرّے لیے جاتے ہیں
+1894|ذرّوں کا سُر، سیمی ٹون میں؛ فیڈبیک کے ساتھ ہر تکرار پر چڑھتا ہے
+1895|کسی ذرّے کے الٹا بجنے کا امکان
 """
 
     private const val MANUAL_UR_1 = """
@@ -29974,5 +30128,12 @@ b94c3fa0|- **DRIVE MID**: درمیانی بینڈ کتنی زور سے چلای�
 e7923d2f|- **MULTIBAND**: نیچے، درمیان اور اونچے کو الگ الگ بگاڑتا ہے، ہر ایک کا اپنا ڈرائیو۔
 9340a10e|- **SPLIT HIGH**: جہاں درمیانی ختم ہو کر اونچا بینڈ شروع ہوتا ہے۔
 9c8a4dfa|- **SPLIT LOW**: جہاں نیچا بینڈ ختم ہو کر درمیانی شروع ہوتا ہے۔
+45ac8b60|- **Heisenberg کے ذرّے** (1.12.2): GRAINS تکرار کو دیر سے آئی آواز کے ذرّوں میں بدلتا ہے — GRAIN SIZE، DENSITY، SPRAY (تاخیر کے وقت سے کتنی دور)، GRAIN PITCH (فیڈبیک کے ساتھ ہر تکرار پھر چڑھتی ہے) اور REVERSE (کسی ذرّے کے الٹا بجنے کا امکان)۔ FREEZE کے ساتھ ذرّے وہ پڑھتے ہیں جو تاخیر نے تھام رکھا ہے۔
+eb68a18e|- **DENSITY**: فی سیکنڈ کتنے ذرّے۔
+79058dbe|- **GRAIN PITCH**: ذرّوں کا سُر، سیمی ٹون میں؛ فیڈبیک کے ساتھ ہر تکرار پر چڑھتا ہے۔
+1f577354|- **GRAIN SIZE**: ہر ذرّہ کتنا لمبا ہے۔
+676e029e|- **GRAINS**: تکرار ذرّوں میں: دیر سے آئی آواز کے چھوٹے ٹکڑے، بکھرے، سُر بدلے، الٹے۔
+f1b42cb2|- **REVERSE**: کسی ذرّے کے الٹا بجنے کا امکان۔
+a27087d5|- **SPRAY**: تاخیر کے وقت کے آس پاس کتنی دور سے ذرّے لیے جاتے ہیں۔
 """
 }

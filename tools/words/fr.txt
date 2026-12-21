@@ -1864,3 +1864,10 @@
 1886|À quel point la bande grave est saturée
 1887|À quel point la bande médium est saturée
 1888|À quel point la bande aiguë est saturée
+1889|Les répétitions en grains
+1890|de courts morceaux du son retardé, éparpillés, transposés, à l'envers
+1891|La durée de chaque grain
+1892|Combien de grains par seconde
+1893|À quelle distance du temps de délai les grains sont pris
+1894|La hauteur des grains, en demi-tons ; avec du feedback, elle monte à chaque répétition
+1895|La probabilité qu'un grain joue à l'envers

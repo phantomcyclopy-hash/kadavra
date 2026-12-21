@@ -1,0 +1,7 @@
+45ac8b60|- **Granos de Heisenberg** (1.12.2): GRAINS convierte las repeticiones en granos del sonido retrasado — GRAIN SIZE, DENSITY, SPRAY (qué tan lejos del tiempo del delay), GRAIN PITCH (con feedback, cada repetición sube otra vez) y REVERSE (la probabilidad de que un grano suene al revés). Con FREEZE, los granos leen lo que guarda el delay.
+eb68a18e|- **DENSITY**: Cuántos granos por segundo.
+79058dbe|- **GRAIN PITCH**: La altura de los granos, en semitonos; con feedback, sube en cada repetición.
+1f577354|- **GRAIN SIZE**: Cuánto dura cada grano.
+676e029e|- **GRAINS**: Las repeticiones en granos: trozos cortos del sonido retrasado, dispersos, afinados, al revés.
+f1b42cb2|- **REVERSE**: La probabilidad de que un grano suene al revés.
+a27087d5|- **SPRAY**: Qué tan lejos del tiempo del delay se toman los granos.

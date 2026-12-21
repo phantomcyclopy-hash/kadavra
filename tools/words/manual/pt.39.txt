@@ -1,0 +1,7 @@
+45ac8b60|- **Grãos do Heisenberg** (1.12.2): GRAINS transforma as repetições em grãos do som atrasado — GRAIN SIZE, DENSITY, SPRAY (quão longe do tempo do delay), GRAIN PITCH (com feedback, cada repetição sobe de novo) e REVERSE (a chance de um grão tocar de trás para frente). Com FREEZE, os grãos leem o que o delay guarda.
+eb68a18e|- **DENSITY**: Quantos grãos por segundo.
+79058dbe|- **GRAIN PITCH**: A altura dos grãos, em semitons; com feedback, sobe a cada repetição.
+1f577354|- **GRAIN SIZE**: Quanto dura cada grão.
+676e029e|- **GRAINS**: As repetições em grãos: pedaços curtos do som atrasado, espalhados, afinados, de trás para frente.
+f1b42cb2|- **REVERSE**: A chance de um grão tocar de trás para frente.
+a27087d5|- **SPRAY**: Quão longe do tempo do delay os grãos são tirados.

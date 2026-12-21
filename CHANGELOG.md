@@ -1,4 +1,10 @@
 # Changelog
+## 1.12.2 — Heisenberg: granular delay
+- **GRAINS** on Heisenberg's LOOP page: what is heard and fed back is not one read of the line but grains of it —
+  **GRAIN SIZE** (10–500 ms), **DENSITY** (1–100 a second), **SPRAY** (how far around the delay time), **GRAIN PITCH**
+  (±12 semitones: with feedback, every repeat climbs again), **REVERSE** (each grain's chance of playing backwards).
+- As loud as the plain delay whatever the size and density; a grain never reads past what has been written; with
+  FREEZE, the grains read what the line holds. Size, density, spray and pitch can be moved by modulation.
 ## 1.12.1 — Heisenberg: multiband distortion
 - **MULTIBAND** in Heisenberg's distortion: the sound split at **SPLIT LOW** and **SPLIT HIGH** (Linkwitz–Riley,
   summed flat) and each band shaped with its own drive — **DRIVE LOW**, **DRIVE MID**, **DRIVE HIGH** (moved by

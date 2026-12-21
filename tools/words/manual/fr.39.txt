@@ -1,0 +1,7 @@
+45ac8b60|- **Grains de Heisenberg** (1.12.2) : GRAINS change les répétitions en grains du son retardé — GRAIN SIZE, DENSITY, SPRAY (à quelle distance du temps de délai), GRAIN PITCH (avec du feedback, chaque répétition remonte) et REVERSE (la probabilité qu'un grain joue à l'envers). Avec FREEZE, les grains lisent ce que le délai garde.
+eb68a18e|- **DENSITY** : Combien de grains par seconde.
+79058dbe|- **GRAIN PITCH** : La hauteur des grains, en demi-tons ; avec du feedback, elle monte à chaque répétition.
+1f577354|- **GRAIN SIZE** : La durée de chaque grain.
+676e029e|- **GRAINS** : Les répétitions en grains : de courts morceaux du son retardé, éparpillés, transposés, à l'envers.
+f1b42cb2|- **REVERSE** : La probabilité qu'un grain joue à l'envers.
+a27087d5|- **SPRAY** : À quelle distance du temps de délai les grains sont pris.

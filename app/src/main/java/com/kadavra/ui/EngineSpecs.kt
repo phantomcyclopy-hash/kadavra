@@ -443,6 +443,9 @@ fun heisenbergSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): Engine
         boundSlider(h.freqShiftHz, hp, up), boundSlider(h.diffusion, hp, up),
     )
     val loop2 = listOf<Cell>(boundSlider(h.modDepthMs, hp, up), boundSlider(h.modRateHz, hp, up), boundButton(vm, h.freeze, hp, !b, "freeze", up), boundSlider(h.tailSeconds, hp, up))
+    // 1.12.2: the granular delay
+    val grains = listOf<Cell>(boundButton(vm, h.granular, hp, !b, "grains", up)) + (if (!hp.granular) emptyList() else listOf(
+        boundSlider(h.grainMs, hp, up), boundSlider(h.grainDensity, hp, up), boundSlider(h.grainSpray, hp, up), boundSlider(h.grainPitch, hp, up), boundSlider(h.grainReverse, hp, up)))
     val mb = hp.multiband && hp.shape != com.kadavra.dsp.DistShape.CRUSH
     val dist = listOfNotNull<Cell>(
         boundButton(vm, h.shape, hp, !b, "shape", up),
@@ -458,7 +461,7 @@ fun heisenbergSpec(ui: UiState, wf: WaveformData?, vm: KadavraViewModel): Engine
         boundButton(vm, h.oversample, hp, !b, "quality", up),
     )
     return EngineSpec(
-        pages = listOf(ModulePage("DELAY", listOf(delay1, delay2)), ModulePage("LOOP", listOf(loop1, loop2)), ModulePage("DIST", listOf(dist)), slicesPage(ui, vm)),
+        pages = listOf(ModulePage("DELAY", listOf(delay1, delay2)), ModulePage("LOOP", listOf(loop1, loop2, grains)), ModulePage("DIST", listOf(dist)), slicesPage(ui, vm)),
         canProcess = estimate?.isSuccess == true && !hp.isNoOp,
         problem = estimate?.exceptionOrNull()?.message ?: if (hp.isNoOp) "mix 0 and shape off: nothing to do" else null,
         onProcess = { vm.jobs.startHeisenberg() },

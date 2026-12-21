@@ -189,12 +189,25 @@ object HeisenbergParamSpecs {
     val driveMid = unit("driveMid", "DRIVE MID", 0.3, { it.driveMid }) { p, v -> p.copy(driveMid = v) }
     val driveHigh = unit("driveHigh", "DRIVE HIGH", 0.3, { it.driveHigh }) { p, v -> p.copy(driveHigh = v) }
 
+    // 1.12.2
+    val granular = ParamBinding<HeisenbergParams>(ParamSpec.toggle("heisenberg.granular", "GRAINS", false),
+        { if (it.granular) 1.0 else 0.0 }, { p, v -> p.copy(granular = v >= 0.5) })
+    val grainMs = ParamBinding<HeisenbergParams>(ParamSpec("heisenberg.grainMs", "GRAIN SIZE", 10.0, 500.0, 80.0, Scale.LOG, 1.0, "%.0f ms"),
+        { it.grainMs }, { p, v -> p.copy(grainMs = v) })
+    val grainDensity = ParamBinding<HeisenbergParams>(ParamSpec("heisenberg.grainDensity", "DENSITY", 1.0, 100.0, 20.0, Scale.LOG, 10.0, "%.1f /s"),
+        { it.grainDensity }, { p, v -> p.copy(grainDensity = v) })
+    val grainSpray = unit("grainSpray", "SPRAY", 0.2, { it.grainSpray }) { p, v -> p.copy(grainSpray = v) }
+    val grainPitch = ParamBinding<HeisenbergParams>(ParamSpec("heisenberg.grainPitch", "GRAIN PITCH", -12.0, 12.0, 0.0, resolution = 10.0, format = "%+.1f st"),
+        { it.grainPitch }, { p, v -> p.copy(grainPitch = v) })
+    val grainReverse = unit("grainReverse", "REVERSE", 0.0, { it.grainReverse }) { p, v -> p.copy(grainReverse = v) }
+
     val module = ModuleParams("heisenberg", listOf(
         delayMs, feedback, delayMix, pingPong, tailSeconds, shift, fbLowHz, fbHighHz,
         shape, drive, distMix, levelDb, bits, rate, distAfter,
         oversample, sync, syncFeel, bpm, linkFeedback, feedbackR, taps, modDepthMs, modRateHz, fbDrive, freeze,
         freqShiftHz, diffusion, tapPattern,
         multiband, xLowHz, xHighHz, driveLow, driveMid, driveHigh,
+        granular, grainMs, grainDensity, grainSpray, grainPitch, grainReverse,
     ))
 }
 

@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.12.1)
+# Kadavra — manual (v1.12.2)
 
 Hecho a partir de las propias descripciones de la app sobre sus módulos, páginas y controles. En la app: ? en el panel de un módulo.
 
@@ -34,6 +34,7 @@ Hecho a partir de las propias descripciones de la app sobre sus módulos, págin
 - **Stutter** (+ Añadir → Breaks y suciedad): un beat repeat — cada pulso, 2 pulsos, compás…, desde DÓNDE y DURANTE CUÁNTO, se captura y repite un trozo de la CUADRÍCULA (1/4 a 1/64, tresillos), cada repetición con más FADE y PITCH, al revés si se pide, con una PROBABILIDAD decidida siempre igual. **Crusher**: drive hacia una forma (suave, dura, pliegue, rectificación), frecuencia de muestreo, bits, tono, salida. Ambos funcionan también en pistas, buses y el master, al pulso de la canción.
 - **Synthwave** (0.62): + Añadir → **Sintetizador FM** (dos operadores: RATIO, DEPTH, DEPTH DECAY, DEPTH HOLD, FEEDBACK — pianos eléctricos, campanas, bajos), osciladores con hasta 7 voces al unísono (un supersaw); efectos **Chorus** (modos I, II, I+II o libre) y **Pump** (el nivel baja en cada pulso, 1/8, 1/2 o compás y vuelve siguiendo una curva: el bombeo de sidechain al ritmo de la canción).
 - **Módulos más profundos, sin presets** (0.65): los sonidos se construyen, no se eligen — + Añadir ofrece solo módulos. **Cuerda pulsada** (Karplus–Strong): BRIGHTNESS (de fieltro a púa), RING (segundos hasta apagarse en el do central; las notas graves duran más), POSITION (cerca del puente fino, en el centro redondo); con la envolvente, el filtro, los LFO y la modulación de cualquier módulo — guitarras, arpas, kotos, bajos, campanas pulsadas. Todo módulo de oscilador, FM y cuerda tiene un modo de filtro **FORMANT** (tres resonancias vocálicas: el deslizador de corte pasa a ser VOWEL, u o a e i, y se mueve con la envolvente del filtro, los LFO y la modulación — bajos que hablan, coros, barridos de vocales) y **DRIVE** (saturación tras el filtro).
+- **Granos de Heisenberg** (1.12.2): GRAINS convierte las repeticiones en granos del sonido retrasado — GRAIN SIZE, DENSITY, SPRAY (qué tan lejos del tiempo del delay), GRAIN PITCH (con feedback, cada repetición sube otra vez) y REVERSE (la probabilidad de que un grano suene al revés). Con FREEZE, los granos leen lo que guarda el delay.
 - **Heisenberg multibanda** (1.12.1): MULTIBAND divide la distorsión en graves, medios y agudos en SPLIT LOW y SPLIT HIGH, cada banda con su drive (DRIVE LOW, DRIVE MID, DRIVE HIGH): un medio sucio sobre un grave limpio, o un grave crujiente bajo agudos claros.
 - **El bucle de Heisenberg** (1.12.0): FREQ SHIFT mueve cada repetición unos Hz (no semitonos), así que las repeticiones suben o bajan en espiral y se vuelven metálicas; DIFFUSION las difumina, de ecos limpios a un velo; con más de un tap, PATTERN los coloca por igual, acelerando, arrastrando o con swing.
 - **Guías de onda: lengüeta soplada y cuerda frotada** (1.11.4): modelos físicos que suenan mientras se mantiene la tecla — un tubo soplado por una lengüeta (como un clarinete) o una cuerda frotada con arco. BREATH o BOW WEIGHT (el movimiento SHAPE lo mueve), NOISE (soplo o resina), TONE (el brillo con que reflejan los extremos) y, en la cuerda, POSITION (más cerca del puente es más brillante). Suenan afinados en todo el teclado.
@@ -347,6 +348,7 @@ Corta la entrada en trozos y los reordena antes de que este módulo la procese (
 
 - **BITS**: Resolución del bit crusher, de 1 a 16 bits (menos = más áspero).
 - **BPM**: El tempo que siguen los delays sincronizados (el de la sesión, fijado al ejecutar).
+- **DENSITY**: Cuántos granos por segundo.
 - **DIFFUSION**: Difumina cada repetición: de ecos limpios a un velo cerca de una reverb.
 - **DRIVE**: Con qué fuerza se empuja la señal contra la curva, de 0 a 1.
 - **DRIVE HIGH**: Cuánto se satura la banda aguda.
@@ -361,6 +363,9 @@ Corta la entrada en trozos y los reordena antes de que este módulo la procese (
 - **SENSACIÓN**: Con SINCR.: normal, con puntillo (×1,5) o tresillo (×2/3).
 - **CONGELAR**: Mantiene lo que hay en el delay y lo repite sin fin; la entrada deja de entrar.
 - **FREQ SHIFT**: Mueve cada repetición tantos Hz, no semitonos: las repeticiones suben o bajan en espiral y se vuelven metálicas.
+- **GRAIN PITCH**: La altura de los granos, en semitonos; con feedback, sube en cada repetición.
+- **GRAIN SIZE**: Cuánto dura cada grano.
+- **GRAINS**: Las repeticiones en granos: trozos cortos del sonido retrasado, dispersos, afinados, al revés.
 - **NIVEL**: Nivel de salida tras la distorsión, de -24 a +12 dB.
 - **VINCULAR**: Activado: ambos lados repiten con FEEDBACK. Desactivado: el lado derecho tiene su propia cantidad (FEEDBACK D).
 - **MEZCLA**: Equilibrio entre seco y ecos, de 0 a 1.
@@ -372,11 +377,13 @@ Corta la entrada en trozos y los reordena antes de que este módulo la procese (
 - **PING**: Ping-pong: los ecos alternan entre izquierda y derecha.
 - **CALIDAD**: Ejecuta la distorsión a 2× o 4× la frecuencia: HARD y FOLD dejan de generar aliasing áspero. Algo más de CPU.
 - **VELOCIDAD**: Retención de muestras del bit crusher, de 1 a 64 (más alto = frecuencia de muestreo efectiva más baja).
+- **REVERSE**: La probabilidad de que un grano suene al revés.
 - **FORMA**: Curva de distorsión: recorte suave, recorte duro, asimétrica, plegado de onda o reducción de bits. Aún sin sobremuestreo: duro, plegado y reducción generan aliasing.
 - **DESPLAZAR**: Cambio de altura aplicado de nuevo en cada repetición, de -12 a +12 semitonos (espirales que suben o bajan).
 - **CORTES**: Activa o desactiva la etapa previa de cortes. Desactivada: el módulo procesa la entrada tal cual.
 - **SPLIT HIGH**: Dónde termina la banda media y empieza la aguda.
 - **SPLIT LOW**: Dónde termina la banda grave y empieza la media.
+- **SPRAY**: Qué tan lejos del tiempo del delay se toman los granos.
 - **SINCR.**: El delay como valor de nota al tempo de la sesión (1/4 = un pulso). Libre: TIEMPO en ms.
 - **COLA**: Tiempo extra añadido tras la entrada para que los ecos terminen de sonar, de 0 a 10 s.
 - **TAPS**: De 1 a 4 ecos repartidos por igual en el tiempo, alternando lados, los últimos más fuertes: patrones rítmicos.
