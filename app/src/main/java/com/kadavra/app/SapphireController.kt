@@ -876,6 +876,7 @@ class SapphireController(internal val h: SessionHost) {
             LayerSource.FM4 -> fm4Layer()
             LayerSource.MODAL -> modalLayer()
             LayerSource.WAVEGUIDE -> waveguideLayer(com.kadavra.cindy.WaveguideModel.REED)
+            LayerSource.DRONE -> droneLayer()
         }
         edit("add layer") { x ->
             SongEdits.updateInstrument(x, i) { y ->
@@ -1218,6 +1219,10 @@ class SapphireController(internal val h: SessionHost) {
         amp = com.kadavra.cindy.Envelope(0.0, 100.0, 1.0, 250.0), level = -6.0, velocity = 0.4)
     fun newWaveguide(ch: Int, m: com.kadavra.cindy.WaveguideModel) = newChannelInstrument(ch, TrackerInstrument(if (m == com.kadavra.cindy.WaveguideModel.REED) "Blown reed" else "Bowed string",
         kind = "layers", voicing = Voicing(voices = 6), layers = listOf(waveguideLayer(m))))
+    /** 1.13.4: Guglielmo under the keys — a slow swell in and out (a drone is held, not struck). */
+    private fun droneLayer() = Layer("Guglielmo", source = LayerSource.DRONE, filter = com.kadavra.cindy.FilterMode.OFF,
+        amp = com.kadavra.cindy.Envelope(400.0, 100.0, 1.0, 1200.0), level = -3.0, velocity = 0.3)
+    fun newDrone(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Guglielmo", kind = "layers", voicing = Voicing(voices = 6), layers = listOf(droneLayer())))
     fun newAdditive(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Additive", kind = "layers", voicing = Voicing(), layers = listOf(addLayer())))
     fun newPd(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Phase distortion", kind = "layers", voicing = Voicing(), layers = listOf(pdLayer())))
     fun newFold(ch: Int) = newChannelInstrument(ch, TrackerInstrument("Wavefolder", kind = "layers", voicing = Voicing(), layers = listOf(foldLayer())))

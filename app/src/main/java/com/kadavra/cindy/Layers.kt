@@ -21,7 +21,9 @@ package com.kadavra.cindy
  * 1.11.1: ADD — additive: up to [Layer.MAX_PARTIALS] sine partials, their levels by a tilt (and odd against even), their
  * spacing stretched like a stiff string's, the higher ones dying sooner.
  */
-enum class LayerSource { OSC, WAV, SF2, PATCH, FM, PLUCK, TABLE, GRAIN, PD, FOLD, ADD, FM4, MODAL, WAVEGUIDE }
+enum class LayerSource { OSC, WAV, SF2, PATCH, FM, PLUCK, TABLE, GRAIN, PD, FOLD, ADD, FM4, MODAL, WAVEGUIDE,
+    /** 1.13.4: Guglielmo under the keys — noise through a resonant bank on the note's partials, a wall of detuned oscillators, chaos. */
+    DRONE }
 
 /** 1.11.4: what a WAVEGUIDE layer models — a reed blown into a tube (a clarinet's), a string bowed. */
 enum class WaveguideModel(val label: String) { REED("reed"), BOW("bow") }
@@ -284,6 +286,21 @@ data class Layer(
     val wgNoise: Double = 0.15,
     val wgTone: Double = 0.5,
     val wgPosition: Double = 0.13,
+    /**
+     * 1.13.4, DRONE (Guglielmo as a live source): noise through [gugModes] resonant band-passes on the note's partials
+     * (stretched like a stiff string's by [gugStretch] 0..1, resonance [gugQ] 5..1000 — the SHAPE motion moves it —, the
+     * higher ones darker by [gugColor] 0..1), and a wall of eight oscillators around the first harmonics detuned up to
+     * [gugSpread] cents, each swelling slowly on its own; [gugWall] 0 (the bank) .. 1 (the wall); a Lorenz attractor per
+     * voice, [gugRate] its speed, bends the bank by up to ±3 semitones × [gugChaos] and swells the wall.
+     */
+    val gugModes: Int = 8,
+    val gugQ: Double = 120.0,
+    val gugStretch: Double = 0.1,
+    val gugColor: Double = 0.4,
+    val gugWall: Double = 0.3,
+    val gugSpread: Double = 12.0,
+    val gugChaos: Double = 0.2,
+    val gugRate: Double = 0.2,
     /** 0.94.0, TABLE: its frames (empty: [TableFrame.DEFAULT]) and where it reads among them, 0 (the first) .. 1 (the last). */
     val table: List<TableFrame> = emptyList(),
     val tablePos: Double = 0.0,
@@ -351,7 +368,7 @@ data class Layer(
     val velHigh: Int = 127,
 ) {
     val perVoice: Boolean get() = source == LayerSource.OSC || source == LayerSource.WAV || source == LayerSource.FM || source == LayerSource.PLUCK ||
-        source == LayerSource.TABLE || source == LayerSource.GRAIN || source == LayerSource.PD || source == LayerSource.FOLD || source == LayerSource.ADD || source == LayerSource.FM4 || source == LayerSource.MODAL || source == LayerSource.WAVEGUIDE
+        source == LayerSource.TABLE || source == LayerSource.GRAIN || source == LayerSource.PD || source == LayerSource.FOLD || source == LayerSource.ADD || source == LayerSource.FM4 || source == LayerSource.MODAL || source == LayerSource.WAVEGUIDE || source == LayerSource.DRONE
 
     /** 0.94.0: the wavetable played ([table], or the default's when empty). */
     val frames: List<TableFrame> get() = table.take(TableFrame.MAX).ifEmpty { TableFrame.DEFAULT }
@@ -375,6 +392,9 @@ data class Layer(
         const val MAX_PARTIALS = 32
         /** 1.11.3: a modal layer's modes at most. */
         const val MAX_MODES = 16
+        /** 1.13.4: a drone layer's bank modes at most, and its wall's oscillators. */
+        const val MAX_DRONE_MODES = 16
+        const val DRONE_WALL = 8
     }
 }
 

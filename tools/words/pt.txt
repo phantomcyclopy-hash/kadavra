@@ -1908,3 +1908,7 @@
 1937|um congelamento e borrão espectral
 1938|o que entra segurado sem fim ou desfeito como um esticamento lento
 1939|Mouton
+1940|Guglielmo
+1941|ruído e drone sob as teclas
+1942|um banco ressonante nos parciais de cada nota, uma parede de osciladores desafinados, caos
+1943|velocidade do caos

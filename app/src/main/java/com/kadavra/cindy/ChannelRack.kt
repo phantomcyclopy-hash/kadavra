@@ -35,7 +35,7 @@ object ChannelRack {
     }
 
     /** 0.65.0: no preset sounds any more — modules to build any sound from (PLUCK: a plucked string). */
-    enum class Action { PASTE, SAW, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO, FM, CONSOLE, PLUCK, TABLE, GRAIN, MODS, FIELD, PD, FOLD, ADD, FM4, MODAL, REED, BOW }
+    enum class Action { PASTE, SAW, SAMPLER, SOUNDFONT, MODULAR, ARP, FX, DRUMS, AUDIO, FM, CONSOLE, PLUCK, TABLE, GRAIN, MODS, FIELD, PD, FOLD, ADD, FM4, MODAL, REED, BOW, DRONE }
 
     /**
      * Something "+ Add" offers. [arg]: the [InsertKind]'s ordinal for
@@ -136,6 +136,7 @@ object ChannelRack {
             items += Item(Section.INSTRUMENT, "Modal", "a struck body ringing in its own modes: bars, marimbas, bells, plates, drums, glass", Action.MODAL, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Blown reed", "a tube blown through a reed, modelled: clarinet-like, breathy, alive while held", Action.REED, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Bowed string", "a string bowed, modelled: the bow grips and slips — weight, where it bows, rosin", Action.BOW, enabled = !full, note = why)
+            items += Item(Section.INSTRUMENT, "Guglielmo", "noise and drone under the keys: a resonant bank on each note's partials, a wall of detuned oscillators, chaos", Action.DRONE, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Wavetable", "cycles drawn by hand or built from harmonics, morphed one into the next: glassy, vocal, digital, evolving", Action.TABLE, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Field", "Lambda's field as a wavetable: a seed's mathematics streaming under the keys", Action.FIELD, enabled = !full, note = why)
             items += Item(Section.INSTRUMENT, "Phase distortion", "a cosine bent into saws, pulses and resonant peaks: clean, bright, digital", Action.PD, enabled = !full, note = why)

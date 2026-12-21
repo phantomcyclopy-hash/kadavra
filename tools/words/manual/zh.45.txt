@@ -1,0 +1,1 @@
+292b2915|- **Guglielmo 作为乐器**（1.13.4）：+ Add → Guglielmo 用琴键演奏它的噪声与持续音——每个音符都有自己在泛音上的共振滤波器组（MODES、RESONANCE、STRETCH、COLOR）、自己的失谐振荡器之墙（WALL、SPREAD），以及弯曲滤波器组的混沌（CHAOS、SPEED）；SHAPE 动态控制共振。

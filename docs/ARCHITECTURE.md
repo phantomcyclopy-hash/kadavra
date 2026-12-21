@@ -280,6 +280,13 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Guglielmo live (1.13.4)
+- `LayerSource.DRONE` (`Layer.gugModes` / `gugQ` / `gugStretch` / `gugColor` / `gugWall` / `gugSpread` / `gugChaos` /
+  `gugRate`, defaults so older layers are unchanged); `LayerSynth.droneBlock`: per voice × layer, two-pole band-passes
+  of 0 dB peak scaled by 1/√(π f/(Q·rate)) (as loud as the noise whatever the width) and k^−(0.2 + 1.6·color), summed to
+  0.35 RMS; eight phasors (harmonics 1, 1, 2, 2, 3, 4, 5, 6; the pairs a quarter turn apart) normalised each block over
+  their swells; a `LorenzAttractor` per voice × layer made with the synth. + Add → Guglielmo (`Action.DRONE`).
+
 ## Mouton live (1.13.3)
 - `dsp/MoutonLive.kt`: `MoutonLiveSpecs.freeze` and `MoutonLiveProcessor` (an STFT of 2048/4096/8192 at 48 kHz,
   √Hann in and out a quarter window apart; per band a one-pole magnitude smear, the phase vocoder's turn per window

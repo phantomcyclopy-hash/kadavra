@@ -1902,3 +1902,7 @@
 1937|un gel et un flou spectraux
 1938|ce qui entre tenu sans fin ou délavé comme un lent étirement
 1939|Mouton
+1940|Guglielmo
+1941|bruit et drone sous les touches
+1942|un banc résonant sur les partiels de chaque note, un mur d'oscillateurs désaccordés, le chaos
+1943|vitesse du chaos

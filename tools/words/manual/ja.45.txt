@@ -1,0 +1,1 @@
+292b2915|- **楽器としての Guglielmo**（1.13.4）：+ Add → Guglielmo はそのノイズとドローンを鍵盤から鳴らす——各ノートが自分の倍音上の共鳴バンク（MODES、RESONANCE、STRETCH、COLOR）、デチューンしたオシレーターの壁（WALL、SPREAD）、バンクを曲げるカオス（CHAOS、SPEED）を持つ。SHAPE モーションは共鳴を動かす。

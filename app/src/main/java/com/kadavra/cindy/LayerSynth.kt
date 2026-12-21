@@ -55,7 +55,7 @@ class LayerSynth(
             // 0.94.0: the granulator reads the same part kept as the sampler; the wavetable is built (or found) once
             LayerSource.GRAIN -> samples(l.sample)?.let { SampleEdit.prepare(it, l.copy(slices = emptyList())) }?.let { sample[i] = it.data }
             LayerSource.TABLE -> tables[i] = WaveTables.build(l.frames)
-            LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD, LayerSource.FM4, LayerSource.MODAL, LayerSource.WAVEGUIDE -> {}
+            LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD, LayerSource.FM4, LayerSource.MODAL, LayerSource.WAVEGUIDE, LayerSource.DRONE -> {}
         }
         hasVoiceLayer = layers.indices.any { val l = layers[it]; l.perVoice && (!l.usesSample || sample[it] != null) }
     }
@@ -124,6 +124,16 @@ class LayerSynth(
     private val mdY1 = DoubleArray(nmd); private val mdY2 = DoubleArray(nmd)
     private val mdHit = FloatArray(if (nmd > 0) n2 else 0)
     private val mdB1 = DoubleArray(Layer.MAX_MODES); private val mdB2 = DoubleArray(Layer.MAX_MODES); private val mdIn = DoubleArray(Layer.MAX_MODES)
+    // 1.13.4, DRONE: per voice × layer — the bank's two-pole states (×modes), the wall's phasors and swells (×oscillators),
+    // a Lorenz attractor each (seeded by its place, made here: nothing is made while playing)
+    private val ndr = if (layers.any { it.source == LayerSource.DRONE }) n2 else 0
+    private val drZ1 = DoubleArray(ndr * Layer.MAX_DRONE_MODES); private val drZ2 = DoubleArray(drZ1.size)
+    private val drRe = DoubleArray(ndr * Layer.DRONE_WALL); private val drIm = DoubleArray(drRe.size)
+    private val drLfo = DoubleArray(drRe.size); private val drAmp = DoubleArray(drRe.size)
+    private val drChaos: Array<com.kadavra.dsp.LorenzAttractor> = Array(ndr) { com.kadavra.dsp.LorenzAttractor(it + 1L) }
+    private val drB0 = DoubleArray(Layer.MAX_DRONE_MODES); private val drA1 = DoubleArray(Layer.MAX_DRONE_MODES); private val drA2 = DoubleArray(Layer.MAX_DRONE_MODES)
+    private val drW = DoubleArray(Layer.MAX_DRONE_MODES)
+    private val drNoise = DoubleArray(SUB)
     // 1.11.2, FM4: per voice × layer × operator — its phase, envelope level and stage; operator 4's last two outputs
     private val n4 = if (layers.any { it.source == LayerSource.FM4 }) n2 * 4 else 0
     private val f4Ph = DoubleArray(n4); private val f4El = FloatArray(n4); private val f4St = IntArray(n4)
@@ -263,6 +273,10 @@ class LayerSynth(
                 // a waveguide starts at rest (a voice taken over keeps nothing of the last note)
                 if (wgLen > 0 && l.source == LayerSource.WAVEGUIDE) {
                     if (!retrigger || aStage[x] == 0) { java.util.Arrays.fill(wgA, x * wgLen, x * wgLen + wgLen, 0f); java.util.Arrays.fill(wgB, x * wgLen, x * wgLen + wgLen, 0f); wgLp[x] = 0f; wgPrev[x] = 0f; wgEnv[x] = 0f; java.util.Arrays.fill(wgH, x * HB_N, x * HB_N + HB_N, 0f) }
+                }
+                // a drone's wall starts at its own phases, its swells from nothing (the bank and the chaos run on)
+                if (ndr > 0 && l.source == LayerSource.DRONE && (!retrigger || aStage[x] == 0)) {
+                    for (k in 0 until Layer.DRONE_WALL) { val o = x * Layer.DRONE_WALL + k; val a = 2 * PI * DRONE_PH[k]; drRe[o] = cos(a); drIm[o] = sin(a); drLfo[o] = DRONE_PH[(k + 3) % Layer.DRONE_WALL]; drAmp[o] = 0.0 }
                 }
                 // a modal body is struck (its modes keep ringing from before: a second strike adds to them)
                 if (nmd > 0 && l.source == LayerSource.MODAL && inZone) mdHit[x] = maxOf(0.05f, vel)
@@ -770,6 +784,8 @@ class LayerSynth(
                     }
                     mdHit[x] = 0f
                     for (j in 0 until n) { val o = vbL[j]; vbL[j] = o * pl; vbR[j] = o * pr }
+                } else if (l.source == LayerSource.DRONE && ndr > 0) {
+                    droneBlock(x, l, pitch, pan, mPw, n, inv)
                 } else if (l.source == LayerSource.FM4 && n4 > 0) {
                     // 1.11.2: four operators. Each modulator's depth is capped so what it makes stays under Nyquist:
                     // an operator reaches (its ratio + Σ over its modulators of (depth + 1) × their reach) × the note (Carson),
@@ -1192,9 +1208,112 @@ class LayerSynth(
     /** 0.88.0: an exponential segment's step over [n] frames at once (block rate): 1 − (1 − c)ⁿ. */
     private fun blockCoef(ms: Double, n: Int): Float = (1.0 - Math.pow(1.0 - coefOf(ms), n.toDouble())).toFloat()
 
+    /**
+     * 1.13.4: one block of a DRONE layer into [vbL]/[vbR] — Guglielmo's bank (white noise through two-pole band-passes of
+     * 0 dB peak at the note's stretched partials, each scaled by 1/√(π f / (Q·rate)) so it comes out as loud as the noise
+     * whatever its width, the higher ones by k^−(0.2 + 1.6·COLOR)), its wall (eight phasors) and its chaos (a Lorenz
+     * attractor bending the bank and swelling the wall), both summed to about 0.35 RMS and balanced by WALL.
+     */
+    private fun droneBlock(x: Int, l: Layer, pitch: Double, pan: Double, mPw: Double, n: Int, inv: Double) {
+        val f0 = hzFast(pitch) * inv
+        val chaos = l.gugChaos.coerceIn(0.0, 1.0)
+        val lz = drChaos[x]
+        if (chaos > 0.0) lz.advance(l.gugRate.coerceIn(0.01, 4.0) * n * inv)
+        val nx = if (chaos > 0.0) lz.nx else 0.0; val ny = if (chaos > 0.0) lz.ny else 0.0
+        val swell = if (chaos > 0.0) maxOf(0.0, 1.0 + chaos * 0.8 * lz.nz) else 1.0
+        val q = (l.gugQ * Math.pow(16.0, mPw)).coerceIn(2.0, 2000.0)
+        val nm = l.gugModes.coerceIn(1, Layer.MAX_DRONE_MODES)
+        val tilt = 0.2 + 1.6 * l.gugColor.coerceIn(0.0, 1.0)
+        val st = l.gugStretch.coerceIn(0.0, 1.0)
+        val wallMix = l.gugWall.coerceIn(0.0, 1.0)
+        val bankG = cos(wallMix * PI / 2); val wallG = sin(wallMix * PI / 2)
+        var sum2 = 0.0
+        for (k in 0 until nm) {
+            val kk = k + 1.0
+            val bend = Math.pow(2.0, chaos * 3.0 / 12.0 * (if (k % 2 == 0) nx else ny))
+            val inc = f0 * kk * Math.sqrt(1.0 + st * kk * kk) * bend
+            if (inc >= 0.45 || inc <= 0.0) { drW[k] = 0.0; continue }
+            val w = 2 * PI * inc
+            val al = sin(w) / (2 * q)
+            val a0 = 1 + al
+            drB0[k] = al / a0; drA1[k] = -2 * cos(w) / a0; drA2[k] = (1 - al) / a0
+            var g = Math.pow(kk, -tilt)
+            if (inc > 0.40) g *= (0.45 - inc) / 0.05
+            sum2 += g * g
+            drW[k] = g / Math.sqrt(PI * inc / q)
+        }
+        val bankNorm = if (sum2 > 1e-12) 0.35 * bankG / Math.sqrt(sum2) else 0.0
+        java.util.Arrays.fill(vbL, 0, n, 0f); java.util.Arrays.fill(vbR, 0, n, 0f)
+        if (bankNorm > 0.0) {
+            for (j in 0 until n) drNoise[j] = noise.bi() * 1.7320508
+            val oz = x * Layer.MAX_DRONE_MODES
+            for (k in 0 until nm) {
+                val gk = drW[k] * bankNorm
+                if (gk == 0.0) continue
+                // each mode at its own side of the voice's place (the odd ones left, the even right)
+                val ang = ((pan + if (k % 2 == 0) 0.4 else -0.4).coerceIn(-1.0, 1.0) + 1) * PI / 4
+                val pl = (cos(ang) * 1.4142135 * gk).toFloat(); val pr = (sin(ang) * 1.4142135 * gk).toFloat()
+                val b0 = drB0[k]; val a1 = drA1[k]; val a2 = drA2[k]
+                var z1 = drZ1[oz + k]; var z2 = drZ2[oz + k]
+                for (j in 0 until n) {
+                    val v = drNoise[j]
+                    val o = b0 * v + z1
+                    z1 = -a1 * o + z2
+                    z2 = -b0 * v - a2 * o
+                    val s = o.toFloat()
+                    vbL[j] += s * pl; vbR[j] += s * pr
+                }
+                if (!z1.isFinite() || !z2.isFinite()) { z1 = 0.0; z2 = 0.0 }
+                drZ1[oz + k] = z1; drZ2[oz + k] = z2
+            }
+        }
+        if (wallG > 0.0) {
+            val spread = l.gugSpread.coerceIn(0.0, 100.0)
+            val ow = x * Layer.DRONE_WALL
+            // the swells: a slow sine of its own each, reached linearly over the block; the wall kept at 0.35 RMS while they
+            // trade places (only the chaos swells it)
+            var p2 = 0.0
+            for (k in 0 until Layer.DRONE_WALL) {
+                val o = ow + k
+                val lf = drLfo[o] + DRONE_RATE[k] * n * inv
+                drLfo[o] = lf - Math.floor(lf)
+                val t = 0.5 + 0.5 * sin(2 * PI * drLfo[o]); p2 += t * t * 0.5
+            }
+            val g = 0.35 * wallG * swell / Math.sqrt(maxOf(p2, 0.1))
+            for (k in 0 until Layer.DRONE_WALL) {
+                val o = ow + k
+                val inc = f0 * DRONE_H[k] * Math.pow(2.0, DRONE_DT[k] * spread / 1200.0)
+                val target = 0.5 + 0.5 * sin(2 * PI * drLfo[o])
+                val a0 = drAmp[o]; val da = (target - a0) / n
+                drAmp[o] = target
+                if (inc >= 0.45 || inc <= 0.0) continue
+                val c = cos(2 * PI * inc); val s = sin(2 * PI * inc)
+                val ang = ((pan + DRONE_PAN[k]).coerceIn(-1.0, 1.0) + 1) * PI / 4
+                val pl = cos(ang) * 1.4142135 * g; val pr = sin(ang) * 1.4142135 * g
+                var re = drRe[o]; var im = drIm[o]; var a = a0
+                for (j in 0 until n) {
+                    val r2 = re * c - im * s; im = re * s + im * c; re = r2
+                    a += da
+                    val y = im * a
+                    vbL[j] += (y * pl).toFloat(); vbR[j] += (y * pr).toFloat()
+                }
+                // kept on the unit circle
+                val m = Math.sqrt(re * re + im * im)
+                if (m > 0.0 && m.isFinite()) { drRe[o] = re / m; drIm[o] = im / m } else { drRe[o] = 1.0; drIm[o] = 0.0 }
+            }
+        }
+    }
+
     companion object {
         /** 1.11.4: the half-band filter's length. */
         private const val HB_N = 47
+        /** 1.13.4: the drone wall's oscillators — their harmonic, detune (× SPREAD), pan, swell rate (Hz), start phase. */
+        private val DRONE_H = intArrayOf(1, 1, 2, 2, 3, 4, 5, 6)
+        private val DRONE_DT = doubleArrayOf(-1.0, 0.83, -0.37, 0.52, -0.71, 0.18, 0.95, -0.55)
+        private val DRONE_PAN = doubleArrayOf(-0.6, 0.6, 0.3, -0.3, -0.8, 0.8, -0.15, 0.15)
+        private val DRONE_RATE = doubleArrayOf(0.05, 0.07, 0.11, 0.09, 0.17, 0.13, 0.23, 0.31)
+        // (the two on a harmonic a quarter turn apart: with no spread they add, they do not cancel)
+        private val DRONE_PH = doubleArrayOf(0.0, 0.25, 0.5, 0.75, 0.13, 0.38, 0.62, 0.88)
         /** 1.5.0: the polyBLEP correction (as [Vco.blep]), here where the oscillators call it at every sample. */
         @Suppress("NOTHING_TO_INLINE")
         private inline fun blep(t: Double, dt: Double): Double =

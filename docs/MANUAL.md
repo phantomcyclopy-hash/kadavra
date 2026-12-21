@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.13.3)
+# Kadavra — manual (v1.13.4)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -136,6 +136,7 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
   module — guitars, harps, kotos, basses, plucked bells. Every oscillator, FM and plucked module has a **FORMANT** filter
   mode (three vowel resonances: the cutoff slider becomes VOWEL, u o a e i, and moves with the filter envelope, LFOs and
   modulation — talking basses, choirs, vowel sweeps) and **DRIVE** (saturation after the filter).
+- **Guglielmo as an instrument** (1.13.4): + Add → Guglielmo plays its noise and drone from the keys — each note its own resonant bank on its partials (MODES, RESONANCE, STRETCH, COLOR) and its own wall of detuned oscillators (WALL, SPREAD), its own chaos bending the bank (CHAOS, SPEED); the SHAPE motion moves the resonance.
 - **Mouton as an insert** (1.13.3): Mouton's stretch looks far ahead and cannot run live; + Add → Mouton is its live form — FREEZE holds every band of what comes in (its level and its own pitch) without end, SMEAR lets the bands trail and swell, SCATTER washes their phases out into the stretched sound of the Extreme mode, WIDTH sets the two sides apart, WINDOW trades sharpness in time for in pitch, BLEND mixes it with the channel.
 - **Safo as an insert** (1.13.2): + Add → Safo puts a granular cloud on any channel — grains of the last 4 s that came in, set back by BACK, scattered by SPRAY, pitched by PITCH ± SPREAD, some backwards (REVERSE), panned at random; FEEDBACK makes grains of grains, FREEZE holds the last 4 s, BLEND mixes the cloud with the channel.
 - **Charon's dynamic bands** (1.13.1): DYNAMIC lets a bell, shelf or tilt band move its boost with its own level — down to tame what gets loud (esses, boom), up to lift what plays — once the band goes over THRESH, all of it 12 dB over.

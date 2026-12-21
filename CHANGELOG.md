@@ -1,4 +1,13 @@
 # Changelog
+## 1.13.4 — Guglielmo as a live source
+- **Guglielmo** as an instrument (+ Add → Guglielmo, or + Layer): its noise and drone played from the keys. Each note
+  gets its own **bank** — noise through up to 16 resonant band-passes on its partials (**MODES**, **RESONANCE** 5 to
+  1000, **STRETCH** like a stiff string's, **COLOR** darker towards the highs) — and its own **wall** of eight
+  oscillators on the first six harmonics, detuned by up to **SPREAD** cents and swelling slowly on their own (**WALL**
+  balances the two); a Lorenz attractor per voice (**CHAOS**, **SPEED**) bends the bank by up to ±3 semitones and
+  swells the wall. The SHAPE motion moves the resonance.
+- As loud whatever the resonance, the modes or the balance; stable; saved with the song; nothing allocated while it
+  plays.
 ## 1.13.3 — Mouton's live freeze
 - **Mouton** as an insert (+ Add → Space): its live form, a spectral freeze and smear. **FREEZE** holds every band of
   what comes in — its level and its own pitch — and plays it without end; **SMEAR** lets each band trail and swell over

@@ -1,0 +1,1 @@
+292b2915|- **악기로서의 Guglielmo** (1.13.4): + Add → Guglielmo는 노이즈와 드론을 건반으로 연주한다 — 각 음마다 자기 배음 위의 공명 뱅크(MODES, RESONANCE, STRETCH, COLOR)와 디튠된 오실레이터의 벽(WALL, SPREAD), 뱅크를 휘게 하는 카오스(CHAOS, SPEED)를 가진다. SHAPE 모션은 공명을 움직인다.

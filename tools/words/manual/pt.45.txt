@@ -1,0 +1,1 @@
+292b2915|- **Guglielmo como instrumento** (1.13.4): + Add → Guglielmo toca o seu ruído e drone pelas teclas — cada nota com o seu próprio banco ressonante nos seus parciais (MODES, RESONANCE, STRETCH, COLOR) e a sua própria parede de osciladores desafinados (WALL, SPREAD), o seu próprio caos entortando o banco (CHAOS, SPEED); o movimento SHAPE move a ressonância.

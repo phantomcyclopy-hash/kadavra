@@ -137,6 +137,7 @@ internal fun AddSheet(vm: KadavraViewModel, song: SSong, ch: Int, onClose: () ->
             ChannelRack.Action.ADD -> sp.newAdditive(ch)
             ChannelRack.Action.FM4 -> sp.newFm4(ch)
             ChannelRack.Action.MODAL -> sp.newModal(ch)
+            ChannelRack.Action.DRONE -> sp.newDrone(ch)
             ChannelRack.Action.REED -> sp.newWaveguide(ch, com.kadavra.cindy.WaveguideModel.REED)
             ChannelRack.Action.BOW -> sp.newWaveguide(ch, com.kadavra.cindy.WaveguideModel.BOW)
             ChannelRack.Action.AUDIO -> vm.audioCh.makeAudio(ch)

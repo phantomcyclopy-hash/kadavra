@@ -214,7 +214,7 @@ private fun SoundHead(ui: UiState, vm: KadavraViewModel, ins: TrackerInstrument,
             // 0.88.0: a layer of its own scheme (its own envelopes, filter, motion) beside this one; a sub wave keeps this
             // layer's (SOURCE → + Wave)
             if (ins.layers.size < TrackerInstrument.MAX_LAYERS) PChip("Add a layer with its own envelopes, filter and motion", "+ Layer") {
-                vm.pick("New layer", listOf("Oscillator", "FM", "Plucked string", "Wavetable", "Granular", "Phase distortion", "Wavefolder", "Additive", "FM 4-op", "Modal", "Waveguide")) { i -> sp.addLayer(listOf(LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.TABLE, LayerSource.GRAIN, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD, LayerSource.FM4, LayerSource.MODAL, LayerSource.WAVEGUIDE)[i]); sp.selectLayer(ins.layers.size) }
+                vm.pick("New layer", listOf("Oscillator", "FM", "Plucked string", "Wavetable", "Granular", "Phase distortion", "Wavefolder", "Additive", "FM 4-op", "Modal", "Waveguide", "Guglielmo")) { i -> sp.addLayer(listOf(LayerSource.OSC, LayerSource.FM, LayerSource.PLUCK, LayerSource.TABLE, LayerSource.GRAIN, LayerSource.PD, LayerSource.FOLD, LayerSource.ADD, LayerSource.FM4, LayerSource.MODAL, LayerSource.WAVEGUIDE, LayerSource.DRONE)[i]); sp.selectLayer(ins.layers.size) }
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -346,6 +346,19 @@ private fun soundSections(ui: UiState, vm: KadavraViewModel, song: SSong, ins: T
                 SliderCell("SUSTAIN", pct(op.sustain), op.sustain.toFloat(), { f -> sp.fmOp("FM sustain", k) { it.copy(sustain = f.toDouble()) } }, { x -> sp.fmOp("FM sustain", k) { it.copy(sustain = (x / 100).coerceIn(0.0, 1.0)) } }),
             )
         }
+        // 1.13.4: Guglielmo — the bank (modes, resonance, stretch, colour), the wall (balance, spread), the chaos (amount, speed)
+        LayerSource.DRONE -> source += listOf(
+            NumberCell("MODES", "${l.gugModes}", { x -> upd("modes") { it.copy(gugModes = x.toInt().coerceIn(1, Layer.MAX_DRONE_MODES)) } }, { upd("modes") { it.copy(gugModes = (it.gugModes - 1).coerceAtLeast(1)) } }, { upd("modes") { it.copy(gugModes = (it.gugModes + 1).coerceAtMost(Layer.MAX_DRONE_MODES)) } }),
+            SliderCell("RESONANCE", String.format(Locale.US, "%.0f", l.gugQ), (kotlin.math.ln(l.gugQ.coerceIn(5.0, 1000.0) / 5.0) / kotlin.math.ln(200.0)).toFloat(),
+                { f -> upd("resonance") { it.copy(gugQ = 5.0 * Math.pow(200.0, f.toDouble())) } }, { x -> upd("resonance") { it.copy(gugQ = x.coerceIn(5.0, 1000.0)) } }),
+            SliderCell("STRETCH", pct(l.gugStretch), l.gugStretch.toFloat(), { f -> upd("stretch") { it.copy(gugStretch = f.toDouble()) } }, { x -> upd("stretch") { it.copy(gugStretch = (x / 100).coerceIn(0.0, 1.0)) } }),
+            SliderCell("COLOR", pct(l.gugColor), l.gugColor.toFloat(), { f -> upd("colour") { it.copy(gugColor = f.toDouble()) } }, { x -> upd("colour") { it.copy(gugColor = (x / 100).coerceIn(0.0, 1.0)) } }),
+            SliderCell("WALL", pct(l.gugWall), l.gugWall.toFloat(), { f -> upd("wall") { it.copy(gugWall = f.toDouble()) } }, { x -> upd("wall") { it.copy(gugWall = (x / 100).coerceIn(0.0, 1.0)) } }),
+            SliderCell("SPREAD", String.format(Locale.US, "%.0f ct", l.gugSpread), (l.gugSpread / 100).toFloat(), { f -> upd("spread") { it.copy(gugSpread = f * 100.0) } }, { x -> upd("spread") { it.copy(gugSpread = x.coerceIn(0.0, 100.0)) } }),
+            SliderCell("CHAOS", pct(l.gugChaos), l.gugChaos.toFloat(), { f -> upd("chaos") { it.copy(gugChaos = f.toDouble()) } }, { x -> upd("chaos") { it.copy(gugChaos = (x / 100).coerceIn(0.0, 1.0)) } }),
+            SliderCell("SPEED", String.format(Locale.US, "%.2f", l.gugRate), (kotlin.math.ln(l.gugRate.coerceIn(0.02, 2.0) / 0.02) / kotlin.math.ln(100.0)).toFloat(),
+                { f -> upd("chaos speed") { it.copy(gugRate = 0.02 * Math.pow(100.0, f.toDouble())) } }, { x -> upd("chaos speed") { it.copy(gugRate = x.coerceIn(0.02, 2.0)) } }),
+        )
         // 1.11.4: a waveguide — reed or bow, the breath or the bow's weight, its noise, how bright, where it is bowed
         LayerSource.WAVEGUIDE -> source += listOfNotNull(
             ButtonCell("MODEL", l.wgModel.label) { vm.pick("MODEL", com.kadavra.cindy.WaveguideModel.values().map { it.label }, l.wgModel.ordinal) { i -> upd("waveguide model") { it.copy(wgModel = com.kadavra.cindy.WaveguideModel.values()[i]) } } },
