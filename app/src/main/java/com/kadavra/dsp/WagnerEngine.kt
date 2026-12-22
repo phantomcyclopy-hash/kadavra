@@ -178,6 +178,8 @@ class WagnerFx(private val sr: Int, initial: WagnerParams) {
     private val inGain = FloatArray(n) { (if (it % 2 == 0) 1f else -1f) / 2.828427f }
     private val phase = DoubleArray(n)
     private val phaseInc = DoubleArray(n) { 2 * PI * (0.1 + 0.07 * it) / sr }
+    /** 1.18.0: the lines' slow drift goes on through [frames] of silence that are not rendered. */
+    fun rest(frames: Int) { for (i in 0 until n) phase[i] += phaseInc[i] * frames }
     private val vv = FloatArray(n)
     private val dd = FloatArray(n)
     private var p = initial

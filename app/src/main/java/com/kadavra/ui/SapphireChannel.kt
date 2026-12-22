@@ -150,7 +150,7 @@ private val LocalFocusBack = androidx.compose.runtime.compositionLocalOf<(() -> 
  * that section's controls show below.
  */
 @Composable
-private fun BoxTabs(names: List<String>, selected: Int, accent: Color, onSelect: (Int) -> Unit) {
+internal fun BoxTabs(names: List<String>, selected: Int, accent: Color, onSelect: (Int) -> Unit) {
     if (names.size < 2) return
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         names.forEachIndexed { i, n ->
@@ -495,16 +495,10 @@ private fun ArpCard(vm: KadavraViewModel, song: SSong, ch: Int, folded: Boolean 
     val sp = vm.sapphire
     val arp = song.channels[ch].arp
     val col = chColor(song, ch)
-    ModuleCard("Arpeggiator", col, "note effect · " + arp.mode.name.lowercase().replace('_', '-'), onDetail = { pickArpMode(vm, arp) },
+    ModuleCard("Arpeggiator", col, "note effect · " + arp.mode.label, onDetail = { pickArpMode(vm, arp) },
         folded = folded, onFold = onFold, modifier = modifier,
         onMenu = { vm.pick("Arpeggiator", listOf("Print it into notes", "Remove")) { i -> if (i == 0) sp.printArp() else sp.setArp(ch, false) } }) {
-        if (arp.on) CellGrid(listOf(
-            ButtonCell("RATE", ARP_RATES[arp.rate.coerceIn(0, ARP_RATES.size - 1)].first) { pickArpRate(vm, arp) },
-            NumberCell("OCTAVES", "${arp.octaves}", { sp.setArpOctaves(it.toInt()) }, { sp.setArpOctaves(arp.octaves - 1) }, { sp.setArpOctaves(arp.octaves + 1) }),
-            SliderCell("GATE", String.format(Locale.US, "%.0f %%", arp.gate * 100), arp.gate.toFloat(), { sp.setArpGate(it.toDouble()) }, { sp.setArpGate(it / 100.0) }),
-            SliderCell("SWING", String.format(Locale.US, "%.0f %%", arp.swing * 100), arp.swing.toFloat(), { sp.setArpSwing(it.toDouble()) }, { sp.setArpSwing(it / 100.0) }),
-            ButtonCell("LATCH", if (arp.latch) "ON" else "off") { sp.toggleArpLatch() },
-        ))
+        if (arp.on) ArpPages(vm, song, ch, col)
     }
 }
 

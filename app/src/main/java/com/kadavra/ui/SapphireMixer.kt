@@ -139,7 +139,7 @@ internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, 
                             // the channel's colour, a short line under its number
                             Box(Modifier.size(width = 16.dp, height = 2.dp).clip(CircleShape).background(col.copy(alpha = if (exists) (if (c?.mute == true) 0.3f else 0.9f) else 0.15f)))
                             Row(Modifier.height(44.dp).padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                val lv = if (exists) { ml.beat; meterFraction(levels[ch]) } else 0f
+                                val lv: () -> Float = if (exists) ({ ml.beat; meterFraction(levels[ch]) }) else ({ 0f })
                                 LevelMeterBar(lv, Modifier.width(7.dp).fillMaxSize(), segments = 12)
                                 LevelMeterBar(lv, Modifier.width(7.dp).fillMaxSize(), segments = 12)
                             }
@@ -162,7 +162,7 @@ internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, 
                 AeroText("M", size = 10.sp, color = Aero.Text, weight = FontWeight.Bold)
                 Spacer(Modifier.height(2.dp))
                 Row(Modifier.height(44.dp).padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    val lv = run { ml.beat; meterFraction(levels[SSong.MAX_CHANNELS + 1]) }
+                    val lv: () -> Float = { ml.beat; meterFraction(levels[SSong.MAX_CHANNELS + 1]) }
                     LevelMeterBar(lv, Modifier.width(7.dp).fillMaxSize(), segments = 12)
                     LevelMeterBar(lv, Modifier.width(7.dp).fillMaxSize(), segments = 12)
                 }
@@ -267,7 +267,7 @@ internal fun SapphireMixerColumn(ui: UiState, vm: KadavraViewModel, song: SSong,
             AeroText("M", Modifier.width(18.dp), size = 10.sp, color = Aero.Text, weight = FontWeight.Bold, align = TextAlign.Center)
             Spacer(Modifier.width(7.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                val lv = run { ml.beat; meterFraction(levels[SSong.MAX_CHANNELS + 1]) }
+                val lv: () -> Float = { ml.beat; meterFraction(levels[SSong.MAX_CHANNELS + 1]) }
                 LevelMeterBar(lv, Modifier.fillMaxWidth().height(7.dp), vertical = false, segments = 12)
                 LevelMeterBar(lv, Modifier.fillMaxWidth().height(7.dp), vertical = false, segments = 12)
             }
@@ -306,7 +306,7 @@ internal fun SapphireMixerColumn(ui: UiState, vm: KadavraViewModel, song: SSong,
                         Box(Modifier.size(width = 2.dp, height = 16.dp).clip(CircleShape).background(col.copy(alpha = if (exists) (if (c?.mute == true) 0.3f else 0.9f) else 0.15f)))
                         Spacer(Modifier.width(5.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            val lv = if (exists) { ml.beat; meterFraction(levels[ch]) } else 0f
+                            val lv: () -> Float = if (exists) ({ ml.beat; meterFraction(levels[ch]) }) else ({ 0f })
                             LevelMeterBar(lv, Modifier.fillMaxWidth().height(7.dp), vertical = false, segments = 12)
                             LevelMeterBar(lv, Modifier.fillMaxWidth().height(7.dp), vertical = false, segments = 12)
                         }

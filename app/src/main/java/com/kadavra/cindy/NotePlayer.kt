@@ -81,7 +81,16 @@ class NotePlan(
     val chMods: Array<com.kadavra.signal.ChannelModRun?> = emptyArray(),
     /** 1.8.2: the master's modulators at work (null: none). */
     val masterMods: com.kadavra.signal.ChannelModRun? = null,
+    /** 1.18.0: per channel, per effect: whether it may rest through silence (its settings fixed, nothing in it that goes on by itself). */
+    val fxRest: Array<BooleanArray> = emptyArray(),
+    /** 1.18.0: effects left out because the phone had no memory for them. */
+    val leftOut: Int = 0,
 ) {
+    /** 1.18.0: no channel hears another (sidechain, a modulator that listens): they can be rendered at the same time. */
+    val apart: Boolean = fxKey.none { a -> a.any { it >= 0 } } &&
+        fx.none { a -> a.any { it is com.kadavra.signal.ModulatedProcessor && it.listens } } &&
+        chMods.none { m -> m != null && m.set.sources.any { it.kind.hears && it.listen > 0 } }
+
     /** 0.81.0: some channel is soloed (worked out with the plan, off the audio thread): the others are silent. */
     val anySolo: Boolean = song.channels.any { it.solo }
 
@@ -172,7 +181,7 @@ class NotePlayer(
      * off the audio thread; false (renders, previews) applies it in place, the same every time.
      */
     @Volatile var liveParams: Boolean = false
-        set(v) { if (v) FxParamWorker.start(); field = v }
+        set(v) { if (v) { FxParamWorker.start(); RenderCrew.start() }; field = v }
     @Volatile private var pending: NotePlan? = null
     private var plan: NotePlan
     @Volatile override var previewInstrument: Int = 0
@@ -194,7 +203,39 @@ class NotePlayer(
 
     init { plan = build(song, rows); lastPlan = plan }
 
-    fun setSong(s: SSong, rows: SongRows) { pending = build(s, rows) }
+    /** The song asked for and not built yet (live: [PlanWorker] builds the latest one). */
+    private val asked = java.util.concurrent.atomic.AtomicReference<Pair<SSong, SongRows>?>(null)
+    private val building = AtomicInteger(0)
+    /** 1.18.0: a song was asked for and what plays is not that one yet (Play waits for it). */
+    val busy: Boolean get() = building.get() > 0
+    /** 1.18.0: told (off the audio thread) when a song could not be prepared whole: the effects left out, or the error. */
+    @Volatile var onProblem: ((leftOut: Int, error: Throwable?) -> Unit)? = null
+
+    /**
+     * The song to play from now on. Live ([liveParams]) it is prepared by [PlanWorker], the latest one asked for only; a
+     * render or a preview prepares it here.
+     */
+    fun setSong(s: SSong, rows: SongRows) {
+        if (!liveParams) { pending = build(s, rows); return }
+        building.incrementAndGet()
+        if (asked.getAndSet(s to rows) != null) building.decrementAndGet() else PlanWorker.post(this)
+    }
+
+    /** [PlanWorker]'s side of [setSong]. An error (no memory left) keeps what plays; the next edit tries again. */
+    internal fun buildAsked() {
+        val (s, rows) = asked.getAndSet(null) ?: return
+        try {
+            val p = build(s, rows)
+            pending = p
+            if (p.leftOut > 0) onProblem?.invoke(p.leftOut, null)
+        } catch (e: Throwable) {
+            notesKept = null
+            onProblem?.invoke(0, e)
+        } finally { building.decrementAndGet() }
+    }
+
+    /** Waits (tests) until the last song asked for is ready, up to [ms]. */
+    internal fun awaitPlan(ms: Long): Boolean { val end = System.currentTimeMillis() + ms; while (busy) { if (System.currentTimeMillis() > end) return false; Thread.sleep(2) }; return true }
 
     /** [def] as it will play (a channel's patch already has its voice count); an instance that did not change is kept. */
     private fun instance(key: String, def: TrackerInstrument): ChannelInstrument? {
@@ -216,31 +257,37 @@ class NotePlayer(
         return made
     }
 
-    private fun build(s0: SSong, rows: SongRows): NotePlan {
-        // 0.52.0: channels as chains of modules (a 0.33 channel instrument is read as the first module: the same sound)
-        val s = SongEdits.normalize(s0)
-        val chs = s.channels.size.coerceIn(1, SSong.MAX_CHANNELS)
+    /** A note of the arrangement placed in time, while the notes are worked out. */
+    private class N(val ch: Int, val inst: Int, val pitch: Int, val vel: Float, val start: Long, val end: Long, val cut: Long, val fine: Float, val pan: Float, val expr: Curve, val bend: Curve)
+
+    /**
+     * 1.18.0: what of a plan depends on the notes and the arrangement only ([key]): every note and event in time order, the
+     * lanes, which instruments play and with how many voices. Kept while those stay the same, so moving a volume or an
+     * effect's setting no longer works out every note of the song again.
+     */
+    private class Notes(
+        val key: List<Any>,
+        val ch: IntArray, val inst: IntArray, val pitch: IntArray, val vel: FloatArray, val start: LongArray, val end: LongArray,
+        val fine: FloatArray, val pan: FloatArray, val expr: Array<Curve>, val bend: Array<Curve>,
+        val evTick: LongArray, val evKind: ByteArray, val evRef: IntArray,
+        val panLane: Array<Curve>, val volLane: Array<Curve>, val other: Map<Pair<Int, String>, Curve>,
+        val used: Array<BooleanArray>, val poly: Array<IntArray>,
+    )
+    private var notesKept: Notes? = null
+
+    /** Tick (from 0), kind (0..7) and note number in one number that sorts in that order. */
+    private fun pack(tick: Long, kind: Byte, ref: Int): Long {
+        require(tick in 0 until (1L shl 36) && ref < (1 shl 24)) { "the song is too long" }
+        return (tick shl 27) or (kind.toLong() shl 24) or ref.toLong()
+    }
+    private fun refOf(x: Long): Int = (x and 0xFFFFFF).toInt()
+    private fun kindOf(x: Long): Byte = ((x ushr 24) and 7).toByte()
+
+    private fun notesOf(s: SSong, chs: Int, voices: Int, vInst: IntArray, vOf: Array<ArrayList<Int>>): Notes {
         val nIns = s.instruments.size
-        // the voices: channel ch's first is voice ch, its further instrument modules come after the channels
-        val vOwner = ArrayList<Int>(); val vEntry = ArrayList<Int>(); val vInst = ArrayList<Int>()
-        for (ch in 0 until chs) { vOwner.add(ch); vEntry.add(0); vInst.add(-1) }
-        val vOf = Array(chs) { ArrayList<Int>() }
-        for (ch in 0 until chs) {
-            val c = s.channels.getOrNull(ch)
-            var fxBefore = 0
-            var first = true
-            for (l in c?.chain.orEmpty()) {
-                if (l.isFx) { fxBefore++; continue }
-                if (l.instrument !in 0 until nIns) continue
-                val v = if (first) ch else { vOwner.add(ch); vEntry.add(0); vInst.add(-1); vOwner.size - 1 }
-                first = false
-                vEntry[v] = fxBefore; vInst[v] = l.instrument
-                vOf[ch].add(v)
-            }
-            if (vOf[ch].isEmpty()) vOf[ch].add(ch)                 // no module: one voice, per note (old songs) or silent
-        }
-        val voices = vOwner.size
-        class N(val ch: Int, val inst: Int, val pitch: Int, val vel: Float, val start: Long, val end: Long, val cut: Long, val fine: Float, val pan: Float, val expr: Curve, val bend: Curve)
+        val key: List<Any> = listOf(s.ppq, s.seed, s.patterns, s.clips, nIns, s.channels.map { it.chain }, s.channels.map { it.arp }, s.channels.map { it.instrument },
+            s.scale, s.scaleRoot, s.customScales, s.beatsPerBar, s.beatUnit)
+        notesKept?.let { if (it.key == key) return it }
         val list = ArrayList<N>()
         val pedals = ArrayList<Triple<Long, Int, Boolean>>()
         val panPts = Array(chs) { ArrayList<CurvePoint>() }
@@ -320,7 +367,7 @@ class NotePlayer(
             val mine = list.filter { it.ch == ch }
             if (mine.isEmpty()) continue
             val held = mine.map { SNote(ch, it.start, it.end - it.start, it.pitch, it.vel, fine = it.fine, pan = it.pan, instrument = it.inst) }
-            val played = Arpeggiator.apply(held, arp, s.ppq, s.length, s.seed * 31 + ch)
+            val played = Arpeggiator.apply(held, arp, s.ppq, s.length, s.seed * 31 + ch, s.barTicks(if (s.beatsPerBar > 0) s.beatsPerBar else 4, if (s.beatUnit > 0) s.beatUnit else 4)) { Scales.snap(it, s.scale, s.scaleRoot, s.customScales) }
             list.removeAll { it.ch == ch }
             for (n in played) list.add(N(ch, n.instrument, n.pitch, n.velocity, n.start, n.start + n.length, -1L, n.fine, n.pan, Curve(), Curve()))
         }
@@ -333,16 +380,17 @@ class NotePlayer(
                 list.add(N(v, ins, n.pitch, n.vel, n.start, n.end, n.cut, n.fine, n.pan, n.expr, n.bend))
             }
         }
-        list.sortWith(compareBy({ it.start }, { it.ch }))
-        // events: (tick, kind, ref)
-        val ev = ArrayList<Triple<Long, Byte, Int>>(list.size * 2 + pedals.size)
+        list.sortWith { a, b -> val c = a.start.compareTo(b.start); if (c != 0) c else a.ch.compareTo(b.ch) }
+        // events: (tick, kind, ref), packed in one number each so they sort without an object apiece (1.18.0)
+        var ne = 0
+        val ev = LongArray(list.size * 3 + pedals.size * SChannel.MAX_INSTRUMENTS)
         for ((i, n) in list.withIndex()) {
-            ev.add(Triple(n.start, NotePlan.START, i))
-            ev.add(Triple(n.end, NotePlan.END, i))
-            if (n.cut >= 0) ev.add(Triple(n.cut, NotePlan.CUT, i))
+            ev[ne++] = pack(n.start, NotePlan.START, i)
+            ev[ne++] = pack(n.end, NotePlan.END, i)
+            if (n.cut >= 0) ev[ne++] = pack(n.cut, NotePlan.CUT, i)
         }
-        for ((t, ch, down) in pedals) for (v in vOf[ch]) ev.add(Triple(t, if (down) NotePlan.PEDAL_DOWN else NotePlan.PEDAL_UP, v))
-        ev.sortWith(compareBy({ it.first }, { it.second }, { it.third }))
+        for ((t, ch, down) in pedals) for (v in vOf[ch]) ev[ne++] = pack(t, if (down) NotePlan.PEDAL_DOWN else NotePlan.PEDAL_UP, v)
+        java.util.Arrays.sort(ev, 0, ne)
         // instruments per channel (only those its notes use), with as many voices as its chords need, and for the keys
         val used = Array(voices) { BooleanArray(nIns) }
         val poly = Array(voices) { IntArray(nIns) }
@@ -351,22 +399,62 @@ class NotePlayer(
         for (v in 0 until voices) if (vInst[v] in 0 until nIns) used[v][vInst[v]] = true
         run {
             val active = Array(voices) { IntArray(nIns) }
-            val byTime = ArrayList<Triple<Long, Int, Int>>()   // (tick, +1/−1, note)
-            for ((i, n) in list.withIndex()) if (n.inst in 0 until nIns) { byTime.add(Triple(n.start, 1, i)); byTime.add(Triple(maxOf(n.end, n.start + 1), -1, i)) }
-            byTime.sortWith(compareBy({ it.first }, { it.second }))
-            for ((_, d, i) in byTime) { val n = list[i]; active[n.ch][n.inst] += d; poly[n.ch][n.inst] = maxOf(poly[n.ch][n.inst], active[n.ch][n.inst]) }
+            // (tick, end before start, note), packed
+            val byTime = LongArray(list.size * 2); var nt = 0
+            for ((i, n) in list.withIndex()) if (n.inst in 0 until nIns) { byTime[nt++] = pack(n.start, 1, i); byTime[nt++] = pack(maxOf(n.end, n.start + 1), 0, i) }
+            java.util.Arrays.sort(byTime, 0, nt)
+            for (q in 0 until nt) {
+                val n = list[refOf(byTime[q])]
+                active[n.ch][n.inst] += if (kindOf(byTime[q]).toInt() == 1) 1 else -1
+                poly[n.ch][n.inst] = maxOf(poly[n.ch][n.inst], active[n.ch][n.inst])
+            }
         }
+        return Notes(key,
+            IntArray(list.size) { list[it].ch }, IntArray(list.size) { list[it].inst }, IntArray(list.size) { list[it].pitch },
+            FloatArray(list.size) { list[it].vel }, LongArray(list.size) { list[it].start }, LongArray(list.size) { list[it].end }, FloatArray(list.size) { list[it].fine },
+            FloatArray(list.size) { list[it].pan }, Array(list.size) { list[it].expr }, Array(list.size) { list[it].bend },
+            LongArray(ne) { ev[it] ushr 27 }, ByteArray(ne) { kindOf(ev[it]) }, IntArray(ne) { refOf(ev[it]) },
+            Array(chs) { Curve(panPts[it].sortedBy { p -> p.tick }) }, Array(chs) { Curve(volPts[it].sortedBy { p -> p.tick }) },
+            otherPts.mapValues { (_, pts) -> Curve(pts.sortedBy { it.tick }) }, used, poly,
+        ).also { notesKept = it }
+    }
+
+    private fun build(s0: SSong, rows: SongRows): NotePlan {
+        // 0.52.0: channels as chains of modules (a 0.33 channel instrument is read as the first module: the same sound)
+        val s = SongEdits.normalize(s0)
+        val chs = s.channels.size.coerceIn(1, SSong.MAX_CHANNELS)
+        val nIns = s.instruments.size
+        // the voices: channel ch's first is voice ch, its further instrument modules come after the channels
+        val vOwner = ArrayList<Int>(); val vEntry = ArrayList<Int>(); val vInst = ArrayList<Int>()
+        for (ch in 0 until chs) { vOwner.add(ch); vEntry.add(0); vInst.add(-1) }
+        val vOf = Array(chs) { ArrayList<Int>() }
+        for (ch in 0 until chs) {
+            val c = s.channels.getOrNull(ch)
+            var fxBefore = 0
+            var first = true
+            for (l in c?.chain.orEmpty()) {
+                if (l.isFx) { fxBefore++; continue }
+                if (l.instrument !in 0 until nIns) continue
+                val v = if (first) ch else { vOwner.add(ch); vEntry.add(0); vInst.add(-1); vOwner.size - 1 }
+                first = false
+                vEntry[v] = fxBefore; vInst[v] = l.instrument
+                vOf[ch].add(v)
+            }
+            if (vOf[ch].isEmpty()) vOf[ch].add(ch)                 // no module: one voice, per note (old songs) or silent
+        }
+        val voices = vOwner.size
+        val np = notesOf(s, chs, voices, vInst.toIntArray(), vOf)
+        val otherPts = np.other
         val keep = HashSet<String>()
-        val inst = Array(voices) { ch -> Array(nIns) { i -> if (used[ch][i]) { val k = "c$ch:$i"; keep.add(k); instance(k, forChannel(s.instruments[i], poly[ch][i])) } else null } }
+        val inst = Array(voices) { ch -> Array(nIns) { i -> if (np.used[ch][i]) { val k = "c$ch:$i"; keep.add(k); instance(k, forChannel(s.instruments[i], np.poly[ch][i])) } else null } }
         val prev = Array(nIns) { i -> val k = "p:$i"; keep.add(k); instance(k, s.instruments[i]) }
         pool.keys.retainAll(keep)
         // lanes of instrument parameters ("inst<i>.<param>") and of the effects' mix ("fx<slot>.mix")
         val pc = ArrayList<Int>(); val pi = ArrayList<Int>(); val px = ArrayList<Int>(); val pcv = ArrayList<Curve>()
         val fxParams = ArrayList<Pair<Triple<Int, Int, String>, Curve>>()
         val fxLane = Array(chs) { Array(TrackerChannel.MAX_FX) { Curve() } }
-        for ((key, pts) in otherPts) {
+        for ((key, curve) in otherPts) {
             val (ch, param) = key
-            val curve = Curve(pts.sortedBy { it.tick })
             val fm = Regex("fx([0-9])[.]mix").matchEntire(param)
             if (fm != null) { val slot = fm.groupValues[1].toInt(); if (slot in 0 until TrackerChannel.MAX_FX) fxLane[ch][slot] = curve; continue }
             val fp = Regex("fx([0-9])[.](.+)").matchEntire(param)
@@ -381,9 +469,12 @@ class NotePlayer(
         }
         // the channels' effects: kept while their settings stay (or can be updated in place), else made anew
         val keepFx = HashSet<String>()
-        fun proc(key: String, slot: com.kadavra.session.InsertSlot): com.kadavra.dsp.Processor {
-            keepFx.add(key)
+        var leftOut = 0
+        fun proc(key: String, slot: com.kadavra.session.InsertSlot): com.kadavra.dsp.Processor? {
             val old = fxPool[key]
+            // 1.18.0: no memory for another effect: it is left out (the sound goes through it dry) and the app says so
+            if (old == null && !MemoryRoom.has(FX_BYTES)) { leftOut++; return null }
+            keepFx.add(key)
             return when {
                 old != null && old.first == slot -> old.second
                 old != null && old.first.kind == slot.kind && com.kadavra.session.InsertSpecs.update(old.second, slot) -> { fxPool[key] = slot to old.second; old.second }
@@ -439,11 +530,8 @@ class NotePlayer(
         }
         return NotePlan(
             s, rows, chs, voices, vOwner.toIntArray(), vEntry.toIntArray(), Array(chs) { vOf[it].toIntArray() },
-            IntArray(list.size) { list[it].ch }, IntArray(list.size) { list[it].inst }, IntArray(list.size) { list[it].pitch },
-            FloatArray(list.size) { list[it].vel }, LongArray(list.size) { list[it].start }, LongArray(list.size) { list[it].end }, FloatArray(list.size) { list[it].fine },
-            FloatArray(list.size) { list[it].pan }, Array(list.size) { list[it].expr }, Array(list.size) { list[it].bend },
-            LongArray(ev.size) { ev[it].first }, ByteArray(ev.size) { ev[it].second }, IntArray(ev.size) { ev[it].third },
-            Array(chs) { Curve(panPts[it].sortedBy { p -> p.tick }) }, Array(chs) { Curve(volPts[it].sortedBy { p -> p.tick }) },
+            np.ch, np.inst, np.pitch, np.vel, np.start, np.end, np.fine, np.pan, np.expr, np.bend,
+            np.evTick, np.evKind, np.evRef, np.panLane, np.volLane,
             pc.toIntArray(), pi.toIntArray(), px.toIntArray(), pcv.toTypedArray(), fx, fxMix, fxLane, perNote,
             IntArray(fpl.size) { fpl[it].first.first }, IntArray(fpl.size) { fpl[it].first.second }, Array(fpl.size) { fpl[it].first.third },
             Array(fpl.size) { fpl[it].second }, Array(fpl.size) { fpl[it].third },
@@ -464,6 +552,12 @@ class NotePlayer(
                 if (set.sources.isEmpty()) { modPool.remove(-1); null }
                 else modPool[-1]?.takeIf { it.set == set } ?: com.kadavra.signal.ChannelModRun(rate, set, -1).also { modPool[-1] = it }
             },
+            Array(chs) { ch ->
+                val slots = s.channels.getOrNull(ch)?.fx.orEmpty()
+                val moved = fpl.filter { it.first.first == ch }.map { it.first.second }.toSet()
+                BooleanArray(TrackerChannel.MAX_FX) { k -> slots.getOrNull(k)?.let { k !in moved && com.kadavra.session.InsertSpecs.rests(it) && SideChain.keyChannel(it, ch, chs) < 0 } ?: false }
+            },
+            leftOut,
         ).also { lastPlan = it }
     }
 
@@ -538,17 +632,22 @@ class NotePlayer(
         if (playing && (!wasPlaying || pos != nextFrame)) restart(pos)
         if (!playing && wasPlaying) stopNotes()
         wasPlaying = playing
-        var done = 0
-        while (done < n) {
-            if (subIndex >= SUB) {
-                if (playing) { if (freshGrid) freshGrid = false else subFrame += SUB }
-                renderSub(playing)
-                subIndex = 0
+        // 1.18.0: the helpers for this block, while the channels are heavy (and until they are light again, helpers included)
+        if (load > CREW_ON) crewWanted = true else if (load < CREW_OFF) crewWanted = false
+        crewOn = (crewForced ?: (liveParams && crewWanted)) && RenderCrew.begin()
+        try {
+            var done = 0
+            while (done < n) {
+                if (subIndex >= SUB) {
+                    if (playing) { if (freshGrid) freshGrid = false else subFrame += SUB }
+                    renderSub(playing)
+                    subIndex = 0
+                }
+                val m = minOf(SUB - subIndex, n - done)
+                for (i in 0 until m) { out[(done + i) * 2] = subL[subIndex + i]; out[(done + i) * 2 + 1] = subR[subIndex + i] }
+                subIndex += m; done += m
             }
-            val m = minOf(SUB - subIndex, n - done)
-            for (i in 0 until m) { out[(done + i) * 2] = subL[subIndex + i]; out[(done + i) * 2 + 1] = subR[subIndex + i] }
-            subIndex += m; done += m
-        }
+        } finally { if (crewOn) { crewOn = false; RenderCrew.end() } }
         nextFrame = if (playing) pos + n else -1L
     }
 
@@ -647,6 +746,9 @@ class NotePlayer(
             if (npv !== prevInst[ch] && prevInst[ch] !== cur[ch]) prevInst[ch]?.cut()
             cur[ch] = nc; prevInst[ch] = npv
         }
+        // 1.18.0: an effect made anew starts awake
+        for (ch in 0 until nch) for (k in 0 until TrackerChannel.MAX_FX)
+            if (ch >= np.channels || ch >= plan.channels || np.fx[ch][k] !== plan.fx[ch][k]) restFor[ch * TrackerChannel.MAX_FX + k] = 0
         cursor = np.firstEventAt(t + 1)
         java.util.Arrays.fill(np.fpLast, Float.NaN)
         plan = np
@@ -730,104 +832,15 @@ class NotePlayer(
                 syncBeat = tick.toDouble() / ppq + (subFrame - f0) / syncFpb
             }
         }
+        // 1.18.0: the channels, each on its own — by the audio thread alone, or shared with the helpers ([RenderCrew]) when they
+        // are heavy and none hears another — then added up in their order
+        val nc = minOf(nch, p.channels)
+        jobPlan = p; jobTick = tick; jobPlaying = playing; jobBeat = syncBeat; jobFpb = syncFpb; jobKeys = pch; jobPv = pv
+        for (x in strips) x.count = 0
+        if (crewOn && p.apart && nc > 1) RenderCrew.run(channelJob, nc) else for (ch in 0 until nc) renderChannel(strips[0], ch)
         var count = 0
-        for (ch in 0 until minOf(nch, p.channels)) {
-            val cs = p.song.channels.getOrNull(ch)
-            val muted = cs?.mute == true || (p.anySolo && cs?.solo != true)
-            val t = tick.toDouble()
-            // 1.8.1: the channel's modulators step first (they hear the channels' last sub-block)
-            val cm = if (ch < p.chMods.size) p.chMods[ch] else null
-            if (cm != null) cm.step(keyStore, SUB, if (tick >= 0) syncFpb else 0.0, if (tick >= 0) syncBeat else -1.0)
-            var pos = if (tick >= 0) p.panLane[ch].at(t, cs?.pan ?: (128f / 255f)) else (cs?.pan ?: (128f / 255f))
-            if (cm != null && cm.movesPan) pos = (pos + cm.panShift).coerceIn(0f, 1f)
-            val ln = chLatest[ch]
-            if (ln >= 0 && ln < p.notes && p.nPan[ln] != 0f) pos = (pos + p.nPan[ln] * 0.5f).coerceIn(0f, 1f)
-            val a = pos.coerceIn(0f, 1f) * (PI / 2).toFloat()
-            val laneVol = (if (tick >= 0) p.volLane[ch].at(t, 1f) else 1f) * (if (cm != null) cm.volume else 1f)
-            // 0.91.0: its gain (dB) before its volume
-            val chGain = (cs?.volume ?: 1f) * (cs?.gain?.let { if (it == 0f) 1f else Math.pow(10.0, it.coerceIn(-60f, 24f) / 20.0).toFloat() } ?: 1f)
-            val fxs = p.fx[ch]
-            var hasFx = false
-            for (x in fxs) if (x != null) hasFx = true
-            // each channel renders apart (for its effects and its scope), then into the mix. 0.52.0: each of its voices (its
-            // instrument modules) goes in at its place in the chain: before every effect, or after effect k
-            java.util.Arrays.fill(chL, 0f); java.util.Arrays.fill(chR, 0f)
-            var deepest = 0
-            val gl = if (muted) 0f else kotlin.math.cos(a) * 1.4142135f
-            val gr = if (muted) 0f else kotlin.math.sin(a) * 1.4142135f
-            for (v in p.voicesOf[ch]) {
-                val e = p.voiceEntry[v].coerceIn(0, fxs.size)
-                val toL: FloatArray; val toR: FloatArray
-                if (e == 0) { toL = chL; toR = chR } else {
-                    if (e > deepest) { for (q in deepest + 1..e) { java.util.Arrays.fill(entL[q - 1], 0f); java.util.Arrays.fill(entR[q - 1], 0f) }; deepest = e }
-                    toL = entL[e - 1]; toR = entR[e - 1]
-                }
-                val c = cur[v]
-                if (c != null) {
-                    c.share(cm?.outs)
-                    val i = curIdx[v]
-                    val g = gainOf[v * maxIns + i] * chGain * laneVol * (insVolume(p, i) / 64f)
-                    c.bend = bendOf[v * maxIns + i]
-                    c.render(tmp, SUB, subFrame, playing)
-                    mixInto(toL, toR, g * gl, g * gr)
-                    count++
-                }
-                val pr = prevInst[v]
-                if (pr != null && pr !== c) {
-                    pr.share(cm?.outs)
-                    val i = prevIdx[v]
-                    val g = gainOf[v * maxIns + i] * chGain * laneVol * (insVolume(p, i) / 64f)
-                    pr.bend = bendOf[v * maxIns + i]
-                    pr.render(tmp, SUB, subFrame, playing)
-                    mixInto(toL, toR, g * gl, g * gr)
-                }
-            }
-            // 0.60.0: the channel's audio clips, as its voices before every effect
-            if (tick >= 0 && !muted) for (ai in p.audioOf.getOrNull(ch) ?: EMPTY_INTS) {
-                val ac = p.audio[ai]
-                val f0 = frameOfTick(ac.start, p); val f1 = frameOfTick(ac.end, p)
-                if (subFrame + SUB <= f0 || subFrame >= f1) continue
-                java.util.Arrays.fill(tmp, 0f)
-                ac.render(tmp, subFrame - f0, SUB, f1 - f0, rate)
-                val g = chGain * laneVol
-                mixInto(chL, chR, g * gl, g * gr)
-                count++
-            }
-            if (ch == pch && pv != null) {
-                pv.render(tmp, SUB, subFrame, playing)
-                mixInto(chL, chR, chGain * kotlin.math.cos(a) * 1.4142135f, chGain * kotlin.math.sin(a) * 1.4142135f)
-            }
-            if (hasFx || deepest > 0) {
-                for (j in 0 until SUB) { fxBuf[2 * j] = chL[j]; fxBuf[2 * j + 1] = chR[j] }
-                for (k in fxs.indices) {
-                    val proc = fxs[k]
-                    if (proc != null) {
-                        val wet = if (tick >= 0) p.fxLane[ch][k].at(t, p.fxMix[ch][k]).coerceIn(0f, 1f) else p.fxMix[ch][k]
-                        if (wet < 1f) System.arraycopy(fxBuf, 0, dryBuf, 0, SUB * 2)
-                        if (tick >= 0 && proc is com.kadavra.dsp.BeatSynced) proc.sync(syncBeat, syncFpb)
-                        // 0.99.3: sidechain — the key channel's sound of this sub-block (or the last one, when it plays later)
-                        // 1.8.0: a modulation that listens to other channels hears them (this sub-block, or the last one)
-                        if (proc is com.kadavra.signal.ModulatedProcessor) { proc.hear(keyStore, SUB); proc.share(cm?.outs) }
-                        val kc = p.fxKey.getOrNull(ch)?.getOrNull(k) ?: -1
-                        if (kc >= 0 && proc is com.kadavra.dsp.KeyedProcessor) {
-                            System.arraycopy(keyStore, kc * SUB * 2, keyBuf, 0, SUB * 2)
-                            proc.processKeyed(fxBuf, keyBuf, SUB)
-                        } else proc.process(fxBuf, SUB)
-                        if (wet < 1f) for (j in 0 until SUB * 2) fxBuf[j] = dryBuf[j] + (fxBuf[j] - dryBuf[j]) * wet
-                    }
-                    // the voices that join after this effect
-                    if (k < deepest) { val el = entL[k]; val er = entR[k]; for (j in 0 until SUB) { fxBuf[2 * j] += el[j]; fxBuf[2 * j + 1] += er[j] } }
-                }
-                for (j in 0 until SUB) { chL[j] = fxBuf[2 * j]; chR[j] = fxBuf[2 * j + 1] }
-            }
-            for (j in 0 until SUB) { subL[j] += chL[j]; subR[j] += chR[j] }
-            // 0.99.3: kept as a key for the channels whose dynamics listen to this one
-            run { val o = ch * SUB * 2; for (j in 0 until SUB) { keyStore[o + 2 * j] = chL[j]; keyStore[o + 2 * j + 1] = chR[j] } }
-            // the channel's scope: the last SCOPE frames it played
-            val w0 = scopeAt[ch]
-            for (j in 0 until SUB) { val q = (w0 + j) and (SCOPE - 1); scopeL[ch * SCOPE + q] = chL[j]; scopeR[ch * SCOPE + q] = chR[j] }
-            scopeAt[ch] = (w0 + SUB) and (SCOPE - 1)
-        }
+        for (x in strips) count += x.count
+        for (ch in 0 until nc) { val o = ch * SUB * 2; for (j in 0 until SUB) { subL[j] += keyStore[o + 2 * j]; subR[j] += keyStore[o + 2 * j + 1] } }
         // the master: its effects, then its volume
         var mHas = false
         for (x in p.masterFx) if (x != null) mHas = true
@@ -901,6 +914,149 @@ class NotePlayer(
         load = load * 0.95f + 0.05f * ((System.nanoTime() - t0) / (SUB * 1e9f / rate))
     }
 
+    /**
+     * 1.18.0: one worker's buffers for a channel being rendered (the first of [strips] is the audio thread's).
+     */
+    private class Strip {
+        val tmp = FloatArray(SUB * 2)
+        val chL = FloatArray(SUB); val chR = FloatArray(SUB)
+        /** 0.52.0: what joins a channel's chain after its effect k (voices of modules placed after effects). */
+        val entL = Array(TrackerChannel.MAX_FX) { FloatArray(SUB) }; val entR = Array(TrackerChannel.MAX_FX) { FloatArray(SUB) }
+        val fxBuf = FloatArray(SUB * 2); val dryBuf = FloatArray(SUB * 2)
+        /** 0.99.3: the key handed to a keyed effect. */
+        val keyBuf = FloatArray(SUB * 2)
+        /** What sounded in the channels it rendered. */
+        var count = 0
+
+        fun mixInto(l: FloatArray, r: FloatArray, gl: Float, gr: Float) { for (i in 0 until SUB) { l[i] += tmp[2 * i] * gl; r[i] += tmp[2 * i + 1] * gr } }
+        fun peak(b: FloatArray): Float { var m = 0f; for (i in 0 until SUB * 2) { val v = abs(b[i]); if (v > m) m = v }; return m }
+    }
+    private val strips = Array(RenderCrew.MAX_HELPERS + 1) { Strip() }
+    // the sub-block being rendered, for every worker (written before the channels are handed out)
+    private var jobPlan: NotePlan? = null
+    private var jobTick = -1L; private var jobPlaying = false; private var jobBeat = Double.NaN; private var jobFpb = 0.0
+    private var jobKeys = -1; private var jobPv: ChannelInstrument? = null
+    private val channelJob = object : RenderCrew.Job { override fun run(index: Int, worker: Int) = renderChannel(strips[worker], index) }
+    /** The helpers are this player's for the block being rendered. */
+    private var crewOn = false
+    private var crewWanted = false
+    /** Tests: always (true) or never (false) with helpers; null: by the load. */
+    @Volatile internal var crewForced: Boolean? = null
+    /** Tests: false renders every effect through silence. */
+    internal var resting = true
+    /** 1.18.0: per channel and effect: how many sub-blocks of silence went in and came out. */
+    private val restFor = IntArray(SSong.MAX_CHANNELS * TrackerChannel.MAX_FX)
+
+    /** One channel's sub-block, into [keyStore] (its place) and its scope; [c]: the worker's buffers. Any thread of the crew. */
+    private fun renderChannel(c: Strip, ch: Int) {
+        val p = jobPlan ?: return
+        val tick = jobTick; val playing = jobPlaying; val syncBeat = jobBeat; val syncFpb = jobFpb; val pch = jobKeys; val pv = jobPv
+        val tmp = c.tmp; val chL = c.chL; val chR = c.chR; val entL = c.entL; val entR = c.entR; val fxBuf = c.fxBuf; val dryBuf = c.dryBuf; val keyBuf = c.keyBuf
+        val cs = p.song.channels.getOrNull(ch)
+        val muted = cs?.mute == true || (p.anySolo && cs?.solo != true)
+        val t = tick.toDouble()
+        // 1.8.1: the channel's modulators step first (they hear the channels' last sub-block)
+        val cm = if (ch < p.chMods.size) p.chMods[ch] else null
+        if (cm != null) cm.step(keyStore, SUB, if (tick >= 0) syncFpb else 0.0, if (tick >= 0) syncBeat else -1.0)
+        var pos = if (tick >= 0) p.panLane[ch].at(t, cs?.pan ?: (128f / 255f)) else (cs?.pan ?: (128f / 255f))
+        if (cm != null && cm.movesPan) pos = (pos + cm.panShift).coerceIn(0f, 1f)
+        val ln = chLatest[ch]
+        if (ln >= 0 && ln < p.notes && p.nPan[ln] != 0f) pos = (pos + p.nPan[ln] * 0.5f).coerceIn(0f, 1f)
+        val a = pos.coerceIn(0f, 1f) * (PI / 2).toFloat()
+        val laneVol = (if (tick >= 0) p.volLane[ch].at(t, 1f) else 1f) * (if (cm != null) cm.volume else 1f)
+        // 0.91.0: its gain (dB) before its volume
+        val chGain = (cs?.volume ?: 1f) * (cs?.gain?.let { if (it == 0f) 1f else Math.pow(10.0, it.coerceIn(-60f, 24f) / 20.0).toFloat() } ?: 1f)
+        val fxs = p.fx[ch]
+        var hasFx = false
+        for (x in fxs) if (x != null) hasFx = true
+        // each channel renders apart (for its effects and its scope), then into the mix. 0.52.0: each of its voices (its
+        // instrument modules) goes in at its place in the chain: before every effect, or after effect k
+        java.util.Arrays.fill(chL, 0f); java.util.Arrays.fill(chR, 0f)
+        var deepest = 0
+        val gl = if (muted) 0f else kotlin.math.cos(a) * 1.4142135f
+        val gr = if (muted) 0f else kotlin.math.sin(a) * 1.4142135f
+        for (v in p.voicesOf[ch]) {
+            val e = p.voiceEntry[v].coerceIn(0, fxs.size)
+            val toL: FloatArray; val toR: FloatArray
+            if (e == 0) { toL = chL; toR = chR } else {
+                if (e > deepest) { for (q in deepest + 1..e) { java.util.Arrays.fill(entL[q - 1], 0f); java.util.Arrays.fill(entR[q - 1], 0f) }; deepest = e }
+                toL = entL[e - 1]; toR = entR[e - 1]
+            }
+            val ci = cur[v]
+            if (ci != null) {
+                ci.share(cm?.outs)
+                val i = curIdx[v]
+                val g = gainOf[v * maxIns + i] * chGain * laneVol * (insVolume(p, i) / 64f)
+                ci.bend = bendOf[v * maxIns + i]
+                ci.render(tmp, SUB, subFrame, playing)
+                c.mixInto(toL, toR, g * gl, g * gr)
+                c.count++
+            }
+            val pr = prevInst[v]
+            if (pr != null && pr !== ci) {
+                pr.share(cm?.outs)
+                val i = prevIdx[v]
+                val g = gainOf[v * maxIns + i] * chGain * laneVol * (insVolume(p, i) / 64f)
+                pr.bend = bendOf[v * maxIns + i]
+                pr.render(tmp, SUB, subFrame, playing)
+                c.mixInto(toL, toR, g * gl, g * gr)
+            }
+        }
+        // 0.60.0: the channel's audio clips, as its voices before every effect
+        if (tick >= 0 && !muted) for (ai in p.audioOf.getOrNull(ch) ?: EMPTY_INTS) {
+            val ac = p.audio[ai]
+            val f0 = frameOfTick(ac.start, p); val f1 = frameOfTick(ac.end, p)
+            if (subFrame + SUB <= f0 || subFrame >= f1) continue
+            java.util.Arrays.fill(tmp, 0f)
+            ac.render(tmp, subFrame - f0, SUB, f1 - f0, rate)
+            val g = chGain * laneVol
+            c.mixInto(chL, chR, g * gl, g * gr)
+            c.count++
+        }
+        if (ch == pch && pv != null) {
+            pv.render(tmp, SUB, subFrame, playing)
+            c.mixInto(chL, chR, chGain * kotlin.math.cos(a) * 1.4142135f, chGain * kotlin.math.sin(a) * 1.4142135f)
+        }
+        if (hasFx || deepest > 0) {
+            for (j in 0 until SUB) { fxBuf[2 * j] = chL[j]; fxBuf[2 * j + 1] = chR[j] }
+            for (k in fxs.indices) {
+                val proc = fxs[k]
+                if (proc != null) {
+                    val wet = if (tick >= 0) p.fxLane[ch][k].at(t, p.fxMix[ch][k]).coerceIn(0f, 1f) else p.fxMix[ch][k]
+                    // 1.18.0: an effect nothing has gone into or come out of for [REST_SUBS] rests: its sound is over, and what
+                    // comes next wakes it (a channel waiting for its part costs nothing)
+                    val rk = ch * TrackerChannel.MAX_FX + k
+                    val quiet = resting && p.fxRest.isNotEmpty() && p.fxRest[ch][k] && c.peak(fxBuf) < REST_LEVEL
+                    if (!quiet) restFor[rk] = 0
+                    else if (restFor[rk] >= REST_SUBS) (proc as? com.kadavra.dsp.Restful)?.rest(SUB)
+                    if (!quiet || restFor[rk] < REST_SUBS) {
+                        if (wet < 1f) System.arraycopy(fxBuf, 0, dryBuf, 0, SUB * 2)
+                        if (tick >= 0 && proc is com.kadavra.dsp.BeatSynced) proc.sync(syncBeat, syncFpb)
+                        // 0.99.3: sidechain — the key channel's sound of this sub-block (or the last one, when it plays later)
+                        // 1.8.0: a modulation that listens to other channels hears them (this sub-block, or the last one)
+                        if (proc is com.kadavra.signal.ModulatedProcessor) { proc.hear(keyStore, SUB); proc.share(cm?.outs) }
+                        val kc = p.fxKey.getOrNull(ch)?.getOrNull(k) ?: -1
+                        if (kc >= 0 && proc is com.kadavra.dsp.KeyedProcessor) {
+                            System.arraycopy(keyStore, kc * SUB * 2, keyBuf, 0, SUB * 2)
+                            proc.processKeyed(fxBuf, keyBuf, SUB)
+                        } else proc.process(fxBuf, SUB)
+                        if (quiet) restFor[rk] = if (c.peak(fxBuf) < REST_LEVEL) restFor[rk] + 1 else 0
+                        if (wet < 1f) for (j in 0 until SUB * 2) fxBuf[j] = dryBuf[j] + (fxBuf[j] - dryBuf[j]) * wet
+                    }
+                }
+                // the voices that join after this effect
+                if (k < deepest) { val el = entL[k]; val er = entR[k]; for (j in 0 until SUB) { fxBuf[2 * j] += el[j]; fxBuf[2 * j + 1] += er[j] } }
+            }
+            for (j in 0 until SUB) { chL[j] = fxBuf[2 * j]; chR[j] = fxBuf[2 * j + 1] }
+        }
+        // 0.99.3: kept as a key for the channels whose dynamics listen to this one
+        run { val o = ch * SUB * 2; for (j in 0 until SUB) { keyStore[o + 2 * j] = chL[j]; keyStore[o + 2 * j + 1] = chR[j] } }
+        // the channel's scope: the last SCOPE frames it played
+        val w0 = scopeAt[ch]
+        for (j in 0 until SUB) { val q = (w0 + j) and (SCOPE - 1); scopeL[ch * SCOPE + q] = chL[j]; scopeR[ch * SCOPE + q] = chR[j] }
+        scopeAt[ch] = (w0 + SUB) and (SCOPE - 1)
+    }
+
     private fun fire(p: NotePlan, kind: Byte, ref: Int) {
         when (kind) {
             NotePlan.START -> {
@@ -956,16 +1112,13 @@ class NotePlayer(
 
     private fun insVolume(p: NotePlan, i: Int): Int = if (i < 0) 64 else p.song.instruments.getOrNull(i)?.volume ?: 64
 
-    private val chL = FloatArray(SUB); private val chR = FloatArray(SUB)
-    /** 0.52.0: what joins a channel's chain after its effect k (voices of modules placed after effects). */
-    private val entL = Array(TrackerChannel.MAX_FX) { FloatArray(SUB) }; private val entR = Array(TrackerChannel.MAX_FX) { FloatArray(SUB) }
     // scopes: the channels, then the keys' instrument (MAX_CHANNELS), then the master (MAX_CHANNELS + 1)
     private val scopeL = FloatArray((SSong.MAX_CHANNELS + 2) * SCOPE); private val scopeR = FloatArray((SSong.MAX_CHANNELS + 2) * SCOPE)
     private val scopeAt = IntArray(SSong.MAX_CHANNELS + 2)
     private var fxClock = 0
     private val fxBuf = FloatArray(SUB * 2); private val dryBuf = FloatArray(SUB * 2)
-    /** 0.99.3: every channel's last sub-block (the sidechain keys) and the key handed to a keyed effect. */
-    private val keyStore = FloatArray(nch * SUB * 2); private val keyBuf = FloatArray(SUB * 2)
+    /** 0.99.3: every channel's last sub-block (the sidechain keys; 1.18.0: and what the mix adds up). */
+    private val keyStore = FloatArray(nch * SUB * 2)
     /** 1.8.2: the mix's last sub-block (what the master's modulators hear). */
     private val masterStore = FloatArray(SUB * 2)
 
@@ -980,10 +1133,6 @@ class NotePlayer(
         return proc.fractionOf(id).toFloat()
     }
 
-    private fun mixInto(l: FloatArray, r: FloatArray, gl: Float, gr: Float) {
-        for (i in 0 until SUB) { l[i] += tmp[2 * i] * gl; r[i] += tmp[2 * i + 1] * gr }
-    }
-
     private fun mix(gl: Float, gr: Float) {
         for (i in 0 until SUB) { subL[i] += tmp[2 * i] * gl; subR[i] += tmp[2 * i + 1] * gr }
     }
@@ -996,6 +1145,14 @@ class NotePlayer(
 
     companion object {
         private val EMPTY_INTS = IntArray(0)
+        /** 1.18.0: the most an effect takes in memory (a delay's lines), asked for before it is made. */
+        const val FX_BYTES = 4L * 1024 * 1024
+        /** 1.18.0: silence for the effects' rest: below −180 dB going in and coming out, for six seconds (longer than any release or gap). */
+        const val REST_LEVEL = 1e-9f
+        const val REST_SUBS = 6 * 48000 / SUB
+        /** 1.18.0: the share of a core from which the channels are shared with the helpers, and under which they no longer are. */
+        const val CREW_ON = 0.25f
+        const val CREW_OFF = 0.06f
         /** Frames each scope keeps (a power of two). */
         const val SCOPE = 512
         /** Scopes of the keys' instrument and of the master ([scope]). */

@@ -117,7 +117,7 @@ class MixPlayer(
             val out = FloatArray(block * 2)
             val budgetNs = block * 1e9 / sr
             // 1.16.4: the system told how long a block may take (a fifth kept spare) and, block by block, how long it took
-            hint = com.kadavra.audio.CpuHint.open((budgetNs * 0.8).toLong())
+            hint = com.kadavra.audio.CpuHint.open((budgetNs * 0.8).toLong(), com.kadavra.cindy.RenderCrew.threadIds())
             headBase = t.playbackHeadPosition.toLong() and 0xFFFFFFFFL
             prefill(t, out, block, bufferFrames / block)
             t.play()

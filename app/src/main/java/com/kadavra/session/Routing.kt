@@ -216,6 +216,18 @@ object InsertSpecs {
     }
 
     /** Updates a running processor to [s]'s parameters when it can do that without losing its state; false = rebuild it. */
+    /**
+     * 1.18.0: whether the effect may rest through long silence and wake as it was: its sound ends when what goes in does, and
+     * nothing in it goes on by itself (the reverb's slow drift is moved on while it rests). Not under modulation, not frozen;
+     * the delays, the grains, the choruses and what follows the beat always run.
+     */
+    fun rests(s: InsertSlot): Boolean = !s.mods.active && when (s.kind) {
+        InsertKind.CHARON, InsertKind.COMPRESSOR, InsertKind.GATE, InsertKind.LIMITER, InsertKind.CRUSHER, InsertKind.MULTIBAND, InsertKind.DEESSER,
+        InsertKind.TRANSIENT, InsertKind.DYNEQ, InsertKind.CONVOLVER -> true
+        InsertKind.WAGNER -> v(s, "wagner.freeze") < 0.5
+        else -> false
+    }
+
     fun update(p: Processor, s: InsertSlot): Boolean = when {
         // 1.7.0: under modulation — the same sources and routes take the new amounts and settings in place
         p is com.kadavra.signal.ModulatedProcessor ->

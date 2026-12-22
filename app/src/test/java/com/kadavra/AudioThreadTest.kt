@@ -80,7 +80,7 @@ class AudioThreadTest {
         val checks = listOf(
             "session/Mixer.kt" to listOf("render"),
             "session/MixGraph.kt" to listOf("mix"),
-            "cindy/NotePlayer.kt" to listOf("render", "renderSub", "swap"),
+            "cindy/NotePlayer.kt" to listOf("render", "renderSub", "swap", "renderChannel"),
         )
         for ((file, fns) in checks) {
             val text = source(file) ?: return

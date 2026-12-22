@@ -85,6 +85,17 @@ object Instruments {
             ?: model.tracker?.let { NotePlayer(rate, LegacyTracker.convert(it), rowsOf(it), framesPerBeat, NotePlayer.standard(rate, framesPerBeat, banks, samples)) }
             ?: CindyEngine(rate, model.patch, framesPerBeat).also { it.setEvents(model.notes) }
 
+    /**
+     * 1.18.0: the live player of [model]: a song's is made empty at once and its song prepared off the screen's thread
+     * ([PlanWorker]) — opening a big one held the screen for a second or more.
+     */
+    fun live(rate: Int, model: InstrumentModel, framesPerBeat: Double, banks: (String) -> Sf2Bank?, samples: (String) -> SampleData?): PlayableInstrument {
+        val s = model.song ?: return create(rate, model, framesPerBeat, banks, samples).also { (it as? NotePlayer)?.liveParams = true }
+        val fpb = if (s.bpm > 0) rate * 60.0 / s.bpm.coerceIn(SongClock.MIN_BPM, SongClock.MAX_BPM) else framesPerBeat
+        val none = SSong(ppq = s.ppq, instruments = emptyList(), channels = emptyList(), patterns = emptyList(), clips = emptyList())
+        return NotePlayer(rate, none, SongRows.NONE, framesPerBeat, samples, NotePlayer.standard(rate, fpb, banks, samples)).also { it.liveParams = true; it.setSong(s, SongRows.NONE) }
+    }
+
     /** The rows of a tracker song in playing order, for the grid. */
     fun rowsOf(s: TrackerSong): SongRows = s.flow.let { (pats, rows, _) -> SongRows(pats, rows) }
 

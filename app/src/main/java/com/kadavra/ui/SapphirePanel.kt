@@ -131,10 +131,10 @@ fun sapphirePages(ui: UiState, vm: KadavraViewModel, song: SSong): List<ModulePa
         SliderCell("VOLUME", pct(chan.volume.toDouble()), chan.volume / 1.5f, { sp.setChannelVolume(it * 1.5f) }, { sp.setChannelVolume((it / 100).toFloat()) }),
         SliderCell("PAN", String.format(Locale.US, "%+.2f", chan.pan * 2 - 1), chan.pan, { sp.setChannelPan(it) }, { sp.setChannelPan(((it + 1) / 2).toFloat()) }),
         ButtonCell("MUTE", if (chan.mute) "ON" else "off") { sp.toggleMute(chi) },
-        ButtonCell("ARP", arp.mode.name.lowercase().replace('_', '-')) { pickArpMode(vm, arp) },
+        ButtonCell("ARP", arp.mode.label) { pickArpMode(vm, arp) },
         ButtonCell("ARP RATE", ARP_RATES[arp.rate.coerceIn(0, ARP_RATES.size - 1)].first, enabled = arp.on) { pickArpRate(vm, arp) },
         NumberCell("ARP OCTAVES", "${arp.octaves}", { sp.setArpOctaves(it.toInt()) }, { sp.setArpOctaves(arp.octaves - 1) }, { sp.setArpOctaves(arp.octaves + 1) }, enabled = arp.on),
-        SliderCell("ARP GATE", pct(arp.gate), arp.gate.toFloat(), { sp.setArpGate(it.toDouble()) }, { sp.setArpGate(it / 100.0) }),
+        SliderCell("ARP GATE", pct(arp.gate), (arp.gate / 2).toFloat(), { sp.setArpGate(it * 2.0) }, { sp.setArpGate(it / 100.0) }),
         SliderCell("ARP SWING", pct(arp.swing), arp.swing.toFloat(), { sp.setArpSwing(it.toDouble()) }, { sp.setArpSwing(it / 100.0) }),
         ButtonCell("ARP LATCH", if (arp.latch) "ON" else "off", enabled = arp.on) { sp.toggleArpLatch() },
         ButtonCell("PRINT ARP", "into notes", enabled = arp.on, onClick = sp::printArp),
@@ -631,11 +631,11 @@ internal fun pickRoot(vm: KadavraViewModel, song: SSong) =
 
 internal fun pickArpMode(vm: KadavraViewModel, arp: com.kadavra.cindy.ArpSettings) {
     val all = com.kadavra.cindy.ArpMode.values()
-    vm.pick("Arpeggiator", all.map { it.name.lowercase().replace('_', '-') }, arp.mode.ordinal) { i -> vm.sapphire.cycleArpMode(i - arp.mode.ordinal) }
+    vm.pick("Arpeggiator", all.map { it.label }, arp.mode.ordinal) { i -> vm.sapphire.cycleArpMode(i - arp.mode.ordinal) }
 }
 
 internal fun pickArpRate(vm: KadavraViewModel, arp: com.kadavra.cindy.ArpSettings) =
-    vm.pick("Arpeggiator rate", ARP_RATES.map { it.first }, arp.rate) { i -> vm.sapphire.cycleArpRate(i - arp.rate) }
+    vm.pick("Arpeggiator rate", com.kadavra.cindy.ARP_RATE_ORDER.map { ARP_RATES[it].first }, com.kadavra.cindy.ARP_RATE_ORDER.indexOf(arp.rate)) { i -> vm.sapphire.cycleArpRate(com.kadavra.cindy.ARP_RATE_ORDER[i] - arp.rate) }
 
 
 /** 1.5.3: the effect of a channel's slot, chosen from a list (it went round with each tap). */

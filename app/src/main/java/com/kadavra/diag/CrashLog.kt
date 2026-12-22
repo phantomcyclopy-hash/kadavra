@@ -31,10 +31,50 @@ object CrashLog {
             "${info.versionName} ($code)"
         } catch (_: Throwable) { "?" }
         configure(d, v, "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
+        readLastExit(context)
         previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             try { write("last-crash.txt", format("FATAL (the app closed)", t.name, e)) } catch (_: Throwable) {}
             previous?.uncaughtException(t, e)
+        }
+    }
+
+    /**
+     * 1.18.0: Android can close the app without an exception — it did not answer, or the phone ran out of memory — and
+     * nothing was written. From Android 11 the system keeps why: read once at the next start, shown like a crash.
+     */
+    private fun readLastExit(context: Context) {
+        if (android.os.Build.VERSION.SDK_INT < 30) return
+        try {
+            val am = context.getSystemService("activity") as? android.app.ActivityManager ?: return
+            val x = am.getHistoricalProcessExitReasons(context.packageName, 0, 1).firstOrNull() ?: return
+            val seen = File(dir ?: return, "last-exit-seen.txt")
+            val text = exitText(x.reason, x.importance, x.timestamp, x.description, x.pss, if (seen.exists()) seen.readText().trim().toLongOrNull() ?: 0L else 0L,
+                if (x.reason == 6) try { x.traceInputStream?.bufferedReader()?.useLines { l -> l.take(160).joinToString("\n") } } catch (_: Exception) { null } else null)
+            seen.writeText(x.timestamp.toString())
+            if (text != null && !File(dir, "last-crash.txt").exists()) write("last-crash.txt", text)
+        } catch (_: Throwable) {}
+    }
+
+    /** What [readLastExit] writes, or null for an ordinary end (the user's, an update) or one already [seen]. */
+    internal fun exitText(reason: Int, importance: Int, at: Long, description: String?, pssKb: Long, seen: Long, trace: String?): String? {
+        val why = when (reason) {
+            3 -> "the phone ran out of memory (LOW_MEMORY)"
+            5 -> "a crash in native code (CRASH_NATIVE)"
+            6 -> "the app did not answer (ANR)"
+            9 -> "too much of the phone used (EXCESSIVE_RESOURCE_USAGE)"
+            else -> return null
+        }
+        // in the background Android ends apps to free memory as a matter of course: only what happened on the screen counts
+        if (at <= seen || (importance > 200 && (reason == 3 || reason == 9))) return null
+        return buildString {
+            appendLine("Kadavra report: Android closed the app: $why")
+            appendLine("time: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(at))}")
+            appendLine("version: $version")
+            appendLine("device: $device")
+            appendLine("memory: ${pssKb / 1024} MB")
+            if (!description.isNullOrBlank()) appendLine("system: $description")
+            if (!trace.isNullOrBlank()) { appendLine(); append(trace) }
         }
     }
 

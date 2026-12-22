@@ -64,4 +64,14 @@ class CrashLogTest {
         assertNull(CrashLog.pending()); assertNull(CrashLog.pendingHandled())
         assertFalse(File(dir, "last-crash.txt").exists())
     }
+
+    /** 1.18.0: Android ended the app without an exception (it did not answer, no memory left): why is shown at the next start. */
+    @Test fun whyAndroidClosedTheAppIsKept() {
+        val anr = CrashLog.exitText(6, 100, 10, "Input dispatching timed out", 300_000, 5, "main thread")!!
+        assertTrue(anr, anr.contains("did not answer") && anr.contains("main thread") && anr.contains("292 MB"))
+        assertTrue(CrashLog.exitText(3, 100, 10, null, 0, 5, null)!!.contains("LOW_MEMORY"))
+        assertNull("ended in the background, as Android does", CrashLog.exitText(3, 400, 10, null, 0, 5, null))
+        assertNull("already shown", CrashLog.exitText(6, 100, 10, null, 0, 10, null))
+        assertNull("closed by the user", CrashLog.exitText(10, 100, 10, null, 0, 0, null))
+    }
 }

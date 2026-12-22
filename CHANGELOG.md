@@ -1,4 +1,20 @@
 # Changelog
+## 1.18.0 — Many channels and effects without freezing, and a new arpeggiator
+- **Many channels and effects no longer freeze or close the app**. Every edit worked out the whole song again on the
+  screen's thread (a volume moved with 16 channels: 86 ms, dozens of times a second; Android closes an app that does not
+  answer). Now the song is prepared in the background, only the latest change, and the notes only when they change (0.4 ms);
+  the screen is never held. The sound is the same, bit for bit.
+- **Several cores**: channels are rendered by up to three cores when they are heavy (none that listens to another).
+- **Silent channels rest**: an equalizer, a compressor, a reverb… with nothing in or out for six seconds costs nothing.
+- **Memory**: the app asks for a large memory; drum pads and convolver spaces are shared; an effect or a sound the phone
+  has no memory for is left out and said, instead of closing the app.
+- **Why it closed**: when Android ended the app (not answering, no memory), the next start shows the reason.
+- The mixer's meters no longer compose the mixer again at each move.
+- **The arpeggiator**: 16 orders, 16 rates (dotted, triplets, five and seven to a beat), octaves up, down, both or random,
+  notes repeated, starting again by phrase, chord or bars; a pattern of up to 32 steps drawn with a finger (note, octave,
+  semitones, chance, roll, length, tie); hits spread evenly over steps; chance, swing and rolls; climbing, a second voice,
+  the song's scale; velocities, accents, strum and loose time. 18 to start from, one by chance, and a picture of what it
+  plays. **The keyboard and the piano roll's keys play it live.** Old arpeggios play as before.
 ## 1.17.2 — Songs play to their end, the needle on the bar numbers, the keyboard folds
 - **A Sapphire song plays to its end**: the start and end markers are drawn on Kadavra's and Lambda's timeline, but
   they also held in Sapphire, where nothing shows them — an end marker left there (or by Twilight's loop on a selection)

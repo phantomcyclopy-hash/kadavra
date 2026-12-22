@@ -422,25 +422,21 @@ class DrumMachine(private val rate: Int, kit: DrumKit, private val samples: (Str
     /** A pad ready to play: its sound (left, right; the same array when mono) at [srcRate], gains and choke group. */
     class PadSound(val l: FloatArray, val r: FloatArray, val srcRate: Int, val gain: Float, val gl: Float, val gr: Float, val choke: Int, val tune: Double)
 
-    private class Voice { var s: PadSound? = null; var pad = -1; var pos = 0.0; var amp = 0f; var fade = 1f; var fading = false; var order = 0L }
+    /** [back] (0.59.0, 1.18.0 read from its end instead of kept twice): the hit plays backwards. */
+    private class Voice { var s: PadSound? = null; var back = false; var pad = -1; var pos = 0.0; var amp = 0f; var fade = 1f; var fading = false; var order = 0L }
 
     @Volatile private var pads: Array<PadSound?> = prepare(kit)
-    /** 0.59.0: the same sounds backwards (keys an octave and a third above: [DrumKit.reversedPadOf]). */
-    @Volatile private var backwards: Array<PadSound?> = reverse(pads)
     private val voices = Array(MAX_VOICES) { Voice() }
     private var counter = 0L
     override var bend: Float = 0f
 
-    fun setKit(kit: DrumKit) { val p = prepare(kit); backwards = reverse(p); pads = p }
+    fun setKit(kit: DrumKit) { pads = prepare(kit) }
 
-    private fun reverse(a: Array<PadSound?>): Array<PadSound?> = Array(a.size) { i ->
-        a[i]?.let { s ->
-            val l = s.l.reversedArray(); val r = if (s.r === s.l) l else s.r.reversedArray()
-            // a reversed hit swells into its attack: the fades swap ends too, so it still starts and stops without a click
-            val f = minOf(l.size / 2, (0.002 * s.srcRate).toInt().coerceAtLeast(1))
-            for (k in 0 until f) { val w = k.toFloat() / f; l[k] *= w; if (r !== l) r[k] *= w; l[l.size - 1 - k] *= w; if (r !== l) r[r.size - 1 - k] *= w }
-            PadSound(l, r, s.srcRate, s.gain, s.gl, s.gr, s.choke, s.tune)
-        }
+    /** Frame [k] of [a] backwards: a reversed hit swells into its attack, faded at both ends over [f] frames so it starts and stops without a click. */
+    private fun backwards(a: FloatArray, k: Int, f: Int): Float {
+        val x = a[a.size - 1 - k]
+        val e = minOf(k, a.size - 1 - k)
+        return if (e < f) x * (e.toFloat() / f) else x
     }
 
     private fun prepare(kit: DrumKit): Array<PadSound?> = Array(DrumKit.PADS) { i -> kit.pads.getOrNull(i)?.let { sound(it, kit.level) } }
@@ -452,13 +448,33 @@ class DrumMachine(private val rate: Int, kit: DrumKit, private val samples: (Str
         val gl = (kotlin.math.cos(a) * 1.4142135).toFloat(); val gr = (sin(a) * 1.4142135).toFloat()
         val choke = p.choke.coerceIn(0, 4)
         if (!p.isSample) {
-            val x = DrumSynth.render(p, rate)
-            val y = if (p.reverse) x.reversedArray() else x
-            return PadSound(y, y, rate, g, gl, gr, choke, 0.0)
+            val y = kept(p, null) { val x = DrumSynth.render(p, rate); val y = if (p.reverse) x.reversedArray() else x; y to y }
+            return PadSound(y.first, y.second, rate, g, gl, gr, choke, 0.0)
         }
         val d = samples(p.sample) ?: return null
+        if (d.frames < 2) return null
+        val y = kept(p, d) { cut(p, d) }
+        return PadSound(y.first, y.second, d.rate, g, gl, gr, choke, p.tune.coerceIn(-24.0, 24.0))
+    }
+
+    /**
+     * 1.18.0: the pad's sound, shared by every machine that has the same pad (each channel had its own copy, and the keys
+     * another), and still there when another pad or a level changes (only read once made).
+     */
+    private fun kept(p: DrumPad, d: SampleData?, make: () -> Pair<FloatArray, FloatArray>): Pair<FloatArray, FloatArray> {
+        val key = SoundKey(p.copy(name = "", level = 0.0, pan = 0.0, choke = 0, tune = if (d != null) 0.0 else p.tune), rate, d)
+        synchronized(shared) { shared.values.removeAll { it.first.get() == null }; shared[key]?.let { s -> val l = s.first.get(); val r = s.second.get(); if (l != null && r != null) return l to r } }
+        val (l, r) = make()
+        synchronized(shared) {
+            shared[key] = java.lang.ref.WeakReference(l) to java.lang.ref.WeakReference(r)
+        }
+        return l to r
+    }
+    private data class SoundKey(val pad: DrumPad, val rate: Int, val sample: SampleData?)
+
+    /** The part of sample [d] pad [p] plays, driven and faded: left and right (the same array when mono). */
+    private fun cut(p: DrumPad, d: SampleData): Pair<FloatArray, FloatArray> {
         val frames = d.frames
-        if (frames < 2) return null
         val s0 = (p.start.coerceIn(0.0, 1.0) * frames).toInt()
         val e0 = (p.end.coerceIn(0.0, 1.0) * frames).toInt()
         val a0 = minOf(s0, e0); val b0 = maxOf(s0, e0)
@@ -481,7 +497,7 @@ class DrumMachine(private val rate: Int, kit: DrumKit, private val samples: (Str
         for (i in 0 until f) { val w = i.toFloat() / f; l[n - 1 - i] *= w; if (r !== l) r[n - 1 - i] *= w }
         val fi = minOf(n / 2, (0.0005 * d.rate).toInt())
         for (i in 0 until fi) { val w = i.toFloat() / fi; l[i] *= w; if (r !== l) r[i] *= w }
-        return PadSound(l, r, d.rate, g, gl, gr, choke, p.tune.coerceIn(-24.0, 24.0))
+        return l to r
     }
 
     override fun noteOn(note: Int, velocity: Float) {
@@ -489,11 +505,11 @@ class DrumMachine(private val rate: Int, kit: DrumKit, private val samples: (Str
         val back = pi < 0
         if (back) pi = DrumKit.reversedPadOf(note)
         if (pi < 0) return
-        val s = (if (back) backwards else pads)[pi] ?: return
+        val s = pads[pi] ?: return
         if (s.choke > 0) for (v in voices) { val vs = v.s; if (vs != null && vs.choke == s.choke) v.fading = true }
         var v = voices.firstOrNull { it.s == null }
         if (v == null) { v = voices[0]; for (x in voices) if (x.order < v!!.order) v = x }
-        v!!.s = s; v.pad = pi; v.pos = 0.0; v.amp = velocity.coerceIn(0f, 1f) * s.gain; v.fade = 1f; v.fading = false; v.order = ++counter
+        v!!.s = s; v.back = back; v.pad = pi; v.pos = 0.0; v.amp = velocity.coerceIn(0f, 1f) * s.gain; v.fade = 1f; v.fading = false; v.order = ++counter
     }
 
     /** A drum plays to its end: the key's release changes nothing. */
@@ -511,14 +527,21 @@ class DrumMachine(private val rate: Int, kit: DrumKit, private val samples: (Str
             val inc = s.srcRate.toDouble() / rate * bendMul * (if (s.tune == 0.0) 1.0 else 2.0.pow(s.tune / 12))
             val len = s.l.size
             val stereo = s.r !== s.l
+            val back = v.back; val bf = minOf(len / 2, (0.002 * s.srcRate).toInt().coerceAtLeast(1))
             for (i in 0 until n) {
                 val ip = v.pos.toInt()
                 if (ip >= len - 1) { v.s = null; break }
                 val fr = (v.pos - ip).toFloat()
                 var g = v.amp
                 if (v.fading) { v.fade -= fadeStep; if (v.fade <= 0f) { v.s = null; break }; g *= v.fade }
-                val a = (s.l[ip] + (s.l[ip + 1] - s.l[ip]) * fr) * g
-                val b = if (stereo) (s.r[ip] + (s.r[ip + 1] - s.r[ip]) * fr) * g else a
+                val a: Float; val b: Float
+                if (back) {
+                    val l0 = backwards(s.l, ip, bf); a = (l0 + (backwards(s.l, ip + 1, bf) - l0) * fr) * g
+                    b = if (stereo) { val r0 = backwards(s.r, ip, bf); (r0 + (backwards(s.r, ip + 1, bf) - r0) * fr) * g } else a
+                } else {
+                    a = (s.l[ip] + (s.l[ip + 1] - s.l[ip]) * fr) * g
+                    b = if (stereo) (s.r[ip] + (s.r[ip + 1] - s.r[ip]) * fr) * g else a
+                }
                 out[2 * i] += a * s.gl
                 out[2 * i + 1] += b * s.gr
                 v.pos += inc
@@ -531,6 +554,7 @@ class DrumMachine(private val rate: Int, kit: DrumKit, private val samples: (Str
 
     companion object {
         const val MAX_VOICES = 24
+        private val shared = HashMap<SoundKey, Pair<java.lang.ref.WeakReference<FloatArray>, java.lang.ref.WeakReference<FloatArray>>>()
         const val HEADROOM = 0.4
     }
 }

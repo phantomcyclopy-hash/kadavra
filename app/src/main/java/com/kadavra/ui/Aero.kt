@@ -643,26 +643,37 @@ private fun DrawScope.drawSlider(bead: BeadKit, env: OpticalEnvironment, origin:
 }
 
 /** Segmented level meter. [level] is 0..1 (see meterFraction); the bars glide instead of jumping, or follow instantly with animations off. Functional colours. */
+/**
+ * 1.18.0: the same meter reading its level where it is drawn ([level] is called while drawing): when it moves only the
+ * meter is drawn again — the mixer's rows were composed anew sixteen times a second, each channel twice.
+ */
+@Composable
+fun LevelMeterBar(level: () -> Float, modifier: Modifier = Modifier, vertical: Boolean = true, segments: Int = 14) {
+    Canvas(modifier) { meterSegments(level().coerceIn(0f, 1f), vertical, segments) }
+}
+
+private fun DrawScope.meterSegments(shown: Float, vertical: Boolean, segments: Int) {
+    val gap = 1.dp.toPx()
+    val lit = (shown * segments + 0.001f).toInt()
+    for (i in 0 until segments) {
+        val pos = (i + 1f) / segments
+        val color = if (pos > 0.92f) Aero.Danger else if (pos > 0.72f) Aero.Warn else Aero.Good
+        val a = if (i < lit) 1f else 0.12f
+        if (vertical) {
+            val h = (size.height - gap * (segments - 1)) / segments
+            drawRoundRect(color.copy(alpha = a), Offset(0f, size.height - (i + 1) * h - i * gap), Size(size.width, h), CornerRadius(1.5f))
+        } else {
+            val w = (size.width - gap * (segments - 1)) / segments
+            drawRoundRect(color.copy(alpha = a), Offset(i * (w + gap), 0f), Size(w, size.height), CornerRadius(1.5f))
+        }
+    }
+}
+
 @Composable
 fun LevelMeterBar(level: Float, modifier: Modifier = Modifier, vertical: Boolean = true, segments: Int = 14) {
     val reduced = LocalReducedMotion.current
     val shown by animateFloatAsState(level.coerceIn(0f, 1f), if (reduced) snap() else tween(90), label = "meter")
-    Canvas(modifier) {
-        val gap = 1.dp.toPx()
-        val lit = (shown * segments + 0.001f).toInt()
-        for (i in 0 until segments) {
-            val pos = (i + 1f) / segments
-            val color = if (pos > 0.92f) Aero.Danger else if (pos > 0.72f) Aero.Warn else Aero.Good
-            val a = if (i < lit) 1f else 0.12f
-            if (vertical) {
-                val h = (size.height - gap * (segments - 1)) / segments
-                drawRoundRect(color.copy(alpha = a), Offset(0f, size.height - (i + 1) * h - i * gap), Size(size.width, h), CornerRadius(1.5f))
-            } else {
-                val w = (size.width - gap * (segments - 1)) / segments
-                drawRoundRect(color.copy(alpha = a), Offset(i * (w + gap), 0f), Size(w, size.height), CornerRadius(1.5f))
-            }
-        }
-    }
+    Canvas(modifier) { meterSegments(shown, vertical, segments) }
 }
 
 @Composable

@@ -1,4 +1,4 @@
-# Kadavra — manual (v1.17.2)
+# Kadavra — manual (v1.18.0)
 
 Made from the app's own descriptions of its modules, pages and controls. In the app: ? in a module's panel.
 
@@ -6,6 +6,8 @@ Made from the app's own descriptions of its modules, pages and controls. In the 
 
 - **Tracks** sit along the top: add one (+), choose its kind — Kadavra (audio and its modules), Lambda (noise, drones,
   pictures), Sapphire (composition). The selected track's session decides which modules the panel offers.
+- **The arpeggiator** (1.18.0): in a channel, **+ Add** → Arpeggiator. On top, what it plays over two bars; **Start from…** has ready ones, **Surprise me** makes one by chance. **NOTES**: the order, the rate, the octaves, the length, when it starts again. **STEPS**: a pattern of up to 32 steps — tap one to choose it, again to silence it, draw across them for velocities; each has its note, octave, semitones, roll, chance and length, or ties to the one before. **RHYTHM**: hits spread evenly over steps, chance, swing, rolls. **PITCH**: climbing at each cycle, a second voice, the song's scale. **FEEL**: velocities, accents, strum, loose time. The keyboard plays it live while keys are held; **≡ → Print it into notes** writes it.
+- **Big songs** (1.18.0): channels and effects are prepared in the background; when a sound or an effect does not fit in the phone's memory it is left out and said. If Android closes the app, the next start says why.
 - **The needle and the keyboard** (1.17.2): touch or drag the Tracker's bar numbers to put the needle where the song should play from; in landscape the channel's keyboard folds to its bar (⌨ Keys) and also comes with an effect open; a song plays to its end even with markers left on Kadavra's timeline.
 - **Keys and velocity** (1.17.1): the piano roll's keys at the left are played — a key sounds while held, a slide plays the keys it crosses; a note drawn keeps the velocity of the last note placed, tapped or changed, as it keeps its length.
 - **Modules** are chosen with ‹ › at the top. Everything is in sight (1.17): the page tabs wrap into lines, and a page

@@ -438,8 +438,10 @@ class SapphireController(internal val h: SessionHost) {
 
     fun cycleArpMode(d: Int = 1) = channel("arpeggiator mode") { c -> val all = ArpMode.values(); c.copy(arp = c.arp.copy(mode = all[Math.floorMod(c.arp.mode.ordinal + d, all.size)])) }
     fun cycleArpRate(d: Int = 1) = channel("arpeggiator rate") { c -> c.copy(arp = c.arp.copy(rate = Math.floorMod(c.arp.rate + d, ARP_RATES.size))) }
+    /** 1.18.0: any of the arpeggiator's settings, kept in range. */
+    fun setArp(f: (com.kadavra.cindy.ArpSettings) -> com.kadavra.cindy.ArpSettings) = channel("arpeggiator") { c -> c.copy(arp = f(c.arp).tidy()) }
     fun setArpOctaves(n: Int) = channel("arpeggiator octaves") { c -> c.copy(arp = c.arp.copy(octaves = n.coerceIn(1, 4))) }
-    fun setArpGate(g: Double) = channel("arpeggiator gate") { c -> c.copy(arp = c.arp.copy(gate = g.coerceIn(0.05, 1.0))) }
+    fun setArpGate(g: Double) = channel("arpeggiator gate") { c -> c.copy(arp = c.arp.copy(gate = g.coerceIn(0.05, com.kadavra.cindy.ArpSettings.MAX_GATE))) }
     fun setArpSwing(g: Double) = channel("arpeggiator swing") { c -> c.copy(arp = c.arp.copy(swing = g.coerceIn(0.0, 1.0))) }
     fun toggleArpLatch() = channel("arpeggiator latch") { c -> c.copy(arp = c.arp.copy(latch = !c.arp.latch)) }
 
@@ -1915,23 +1917,45 @@ class SapphireController(internal val h: SessionHost) {
         val e = h.instruments[t.id] ?: return
         val p = e as? com.kadavra.cindy.SongPlayback ?: return
         // a different engine (the track or the song was rebuilt): what the old one held is ended first
-        if (keysEngine !== e) { keysEngine?.let { old -> held.releaseAll().forEach { old.noteOff(it) } }; keysEngine = e }
+        if (keysEngine !== e) { liveArp?.stop(); liveArp = null; keysEngine?.let { old -> held.releaseAll().forEach { old.noteOff(it) } }; keysEngine = e }
         route(p, ch)
         keysIdle?.cancel()
         h.transport.ensurePlayer()
-        if (held.down(pitch)) e.noteOn(pitch.coerceIn(0, 127), velocity.coerceIn(0.05f, 1f))
+        if (!held.down(pitch)) return
+        val k = pitch.coerceIn(0, 127); val v = velocity.coerceIn(0.05f, 1f)
+        // 1.18.0: a channel with an arpeggiator arpeggiates the keys held
+        val a = arpFor(ch, e)
+        if (a != null) a.down(k, v) else e.noteOn(k, v)
+    }
+
+    private var liveArp: com.kadavra.cindy.LiveArpThread? = null
+    private var liveArpOf: List<Any>? = null
+
+    /** The arpeggiator of channel [ch] on the keys (null: it has none), made again when its settings or the tempo changed. */
+    private fun arpFor(ch: Int, e: com.kadavra.cindy.PlayableInstrument): com.kadavra.cindy.LiveArpThread? {
+        val s = song(); val arp = s?.channels?.getOrNull(ch)?.arp
+        if (s == null || arp == null || !arp.on) { liveArp?.stop(); liveArp = null; return null }
+        val of = listOf(e, ch, arp, bpm(), s.scale, s.scaleRoot, s.customScales)
+        if (liveArp == null || liveArpOf != of) {
+            liveArp?.stop()
+            liveArpOf = of
+            liveArp = com.kadavra.cindy.LiveArpThread(com.kadavra.cindy.LiveArp(arp, s.ppq, s.seed * 31 + ch, s.barTicks(beatsPerBar(), beatUnit()), 60000.0 / bpm().coerceAtLeast(1.0) / s.ppq,
+                { com.kadavra.cindy.Scales.snap(it, s.scale, s.scaleRoot, s.customScales) }, { p, v -> e.noteOn(p, v) }, { p -> e.noteOff(p) }))
+        }
+        return liveArp
     }
 
     /** A key let go: its note ends when no other finger holds it. */
     fun keyUp(pitch: Int) {
         val e = keysEngine ?: return
-        if (held.up(pitch)) e.noteOff(pitch)
+        if (held.up(pitch)) { val a = liveArp; if (a != null) a.up(pitch.coerceIn(0, 127)) else e.noteOff(pitch) }
         if (held.isEmpty()) idleLater()
     }
 
     /** Every held note ends: the screen closed, the touch cancelled, playback stopped. */
     fun keysUp() {
         val e = keysEngine ?: return
+        liveArp?.stop(); liveArp = null
         for (n in held.releaseAll()) e.noteOff(n)
         idleLater()
     }

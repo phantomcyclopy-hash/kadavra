@@ -280,6 +280,19 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Heavy songs, and the arpeggiator (1.18.0)
+- `NotePlayer.setSong` live: `PlanWorker` builds the latest song asked for on its own thread; `busy` until it is ready
+  (`TransportController.play` waits for it), `onProblem` for effects left out or an error (what plays goes on).
+  `Instruments.live` makes the live player empty and hands it the song. `notesOf` keeps the notes' part of a plan while
+  the patterns, blocks and arpeggiators stay.
+- `RenderCrew`: two helpers beside the audio thread; `renderChannel` works on a `Strip` (its buffers) into `keyStore`, and
+  the audio thread adds the channels in order. Only plans whose channels do not hear each other (`NotePlan.apart`), from
+  `CREW_ON` of a core.
+- `InsertSpecs.rests` + `REST_SUBS`: effects skipped through silence (`Restful.rest` moves the reverb's drift on).
+- `MemoryRoom.has` before an effect is made; `CrashLog.exitText` (ApplicationExitInfo).
+- `ArpRun` (one step at a time) under `Arpeggiator.apply` (songs, printing) and `LiveArp`/`LiveArpThread` (the keys);
+  `ArpPresets`; `ui/SapphireArp`. `ArpMode` and `ARP_RATES` are saved by name and by place: new ones go at the end.
+
 ## Markers per studio, the Tracker's needle, the keyboard's places (1.17.2)
 - `SessionModel.markStart`/`markEnd`: the markers as the open studio has them (0 in Sapphire); the mixer's stop and
   loop (`SessionHost.rebuildMixer`) and `TransportController.markers`/`markersSet` read them.

@@ -1955,3 +1955,83 @@
 1984|L+R
 1985|S&H
 1986|regiones a la selección
+1987|OCTAVAS VAN
+1988|CADA NOTA
+1989|RECOMIENZA
+1990|EN PASOS
+1991|GIRADO EN
+1992|PASOS MUDOS
+1993|REDOBLE
+1994|AZAR DEL REDOBLE
+1995|SUBIDA
+1996|SUBIDAS
+1997|SEGUNDA VOZ
+1998|AZAR DE LA VOZ
+1999|ESCALA DE LA CANCIÓN
+2000|ACENTO CADA
+2001|RASGUEO
+2002|TIEMPO SUELTO
+2003|VELOCIDAD SUELTA
+2004|Empezar desde un arpegiador listo
+2005|Empezar desde
+2006|Otro al azar
+2007|su orden, ritmo y octavas
+2008|Sorpréndeme
+2009|El patrón un paso antes
+2010|El patrón un paso después
+2011|El patrón dos veces
+2012|Duplicar
+2013|Todos los pasos como al principio
+2014|RITMO
+2015|suena
+2016|ligado
+2017|la del orden
+2018|el acorde entero
+2019|guardan la nota
+2020|saltan una nota
+2021|Lo que toca el arpegiador en dos compases
+2022|Los pasos del patrón
+2023|toca uno para elegirlo, otra vez para silenciarlo; dibuja sobre ellos para sus velocidades
+2024|efecto de notas
+2025|aguda en medio
+2026|memoria insuficiente para un sonido
+2027|quedó fuera
+2028|el último cambio no se pudo tocar
+2029|deshazlo, o quita un efecto o un canal
+2030|memoria insuficiente
+2031|efectos quedaron fuera
+2032|esto es más de lo que el teléfono puede tocar a la vez
+2033|silencia un canal o quita un efecto
+2034|baja-sube
+2035|sube-baja, extremos dobles
+2036|orden, al revés
+2037|converge
+2038|diverge
+2039|converge-diverge
+2040|grave en medio
+2041|nueva frase
+2042|cada acorde
+2043|cada compás
+2044|cada 2 compases
+2045|cada 4 compases
+2046|fija
+2047|subiendo
+2048|bajando
+2049|acentos
+2050|Subiendo, semicorcheas
+2051|Barrido de arpa
+2052|Galope
+2053|A contratiempo
+2054|Tres tres dos
+2055|Cinco en ocho
+2056|Redoble al final
+2057|Rebote de octava
+2058|Nota pedal
+2059|Lluvia
+2060|Rasgueado
+2061|Quintas arriba
+2062|Paseo lento
+2063|Largas y cortas
+2064|Cinco por tiempo
+2065|T
+2066|D

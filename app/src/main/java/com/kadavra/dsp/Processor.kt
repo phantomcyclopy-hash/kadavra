@@ -97,7 +97,11 @@ class HeisenbergProcessor(sampleRate: Int, params: HeisenbergParams) : Processor
 }
 
 /** Wagner as a [Processor]. */
-class WagnerProcessor(sampleRate: Int, params: WagnerParams) : Processor, Modulatable {
+/** 1.18.0: a processor with something slow that goes on through silence: [rest] moves it on by [frames] without rendering. */
+interface Restful { fun rest(frames: Int) }
+
+class WagnerProcessor(sampleRate: Int, params: WagnerParams) : Processor, Modulatable, Restful {
+    override fun rest(frames: Int) = fx.rest(frames)
     private val sr = sampleRate
     @Volatile private var fx = WagnerFx(sampleRate, params)
     @Volatile private var pending: WagnerParams? = null

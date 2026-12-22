@@ -25,7 +25,7 @@ internal object WordTables {
         "manual-fr" -> MANUAL_FR_1 + "\n" + MANUAL_FR_2 + "\n" + MANUAL_FR_3
         "ar" -> AR_1 + "\n" + AR_2
         "manual-ar" -> MANUAL_AR_1 + "\n" + MANUAL_AR_2 + "\n" + MANUAL_AR_3 + "\n" + MANUAL_AR_4
-        "ru" -> RU_1 + "\n" + RU_2
+        "ru" -> RU_1 + "\n" + RU_2 + "\n" + RU_3
         "manual-ru" -> MANUAL_RU_1 + "\n" + MANUAL_RU_2 + "\n" + MANUAL_RU_3 + "\n" + MANUAL_RU_4 + "\n" + MANUAL_RU_5
         "bn" -> BN_1 + "\n" + BN_2 + "\n" + BN_3
         "manual-bn" -> MANUAL_BN_1 + "\n" + MANUAL_BN_2 + "\n" + MANUAL_BN_3 + "\n" + MANUAL_BN_4 + "\n" + MANUAL_BN_5
@@ -1997,6 +1997,86 @@ internal object WordTables {
 1984|L+R
 1985|S&H
 1986|regions to it
+1987|OCTAVES GO
+1988|EACH NOTE
+1989|STARTS AGAIN
+1990|IN STEPS
+1991|TURNED BY
+1992|SILENT STEPS
+1993|ROLL
+1994|ROLL CHANCE
+1995|CLIMB
+1996|CLIMBS
+1997|SECOND VOICE
+1998|VOICE CHANCE
+1999|SONG'S SCALE
+2000|ACCENT EVERY
+2001|STRUM
+2002|LOOSE TIME
+2003|LOOSE VELOCITY
+2004|Start from a ready arpeggiator
+2005|Start from
+2006|Another one by chance
+2007|its order, rhythm and octaves
+2008|Surprise me
+2009|The pattern one step earlier
+2010|The pattern one step later
+2011|The pattern twice
+2012|Double
+2013|Every step as it began
+2014|RHYTHM
+2015|plays
+2016|tied
+2017|the order's
+2018|the whole chord
+2019|keep the note
+2020|skip a note
+2021|What the arpeggiator plays over two bars
+2022|The pattern's steps
+2023|tap one to choose it, again to silence it; draw across them for their velocities
+2024|note effect
+2025|top between
+2026|not enough memory for a sound
+2027|it was left out
+2028|the last change could not be played
+2029|undo it, or remove an effect or a channel
+2030|not enough memory
+2031|effects were left out
+2032|this is more than the phone can play at once
+2033|mute a channel or remove an effect
+2034|down-up
+2035|up-down, ends twice
+2036|order, backwards
+2037|converge
+2038|diverge
+2039|converge-diverge
+2040|low between
+2041|new phrase
+2042|each chord
+2043|every bar
+2044|every 2 bars
+2045|every 4 bars
+2046|fixed
+2047|rising
+2048|falling
+2049|accents
+2050|Up, sixteenths
+2051|Harp sweep
+2052|Gallop
+2053|Off the beat
+2054|Three three two
+2055|Five in eight
+2056|Roll at the end
+2057|Octave bounce
+2058|Pedal note
+2059|Rain
+2060|Strummed
+2061|Fifths above
+2062|Slow walk
+2063|Long and short
+2064|Five to a beat
+2065|T
+2066|D
 """
 
     private const val PT_1 = """
@@ -3960,6 +4040,86 @@ internal object WordTables {
 1984|L+R
 1985|S&H
 1986|regiões à seleção
+1987|OITAVAS VÃO
+1988|CADA NOTA
+1989|RECOMEÇA
+1990|EM PASSOS
+1991|GIRADO EM
+1992|PASSOS MUDOS
+1993|RUFO
+1994|CHANCE DO RUFO
+1995|SUBIDA
+1996|SUBIDAS
+1997|SEGUNDA VOZ
+1998|CHANCE DA VOZ
+1999|ESCALA DA MÚSICA
+2000|ACENTO A CADA
+2001|DEDILHADO
+2002|TEMPO SOLTO
+2003|VELOCIDADE SOLTA
+2004|Começar de um arpejador pronto
+2005|Começar de
+2006|Outro ao acaso
+2007|sua ordem, ritmo e oitavas
+2008|Surpreenda-me
+2009|O padrão um passo antes
+2010|O padrão um passo depois
+2011|O padrão duas vezes
+2012|Dobrar
+2013|Todos os passos como no começo
+2014|RITMO
+2015|toca
+2016|ligado
+2017|a da ordem
+2018|o acorde inteiro
+2019|guardam a nota
+2020|pulam uma nota
+2021|O que o arpejador toca em dois compassos
+2022|Os passos do padrão
+2023|toque em um para escolhê-lo, de novo para silenciá-lo; desenhe sobre eles para as velocidades
+2024|efeito de notas
+2025|aguda no meio
+2026|memória insuficiente para um som
+2027|ele ficou de fora
+2028|a última mudança não pôde ser tocada
+2029|desfaça-a, ou remova um efeito ou um canal
+2030|memória insuficiente
+2031|efeitos ficaram de fora
+2032|isto é mais do que o celular consegue tocar de uma vez
+2033|silencie um canal ou remova um efeito
+2034|desce-sobe
+2035|sobe-desce, pontas em dobro
+2036|ordem, ao contrário
+2037|converge
+2038|diverge
+2039|converge-diverge
+2040|grave no meio
+2041|nova frase
+2042|cada acorde
+2043|cada compasso
+2044|a cada 2 compassos
+2045|a cada 4 compassos
+2046|fixa
+2047|subindo
+2048|descendo
+2049|acentos
+2050|Subindo, semicolcheias
+2051|Varrida de harpa
+2052|Galope
+2053|Fora do tempo
+2054|Três três dois
+2055|Cinco em oito
+2056|Rufo no fim
+2057|Salto de oitava
+2058|Nota pedal
+2059|Chuva
+2060|Dedilhado
+2061|Quintas acima
+2062|Passeio lento
+2063|Longas e curtas
+2064|Cinco por tempo
+2065|T
+2066|D
 """
 
     private const val MANUAL_PT_1 = """
@@ -4673,6 +4833,8 @@ a17956a2|- **Mais estável no celular** (1.16.4): as threads de áudio dizem ao 
 b13a2d3d|- **Um módulo por vez** (1.2.0): num canal do Sapphire, toque no nome de um módulo para abri-lo sobre o estúdio inteiro; o ˅ no cabeçalho dele (1.3.0) traz o resto de volta. O LFO 1 fica em ENVELOPE, o LFO 2 em FILTER, cada desenho ao lado dos seus controles (1.17): os estágios de um envelope tão largos quanto seus tempos pedem, numa escala comprimida para que um curto ainda apareça, cada tempo escrito embaixo, o sustain tracejado (dura enquanto a tecla estiver pressionada). Toque numa nota para ver seus botões; segure num espaço vazio para marcar onde colar. A automação desenha com ✎ ligado. **Horizontal** fica na ⚙.
 715a0057|- **Teclas e velocidade** (1.17.1): as teclas do piano roll, à esquerda, são tocáveis — uma tecla soa enquanto está pressionada, e deslizar toca as teclas que o dedo cruza; uma nota desenhada mantém a velocidade da última nota colocada, tocada ou alterada, assim como mantém sua duração.
 cb74e855|- **A agulha e o teclado** (1.17.2): toque ou arraste nos números de compasso do Tracker para pôr a agulha de onde a música deve tocar; na horizontal, o teclado do canal recolhe na sua barra (⌨ Keys) e aparece também com um efeito aberto; uma música toca até o fim mesmo com marcadores deixados na linha do tempo do Kadavra.
+058d7979|- **O arpejador** (1.18.0): num canal, **+ Adicionar** → Arpejador. No topo, o que ele toca em dois compassos; **Começar de…** traz arpejos prontos, **Surpreenda-me** cria um ao acaso. **NOTAS**: a ordem, a velocidade dos passos, as oitavas, a duração, quando recomeça. **PASSOS**: um padrão de até 32 passos — toque em um para escolhê-lo, de novo para silenciá-lo, desenhe sobre eles para as velocidades; cada um tem sua nota, oitava, semitons, rufo, chance e duração, ou se liga ao anterior. **RITMO**: batidas distribuídas por igual nos passos, chance, swing, rufos. **AFINAÇÃO**: subida a cada ciclo, uma segunda voz, a escala da música. **LEVADA**: velocidades, acentos, dedilhado, tempo solto. O teclado o toca ao vivo enquanto as teclas estão pressionadas; **≡ → Transformar em notas** o escreve.
+4c9912a8|- **Músicas grandes** (1.18.0): canais e efeitos são preparados em segundo plano; quando um som ou um efeito não cabe na memória do celular, ele fica de fora e o app avisa. Se o Android fechar o app, a próxima abertura diz por quê.
 """
 
     private const val ES_1 = """
@@ -6636,6 +6798,86 @@ cb74e855|- **A agulha e o teclado** (1.17.2): toque ou arraste nos números de c
 1984|L+R
 1985|S&H
 1986|regiones a la selección
+1987|OCTAVAS VAN
+1988|CADA NOTA
+1989|RECOMIENZA
+1990|EN PASOS
+1991|GIRADO EN
+1992|PASOS MUDOS
+1993|REDOBLE
+1994|AZAR DEL REDOBLE
+1995|SUBIDA
+1996|SUBIDAS
+1997|SEGUNDA VOZ
+1998|AZAR DE LA VOZ
+1999|ESCALA DE LA CANCIÓN
+2000|ACENTO CADA
+2001|RASGUEO
+2002|TIEMPO SUELTO
+2003|VELOCIDAD SUELTA
+2004|Empezar desde un arpegiador listo
+2005|Empezar desde
+2006|Otro al azar
+2007|su orden, ritmo y octavas
+2008|Sorpréndeme
+2009|El patrón un paso antes
+2010|El patrón un paso después
+2011|El patrón dos veces
+2012|Duplicar
+2013|Todos los pasos como al principio
+2014|RITMO
+2015|suena
+2016|ligado
+2017|la del orden
+2018|el acorde entero
+2019|guardan la nota
+2020|saltan una nota
+2021|Lo que toca el arpegiador en dos compases
+2022|Los pasos del patrón
+2023|toca uno para elegirlo, otra vez para silenciarlo; dibuja sobre ellos para sus velocidades
+2024|efecto de notas
+2025|aguda en medio
+2026|memoria insuficiente para un sonido
+2027|quedó fuera
+2028|el último cambio no se pudo tocar
+2029|deshazlo, o quita un efecto o un canal
+2030|memoria insuficiente
+2031|efectos quedaron fuera
+2032|esto es más de lo que el teléfono puede tocar a la vez
+2033|silencia un canal o quita un efecto
+2034|baja-sube
+2035|sube-baja, extremos dobles
+2036|orden, al revés
+2037|converge
+2038|diverge
+2039|converge-diverge
+2040|grave en medio
+2041|nueva frase
+2042|cada acorde
+2043|cada compás
+2044|cada 2 compases
+2045|cada 4 compases
+2046|fija
+2047|subiendo
+2048|bajando
+2049|acentos
+2050|Subiendo, semicorcheas
+2051|Barrido de arpa
+2052|Galope
+2053|A contratiempo
+2054|Tres tres dos
+2055|Cinco en ocho
+2056|Redoble al final
+2057|Rebote de octava
+2058|Nota pedal
+2059|Lluvia
+2060|Rasgueado
+2061|Quintas arriba
+2062|Paseo lento
+2063|Largas y cortas
+2064|Cinco por tiempo
+2065|T
+2066|D
 """
 
     private const val MANUAL_ES_1 = """
@@ -7349,6 +7591,8 @@ a17956a2|- **Más estable en el teléfono** (1.16.4): los hilos de audio le dice
 b13a2d3d|- **Un módulo a la vez** (1.2.0): en un canal de Sapphire toca el nombre de un módulo para abrirlo sobre todo el estudio; el ˅ de su cabecera (1.3.0) trae de vuelta el resto. El LFO 1 está bajo ENVELOPE, el LFO 2 bajo FILTER, cada dibujo junto a sus controles (1.17): las etapas de una envolvente tan anchas como piden sus tiempos, en una escala comprimida para que una corta aún se vea, cada tiempo escrito debajo, el sustain discontinuo (dura mientras se mantiene la tecla). Toca una nota para ver sus botones; mantén pulsado un hueco para marcar dónde pegar. La automatización dibuja con ✎ activado. **Horizontal** está en el ⚙.
 715a0057|- **Teclas y velocidad** (1.17.1): las teclas del piano roll, a la izquierda, se pueden tocar — una tecla suena mientras se mantiene, y al deslizar suenan las teclas que cruza el dedo; una nota dibujada conserva la velocidad de la última nota colocada, tocada o cambiada, igual que conserva su duración.
 cb74e855|- **La aguja y el teclado** (1.17.2): toca o arrastra en los números de compás del Tracker para poner la aguja donde la canción debe empezar a sonar; en horizontal, el teclado del canal se pliega a su barra (⌨ Keys) y también aparece con un efecto abierto; una canción suena hasta el final aunque haya marcadores en la línea de tiempo de Kadavra.
+058d7979|- **El arpegiador** (1.18.0): en un canal, **+ Añadir** → Arpegiador. Arriba, lo que toca en dos compases; **Empezar desde…** trae arpegios listos, **Sorpréndeme** crea uno al azar. **NOTAS**: el orden, la velocidad de los pasos, las octavas, la duración, cuándo recomienza. **PASOS**: un patrón de hasta 32 pasos — toca uno para elegirlo, otra vez para silenciarlo, dibuja sobre ellos para las velocidades; cada uno tiene su nota, octava, semitonos, redoble, azar y duración, o se liga al anterior. **RITMO**: golpes repartidos por igual en los pasos, azar, swing, redobles. **AFINACIÓN**: subida en cada ciclo, una segunda voz, la escala de la canción. **SENSACIÓN**: velocidades, acentos, rasgueo, tiempo suelto. El teclado lo toca en vivo mientras se mantienen las teclas; **≡ → Convertir en notas** lo escribe.
+4c9912a8|- **Canciones grandes** (1.18.0): los canales y efectos se preparan en segundo plano; cuando un sonido o un efecto no cabe en la memoria del teléfono, queda fuera y se avisa. Si Android cierra la app, el siguiente inicio dice por qué.
 """
 
     private const val JA_1 = """
@@ -9312,6 +9556,86 @@ cb74e855|- **La aguja y el teclado** (1.17.2): toca o arrastra en los números d
 1984|L+R
 1985|S&H
 1986|リージョンを選択範囲に
+1987|オクターブの進み
+1988|各ノート
+1989|最初に戻る
+1990|ステップ数
+1991|回転
+1992|無音ステップ
+1993|ロール
+1994|ロールの確率
+1995|上昇
+1996|上昇回数
+1997|第2の声部
+1998|声部の確率
+1999|曲のスケール
+2000|アクセント間隔
+2001|ストラム
+2002|時間のゆらぎ
+2003|強さのゆらぎ
+2004|用意されたアルペジエーターから始める
+2005|ここから始める
+2006|偶然で別のものに
+2007|順序、リズム、オクターブ
+2008|おまかせ
+2009|パターンを1ステップ前へ
+2010|パターンを1ステップ後へ
+2011|パターンを2回分に
+2012|2倍
+2013|全ステップを初期状態に
+2014|リズム
+2015|鳴る
+2016|タイ
+2017|順序どおり
+2018|和音全体
+2019|音を保つ
+2020|音を飛ばす
+2021|アルペジエーターが2小節で弾く内容
+2022|パターンのステップ
+2023|タップで選択、もう一度で無音。なぞって強さを描きます
+2024|ノートエフェクト
+2025|間に最高音
+2026|音を読み込むメモリが足りません
+2027|省かれました
+2028|最後の変更を再生できませんでした
+2029|元に戻すか、エフェクトかチャンネルを減らしてください
+2030|メモリが足りません
+2031|個のエフェクトが省かれました
+2032|一度に鳴らせる量を超えています
+2033|チャンネルをミュートするかエフェクトを外してください
+2034|下降-上昇
+2035|上昇-下降、両端2回
+2036|順序の逆
+2037|内側へ
+2038|外側へ
+2039|内側へ、また外側へ
+2040|間に最低音
+2041|新しいフレーズ
+2042|和音ごと
+2043|毎小節
+2044|2小節ごと
+2045|4小節ごと
+2046|固定
+2047|だんだん強く
+2048|だんだん弱く
+2049|アクセント
+2050|上昇、16分音符
+2051|ハープの波
+2052|ギャロップ
+2053|裏拍
+2054|3・3・2
+2055|8つに5つ
+2056|最後にロール
+2057|オクターブの跳ね
+2058|ペダル音
+2059|雨
+2060|ストラムした和音
+2061|上に5度
+2062|ゆっくり散歩
+2063|長短
+2064|1拍に5つ
+2065|T
+2066|D
 """
 
     private const val MANUAL_JA_1 = """
@@ -10028,6 +10352,8 @@ a17956a2|- **スマートフォンでより安定**（1.16.4）：オーディ�
 b13a2d3d|- **1度に1モジュール** (1.2.0):Sapphire のチャンネルでモジュール名をタップすると、スタジオ全体の上に開きます。ヘッダーの ˅ (1.3.0) で残りが戻ります。LFO 1 は ENVELOPE の下、LFO 2 は FILTER の下にあり、それぞれの図はコントロールの横にあります (1.17)。エンベロープの各ステージは時間に応じた幅で、短いステージも見えるよう圧縮した目盛りで描かれ、時間が下に書かれ、サステインは破線です(キーを押している間続きます)。ノートをタップでそのボタン、空いた場所を長押しで貼り付け位置をマーク。オートメーションは ✎ オンで描きます。**横向き** は ⚙ にあります。
 715a0057|- **鍵盤とベロシティ** (1.17.1):ピアノロール左の鍵盤が弾けます。押している間は鳴り、スライドすると指が通った鍵盤が鳴ります。描いたノートは、長さと同じように、最後に置いた・タップした・変更したノートのベロシティを引き継ぎます。
 cb74e855|- **針と鍵盤** (1.17.2):Tracker の小節番号をタップまたはドラッグすると、曲を再生したい位置に針を置けます。横向きでは、チャンネルの鍵盤をバー (⌨ Keys) にたためます。エフェクトを開いたときにも表示されます。Kadavra のタイムラインにマーカーが残っていても、曲は最後まで再生されます。
+058d7979|- **アルペジエーター** (1.18.0):チャンネルで **+ 追加** → アルペジエーター。上部に2小節分の演奏内容が表示されます。**ここから始める…** には用意されたもの、**おまかせ** は偶然で1つ作ります。**ノート**:順序、速さ、オクターブ、長さ、いつ最初に戻るか。**ステップ**:最大32ステップのパターン。タップで選択、もう一度で無音、なぞって強さを描きます。各ステップに音、オクターブ、半音、ロール、確率、長さがあり、前のステップにタイもできます。**リズム**:ステップに均等に散らした打点、確率、スイング、ロール。**ピッチ**:1巡ごとの上昇、第2の声部、曲のスケール。**フィール**:強さ、アクセント、ストラム、時間のゆらぎ。鍵盤を押している間はライブで演奏され、**≡ → ノートに書き出す** で音符になります。
+4c9912a8|- **大きな曲** (1.18.0):チャンネルとエフェクトは裏で準備されます。音やエフェクトが端末のメモリに収まらないときは省かれ、その旨が表示されます。Android がアプリを閉じた場合は、次の起動時に理由が表示されます。
 """
 
     private const val ZH_1 = """
@@ -11985,6 +12311,86 @@ cb74e855|- **針と鍵盤** (1.17.2):Tracker の小節番号をタップまた�
 1984|L+R
 1985|S&H
 1986|区域裁到选区
+1987|八度走向
+1988|每个音
+1989|重新开始
+1990|步数内
+1991|旋转
+1992|静音步
+1993|滚奏
+1994|滚奏几率
+1995|攀升
+1996|攀升次数
+1997|第二声部
+1998|声部几率
+1999|歌曲音阶
+2000|重音间隔
+2001|扫弦
+2002|时间松动
+2003|力度松动
+2004|从现成的琶音器开始
+2005|从此开始
+2006|随机换一个
+2007|它的顺序、节奏和八度
+2008|给我惊喜
+2009|图案提前一步
+2010|图案推后一步
+2011|图案重复一遍
+2012|加倍
+2013|所有步恢复初始
+2014|节奏
+2015|发声
+2016|延音
+2017|按顺序
+2018|整个和弦
+2019|保留音符
+2020|跳过音符
+2021|琶音器在两小节里弹奏的内容
+2022|图案的步
+2023|点一步选中，再点使其静音；在上面划动绘制力度
+2024|音符效果
+2025|高音穿插
+2026|内存不足以载入一个声音
+2027|已略过
+2028|上一次更改无法播放
+2029|请撤销，或移除一个效果或通道
+2030|内存不足
+2031|个效果被略过
+2032|这超出了手机能同时播放的量
+2033|请将一个通道静音或移除一个效果
+2034|下-上
+2035|上-下，两端重复
+2036|按键顺序，倒序
+2037|向中间
+2038|向两端
+2039|向中间再向外
+2040|低音穿插
+2041|新乐句
+2042|每个和弦
+2043|每小节
+2044|每 2 小节
+2045|每 4 小节
+2046|固定
+2047|渐强
+2048|渐弱
+2049|重音
+2050|上行十六分
+2051|竖琴扫奏
+2052|马蹄
+2053|反拍
+2054|三三二
+2055|八中五
+2056|结尾滚奏
+2057|八度跳动
+2058|持续音
+2059|雨
+2060|扫弦式
+2061|上方五度
+2062|慢步
+2063|长与短
+2064|一拍五音
+2065|T
+2066|D
 """
 
     private const val MANUAL_ZH_1 = """
@@ -12698,6 +13104,8 @@ a17956a2|- **在手机上更稳定**（1.16.4）：音频线程告诉 Android �
 b13a2d3d|- **一次一个模块** (1.2.0)：在 Sapphire 通道中，点模块名称即可在整个工作室上方打开它；其表头的 ˅ (1.3.0) 会让其他内容回来。LFO 1 在 ENVELOPE 下，LFO 2 在 FILTER 下，每幅图都在其控件旁边 (1.17)：包络的各阶段按其时间所需的宽度绘制，采用压缩刻度，短的阶段也能看到，每个时间写在下方，延音 (sustain) 为虚线（按住琴键时一直持续）。点音符显示它的按键；长按空白处标记粘贴位置。开启 ✎ 时绘制自动化。**横屏** 在 ⚙ 中。
 715a0057|- **琴键与力度** (1.17.1)：钢琴卷帘左侧的琴键可以弹奏——按住时发声，滑动会弹奏手指经过的琴键；新画的音符沿用最后放置、点击或修改的音符的力度，就像沿用其时值一样。
 cb74e855|- **播放针与键盘** (1.17.2)：在 Tracker 的小节号上点按或拖动，把播放针放到歌曲要开始播放的位置；横屏时，通道的键盘可以收起为一条栏 (⌨ Keys)，打开效果器时也会出现；即使 Kadavra 时间线上留有标记，歌曲也会播放到结尾。
+058d7979|- **琶音器** (1.18.0)：在通道中点 **+ 添加** → 琶音器。顶部显示它在两小节里弹奏的内容；**从此开始…** 有现成的琶音，**给我惊喜** 随机生成一个。**音符**：顺序、步速、八度、时长、何时重新开始。**步数**：最多 32 步的图案——点一步选中，再点使其静音，在上面划动绘制力度；每一步有自己的音符、八度、半音、滚奏、几率和时长，或与前一步连音。**节奏**：均匀分布在各步上的击点、几率、摇摆、滚奏。**音高**：每轮攀升、第二声部、歌曲音阶。**律动**：力度、重音、扫弦、时间松动。按住琴键时键盘会实时弹奏琶音；**≡ → 写成音符** 可将其写入。
+4c9912a8|- **大型歌曲** (1.18.0)：通道和效果在后台准备；当某个声音或效果超出手机内存时会被略过并提示。如果 Android 关闭了应用，下次启动时会说明原因。
 """
 
     private const val HI_1 = """
@@ -14658,6 +15066,86 @@ cb74e855|- **播放针与键盘** (1.17.2)：在 Tracker 的小节号上点按�
 1984|L+R
 1985|S&H
 1986|क्षेत्र चयन तक
+1987|सप्तक की चाल
+1988|हर नोट
+1989|फिर से शुरू
+1990|इतने स्टेप में
+1991|घुमाव
+1992|मौन स्टेप
+1993|रोल
+1994|रोल की संभावना
+1995|चढ़ाई
+1996|चढ़ाइयां
+1997|दूसरी आवाज़
+1998|आवाज़ की संभावना
+1999|गाने का स्केल
+2000|एक्सेंट हर
+2001|स्ट्रम
+2002|ढीला समय
+2003|ढीली वेलोसिटी
+2004|तैयार आर्पेजिएटर से शुरू करें
+2005|यहां से शुरू
+2006|संयोग से दूसरा
+2007|उसका क्रम, ताल और सप्तक
+2008|चौंका दो
+2009|पैटर्न एक स्टेप पहले
+2010|पैटर्न एक स्टेप बाद
+2011|पैटर्न दो बार
+2012|दोगुना
+2013|हर स्टेप शुरू जैसा
+2014|ताल
+2015|बजता है
+2016|जुड़ा हुआ
+2017|क्रम वाला
+2018|पूरा कॉर्ड
+2019|नोट रखते हैं
+2020|नोट छोड़ते हैं
+2021|आर्पेजिएटर दो बार में क्या बजाता है
+2022|पैटर्न के स्टेप
+2023|चुनने के लिए टैप करें, मौन करने के लिए फिर टैप करें; वेलोसिटी के लिए उन पर खींचें
+2024|नोट इफ़ेक्ट
+2025|बीच में ऊंचा नोट
+2026|एक साउंड के लिए मेमोरी कम है
+2027|वह छोड़ दिया गया
+2028|पिछला बदलाव बजाया नहीं जा सका
+2029|उसे वापस लें, या कोई इफ़ेक्ट या चैनल हटाएं
+2030|मेमोरी कम है
+2031|इफ़ेक्ट छोड़ दिए गए
+2032|यह फ़ोन के एक साथ बजाने की क्षमता से ज़्यादा है
+2033|कोई चैनल म्यूट करें या इफ़ेक्ट हटाएं
+2034|नीचे-ऊपर
+2035|ऊपर-नीचे, सिरे दो बार
+2036|क्रम, उल्टा
+2037|बीच की ओर
+2038|बाहर की ओर
+2039|बीच की ओर फिर बाहर
+2040|बीच में निचला नोट
+2041|नया फ़्रेज़
+2042|हर कॉर्ड
+2043|हर बार
+2044|हर 2 बार
+2045|हर 4 बार
+2046|स्थिर
+2047|बढ़ती हुई
+2048|घटती हुई
+2049|एक्सेंट
+2050|ऊपर, सोलहवें नोट
+2051|हार्प की लहर
+2052|सरपट
+2053|ऑफ़ बीट
+2054|तीन तीन दो
+2055|आठ में पांच
+2056|अंत में रोल
+2057|सप्तक की उछाल
+2058|पेडल नोट
+2059|बारिश
+2060|स्ट्रम किया हुआ
+2061|ऊपर पंचम
+2062|धीमी चाल
+2063|लंबे और छोटे
+2064|एक बीट में पांच
+2065|T
+2066|D
 """
 
     private const val MANUAL_HI_1 = """
@@ -15380,6 +15868,8 @@ b13a2d3d|- **एक बार में एक मॉड्यूल** (1.2.0): 
     private const val MANUAL_HI_6 = """
 715a0057|- **कीज़ और वेलोसिटी** (1.17.1): पियानो रोल की बाईं ओर की कीज़ बजती हैं — दबाए रखने तक की बजती है, और फिसलाने पर उंगली जिन कीज़ से गुज़रती है वे बजती हैं; बनाया गया नोट आखिरी रखे, छुए या बदले गए नोट की वेलोसिटी लेता है, जैसे उसकी लंबाई लेता है।
 cb74e855|- **सुई और कीबोर्ड** (1.17.2): Tracker के बार नंबरों पर टैप करें या खींचें, ताकि सुई वहाँ रहे जहाँ से गाना बजना चाहिए; आड़े लेआउट में चैनल का कीबोर्ड अपनी पट्टी (⌨ Keys) में सिमट जाता है और इफ़ेक्ट खुला होने पर भी दिखता है; Kadavra की टाइमलाइन पर मार्कर छूटे हों तब भी गाना अंत तक बजता है।
+058d7979|- **आर्पेजिएटर** (1.18.0): चैनल में **+ जोड़ें** → आर्पेजिएटर। ऊपर दिखता है कि वह दो बार में क्या बजाता है; **यहां से शुरू…** में तैयार आर्पेजियो हैं, **चौंका दो** संयोग से एक बनाता है। **नोट**: क्रम, गति, सप्तक, लंबाई, कब फिर से शुरू हो। **स्टेप**: 32 स्टेप तक का पैटर्न — चुनने के लिए टैप करें, मौन करने के लिए फिर टैप करें, वेलोसिटी के लिए उन पर खींचें; हर स्टेप का अपना नोट, सप्तक, सेमीटोन, रोल, संभावना और लंबाई है, या वह पिछले से जुड़ता है। **ताल**: स्टेप पर बराबर फैली चोटें, संभावना, स्विंग, रोल। **पिच**: हर चक्र में चढ़ाई, दूसरी आवाज़, गाने का स्केल। **ग्रूव**: वेलोसिटी, एक्सेंट, स्ट्रम, ढीला समय। कीज़ दबी रहने तक कीबोर्ड उसे लाइव बजाता है; **≡ → इसे नोट में बदलें** उसे लिख देता है।
+4c9912a8|- **बड़े गाने** (1.18.0): चैनल और इफ़ेक्ट बैकग्राउंड में तैयार होते हैं; जब कोई साउंड या इफ़ेक्ट फ़ोन की मेमोरी में नहीं आता, तो उसे छोड़ दिया जाता है और बताया जाता है। अगर Android ऐप बंद कर दे, तो अगली बार खुलने पर कारण बताया जाता है।
 """
 
     private const val FR_1 = """
@@ -17337,6 +17827,86 @@ cb74e855|- **सुई और कीबोर्ड** (1.17.2): Tracker के �
 1984|L+R
 1985|S&H
 1986|régions à la sélection
+1987|OCTAVES VONT
+1988|CHAQUE NOTE
+1989|RECOMMENCE
+1990|EN PAS
+1991|TOURNÉ DE
+1992|PAS MUETS
+1993|ROULEMENT
+1994|CHANCE DU ROULEMENT
+1995|MONTÉE
+1996|MONTÉES
+1997|SECONDE VOIX
+1998|CHANCE DE LA VOIX
+1999|GAMME DU MORCEAU
+2000|ACCENT TOUS LES
+2001|ÉGRENÉ
+2002|TEMPS SOUPLE
+2003|VÉLOCITÉ SOUPLE
+2004|Partir d'un arpégiateur tout prêt
+2005|Partir de
+2006|Un autre au hasard
+2007|son ordre, son rythme et ses octaves
+2008|Surprends-moi
+2009|Le motif un pas plus tôt
+2010|Le motif un pas plus tard
+2011|Le motif deux fois
+2012|Doubler
+2013|Tous les pas comme au début
+2014|RYTHME
+2015|joue
+2016|lié
+2017|celle de l'ordre
+2018|l'accord entier
+2019|gardent la note
+2020|sautent une note
+2021|Ce que l'arpégiateur joue sur deux mesures
+2022|Les pas du motif
+2023|touchez-en un pour le choisir, encore pour le taire ; dessinez dessus pour leurs vélocités
+2024|effet de notes
+2025|aiguë entre
+2026|mémoire insuffisante pour un son
+2027|il a été laissé de côté
+2028|le dernier changement n'a pas pu être joué
+2029|annulez-le, ou retirez un effet ou un canal
+2030|mémoire insuffisante
+2031|effets ont été laissés de côté
+2032|c'est plus que ce que le téléphone peut jouer à la fois
+2033|coupez un canal ou retirez un effet
+2034|descend-monte
+2035|monte-descend, bouts doublés
+2036|ordre, à l'envers
+2037|converge
+2038|diverge
+2039|converge-diverge
+2040|grave entre
+2041|nouvelle phrase
+2042|chaque accord
+2043|chaque mesure
+2044|toutes les 2 mesures
+2045|toutes les 4 mesures
+2046|fixe
+2047|montante
+2048|descendante
+2049|accents
+2050|Montant, doubles croches
+2051|Balayage de harpe
+2052|Galop
+2053|À contretemps
+2054|Trois trois deux
+2055|Cinq sur huit
+2056|Roulement à la fin
+2057|Rebond d'octave
+2058|Note pédale
+2059|Pluie
+2060|Égrené
+2061|Quintes au-dessus
+2062|Marche lente
+2063|Longues et brèves
+2064|Cinq par temps
+2065|T
+2066|D
 """
 
     private const val MANUAL_FR_1 = """
@@ -18050,6 +18620,8 @@ a17956a2|- **Plus stable sur le téléphone** (1.16.4) : les fils audio disent �
 b13a2d3d|- **Un module à la fois** (1.2.0) : dans un canal de Sapphire, appuyez sur le nom d'un module pour l'ouvrir par-dessus tout le studio ; le ˅ de son en-tête (1.3.0) ramène le reste. Le LFO 1 est sous ENVELOPE, le LFO 2 sous FILTER, chaque dessin à côté de ses commandes (1.17) : les étapes d'une enveloppe aussi larges que leurs durées le demandent, sur une échelle comprimée pour qu'une étape courte reste visible, chaque durée écrite dessous, le sustain en pointillé (il dure tant que la touche est tenue). Appuyez sur une note pour ses touches ; maintenez un espace vide pour marquer où coller. L'automation se dessine avec ✎ activé. **Paysage** est dans le ⚙.
 715a0057|- **Touches et vélocité** (1.17.1) : les touches du piano roll, à gauche, se jouent — une touche sonne tant qu'on la tient, un glissement joue les touches traversées ; une note dessinée garde la vélocité de la dernière note posée, touchée ou modifiée, comme elle garde sa durée.
 cb74e855|- **L'aiguille et le clavier** (1.17.2) : touchez ou faites glisser les numéros de mesure du Tracker pour placer l'aiguille là où le morceau doit jouer ; en paysage, le clavier du canal se replie dans sa barre (⌨ Keys) et apparaît aussi avec un effet ouvert ; un morceau joue jusqu'à la fin même avec des marqueurs laissés sur la ligne de temps de Kadavra.
+058d7979|- **L'arpégiateur** (1.18.0) : dans un canal, **+ Ajouter** → Arpégiateur. En haut, ce qu'il joue sur deux mesures ; **Partir de…** en propose des tout prêts, **Surprends-moi** en crée un au hasard. **NOTES** : l'ordre, la vitesse des pas, les octaves, la durée, quand il recommence. **PAS** : un motif de 32 pas au plus — touchez-en un pour le choisir, encore pour le taire, dessinez dessus pour les vélocités ; chacun a sa note, son octave, ses demi-tons, son roulement, sa chance et sa durée, ou se lie au précédent. **RYTHME** : des coups répartis également sur les pas, chance, swing, roulements. **HAUTEUR** : une montée à chaque cycle, une seconde voix, la gamme du morceau. **GROOVE** : vélocités, accents, égrené, temps souple. Le clavier le joue en direct tant que les touches sont tenues ; **≡ → Le transformer en notes** l'écrit.
+4c9912a8|- **Les grands morceaux** (1.18.0) : canaux et effets sont préparés en arrière-plan ; quand un son ou un effet ne tient pas dans la mémoire du téléphone, il est laissé de côté et l'app le dit. Si Android ferme l'app, le démarrage suivant dit pourquoi.
 """
 
     private const val AR_1 = """
@@ -20007,6 +20579,86 @@ cb74e855|- **L'aiguille et le clavier** (1.17.2) : touchez ou faites glisser les
 1984|L+R
 1985|S&H
 1986|المناطق إلى التحديد
+1987|اتجاه الأوكتافات
+1988|كل نوتة
+1989|يبدأ من جديد
+1990|في خطوات
+1991|مُدار بمقدار
+1992|الخطوات الصامتة
+1993|تدحرج
+1994|احتمال التدحرج
+1995|صعود
+1996|مرات الصعود
+1997|صوت ثانٍ
+1998|احتمال الصوت
+1999|سلّم الأغنية
+2000|نبرة كل
+2001|ضرب الأوتار
+2002|توقيت مرن
+2003|شدة مرنة
+2004|البدء من أربيجياتور جاهز
+2005|البدء من
+2006|آخر بالصدفة
+2007|ترتيبه وإيقاعه وأوكتافاته
+2008|فاجئني
+2009|النمط قبل خطوة
+2010|النمط بعد خطوة
+2011|النمط مرتين
+2012|مضاعفة
+2013|كل الخطوات كما بدأت
+2014|الإيقاع
+2015|تُعزف
+2016|مربوطة
+2017|نوتة الترتيب
+2018|الكورد كله
+2019|تحتفظ بالنوتة
+2020|تتخطى نوتة
+2021|ما يعزفه الأربيجياتور في مازورتين
+2022|خطوات النمط
+2023|انقر خطوة لاختيارها، ومرة أخرى لإسكاتها؛ وارسم فوقها لتحديد شدتها
+2024|مؤثر نوتات
+2025|العليا بينها
+2026|الذاكرة لا تكفي لصوت
+2027|تم تجاوزه
+2028|تعذّر عزف آخر تغيير
+2029|تراجع عنه، أو أزل مؤثرًا أو قناة
+2030|الذاكرة لا تكفي
+2031|مؤثرات تم تجاوزها
+2032|هذا أكثر مما يستطيع الهاتف عزفه دفعة واحدة
+2033|اكتم قناة أو أزل مؤثرًا
+2034|نزول-صعود
+2035|صعود-نزول، الطرفان مرتين
+2036|الترتيب بالعكس
+2037|نحو الوسط
+2038|نحو الطرفين
+2039|نحو الوسط ثم الخارج
+2040|الدنيا بينها
+2041|جملة جديدة
+2042|كل كورد
+2043|كل مازورة
+2044|كل مازورتين
+2045|كل 4 مازورات
+2046|ثابتة
+2047|متصاعدة
+2048|متناقصة
+2049|نبرات
+2050|صعود، سادس عشر
+2051|موجة قيثارة
+2052|خبب
+2053|خارج النبض
+2054|ثلاث ثلاث اثنتان
+2055|خمس في ثمانٍ
+2056|تدحرج في النهاية
+2057|قفزة أوكتاف
+2058|نوتة ثابتة
+2059|مطر
+2060|كورد مضروب
+2061|خامسات أعلى
+2062|مشي بطيء
+2063|طويلة وقصيرة
+2064|خمس في النبضة
+2065|T
+2066|D
 """
 
     private const val MANUAL_AR_1 = """
@@ -20723,6 +21375,8 @@ a17956a2|- **أكثر ثباتًا على الهاتف** (1.16.4): تخبر خي
 b13a2d3d|- **وحدة واحدة في كل مرة** (1.2.0): في قناة Sapphire انقر اسم وحدة لفتحها فوق الاستوديو كله؛ و˅ في رأسها (1.3.0) يعيد الباقي. LFO 1 تحت ENVELOPE، وLFO 2 تحت FILTER، وكل رسم بجانب عناصر التحكم الخاصة به (1.17): مراحل الغلاف بالعرض الذي تطلبه أزمنتها، على مقياس مضغوط حتى تظهر المرحلة القصيرة أيضًا، وكل زمن مكتوب تحتها، والاستدامة بخط متقطع (تدوم ما دام المفتاح مضغوطًا). انقر نوتة لأزرارها؛ واضغط مطولًا على مكان فارغ لتحديد موضع اللصق. تُرسم الأتمتة مع تفعيل ✎. **الوضع الأفقي** في ⚙.
 715a0057|- **المفاتيح والسرعة** (1.17.1): مفاتيح بيانو رول على اليسار تُعزف — يرن المفتاح ما دام مضغوطًا، والانزلاق يعزف المفاتيح التي يمر بها الإصبع؛ والنوتة المرسومة تأخذ سرعة آخر نوتة وُضعت أو نُقرت أو عُدّلت، كما تأخذ طولها.
 cb74e855|- **الإبرة ولوحة المفاتيح** (1.17.2): المس أرقام المازورات في Tracker أو اسحب عليها لوضع الإبرة حيث يجب أن تبدأ الأغنية؛ في الوضع الأفقي تُطوى لوحة مفاتيح القناة إلى شريطها (⌨ Keys) وتظهر أيضًا عند فتح مؤثر؛ وتُعزف الأغنية حتى نهايتها حتى مع بقاء علامات على الخط الزمني لـ Kadavra.
+058d7979|- **الأربيجياتور** (1.18.0): في قناة، **+ إضافة** ← مُنتِج الأربيجيو. في الأعلى ما يعزفه في مازورتين؛ و**البدء من…** فيه أربيجات جاهزة، و**فاجئني** ينشئ واحدًا بالصدفة. **النوتات**: الترتيب والسرعة والأوكتافات والطول ومتى يبدأ من جديد. **الخطوات**: نمط حتى 32 خطوة — انقر خطوة لاختيارها، ومرة أخرى لإسكاتها، وارسم فوقها لتحديد الشدة؛ ولكل منها نوتتها وأوكتافها وأنصاف نغماتها وتدحرجها واحتمالها وطولها، أو تُربط بما قبلها. **الإيقاع**: ضربات موزعة بالتساوي على الخطوات، واحتمال، وسوينغ، وتدحرج. **طبقة الصوت**: صعود مع كل دورة، وصوت ثانٍ، وسلّم الأغنية. **الإحساس**: الشدة، والنبرات، وضرب الأوتار، والتوقيت المرن. تعزفه لوحة المفاتيح مباشرة ما دامت المفاتيح مضغوطة؛ و**≡ ← تحويله إلى نوتات** يكتبه.
+4c9912a8|- **الأغاني الكبيرة** (1.18.0): تُجهَّز القنوات والمؤثرات في الخلفية؛ وعندما لا يتسع صوت أو مؤثر في ذاكرة الهاتف يُتجاوز ويُذكر ذلك. وإذا أغلق Android التطبيق، يذكر التشغيل التالي السبب.
 """
 
     private const val RU_1 = """
@@ -22680,6 +23334,89 @@ cb74e855|- **الإبرة ولوحة المفاتيح** (1.17.2): المس أر�
 1984|L+R
 1985|S&H
 1986|регионы по выделению
+1987|ОКТАВЫ ИДУТ
+1988|КАЖДАЯ НОТА
+1989|СНАЧАЛА
+1990|НА ШАГОВ
+1991|СДВИГ НА
+1992|ТИХИЕ ШАГИ
+1993|ДРОБЬ
+1994|ШАНС ДРОБИ
+1995|ПОДЪЁМ
+1996|ПОДЪЁМОВ
+1997|ВТОРОЙ ГОЛОС
+1998|ШАНС ГОЛОСА
+1999|ЛАД ПЕСНИ
+2000|АКЦЕНТ КАЖДЫЕ
+2001|ПЕРЕБОР
+2002|СВОБОДА ВРЕМЕНИ
+2003|СВОБОДА ГРОМКОСТИ
+2004|Начать с готового арпеджиатора
+2005|Начать с
+2006|Другой наугад
+2007|его порядок, ритм и октавы
+2008|Удиви меня
+2009|Рисунок на шаг раньше
+2010|Рисунок на шаг позже
+2011|Рисунок дважды
+2012|Удвоить
+2013|Все шаги как вначале
+2014|РИТМ
+2015|звучит
+2016|слигован
+2017|по порядку
+2018|весь аккорд
+2019|хранят ноту
+2020|пропускают ноту
+2021|Что арпеджиатор играет за два такта
+2022|Шаги рисунка
+2023|коснитесь шага, чтобы выбрать, ещё раз — чтобы заглушить; проведите по ним, чтобы задать громкость
+2024|нотный эффект
+2025|верхняя между
+2026|не хватает памяти для звука
+2027|он пропущен
+2028|последнее изменение не удалось сыграть
+2029|отмените его или уберите эффект или канал
+2030|не хватает памяти
+2031|эффектов пропущено
+"""
+
+    private const val RU_3 = """
+2032|это больше, чем телефон может сыграть сразу
+2033|заглушите канал или уберите эффект
+2034|вниз-вверх
+2035|вверх-вниз, края дважды
+2036|порядок, наоборот
+2037|к середине
+2038|от середины
+2039|к середине и обратно
+2040|нижняя между
+2041|новая фраза
+2042|каждый аккорд
+2043|каждый такт
+2044|каждые 2 такта
+2045|каждые 4 такта
+2046|постоянная
+2047|нарастает
+2048|убывает
+2049|акценты
+2050|Вверх, шестнадцатые
+2051|Волна арфы
+2052|Галоп
+2053|Мимо доли
+2054|Три три два
+2055|Пять из восьми
+2056|Дробь в конце
+2057|Прыжок октавы
+2058|Педальная нота
+2059|Дождь
+2060|Перебором
+2061|Квинты сверху
+2062|Медленная прогулка
+2063|Длинные и короткие
+2064|Пять на долю
+2065|T
+2066|D
 """
 
     private const val MANUAL_RU_1 = """
@@ -23399,6 +24136,8 @@ b13a2d3d|- **Один модуль за раз** (1.2.0): в канале Sapphi
     private const val MANUAL_RU_5 = """
 715a0057|- **Клавиши и velocity** (1.17.1): клавиши piano roll слева играют — клавиша звучит, пока её держат, а скольжение играет клавиши, которые пересекает палец; нарисованная нота берёт velocity последней поставленной, нажатой или изменённой ноты, как и её длительность.
 cb74e855|- **Игла и клавиатура** (1.17.2): коснитесь номеров тактов в Tracker или проведите по ним, чтобы поставить иглу туда, откуда должна играть песня; в горизонтальном режиме клавиатура канала сворачивается в свою полосу (⌨ Keys) и появляется также при открытом эффекте; песня играет до конца, даже если на шкале времени Kadavra остались маркеры.
+058d7979|- **Арпеджиатор** (1.18.0): в канале **+ Добавить** → Арпеджиатор. Сверху — что он играет за два такта; **Начать с…** предлагает готовые, **Удиви меня** создаёт случайный. **НОТЫ**: порядок, скорость шагов, октавы, длина, когда начинается сначала. **ШАГИ**: рисунок до 32 шагов — коснитесь шага, чтобы выбрать, ещё раз — чтобы заглушить, проведите по ним, чтобы задать громкость; у каждого своя нота, октава, полутона, дробь, шанс и длина, или он слигован с предыдущим. **РИТМ**: удары, равномерно распределённые по шагам, шанс, свинг, дроби. **ВЫСОТА**: подъём с каждым кругом, второй голос, лад песни. **ГРУВ**: громкость, акценты, перебор, свобода времени. Клавиатура играет его вживую, пока клавиши нажаты; **≡ → Превратить в ноты** превращает его в ноты.
+4c9912a8|- **Большие песни** (1.18.0): каналы и эффекты готовятся в фоне; если звук или эффект не помещается в память телефона, он пропускается, и приложение об этом говорит. Если Android закроет приложение, при следующем запуске будет сказано почему.
 """
 
     private const val BN_1 = """
@@ -25359,6 +26098,86 @@ cb74e855|- **Игла и клавиатура** (1.17.2): коснитесь н�
 1984|L+R
 1985|S&H
 1986|অঞ্চল নির্বাচন পর্যন্ত
+1987|অক্টেভের গতি
+1988|প্রতিটি নোট
+1989|আবার শুরু
+1990|এত ধাপে
+1991|ঘোরানো
+1992|নীরব ধাপ
+1993|রোল
+1994|রোলের সম্ভাবনা
+1995|আরোহণ
+1996|আরোহণের সংখ্যা
+1997|দ্বিতীয় কণ্ঠ
+1998|কণ্ঠের সম্ভাবনা
+1999|গানের স্কেল
+2000|অ্যাকসেন্ট প্রতি
+2001|স্ট্রাম
+2002|আলগা সময়
+2003|আলগা ভেলোসিটি
+2004|তৈরি আর্পেজিয়েটর থেকে শুরু করুন
+2005|এখান থেকে শুরু
+2006|দৈবক্রমে আরেকটি
+2007|তার ক্রম, ছন্দ আর অক্টেভ
+2008|চমকে দাও
+2009|প্যাটার্ন এক ধাপ আগে
+2010|প্যাটার্ন এক ধাপ পরে
+2011|প্যাটার্ন দুবার
+2012|দ্বিগুণ
+2013|সব ধাপ শুরুর মতো
+2014|ছন্দ
+2015|বাজে
+2016|যুক্ত
+2017|ক্রমেরটি
+2018|পুরো কর্ড
+2019|নোট রেখে দেয়
+2020|নোট বাদ দেয়
+2021|আর্পেজিয়েটর দুই বারে যা বাজায়
+2022|প্যাটার্নের ধাপ
+2023|বাছতে ট্যাপ করুন, নীরব করতে আবার ট্যাপ করুন; ভেলোসিটির জন্য ওপর দিয়ে আঁকুন
+2024|নোট ইফেক্ট
+2025|মাঝে উঁচু নোট
+2026|একটি সাউন্ডের জন্য মেমরি কম
+2027|সেটি বাদ পড়েছে
+2028|শেষ বদলটি বাজানো যায়নি
+2029|সেটি ফেরান, অথবা একটি ইফেক্ট বা চ্যানেল সরান
+2030|মেমরি কম
+2031|টি ইফেক্ট বাদ পড়েছে
+2032|ফোন একসঙ্গে যতটা বাজাতে পারে এটি তার বেশি
+2033|একটি চ্যানেল মিউট করুন বা ইফেক্ট সরান
+2034|নিচে-ওপরে
+2035|ওপরে-নিচে, দুই প্রান্ত দুবার
+2036|ক্রম, উল্টো
+2037|মাঝের দিকে
+2038|বাইরের দিকে
+2039|মাঝে গিয়ে আবার বাইরে
+2040|মাঝে নিচু নোট
+2041|নতুন ফ্রেজ
+2042|প্রতি কর্ডে
+2043|প্রতি বারে
+2044|প্রতি ২ বারে
+2045|প্রতি ৪ বারে
+2046|স্থির
+2047|বাড়ছে
+2048|কমছে
+2049|অ্যাকসেন্ট
+2050|ওপরে, ষোলো ভাগের নোট
+2051|হার্পের ঢেউ
+2052|টগবগ
+2053|অফ বিট
+2054|তিন তিন দুই
+2055|আটে পাঁচ
+2056|শেষে রোল
+2057|অক্টেভের লাফ
+2058|প্যাডেল নোট
+2059|বৃষ্টি
+2060|স্ট্রাম করা
+2061|ওপরে পঞ্চম
+2062|ধীর হাঁটা
+2063|দীর্ঘ আর হ্রস্ব
+2064|এক বিটে পাঁচ
+2065|T
+2066|D
 """
 
     private const val MANUAL_BN_1 = """
@@ -26078,6 +26897,8 @@ a17956a2|- **ফোনে আরও স্থির** (1.16.4): অডিও থ
 b13a2d3d|- **একবারে একটি মডিউল** (1.2.0): Sapphire চ্যানেলে মডিউলের নামে ট্যাপ করলে সেটি পুরো স্টুডিওর ওপর খোলে; তার হেডারের ˅ (1.3.0) বাকিগুলো ফিরিয়ে আনে। LFO 1 আছে ENVELOPE-এর নিচে, LFO 2 FILTER-এর নিচে, প্রতিটি ছবি তার কন্ট্রোলের পাশে (1.17): এনভেলপের ধাপগুলো তাদের সময় যতটা চায় ততটা চওড়া, একটি সংকুচিত মাপে যাতে ছোট ধাপও দেখা যায়, প্রতিটি সময় নিচে লেখা, সাসটেইন ড্যাশ দেওয়া রেখায় (কী চেপে রাখা পর্যন্ত চলে)। নোটের বোতামের জন্য নোটে ট্যাপ করুন; কোথায় পেস্ট হবে চিহ্নিত করতে খালি জায়গা চেপে ধরুন। ✎ চালু থাকলে অটোমেশন আঁকা হয়। **আড়াআড়ি** আছে ⚙-এ।
 715a0057|- **কী আর ভেলোসিটি** (1.17.1): পিয়ানো রোলের বাঁ দিকের কীগুলো বাজানো যায় — চেপে রাখলে কী বাজে, আর আঙুল টানলে যে কীগুলোর ওপর দিয়ে যায় সেগুলো বাজে; আঁকা নোট শেষ রাখা, ট্যাপ করা বা বদলানো নোটের ভেলোসিটি নেয়, ঠিক যেমন তার দৈর্ঘ্য নেয়।
 cb74e855|- **সুই আর কিবোর্ড** (1.17.2): গান কোথা থেকে বাজবে সেখানে সুই রাখতে Tracker-এর বার নম্বরে ট্যাপ করুন বা টানুন; আড়াআড়ি অবস্থায় চ্যানেলের কিবোর্ড তার বারে (⌨ Keys) গুটিয়ে যায়, আর ইফেক্ট খোলা থাকলেও দেখা যায়; Kadavra-র টাইমলাইনে মার্কার থেকে গেলেও গান শেষ পর্যন্ত বাজে।
+058d7979|- **আর্পেজিয়েটর** (1.18.0): চ্যানেলে **+ যোগ করুন** → আর্পেজিয়েটর। ওপরে দেখা যায় দুই বারে সে কী বাজায়; **এখান থেকে শুরু…**-তে তৈরি আর্পেজিও আছে, **চমকে দাও** দৈবক্রমে একটি বানায়। **নোট**: ক্রম, গতি, অক্টেভ, দৈর্ঘ্য, কখন আবার শুরু। **স্টেপ**: ৩২ ধাপ পর্যন্ত প্যাটার্ন — বাছতে ট্যাপ করুন, নীরব করতে আবার ট্যাপ করুন, ভেলোসিটির জন্য ওপর দিয়ে আঁকুন; প্রতিটির নিজের নোট, অক্টেভ, সেমিটোন, রোল, সম্ভাবনা আর দৈর্ঘ্য আছে, অথবা আগেরটির সঙ্গে যুক্ত। **ছন্দ**: ধাপে সমানভাবে ছড়ানো আঘাত, সম্ভাবনা, সুইং, রোল। **পিচ**: প্রতি চক্রে আরোহণ, দ্বিতীয় কণ্ঠ, গানের স্কেল। **গ্রুভ**: ভেলোসিটি, অ্যাকসেন্ট, স্ট্রাম, আলগা সময়। কী চেপে রাখলে কিবোর্ড সেটি সরাসরি বাজায়; **≡ → এটা নোটে রূপান্তর করুন** সেটি লিখে দেয়।
+4c9912a8|- **বড় গান** (1.18.0): চ্যানেল আর ইফেক্ট ব্যাকগ্রাউন্ডে তৈরি হয়; কোনো সাউন্ড বা ইফেক্ট ফোনের মেমরিতে না ধরলে সেটি বাদ পড়ে আর অ্যাপ তা জানায়। Android অ্যাপ বন্ধ করলে পরের বার খোলার সময় কারণ বলা হয়।
 """
 
     private const val KO_1 = """
@@ -28035,6 +28856,86 @@ cb74e855|- **সুই আর কিবোর্ড** (1.17.2): গান কো
 1984|L+R
 1985|S&H
 1986|리전을 선택 범위로
+1987|옥타브 진행
+1988|각 음
+1989|다시 시작
+1990|스텝 수
+1991|회전
+1992|무음 스텝
+1993|롤
+1994|롤 확률
+1995|상승
+1996|상승 횟수
+1997|두 번째 성부
+1998|성부 확률
+1999|곡의 스케일
+2000|강세 간격
+2001|스트럼
+2002|시간 여유
+2003|세기 여유
+2004|준비된 아르페지에이터로 시작
+2005|다음에서 시작
+2006|우연히 다른 것으로
+2007|순서, 리듬, 옥타브
+2008|놀라게 해 줘
+2009|패턴을 한 스텝 앞으로
+2010|패턴을 한 스텝 뒤로
+2011|패턴 두 번
+2012|두 배
+2013|모든 스텝을 처음처럼
+2014|리듬
+2015|소리 남
+2016|붙임
+2017|순서대로
+2018|화음 전체
+2019|음을 유지
+2020|음을 건너뜀
+2021|아르페지에이터가 두 마디 동안 연주하는 것
+2022|패턴의 스텝
+2023|탭하면 선택, 다시 탭하면 무음. 그 위를 그어 세기를 그리세요
+2024|음표 효과
+2025|사이에 최고음
+2026|소리를 불러올 메모리가 부족합니다
+2027|제외되었습니다
+2028|마지막 변경을 재생할 수 없었습니다
+2029|실행 취소하거나 이펙트나 채널을 줄이세요
+2030|메모리가 부족합니다
+2031|개의 이펙트가 제외되었습니다
+2032|휴대폰이 한 번에 연주할 수 있는 양을 넘었습니다
+2033|채널을 음소거하거나 이펙트를 빼세요
+2034|하행-상행
+2035|상행-하행, 양끝 두 번
+2036|순서 거꾸로
+2037|안쪽으로
+2038|바깥쪽으로
+2039|안쪽으로 갔다 바깥으로
+2040|사이에 최저음
+2041|새 프레이즈
+2042|화음마다
+2043|마디마다
+2044|2마디마다
+2045|4마디마다
+2046|고정
+2047|점점 세게
+2048|점점 여리게
+2049|강세
+2050|상행, 16분음표
+2051|하프 물결
+2052|갤럽
+2053|엇박
+2054|셋 셋 둘
+2055|여덟에 다섯
+2056|끝에 롤
+2057|옥타브 튕김
+2058|페달음
+2059|비
+2060|스트럼 화음
+2061|위로 5도
+2062|느린 산책
+2063|길고 짧게
+2064|한 박에 다섯
+2065|T
+2066|D
 """
 
     private const val MANUAL_KO_1 = """
@@ -28748,6 +29649,8 @@ a17956a2|- **휴대폰에서 더 안정적** (1.16.4): 오디오 스레드가 �
 b13a2d3d|- **한 번에 모듈 하나**(1.2.0): Sapphire 채널에서 모듈 이름을 탭하면 스튜디오 전체 위로 열리고, 헤더의 ˅(1.3.0)로 나머지가 돌아옵니다. LFO 1은 ENVELOPE 아래, LFO 2는 FILTER 아래에 있고, 각 그림은 자기 컨트롤 옆에 있습니다(1.17). 엔벨로프의 단계는 시간이 요구하는 만큼의 너비로, 짧은 단계도 보이도록 압축된 눈금으로 그려지며, 각 시간이 아래에 적히고, 서스테인은 점선입니다(건반을 누르고 있는 동안 지속). 음표를 탭하면 그 버튼이, 빈 곳을 길게 누르면 붙여넣을 위치가 표시됩니다. 오토메이션은 ✎를 켜고 그립니다. **가로 화면**은 ⚙에 있습니다.
 715a0057|- **건반과 벨로시티**(1.17.1): 피아노 롤 왼쪽의 건반을 연주할 수 있습니다. 누르고 있는 동안 소리가 나고, 밀면 손가락이 지나는 건반이 연주됩니다. 새로 그린 음표는 길이처럼 마지막으로 놓거나 탭하거나 바꾼 음표의 벨로시티를 이어받습니다.
 cb74e855|- **바늘과 건반**(1.17.2): Tracker의 마디 번호를 탭하거나 끌어서 곡이 재생될 위치에 바늘을 놓습니다. 가로 화면에서는 채널 건반을 막대(⌨ Keys)로 접을 수 있고, 이펙트를 열었을 때도 나타납니다. Kadavra 타임라인에 마커가 남아 있어도 곡은 끝까지 재생됩니다.
+058d7979|- **아르페지에이터**(1.18.0): 채널에서 **+ 추가** → 아르페지에이터. 위쪽에 두 마디 동안 연주하는 내용이 보입니다. **다음에서 시작…**에는 준비된 아르페지오가 있고, **놀라게 해 줘**는 우연히 하나를 만듭니다. **노트**: 순서, 속도, 옥타브, 길이, 언제 다시 시작하는지. **스텝**: 최대 32스텝의 패턴. 탭하면 선택, 다시 탭하면 무음, 그 위를 그으면 세기가 그려집니다. 스텝마다 음, 옥타브, 반음, 롤, 확률, 길이가 있고 앞 스텝에 붙일 수도 있습니다. **리듬**: 스텝에 고르게 퍼진 타격, 확률, 스윙, 롤. **피치**: 한 바퀴마다 상승, 두 번째 성부, 곡의 스케일. **그루브**: 세기, 강세, 스트럼, 시간 여유. 건반을 누르고 있는 동안 실시간으로 연주되며, **≡ → 노트로 기록**로 기록합니다.
+4c9912a8|- **큰 곡**(1.18.0): 채널과 이펙트는 백그라운드에서 준비됩니다. 소리나 이펙트가 휴대폰 메모리에 들어가지 않으면 제외되고 알려 줍니다. Android가 앱을 닫으면 다음 실행 때 이유를 알려 줍니다.
 """
 
     private const val UR_1 = """
@@ -30705,6 +31608,86 @@ cb74e855|- **바늘과 건반**(1.17.2): Tracker의 마디 번호를 탭하거�
 1984|L+R
 1985|S&H
 1986|خطے انتخاب تک
+1987|آکٹیو کی چال
+1988|ہر نوٹ
+1989|دوبارہ شروع
+1990|اتنے قدموں میں
+1991|گھماؤ
+1992|خاموش قدم
+1993|رول
+1994|رول کا امکان
+1995|چڑھائی
+1996|چڑھائیاں
+1997|دوسری آواز
+1998|آواز کا امکان
+1999|گانے کا اسکیل
+2000|ایکسنٹ ہر
+2001|اسٹرم
+2002|ڈھیلا وقت
+2003|ڈھیلی ویلاسٹی
+2004|تیار آرپیجیئیٹر سے شروع کریں
+2005|یہاں سے شروع
+2006|اتفاق سے دوسرا
+2007|اس کی ترتیب، تال اور آکٹیو
+2008|حیران کرو
+2009|پیٹرن ایک قدم پہلے
+2010|پیٹرن ایک قدم بعد
+2011|پیٹرن دو بار
+2012|دگنا
+2013|ہر قدم شروع جیسا
+2014|تال
+2015|بجتا ہے
+2016|جڑا ہوا
+2017|ترتیب والا
+2018|پورا کورڈ
+2019|نوٹ رکھتے ہیں
+2020|نوٹ چھوڑتے ہیں
+2021|آرپیجیئیٹر دو بار میں کیا بجاتا ہے
+2022|پیٹرن کے قدم
+2023|چننے کے لیے ٹیپ کریں، خاموش کرنے کے لیے پھر ٹیپ کریں؛ ویلاسٹی کے لیے ان پر کھینچیں
+2024|نوٹ ایفیکٹ
+2025|بیچ میں اونچا نوٹ
+2026|ایک آواز کے لیے میموری کم ہے
+2027|وہ چھوڑ دی گئی
+2028|آخری تبدیلی بجائی نہیں جا سکی
+2029|اسے واپس لیں، یا کوئی ایفیکٹ یا چینل ہٹائیں
+2030|میموری کم ہے
+2031|ایفیکٹ چھوڑ دیے گئے
+2032|یہ فون کے ایک ساتھ بجانے کی حد سے زیادہ ہے
+2033|کوئی چینل میوٹ کریں یا ایفیکٹ ہٹائیں
+2034|نیچے-اوپر
+2035|اوپر-نیچے، سرے دو بار
+2036|ترتیب، الٹی
+2037|بیچ کی طرف
+2038|باہر کی طرف
+2039|بیچ کی طرف پھر باہر
+2040|بیچ میں نچلا نوٹ
+2041|نیا فقرہ
+2042|ہر کورڈ
+2043|ہر بار
+2044|ہر 2 بار
+2045|ہر 4 بار
+2046|مستقل
+2047|بڑھتی ہوئی
+2048|گھٹتی ہوئی
+2049|ایکسنٹ
+2050|اوپر، سولہویں نوٹ
+2051|ہارپ کی لہر
+2052|سرپٹ
+2053|آف بیٹ
+2054|تین تین دو
+2055|آٹھ میں پانچ
+2056|آخر میں رول
+2057|آکٹیو کی اچھال
+2058|پیڈل نوٹ
+2059|بارش
+2060|اسٹرم کیا ہوا
+2061|اوپر پانچواں سر
+2062|آہستہ چال
+2063|لمبے اور چھوٹے
+2064|ایک بیٹ میں پانچ
+2065|T
+2066|D
 """
 
     private const val MANUAL_UR_1 = """
@@ -31421,5 +32404,7 @@ a17956a2|- **فون پر زیادہ مستحکم** (1.16.4): آڈیو تھریڈ
 b13a2d3d|- **ایک وقت میں ایک ماڈیول** (1.2.0): Sapphire چینل میں ماڈیول کے نام پر ٹیپ کریں، وہ پورے اسٹوڈیو کے اوپر کھلے گا؛ اس کے ہیڈر کا ˅ ‏(1.3.0) باقی کو واپس لاتا ہے۔ LFO 1، ENVELOPE کے نیچے ہے، LFO 2، FILTER کے نیچے، ہر تصویر اپنے کنٹرولز کے ساتھ (1.17): اینویلپ کے مراحل اتنے چوڑے جتنا ان کا وقت مانگتا ہے، ایک سکڑے ہوئے پیمانے پر تاکہ چھوٹا مرحلہ بھی دکھے، ہر وقت نیچے لکھا، سسٹین ٹوٹی لکیر میں (جب تک کی دبی رہے چلتا ہے)۔ نوٹ کے بٹنوں کے لیے اس پر ٹیپ کریں؛ پیسٹ کی جگہ نشان زد کرنے کے لیے خالی جگہ دبائے رکھیں۔ آٹومیشن ✎ آن ہونے پر بنتا ہے۔ **افقی ترتیب** ⚙ میں ہے۔
 715a0057|- **کیز اور ویلاسٹی** (1.17.1): پیانو رول کی بائیں طرف کی کیز بجتی ہیں — دبائے رکھنے تک کی بجتی ہے، اور انگلی پھسلانے پر جن کیز سے گزرتی ہے وہ بجتی ہیں؛ بنایا گیا نوٹ آخری رکھے، چھوئے یا بدلے گئے نوٹ کی ویلاسٹی لیتا ہے، جیسے اس کی لمبائی لیتا ہے۔
 cb74e855|- **سوئی اور کی بورڈ** (1.17.2): Tracker کے بار نمبروں کو چھوئیں یا کھینچیں تاکہ سوئی وہاں ہو جہاں سے گانا بجنا چاہیے؛ افقی ترتیب میں چینل کا کی بورڈ اپنی پٹی (⌨ Keys) میں سمٹ جاتا ہے اور ایفیکٹ کھلا ہو تب بھی دکھتا ہے؛ Kadavra کی ٹائم لائن پر مارکر رہ گئے ہوں تب بھی گانا آخر تک بجتا ہے۔
+058d7979|- **آرپیجیئیٹر** (1.18.0): چینل میں **+ شامل کریں** → آرپیجیئیٹر۔ اوپر دکھتا ہے کہ وہ دو بار میں کیا بجاتا ہے؛ **یہاں سے شروع…** میں تیار آرپیجیو ہیں، **حیران کرو** اتفاق سے ایک بناتا ہے۔ **نوٹس**: ترتیب، رفتار، آکٹیو، لمبائی، کب دوبارہ شروع ہو۔ **اسٹیپس**: 32 قدموں تک کا پیٹرن — چننے کے لیے ٹیپ کریں، خاموش کرنے کے لیے پھر ٹیپ کریں، ویلاسٹی کے لیے ان پر کھینچیں؛ ہر قدم کا اپنا نوٹ، آکٹیو، سیمی ٹون، رول، امکان اور لمبائی ہے، یا وہ پچھلے سے جڑتا ہے۔ **تال**: قدموں پر برابر پھیلی ضربیں، امکان، سوئنگ، رول۔ **پچ**: ہر چکر میں چڑھائی، دوسری آواز، گانے کا اسکیل۔ **گروو**: ویلاسٹی، ایکسنٹ، اسٹرم، ڈھیلا وقت۔ کیز دبی رہنے تک کی بورڈ اسے براہ راست بجاتا ہے؛ **≡ → اسے نوٹس میں بدلیں** اسے لکھ دیتا ہے۔
+4c9912a8|- **بڑے گانے** (1.18.0): چینل اور ایفیکٹ پس منظر میں تیار ہوتے ہیں؛ جب کوئی آواز یا ایفیکٹ فون کی میموری میں نہ آئے تو اسے چھوڑ دیا جاتا ہے اور بتایا جاتا ہے۔ اگر Android ایپ بند کر دے تو اگلی بار کھلنے پر وجہ بتائی جاتی ہے۔
 """
 }

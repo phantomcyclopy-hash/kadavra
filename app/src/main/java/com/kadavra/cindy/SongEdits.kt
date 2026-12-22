@@ -383,7 +383,7 @@ object SongEdits {
         if (!arp.on) return s
         val pat = pattern(s, p)
         val mine = pat.notes.filter { it.ch == ch }.map { it.copy(start = it.start + it.delay, delay = 0, length = maxOf(1L, Math.round(it.length * it.gate.toDouble())), gate = 1f) }
-        val played = Arpeggiator.apply(mine, arp, s.ppq, pat.length, s.seed * 31 + ch)
+        val played = Arpeggiator.apply(mine, arp, s.ppq, pat.length, s.seed * 31 + ch, s.barTicks(if (s.beatsPerBar > 0) s.beatsPerBar else 4, if (s.beatUnit > 0) s.beatUnit else 4)) { Scales.snap(it, s.scale, s.scaleRoot, s.customScales) }
         return withPattern(s, p) { it.copy(notes = it.notes.filter { n -> n.ch != ch } + played) }
             .let { x -> x.copy(channels = x.channels.mapIndexed { i, c -> if (i == ch) c.copy(arp = c.arp.copy(mode = ArpMode.OFF)) else c }) }
     }

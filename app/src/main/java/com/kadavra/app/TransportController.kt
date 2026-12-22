@@ -161,6 +161,20 @@ class TransportController(internal val h: SessionHost) {
         val here0 = h.mixer.currentPosition()
         playFrom = if (markersSet()) TransportRules.startFrame(here0, markers()) else TransportRules.startFrame(here0, h.durationFrames())
         h.rebuildMixer()
+        playWait?.cancel()
+        // 1.18.0: the song is prepared off the screen's thread: Play waits for the last change (or the song just opened)
+        val p = h.sapphire.player()
+        if (h._ui.value.preview == PreviewState.Off && p != null && p.busy) {
+            playWait = h.launchSafe { var n = 0; while (p.busy && n++ < 500) kotlinx.coroutines.delay(10); start() }
+        } else start()
+    }
+
+    private var playWait: kotlinx.coroutines.Job? = null
+
+    private var heavyFor = 0; private var heavySaid = false
+
+    private fun start() {
+        heavyFor = 0; heavySaid = false
         val here = h.mixer.currentPosition()
         val start = if (markersSet()) TransportRules.startFrame(here, markers()) else TransportRules.startFrame(here, h.durationFrames())
         if (start != here) h.mixer.seek(start)
@@ -174,6 +188,7 @@ class TransportController(internal val h: SessionHost) {
 
     /** The tracks stop sounding and the transport holds where it was heard; live voices (Safo, monitor) keep going. */
     internal fun pausePlayback() {
+        playWait?.cancel()
         h.mixer.transportOn = false
         val heard = if (h.player.isPlaying) h.player.soundingPosition() else h.mixer.currentPosition()
         h.mixer.seek(heard)
@@ -196,6 +211,7 @@ class TransportController(internal val h: SessionHost) {
 
     fun stop() {
         CrashLog.crumb("stop")
+        playWait?.cancel()
         h.mixer.transportOn = false
         val home = if (markersSet()) markers().start else 0L
         h.routing.finishRecording()
@@ -294,6 +310,9 @@ class TransportController(internal val h: SessionHost) {
                         val end = h.durationFrames()
                         val st = h.mixer.state
                         val atMarker = !st.loopActive && st.stopAt >= 0 && h.player.soundingPosition() >= st.stopAt
+                        // 1.18.0: more than the phone can play: said once a play, instead of only breaking up
+                        heavyFor = if (h.player.load > 0.97f) heavyFor + 1 else 0
+                        if (heavyFor == HEAVY_TICKS && !heavySaid) { heavySaid = true; h.setMessage("this is more than the phone can play at once: mute a channel or remove an effect") }
                         // 0.81.0: Forward keeps going past the end of the content (until stopped); Loop wraps in the mixer.
                         // The result being listened to still stops at its end.
                         val stops = TransportRules.stopsAtEnd(u.preview != PreviewState.Off, u.prefs.playLoop)

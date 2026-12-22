@@ -1,10 +1,12 @@
-# Kadavra — manual (v1.17.2)
+# Kadavra — manual (v1.18.0)
 
 Hecho a partir de las propias descripciones de la app sobre sus módulos, páginas y controles. En la app: ? en el panel de un módulo.
 
 ## Primeros pasos
 
 - **Las pistas** están arriba: añade una (+) y elige su tipo — Kadavra (audio y sus módulos), Lambda (ruido, drones, imágenes), Sapphire (composición). La sesión de la pista seleccionada decide qué módulos ofrece el panel.
+- **El arpegiador** (1.18.0): en un canal, **+ Añadir** → Arpegiador. Arriba, lo que toca en dos compases; **Empezar desde…** trae arpegios listos, **Sorpréndeme** crea uno al azar. **NOTAS**: el orden, la velocidad de los pasos, las octavas, la duración, cuándo recomienza. **PASOS**: un patrón de hasta 32 pasos — toca uno para elegirlo, otra vez para silenciarlo, dibuja sobre ellos para las velocidades; cada uno tiene su nota, octava, semitonos, redoble, azar y duración, o se liga al anterior. **RITMO**: golpes repartidos por igual en los pasos, azar, swing, redobles. **AFINACIÓN**: subida en cada ciclo, una segunda voz, la escala de la canción. **SENSACIÓN**: velocidades, acentos, rasgueo, tiempo suelto. El teclado lo toca en vivo mientras se mantienen las teclas; **≡ → Convertir en notas** lo escribe.
+- **Canciones grandes** (1.18.0): los canales y efectos se preparan en segundo plano; cuando un sonido o un efecto no cabe en la memoria del teléfono, queda fuera y se avisa. Si Android cierra la app, el siguiente inicio dice por qué.
 - **La aguja y el teclado** (1.17.2): toca o arrastra en los números de compás del Tracker para poner la aguja donde la canción debe empezar a sonar; en horizontal, el teclado del canal se pliega a su barra (⌨ Keys) y también aparece con un efecto abierto; una canción suena hasta el final aunque haya marcadores en la línea de tiempo de Kadavra.
 - **Teclas y velocidad** (1.17.1): las teclas del piano roll, a la izquierda, se pueden tocar — una tecla suena mientras se mantiene, y al deslizar suenan las teclas que cruza el dedo; una nota dibujada conserva la velocidad de la última nota colocada, tocada o cambiada, igual que conserva su duración.
 - **Los módulos** se eligen con ‹ › arriba. Todo queda a la vista (1.17): las pestañas de las páginas pasan a varias líneas, y una página muestra todos sus grupos, uno debajo de otro, con una línea fina entre ellos. El panel se desplaza cuando es más alto que la pantalla. Ningún consejo tapa la pantalla (0.75): ante la duda, el **?** — arriba de cada módulo y en la fila superior de Sapphire — abre este manual. Un doble toque en un deslizador lo vuelve a su valor por defecto y, mientras lo arrastras, su valor flota encima (con "fino" cuando el dedo se aleja del deslizador para pasos más finos).

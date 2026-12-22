@@ -1949,3 +1949,83 @@
 1984|L+R
 1985|S&H
 1986|régions à la sélection
+1987|OCTAVES VONT
+1988|CHAQUE NOTE
+1989|RECOMMENCE
+1990|EN PAS
+1991|TOURNÉ DE
+1992|PAS MUETS
+1993|ROULEMENT
+1994|CHANCE DU ROULEMENT
+1995|MONTÉE
+1996|MONTÉES
+1997|SECONDE VOIX
+1998|CHANCE DE LA VOIX
+1999|GAMME DU MORCEAU
+2000|ACCENT TOUS LES
+2001|ÉGRENÉ
+2002|TEMPS SOUPLE
+2003|VÉLOCITÉ SOUPLE
+2004|Partir d'un arpégiateur tout prêt
+2005|Partir de
+2006|Un autre au hasard
+2007|son ordre, son rythme et ses octaves
+2008|Surprends-moi
+2009|Le motif un pas plus tôt
+2010|Le motif un pas plus tard
+2011|Le motif deux fois
+2012|Doubler
+2013|Tous les pas comme au début
+2014|RYTHME
+2015|joue
+2016|lié
+2017|celle de l'ordre
+2018|l'accord entier
+2019|gardent la note
+2020|sautent une note
+2021|Ce que l'arpégiateur joue sur deux mesures
+2022|Les pas du motif
+2023|touchez-en un pour le choisir, encore pour le taire ; dessinez dessus pour leurs vélocités
+2024|effet de notes
+2025|aiguë entre
+2026|mémoire insuffisante pour un son
+2027|il a été laissé de côté
+2028|le dernier changement n'a pas pu être joué
+2029|annulez-le, ou retirez un effet ou un canal
+2030|mémoire insuffisante
+2031|effets ont été laissés de côté
+2032|c'est plus que ce que le téléphone peut jouer à la fois
+2033|coupez un canal ou retirez un effet
+2034|descend-monte
+2035|monte-descend, bouts doublés
+2036|ordre, à l'envers
+2037|converge
+2038|diverge
+2039|converge-diverge
+2040|grave entre
+2041|nouvelle phrase
+2042|chaque accord
+2043|chaque mesure
+2044|toutes les 2 mesures
+2045|toutes les 4 mesures
+2046|fixe
+2047|montante
+2048|descendante
+2049|accents
+2050|Montant, doubles croches
+2051|Balayage de harpe
+2052|Galop
+2053|À contretemps
+2054|Trois trois deux
+2055|Cinq sur huit
+2056|Roulement à la fin
+2057|Rebond d'octave
+2058|Note pédale
+2059|Pluie
+2060|Égrené
+2061|Quintes au-dessus
+2062|Marche lente
+2063|Longues et brèves
+2064|Cinq par temps
+2065|T
+2066|D

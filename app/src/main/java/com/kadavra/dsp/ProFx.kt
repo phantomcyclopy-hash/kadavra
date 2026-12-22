@@ -224,17 +224,8 @@ class ConvolverProcessor(private val rate: Int, p: Params) : Processor {
     private var pos = 0
 
     init {
-        val ir = response(rate, made)
-        parts = (ir[0].size + B - 1) / B
-        hRe = Array(2) { Array(parts) { FloatArray(bins) } }
-        hIm = Array(2) { Array(parts) { FloatArray(bins) } }
-        val pad = FloatArray(N)
-        for (c in 0 until 2) for (k in 0 until parts) {
-            java.util.Arrays.fill(pad, 0f)
-            val a = k * B
-            for (i in 0 until B) if (a + i < ir[c].size) pad[i] = ir[c][a + i]
-            fft.forward(pad, hRe[c][k], hIm[c][k])
-        }
+        val sp = spectra(rate, made)
+        parts = sp.re[0].size; hRe = sp.re; hIm = sp.im
         xRe = Array(parts) { FloatArray(bins) }
         xIm = Array(parts) { FloatArray(bins) }
     }
@@ -293,6 +284,27 @@ class ConvolverProcessor(private val rate: Int, p: Params) : Processor {
     companion object {
         const val B = 256
         const val N = 2 * B
+
+        /** 1.18.0: a response's spectra, shared by every convolver of the same space (only read). */
+        private class Spectra(val re: Array<Array<FloatArray>>, val im: Array<Array<FloatArray>>)
+        private val made = HashMap<Pair<Int, Params>, java.lang.ref.WeakReference<Spectra>>()
+
+        private fun spectra(rate: Int, q: Params): Spectra {
+            val key = rate to q.copy(width = 1.0, mix = 0.0)          // what [response] reads
+            synchronized(made) { made[key]?.get()?.let { return it } }
+            val ir = response(rate, q)
+            val fft = RealFft(N); val parts = (ir[0].size + B - 1) / B
+            val s = Spectra(Array(2) { Array(parts) { FloatArray(fft.bins) } }, Array(2) { Array(parts) { FloatArray(fft.bins) } })
+            val pad = FloatArray(N)
+            for (c in 0 until 2) for (k in 0 until parts) {
+                java.util.Arrays.fill(pad, 0f)
+                val a = k * B
+                for (i in 0 until B) if (a + i < ir[c].size) pad[i] = ir[c][a + i]
+                fft.forward(pad, s.re[c][k], s.im[c][k])
+            }
+            synchronized(made) { made.values.removeAll { it.get() == null }; made[key] = java.lang.ref.WeakReference(s) }
+            return s
+        }
 
         fun params(v: (String) -> Double) = Params(v("conv.space").toInt(), v("conv.length"), v("conv.predelay"), v("conv.tone"), v("conv.width"), v("conv.mix"))
 

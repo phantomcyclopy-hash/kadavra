@@ -35,14 +35,14 @@ object CpuHint {
 
     /**
      * Opens a session for the calling thread, its target [targetNs] per block (the time a block lasts, less a margin).
-     * Never throws; without the service, a session that does nothing.
+     * [helpers]: the threads that share its work (1.18.0). Never throws; without the service, a session that does nothing.
      */
-    fun open(targetNs: Long): Session {
+    fun open(targetNs: Long, helpers: IntArray = IntArray(0)): Session {
         val ctx = app
         if (ctx == null || Build.VERSION.SDK_INT < 31 || targetNs <= 0) return Session(null)
         return try {
             val m = ctx.getSystemService("performance_hint") as? android.os.PerformanceHintManager   // Context.PERFORMANCE_HINT_SERVICE
-            Session(m?.createHintSession(intArrayOf(android.os.Process.myTid()), targetNs))
+            Session(m?.createHintSession(intArrayOf(android.os.Process.myTid()) + helpers, targetNs))
         } catch (_: Throwable) { Session(null) }
     }
 }

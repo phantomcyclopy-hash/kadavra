@@ -1955,3 +1955,83 @@
 1984|L+R
 1985|S&H
 1986|regions to it
+1987|OCTAVES GO
+1988|EACH NOTE
+1989|STARTS AGAIN
+1990|IN STEPS
+1991|TURNED BY
+1992|SILENT STEPS
+1993|ROLL
+1994|ROLL CHANCE
+1995|CLIMB
+1996|CLIMBS
+1997|SECOND VOICE
+1998|VOICE CHANCE
+1999|SONG'S SCALE
+2000|ACCENT EVERY
+2001|STRUM
+2002|LOOSE TIME
+2003|LOOSE VELOCITY
+2004|Start from a ready arpeggiator
+2005|Start from
+2006|Another one by chance
+2007|its order, rhythm and octaves
+2008|Surprise me
+2009|The pattern one step earlier
+2010|The pattern one step later
+2011|The pattern twice
+2012|Double
+2013|Every step as it began
+2014|RHYTHM
+2015|plays
+2016|tied
+2017|the order's
+2018|the whole chord
+2019|keep the note
+2020|skip a note
+2021|What the arpeggiator plays over two bars
+2022|The pattern's steps
+2023|tap one to choose it, again to silence it; draw across them for their velocities
+2024|note effect
+2025|top between
+2026|not enough memory for a sound
+2027|it was left out
+2028|the last change could not be played
+2029|undo it, or remove an effect or a channel
+2030|not enough memory
+2031|effects were left out
+2032|this is more than the phone can play at once
+2033|mute a channel or remove an effect
+2034|down-up
+2035|up-down, ends twice
+2036|order, backwards
+2037|converge
+2038|diverge
+2039|converge-diverge
+2040|low between
+2041|new phrase
+2042|each chord
+2043|every bar
+2044|every 2 bars
+2045|every 4 bars
+2046|fixed
+2047|rising
+2048|falling
+2049|accents
+2050|Up, sixteenths
+2051|Harp sweep
+2052|Gallop
+2053|Off the beat
+2054|Three three two
+2055|Five in eight
+2056|Roll at the end
+2057|Octave bounce
+2058|Pedal note
+2059|Rain
+2060|Strummed
+2061|Fifths above
+2062|Slow walk
+2063|Long and short
+2064|Five to a beat
+2065|T
+2066|D

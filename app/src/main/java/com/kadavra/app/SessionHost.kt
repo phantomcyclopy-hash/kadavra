@@ -116,6 +116,8 @@ import com.kadavra.session.TrackAudioSource
 
 internal const val PREVIEW_OUT_S = 8.0
 internal const val SAVE_DELAY_MS = 1000L
+/** 1.18.0: ticks (33 ms) of more than the phone can play before it is said. */
+internal const val HEAVY_TICKS = 60
 /** Closest the start and end markers may come (about 23 ms at 44.1 kHz). */
 internal const val MIN_MARKER_GAP = 1024L
 internal const val PREVIEW_IN_MOUTON_S = 4.0
@@ -370,13 +372,20 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
     private val instrumentHanded = HashMap<Int, com.kadavra.cindy.InstrumentModel>()
 
     /** SoundFonts of the open project, loaded once (memory-mapped) by file name; null when missing or unreadable. */
-    internal val soundfonts = HashMap<String, com.kadavra.cindy.Sf2Bank?>()
-    internal fun soundfont(name: String): com.kadavra.cindy.Sf2Bank? = soundfonts.getOrPut(name) {
-        try { com.kadavra.cindy.Sf2Bank.load(File(project.soundfontDir, name)) } catch (e: Exception) { CrashLog.crumb("sf2 $name: ${e.message}"); null }
+    // 1.18.0: read by the thread that prepares the song too: one reads a file at a time, and a file the phone has no memory
+    // for is left out and said (it closed the app)
+    internal val soundfonts: MutableMap<String, com.kadavra.cindy.Sf2Bank?> = java.util.Collections.synchronizedMap(HashMap())
+    private val fileLock = Any()
+    internal fun soundfont(name: String): com.kadavra.cindy.Sf2Bank? = synchronized(fileLock) {
+        soundfonts.getOrPut(name) {
+            try { com.kadavra.cindy.Sf2Bank.load(File(project.soundfontDir, name)) } catch (e: Exception) { CrashLog.crumb("sf2 $name: ${e.message}"); null }
+                catch (e: OutOfMemoryError) { noRoom(name); null }
+        }
     }
+    private fun noRoom(name: String) { CrashLog.crumb("no memory for $name"); setMessage("not enough memory for a sound: it was left out") }
 
     /** WAV samples of the open project (0.31.0), loaded once by file name; null when missing or unreadable. */
-    internal val samples = HashMap<String, com.kadavra.cindy.SampleData?>()
+    internal val samples: MutableMap<String, com.kadavra.cindy.SampleData?> = java.util.Collections.synchronizedMap(HashMap())
 
     /** 0.53.0: the app's bank of sounds, across projects (SoundFonts, samples, saved instruments). */
     internal val soundLibrary by lazy { com.kadavra.project.SoundLibrary(File(app.filesDir, "library")) }
@@ -387,8 +396,11 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
         val size = try { app.assets.open(com.kadavra.project.ConsoleBank.ASSET).use { it.available().toLong() } } catch (e: Exception) { -1L }
         return com.kadavra.project.ConsoleBank.install(soundLibrary, size) { app.assets.open(com.kadavra.project.ConsoleBank.ASSET) }
     }
-    internal fun sample(name: String): com.kadavra.cindy.SampleData? = samples.getOrPut(name) {
-        try { com.kadavra.cindy.SampleData.load(File(project.sampleDir, name)) } catch (e: Exception) { CrashLog.crumb("sample $name: ${e.message}"); null }
+    internal fun sample(name: String): com.kadavra.cindy.SampleData? = synchronized(fileLock) {
+        samples.getOrPut(name) {
+            try { com.kadavra.cindy.SampleData.load(File(project.sampleDir, name)) } catch (e: Exception) { CrashLog.crumb("sample $name: ${e.message}"); null }
+                catch (e: OutOfMemoryError) { noRoom(name); null }
+        }
     }
 
     /** What instrument track [t] plays, created or brought up to date with its patch, notes or tracker song and the tempo. */
@@ -403,10 +415,13 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
             if (this::sapphire.isInitialized) sapphire.applyMetronome()
             return e
         }
-        return com.kadavra.cindy.Instruments.create(sessionRate, model, fpb, ::soundfont, ::sample).also {
+        // B9 (0.83.0): the live player's effect automation is applied off the audio thread; 1.18.0: and its song prepared there
+        return com.kadavra.cindy.Instruments.live(sessionRate, model, fpb, ::soundfont, ::sample).also {
             instruments[t.id] = it; instrumentHanded[t.id] = model
-            // B9 (0.83.0): the live player's effect automation is applied off the audio thread
-            (it as? com.kadavra.cindy.NotePlayer)?.liveParams = true
+            (it as? com.kadavra.cindy.NotePlayer)?.onProblem = { left, e ->
+                if (e != null) { CrashLog.recordHandled("preparing the song", e); setMessage("the last change could not be played: undo it, or remove an effect or a channel") }
+                else setMessage("not enough memory: $left effects were left out")
+            }
             // 0.36.0: the metronome of Sapphire's clock carries over to a new player
             (it as? com.kadavra.cindy.SongPlayback)?.let { p -> if (this::sapphire.isInitialized) { val u = _ui.value.sapphire; p.metronome = u.metronome; p.metronomeBeats = sapphire.beatsPerBar(); p.metronomeUnit = sapphire.beatUnit() } }
         }
@@ -470,6 +485,8 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
     fun start() {
         // 1.16.4: the audio threads' performance hint (ADPF) needs the application's context
         com.kadavra.audio.CpuHint.init(app)
+        // 1.18.0: the helpers that render channels beside the audio thread have its priority
+        com.kadavra.cindy.RenderCrew.onThreadStart = { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO); android.os.Process.myTid() }
         projects.restoreProject()
         // every change to the session or the panels is saved shortly after (see requestSave)
         scope.launch { _ui.collect { projects.requestSave() } }

@@ -1,10 +1,12 @@
-# Kadavra — manual (v1.17.2)
+# Kadavra — manual (v1.18.0)
 
 Feito a partir das próprias descrições do app sobre seus módulos, páginas e controles. No app: ? no painel de um módulo.
 
 ## Primeiros passos
 
 - **Faixas** ficam no topo: adicione uma (+) e escolha o tipo — Kadavra (áudio e seus módulos), Lambda (ruído, drones, imagens), Sapphire (composição). A sessão da faixa selecionada define quais módulos o painel oferece.
+- **O arpejador** (1.18.0): num canal, **+ Adicionar** → Arpejador. No topo, o que ele toca em dois compassos; **Começar de…** traz arpejos prontos, **Surpreenda-me** cria um ao acaso. **NOTAS**: a ordem, a velocidade dos passos, as oitavas, a duração, quando recomeça. **PASSOS**: um padrão de até 32 passos — toque em um para escolhê-lo, de novo para silenciá-lo, desenhe sobre eles para as velocidades; cada um tem sua nota, oitava, semitons, rufo, chance e duração, ou se liga ao anterior. **RITMO**: batidas distribuídas por igual nos passos, chance, swing, rufos. **AFINAÇÃO**: subida a cada ciclo, uma segunda voz, a escala da música. **LEVADA**: velocidades, acentos, dedilhado, tempo solto. O teclado o toca ao vivo enquanto as teclas estão pressionadas; **≡ → Transformar em notas** o escreve.
+- **Músicas grandes** (1.18.0): canais e efeitos são preparados em segundo plano; quando um som ou um efeito não cabe na memória do celular, ele fica de fora e o app avisa. Se o Android fechar o app, a próxima abertura diz por quê.
 - **A agulha e o teclado** (1.17.2): toque ou arraste nos números de compasso do Tracker para pôr a agulha de onde a música deve tocar; na horizontal, o teclado do canal recolhe na sua barra (⌨ Keys) e aparece também com um efeito aberto; uma música toca até o fim mesmo com marcadores deixados na linha do tempo do Kadavra.
 - **Teclas e velocidade** (1.17.1): as teclas do piano roll, à esquerda, são tocáveis — uma tecla soa enquanto está pressionada, e deslizar toca as teclas que o dedo cruza; uma nota desenhada mantém a velocidade da última nota colocada, tocada ou alterada, assim como mantém sua duração.
 - **Módulos** são escolhidos com ‹ › no topo. Tudo fica à vista (1.17): as abas das páginas quebram em linhas, e uma página mostra todos os seus grupos, um embaixo do outro, com uma linha fina entre eles. O painel rola quando é mais alto que a tela. Nenhuma dica cobre a tela (0.75): na dúvida, o **?** — no topo de cada módulo e na linha de cima do Sapphire — abre este manual. Um toque duplo num controle deslizante o volta ao padrão e, enquanto você arrasta, o valor aparece flutuando acima dele (com "fino" quando o dedo se afasta do controle para passos mais finos).
