@@ -280,6 +280,14 @@ classes that can later run inside the mixer.
   instrument parameters and of effect mix; per channel up to two `Processor`s (from `InsertSpecs`, pooled across edits).
 - `TrackerChannel.arp/fx`, `TrackerSong.scale/scaleRoot/scaleLock/customScales` (persisted) → `SChannel`/`SSong`.
 
+## Markers per studio, the Tracker's needle, the keyboard's places (1.17.2)
+- `SessionModel.markStart`/`markEnd`: the markers as the open studio has them (0 in Sapphire); the mixer's stop and
+  loop (`SessionHost.rebuildMixer`) and `TransportController.markers`/`markersSet` read them.
+- `SapphireController.setSongNeedle(tick)` (seek; a solo's block place) and `tickOfFrame(frame)` (the stopped needle);
+  the Tracker's number column takes the touch before the block gestures.
+- `keysFor(song, ch, focus)`: instrument, arpeggiator, or an effect or the modulators on a channel with an instrument.
+  `PreviewKeyboard(onFold)`; `AppPrefs.landscapeKeys`.
+
 ## Piano roll keys and the draw velocity (1.17.1)
 - `SapphireNotes.NoteEditor`: a touch on the key gutter is its own gesture — `keyDown`/`keyUp` per key crossed
   (`heldKey` lit), at `drawVelocity()`; it no longer goes on to pan.

@@ -52,6 +52,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -509,6 +510,8 @@ private class QuickAt(val x: Float, val y: Float, val ch: Int, val tick: Long, v
 private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: Live, f: LiveF, modifier: Modifier) {
     val u = ui.sapphire
     val sp = vm.sapphire
+    // 1.17.2: where the transport stands — read only where the needle is drawn (a stopped needle redraws, nothing recomposes)
+    val posS = vm.host.positionFrames.collectAsState()
     val m = rememberTextMeasurer(96)
     val small = remember { TextStyle(fontSize = 9.sp, fontFamily = FontFamily.Monospace) }
     val d = androidx.compose.ui.platform.LocalDensity.current
@@ -725,6 +728,24 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             val masterLane = if (isMaster) (if (autoK >= 0) s.master.autos.getOrNull(autoK) ?: "" else SLane.VOLUME) else ""
             val autoLane = if (autoK >= 0 && !isMaster) s.channels.getOrNull(ch)?.autos?.getOrNull(autoK) ?: "" else ""
             val head = o.y < g.headH
+            // 1.17.2: the bar numbers are the needle's — touched, it goes there (on the grid); dragged, it follows: where
+            // the song plays from (at once while playing). A block's pills or the quick menu go
+            if (!head && o.x < g.numW) {
+                down.consume()
+                quick = null
+                if (g.sel >= 0) sp.selectBlock(-1)
+                var last = -1L
+                fun put(y: Float) { val t = SongGrid.floor(tOf(y).toLong().coerceAtLeast(0L), g.grid); if (t != last) { last = t; sp.setSongNeedle(t) } }
+                put(o.y)
+                while (true) {
+                    val ev = awaitPointerEvent()
+                    val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                    c.consume()
+                    if (!c.pressed) break
+                    put(L(c.position).y)
+                }
+                return@awaitEachGesture
+            }
             // 0.87.0: the selected master block's length dot, as a channel block's
             val grabMResize = !head && isMaster && g.msel >= 0 && mResizeDot(g.msel)?.let { (it - o).getDistance() < g.dot * 2.2f } == true
             val mBlk = if (!head && masterLane.isNotEmpty() && !grabMResize) masterBlockAt(masterLane, tOf(o.y)) else -1
@@ -775,8 +796,11 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
                         // 0.84.0: a tap on an empty place lets go of the blocks marked together (a tap on a block selects it alone)
                         blk < 0 && (g.blocks.isNotEmpty() || g.mblocks.isNotEmpty()) && !isMaster && ch != -1 -> sp.unmarkBlocks()
                         blk >= 0 -> if (blk == selNow) sp.openBlock(blk) else sp.selectBlock(blk)
-                        // 0.36.0: an empty place: the selection goes, a quick menu comes (a second tap closes it)
-                        ch in 0 until n -> { if (selNow >= 0) sp.selectBlock(-1); if (!hadQuick || selNow >= 0) quick = QuickAt(o.x, o.y, ch, tick, autoLane) }
+                        // 0.36.0: an empty place: the selection goes, a quick menu comes (a second tap closes it). 1.17.2: with a
+                        // block selected, a tap anywhere outside it only lets it go (its pills leave; the quick menu waits for
+                        // the next tap)
+                        ch in 0 until n -> if (selNow >= 0) sp.selectBlock(-1) else if (!hadQuick) quick = QuickAt(o.x, o.y, ch, tick, autoLane)
+                        selNow >= 0 -> sp.selectBlock(-1)
                     }
                     return@awaitEachGesture
                 }
@@ -1181,6 +1205,19 @@ private fun TrackerLanes(ui: UiState, vm: KadavraViewModel, song: SSong, live: L
             // what plays
             val playTick = playTickNow()
             if (playTick >= 0) { val yp = yOf(playTick.toDouble()); if (yp in headH..h) drawLine(SInk, P(numW, yp), P(w, yp), 1.5f) }
+            }
+            // 1.17.2: the needle's head on the bar numbers — where it plays, or (stopped) where Play starts, with its line
+            // fainter; touched or dragged there, it moves
+            val playNow = playTickNow()
+            val needle = if (playNow >= 0) playNow else sp.tickOfFrame(posS.value)
+            if (needle >= 0) {
+                val yp = yOf(needle.toDouble())
+                if (yp in headH..h) {
+                    if (playNow < 0) drawLine(SInk.copy(alpha = 0.5f), P(numW, yp), P(w, yp), 1.5f)
+                    val a = with(d) { 5.dp.toPx() }
+                    val p0 = P(numW - 1f, yp); val p1 = P(numW - 1f - a * 1.5f, yp - a); val p2 = P(numW - 1f - a * 1.5f, yp + a)
+                    drawPath(Path().apply { moveTo(p0.x, p0.y); lineTo(p1.x, p1.y); lineTo(p2.x, p2.y); close() }, SInk)
+                }
             }
             // heads: colour, name, white scope
             // 1.4.0: the band starts after the corner over the bar numbers — the corner is left empty (the panel shows)

@@ -2025,6 +2025,32 @@ class SapphireController(internal val h: SessionHost) {
         h.transport.seek(clock.framesAt(if (u.solo) t else c.start + t))
     }
 
+    /**
+     * 1.17.2: the needle on the Tracker's bar numbers — playback (or the next Play) from song tick [tick]; in a block's solo,
+     * from that place of the block. While playing it jumps there at once.
+     */
+    fun setSongNeedle(tick: Long) {
+        val s = song() ?: return
+        val u = st()
+        val fpb = h._ui.value.session.tempo.framesPerBeat
+        val solo = if (u.solo) s.clips.getOrNull(u.clip) else null
+        if (solo != null) {
+            val len = maxOf(1L, s.clipLength(solo))
+            val t = (tick - solo.start).coerceIn(0L, len - 1)
+            h.transport.seek(com.kadavra.cindy.SongClock.of(SongEdits.soloSong(s, u.clip) ?: s, h.sessionRate, fpb).framesAt(t))
+        } else h.transport.seek(com.kadavra.cindy.SongClock.of(s, h.sessionRate, fpb).framesAt(tick.coerceIn(0L, maxOf(0L, s.length))))
+    }
+
+    /** 1.17.2: the song tick the transport stands at (where Play starts) — the needle drawn while stopped; −1: no song. */
+    fun tickOfFrame(frame: Long): Long {
+        val s = song() ?: return -1L
+        val u = st()
+        val fpb = h._ui.value.session.tempo.framesPerBeat
+        val solo = if (u.solo) s.clips.getOrNull(u.clip) else null
+        return if (solo != null) solo.start + com.kadavra.cindy.SongClock.of(SongEdits.soloSong(s, u.clip) ?: s, h.sessionRate, fpb).tickAt(frame) % maxOf(1L, s.clipLength(solo))
+        else com.kadavra.cindy.SongClock.of(s, h.sessionRate, fpb).tickAt(frame)
+    }
+
     fun toggleMetronome() { set { it.copy(metronome = !it.metronome) }; applyMetronome() }
 
     /** The live player's metronome as the state says (on, the song's metre). */

@@ -238,6 +238,17 @@ internal fun keysForFocus(focus: String): Boolean =
     focus.startsWith("${com.kadavra.cindy.ChannelRack.BoxKind.INSTRUMENT.name}:") || focus.startsWith("${com.kadavra.cindy.ChannelRack.BoxKind.ARP.name}:")
 
 /**
+ * 1.17.2, at your request: the keyboard also with an effect (or the modulators) open — notes to hear what it does — on a
+ * channel that plays an instrument (an audio channel's effects have nothing for the keys to play).
+ */
+internal fun keysFor(song: com.kadavra.cindy.SSong, ch: Int, focus: String): Boolean {
+    if (keysForFocus(focus)) return true
+    val c = song.channels.getOrNull(ch) ?: return false
+    val fxOrMods = focus.startsWith("${com.kadavra.cindy.ChannelRack.BoxKind.FX.name}:") || focus.startsWith("${com.kadavra.cindy.ChannelRack.BoxKind.MODS.name}:")
+    return fxOrMods && !c.audio && c.instrumentLinks.isNotEmpty()
+}
+
+/**
  * 1.2.0: a module just added opens at once (over the whole studio); a focused module that went away lets go. Kept by
  * the channel's screen, not the rack, so the first module of an empty channel (no rack yet) opens too.
  */

@@ -1,0 +1,1 @@
+cb74e855|- **L'aiguille et le clavier** (1.17.2) : touchez ou faites glisser les numéros de mesure du Tracker pour placer l'aiguille là où le morceau doit jouer ; en paysage, le clavier du canal se replie dans sa barre (⌨ Keys) et apparaît aussi avec un effet ouvert ; un morceau joue jusqu'à la fin même avec des marqueurs laissés sur la ligne de temps de Kadavra.

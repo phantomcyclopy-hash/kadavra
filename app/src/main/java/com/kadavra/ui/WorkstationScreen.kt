@@ -465,9 +465,11 @@ fun WorkstationScreen(vm: KadavraViewModel = viewModel()) {
                                         Column(Modifier.fillMaxSize()) {
                                             SapphireStudio(ui, vm, studioSong!!, Modifier.weight(1f).fillMaxWidth())
                                             // a channel open: its keyboard at the bottom, in the middle — three octaves, taller keys
-                                            // 1.5.1: only while an instrument (or the arpeggiator) is open
-                                            if (openCh >= 0 && keysForFocus(ui.sapphire.focusBox)) PreviewKeyboard(vm, openCh, chColor(studioSong, openCh), open = true,
-                                                modifier = Modifier.padding(top = 6.dp).widthIn(max = 780.dp).fillMaxWidth().align(Alignment.CenterHorizontally), fixed = true, octaves = 3, keysH = 88.dp)
+                                            // 1.5.1: only while an instrument (or the arpeggiator) is open; 1.17.2: an effect too. It folds to
+                                            // its bar (⌨ Keys ▴), kept, and the channel's modules get the room
+                                            if (openCh >= 0 && keysFor(studioSong, openCh, ui.sapphire.focusBox)) PreviewKeyboard(vm, openCh, chColor(studioSong, openCh), open = ui.prefs.landscapeKeys,
+                                                modifier = Modifier.padding(top = 6.dp).widthIn(max = 780.dp).fillMaxWidth().align(Alignment.CenterHorizontally), octaves = 3, keysH = 88.dp,
+                                                onFold = { vm.guide.setLandscapeKeys(it) })
                                         }
                                     } else {
                                         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -1,0 +1,1 @@
+cb74e855|- **A agulha e o teclado** (1.17.2): toque ou arraste nos números de compasso do Tracker para pôr a agulha de onde a música deve tocar; na horizontal, o teclado do canal recolhe na sua barra (⌨ Keys) e aparece também com um efeito aberto; uma música toca até o fim mesmo com marcadores deixados na linha do tempo do Kadavra.

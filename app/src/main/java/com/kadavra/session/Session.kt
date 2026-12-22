@@ -281,6 +281,16 @@ data class SessionModel(
     /** 0.90.0: the studio open — the selected track's (Kadavra when none is). */
     val studio: com.kadavra.engine.Studio get() = track(selectedTrack ?: -1)?.studio ?: com.kadavra.engine.Studio.KADAVRA
 
+    /**
+     * 1.17.2: the start (cyan) and end (pink) markers as the open studio has them. They are drawn on Kadavra's and Lambda's
+     * timeline; Sapphire shows none (its time is the song's bars), so there they are unset — a marker left on Kadavra's
+     * timeline (or by Twilight's loop on a selection) stopped a Sapphire song where nothing showed it ("the needle stops
+     * near 11, out of nowhere"), and Loop went round a region no one could see. Kept, not cleared: back on Kadavra they are
+     * where they were.
+     */
+    val markStart: Long get() = if (studio == com.kadavra.engine.Studio.SAPPHIRE) 0L else loopStart
+    val markEnd: Long get() = if (studio == com.kadavra.engine.Studio.SAPPHIRE) 0L else loopEnd
+
     /** 0.90.0: the tracks of [s], by place. */
     fun tracksOf(s: com.kadavra.engine.Studio): List<TrackModel> = tracks.filter { it.studio == s }.sortedBy { it.id }
 

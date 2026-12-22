@@ -1,0 +1,1 @@
+cb74e855|- **La aguja y el teclado** (1.17.2): toca o arrastra en los números de compás del Tracker para poner la aguja donde la canción debe empezar a sonar; en horizontal, el teclado del canal se pliega a su barra (⌨ Keys) y también aparece con un efecto abierto; una canción suena hasta el final aunque haya marcadores en la línea de tiempo de Kadavra.

@@ -440,26 +440,26 @@ class SessionHost(internal val app: Application, internal val scope: CoroutineSc
         }
         // without looping, playback ends at the end marker when the markers are set and the transport is before it
         val dur = durationFrames()
-        val stopAt = if (!previewOn && !s.loop && TransportRules.markersSet(s.loopStart, s.loopEnd, dur)) {
-            val m = TransportRules.markers(s.loopStart, s.loopEnd, dur)
+        val stopAt = if (!previewOn && !s.loop && TransportRules.markersSet(s.markStart, s.markEnd, dur)) {
+            val m = TransportRules.markers(s.markStart, s.markEnd, dur)
             if (mixer.currentPosition() < m.end) m.end else -1L
         } else -1L
         val click = if (s.metronome && !previewOn) try { com.kadavra.session.Metronome(s.tempo) } catch (_: Exception) { null } else null
         // 0.81.0: Loop mode — when the content (or the end marker) is reached, back to where play started, in the mixer
         // itself (sample-exact); the marker loop (⟳), when on, comes first
-        var loopOn = s.loop; var ls = s.loopStart; var le = s.loopEnd; var stopAtF = stopAt
+        var loopOn = s.loop; var ls = s.markStart; var le = s.markEnd; var stopAtF = stopAt
         // 0.98.0: what loops, when it does — the markers when set; otherwise from the start to the content's end (a song's
         // last bar's end: TransportRules.loopRange), so it comes back at once, without the release tail's silence and
         // always from the start (no more from wherever play began)
         val content = s.loopEndFrames(u.overview)
-        if (!previewOn && s.loop && !TransportRules.markersSet(s.loopStart, s.loopEnd, dur)) {
+        if (!previewOn && s.loop && !TransportRules.markersSet(s.markStart, s.markEnd, dur)) {
             TransportRules.loopRange(false, 0L, 0L, content, dur, sessionRate)?.let { ls = it.start; le = it.end }
         } else if (!previewOn && !s.loop && _ui.value.prefs.playLoop && this::transport.isInitialized && dur > 0) {
             val r = if (_ui.value.sapphire.solo) TransportRules.loopFromPlay(transport.playFrom, dur, sessionRate)?.let { FrameRange(it[0], it[1]) }
-                else TransportRules.loopRange(TransportRules.markersSet(s.loopStart, s.loopEnd, dur), s.loopStart, s.loopEnd, content, dur, sessionRate)
+                else TransportRules.loopRange(TransportRules.markersSet(s.markStart, s.markEnd, dur), s.markStart, s.markEnd, content, dur, sessionRate)
             r?.let { loopOn = true; ls = it.start; le = it.end; stopAtF = -1L }
         }
-        mixer.state = if (previewOn) MixerState(tracks, s.masterGain, false, s.loopStart, s.loopEnd, stopAt, click, masterPan = s.masterPan)
+        mixer.state = if (previewOn) MixerState(tracks, s.masterGain, false, s.markStart, s.markEnd, stopAt, click, masterPan = s.masterPan)
             else MixerState(tracks, s.masterGain, loopOn, ls, le, stopAtF, click, s.buses, s.masterInserts,
                 // a lane whose control is being moved (a recording pass) lets the control be heard instead of the old curve
                 if (this::routing.isInitialized) s.automation.filter { !routing.holds(it.target) } else s.automation, s.masterPan)

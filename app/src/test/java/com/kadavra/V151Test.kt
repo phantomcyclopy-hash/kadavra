@@ -38,8 +38,10 @@ class V151Test {
         assertTrue("the keyboard follows an open instrument", ch.contains("fun keysForFocus"))
         assertTrue("no focus header in the window", ch.contains("if (!window) FocusHeader("))
         assertTrue("the wave lines up with the transport", ch.contains("Spacer(Modifier.width(WINDOW_SPLIT))"))
-        assertTrue("the window's keyboard asks too", src("ui/WorkstationScreen.kt").contains("keysForFocus(ui.sapphire.focusBox)"))
-        assertTrue("the portrait one too", src("ui/SapphireMixer.kt").contains("keysForFocus(u.focusBox)"))
+        // 1.17.2: they ask keysFor — the same open instrument or arpeggiator (keysForFocus), and an effect on a channel with one
+        assertTrue("the window's keyboard asks too", src("ui/WorkstationScreen.kt").contains("keysFor(studioSong, openCh, ui.sapphire.focusBox)"))
+        assertTrue("the portrait one too", src("ui/SapphireMixer.kt").contains("keysFor(song, u.openChannel, u.focusBox)"))
+        assertTrue("keysFor starts from keysForFocus", ch.contains("    if (keysForFocus(focus)) return true"))
         assertTrue("the roll reaches the bottom while it has no notes", src("ui/SapphireNotes.kt").contains("val velLane = if (pat.notes.any { it.ch == ch }) 1f else 0f"))
     }
 }

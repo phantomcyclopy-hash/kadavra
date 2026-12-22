@@ -47,7 +47,7 @@ class V1171Test {
 
     @Test fun theIslandsKeepTheMixerBesideAChannelsList() {
         val m = src("ui/SapphireMixer.kt")
-        assertTrue(m.contains("if (u.openChannel in song.channels.indices && (!keepMixer || keysForFocus(u.focusBox))) {"))
+        assertTrue(m.contains("if (u.openChannel in song.channels.indices && (!keepMixer || keysFor(song, u.openChannel, u.focusBox))) {"))
         assertTrue(src("ui/WorkstationScreen.kt").contains("keepMixer = landscapeNow && !windowNow"))
     }
 

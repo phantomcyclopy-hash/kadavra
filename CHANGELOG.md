@@ -1,4 +1,14 @@
 # Changelog
+## 1.17.2 — Songs play to their end, the needle on the bar numbers, the keyboard folds
+- **A Sapphire song plays to its end**: the start and end markers are drawn on Kadavra's and Lambda's timeline, but
+  they also held in Sapphire, where nothing shows them — an end marker left there (or by Twilight's loop on a selection)
+  stopped a song in the middle, and Loop went round a region no one could see. In Sapphire they are now unset (kept, not
+  cleared: back on Kadavra they are where they were).
+- **The needle on the bar numbers**: touch the Tracker's bar numbers and the needle goes there (on the grid); drag and it
+  follows — where the song plays from, at once while it plays. Stopped, its line shows where Play starts.
+- **A tap outside a selected block lets it go**: its pills leave (the quick menu no longer opens over them).
+- **The landscape keyboard folds** to its bar (⌨ Keys ▴), remembered, and the channel's modules get the room; it also
+  comes with an **effect** (or the modulators) open, on a channel that plays an instrument.
 ## 1.17.1 — The piano roll's keys played, velocity kept, the landscape mixer's tone
 - **The piano roll's keys are played**: a key at the left sounds while the finger holds it and is lit; a slide plays
   the keys it crosses (it was a short blip, then the gesture went on). They play at the velocity the next note will have.

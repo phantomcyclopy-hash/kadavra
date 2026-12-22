@@ -100,6 +100,7 @@ object Manual {
 
 - **Tracks** sit along the top: add one (+), choose its kind — Kadavra (audio and its modules), Lambda (noise, drones,
   pictures), Sapphire (composition). The selected track's session decides which modules the panel offers.
+- **The needle and the keyboard** (1.17.2): touch or drag the Tracker's bar numbers to put the needle where the song should play from; in landscape the channel's keyboard folds to its bar (⌨ Keys) and also comes with an effect open; a song plays to its end even with markers left on Kadavra's timeline.
 - **Keys and velocity** (1.17.1): the piano roll's keys at the left are played — a key sounds while held, a slide plays the keys it crosses; a note drawn keeps the velocity of the last note placed, tapped or changed, as it keeps its length.
 - **Modules** are chosen with ‹ › at the top. Everything is in sight (1.17): the page tabs wrap into lines, and a page
   shows all its groups, one under the other, a thin line between them. The panel scrolls when it is taller than the screen. No tips cover the screen (0.75): when in doubt, the **?** — at the top of each module,

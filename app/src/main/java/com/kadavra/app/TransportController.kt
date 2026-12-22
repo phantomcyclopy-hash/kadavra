@@ -116,12 +116,12 @@ class TransportController(internal val h: SessionHost) {
     /** The start (cyan) and end (pink) markers as they stand on the timeline (see [TransportRules.markers]). */
     fun markers(): FrameRange {
         val s = h._ui.value.session
-        return TransportRules.markers(s.loopStart, s.loopEnd, h.durationFrames())
+        return TransportRules.markers(s.markStart, s.markEnd, h.durationFrames())
     }
 
     internal fun markersSet(): Boolean {
         val s = h._ui.value.session
-        return h._ui.value.preview == PreviewState.Off && TransportRules.markersSet(s.loopStart, s.loopEnd, h.durationFrames())
+        return h._ui.value.preview == PreviewState.Off && TransportRules.markersSet(s.markStart, s.markEnd, h.durationFrames())
     }
 
     /** Both markers at once (the timeline sends them when a marker drag ends). Covering everything, they become unset. */

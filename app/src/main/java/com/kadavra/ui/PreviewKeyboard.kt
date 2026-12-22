@@ -51,7 +51,9 @@ private val VELOCITY_NAMES = arrayOf("soft", "medium", "hard")
 @Composable
 internal fun PreviewKeyboard(vm: KadavraViewModel, ch: Int, col: Color, open: Boolean, modifier: Modifier = Modifier, fixed: Boolean = false,
     /** 1.4.0: the landscape window's keyboard — three octaves, taller keys. */
-    octaves: Int = OCTAVES, keysH: androidx.compose.ui.unit.Dp = 72.dp) {
+    octaves: Int = OCTAVES, keysH: androidx.compose.ui.unit.Dp = 72.dp,
+    /** 1.17.2: where folding goes (the landscape window keeps its own choice); null: the portrait keyboard's. */
+    onFold: ((Boolean) -> Unit)? = null) {
     val sp = vm.sapphire
     var lowC by rememberSaveable { mutableIntStateOf(48) }          // C3
     var velIdx by rememberSaveable { mutableIntStateOf(1) }
@@ -65,7 +67,7 @@ internal fun PreviewKeyboard(vm: KadavraViewModel, ch: Int, col: Color, open: Bo
             // 0.79.1: always at the bottom, folded to this bar or open (remembered): the channel's modules keep their room
             // 1.1.0: in the mixer's place while a channel is open — always open there, nothing to fold
             if (fixed) AeroText("KEYS", size = 9.sp, color = Aero.TextDim, weight = FontWeight.SemiBold)
-            else AeroButton(if (open) "Hide the keyboard" else "Show the keyboard: play the channel", { vm.guide.setChannelKeys(!open) }, active = open, minHeight = 28.dp) {
+            else AeroButton(if (open) "Hide the keyboard" else "Show the keyboard: play the channel", { if (onFold != null) onFold(!open) else vm.guide.setChannelKeys(!open) }, active = open, minHeight = 28.dp) {
                 AeroText(if (open) "⌨ Keys ▾" else "⌨ Keys ▴", size = 10.sp, weight = FontWeight.SemiBold)
             }
             if (!open) return@Row

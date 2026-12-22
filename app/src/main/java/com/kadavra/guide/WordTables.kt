@@ -4672,6 +4672,7 @@ a17956a2|- **Mais estável no celular** (1.16.4): as threads de áudio dizem ao 
 988c56b8|- **Tudo à vista** (1.17.0): todas as páginas e grupos de um módulo aparecem (sem Mostrar mais); envelopes e LFOs são desenhados como soam, cada um ao lado dos seus controles, com o tempo de cada estágio escrito embaixo.
 b13a2d3d|- **Um módulo por vez** (1.2.0): num canal do Sapphire, toque no nome de um módulo para abri-lo sobre o estúdio inteiro; o ˅ no cabeçalho dele (1.3.0) traz o resto de volta. O LFO 1 fica em ENVELOPE, o LFO 2 em FILTER, cada desenho ao lado dos seus controles (1.17): os estágios de um envelope tão largos quanto seus tempos pedem, numa escala comprimida para que um curto ainda apareça, cada tempo escrito embaixo, o sustain tracejado (dura enquanto a tecla estiver pressionada). Toque numa nota para ver seus botões; segure num espaço vazio para marcar onde colar. A automação desenha com ✎ ligado. **Horizontal** fica na ⚙.
 715a0057|- **Teclas e velocidade** (1.17.1): as teclas do piano roll, à esquerda, são tocáveis — uma tecla soa enquanto está pressionada, e deslizar toca as teclas que o dedo cruza; uma nota desenhada mantém a velocidade da última nota colocada, tocada ou alterada, assim como mantém sua duração.
+cb74e855|- **A agulha e o teclado** (1.17.2): toque ou arraste nos números de compasso do Tracker para pôr a agulha de onde a música deve tocar; na horizontal, o teclado do canal recolhe na sua barra (⌨ Keys) e aparece também com um efeito aberto; uma música toca até o fim mesmo com marcadores deixados na linha do tempo do Kadavra.
 """
 
     private const val ES_1 = """
@@ -7347,6 +7348,7 @@ a17956a2|- **Más estable en el teléfono** (1.16.4): los hilos de audio le dice
 988c56b8|- **Todo a la vista** (1.17.0): se muestran todas las páginas y grupos de un módulo (sin Mostrar más); las envolventes y los LFO se dibujan como suenan, cada uno junto a sus controles, con el tiempo de cada etapa escrito debajo.
 b13a2d3d|- **Un módulo a la vez** (1.2.0): en un canal de Sapphire toca el nombre de un módulo para abrirlo sobre todo el estudio; el ˅ de su cabecera (1.3.0) trae de vuelta el resto. El LFO 1 está bajo ENVELOPE, el LFO 2 bajo FILTER, cada dibujo junto a sus controles (1.17): las etapas de una envolvente tan anchas como piden sus tiempos, en una escala comprimida para que una corta aún se vea, cada tiempo escrito debajo, el sustain discontinuo (dura mientras se mantiene la tecla). Toca una nota para ver sus botones; mantén pulsado un hueco para marcar dónde pegar. La automatización dibuja con ✎ activado. **Horizontal** está en el ⚙.
 715a0057|- **Teclas y velocidad** (1.17.1): las teclas del piano roll, a la izquierda, se pueden tocar — una tecla suena mientras se mantiene, y al deslizar suenan las teclas que cruza el dedo; una nota dibujada conserva la velocidad de la última nota colocada, tocada o cambiada, igual que conserva su duración.
+cb74e855|- **La aguja y el teclado** (1.17.2): toca o arrastra en los números de compás del Tracker para poner la aguja donde la canción debe empezar a sonar; en horizontal, el teclado del canal se pliega a su barra (⌨ Keys) y también aparece con un efecto abierto; una canción suena hasta el final aunque haya marcadores en la línea de tiempo de Kadavra.
 """
 
     private const val JA_1 = """
@@ -10025,6 +10027,7 @@ a17956a2|- **スマートフォンでより安定**（1.16.4）：オーディ�
     private const val MANUAL_JA_4 = """
 b13a2d3d|- **1度に1モジュール** (1.2.0):Sapphire のチャンネルでモジュール名をタップすると、スタジオ全体の上に開きます。ヘッダーの ˅ (1.3.0) で残りが戻ります。LFO 1 は ENVELOPE の下、LFO 2 は FILTER の下にあり、それぞれの図はコントロールの横にあります (1.17)。エンベロープの各ステージは時間に応じた幅で、短いステージも見えるよう圧縮した目盛りで描かれ、時間が下に書かれ、サステインは破線です(キーを押している間続きます)。ノートをタップでそのボタン、空いた場所を長押しで貼り付け位置をマーク。オートメーションは ✎ オンで描きます。**横向き** は ⚙ にあります。
 715a0057|- **鍵盤とベロシティ** (1.17.1):ピアノロール左の鍵盤が弾けます。押している間は鳴り、スライドすると指が通った鍵盤が鳴ります。描いたノートは、長さと同じように、最後に置いた・タップした・変更したノートのベロシティを引き継ぎます。
+cb74e855|- **針と鍵盤** (1.17.2):Tracker の小節番号をタップまたはドラッグすると、曲を再生したい位置に針を置けます。横向きでは、チャンネルの鍵盤をバー (⌨ Keys) にたためます。エフェクトを開いたときにも表示されます。Kadavra のタイムラインにマーカーが残っていても、曲は最後まで再生されます。
 """
 
     private const val ZH_1 = """
@@ -12694,6 +12697,7 @@ a17956a2|- **在手机上更稳定**（1.16.4）：音频线程告诉 Android �
 988c56b8|- **一切都在眼前** (1.17.0)：模块的所有页面和分组都会显示（不再有“显示更多”）；包络和 LFO 按实际发声的样子绘制，各自位于其控件旁边，每个阶段的时间写在下方。
 b13a2d3d|- **一次一个模块** (1.2.0)：在 Sapphire 通道中，点模块名称即可在整个工作室上方打开它；其表头的 ˅ (1.3.0) 会让其他内容回来。LFO 1 在 ENVELOPE 下，LFO 2 在 FILTER 下，每幅图都在其控件旁边 (1.17)：包络的各阶段按其时间所需的宽度绘制，采用压缩刻度，短的阶段也能看到，每个时间写在下方，延音 (sustain) 为虚线（按住琴键时一直持续）。点音符显示它的按键；长按空白处标记粘贴位置。开启 ✎ 时绘制自动化。**横屏** 在 ⚙ 中。
 715a0057|- **琴键与力度** (1.17.1)：钢琴卷帘左侧的琴键可以弹奏——按住时发声，滑动会弹奏手指经过的琴键；新画的音符沿用最后放置、点击或修改的音符的力度，就像沿用其时值一样。
+cb74e855|- **播放针与键盘** (1.17.2)：在 Tracker 的小节号上点按或拖动，把播放针放到歌曲要开始播放的位置；横屏时，通道的键盘可以收起为一条栏 (⌨ Keys)，打开效果器时也会出现；即使 Kadavra 时间线上留有标记，歌曲也会播放到结尾。
 """
 
     private const val HI_1 = """
@@ -15375,6 +15379,7 @@ b13a2d3d|- **एक बार में एक मॉड्यूल** (1.2.0): 
 
     private const val MANUAL_HI_6 = """
 715a0057|- **कीज़ और वेलोसिटी** (1.17.1): पियानो रोल की बाईं ओर की कीज़ बजती हैं — दबाए रखने तक की बजती है, और फिसलाने पर उंगली जिन कीज़ से गुज़रती है वे बजती हैं; बनाया गया नोट आखिरी रखे, छुए या बदले गए नोट की वेलोसिटी लेता है, जैसे उसकी लंबाई लेता है।
+cb74e855|- **सुई और कीबोर्ड** (1.17.2): Tracker के बार नंबरों पर टैप करें या खींचें, ताकि सुई वहाँ रहे जहाँ से गाना बजना चाहिए; आड़े लेआउट में चैनल का कीबोर्ड अपनी पट्टी (⌨ Keys) में सिमट जाता है और इफ़ेक्ट खुला होने पर भी दिखता है; Kadavra की टाइमलाइन पर मार्कर छूटे हों तब भी गाना अंत तक बजता है।
 """
 
     private const val FR_1 = """
@@ -18044,6 +18049,7 @@ a17956a2|- **Plus stable sur le téléphone** (1.16.4) : les fils audio disent �
 988c56b8|- **Tout est visible** (1.17.0) : toutes les pages et tous les groupes d'un module s'affichent (plus de Afficher plus) ; les enveloppes et les LFO sont dessinés comme ils sonnent, chacun à côté de ses commandes, la durée de chaque étape écrite dessous.
 b13a2d3d|- **Un module à la fois** (1.2.0) : dans un canal de Sapphire, appuyez sur le nom d'un module pour l'ouvrir par-dessus tout le studio ; le ˅ de son en-tête (1.3.0) ramène le reste. Le LFO 1 est sous ENVELOPE, le LFO 2 sous FILTER, chaque dessin à côté de ses commandes (1.17) : les étapes d'une enveloppe aussi larges que leurs durées le demandent, sur une échelle comprimée pour qu'une étape courte reste visible, chaque durée écrite dessous, le sustain en pointillé (il dure tant que la touche est tenue). Appuyez sur une note pour ses touches ; maintenez un espace vide pour marquer où coller. L'automation se dessine avec ✎ activé. **Paysage** est dans le ⚙.
 715a0057|- **Touches et vélocité** (1.17.1) : les touches du piano roll, à gauche, se jouent — une touche sonne tant qu'on la tient, un glissement joue les touches traversées ; une note dessinée garde la vélocité de la dernière note posée, touchée ou modifiée, comme elle garde sa durée.
+cb74e855|- **L'aiguille et le clavier** (1.17.2) : touchez ou faites glisser les numéros de mesure du Tracker pour placer l'aiguille là où le morceau doit jouer ; en paysage, le clavier du canal se replie dans sa barre (⌨ Keys) et apparaît aussi avec un effet ouvert ; un morceau joue jusqu'à la fin même avec des marqueurs laissés sur la ligne de temps de Kadavra.
 """
 
     private const val AR_1 = """
@@ -20716,6 +20722,7 @@ a17956a2|- **أكثر ثباتًا على الهاتف** (1.16.4): تخبر خي
 988c56b8|- **كل شيء ظاهر** (1.17.0): تظهر كل صفحات الوحدة ومجموعاتها (لا مزيد من «عرض المزيد»)؛ وتُرسم الأغلفة وLFO كما تُسمع، كل منها بجانب عناصر التحكم الخاصة به، وزمن كل مرحلة مكتوب تحتها.
 b13a2d3d|- **وحدة واحدة في كل مرة** (1.2.0): في قناة Sapphire انقر اسم وحدة لفتحها فوق الاستوديو كله؛ و˅ في رأسها (1.3.0) يعيد الباقي. LFO 1 تحت ENVELOPE، وLFO 2 تحت FILTER، وكل رسم بجانب عناصر التحكم الخاصة به (1.17): مراحل الغلاف بالعرض الذي تطلبه أزمنتها، على مقياس مضغوط حتى تظهر المرحلة القصيرة أيضًا، وكل زمن مكتوب تحتها، والاستدامة بخط متقطع (تدوم ما دام المفتاح مضغوطًا). انقر نوتة لأزرارها؛ واضغط مطولًا على مكان فارغ لتحديد موضع اللصق. تُرسم الأتمتة مع تفعيل ✎. **الوضع الأفقي** في ⚙.
 715a0057|- **المفاتيح والسرعة** (1.17.1): مفاتيح بيانو رول على اليسار تُعزف — يرن المفتاح ما دام مضغوطًا، والانزلاق يعزف المفاتيح التي يمر بها الإصبع؛ والنوتة المرسومة تأخذ سرعة آخر نوتة وُضعت أو نُقرت أو عُدّلت، كما تأخذ طولها.
+cb74e855|- **الإبرة ولوحة المفاتيح** (1.17.2): المس أرقام المازورات في Tracker أو اسحب عليها لوضع الإبرة حيث يجب أن تبدأ الأغنية؛ في الوضع الأفقي تُطوى لوحة مفاتيح القناة إلى شريطها (⌨ Keys) وتظهر أيضًا عند فتح مؤثر؛ وتُعزف الأغنية حتى نهايتها حتى مع بقاء علامات على الخط الزمني لـ Kadavra.
 """
 
     private const val RU_1 = """
@@ -23391,6 +23398,7 @@ b13a2d3d|- **Один модуль за раз** (1.2.0): в канале Sapphi
 
     private const val MANUAL_RU_5 = """
 715a0057|- **Клавиши и velocity** (1.17.1): клавиши piano roll слева играют — клавиша звучит, пока её держат, а скольжение играет клавиши, которые пересекает палец; нарисованная нота берёт velocity последней поставленной, нажатой или изменённой ноты, как и её длительность.
+cb74e855|- **Игла и клавиатура** (1.17.2): коснитесь номеров тактов в Tracker или проведите по ним, чтобы поставить иглу туда, откуда должна играть песня; в горизонтальном режиме клавиатура канала сворачивается в свою полосу (⌨ Keys) и появляется также при открытом эффекте; песня играет до конца, даже если на шкале времени Kadavra остались маркеры.
 """
 
     private const val BN_1 = """
@@ -26069,6 +26077,7 @@ a17956a2|- **ফোনে আরও স্থির** (1.16.4): অডিও থ
 988c56b8|- **সবকিছু চোখের সামনে** (1.17.0): একটি মডিউলের সব পেজ আর গ্রুপ দেখানো হয় (আর দেখান আর নেই); এনভেলপ আর LFO আঁকা হয় যেমন শোনায় তেমন, প্রতিটি তার কন্ট্রোলের পাশে, প্রতিটি ধাপের সময় নিচে লেখা।
 b13a2d3d|- **একবারে একটি মডিউল** (1.2.0): Sapphire চ্যানেলে মডিউলের নামে ট্যাপ করলে সেটি পুরো স্টুডিওর ওপর খোলে; তার হেডারের ˅ (1.3.0) বাকিগুলো ফিরিয়ে আনে। LFO 1 আছে ENVELOPE-এর নিচে, LFO 2 FILTER-এর নিচে, প্রতিটি ছবি তার কন্ট্রোলের পাশে (1.17): এনভেলপের ধাপগুলো তাদের সময় যতটা চায় ততটা চওড়া, একটি সংকুচিত মাপে যাতে ছোট ধাপও দেখা যায়, প্রতিটি সময় নিচে লেখা, সাসটেইন ড্যাশ দেওয়া রেখায় (কী চেপে রাখা পর্যন্ত চলে)। নোটের বোতামের জন্য নোটে ট্যাপ করুন; কোথায় পেস্ট হবে চিহ্নিত করতে খালি জায়গা চেপে ধরুন। ✎ চালু থাকলে অটোমেশন আঁকা হয়। **আড়াআড়ি** আছে ⚙-এ।
 715a0057|- **কী আর ভেলোসিটি** (1.17.1): পিয়ানো রোলের বাঁ দিকের কীগুলো বাজানো যায় — চেপে রাখলে কী বাজে, আর আঙুল টানলে যে কীগুলোর ওপর দিয়ে যায় সেগুলো বাজে; আঁকা নোট শেষ রাখা, ট্যাপ করা বা বদলানো নোটের ভেলোসিটি নেয়, ঠিক যেমন তার দৈর্ঘ্য নেয়।
+cb74e855|- **সুই আর কিবোর্ড** (1.17.2): গান কোথা থেকে বাজবে সেখানে সুই রাখতে Tracker-এর বার নম্বরে ট্যাপ করুন বা টানুন; আড়াআড়ি অবস্থায় চ্যানেলের কিবোর্ড তার বারে (⌨ Keys) গুটিয়ে যায়, আর ইফেক্ট খোলা থাকলেও দেখা যায়; Kadavra-র টাইমলাইনে মার্কার থেকে গেলেও গান শেষ পর্যন্ত বাজে।
 """
 
     private const val KO_1 = """
@@ -28738,6 +28747,7 @@ a17956a2|- **휴대폰에서 더 안정적** (1.16.4): 오디오 스레드가 �
 988c56b8|- **모든 것이 보입니다**(1.17.0): 모듈의 모든 페이지와 그룹이 표시됩니다(더 보기 없음). 엔벨로프와 LFO는 실제로 소리 나는 대로 그려지며, 각각 자기 컨트롤 옆에 있고 각 단계의 시간이 아래에 적힙니다.
 b13a2d3d|- **한 번에 모듈 하나**(1.2.0): Sapphire 채널에서 모듈 이름을 탭하면 스튜디오 전체 위로 열리고, 헤더의 ˅(1.3.0)로 나머지가 돌아옵니다. LFO 1은 ENVELOPE 아래, LFO 2는 FILTER 아래에 있고, 각 그림은 자기 컨트롤 옆에 있습니다(1.17). 엔벨로프의 단계는 시간이 요구하는 만큼의 너비로, 짧은 단계도 보이도록 압축된 눈금으로 그려지며, 각 시간이 아래에 적히고, 서스테인은 점선입니다(건반을 누르고 있는 동안 지속). 음표를 탭하면 그 버튼이, 빈 곳을 길게 누르면 붙여넣을 위치가 표시됩니다. 오토메이션은 ✎를 켜고 그립니다. **가로 화면**은 ⚙에 있습니다.
 715a0057|- **건반과 벨로시티**(1.17.1): 피아노 롤 왼쪽의 건반을 연주할 수 있습니다. 누르고 있는 동안 소리가 나고, 밀면 손가락이 지나는 건반이 연주됩니다. 새로 그린 음표는 길이처럼 마지막으로 놓거나 탭하거나 바꾼 음표의 벨로시티를 이어받습니다.
+cb74e855|- **바늘과 건반**(1.17.2): Tracker의 마디 번호를 탭하거나 끌어서 곡이 재생될 위치에 바늘을 놓습니다. 가로 화면에서는 채널 건반을 막대(⌨ Keys)로 접을 수 있고, 이펙트를 열었을 때도 나타납니다. Kadavra 타임라인에 마커가 남아 있어도 곡은 끝까지 재생됩니다.
 """
 
     private const val UR_1 = """
@@ -31410,5 +31420,6 @@ a17956a2|- **فون پر زیادہ مستحکم** (1.16.4): آڈیو تھریڈ
 988c56b8|- **سب کچھ سامنے** (1.17.0): ماڈیول کے سارے صفحات اور گروپ دکھتے ہیں (مزید دکھائیں اب نہیں)؛ اینویلپ اور LFO ویسے ہی بنتے ہیں جیسے بجتے ہیں، ہر ایک اپنے کنٹرولز کے ساتھ، ہر مرحلے کا وقت اس کے نیچے لکھا۔
 b13a2d3d|- **ایک وقت میں ایک ماڈیول** (1.2.0): Sapphire چینل میں ماڈیول کے نام پر ٹیپ کریں، وہ پورے اسٹوڈیو کے اوپر کھلے گا؛ اس کے ہیڈر کا ˅ ‏(1.3.0) باقی کو واپس لاتا ہے۔ LFO 1، ENVELOPE کے نیچے ہے، LFO 2، FILTER کے نیچے، ہر تصویر اپنے کنٹرولز کے ساتھ (1.17): اینویلپ کے مراحل اتنے چوڑے جتنا ان کا وقت مانگتا ہے، ایک سکڑے ہوئے پیمانے پر تاکہ چھوٹا مرحلہ بھی دکھے، ہر وقت نیچے لکھا، سسٹین ٹوٹی لکیر میں (جب تک کی دبی رہے چلتا ہے)۔ نوٹ کے بٹنوں کے لیے اس پر ٹیپ کریں؛ پیسٹ کی جگہ نشان زد کرنے کے لیے خالی جگہ دبائے رکھیں۔ آٹومیشن ✎ آن ہونے پر بنتا ہے۔ **افقی ترتیب** ⚙ میں ہے۔
 715a0057|- **کیز اور ویلاسٹی** (1.17.1): پیانو رول کی بائیں طرف کی کیز بجتی ہیں — دبائے رکھنے تک کی بجتی ہے، اور انگلی پھسلانے پر جن کیز سے گزرتی ہے وہ بجتی ہیں؛ بنایا گیا نوٹ آخری رکھے، چھوئے یا بدلے گئے نوٹ کی ویلاسٹی لیتا ہے، جیسے اس کی لمبائی لیتا ہے۔
+cb74e855|- **سوئی اور کی بورڈ** (1.17.2): Tracker کے بار نمبروں کو چھوئیں یا کھینچیں تاکہ سوئی وہاں ہو جہاں سے گانا بجنا چاہیے؛ افقی ترتیب میں چینل کا کی بورڈ اپنی پٹی (⌨ Keys) میں سمٹ جاتا ہے اور ایفیکٹ کھلا ہو تب بھی دکھتا ہے؛ Kadavra کی ٹائم لائن پر مارکر رہ گئے ہوں تب بھی گانا آخر تک بجتا ہے۔
 """
 }

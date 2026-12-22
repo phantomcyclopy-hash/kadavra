@@ -78,6 +78,8 @@ data class AppPrefs(
     val vibratoBuzz: Boolean = true,
     /** F10.C (0.79.1): a Sapphire channel's keyboard open (false: the slim bar that opens it). */
     val channelKeys: Boolean = false,
+    /** 1.17.2: the landscape window's channel keyboard open (false: folded to its bar, the modules take the room). */
+    val landscapeKeys: Boolean = true,
     /**
      * 0.81.0: how playback reads when the content ends — false: **forward** (it keeps going until stopped); true: **loop**
      * (it goes back to where play started).

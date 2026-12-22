@@ -77,8 +77,8 @@ internal fun SapphireMixerPanel(ui: UiState, vm: KadavraViewModel, song: SSong, 
     // 1.1.0: while a channel is open (its settings), the mixer becomes that channel's keyboard; back to the mixer after
     // 1.5.1: and only while an instrument (or the arpeggiator) is open — folded, the channel's list takes the room
     // 1.17.1: unless [keepMixer] (the list has a column of its own): then the mixer, where the room was left empty
-    if (u.openChannel in song.channels.indices && (!keepMixer || keysForFocus(u.focusBox))) {
-        if (keysForFocus(u.focusBox)) AeroPanel(Modifier.fillMaxWidth()) {
+    if (u.openChannel in song.channels.indices && (!keepMixer || keysFor(song, u.openChannel, u.focusBox))) {
+        if (keysFor(song, u.openChannel, u.focusBox)) AeroPanel(Modifier.fillMaxWidth()) {
             PreviewKeyboard(vm, u.openChannel, chColor(song, u.openChannel), open = true, modifier = Modifier.fillMaxWidth(), fixed = true)
         }
         return
