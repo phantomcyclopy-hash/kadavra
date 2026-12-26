@@ -1,0 +1,66 @@
+Kadavra device test — diagnostic, 2026-12-26 07:43
+device     unknown Android SDK built for x86_64 (ranchu), Android 14 (API 34), x86_64
+cpu        2 cores: 2 × 0.00 GHz
+build      debug APK (debuggable: the code runs slower than in an optimized build)
+memory     2.4 GB, 1.5 GB free, heap limit 576 MB
+audio      output 48000 Hz, 1088 frames per burst, low latency no, pro audio no
+
+SOUND CHECK (the same sound as the unit tests' reference)
+  Wagner reverb                          same (0.0 % of the tolerance)
+  Charon 6 bands                         same (0.0 % of the tolerance)
+  Heisenberg delay + fold                same (0.0 % of the tolerance)
+  Mixer 7x2 inserts + bus                same (0.0 % of the tolerance)
+  Sapphire song 8 channels               same (0.0 % of the tolerance)
+  Strings, 8 notes                       same (0.0 % of the tolerance)
+  Sampler: part kept, reversed, looped   same (0.0 % of the tolerance)
+
+ENGINES (speed; above 1x keeps up)
+  Mouton stretch 8x               40.0 s in   0.88 s  =   45.7x real time
+  Charon 6 bands                   5.0 s in   0.12 s  =   40.1x real time
+  Charon 8 bands M/S               5.0 s in   0.02 s  =  221.1x real time
+  Heisenberg delay + fold          7.0 s in   0.24 s  =   28.7x real time
+  Wagner reverb                    8.0 s in   0.39 s  =   20.5x real time
+  Safo offline                     5.0 s in   0.08 s  =   64.0x real time
+  Guglielmo generator              5.0 s in   0.17 s  =   29.0x real time
+  Lambda field                     5.0 s in   0.25 s  =   19.9x real time
+  Lambda biology                   5.0 s in   0.80 s  =    6.3x real time
+  Mixer 7 tracks (live)            5.0 s in   0.21 s  =   23.7x real time   block p99 1.17 / max 1.33 of 23.2 ms (after 1 s: 1.16)
+  Safo live voice                  5.0 s in   0.07 s  =   68.6x real time   block p99 0.92 / max 1.02 of 23.2 ms (after 1 s: 0.48)
+  Mixer 7 tracks 48k (live)        5.0 s in   0.21 s  =   24.3x real time   block p99 1.11 / max 1.22 of 23.2 ms (after 1 s: 1.22)
+  Mixer 7x2 inserts+bus (live)     5.0 s in   0.89 s  =    5.6x real time   block p99 5.31 / max 6.09 of 23.2 ms (after 1 s: 6.09)
+  Sapphire pad 16 voices (live)     5.0 s in   1.37 s  =    3.6x real time   block p99 11.46 / max 24.16 of 23.2 ms (after 1 s: 14.15)
+  Sapphire song 8 ch, chords (live)     5.0 s in   0.99 s  =    5.1x real time   block p99 8.31 / max 15.87 of 23.2 ms (after 1 s: 5.55)
+  Sapphire layers: strings x8 notes (live)     5.0 s in   0.40 s  =   12.5x real time   block p99 4.82 / max 5.02 of 23.2 ms (after 1 s: 2.51)
+  Loudness + true peak             5.0 s in   0.53 s  =    9.4x real time
+  Heisenberg granular (live)       5.0 s in   0.38 s  =   13.3x real time   block p99 5.98 / max 12.93 of 23.2 ms (after 1 s: 2.23)
+  Heisenberg spectral (live)       5.0 s in   0.11 s  =   44.9x real time   block p99 0.89 / max 20.75 of 23.2 ms (after 1 s: 0.85)
+  Heisenberg multiband 4x (live)     5.0 s in   1.09 s  =    4.6x real time   block p99 6.84 / max 42.69 of 23.2 ms (after 1 s: 6.84)
+  Wagner shimmer + gate (live)     5.0 s in   0.27 s  =   18.7x real time   block p99 1.61 / max 1.65 of 23.2 ms (after 1 s: 1.65)
+  Charon 4 dynamic bands (live)     5.0 s in   0.12 s  =   42.6x real time   block p99 2.34 / max 2.52 of 23.2 ms (after 1 s: 0.78)
+  Safo insert (live)               5.0 s in   0.40 s  =   12.6x real time   block p99 2.68 / max 8.32 of 23.2 ms (after 1 s: 2.32)
+  Mouton freeze long (live)        5.0 s in   0.34 s  =   14.7x real time   block p99 3.97 / max 20.45 of 23.2 ms (after 1 s: 4.06)
+  Chorus under 4 routes (live)     5.0 s in   0.06 s  =   87.7x real time   block p99 1.97 / max 2.16 of 23.2 ms (after 1 s: 0.41)
+  FM 4-op x8 notes (live)          5.0 s in   0.53 s  =    9.4x real time   block p99 3.08 / max 13.30 of 23.2 ms (after 1 s: 3.08)
+  Additive 32 x8 notes (live)      5.0 s in   0.67 s  =    7.5x real time   block p99 3.74 / max 10.36 of 23.2 ms (after 1 s: 3.82)
+  Modal bell x8 notes (live)       5.0 s in   0.33 s  =   15.2x real time   block p99 1.98 / max 8.13 of 23.2 ms (after 1 s: 1.92)
+  Bowed string x6 notes (live)     5.0 s in   0.28 s  =   17.6x real time   block p99 2.82 / max 12.52 of 23.2 ms (after 1 s: 1.82)
+  Guglielmo 16 modes x6 (live)     5.0 s in   0.57 s  =    8.8x real time   block p99 3.49 / max 10.86 of 23.2 ms (after 1 s: 3.68)
+
+REAL TIME, silent (7 tracks with EQ + compressor, a reverb bus, a limiter, and a Sapphire song of 8 channels, at 48000 Hz; performance hint on; 1088-frame blocks, budget 22.7 ms)
+  time   xruns  p50 ms  p99 ms  max ms  load  batt °C  thermal   headroom  heap MB  PSS MB
+   0:05      0    8.84   13.41   16.33   59%     25.0  none          0.43       16      96
+   0:10      0    8.66   21.40   24.38   94%     25.0  none          0.43       16      96
+   0:15      0    8.68   12.15   12.82   53%     25.0  none          0.43       16      96
+
+LATENCY (measured on the output)
+  output 181.0 ms (median), device buffer 90.7 ms, render block 22.7 ms
+  a key to its sound: at most 203.7 ms
+
+SUMMARY
+  sound check: all 7 cases sound as the reference
+  underruns: none in 0:15
+  worst block: 24.38 ms of 22.7 (107 %), at 0:10
+  p99 block: at most 21.40 ms — at the limit: clicks likely
+  battery: 25.0 → 25.0 °C
+  thermal status: worst none
+  memory after the run (after a collection): heap 4.0 → 15.7 MB, native 4.7 → 4.9 MB, PSS 83 → 96 MB
