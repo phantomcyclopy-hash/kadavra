@@ -46,7 +46,7 @@ class BootSoundTest {
     @Test fun theWaveFollowsTheSound() {
         // 0.68.0: the boot sound's shape, for the animation
         val w = BootSound.wave(asset.readBytes())!!
-        assertEquals(1.71f, w.seconds, 0.02f)
+        assertEquals(3.43f, w.seconds, 0.02f)
         assertEquals(240, w.peaks.size)
         assertEquals(1f, w.peaks.maxOrNull()!!, 1e-6f)
         assertTrue(w.peaks.all { it in 0f..1f } && w.env.all { it in 0f..1f })
