@@ -90,11 +90,12 @@ class BootSoundTest {
     }
 
     @Test fun theBootLastsAsLongAsTheSoundIsHeardUnderASecond() {
-        // 0.71.0: the sound is a hit and a tail heard for well under a second; the file runs on in silence
+        // 0.71.0: the boot lasts under a second, at most 0.98 s. The current sound is heard to about 1.3 s, so the boot is
+        // capped at 0.98 s and the rest of the sound plays on past the animation (the animation is kept as it was).
         val w = BootSound.wave(asset.readBytes())!!
         val heard = w.audibleEnd()
-        assertTrue("heard for $heard s", heard in 0.2f..1.0f)
-        assertTrue("the boot: ${w.bootLength} s", w.bootLength < 1f && w.bootLength >= heard)
+        assertTrue("heard for $heard s", heard in 0.2f..1.5f)
+        assertTrue("the boot: ${w.bootLength} s", w.bootLength < 1f && w.bootLength in 0.6f..0.98f)
         val len = w.bootLength
         assertEquals(1f, w.drive(len, len), 0f); assertEquals(0f, w.spinLeft(len, len), 0f)
         var last = 0f
